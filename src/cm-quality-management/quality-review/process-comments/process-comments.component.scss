@@ -1,0 +1,208 @@
+.event-header {
+  background: rgba(#0047ba, 0.1);
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-weight: 650;
+  color: #000;
+  font-size: 12px;
+}
+.event-header-main {
+  text-align: center;
+  background: rgba(0, 71, 186, 0.1);
+}
+.event-header-dep {
+  background: #dee6f2;
+  padding-bottom: 5px;
+  padding-top: 5px;
+  display: flex;
+  justify-content: flex-start;
+  font-weight: 650;
+  font-size: 12px;
+  color: #000;
+}
+.border-dep {
+  border-top: 1px solid #dadddc;
+}
+.qm-border {
+  border: 1px solid #dadddc;
+  border-top: none !important;
+}
+.qr-border-right {
+  border-right: 1px solid #dee2e6;
+}
+.border-qrblue {
+  border: #468cff !important;
+}
+.qr-row-height-dep {
+  height: 25px;
+  border: 1px solid #468cff !important;
+}
+.text-white {
+  color: #fff !important;
+  top: 1px;
+}
+.qr-row-height-main {
+  max-height: 80px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 80px;
+  margin-bottom: 20px !important;
+}
+.qr-event-table-body {
+  border: 1px solid #dadddc;
+  height: 196px;
+}
+
+::ng-deep .comments textarea {
+  min-height: 50px;
+}
+
+::ng-deep .comments iframe {
+  min-height: 20vh !important;
+}
+
+::ng-deep .new-comment-secure iframe {
+  min-height: 10vh !important;
+}
+
+::ng-deep .new-comment-non-secure iframe {
+  min-height: 17vh !important;
+}
+
+.qr-row {
+  height: 25px;
+}
+.qr-row-height-main .form-row {
+  padding: 0 0 0 !important;
+}
+.qr-row-border {
+  border: 1px solid #dadddc !important;
+}
+.qr-row-selected-border {
+  border: 1px solid #468cff !important;
+}
+.process-grid-row.disabled {
+  background-color: #f4f4f4;
+  border: 0;
+  color: #55585a;
+  opacity: 1;
+  cursor: default;
+}
+.file-count {
+  bottom: 12px;
+  top: auto !important;
+  left: 12px !important;
+}
+.file-attachment.disabled {
+  background-color: #aaafb9 !important;
+  color: #fff !important;
+}
+.file-attachment.file-active {
+  background-color: #aaafb9;
+}
+.file-attachment.file-active .icon-color {
+  color: #000 !important;
+}
+.reviewer-label {
+  padding-left: 0.3rem !important;
+  max-width: 10.6%;
+}
+.date-of-review {
+  max-width: 16%;
+}
+.date-of-review-label {
+  padding-left: 0;
+  max-width: 3.5%;
+}
+.reviewer-dictionary {
+  max-width: 24%;
+}
+.date-review-file-section {
+  overflow-x: hidden;
+  width: 100%;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .date-of-review-label {
+    padding-left: 0;
+  }
+  .date-of-review-control {
+    padding-left: 0;
+  }
+  .reviewer-container {
+    padding-right: 0 !important;
+  }
+  .file-attachment-container {
+    padding-right: 4px !important;
+  }
+  .separator {
+    height: 5px;
+  }
+  .date-review-file-section {
+    margin-top: 0 !important;
+  }
+  .reviewer-label {
+    padding-left: 1rem !important;
+  }
+  .date-container {
+    max-width: 46%;
+  }
+  .reviewer-container {
+    max-width: 46%;
+  }
+  .text-container {
+    height: 2px;
+  }
+
+  ::ng-deep .new-comment-non-secure iframe {
+    min-height: 10vh !important ;
+  }
+  .ipad-grid-mb {
+    margin-bottom: 103px !important;
+  }
+  .ipad-form-mb {
+    margin-bottom: 45px !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .process-comment-section .date-of-review-label {
+    max-width: 21% !important;
+  }
+  .process-comment-section .date-of-review {
+    max-width: 19% !important;
+  }
+  .reviewer-label {
+    max-width: 13.5% !important;
+  }
+  .process-comment-section .reviewer-dictionary {
+    max-width: 30% !important;
+  }
+  .file-attachment-container {
+    padding-right: 4px !important;
+  }
+  .text-container {
+    height: 4px;
+  }
+  ::ng-deep .new-comment-non-secure iframe {
+    min-height: 14vh !important;
+  }
+  .ipad-text-invalid-mb {
+    margin-bottom: 75px !important;
+  }
+  .ipad-grid-mb {
+    margin-bottom: 65px !important;
+  }
+}
+
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+::ng-deep .dropdown-menu {
+  left: $dictionary-left !important;
+}
+
+::ng-deep .dropdown-menu.dictionary-no-results {
+  left: -9px !important;
+}

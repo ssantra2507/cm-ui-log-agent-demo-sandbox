@@ -1,0 +1,71 @@
+import { Injectable } from '@angular/core';
+import { CanActivate, ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { Observable } from 'rxjs';
+import { AuthenticationService, OpenitemsService } from 'src/cm-services/public-api';
+import { GlobalErrorHandler } from '../classes/errorhandler';
+
+/** injectable declaration for the feature access guard */
+@Injectable({
+  providedIn: 'root',
+})
+
+/** FeatureAccessGuard works to ensure that users can only access features they have access to. */
+export class FeatureAccessGuard implements CanActivate {
+  /** constructor for FeatureAccess Guard
+   * @param router is the router being used in the application
+   * @param authenticationService is the authentication service used to check for the active authentication state
+   * @param openItemService is the open items service for when determining source if clicking on a pill.
+   */
+  constructor(
+    public router: Router,
+    private authenticationService: AuthenticationService,
+    public openItemService: OpenitemsService
+  ) {}
+  /** canActivate method checks for the current user's access for the application and if the
+   *  user doesn't have access to the provided feature it re-routes to the "no access" page.
+   * @param next - ActivatedRouteSnapshot - used to see where we were.
+   * @param state - RouterStateSnapshot - used to see the current status of the router.
+   */
+  canActivate(
+    next: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
+    let functionCode = null;
+
+    functionCode = next.paramMap.get('FunctionCode');
+
+    // Worklist is not driven from dropdown menu
+    if (state.url.startsWith('/worklist')) {
+      functionCode = 'STW';
+    }
+    if (functionCode) {
+      let useWorkListPermissions = false;
+      if (this.router.url.startsWith('/worklist')) {
+        // Coming from worklist.
+        useWorkListPermissions = this.openItemService.checkTraversalStatus();
+      } else if (
+        this.router.url.startsWith('/home') &&
+        this.router.url !== '/home' &&
+        this.openItemService.checkTraversalStatus()
+      ) {
+        // This is a traversal FROM the home page, which means it is an e-mail hyperlink call.
+        useWorkListPermissions = true;
+      } else {
+        const traversalIndex = this.openItemService.getItemIndexByProp('route', state.url);
+        useWorkListPermissions = traversalIndex >= 0 ? this.openItemService.cameFromWorklist(traversalIndex) : false;
+      }
+      if (
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, useWorkListPermissions)
+      ) {
+        return true;
+      } else {
+        const securityURL = this.router.parseUrl(GlobalErrorHandler.ErrorPage);
+        securityURL.queryParams = { access: functionCode };
+        return securityURL;
+      }
+    } else {
+      // No function code for whatever reason. Error.
+      return this.router.parseUrl(GlobalErrorHandler.ErrorPage);
+    }
+  }
+}

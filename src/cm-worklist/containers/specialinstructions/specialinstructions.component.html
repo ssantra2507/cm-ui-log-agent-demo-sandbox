@@ -1,0 +1,31 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col modal-header fs-xxl flex-grow-1" appDraggable>
+      <span style="min-width: 50px; display: inline-block;">&nbsp;</span>
+      <!-- add left gap to allow title to center -->
+      {{ titlePrefix }}
+      <button
+        type="button"
+        class="float-right text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="row special-content">
+    <div class="col">
+      <div class="special-content-title">{{ title }}</div>
+      <div class="special-content-text" [innerHTML]="textContent"></div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="row mt-2 w-100">
+      <div class="col button-section lower-btn-section d-flex justify-content-center">
+        <button class="btn btn-primary btn-rounded px-4 m-2" (click)="close()">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

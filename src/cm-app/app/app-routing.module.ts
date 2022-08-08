@@ -1,0 +1,123 @@
+import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
+import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
+import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { AddReminderComponent } from './addreminder/addreminder.component';
+import { HomeComponent } from './home/home.component';
+import { LoginComponent } from './login/login.component';
+import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
+
+const routes: Routes = [
+  {
+    path: '',
+    component: LoginComponent,
+  },
+  {
+    path: 'login',
+    component: LoginComponent,
+  },
+  {
+    path: 'login/:AccessGUID',
+    component: LoginComponent,
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
+    path: 'rde',
+    loadChildren: () => import('src/cm-rde/cm-rde.module').then((m) => m.CmRdeModule),
+  },
+  {
+    path: 'focus',
+    loadChildren: () => import('src/cm-focus-unauth/cm-focus-unauth.module').then((m) => m.CmFocusUnauthModule),
+  },
+  {
+    path: 'focusstudy',
+    loadChildren: () => import('src/cm-focus/cm-focus.module').then((m) => m.CmFocusModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'home',
+    component: HomeComponent,
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'home/:AccessGUID',
+    component: HomeComponent,
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
+    path: 'worklist',
+    loadChildren: () => import('src/cm-worklist/cm-worklist.module').then((m) => m.CmWorklistModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'risk-mgmt',
+    loadChildren: () => import('src/cm-risk-mgmt/cm-risk-mgmt.module').then((m) => m.CmRiskMgmtModule),
+    canActivate: [AuthenticationGuard],
+  },
+
+  {
+    path: 'registration',
+    loadChildren: () => import('src/cm-registration/cm-registration.module').then((m) => m.CmRegistrationModule),
+    canActivate: [AuthenticationGuard],
+  },
+
+  {
+    path: 'pt-explorer',
+    loadChildren: () => import('src/cm-pt-explorer/cm-pt-explorer.module').then((m) => m.CmPtExplorerModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'encounter',
+    loadChildren: () => import('src/cm-encounter/cm-encounter.module').then((m) => m.CmEncounterModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'qualitymanagement',
+    loadChildren: () =>
+      import('src/cm-quality-management/cm-quality-management.module').then((m) => m.CmQualityManagementModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'infectioncontrol',
+    loadChildren: () =>
+      import('src/cm-infection-control/cm-infection-control.module').then((m) => m.CmInfectionControlModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'reports',
+    loadChildren: () => import('src/cm-reports/cm-reports.module').then((m) => m.CmReportsModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'remindernote/:action/:NoteIndex',
+    component: AddReminderComponent,
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'remindernote/:OpenItemsIndex',
+    component: AddReminderComponent,
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'integration',
+    loadChildren: () => import('src/cm-integration/cm-integration.module').then((m) => m.CmIntegrationModule),
+  },
+  {
+    path: 'CriticalError',
+    component: CriticalErrorComponent,
+  },
+  // Fallback when no prior route is matched
+  { path: '**', redirectTo: '/home', pathMatch: 'full' },
+];
+
+@NgModule({
+  imports: [RouterModule.forRoot(routes, { useHash: true, onSameUrlNavigation: 'reload' })],
+  exports: [RouterModule],
+  providers: [CanDeactivateGuard],
+})
+export class AppRoutingModule {}

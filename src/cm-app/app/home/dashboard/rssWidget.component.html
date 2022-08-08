@@ -1,0 +1,14 @@
+<nav *ngIf="isEditMode" class="navbar navbar-light widget-navbar">
+  <a class="navbar-brand">&nbsp;</a>
+  <div class="widgetToolbar">
+    <sympl-tools-menu [items]="this.editToolbarItems" (selected)="this.toolbarMenuSelected($event)"></sympl-tools-menu>
+  </div>
+</nav>
+<div
+  class="msg-box-left-padding"
+  [style]="'padding-right: 10px;height: ' + (isEditMode ? 'calc(100% - 32px)' : '100%')"
+>
+  <div class="card-body rssfeedcontents my-1" style="height: 100%" #rssFeed>
+    <div class="happytext">Loading...</div>
+  </div>
+</div>

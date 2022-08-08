@@ -1,0 +1,7 @@
+{
+  "npmName": "ng-midasapi",
+  "npmVersion": "1.0.0",
+  "snapshot": true,
+  "ngVersion": "9.0.0",
+  "modelPropertyNaming": "original"
+}

@@ -1,0 +1,32 @@
+.rde-form-hr {
+  margin-left: 30px;
+  margin-right: 12px;
+}
+.container-fluid .focus-container {
+  margin-left: 10px;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .rde-form-hr {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  .rde-form-heading {
+    margin-left: -20px;
+  }
+  .container-fluid .focus-container {
+    margin-left: -10px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .rde-form-heading {
+    margin-left: -10px;
+  }
+  .rde-form-hr {
+    margin-left: 18px;
+    margin-right: 12px;
+  }
+  .container-fluid .focus-container {
+    margin-left: -10px;
+  }
+}

@@ -1,0 +1,41 @@
+<ng-container *ngIf="rdeService.isReady | async">
+  <!-- Timeoout Screen -->
+  <div *ngIf="this.rdeService.timeoutExpired" style="padding: 20px;">
+    <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
+  </div>
+
+  <!-- Form Header -->
+  <div *ngIf="!this.rdeService.timeoutExpired">
+    <div class="container-fluid">
+      <div class="row" style="margin-top: 20px;">
+        <div class="col-md-1"></div>
+        <div class="col-md-8 text-left" style="font-size: 16px;">
+          <span style="font-weight: bold;">
+            {{ formTitle }}
+          </span>
+        </div>
+        <div class="col-md-2" style="bottom: 5px;">
+          <button class="btn float-right text-conduentblue" tooltip="Help" (click)="loadHelpDocument()">
+            <i class="fa fa-question-circle fa-md"></i>
+          </button>
+        </div>
+      </div>
+      <div class="row" style="padding: 0px;">
+        <div class="col-md-1"></div>
+        <div class="col-md-10" style="bottom: 20px;">
+          <hr style="border: 1px solid gray; border-radius: 5px;" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient Lookup-->
+    <div *ngIf="this.formType === 'Patient'">
+      <lib-cm-focus-unauth-select-patient></lib-cm-focus-unauth-select-patient>
+    </div>
+
+    <!-- Encounter Lookup-->
+    <div *ngIf="this.formType === 'Encounter'">
+      <lib-cm-focus-unauth-select-encounter></lib-cm-focus-unauth-select-encounter>
+    </div>
+  </div>
+</ng-container>

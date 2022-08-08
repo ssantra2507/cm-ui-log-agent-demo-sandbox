@@ -1,0 +1,98 @@
+import { Component, Input, OnInit } from '@angular/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { hasValue } from 'src/cm-core/classes/utilities';
+import { PatientService, RiskEventService } from 'src/cm-services/public-api';
+import { tap } from 'rxjs/operators';
+import { RiskEvent } from 'src/cm-model/risk-event';
+
+/** component declarator for the General tab on the Risk Events form */
+@Component({
+  selector: 'cm-risk-event-general',
+  templateUrl: './general.component.html',
+  styleUrls: ['./general.component.scss'],
+})
+
+/** class definition for the General Component which contains all functionality for the General tab on the Risk Event Form */
+export class GeneralComponent extends MidasTabComponent<RiskEvent> implements OnInit {
+  /** Used to disable form by user permissions. */
+  @Input() disableGeneralForm: boolean;
+  /** Used to disable facility field based on non patient status */
+  @Input() disableFacilityField: boolean;
+  /** active is a JSON object which determines if the facility is active or not */
+  active = { facility: false };
+  /** riskParameterTemplate is the empty object type for the risk Parameter dictionary - required on all multiple dictionary searches */
+  riskParameterTemplate = { Parameter: [''], ParameterName: '' };
+
+  /** Flag to check if the CopytoQM Button clicked.  */
+  @Input() btnCopytoQMClicked: boolean = false;
+
+  /** constructor method for general tab */
+  constructor(
+    private riskEventService: RiskEventService,
+    private patientservice: PatientService,
+    protected modalService: BsModalService
+  ) {
+    super(modalService);
+  }
+
+  /** Initialization routine for the General tab class */
+  ngOnInit() {
+    const dateOfEvent = this.theForm.get('DateOfEvent');
+    const NonPTAge = this.theForm.get('NonPTAge');
+    const nonPTDOB = this.theForm.get('NonPTDOB');
+
+    if (nonPTDOB) {
+      nonPTDOB.valueChanges.pipe(tap(() => this.disableFacilityFieldFn())).subscribe(() => {
+        if (dateOfEvent) {
+          dateOfEvent.updateValueAndValidity();
+        }
+      });
+    }
+
+    dateOfEvent.valueChanges.pipe(tap(() => this.disableFacilityFieldFn())).subscribe((eventDate: string) => {
+      if (eventDate && hasValue(nonPTDOB)) {
+        NonPTAge.setValue(this.patientservice.calculateMidasAge(eventDate, nonPTDOB.value));
+      }
+    });
+
+    this.disableFacilityFieldFn();
+  }
+
+  /** disableFacilityFieldFn - disable facility field   */
+  private disableFacilityFieldFn(): void {
+    if (this.disableFacilityField) {
+      this.theForm.get('Facility').disable();
+    } else {
+      this.theForm.get('Facility').enable();
+    }
+  }
+
+  /** updateEventNumber method updates the Event number field when it is empty and the event date is entered. */
+  updateEventNumber() {
+    if (!this.isLoading) {
+      if (this.theForm.get('DateOfEvent').value) {
+        if (this.theForm.get('DateOfEvent').valid) {
+          if (!this.theForm.get('EventNo').value) {
+            this.riskEventService.createIncident(this.theForm.get('DateOfEvent').value).subscribe(
+              (response) => {
+                this.theForm.get('EventNo').setValue(response);
+              },
+              (err) => console.log(err)
+            );
+          }
+        }
+      }
+    }
+    // Event Date also needs to trigger a few other date validators.
+
+    this.theForm.get('DateReceived')?.updateValueAndValidity();
+    this.theForm.get('DateClosed')?.updateValueAndValidity();
+    this.theForm.get('NonPTDOB')?.updateValueAndValidity();
+  }
+
+  /** onEventDateChanged - Sets the value of the age of the event when the event date changes */
+  onEventDateChange() {
+    this.updateEventNumber();
+  }
+}

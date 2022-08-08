@@ -1,0 +1,9 @@
+.check-inline {
+  margin-top: 0.4rem;
+}
+input[type='checkbox']:not(:checked):disabled {
+  background: #f4f4f4;
+}
+input[type='checkbox']:checked:disabled {
+  background: #aaafb9;
+}

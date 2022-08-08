@@ -1,0 +1,260 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-text-invalid-mb"
+>
+  <div
+    class="container-fluid form-section text-wrap mt-2 ml-auto process-comment-section"
+    style="overflow-x: hidden; width: 100%; margin-bottom: 20px"
+  >
+    <div class="border qm-border mt-1">
+      <div class="row form-row multiline-table-header pt-0 pb-0 ml-0 mr-0 pl-0 pr-0">
+        <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0" style="padding-top: 0px">
+          <div class="border-gray event-header-main">
+            <div class="form-row ml-0 mr-0 p-0 border-dep">
+              <div class="col event-header-dep pl-3 pr-1">Review Type</div>
+              <div class="col event-header-dep pl-2 pr-1">Service/Committee</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="qr-row-height-main">
+        <ng-container *ngFor="let review of reviewSeries; let i = index">
+          <div *ngIf="review?.ReviewType?.OID" class="form-row ml-0 mr-0">
+            <div
+              class="col process-grid-row"
+              [class.disabled]="isInquiry"
+              [ngClass]="
+                i === currentRow ? 'border border-conduentblue qr-row-selected-border qr-row' : 'qr-row qr-row-border'
+              "
+              (click)="setCurrentRow(i)"
+            >
+              <div class="row">
+                <div class="col qr-border-right pl-4 pr-0 py-1">
+                  {{ review?.ReviewType?.Name }}
+                </div>
+                <div class="col pl-3 py-1">
+                  {{ review?.ServiceCommitteeReviewing?.Name }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+      <div formArrayName="ReviewSeries">
+        <div
+          class="py-0 pr-0 m-0"
+          *ngFor="let review of this.getControls(this.theForm, 'ReviewSeries'); let i = index"
+          formGroupName="{{ i }}"
+        >
+          <div *ngIf="i === currentRow">
+            <div class="border border-rounded bg-white border-mediumgrey mt-0 ml-1 mr-1 mb-2 pr-2 pl-2">
+              <div class="text-container">
+                <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
+              </div>
+              <div
+                class="container-fluid form-section text-wrap mt-2 ml-auto date-review-file-section"
+                style="overflow-x: hidden; width: 100%"
+              >
+                <div class="row" [ngClass]="{ 'mb-2': isInquiry || secureAbstract }">
+                  <div class="col-md-11">
+                    <div class="row">
+                      <div class="col-md-6 date-container">
+                        <div class="row">
+                          <div class="col-lg-3 col-md-12 date-of-review-label">
+                            <label for="DateOfReview">Date</label>
+                          </div>
+                          <div class="col-lg-9 col-md-12 pr-2 date-of-review-control form-icon-wrapper">
+                            <cm-date
+                              formControlName="DateOfReview"
+                              ngDefaultControl
+                              [readonly]="isInquiry"
+                              (changed)="dateValidation()"
+                              [cmclass]="
+                                hasError(review?.get('DateOfReview')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                              "
+                            ></cm-date>
+                            <div *ngIf="errorMessage" class="row validation-row">
+                              <div class="col text-invalid">&nbsp;{{ errorMessage }}​​​​​​​​​​​</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-6 px-lg-0 reviewer-container">
+                        <div class="row">
+                          <div class="col-lg-3 col-md-12 reviewer-label">
+                            <label for="PeerReviewer">Reviewer</label>
+                          </div>
+                          <div class="col-lg-9 col-md-12 pr-2 reviewer-control form-icon-wrapper">
+                            <cm-dictionary
+                              formControlName="PeerReviewer"
+                              name="peerReviewer"
+                              dictionary="Providers"
+                              fieldLabelText="Reviewer"
+                              container="body"
+                              style="width: 100%"
+                              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                              [readonly]="isInquiry"
+                            ></cm-dictionary>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    class="ml-auto col-md-1 align-self-lg-start file-attachment-container"
+                    [ngClass]="errorMessage ? 'align-self-md-center' : 'align-self-md-end'"
+                  >
+                    <span class="anchor float-right">
+                      <button
+                        class="file-attachment border-0 pl-0 btn btn-primary btn-circle btn-circle-xs m-0 p-0"
+                        [ngClass]="{
+                          disabled: isInquiry && CountFiles(review) === 0,
+                          'file-active': isInquiry && CountFiles(review) > 0
+                        }"
+                        (click)="AttachFile(review, bsModalRef, isInquiry, formTitle)"
+                        tooltip="Attachments"
+                        container="body"
+                        type="button"
+                        [adaptivePosition]="false"
+                      >
+                        <i class="fa fa-paperclip fa-md text-white icon-color" [ngClass]="AttachClass(item)"></i>
+                      </button>
+                      <span class="counter-grid file-count" [hidden]="CountFiles(review) === 0">
+                        {{ showFileNumber(review) }}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-12 pr-3">
+                  <span class="anchor">
+                    <!-- this two disabled directive is causing warnings -->
+                    <cm-comment
+                      class="comments"
+                      formControlName="Comments"
+                      id="Comments_{{ i }}"
+                      fullheight="true"
+                      [secure]="secureAbstract"
+                      [override]="secureOverride"
+                      [disabled]="!hasValue(currentFormGroup) || isInquiry || disableProcessCommentsForm"
+                      [viewonly]="!hasValue(currentFormGroup) || isInquiry || disableProcessCommentsForm"
+                    ></cm-comment>
+                  </span>
+                </div>
+              </div>
+              <div class="routing-grid">
+                <div class="row form-row multiline-table-header pt-2 pb-0 pl-1 pr-1">
+                  <div
+                    class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0"
+                    style="padding-top: 0px"
+                  >
+                    <div class="col-lg-12 col-md-12 pl-0 pr-0 border-gray event-header-main">
+                      <div class="form-row ml-0 mr-0 p-0 border-dep">
+                        <div class="col event-header-dep pl-3 pr-1">Routing Date</div>
+                        <div class="col event-header-dep pl-2 pr-1">Routing</div>
+                        <div class="col event-header-dep pl-2 pr-1">Service/Committee</div>
+                        <div class="col event-header-dep pl-2 pr-1">Template</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div formArrayName="RoutingDispositions">
+                  <div class="table-overflow qr-event-table-body">
+                    <div
+                      class="form-row pl-2 pr-2 py-0 pr-0 m-0"
+                      *ngFor="let item of this.getControls(review, 'RoutingDispositions'); let childi = index"
+                      formGroupName="{{ childi }}"
+                      [ngClass]="{ 'ipad-grid-mb': routingDisLength === childi }"
+                    >
+                      <div
+                        class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                      >
+                        <cm-date
+                          formControlName="RoutingDate"
+                          id="routingDate"
+                          style="width: 100%"
+                          [readonly]="isInquiry || item?.get('ReviewExists')?.value"
+                          (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
+                          [cmclass]="hasError(item?.get('RoutingDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                        ></cm-date>
+                      </div>
+                      <div
+                        class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+                      >
+                        <cm-dictionarylocal
+                          formControlName="RoutingDisposition"
+                          name="routingDisposition"
+                          [dictdata]="qmDisposition"
+                          fieldLabelText="Routing"
+                          container="body"
+                          style="width: 100%"
+                          [readonly]="isInquiry || item?.get('ReviewExists')?.value"
+                          (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                          (changed)="
+                            errorCheck(item);
+                            fillLastItem(item, attributeGridTemplate);
+                            setDefaultServiceCommittee(item)
+                          "
+                          [cmclass]="
+                            item.get('RoutingDisposition').invalid && submittedInvalid && hasValue(item)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-dictionarylocal>
+                      </div>
+                      <div
+                        class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+                      >
+                        <cm-dictionarylocal
+                          formControlName="ServiceCommitteeReferral"
+                          name="serviceCommitteeReferral"
+                          [dictdata]="serviceCommitte"
+                          fieldLabelText="Service/Committee"
+                          container="body"
+                          style="width: 100%"
+                          [readonly]="isInquiry || item?.get('ReviewExists')?.value"
+                          (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                          (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
+                          [cmclass]="
+                            item.get('ServiceCommitteeReferral').invalid && submittedInvalid && hasValue(item)
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-dictionarylocal>
+                      </div>
+                      <div
+                        class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                      >
+                        <cm-dictionarylocal
+                          formControlName="Template"
+                          name="template"
+                          [dictdata]="qmReviewTemplate"
+                          fieldLabelText="Template"
+                          container="body"
+                          style="width: 100%"
+                          [readonly]="isInquiry || item?.get('ReviewExists')?.value"
+                          (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate); addedTemplate(item)"
+                          (onfocus)="dictionaryDropdownLeftAlignment('-144px')"
+                        ></cm-dictionarylocal>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row validation-row mb-1">
+                    <div class="col text-invalid">&nbsp;{{ eventGridErrorMessage }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

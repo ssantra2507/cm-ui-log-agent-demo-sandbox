@@ -1,0 +1,184 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div
+    class="d-flex flex-column"
+    [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
+  >
+    <div class="flex-grow-1 d-flex flex-column">
+      <!-- top button bar -->
+      <div class="container-fluid form-top-bar">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-right ipad-button-section">
+              <cm-field-rules-icon></cm-field-rules-icon>
+              <!-- <button class="btn btn-primary m-1 btn-rounded-submenu" [hidden]="functionCode=='RI'">Copy to QM</button> -->
+              <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Print"><i class="fa fa-print"></i></button> -->
+              <button
+                class="btn btn-primary btn-circle btn-circle-xs m-1"
+                (click)="loadLastValues()"
+                tooltip="Load Last Values"
+                type="button"
+                [disabled]="!lastEntryEpisodeOID || isInquiryMode"
+                *ngIf="displayLoadLastValues"
+              >
+                <i class="fa fa-sync"></i>
+              </button>
+              <button
+                class="btn btn-primary btn-circle btn-circle-xs m-1"
+                (click)="OpenQualifyingCriteria()"
+                tooltip="Qualifying Criteria"
+                type="button"
+                *ngIf="this.qualifyingCriteria?.length > 0"
+              >
+                <i class="far fa-map"></i>
+              </button>
+              <span class="anchor">
+                <button
+                  class="btn btn-primary btn-circle btn-circle-xs m-1"
+                  (click)="AttachFiles()"
+                  tooltip="Attachments"
+                  type="button"
+                >
+                  <i class="fa fa-paperclip"></i>
+                </button>
+                <span class="counter" [hidden]="CountFiles() === 0">
+                  {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
+                </span>
+              </span>
+              <button
+                id="Delete"
+                class="btn btn-primary btn-circle btn-circle-xs m-1"
+                tooltip="Delete"
+                *ngIf="checkFocusDeletePermission()"
+                (click)="deleteFocusEntry()"
+                [hidden]="isInquiryMode"
+              >
+                <i class="fa fa-trash"></i>
+              </button>
+              <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Generate Document"><i class="far fa-file-word"></i></button> -->
+              <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
+                <i class="fa fa-question"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- main form pane -->
+      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+        <div class="row h-100">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+            <div class="row pt-3 mx-3 focus-header">
+              <div class="col-7 col-md-4 fs-xl font-weight-bold px-0">
+                <div style="word-wrap: break-word">{{ focusName }}</div>
+              </div>
+              <div class="col-5 col-md-8">
+                <div class="row">
+                  <div class="col-2 focus-label required mt-1">Date &nbsp;</div>
+                  <div class="col-4 form-icon-wrapper px-1">
+                    <cm-date
+                      formControlName="focusDate"
+                      [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [readonly]="isInquiryMode"
+                      [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
+                      (onblur)="focusIDAutoAssign()"
+                      (changed)="theData.DateOfFocusAppVarOID ? onChangeDateOfFocus() : null"
+                      ngDefaultControl
+                    ></cm-date>
+                    <span *ngIf="hasError(theForm.get('focusDate'))" class="text-invalid">{{
+                      validationError(theForm.get('focusDate'), 'Date')
+                    }}</span>
+                    <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
+                  </div>
+                  <div class="col-2 focus-label required mt-1">Focus ID &nbsp;</div>
+                  <div class="col-4 form-icon-wrapper px-1">
+                    <cm-text
+                      name="focusID"
+                      formControlName="focusID"
+                      [disabled]="isInquiryMode"
+                      [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      ngDefaultControl
+                      maxlength="30"
+                    ></cm-text>
+                    <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
+                      validationError(theForm.get('focusID'), 'Focus ID')
+                    }}</span>
+                    <span *ngIf="!hasError(theForm.get('focusID'))">&nbsp;</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="container-fluid focus-container">
+              <div
+                class="container-fluid pt-3"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-user-fields
+                  *ngIf="theData?.RootField"
+                  [formRawData]="theData"
+                  [isInquiry]="isInquiryMode"
+                ></cm-tab-user-fields>
+              </div>
+            </div>
+          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- bottom bar (save) -->
+  <div class="container-fluid lower-button-bar">
+    <div class="row">
+      <div class="col-md-12 lower-btn-row form-lower-button-row">
+        <div class="button-section float-right lower-btn-section">
+          <section class="completed-section">
+            <div class="custom-control custom-switch completed-margin">
+              <input
+                type="checkbox"
+                class="custom-control-input"
+                formControlName="completed"
+                [disabled]="isInquiryMode"
+                id="CompleteSwitch"
+                color="accent"
+              />
+              <label
+                class="custom-control-label"
+                [for]="isInquiryMode ? '' : 'CompleteSwitch'"
+                [ngClass]="this.getCompletedStatus() ? 'completed-true' : 'completed-false'"
+                >Completed</label
+              >
+            </div>
+          </section>
+
+          <button
+            type="button"
+            class="btn btn-primary lower-btn btn-rounded"
+            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
+            (click)="saveForm()"
+            [disabled]="isLoading"
+          >
+            Save
+          </button>
+          <button
+            type="button"
+            class="btn btn-light lower-btn btn-rounded"
+            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
+            (click)="cancelForm(theForm, theData, accessLog)"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary lower-btn btn-rounded"
+            [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI')"
+            (click)="cancelForm(theForm, theData, accessLog)"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,7 @@
+{
+  "threshold": 100,
+  "reporters": ["html", "console"],
+  "format": "typescript",
+  "ignore": ["**/__snapshots__/**", "**/cm-midas-api/**", "**/test.ts", "**/*.spec.ts", "**/environment*"],
+  "absolute": true
+}

@@ -1,0 +1,9 @@
+# Ignore artifacts:
+dist
+coverage
+node_modules
+projects
+
+# Ignore all JS files:
+*.js
+

@@ -1,0 +1,95 @@
+<div class="form-row">
+  <div class="search-space"></div>
+  <div class="search-result">
+    <div
+      class="border border-rounded border-mediumgrey bg-white mt-2 ml-1 mr-1 search-result-content"
+      [ngStyle]="{ 'padding-bottom': loading ? '15px' : '' }"
+    >
+      <span class="dependent-grid-label ipad-ml-4 pl-2 pr-2 ipad-lbl-ml">Encounters</span>
+      <p-table
+        [value]="encounterList"
+        [scrollable]="true"
+        [scrollHeight]="setScrollHeight()"
+        [resizableColumns]="true"
+        [(selection)]="selectedEncounter"
+        [selectionMode]="'single'"
+        [loading]="loading"
+      >
+        <ng-template pTemplate="header" let-columns>
+          <tr *ngIf="!loading" class="encounter-table-header-row">
+            <th>Patient Name</th>
+            <th>Birth Date</th>
+            <th>Enc. Type</th>
+            <th>Enc. Start Date</th>
+            <th>Dis. Date</th>
+            <th>Location</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
+          <tr class="patient-table-data-row" style="border-bottom: steelblue;" [pSelectableRow]="encounter">
+            <td>
+              <span
+                [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
+                [tooltip]="encounter?.Name === '<Blocked>' ? 'Private' : encounter?.Name"
+                [placement]="+rowIndex === 0 ? 'right' : 'top'"
+                container="body"
+                [adaptivePosition]="false"
+              >
+                {{ fieldMarkupText(encounter.Name).replace(',', ', ') }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="encounter.BirthDate === '<Blocked>' ? 'private' : ''"
+                [tooltip]="encounter.BirthDate === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(encounter.BirthDate) }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="encounter.EncounterTypeName === '<Blocked>' ? 'private' : ''"
+                [tooltip]="encounter.EncounterTypeName === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(encounter.EncounterTypeName) }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"
+                [tooltip]="encounter.StartDate === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(encounter.StartDate) }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="encounter.DischargeDate === '<Blocked>' ? 'private' : ''"
+                [tooltip]="encounter.DischargeDate === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(encounter.DischargeDate) }}
+              </span>
+            </td>
+            <td>
+              <span
+                [ngClass]="encounter.LocationName === '<Blocked>' ? 'private' : ''"
+                [tooltip]="encounter.LocationName === '<Blocked>' ? 'Private' : ''"
+              >
+                {{ fieldMarkupText(encounter.LocationName) }}
+              </span>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <br />
+          <tr>
+            <td [attr.colspan]="6" style="margin-left: 14px !important;">
+              No records found.
+            </td>
+          </tr>
+          <br />
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>

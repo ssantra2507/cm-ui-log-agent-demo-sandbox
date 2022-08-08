@@ -1,0 +1,416 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  container="body"
+>
+  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden;">
+    <!-- Each row will have 2 columns of controls.  equally spaced-->
+    <!-- Name / UNVID -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpName" class="required">Name</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Name"
+              maxlength="80"
+              [cmclass]="hasError(theForm.get('Name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (onblur)="nameValidationError()"
+              (cleared)="nameValidationError()"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('Name'))" class="text-invalid">
+              {{ validationError(theForm.get('Name'), 'Name') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpUniversalId" class="required">Universal ID</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper pl-2">
+            <cm-text
+              formControlName="UNVID"
+              (changed)="universalIDValidationError(theForm.get('UNVID'))"
+              (onblur)="checkDuplicateID()"
+              [cmclass]="hasError(theForm.get('UNVID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row pl-3">
+          <div class="col-lg-8 col-md-12 ml-auto pl-2">
+            <span *ngIf="hasError(theForm.get('UNVID'))" class="text-invalid universal-id-invalid">
+              {{ validationError(theForm.get('UNVID'), 'Universal ID') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Patient ID Numbers -->
+    <div class="row top-row">
+      <div class="col-lg-2 col-md-12 pr-0 pl-0">
+        <label for="patientIdNumber" class="pl-patient-id-numbers">Patient ID Numbers</label>
+      </div>
+      <div class="col-lg-10 col-md-12 pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1 patient-id-number">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+            <div class="form-row border-gray" style="padding: 0px;">
+              <div class="col referral-header pl-2 pr-0">Type</div>
+              <div class="col-2 referral-header pl-1">ID Number</div>
+              <div class="col referral-header pl-1">Facility</div>
+              <div class="col-auto referral-header px-1" style="width: 21px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="border-gray bg-whiteback table-overflow"
+          [ngClass]="
+            setClasses(isDemographicsTabBtnClicked, patientIdNumberGrid, intialNumofRows, false, 'PatientIDNumbersGrid')
+          "
+          formArrayName="PatientIDNumbers"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'PatientIDNumbers'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff;"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="PatientIDNumbersGrid{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionarylocal
+                name="PatientIDType"
+                [dictdata]="idType"
+                formControlName="PatientIDType"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="hasError(item.get('PatientIDType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="errorCheck(item, patientIdTemplate)"
+                (cleared)="errorCheck(item, patientIdTemplate)"
+                container="body"
+                style="width: 100%;"
+                forceLocalLookup="true"
+                fieldLabelText="Type"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-text
+                name="PatientIDNumber"
+                formControlName="PatientIDNumber"
+                maxlength="25"
+                (onfocus)="setCurrentRow(i)"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="
+                  hasError(item.get('PatientIDNumber')) || isInvalidPatientID(i)
+                    ? 'form-icon-field-invalid'
+                    : 'form-icon-field'
+                "
+                (changed)="errorCheck(item, patientIdTemplate)"
+                (cleared)="errorCheck(item, patientIdTemplate)"
+                style="width: 100%;"
+              ></cm-text>
+              <span *ngIf="patientIdValidation.length > 0 && patientIdValidation[i]?.Valid" class="invalid-id">{{
+                patientIdValidation[i]?.Valid
+              }}</span>
+            </div>
+            <div
+              class="col pl-1 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              [ngClass]="
+                item.get('Facility').enabled && i < this.getControls(theForm, 'PatientIDNumbers').length - 1
+                  ? 'conditionally-required-grid'
+                  : ''
+              "
+            >
+              <cm-dictionarylocal
+                name="Facility"
+                [dictdata]="facilities"
+                formControlName="Facility"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="hasError(item.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="errorCheck(item, patientIdTemplate)"
+                (cleared)="errorCheck(item, patientIdTemplate)"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Facility"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="PatientIdMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px;"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, patientIdTemplate); errorCheck(item, patientIdTemplate)"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'patientid'); errorCheck(item, patientIdTemplate)"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'patientid')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('patientid') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'patientid', patientIdTemplate); errorCheck(item, patientIdTemplate)"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('patientid') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item); errorCheck(item, patientIdTemplate)"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="patientIdNumberGrid > intialNumofRows" class="cm-view-more-background">
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="toggleViewMoreViewLess()"
+            >
+              View {{ isDemographicsTabBtnClicked ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%);">
+          <div class="col text-invalid patient-id-invalid">&nbsp;{{ patientIdErrorMessage }}</div>
+        </div>
+      </div>
+    </div>
+    <!-- BirthDate / Marital Status -->
+    <div class="row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="birthdate" class="required">Birth Date</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DOB"
+              (changed)="onDateChange(this.theForm.get('DateOfDeath'))"
+              (cleared)="onDateChange(this.theForm.get('DateOfDeath'))"
+              [cmclass]="hasError(theForm.get('DOB')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('DOB'), 'Birth Date')"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('DOB'))" class="text-invalid">
+              {{ validationError(theForm.get('DOB'), 'Birth Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpMaritalStatus">Marital Status</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="MaritalStatus"
+              dictionary="MaritalStatus"
+              [cmclass]="hasError(theForm.get('MaritalStatus')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Age / Language -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="age">Age</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="Age"></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto"></div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpLanguage">Language</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="Language"
+              dictionary="Languages"
+              [cmclass]="hasError(theForm.get('Language')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Sex / Citizenship -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="sex" class="required">Sex</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <select
+              class="form-icon-field form-control"
+              formControlName="Sex"
+              [ngStyle]="{
+                'box-shadow':
+                  theForm.get('Sex').hasError('required') && submittedInvalid
+                    ? '0px 2px 4px rgba(201, 37, 0, 0.6)'
+                    : 'none'
+              }"
+            >
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('Sex'))" class="text-invalid">
+              {{ validationError(theForm.get('Sex'), 'Sex') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpCitizenship">Citizenship</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="Citizenship"
+              dictionary="Citizenship"
+              [cmclass]="hasError(theForm.get('Citizenship')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Date of Death / Religion -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpDateOfDeath">Date of Death</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DateOfDeath"
+              (changed)="onDateChange(theForm.get('DOB'))"
+              (cleared)="onDateChange(theForm.get('DOB'))"
+              [cmclass]="hasError(theForm.get('DateOfDeath')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('DateOfDeath'), 'Birth Date')"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('DateOfDeath'))" class="text-invalid">
+              {{ validationError(theForm.get('DateOfDeath'), 'Birth Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpReligion">Religion</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="Religion"
+              dictionary="Religion"
+              [cmclass]="hasError(theForm.get('Religion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Hispanic / Race -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="hispanic">Hispanic</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <select class="form-icon-field form-control" formControlName="Hispanic">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto"></div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpRace">Race</label></div>
+          <div
+            class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+          >
+            <cm-dictionarymultr
+              dictionary="Race"
+              [disabled]="functionCode === 'REGI'"
+              fgName="Races"
+              [templateItem]="this.raceTemplate"
+              [parentArray]="this.theModel.Races"
+              displayField="Races"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('Races'))" class="text-invalid">
+              {{ validationError(theForm.get('Races'), 'Race') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

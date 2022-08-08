@@ -1,0 +1,79 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="row top-row mt-md-2">
+    <div class="col-sm-6">
+      <div class="form-row">
+        <div class="col-lg-4 col-md-12 pt-lg-2 pl-0"><label for="inpPhysicianWitnesses">Physician</label></div>
+        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+          <cm-dictionarymultr
+            dictionary="Providers"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            [disabled]="isInquiry || disableWitnessesForm"
+            fgName="PhysicianWitnesses"
+            [templateItem]="this.physicianWitnessTemplate"
+            [parentArray]="this.theModel.PhysicianWitnesses"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto pl-md-3 pl-lg-2 col-lg-8 col-md-12">
+          <span *ngIf="theForm.get('PhysicianWitnesses').hasError('duplicates')" class="text-invalid">
+            Duplicate entries found</span
+          >
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6">
+      <div class="form-row">
+        <div class="col-lg-4 col-md-12 pt-lg-2 pl-0"><label for="inpEmployeeWitnesses">Employee</label></div>
+        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+          <cm-dictionarymultr
+            dictionary="Employees"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            [disabled]="isInquiry || disableWitnessesForm"
+            fgName="EmployeeWitnesses"
+            [templateItem]="this.employeeWitnessTemplate"
+            [parentArray]="this.theModel.EmployeeWitnesses"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto pl-md-3 pl-lg-2 col-lg-8 col-md-12">
+          <span *ngIf="theForm.get('EmployeeWitnesses').hasError('duplicates')" class="text-invalid">
+            Duplicate entries found</span
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-sm-6">
+      <div class="form-row mt-md-2">
+        <div class="col-lg-4 col-md-12 pt-lg-2 pl-0"><label for="inpOtherWitnesses">Other</label></div>
+        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+          <cm-multitext
+            fgName="OtherWitnesses"
+            [disabled]="isInquiry || disableWitnessesForm"
+            [templateItem]="this.otherWitnessTemplate"
+            [parentArray]="this.theModel.OtherWitnesses"
+            displayField="OtherWitness"
+            maxlength="50"
+          ></cm-multitext>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto pl-md-3 pl-lg-2 col-lg-8 col-md-12">
+          <span *ngIf="getOtherWitnessError('invalidCacheCharacters')" class="text-invalid">{{
+            'Cannot contain ' + this.otherWitnessError
+          }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

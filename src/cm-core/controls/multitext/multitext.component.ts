@@ -1,0 +1,280 @@
+import { Component, ElementRef, HostBinding, Input, OnChanges, ViewChild } from '@angular/core';
+import { ControlContainer, FormArray, FormBuilder, FormControl, FormGroupDirective } from '@angular/forms';
+import { hasValue } from '../../classes/utilities';
+
+/** component declarator for the multi text field */
+@Component({
+  // eslint-disable-next-line @angular-eslint/component-selector
+  selector: 'cm-multitext',
+  viewProviders: [
+    {
+      provide: ControlContainer,
+      useExisting: FormGroupDirective,
+    },
+  ],
+  templateUrl: './multitext.component.html',
+  styleUrls: ['./multitext.component.scss'],
+})
+
+/** Export class for multi text field */
+export class MultitextComponent implements OnChanges {
+  /** Parent Array */
+  @Input() parentArray;
+  /** Form Group Name */
+  @Input() fgName: string;
+  /** Disabled flag */
+  @Input() disabled: boolean;
+  /** Input Disabled flag */
+  @Input() inputDisabled: boolean;
+  /** Custom class */
+  @Input() cmclass: string;
+  /** Display Field Name */
+  @Input() displayField: string;
+  /** Hide the insert row buttton from the dropdown menu */
+  @Input() hideInsertRow = false;
+  /** Hide the cut row buttton from the dropdown menu */
+  @Input() hideCutRow = false;
+  /** Hide the copy row buttton from the dropdown menu */
+  @Input() hideCopyRow = false;
+  /** Hide the paste row buttton from the dropdown menu */
+  @Input() hidePasteRow = false;
+  /** Hide the delete row buttton from the dropdown menu */
+  @Input() hideDeleteRow = false;
+  /** Hides the dropdown menu and only shows the delete button in it's place */
+  @Input() showDeleteButton = false;
+  /** Don't fill last item prevents the form from auto adding blank inputs fields */
+  @Input() dontFillLastItem = false;
+  /** controls whether the no entries message is displayed or not when no values exist in the array */
+  @Input() showNoEntriesMessage = false;
+  /** Form Group Directive */
+  controlForm: FormGroupDirective;
+  /** Clip Board */
+  clipboard = [];
+  /** Current value */
+  textValue = '';
+  /** Content Names */
+  contentNames = [];
+  /** Index for currently active item */
+  activeIndex: number;
+
+  /** allowing function access from template */
+  hasValue = hasValue;
+
+  /** Input Element */
+  @ViewChild('inp') inp: ElementRef;
+  /** template item */
+  private pTemplateItem = {};
+  /** Host Binding for template item */
+  @HostBinding('attr.templateItem') TemplateItem = null;
+  /** Value for template item */
+  @Input() set templateItem(value: {}) {
+    this.pTemplateItem = value;
+    this.TemplateItem = value;
+  }
+
+  /** Get template item */
+  get templateItem() {
+    return this.pTemplateItem;
+  }
+
+  /** Max length attribute */
+  @HostBinding('attr.maxlength') maxLength = null;
+
+  /** Max length setter */
+  @Input()
+  set maxlength(value: number) {
+    this.maxLength = value;
+  }
+
+  /** Construct current instance
+   * @param fb is Form Builder
+   * @param parent is parent of current multi text field
+   */
+  constructor(private fb: FormBuilder, parent: FormGroupDirective) {
+    this.controlForm = parent;
+  }
+
+  /** Handle Change Event */
+  ngOnChanges(changes) {
+    if (changes.parentArray) {
+      this.buildControl();
+    }
+  }
+
+  /** Create the control */
+  buildControl() {
+    const validator = this.controlForm.form.get(this.fgName).validator;
+    this.controlForm.form.controls[this.fgName] = this.fb.array([], validator);
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    // Always need one empty row in the array
+    if (fa.length === 0) {
+      fa.push(this.fb.group(this.templateItem));
+    }
+    // Load the form array so it has enough positions to patch
+    if (this.parentArray) {
+      // eslint-disable-next-line @typescript-eslint/prefer-for-of
+      for (let i = 0; i < this.parentArray.length; i++) {
+        fa.push(this.fb.group(this.templateItem));
+      }
+      fa.patchValue(this.parentArray);
+      // Fill Name (used for typeahead) with name from Object
+      for (let i = 0; i < this.parentArray.length; i++) {
+        fa.controls[i].get(this.displayField).setValue(fa.value[i][this.displayField]);
+      }
+    }
+    if (this.disabled || this.inputDisabled) {
+      fa.disable();
+    }
+  }
+
+  /** Clean one item */
+  clearItem(index) {
+    // eslint-disable-next-line guard-for-in
+    const items = this.controlForm.form.get(this.fgName) as FormArray;
+    items.removeAt(index);
+    this.fillLastItem();
+  }
+
+  /** Fill last item */
+  fillLastItem() {
+    if (this.dontFillLastItem) {
+      return;
+    }
+    const items = this.controlForm.form.get(this.fgName) as FormArray;
+    // const items = item._parent as FormArray;
+    if (items.length < 1 || this.hasValue(items.controls[items.controls.length - 1] as FormControl)) {
+      // Using spread operator to make sure we create a copy of the template
+      items.insert(items.length, this.fb.group({ ...this.templateItem }));
+    }
+    items.updateValueAndValidity();
+  }
+
+  /** Determine whether an item can be deleted
+   * @param index is the index within item to be checked
+   * @param item is the item to be checked
+   * @return boolean flag indicating whether item can be deleted
+   */
+  canDeleteItem(index, item) {
+    if (!item) {
+      return false;
+    }
+    // const fa = item._parent as FormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+
+    // Can delete if the item has a content.  Can delete if we're not on the last item.
+    if (this.hasValue(item) || fa.length > index + 1) {
+      return true;
+    }
+    // If we're on the last item and its empty then we're here.  If the prior element is empty then we can delete this one.
+    if (fa.length - 2 >= 0) {
+      const prev = fa.controls[fa.length - 2];
+      if (!this.hasValue(prev)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Remove one item
+   * @param index is the index within item to be removed
+   * @param item is the item to be removed
+   */
+  removeItem(index, item) {
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    if (fa.length === 1 && !this.dontFillLastItem) {
+      this.clearItem(index);
+      return false;
+    } else {
+      // can't remove last empty item unless there is an item that is empty just before it.
+      if (index === fa.length - 1 && !this.hasValue(item)) {
+        if (fa.length - 2 >= 0) {
+          const prev = fa.controls[fa.length - 2];
+          if (this.hasValue(prev)) {
+            return false;
+          }
+        }
+      }
+
+      fa.removeAt(index);
+      this.fillLastItem();
+    }
+  }
+
+  /** Cut one item
+   * @param index is the index within item to be cut
+   * @param item is the item to be cut
+   *
+   */
+  cutItem(index, item) {
+    if (!this.hasValue(item)) {
+      return false;
+    }
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    if (fa.length === 1) {
+      return false;
+    }
+    this.clipboard[this.textValue] = fa.controls[index];
+    this.removeItem(index, item);
+  }
+
+  /** Insert one item
+   * @param index is the index within item to be inserted
+   *
+   */
+  protected insertItem(index: number): void {
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    // Using spread operator to make sure we create a copy of the template
+    fa.insert(index + 1, this.fb.group({ ...this.templateItem }));
+  }
+
+  /** Get controls
+   * @return handle to controls
+   */
+  getControls() {
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    return fa.controls;
+  }
+
+  /** Copyone item
+   * @param index is the index within item to be copied
+   * @param item is the item to be copied
+   *
+   */
+  copyItem(index, item) {
+    if (!this.hasValue(item)) {
+      return false;
+    }
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    this.clipboard[this.textValue] = fa.controls[index];
+    return true;
+  }
+
+  /** Paste one item
+   * @param index is the index within item to be pasted
+   * @param item is the item to be pasted
+   *
+   */
+  pasteItem(index, item) {
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    const fc = this.clipboard[this.textValue] as FormControl;
+    // Using spread operator to make sure we create a copy of the template
+    const pasteItem = this.fb.group({ ...fc.value });
+    // const pasteItem = this.fb.group( { ...this.templateItem } );
+    if (this.hasValue(item)) {
+      fa.insert(index + 1, pasteItem);
+    } else {
+      item.setValue(pasteItem.value);
+    }
+    this.fillLastItem();
+  }
+
+  /** Determine whether the clipboard is empty
+   * @return boolean flag indicating that the clipboard is empty
+   */
+  isClipboardEmpty() {
+    if (!this.clipboard[this.textValue]) {
+      return true;
+    }
+    return false;
+  }
+}

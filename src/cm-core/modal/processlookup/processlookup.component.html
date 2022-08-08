@@ -1,0 +1,541 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">{{ title }}</div>
+      <div *ngIf="this.focusDefn" class="fs-xl modal-subtitle">{{ focusDefn?.Name }}</div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
+        <button
+          type="button"
+          class="text-conduentblue border-0 form-icon-modal"
+          aria-label="Help"
+          (click)="loadHelpDocument()"
+        >
+          <i class="fa fa-question-circle fa-md"></i>
+        </button>
+        <button
+          type="button"
+          class="text-conduentblue border-0 form-icon-modal pr-1"
+          aria-label="Close"
+          (click)="close()"
+        >
+          <i class="fa fa-times fa-md"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<hr class="mx-3 my-0" />
+
+<!-- Search Control Line -->
+<div #processFocusForm [formGroup]="lookupForm" (keyup)="searchOnEnter($event)">
+  <div class="row mx-2 mt-2">
+    <div class="col-md-4 p-1 align-self-end">
+      <div class="font-weight-bold">Date From</div>
+      <div class="form-icon-wrapper mt-2">
+        <cm-date
+          formControlName="dateFrom"
+          (onblur)="dateValidation()"
+          [cmclass]="lookupForm.controls['dateFrom'].errors ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
+      </div>
+    </div>
+    <div class="col-md-4 p-1 align-self-end">
+      <div class="font-weight-bold">Date To</div>
+      <div class="form-icon-wrapper mt-2">
+        <cm-date
+          formControlName="dateTo"
+          (onblur)="dateValidation()"
+          [cmclass]="lookupForm.controls['dateTo'].errors ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-date>
+      </div>
+    </div>
+    <div class="col-2 p-1 align-self-end">
+      <div class="font-weight-bold">Completed</div>
+      <div class="form-icon-wrapper mt-2">
+        <select formControlName="completed" class="form-icon-field form-control">
+          <option value="Yes">Yes</option>
+          <option value="No">No</option>
+        </select>
+      </div>
+    </div>
+    <div class="col-2 p-1 align-self-end">
+      <div class="font-weight-bold">Last Updated By</div>
+      <div class="form-icon-wrapper mt-2">
+        <cm-dictionary
+          dictionary="UserDefn"
+          filterParameter="UserDefnUsers"
+          formControlName="lastUpdatedBy"
+          fieldLabelText="Last Updated By"
+          (onfocus)="dictionaryDropdownLeftAlignment('-200px')"
+        ></cm-dictionary>
+      </div>
+    </div>
+  </div>
+  <div class="row mx-2 mt-0">
+    <div class="col-md-4 px-1 py-0 align-self-end text-invalid">{{ dateFromErrorText }}</div>
+    <div class="col-md-4 px-1 py-0 align-self-end text-invalid">{{ dateToErrorText }}</div>
+  </div>
+  <div class="row mx-2 mt-2">
+    <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField1Context"></ng-container>
+    <ng-container *ngIf="customField2ControlRow === 1">
+      <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField2Context"></ng-container>
+    </ng-container>
+    <div
+      *ngIf="searchButtonControlRow === 1"
+      class="col p-1 pt-0 align-self-end"
+      style="min-width: 170px; line-height: 25px"
+    >
+      <button
+        class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right"
+        (click)="focusSearch()"
+        [disabled]="!this.lookupForm.valid"
+      >
+        Search
+      </button>
+      <span
+        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        [hidden]="!lookupForm.dirty"
+        (click)="resetSearch()"
+        >Reset Search</span
+      >
+    </div>
+  </div>
+  <div *ngIf="customField1ControlRow > 0" class="row mx-2 mt-0">
+    <div class="col-3 px-1 py-0 align-self-end text-invalid">
+      <span style="display: none">Validation Row</span>
+    </div>
+  </div>
+  <div *ngIf="searchButtonControlRow > 1" class="row mx-2 mt-2">
+    <ng-container *ngIf="customField2ControlRow === 2">
+      <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField2Context"></ng-container>
+    </ng-container>
+    <ng-container *ngIf="customField3ControlRow === 2">
+      <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField3Context"></ng-container>
+    </ng-container>
+    <div
+      *ngIf="searchButtonControlRow === 2"
+      class="col p-1 pt-0 align-self-end"
+      style="min-width: 170px; line-height: 25px"
+    >
+      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="focusSearch()">
+        Search
+      </button>
+      <span
+        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        [hidden]="!lookupForm.dirty"
+        (click)="resetSearch()"
+        >Reset Search</span
+      >
+    </div>
+  </div>
+  <div *ngIf="customField2ControlRow + customField3ControlRow > 1" class="row mx-2 mt-0">
+    <div class="col-3 px-1 py-0 align-self-end text-invalid">
+      <span style="display: none">Validation Row</span>
+    </div>
+  </div>
+  <div class="row mx-2 mt-2" *ngIf="searchButtonControlRow > 2">
+    <ng-container *ngIf="customField3ControlRow === 3">
+      <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField3Context"></ng-container>
+    </ng-container>
+    <div
+      *ngIf="searchButtonControlRow === 3"
+      class="col p-1 pt-0 align-self-end"
+      style="min-width: 170px; line-height: 25px"
+    >
+      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="focusSearch()">
+        Search
+      </button>
+      <span
+        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        [hidden]="!lookupForm.dirty"
+        (click)="resetSearch()"
+        >Reset Search</span
+      >
+    </div>
+  </div>
+  <div *ngIf="customField3ControlRow === 3" class="row mx-2 mt-0">
+    <div class="col-3 px-1 py-0 align-self-end text-invalid">
+      <span style="display: none">Validation Row</span>
+    </div>
+  </div>
+  <div *ngIf="searchButtonControlRow === 4" class="row mx-2 mt-2">
+    <div class="col p-1 pt-0 align-self-end" style="min-width: 170px; line-height: 25px">
+      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="focusSearch()">
+        Search
+      </button>
+      <span
+        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        [hidden]="!lookupForm.dirty"
+        (click)="resetSearch()"
+        >Reset Search</span
+      >
+    </div>
+  </div>
+  <ng-template
+    #lookupFieldTemplate
+    let-customField="customField"
+    let-customFieldName="customFieldName"
+    let-options="options"
+  >
+    <ng-container [ngSwitch]="getControlType(customField?.Type)">
+      <div
+        *ngSwitchCase="'2FRFW'"
+        class="px-0 pb-1 align-self-end"
+        [ngClass]="'col-' + getControlWidth(customField?.Type)"
+      >
+        <!-- Only DateField fits this case for now. -->
+        <div class="row p-0 m-0">
+          <div class="col-6 px-1 m-0">
+            <div class="row p-0 m-0">
+              <div class="col-4 font-weight-bold px-0 my-auto">
+                {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
+              </div>
+              <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
+                <cm-date [formControlName]="customFieldName + 'F1'"></cm-date>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 px-1 m-0">
+            <div class="row p-0 m-0">
+              <div class="col-4 font-weight-bold p-0 my-auto">
+                {{ customField.ProcessFocusColumnHeader || customField.Prompt }} To
+              </div>
+              <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
+                <cm-date [formControlName]="customFieldName + 'T1'"></cm-date>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        *ngSwitchCase="'2FR'"
+        class="px-1 pb-1 align-self-end"
+        [ngClass]="'col-' + getControlWidth(customField?.Type)"
+      >
+        <ng-container [ngSwitch]="customField.Type">
+          <div *ngSwitchCase="'ElapsedDays'" class="row p-0 m-0">
+            <div class="col-4 p-0 mx-0 my-auto font-weight-bold">
+              {{ customField.ProcessFocusColumnHeader || customField.Prompt }}
+            </div>
+            <div class="col-2 form-icon-wrapper px-0 my-auto">
+              <cm-text [formControlName]="customFieldName + 'F1'"></cm-text>
+            </div>
+            <div class="col-2 form-icon-wrapper px-1 my-auto">To</div>
+            <div class="col-2 form-icon-wrapper px-0 my-auto">
+              <cm-text [formControlName]="customFieldName + 'T1'"></cm-text>
+            </div>
+            <div class="col-2 form-icon-wrapper px-1 my-auto">Days</div>
+          </div>
+          <div *ngSwitchDefault class="row p-0 m-0">
+            <div class="col-4 font-weight-bold my-auto px-0">
+              {{ customField.ProcessFocusColumnHeader || customField.Prompt }}
+            </div>
+            <div class="col form-icon-wrapper px-0" [ngSwitch]="customField.Type">
+              <cm-time
+                *ngSwitchCase="'TimeField'"
+                [formControlName]="customFieldName + 'F1'"
+                placeholder="00:00"
+              ></cm-time>
+              <cm-text *ngSwitchDefault [formControlName]="customFieldName + 'F1'"></cm-text>
+            </div>
+            <div class="col-2 col-xs-4 px-0 text-center my-auto">To</div>
+            <div class="col form-icon-wrapper p-0" [ngSwitch]="customField.Type">
+              <cm-time
+                *ngSwitchCase="'TimeField'"
+                [formControlName]="customFieldName + 'T1'"
+                placeholder="00:00"
+              ></cm-time>
+              <cm-text *ngSwitchDefault [formControlName]="customFieldName + 'T1'"></cm-text>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+      <div *ngSwitchCase="'4FR'" class="col p-0 pb-1 align-self-end">
+        <!-- 'ElapsedCombinedDateTime','ElapsedTime' -->
+        <div *ngIf="customField.Type !== 'CombinedDateTime'" class="row p-0 m-0">
+          <div class="col-6 px-1 m-0">
+            <div class="row p-0 m-0">
+              <div class="col-4 p-0 mx-0 my-auto">
+                <div class="font-weight-bold">
+                  {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
+                </div>
+              </div>
+
+              <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'F1'"></cm-text>
+
+              <div class="col-2 form-icon-wrapper px-1 my-auto" [ngSwitch]="customField.Type">
+                <ng-container *ngIf="customField.Type === 'ElapsedCombinedDateTime'">Days</ng-container>
+                <ng-container *ngIf="customField.Type === 'ElapsedTime'">Hrs</ng-container>
+              </div>
+
+              <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'F2'"></cm-text>
+
+              <div class="col-2 form-icon-wrapper px-1 my-auto" [ngSwitch]="customField.Type">
+                <ng-container *ngIf="customField.Type === 'ElapsedCombinedDateTime'">Hrs</ng-container>
+                <ng-container *ngIf="customField.Type === 'ElapsedTime'">Min</ng-container>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 px-1 m-0">
+            <div class="row p-0 m-0">
+              <div class="col-4 p-0 mx-0 my-auto">
+                <div class="font-weight-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
+              </div>
+
+              <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'T1'"></cm-text>
+
+              <div class="col-2 form-icon-wrapper px-1 my-auto" [ngSwitch]="customField.Type">
+                <ng-container *ngIf="customField.Type === 'ElapsedCombinedDateTime'">Days</ng-container>
+                <ng-container *ngIf="customField.Type === 'ElapsedTime'">Hrs</ng-container>
+              </div>
+
+              <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'T2'"></cm-text>
+
+              <div class="col-2 form-icon-wrapper px-1 my-auto" [ngSwitch]="customField.Type">
+                <ng-container *ngIf="customField.Type === 'ElapsedCombinedDateTime'">Hrs</ng-container>
+                <ng-container *ngIf="customField.Type === 'ElapsedTime'">Min</ng-container>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- case 'CombinedDateTime' -->
+        <div *ngIf="customField.Type === 'CombinedDateTime'" class="row p-0 m-0">
+          <div class="col-6 px-1 m-0">
+            <div class="row p-0 m-0">
+              <div class="col-4 pl-0 pr-1 mx-0 my-auto">
+                <div class="font-weight-bold">
+                  {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
+                </div>
+              </div>
+              <div class="col-8 p-0">
+                <div class="row p-0 m-0">
+                  <div class="col-7 p-0 pr-1 m-0">
+                    <cm-date [formControlName]="customFieldName + 'F1'"></cm-date>
+                  </div>
+                  <div class="col p-0 pl-1 m-0">
+                    <cm-time [formControlName]="customFieldName + 'F2'" placeholder="00:00"></cm-time>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 px-1 m-0">
+            <div class="row p-0 m-0">
+              <div class="col-4 p-0 pr-1 mx-0 my-auto">
+                <div class="font-weight-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
+              </div>
+              <div class="col-8 p-0">
+                <div class="row p-0 m-0">
+                  <div class="col-7 p-0 pr-1 m-0">
+                    <cm-date [formControlName]="customFieldName + 'T1'"></cm-date>
+                  </div>
+                  <div class="col p-0 pl-1 m-0">
+                    <cm-time [formControlName]="customFieldName + 'T2'" placeholder="00:00"></cm-time>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div *ngSwitchDefault class="px-1 pb-1 fs-md" [ngClass]="'col-' + getControlWidth(customField?.Type)">
+        <div class="row p-0 m-0">
+          <div class="col-4 p-0 my-auto font-weight-bold">
+            <div style="word-wrap: break-word">
+              {{ customField?.ProcessFocusColumnHeader || customField?.Prompt }}
+            </div>
+          </div>
+          <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType(customField?.Type)">
+            <select *ngSwitchCase="'DDL'" [formControlName]="customFieldName" class="form-icon-field form-control">
+              <option *ngFor="let opt of options" [value]="opt.id">{{ opt.value }}</option>
+            </select>
+            <cm-dictionary
+              *ngSwitchCase="'DIC'"
+              [dictionary]="customField.Dictionary"
+              [formControlName]="customFieldName"
+              [fieldLabelText]="customField?.ProcessFocusColumnHeader || customField?.Prompt"
+            ></cm-dictionary>
+            <cm-text *ngSwitchCase="'TXT'" [formControlName]="customFieldName"></cm-text>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </ng-template>
+  <!-- End of Search Components -->
+
+  <!-- Process Results Table -->
+  <div class="row my-0 mx-2 p-1 pt-3">
+    <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Episodes">
+      {{ searchStatusMessage }}
+      <div *ngIf="searchStatusMessage === 'No Focus Studies to display.' && newProcessButtonEnabled()" class="mt-5">
+        <p class="mb-1" style="font-size: 12px">Didn't find what you were looking for?</p>
+        <button class="btn text-conduentblue font-weight-bold" (click)="openFocus(0)">
+          Add '{{ focusDefn?.Name }}' Focus...
+        </button>
+      </div>
+    </div>
+    <button
+      class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-process-plus-button"
+      [tooltip]="'Add ' + focusDefn?.Name + ' Focus'"
+      container="body"
+      [hidden]="!results.Episodes || !newProcessButtonEnabled()"
+      (click)="openFocus(0)"
+    >
+      <i class="fa fa-plus"></i>
+    </button>
+  </div>
+  <div class="row ml-3 mt-1 mb-3 mr-3" [style.Height.px]="paginationTableHeight + 20">
+    <p-table
+      [hidden]="!results.Episodes"
+      [value]="results.Episodes"
+      [scrollable]="true"
+      [resizableColumns]="true"
+      [columns]="results.ColumnHeaders"
+      [scrollHeight]="paginationTableHeight + 'px'"
+      [(selection)]="selectedFocus"
+      dataKey="ID"
+      selectionMode="single"
+      class="pt-3"
+      #episodes
+    >
+      <ng-template pTemplate="header" let-columns>
+        <tr class="process-table-header-row pt-0 pb-1">
+          <th
+            *ngFor="let col of results.ColumnHeaders"
+            class="p-1 pt-0"
+            pResizableColumn
+            [ngClass]="'process-table-header'"
+          >
+            {{ col }}
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-processEntry let-columns>
+        <tr
+          class="process-table-data-row"
+          [pSelectableRow]="processEntry"
+          [pSelectableRowDisabled]="processEntry.IsSecured"
+        >
+          <td class="process-table-data" [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }">
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+              >{{ fieldMarkupText(processEntry.Fields[0]) }}</span
+            >
+          </td>
+          <td class="process-table-data" [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }">
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+            >
+              {{ fieldMarkupText(processEntry.Fields[1]) }}
+            </span>
+          </td>
+          <td class="process-table-data" [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }">
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+            >
+              {{ fieldMarkupText(processEntry.Fields[2]) }}
+            </span>
+          </td>
+          <td class="process-table-data" [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }">
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+            >
+              {{ fieldMarkupText(processEntry.Fields[3]) }}
+            </span>
+          </td>
+          <td
+            *ngIf="processEntry.Fields[4] || processEntry.Fields[4] === ''"
+            class="process-table-data"
+            [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }"
+          >
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+            >
+              {{ fieldMarkupText(processEntry.Fields[4]) }}
+            </span>
+          </td>
+          <td
+            *ngIf="processEntry.Fields[5] || processEntry.Fields[5] === ''"
+            class="process-table-data"
+            [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }"
+          >
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+            >
+              {{ fieldMarkupText(processEntry.Fields[5]) }}
+            </span>
+          </td>
+          <td
+            *ngIf="processEntry.Fields[6] || processEntry.Fields[6] === ''"
+            class="process-table-data"
+            [ngStyle]="{ color: processEntry.IsSecured ? 'lightgrey' : '' }"
+          >
+            <span
+              container="body"
+              [adaptivePosition]="false"
+              [tooltip]="processEntry.IsSecured ? 'No security to open this Event' : ''"
+            >
+              {{ fieldMarkupText(processEntry.Fields[6]) }}
+            </span>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- pagination -->
+  <div style="min-height: 23px">
+    <!-- this div is needed to make sure the space is still honored when no search results are done.-->
+    <div class="row paging-bar-sm" [hidden]="!results.Episodes || (!results.NextExists && !results.PreviousExists)">
+      <div class="ml-auto mr-3 float-right">
+        <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+          <button
+            type="button"
+            class="btn paging-button"
+            [disabled]="!results.PreviousExists"
+            (click)="loadPreviousFocusForms()"
+          >
+            <i class="fa fa-caret-left fa-sm mr-2"></i>Previous
+          </button>
+          <button
+            type="button"
+            class="btn paging-button"
+            [disabled]="!results.NextExists"
+            (click)="loadNextFocusForms()"
+          >
+            Next <i class="fa fa-caret-right fa-sm ml-2"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div #buttonsRow class="row mt-4 mb-3 btn-footer">
+    <div class="col button-section lower-btn-section d-flex justify-content-center">
+      <button
+        class="btn btn-primary btn-rounded m-1 mt-2"
+        (click)="openFocus(); openingFocus = true"
+        [disabled]="!selectedFocus || openingFocus"
+        style="width: 112px"
+      >
+        OK
+      </button>
+      <button class="btn btn-light m-1 mt-2" (click)="close()" style="width: 112px">Cancel</button>
+    </div>
+  </div>
+</div>

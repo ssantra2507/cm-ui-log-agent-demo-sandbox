@@ -1,0 +1,2107 @@
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  Input,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormlyFieldConfig } from '@ngx-formly/core';
+import { from } from 'linq-to-typescript';
+import { FocusNumOrTextValidation, UserFormField, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
+import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
+import { GroupFieldType } from 'src/cm-model/core';
+import { ControlDataType, RadioControlDataType, UserFieldsModel } from 'src/cm-model/user-fields';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
+import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
+import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
+
+// Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
+type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
+// Type to store grid Row state For ex: <RowIndex,gridFieldState >
+type gridFieldRowState = Map<number, gridFieldState>;
+// Type  to store the state of  multiple fields inside a grid: For ex: <gridId,gridFieldRowState>
+export type gridFieldsState = Map<string, gridFieldRowState>;
+
+type formlyFunction = (model: UserFieldsModel, formState, field: FormlyFieldConfig) => boolean;
+
+class FieldsGroupModel {
+  type?: string;
+  fieldGroupClassName?: string;
+  fieldGroup: TabFieldData[];
+}
+
+class TabFieldData {
+  id: string;
+  type: string;
+  fieldGroup: FieldsGroupModel[];
+  hideExpression: string | formlyFunction;
+  data: {
+    fieldID: string;
+    inGrid: boolean;
+    isInquiry: boolean;
+    rulesDisplayData: RuleDisplayData[];
+  };
+  templateOptions: {
+    tabTitle: string;
+  };
+}
+
+class GroupFieldData {
+  fieldGroupClassName: string;
+  hideExpression: string | formlyFunction;
+  fieldGroup: FieldsGroupModel[];
+  data: {
+    fieldID: string;
+    inGrid: boolean;
+    isInquiry: boolean;
+    rulesDisplayData: RuleDisplayData[];
+  };
+  expressionProperties: {};
+  templateOptions?: {
+    groupTitle: string;
+  };
+}
+
+/** Component declaration. */
+@Component({
+  selector: 'cm-tab-user-fields',
+  templateUrl: './user-fields.component.html',
+  styleUrls: ['./user-fields.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+
+/** Export class for User Fields Component */
+export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy, AfterViewInit {
+  /** User Fields form group */
+  public theForm = new FormGroup({});
+  /** User Fields model */
+  public theModel: UserFieldsModel;
+
+  /** formRawData is the form data from parent component */
+  @Input() public formRawData: UserFormForm;
+  /** Is used to disable form if in inquiry mode */
+  @Input() private isInquiry: boolean;
+  /** Time Delay to trigger form load */
+  @Input() private loadDelay = 0;
+  /** loaded event emitter */
+  @Output() public loaded = new EventEmitter<boolean>(false);
+  /** The form fields, updated by service response */
+  public fields: FormlyFieldConfig[][];
+  /** flat list of user fields */
+  public userFields = new Map<string, UserFormField>();
+  /** Field Data is the JSON object that the User Fields can use to render a dynamic form */
+  /** Tabs to be consumed by tabs-wrapper component */
+  private tabs: TabFieldData[] = [];
+  /** Focus Study Web Path Site Parameter Value */
+  private focusStudyWebPath: string;
+  /**  groupingState is used to determine whether a field is a tab */
+  private groupingState = false;
+  /** Rule conditions control fields array */
+  public ruleControlFields = new Map<string, number[]>();
+
+  /**  var for current tabset */
+  private currTabsetField: FieldsGroupModel;
+
+  /** lastGroupType */
+  // private lastGroupType: 'group' | 'grid' | 'tab';
+  private lastGroupType: GroupFieldType;
+  /** Curr tabset of user fields component */
+  private currTabset: FieldsGroupModel;
+
+  /** Determines whether form is loading */
+  public isLoading = true;
+
+  /** Determines whether set tabs has */
+  public hasSetTabs = false;
+  /** Determines whether we can save data or not. */
+  public canSave = true;
+  /** App var data of user fields component */
+  public appVarData: {} = {};
+
+  /** processes change from child component fields */
+  public onChange = (fieldID: string, gridFieldID?: string) => {
+    if (gridFieldID) {
+      this.rulesService.setGridName(gridFieldID);
+    }
+    this.rulesService.processRuleByConditionalID(fieldID);
+  };
+
+  constructor(
+    public fb: FormBuilder,
+    protected coreService: CoreService,
+    protected customValidators: CMValidators,
+    protected rulesService: RulesService,
+    protected authenticationService: AuthenticationService,
+    protected fieldRulesService: FieldRulesService = null,
+    private cd: ChangeDetectorRef,
+    private zone: NgZone
+  ) {}
+
+  /** Initialization */
+  async ngOnInit() {
+    this.isLoading = true;
+    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setGridControls('', true);
+    await this.loadFocusStudyWebPath();
+    this.finishInit();
+  }
+
+  private finishInit(): void {
+    this.establishContext();
+    this.initModel();
+    if (this.formRawData) {
+      this.fieldRulesService.buildRulesDisplay(this.formRawData);
+      this.initForm(this.formRawData);
+    }
+  }
+
+  ngAfterViewInit() {
+    this.cd.detectChanges();
+  }
+
+  ngOnDestroy(): void {
+    this.rulesService.clearGridFieldState();
+  }
+  /** Get Focus Study Web Path site parameter values */
+  private async loadFocusStudyWebPath(): Promise<void> {
+    const parameter = await this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
+    if (parameter?.length > 0) {
+      const seperator = parameter
+        .split('/') // Split to an array
+        .slice(-2) // Take the two last elements
+        .join('/'); // Join back to a string;
+
+      // Remove last two lables from the Focus Study Web Path Site Parameter.
+      this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
+    }
+  }
+
+  /** establishContext sets the context for this instance of the component. */
+  public establishContext(): void {
+    this.rulesService.setContext(this);
+  }
+
+  /** Send data to parent in order to save it back to cache when form is submitted */
+  public userFieldsData(): UserFormForm {
+    this.coreService.buildExtScreenData(this.theForm, this.theModel, this.formRawData);
+
+    return this.formRawData;
+  }
+
+  /**
+   * Process on save rules
+   * @returns boolean determining whether we can save or not.
+   */
+  async processOnSaveRules() {
+    let canSaveGrid = true;
+    this.canSave = true;
+    if (this.rulesService.canCheckGridValidations) {
+      canSaveGrid = await this.rulesService.gridTypeValidateAsync();
+    }
+
+    await this.rulesService.processOnSaveRules();
+    this.canSave = this.rulesService.context?.canSave ?? true;
+    this.theForm.updateValueAndValidity();
+
+    return this.canSave && canSaveGrid;
+  }
+
+  /**
+   * Updates app var data
+   * @param appVarID app var id
+   * @param value value
+   */
+  public updateAppVarData(appVarID: number, value): void {
+    let changed = false;
+    if (this.appVarData[appVarID]?.data) {
+      if (value && +value?.OID >= 0) {
+        changed =
+          this.appVarData[appVarID].data.DisplayValue !== value.Name ||
+          this.appVarData[appVarID].data.LogicalValue !== value.OID;
+        this.appVarData[appVarID].data.DisplayValue = value.Name;
+        this.appVarData[appVarID].data.LogicalValue = value.OID;
+      } else {
+        changed =
+          this.appVarData[appVarID].data.DisplayValue !== value ||
+          this.appVarData[appVarID].data.LogicalValue !== value;
+        this.appVarData[appVarID].data.DisplayValue = value;
+        this.appVarData[appVarID].data.LogicalValue = value;
+      }
+    }
+
+    if (changed) {
+      this.rulesService.processRuleByAppVarID(appVarID);
+    }
+  }
+
+  /** Inits model */
+  public initModel(): void {
+    this.theModel = {
+      isVisible: new Map<string, boolean>(),
+      isDisabled: new Map<string, boolean>(),
+      isRequired: new Map<string, boolean>(),
+      isReadOnly: new Map<string, boolean>(),
+      isMandatory: new Map<string, boolean>(),
+      isSecureComments: new Map<string, boolean>(),
+      fieldType: new Map<string, BaseFieldTypes>(),
+      categoricalFields: new Map<string, { value: ControlDataType; label: string }>(),
+      isInquiry: false,
+      tabList: [],
+    };
+  }
+
+  /**
+   * Get Field List.
+   * Goes trough response object, parses and extracts field data
+   * @returns outputFields, an array of objects formatted for ngx-formly.
+   */
+  public initForm(rawData: UserFormForm): void {
+    this.rulesService.getConditionalFields(rawData.Rules);
+    this.rulesService.setOnLoad(true);
+    // Need to clear field array so each instance of component has its own fields.
+    this.fields = [];
+    let fieldData;
+    let tabset: FieldsGroupModel;
+    rawData?.RootField?.Fields?.forEach((field) => {
+      if (
+        field.Type === BaseFieldTypes.Tab ||
+        field.Type === BaseFieldTypes.Grid ||
+        field.Type === BaseFieldTypes.Group
+      ) {
+        if (!this.isGroupOpen()) {
+          this.setGroupingState(true);
+          tabset = this.createTabset();
+        }
+        const groupType = this.getGroupFieldType(field.Type);
+        switch (groupType) {
+          case 'tab': {
+            this.lastGroupType = 'tab';
+            const nextTab = this.getTabFields(field, field.Prompt);
+            // If tab doesn't already exist, add to fieldGroup
+            // Otherwise, over-write existing entry when loading last values
+            const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
+            if (tabIndex < 0) {
+              this.addFieldTo(this.tabs, nextTab);
+              tabset.fieldGroup = this.tabs;
+            } else {
+              this.tabs[tabIndex] = nextTab;
+            }
+            // Bug 328951: Only add tabset to this.fields for the first tab, otherwise, nextTab was added to this.tabs group (above)
+            if (this.tabs.length === 1) {
+              this.addFieldTo(this.fields, tabset);
+            }
+            break;
+          }
+          case 'grid':
+            this.lastGroupType = 'grid';
+            fieldData = this.getGridFields(field);
+            this.addFieldTo(this.fields, fieldData);
+            break;
+
+          case 'group':
+            this.lastGroupType = 'group';
+            fieldData = this.getGroupFields(field, field.Prompt);
+            this.addFieldTo(this.fields, fieldData);
+            break;
+
+          default:
+            break; // nothing should fall here
+        }
+      } else {
+        if (this.isGroupOpen()) {
+          if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
+            tabset.fieldGroup = this.tabs;
+            this.addFieldTo(this.fields, tabset);
+            this.setGroupingState(false);
+            this.hasSetTabs = true;
+          } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
+            tabset.fieldGroup = this.tabs;
+            this.addFieldTo(this.fields, tabset);
+            this.addFieldTo(this.fields, this.currTabset);
+          }
+        }
+        this.setGroupingState(false);
+      }
+      this.addField(field, false, false);
+    });
+    this.cd.markForCheck();
+    this.zone.runOutsideAngular(() => {
+      setTimeout(() => {
+        this.rulesService
+          .processOnLoadRules()
+          .then(() => {
+            console.log('user fields loaded');
+            this.finishLoading();
+          })
+          .catch((error) => {
+            console.log(error);
+          });
+      }, 500);
+    });
+  }
+
+  private finishLoading(): void {
+    this.rulesService.setOnLoad(false);
+    this.theForm.markAsPristine();
+    this.isLoading = false;
+    this.loaded.emit(true);
+
+    this.fieldRulesService.setUserFieldLoaded(true);
+    this.cd.detectChanges();
+  }
+
+  /**
+   * Adds field to target
+   * @param target target instance
+   * @param field field instance
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private addFieldTo(target: any[], field): void {
+    if (target && field) {
+      target.push(field);
+    }
+  }
+
+  /**
+   * Gets array data
+   * @param field field to get data
+   * @param fieldType field type of the data
+   */
+  private getArrayData(field: UserFormField, fieldType: string): ControlDataType[] {
+    const tempArray: ControlDataType[] = [];
+    const fieldsData = this.formRawData?.Data?.filter((data) => data.FieldID === field.FieldID);
+    if (fieldsData) {
+      fieldsData.forEach((fieldData) => {
+        tempArray.push(this.getData(fieldData, fieldData.RowID, fieldType));
+      });
+    }
+    return tempArray;
+  }
+
+  /** Get Data return appropriate display object/string given user field data object.
+   * @param field - field data object of various types
+   * @param row - index within multiple or grid (optional)
+   * @param fieldType - type of field (optional)
+   * @param inGrid - boolean to identify if field is in grid or not
+   * @returns appropriate display value
+   */
+  private getData(field: UserFormField, row?: number, fieldType?: string, inGrid: boolean = false): ControlDataType {
+    if (this.formRawData.Data) {
+      if (field.Type) {
+        fieldType = field.Type;
+      }
+      let thisFieldData: UserFormFieldData;
+      if (row) {
+        thisFieldData = this.formRawData.Data.find((data) => data.FieldID === field.FieldID && data.RowID === row);
+      } else {
+        thisFieldData = this.formRawData.Data.find((data) => data.FieldID === field.FieldID);
+        if (thisFieldData && typeof thisFieldData.RowID !== 'undefined') {
+          row = thisFieldData.RowID;
+        } else {
+          row = 0;
+        }
+      }
+
+      if (thisFieldData) {
+        if (
+          fieldType === BaseFieldTypes.YesNo ||
+          fieldType === BaseFieldTypes.YesNoBlank ||
+          fieldType === BaseFieldTypes.YesNoNABlank ||
+          fieldType === BaseFieldTypes.YesNoUnknown ||
+          fieldType === BaseFieldTypes.YesNoUnknownBlank ||
+          fieldType === BaseFieldTypes.CheckBox ||
+          fieldType === BaseFieldTypes.RadioGroup
+        ) {
+          switch (fieldType) {
+            case BaseFieldTypes.YesNo:
+              switch (thisFieldData.DisplayValue) {
+                case 'Y':
+                  return inGrid ? { value: 'Y', label: 'Yes' } : 'Y';
+                case 'N':
+                  return inGrid ? { value: 'N', label: 'No' } : 'N';
+                default:
+                  return null;
+              }
+            case BaseFieldTypes.YesNoBlank:
+              switch (thisFieldData.DisplayValue) {
+                case 'Y':
+                  return inGrid ? { value: 'Y', label: 'Yes' } : 'Y';
+                case 'N':
+                  return inGrid ? { value: 'N', label: 'No' } : 'N';
+                // blank and default option
+                default:
+                  return inGrid ? { value: '', label: '' } : '';
+              }
+            case BaseFieldTypes.YesNoNABlank:
+              switch (thisFieldData.DisplayValue) {
+                case 'Y':
+                  return inGrid ? { value: 'Y', label: 'Yes' } : 'Y';
+                case 'N':
+                  return inGrid ? { value: 'N', label: 'No' } : 'N';
+                case 'NA':
+                  return inGrid ? { value: 'NA', label: 'N/A' } : 'NA';
+                // blank and default option
+                default:
+                  return inGrid ? { value: '', label: '' } : '';
+              }
+            case BaseFieldTypes.YesNoUnknown:
+              switch (thisFieldData.DisplayValue) {
+                case 'Y':
+                  return inGrid ? { value: 'Y', label: 'Yes' } : 'Y';
+                case 'N':
+                  return inGrid ? { value: 'N', label: 'No' } : 'N';
+                case 'U':
+                  return inGrid ? { value: 'U', label: 'Unknown' } : 'U';
+                default:
+                  return null;
+              }
+            case BaseFieldTypes.YesNoUnknownBlank:
+              switch (thisFieldData.DisplayValue) {
+                case 'Y':
+                  return inGrid ? { value: 'Y', label: 'Yes' } : 'Y';
+                case 'N':
+                  return inGrid ? { value: 'N', label: 'No' } : 'N';
+                case 'U':
+                  return inGrid ? { value: 'U', label: 'Unknown' } : 'U';
+                // blank and default option
+                default:
+                  return inGrid ? { value: '', label: '' } : '';
+              }
+            case BaseFieldTypes.CheckBox:
+              if (inGrid) {
+                switch (thisFieldData.DisplayValue) {
+                  case 'True':
+                    return true;
+                  case 'False':
+                    return false;
+                  default:
+                    return false;
+                }
+              } else {
+                return thisFieldData.DisplayValue;
+              }
+            case BaseFieldTypes.RadioGroup: {
+              let haveRowId = 0;
+              field.Fields.forEach((fieldData) => {
+                if (fieldData.Row) {
+                  haveRowId++;
+                }
+              });
+              let fieldItem: UserFormField = {};
+              if (haveRowId) {
+                fieldItem = field.Fields.find(
+                  (data) => thisFieldData.DisplayValue === data.RadioButtonValue && data.Row === row
+                );
+              } else {
+                fieldItem = field.Fields.find((data) => thisFieldData.DisplayValue === data.RadioButtonValue);
+              }
+              return fieldItem?.RadioButtonValue;
+            }
+          }
+        } else if (fieldType === BaseFieldTypes.SelectSingleFromList) {
+          if (Number(thisFieldData.LogicalValue) === 0) return null;
+          return { label: thisFieldData.DisplayValue, value: thisFieldData.LogicalValue };
+        } else if (
+          fieldType === BaseFieldTypes.SelectSingleFromLookup ||
+          fieldType === BaseFieldTypes.SelectMultipleFromLookup
+        ) {
+          return { Name: thisFieldData.DisplayValue, OID: thisFieldData.LogicalValue };
+        } else {
+          // this.theModel[field.FieldID] = thisFieldData.DisplayValue;
+          return thisFieldData.DisplayValue;
+        }
+      } else {
+        return null;
+      }
+    }
+  }
+
+  /**
+   * Adds field
+   * @param field is the field
+   * @param inGrid is check if field is part of a grid
+   * @param inGroup is check if field is part of a group
+   */
+  private addField(field: UserFormField, inGrid = false, inGroup: boolean): void {
+    this.userFields.set(field.FieldID, field);
+    const newField = this.buildField(field, inGrid, inGroup);
+    if (Object.keys(newField).length >= 1) {
+      this.addFieldTo(this.fields, newField);
+    }
+    // Filters out duplicate fields
+    this.fields = this.fields.filter((item, index) => this.fields.indexOf(item) === index);
+  }
+
+  /** Build each field */
+  private buildField(field: UserFormField, inGrid: boolean, inGroup: boolean) {
+    let fieldData = {};
+    switch (field.Type) {
+      case BaseFieldTypes.Group:
+      case BaseFieldTypes.Tab:
+      case BaseFieldTypes.Grid:
+        break;
+      case BaseFieldTypes.YesNo:
+      case BaseFieldTypes.YesNoBlank:
+      case BaseFieldTypes.YesNoNABlank:
+      case BaseFieldTypes.YesNoUnknown:
+      case BaseFieldTypes.YesNoUnknownBlank:
+      case BaseFieldTypes.RadioGroup:
+        fieldData = this.buildRadioGroupInput(field, inGrid);
+        break;
+      case BaseFieldTypes.SelectSingleFromList:
+      case BaseFieldTypes.SelectSingleFromLookup:
+      case BaseFieldTypes.SelectMultipleFromLookup:
+        fieldData = this.buildSelectInput(field, inGrid);
+        break;
+      case BaseFieldTypes.Comments:
+        fieldData = this.buildCommentsInput(field, inGrid);
+        break;
+      case BaseFieldTypes.CheckBox:
+        fieldData = this.buildCheckBoxInput(field, inGrid, inGroup);
+        break;
+      case BaseFieldTypes.Literal:
+        fieldData = this.buildHTMLField(field, inGrid);
+        break;
+      case BaseFieldTypes.Space:
+        fieldData = this.buildSpaceField(field);
+        break;
+      case BaseFieldTypes.CombinedDateTime:
+        fieldData = this.buildDateTimeField(field, inGrid, inGroup);
+        break;
+      case BaseFieldTypes.DateField:
+        fieldData = this.buildDateField(field, inGrid, inGroup);
+        break;
+      case BaseFieldTypes.ElapsedCombinedDateTime:
+      case BaseFieldTypes.ElapsedDays:
+      case BaseFieldTypes.ElapsedTime:
+      case BaseFieldTypes.Computed:
+        fieldData = this.buildComputedField(field, inGrid, inGroup);
+        break;
+      default:
+        fieldData = this.buildDefaultInput(field, inGrid);
+        break;
+    }
+    return fieldData;
+  }
+
+  /** Parse incoming JSON into Group field */
+  private buildGridFieldGroup(parentField: UserFormField) {
+    const groupFields = parentField.Fields.map((field) => {
+      return this.addField(field, false, true);
+    });
+
+    return {
+      fieldGroupClassName: 'row',
+      fieldGroup: from(groupFields)
+        .where((f) => f !== undefined)
+        .toArray(),
+    };
+  }
+
+  /** Parse incoming JSON into Group field */
+  private buildCheckBoxInput(field: RuleField, inGrid: boolean, inGroup: boolean) {
+    this.setModelFieldProperties(field);
+    return {
+      className: !inGrid ? `${this.getFieldClassName(field.FieldWidth)} pl-3` : '',
+      data: {
+        fieldType: field.Type,
+        inGrid,
+        inGroup,
+        fieldWidth: this.getFieldClassName(field.FieldWidth),
+        promptWidth: this.getPromptClassName(field.PromptWidth),
+        onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+        isInquiry: this.isInquiry,
+        rulesDisplayData: field.rulesDisplayData,
+        fieldName: field.Name,
+        field,
+      },
+      hideExpression: this.isFormlyFieldHidden,
+      expressionProperties: {
+        'templateOptions.disabled': this.isFormlyFieldDisabled,
+        'templateOptions.required': this.isFormlyFieldRequired,
+      },
+      type: this.translateFieldType(field.Type),
+      wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+      key: field.FieldID,
+      defaultValue: this.getData(field) === 'True',
+      templateOptions: {
+        label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+        helpText: this.getInstructions(field),
+        hideLabel: true,
+        disabled: this.isInquiry || this.rulesService.context.theModel.isDisabled.get(field.FieldID),
+      },
+    };
+  }
+
+  /** Parse incoming JSON into Radio Group field */
+  private buildRadioGroupInput(field: RuleField, inGrid = false) {
+    this.setModelFieldProperties(field);
+    let selectedValue;
+    let radioBtns: RadioControlDataType[];
+
+    if (field) {
+      switch (field.Type) {
+        case BaseFieldTypes.YesNo:
+          radioBtns = [
+            { value: 'Y', label: 'Yes' },
+            { value: 'N', label: 'No' },
+          ];
+          selectedValue = this.getData(field);
+          break;
+        case BaseFieldTypes.YesNoBlank:
+          radioBtns = [
+            { value: 'Y', label: 'Yes' },
+            { value: 'N', label: 'No' },
+          ];
+          this.addBlankOptionToRadioGroup(radioBtns, inGrid);
+          selectedValue = this.getData(field);
+          break;
+        case BaseFieldTypes.YesNoNABlank:
+          radioBtns = [
+            { value: 'Y', label: 'Yes' },
+            { value: 'N', label: 'No' },
+            { value: 'NA', label: 'NA' },
+          ];
+          this.addBlankOptionToRadioGroup(radioBtns, inGrid);
+          selectedValue = this.getData(field);
+          break;
+        case BaseFieldTypes.YesNoUnknown:
+          radioBtns = [
+            { value: 'Y', label: 'Yes' },
+            { value: 'N', label: 'No' },
+            { value: 'U', label: 'Unknown' },
+          ];
+          selectedValue = this.getData(field);
+          break;
+        case BaseFieldTypes.YesNoUnknownBlank:
+          radioBtns = [
+            { value: 'Y', label: 'Yes' },
+            { value: 'N', label: 'No' },
+            { value: 'U', label: 'Unknown' },
+          ];
+          this.addBlankOptionToRadioGroup(radioBtns, inGrid);
+          selectedValue = this.getData(field);
+          break;
+
+        default: {
+          radioBtns = field.Fields.map((item) => {
+            if (item.IsDefaultRadioButton) {
+              selectedValue = item?.RadioButtonValue;
+            }
+            return { value: item?.RadioButtonValue, label: item.Prompt };
+          });
+
+          const fieldData = this.getData(field);
+          if (fieldData || fieldData === '0') {
+            selectedValue = fieldData;
+          }
+
+          break;
+        }
+      }
+
+      radioBtns.forEach((each) => {
+        if (each.label === this.getData(field)) {
+          this.theModel[field.FieldID] = selectedValue;
+          selectedValue = each.value;
+        }
+      });
+      return {
+        fieldGroup: [
+          {
+            key: field.FieldID,
+            id: field.FieldID,
+            className: !inGrid ? this.getFieldClassName(field.FieldWidth, field) : '',
+            data: {
+              fieldType: field.Type,
+              inGrid,
+              fieldWidth: this.getFieldClassName(field.FieldWidth, field),
+              promptWidth: this.getPromptClassName(field.PromptWidth),
+              onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+              isInquiry: this.isInquiry,
+              rulesDisplayData: field.rulesDisplayData,
+              fieldName: field.Name,
+              field,
+            },
+            hideExpression: this.isFormlyFieldHidden,
+            expressionProperties: {
+              'templateOptions.disabled': this.isFormlyFieldDisabled,
+              'templateOptions.required': this.isFormlyFieldRequired,
+            },
+            type: this.translateFieldType(inGrid ? BaseFieldTypes.SelectSingleFromList : field.Type),
+            wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+            templateOptions: {
+              label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+              helpText: this.getInstructions(field),
+              options: radioBtns,
+              selectedValue,
+              disabled: this.isInquiry,
+            },
+          },
+        ],
+      };
+    }
+  }
+
+  /**
+   * addBlankOptionToRadioGroup - Add a blank option/button to the radioBtns array
+   * @param radioBtns - radioBtns value and label
+   * @param inGrid - in case of inGrid the radio group will be convert into a select control,
+   *  where blank option will be at beging in case of select control and at the last for radio group control
+   */
+  private addBlankOptionToRadioGroup(radioBtns: RadioControlDataType[], inGrid: boolean): void {
+    if (inGrid) {
+      radioBtns.unshift({ value: '', label: '' });
+    } else {
+      radioBtns.push({ value: '', label: 'Blank' });
+    }
+  }
+
+  /**
+   * Returns help text for the field.
+   * @param field Instance of the field.
+   */
+  private getInstructions(field: UserFormField): string {
+    return (field && field.HelpText) || '';
+  }
+
+  /** Parse incoming JSON into Select input */
+  private buildSelectInput(field: RuleField, inGrid: boolean) {
+    if (field) {
+      this.setModelFieldProperties(field);
+
+      const expressionProperties = inGrid
+        ? {
+            'templateOptions.disabled': this.isFormlyFieldDisabled,
+            'templateOptions.required': this.isFormlyFieldRequired,
+          }
+        : {
+            'templateOptions.disabled': this.isFormlyFieldDisabled,
+            'templateOptions.dictionaryRequired': this.isFormlyFieldRequired,
+          };
+
+      return {
+        key: field.FieldID,
+        className: !inGrid
+          ? this.getFieldClassName(field.FieldWidth) === 'col'
+            ? 'col-8'
+            : this.getFieldClassName(field.FieldWidth)
+          : '', // 'col-8' : '', // this.getFieldClassName(field.FieldWidth) : '',
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          promptWidth: this.getPromptClassName(field.PromptWidth),
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          rulesDisplayData: field.rulesDisplayData,
+          fieldName: field.Name,
+          field,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties,
+        defaultValue: inGrid
+          ? null
+          : field.Type === BaseFieldTypes.SelectMultipleFromLookup
+          ? this.getArrayData(field, field.Type)
+          : this.getData(field),
+        wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+        type: this.translateFieldType(field.Type),
+        templateOptions: {
+          queryParams: {
+            Dictionary: field?.Dictionary,
+            DictLookupID: field?.DictLookupID,
+            DictSortID: field?.DictSortID,
+          },
+          label: field.Prompt,
+          helpText: this.getInstructions(field),
+          multiple: field.Type === BaseFieldTypes.SelectMultipleFromLookup,
+          disabled: this.isInquiry || this.theModel.isDisabled.get(field.FieldID),
+          model: this.theModel,
+          fieldID: field.FieldID,
+          required: inGrid && this.theModel?.isMandatory.get(field.FieldID),
+        },
+        validators: {
+          validation: this.getCustomValidators(field, inGrid),
+        },
+      };
+    }
+  }
+
+  /** Parse incoming JSON into Computed input
+   */
+  private buildComputedField(field: RuleField, inGrid: boolean, inGroup: boolean) {
+    if (field) {
+      this.setModelFieldProperties(field);
+      return {
+        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          inGroup,
+          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          promptWidth: this.getPromptClassName(field.PromptWidth),
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          isComputed: true,
+          rulesDisplayData: field.rulesDisplayData,
+          fieldName: field.Name,
+          field,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties: {
+          'templateOptions.required': this.isFormlyFieldRequired,
+        },
+        type: this.translateFieldType(field.Type),
+        defaultValue: inGrid ? null : this.getData(field),
+        wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+        key: field.FieldID,
+        templateOptions: {
+          label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+          helpText: this.getInstructions(field),
+          disabled: true,
+        },
+      };
+    }
+  }
+
+  /** Parse incoming JSON into Date input
+   */
+  private buildDateField(field: RuleField, inGrid: boolean, inGroup: boolean) {
+    if (field) {
+      this.setModelFieldProperties(field);
+      return {
+        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          inGroup,
+          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          promptWidth: this.getPromptClassName(field.PromptWidth),
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          isComputed: isComputedField(field.Type),
+          rulesDisplayData: field.rulesDisplayData,
+          fieldName: field.Name,
+          isDisplayValidation: true,
+          field,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties: {
+          'templateOptions.disabled': (model, formState, fld) =>
+            this.isFormlyFieldDisabled(model, formState, fld) || (fld.data.isComputed as boolean),
+          'templateOptions.required': this.isFormlyFieldRequired,
+        },
+        type: this.translateFieldType(field.Type),
+        defaultValue: inGrid ? null : this.getData(field),
+        wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+        key: field.FieldID,
+        templateOptions: {
+          label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+          helpText: this.getInstructions(field),
+          rows: Math.ceil(field.FieldHeight / 30) || 1,
+          disabled:
+            this.isInquiry ||
+            field.Type === BaseFieldTypes.ElapsedCombinedDateTime ||
+            this.theModel.isDisabled.get(field.FieldID),
+        },
+        validators: {
+          validation: this.getCustomValidators(field),
+        },
+      };
+    }
+  }
+
+  /** Parse incoming JSON into Date Time input
+   */
+  private buildDateTimeField(field: RuleField, inGrid: boolean, inGroup: boolean) {
+    if (field) {
+      this.setModelFieldProperties(field);
+      return {
+        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          inGroup,
+          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          promptWidth: this.getPromptClassName(field.PromptWidth),
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          rulesDisplayData: field.rulesDisplayData,
+          fieldName: field.Name,
+          isDisplayValidation: true,
+          field,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties: {
+          'templateOptions.disabled': this.isFormlyFieldDisabled,
+          'templateOptions.required': this.isFormlyFieldRequired,
+        },
+        type: this.translateFieldType(field.Type),
+        defaultValue: inGrid ? null : this.getData(field),
+        wrappers: !inGrid ? ['date-time-field-wrapper'] : '',
+        key: field.FieldID,
+        templateOptions: {
+          label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+          helpText: this.getInstructions(field),
+          rows: Math.ceil(field.FieldHeight / 30) || 1,
+          disabled: this.isInquiry || this.rulesService.context.theModel.isDisabled.get(field.FieldID),
+        },
+        validators: {
+          validation: !this.isInquiry ? this.getCustomValidators(field) : [],
+        },
+      };
+    }
+  }
+
+  /** Parse incoming JSON into HTML Output */
+  private buildHTMLField(field: RuleField, inGrid = false) {
+    if (field) {
+      this.setModelFieldProperties(field);
+
+      let defaultValue = null;
+      switch (field.Type) {
+        case BaseFieldTypes.HTMLCode: // html code
+        case BaseFieldTypes.Image: // image (This does not work)
+          defaultValue = field.HTML;
+          break;
+        case BaseFieldTypes.Literal: // label
+          defaultValue = this.buildLiteral(field);
+          break;
+      }
+
+      return {
+        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
+
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          fieldWidth: 'col',
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          rulesDisplayData: field.rulesDisplayData,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties: {
+          'templateOptions.disabled': this.isFormlyFieldDisabled,
+          'templateOptions.required': this.isFormlyFieldRequired,
+        },
+        type: this.translateFieldType(field.Type),
+        defaultValue: inGrid ? null : defaultValue,
+        wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+        key: field.FieldID,
+        templateOptions: {
+          rows: Math.ceil(field.FieldHeight / 30) || 1,
+          disabled: this.isInquiry,
+        },
+      };
+    }
+  }
+
+  private buildSpaceField(field: RuleField) {
+    if (field) {
+      return {
+        className: '',
+        data: {
+          fieldType: field.Type,
+          rulesDisplayData: field.rulesDisplayData,
+        },
+        type: this.translateFieldType(field.Type),
+        defaultValue: `<div style='height: ${field.FieldHeight}px;'>&nbsp;</div>`,
+        wrappers: '',
+        key: field.FieldID,
+        templateOptions: {},
+      };
+    }
+  }
+
+  /**
+   * Parse incoming JSON into Literal or Image
+   * @param field
+   * @returns html image or literal
+   */
+  public buildLiteral(field: RuleField): string {
+    //parse html string for image element and modify the src attribute
+    if (field?.HTML?.indexOf('<img') !== -1) {
+      field.HTML = this.buildHTMLElement('img', field.HTML);
+    }
+    //parse the html string for hr element and adjust the style
+    if (field?.HTML?.indexOf('<hr') !== -1) {
+      field.HTML = this.buildHTMLElement('hr', field.HTML);
+    }
+    //parse the html string for span element and adjust the style
+    if (field?.HTML?.indexOf('<span') !== -1) {
+      field.HTML = this.buildHTMLElement('span', field.HTML);
+    }
+    //parse the html string for anchor element and modify the target attribute
+    if (field?.HTML?.indexOf('<a') !== -1) {
+      field.HTML = this.buildHTMLElement('a', field.HTML);
+    }
+
+    return field?.HTML ? field?.HTML : field?.Prompt;
+  }
+
+  /**
+   * buildHTMLElement - parse the htmlstring and modified the styles/attributes
+   * @param elementName - which element to parse
+   * @param fieldHtml - html string
+   * @returns - modified html string
+   */
+  private buildHTMLElement(elementName: 'img' | 'hr' | 'span' | 'a', fieldHtml: string): string {
+    let htmlObject = htmlStringToElement(fieldHtml);
+    htmlObject?.content?.querySelectorAll(elementName)?.forEach((el) => {
+      switch (elementName) {
+        case 'img':
+          this.buildImage(el as HTMLImageElement);
+          break;
+        case 'hr':
+          this.buildLine(el as HTMLHRElement);
+          break;
+        case 'span':
+          this.buildLabel(el as HTMLSpanElement);
+          break;
+        case 'a':
+          el.setAttribute('target', '_blank');
+          break;
+        default:
+          break;
+      }
+    });
+
+    return htmlObject.innerHTML;
+  }
+
+  /**
+   * buildImage - set the image src attribute incase the src is clientimages directory
+   * @param el - image element
+   */
+  private buildImage(el: HTMLImageElement): void {
+    //used getattribute to get the src string value
+    //in case of el.src it was getting resolved to url, and was causing issue
+    if (el.getAttribute('src')?.startsWith('../')) {
+      let src = el.getAttribute('src').slice(2);
+      el.src = this.focusStudyWebPath.concat(src);
+    }
+  }
+
+  /**
+   * buildLine - set styles for the line(hr) element
+   * @param el - hr element
+   */
+  private buildLine(el: HTMLHRElement): void {
+    if (el.style.color) {
+      el.style.backgroundColor = Utilities.getColorHexCode(el.style.color);
+      el.style.color = '';
+    } else {
+      el.style.backgroundColor = Utilities.getColorHexCode(el.style.backgroundColor);
+    }
+
+    if (el.style.textAlign === 'left') {
+      el.style.marginLeft = '0';
+    } else if (el.style.textAlign === 'right') {
+      el.style.marginRight = '0';
+    }
+  }
+
+  /**
+   * buildLabel- modify style for the label(span) element
+   * @param el - span element
+   */
+  private buildLabel(el: HTMLSpanElement): void {
+    el.style.fontFamily = 'Lato';
+    el.style.color = Utilities.getColorHexCode(el.style.color);
+    el.style.backgroundColor = Utilities.getColorHexCode(el.style.backgroundColor);
+  }
+
+  /** Parse incoming JSON into Comments input
+   */
+  private buildCommentsInput(field: RuleField, inGrid: boolean) {
+    if (field) {
+      this.setModelFieldProperties(field);
+      this.theModel.isSecureComments.set(field.FieldID, field.SecureComments ? true : false);
+      return {
+        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          promptWidth: this.getPromptClassName(field.PromptWidth),
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          isSecureComments: this.theModel.isSecureComments.get(field.FieldID),
+          rulesDisplayData: field.rulesDisplayData,
+          fieldName: field.Name,
+          isDisplayValidation: !this.theModel.isSecureComments.get(field.FieldID),
+          field,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties: {
+          'templateOptions.disabled': this.isFormlyFieldDisabled,
+          'templateOptions.required': this.isFormlyFieldRequired,
+        },
+        type: this.translateFieldType(field.Type),
+        defaultValue: inGrid ? null : this.getData(field) ?? '',
+        wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+        key: field.FieldID,
+        templateOptions: {
+          label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+          helpText: this.getInstructions(field),
+          rows: Math.ceil(field.FieldHeight / 30) || 1,
+          disabled: this.isInquiry || this.rulesService.context.theModel.isDisabled.get(field.FieldID),
+        },
+        validators: {
+          validation: this.getCustomValidators(field),
+        },
+      };
+    }
+  }
+
+  /** Parse incoming JSON into Default input
+   */
+  private buildDefaultInput(field: RuleField, inGrid: boolean) {
+    if (field) {
+      this.setModelFieldProperties(field);
+      if (field.Type === BaseFieldTypes.Categorical && field.Prompt) {
+        this.theModel.categoricalFields.set(field.FieldID, {
+          label: field.Prompt,
+          value: this.getData(field) as string,
+        });
+      }
+      return {
+        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
+        data: {
+          fieldType: field.Type,
+          inGrid,
+          fieldWidth: this.getFieldClassName(field.FieldWidth),
+          promptWidth: this.getPromptClassName(field.PromptWidth),
+          onChange: this.ruleControlFields.get(field.FieldID) ? this.onChange : null,
+          isInquiry: this.isInquiry,
+          isComputed: isComputedField(field.Type),
+          rulesDisplayData: field.rulesDisplayData,
+          fieldName: field.Name,
+          isDisplayValidation: true,
+          isCurrency:
+            field.Type === BaseFieldTypes.Numeric &&
+            field.NumericValidation &&
+            field.NumericValidation === FocusNumOrTextValidation.Currency
+              ? true
+              : false,
+          field,
+        },
+        hideExpression: this.isFormlyFieldHidden,
+        expressionProperties: {
+          'templateOptions.disabled': (model, formState, fld) =>
+            this.isFormlyFieldDisabled(model, formState, fld) || (fld.data.isComputed as boolean),
+          'templateOptions.required': this.isFormlyFieldRequired,
+        },
+        id: field.FieldID,
+        type: this.translateFieldType(field.Type),
+        wrappers: !inGrid ? ['horizontal-field-wrapper'] : '',
+        key: field.FieldID,
+        defaultValue: inGrid ? '' : this.getData(field),
+        templateOptions: {
+          label: field.Prompt, // || field.Prompt === '' ? field.Prompt : field.Name,
+          helpText: this.getInstructions(field),
+          rows: Math.ceil(field.FieldHeight / 10) || 1,
+          fieldType: field.Type,
+          disabled: this.isInquiry || this.theModel.isDisabled.get(field.FieldID),
+        },
+        validators: {
+          validation: this.getCustomValidators(field, inGrid),
+        },
+      };
+    }
+  }
+
+  /** Gets column size based on field width */
+  private getFieldClassName(fieldWidth: number, field?: RuleField): string {
+    //special case for radio groups, as they can wrap we want those to take all space avaiable
+    if (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) {
+      return field.Prompt ? 'col-10' : 'col-12';
+    }
+    switch (true) {
+      case fieldWidth >= 0 && fieldWidth <= 70:
+        return 'col-3';
+      case fieldWidth >= 71 && fieldWidth <= 119:
+        return 'col-4';
+      case fieldWidth >= 120 && fieldWidth <= 159:
+        return 'col-5';
+      case fieldWidth >= 160 && fieldWidth <= 179:
+        return 'col-6';
+      case fieldWidth >= 190 && fieldWidth <= 209:
+        return 'col-7';
+      case fieldWidth >= 210 && fieldWidth <= 300:
+        return 'col-8';
+      case fieldWidth > 300:
+        return 'col';
+      default:
+        return 'col-4';
+    }
+  }
+
+  /** Gets column size based on field width */
+  private getPromptClassName(fieldWidth: number): string {
+    switch (true) {
+      case fieldWidth >= 0 && fieldWidth <= 100:
+        return 'col-1';
+      case fieldWidth >= 101 && fieldWidth <= 200:
+        return 'col-2';
+      case fieldWidth >= 201 && fieldWidth <= 300:
+        return 'col-3';
+      case fieldWidth >= 301 && fieldWidth <= 400:
+        return 'col-4';
+      case fieldWidth >= 401 && fieldWidth <= 500:
+        return 'col-5';
+      case fieldWidth > 501:
+        return 'col-6';
+      default:
+        return 'col-2';
+    }
+  }
+
+  /**
+   * Gets custom validators
+   * @param field field
+   * @returns  custom validators array
+   */
+  public getCustomValidators(field: RuleField, inGrid = false): Validators[] {
+    const customValidators: Validators[] = [];
+    switch (field.Type) {
+      case BaseFieldTypes.TimeField:
+        customValidators.push(this.customValidators.noInvalidCacheCharacters(), this.customValidators.validateTime());
+        break;
+      case BaseFieldTypes.Numeric:
+        customValidators.push(...this.getCustomValidatorsForNumeric(field.NumericValidation));
+        break;
+      case BaseFieldTypes.CombinedDateTime:
+        break;
+      case BaseFieldTypes.TextSingle:
+        if (field.TextValidation) {
+          if (field.TextValidation === FocusNumOrTextValidation.Email) {
+            customValidators.push(
+              this.customValidators.noInvalidCacheCharacters(),
+              this.customValidators.emailValidator()
+            );
+          } else if (field.TextValidation === FocusNumOrTextValidation.LastNameFirstName) {
+            customValidators.push(
+              this.customValidators.noInvalidCacheCharacters(),
+              this.customValidators.nameValidator()
+            );
+          } else if (field.TextValidation === FocusNumOrTextValidation.SSN) {
+            customValidators.push(
+              this.customValidators.noInvalidCacheCharacters(),
+              this.customValidators.ssnValidator()
+            );
+          } else if (field.TextValidation === FocusNumOrTextValidation.ZipCode) {
+            customValidators.push(
+              this.customValidators.noInvalidCacheCharacters(),
+              this.customValidators.zipCodeValidator()
+            );
+          } else if (field.TextValidation === FocusNumOrTextValidation.Phone) {
+            customValidators.push(
+              this.customValidators.noInvalidCacheCharacters(),
+              this.customValidators.phoneValidator()
+            );
+          }
+        }
+      case BaseFieldTypes.Comments:
+      case BaseFieldTypes.WordProcessing:
+        customValidators.push(this.customValidators.noInvalidCacheCharacters());
+        break;
+      case BaseFieldTypes.DateField:
+        customValidators.push(this.customValidators.dateSyntaxValidator());
+        break;
+      case BaseFieldTypes.SelectSingleFromList:
+      case BaseFieldTypes.SelectSingleFromLookup:
+        if (inGrid) {
+          if (this.theModel.isMandatory.get(field.FieldID)) {
+            customValidators.push(this.customValidators.dictionaryRequiredValidator());
+          }
+        } else {
+          customValidators.push(this.customValidators.userFieldsDictionaryRequiredValidator());
+        }
+        break;
+      case BaseFieldTypes.SelectMultipleFromLookup:
+        customValidators.push(
+          this.customValidators.userFieldsNoDuplicateValidator(field?.FieldID),
+          this.customValidators.userFieldsMultiDictionaryRequiredValidator()
+        );
+        break;
+    }
+
+    return customValidators;
+  }
+
+  /**
+   * get Custom Validators For Numeric
+   * @param numericValidation
+   * @returns customValidators
+   */
+  private getCustomValidatorsForNumeric(numericValidation: string): ValidationFnReturnType[] {
+    const customValidators: ValidationFnReturnType[] = [];
+    customValidators.push(this.customValidators.noInvalidCacheCharacters());
+    switch (numericValidation) {
+      case FocusNumOrTextValidation.Currency:
+        customValidators.push(this.customValidators.currency());
+        break;
+      case FocusNumOrTextValidation.Integer:
+        customValidators.push(this.customValidators.integer());
+        break;
+      case FocusNumOrTextValidation.NonNegativeInteger:
+        customValidators.push(this.customValidators.nonNegativeInteger());
+        break;
+      case FocusNumOrTextValidation.NonNegativeNumeric:
+        customValidators.push(this.customValidators.nonNegativeNumeric());
+        break;
+      case FocusNumOrTextValidation.PositiveInteger:
+        customValidators.push(this.customValidators.positiveInteger());
+        break;
+      case FocusNumOrTextValidation.PositiveNumeric:
+        customValidators.push(this.customValidators.positiveNumeric());
+        break;
+      default:
+        customValidators.push(this.customValidators.validNumber());
+    }
+    return customValidators;
+  }
+
+  /**
+   * translateFieldType - convert the Conduent field type to a formly field type
+   */
+  private translateFieldType(conduentType: BaseFieldTypes): string {
+    let formType: string;
+
+    switch (conduentType) {
+      case BaseFieldTypes.Categorical:
+        formType = 'cm-formly-text'; // categorical
+        break;
+
+      case BaseFieldTypes.CheckBox:
+        formType = 'cm-formly-checkbox'; // checkbox
+        break;
+
+      case BaseFieldTypes.CombinedDateTime:
+        formType = 'cm-formly-date-time'; // combine date/time
+        break;
+
+      case BaseFieldTypes.Comments:
+        formType = 'cm-formly-comments'; // comments
+        break;
+
+      case BaseFieldTypes.Computed:
+        formType = 'cm-formly-text'; // computed
+        break;
+
+      case BaseFieldTypes.DateField:
+        formType = 'cm-formly-date'; // date
+        break;
+
+      case BaseFieldTypes.SelectSingleFromList:
+        formType = 'cm-formly-select-from-list'; // drop down single select
+        break;
+
+      case BaseFieldTypes.ElapsedCombinedDateTime:
+        formType = 'cm-formly-text'; // elapsed combined date/time
+        break;
+
+      case BaseFieldTypes.ElapsedDays:
+        formType = 'cm-formly-text'; // elapsed days
+        break;
+
+      case BaseFieldTypes.ElapsedTime:
+        formType = 'cm-formly-text'; // elapsed time
+        break;
+
+      case BaseFieldTypes.Grid:
+        formType = 'cm-formly-grid'; // grid
+        break;
+
+      case BaseFieldTypes.Group:
+        formType = 'cm-formly-text'; // group
+        break;
+
+      case BaseFieldTypes.HTMLCode:
+        formType = 'cm-formly-html'; // html code
+        break;
+
+      case BaseFieldTypes.Image:
+        formType = 'cm-formly-html'; // image
+        break;
+
+      case BaseFieldTypes.Literal:
+        formType = 'cm-formly-html'; // label
+        break;
+
+      case BaseFieldTypes.Numeric:
+        formType = 'cm-formly-text'; // numeric
+        break;
+
+      case BaseFieldTypes.RadioGroup:
+        formType = 'cm-formly-radio-group'; // radio group
+        break;
+
+      case BaseFieldTypes.RadioButton:
+        formType = 'cm-formly-radio-group'; // radio button group ? not sure on this
+        break;
+
+      case BaseFieldTypes.SelectMultipleFromLookup:
+        formType = 'cm-formly-select'; // select multiple
+        break;
+
+      case BaseFieldTypes.SelectSingleFromLookup:
+        formType = 'cm-formly-select'; // select single
+        break;
+
+      case BaseFieldTypes.Space:
+        formType = 'cm-formly-html'; // space
+        break;
+
+      case BaseFieldTypes.Tab:
+        formType = 'cm-formly-text'; // tab
+        break;
+
+      case BaseFieldTypes.TextSingle:
+        formType = 'cm-formly-text'; // text
+        break;
+
+      case BaseFieldTypes.TimeField:
+        formType = 'cm-formly-time'; // time
+        break;
+
+      case BaseFieldTypes.WordProcessing:
+        formType = 'cm-formly-comments'; // word processing
+        break;
+
+      case BaseFieldTypes.YesNo:
+        formType = 'cm-formly-radio-group'; // yes/no
+        break;
+
+      case BaseFieldTypes.YesNoBlank:
+        formType = 'cm-formly-radio-group'; // yes/no/blank
+        break;
+
+      case BaseFieldTypes.YesNoNABlank:
+        formType = 'cm-formly-radio-group'; // yes/no/na/blank
+        break;
+
+      case BaseFieldTypes.YesNoUnknown:
+        formType = 'cm-formly-radio-group'; // yes/no/unknown
+        break;
+
+      case BaseFieldTypes.YesNoUnknownBlank:
+        formType = 'cm-formly-radio-group'; // yes/no/unknown/blank
+        break;
+
+      default:
+        formType = 'cm-formly-text'; // we got something we didnt plan for
+        break;
+    }
+
+    return formType;
+  }
+
+  /**
+   * isGroupOpen
+   * @returns state bool
+   */
+  private isGroupOpen(): boolean {
+    return this.groupingState;
+  }
+
+  /**
+   * setGroupingState
+   * @param state bool
+   */
+  private setGroupingState(state: boolean): void {
+    this.groupingState = state;
+  }
+
+  /**
+   * createTabset - create an empty tabset that we can add tabs in the fieldGroup []
+   * @returns object
+   */
+  private createTabset(): FieldsGroupModel {
+    this.currTabsetField = {
+      type: 'cm-formly-tab',
+      fieldGroup: [],
+    };
+    this.currTabset = this.currTabsetField;
+    return this.currTabsetField;
+  }
+
+  /**
+   * getTabObjectFields - get a tab field w/its components
+   * @param string srcTabField
+   * @returns object tabfield
+   */
+  private getTabFields(srcTabField: RuleField, label: string): TabFieldData {
+    let targetTab: TabFieldData;
+    let currField;
+
+    const subTabset: FieldsGroupModel = {
+      type: 'cm-formly-tab',
+      fieldGroup: [],
+    };
+    this.setModelFieldProperties(srcTabField);
+    this.theModel.tabList.push(srcTabField.FieldID);
+    targetTab = {
+      type: 'tab',
+      id: `tab-${srcTabField.FieldID}`,
+      data: {
+        fieldID: srcTabField.FieldID,
+        inGrid: false,
+        isInquiry: this.isInquiry,
+        rulesDisplayData: srcTabField.rulesDisplayData,
+      },
+      templateOptions: {
+        tabTitle: label,
+      },
+      fieldGroup: [],
+      hideExpression: this.isFormlyFieldHidden,
+    };
+
+    // populate the fieldGroup array of the tab
+    if (srcTabField.Fields && srcTabField.Fields.length > 0) {
+      srcTabField.Fields.forEach((childField) => {
+        this.userFields.set(childField.FieldID, childField);
+
+        // if (this.getGroupFieldType(childField.Type) !== 'tab') {
+        // if its not a tab
+        if (this.getGroupFieldType(childField.Type) === 'group') {
+          currField = this.getGroupFields(childField, childField.Prompt);
+          targetTab.templateOptions = { tabTitle: label };
+          this.addFieldTo(targetTab.fieldGroup, currField);
+        } else if (this.getGroupFieldType(childField.Type) === 'grid') {
+          currField = this.getGridFields(childField);
+          this.addFieldTo(targetTab.fieldGroup, currField);
+        } else {
+          switch (childField.Type) {
+            case BaseFieldTypes.CheckBox:
+              currField = this.buildCheckBoxInput(childField, false, false);
+              break;
+            case BaseFieldTypes.SelectSingleFromList:
+            case BaseFieldTypes.SelectSingleFromLookup:
+            case BaseFieldTypes.SelectMultipleFromLookup:
+              currField = this.buildSelectInput(childField, false);
+              break;
+            case BaseFieldTypes.YesNo:
+            case BaseFieldTypes.YesNoBlank:
+            case BaseFieldTypes.YesNoNABlank:
+            case BaseFieldTypes.YesNoUnknown:
+            case BaseFieldTypes.YesNoUnknownBlank:
+            case BaseFieldTypes.RadioGroup:
+              currField = this.buildRadioGroupInput(childField);
+              break;
+            case BaseFieldTypes.CombinedDateTime:
+              currField = this.buildDateTimeField(childField, false, false);
+              break;
+            case BaseFieldTypes.Literal:
+              currField = this.buildHTMLField(childField);
+              break;
+            case BaseFieldTypes.Space:
+              currField = this.buildSpaceField(childField);
+              break;
+            case BaseFieldTypes.DateField:
+            case BaseFieldTypes.ElapsedCombinedDateTime:
+              currField = this.buildDateField(childField, false, false);
+              break;
+            case BaseFieldTypes.Group:
+              //if condition above handles this case
+              break;
+            case BaseFieldTypes.Tab:
+              this.addFieldTo(subTabset.fieldGroup, this.getTabFields(childField, childField.Prompt));
+              break;
+            case BaseFieldTypes.Grid:
+              //if condition above handles this case
+              break;
+            default:
+              currField = this.buildDefaultInput(childField, false);
+              break;
+          }
+          targetTab.templateOptions = { tabTitle: label };
+          if (childField.Type !== BaseFieldTypes.Tab) {
+            this.addFieldTo(targetTab.fieldGroup, currField);
+          } else if (subTabset.fieldGroup && subTabset.fieldGroup.length === 1) {
+            this.addFieldTo(targetTab.fieldGroup, subTabset);
+          }
+        }
+      });
+    } else {
+      //a bug in formly? Tab without any controls messes up validation for all controls in that form.
+      currField = {
+        className: '',
+        data: {},
+        type: 'cm-formly-html',
+        defaultValue: `<div style='height: 1px;'>&nbsp;</div>`,
+        wrappers: '',
+        templateOptions: {},
+      };
+
+      this.addFieldTo(targetTab.fieldGroup, currField);
+    }
+    return targetTab;
+  }
+
+  /**
+   * getGroupFields - Gets fields and places them in a flexbox layout, following the User Fields Definition Columns and Rows parama
+   * @param string srcTabField
+   * @returns object tabfield
+   */
+  private getGroupFields(srcGroupField: RuleField, label: string) {
+    this.setModelFieldProperties(srcGroupField);
+
+    let targetGroup: GroupFieldData;
+    let currField;
+
+    const subTabset: FieldsGroupModel = {
+      type: 'cm-formly-tab',
+      fieldGroup: [],
+    };
+
+    targetGroup = {
+      fieldGroupClassName: `group-container`,
+      data: {
+        fieldID: srcGroupField.FieldID,
+        inGrid: false,
+        isInquiry: this.isInquiry,
+        rulesDisplayData: srcGroupField.rulesDisplayData,
+      },
+      hideExpression: this.isFormlyFieldHidden,
+      expressionProperties: {
+        'templateOptions.disabled': this.isFormlyFieldDisabled,
+        'templateOptions.required': this.isFormlyFieldRequired,
+      },
+      fieldGroup: [
+        {
+          fieldGroupClassName: 'group-item',
+          fieldGroup: [],
+        },
+      ],
+    };
+
+    // populate the fieldGroup array of the group
+    if (srcGroupField.Fields) {
+      srcGroupField.Fields.forEach((childField) => {
+        this.userFields.set(childField.FieldID, childField);
+
+        if (this.getGroupFieldType(childField.Type) === 'grid') {
+          currField = this.getGridFields(childField);
+          this.addFieldTo(targetGroup.fieldGroup, currField);
+        } else {
+          switch (childField.Type) {
+            case BaseFieldTypes.CheckBox:
+              currField = this.buildCheckBoxInput(childField, false, true);
+              break;
+            case BaseFieldTypes.SelectSingleFromList:
+            case BaseFieldTypes.SelectSingleFromLookup:
+            case BaseFieldTypes.SelectMultipleFromLookup:
+              currField = this.buildSelectInput(childField, false);
+              break;
+            case BaseFieldTypes.YesNo:
+            case BaseFieldTypes.YesNoBlank:
+            case BaseFieldTypes.YesNoNABlank:
+            case BaseFieldTypes.YesNoUnknown:
+            case BaseFieldTypes.YesNoUnknownBlank:
+            case BaseFieldTypes.RadioGroup:
+              currField = this.buildRadioGroupInput(childField);
+              break;
+            case BaseFieldTypes.CombinedDateTime:
+              currField = this.buildDateTimeField(childField, false, true);
+              break;
+            case BaseFieldTypes.DateField:
+              currField = this.buildDateField(childField, false, true);
+              break;
+            case BaseFieldTypes.Group:
+              currField = this.getGroupFields(childField, childField.Name);
+              break;
+            case BaseFieldTypes.Grid:
+              // if condition above handles this case
+              break;
+            case BaseFieldTypes.Literal:
+              currField = this.buildHTMLField(childField, false);
+              break;
+            case BaseFieldTypes.Space:
+              currField = this.buildSpaceField(childField);
+              break;
+            case BaseFieldTypes.ElapsedCombinedDateTime:
+            case BaseFieldTypes.ElapsedDays:
+            case BaseFieldTypes.ElapsedTime:
+            case BaseFieldTypes.Computed:
+              currField = this.buildComputedField(childField, false, true);
+              break;
+            case BaseFieldTypes.Tab:
+              this.addFieldTo(subTabset.fieldGroup, this.getTabFields(childField, childField.Prompt));
+              break;
+            default:
+              currField = this.buildDefaultInput(childField, false);
+              break;
+          }
+          targetGroup.templateOptions = { groupTitle: label };
+          const currentColumn = Number(childField.Column) - 1;
+          if (childField.Type !== BaseFieldTypes.Tab) {
+            if (targetGroup.fieldGroup[currentColumn]) {
+              this.addFieldTo(targetGroup.fieldGroup[currentColumn].fieldGroup, currField);
+            } else {
+              this.addFieldTo(targetGroup.fieldGroup[0].fieldGroup, currField);
+            }
+          } else if (subTabset.fieldGroup && subTabset.fieldGroup.length === 1) {
+            this.addFieldTo(targetGroup.fieldGroup, subTabset);
+          }
+        }
+      });
+    }
+    return targetGroup;
+  }
+
+  private setModelFieldProperties(field: RuleField): void {
+    this.theModel.isVisible.set(field.FieldID, true);
+    this.theModel.isDisabled.set(field.FieldID, false);
+    this.theModel.isRequired.set(field.FieldID, false);
+    this.theModel.isReadOnly.set(field.FieldID, field.ReadOnly ? true : false);
+    this.theModel.isMandatory.set(field.FieldID, field.Mandatory ? true : false);
+    this.theModel.fieldType.set(field.FieldID, field.Type);
+  }
+
+  /**
+   * getGroupFieldType
+   */
+  private getGroupFieldType(fieldType: BaseFieldTypes): GroupFieldType {
+    let groupfieldType: GroupFieldType;
+
+    switch (fieldType) {
+      case BaseFieldTypes.Grid:
+        groupfieldType = 'grid';
+        break;
+      case BaseFieldTypes.Group:
+        groupfieldType = 'group';
+        break;
+      case BaseFieldTypes.Tab:
+        groupfieldType = 'tab';
+        break;
+      case BaseFieldTypes.RadioGroup:
+        groupfieldType = 'radio-group';
+        break;
+
+      default:
+        groupfieldType = '';
+    }
+    return groupfieldType;
+  }
+
+  /**
+   * getGridFields - get a grid field w/its components
+   * @param string srcTabField
+   * @returns object tabfield
+   */
+  private getGridFields(srcGridField: RuleField) {
+    this.setModelFieldProperties(srcGridField);
+    let currField;
+    let col;
+    const cols = [];
+    const fgroup = [];
+    let targetGrid = {
+      key: srcGridField.FieldID,
+      type: 'cm-formly-datatable',
+      className: 'w-100',
+      data: {
+        fieldID: srcGridField.FieldID,
+        inGrid: true,
+        isInquiry: this.isInquiry,
+        isDisabled: this.theModel.isDisabled.get(srcGridField.FieldID),
+        model: this.theModel,
+        gridFields: srcGridField?.Fields?.map((a) => a.FieldID),
+        rulesDisplayData: srcGridField.rulesDisplayData,
+        onChange: this.ruleControlFields.get(srcGridField.FieldID) ? this.onChange : null,
+        field: srcGridField,
+      },
+      hideExpression: this.isFormlyFieldHidden,
+      expressionProperties: {
+        'templateOptions.disabled': this.isFormlyFieldDisabled,
+      },
+      templateOptions: {
+        columns: [],
+        label: srcGridField.Name,
+        disabled: this.isInquiry || this.theModel.isDisabled.get(srcGridField.FieldID),
+      },
+      fieldArray: { fieldGroup: [] },
+    };
+    // populate the column options and the fieldGroup arrays of the grid
+    if (srcGridField?.Fields?.length) {
+      srcGridField.Fields.forEach((childField) => {
+        this.userFields.set(childField.FieldID, childField);
+
+        if (this.getGroupFieldType(childField.Type) !== 'tab') {
+          // if its not a tab
+          if (this.getGroupFieldType(childField.Type) !== 'radio-group') {
+            // if its not a radio group
+            currField = this.buildGridFields(childField);
+            if (currField) {
+              currField.templateOptions.disabled = this.theModel.isDisabled.get(childField.FieldID);
+              currField.disabled = this.theModel.isDisabled.get(childField.FieldID);
+              currField.data.fieldID = childField.FieldID;
+              currField.data.inGrid = true;
+              currField.data.isInquiry = this.isInquiry;
+              currField.data.isDisabled = this.theModel.isDisabled.get(childField.FieldID);
+              currField.data.isSecureComments = this.theModel.isSecureComments.get(childField.FieldID);
+              currField.data.getModel = (): UserFieldsModel => {
+                return this.rulesService.context.theModel;
+              };
+              currField.data.parentFieldID = srcGridField.FieldID;
+              currField.expressionProperties = {
+                'templateOptions.disabled': this.isInquiry || this.isFormlyGridFieldDisabled,
+                'templateOptions.required': this.isFormlyGridFieldRequired,
+              };
+
+              col = {
+                name: childField.Prompt || '',
+                prop: childField.FieldID,
+                cellTemplate: currField,
+                canAutoResize: false,
+                draggable: false,
+                resizeable: false,
+                sortable: false,
+                width: childField.FieldWidth,
+              };
+              cols.push(col);
+              fgroup.push(currField);
+            }
+          }
+          targetGrid.templateOptions.columns = cols;
+          targetGrid.fieldArray.fieldGroup = fgroup;
+        }
+      });
+    }
+    const arrayTemplate = this.getGridTemplate(targetGrid);
+    this.loadGridData(targetGrid, arrayTemplate);
+    return targetGrid;
+  }
+
+  /**
+   * Gets grid template
+   * @param gridObject is the grid object
+   * @returns array of field IDs in grid
+   */
+  private getGridTemplate(gridObject): string[] {
+    const arrayObject = gridObject.fieldArray.fieldGroup;
+    let arrayTemplate: string[];
+    arrayObject.forEach((field) => {
+      arrayTemplate = { [field.key]: null, ...arrayTemplate };
+    });
+    return arrayTemplate;
+  }
+
+  /** Load Grid Data
+   * Goes trough Data object in formRowData and checks if there is a value, then assigns it to field in model.
+   * @param gridObject is the grid object
+   * @param arrayTemplate is an array of field IDs in grid
+   */
+  private loadGridData(gridObject, arrayTemplate: string[]) {
+    const gridKey: string = gridObject.key;
+    if (!this.theModel[gridKey]) {
+      this.theModel[gridKey] = [];
+    }
+    const arrayObject = gridObject.fieldArray.fieldGroup;
+    if (this.formRawData.Data) {
+      arrayObject.forEach((field) => {
+        const thisFieldData = this.formRawData.Data.filter((data) => data.FieldID === field.key);
+        thisFieldData.forEach((fieldData) => {
+          if (fieldData) {
+            if (!this.theModel[gridKey][fieldData.RowID]) {
+              this.theModel[gridKey][fieldData.RowID] = {};
+            }
+            const fieldType = this.theModel.fieldType.get(field.key);
+            this.theModel[gridKey][fieldData.RowID] = {
+              [fieldData.FieldID]: this.getData(fieldData, fieldData.RowID, fieldType, true),
+              ...this.theModel[gridKey][fieldData.RowID],
+            };
+          }
+        });
+      });
+
+      if (
+        !this.isInquiry &&
+        (this.theModel[gridKey].length === 0 || (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey)))
+      ) {
+        this.theModel[gridKey].push(arrayTemplate);
+      }
+      this.patchFormData(gridKey);
+    } else {
+      if (
+        !this.isInquiry &&
+        (this.theModel[gridKey].length === 0 || (this.theModel[gridKey].length > 0 && this.objectHasAnyValue(gridKey)))
+      ) {
+        this.theModel[gridKey].push(arrayTemplate);
+        this.patchFormData(gridKey);
+      }
+    }
+  }
+
+  /**
+   * Checks if last object in the array has any value
+   * @param gridKey gridKey to find the model
+   */
+  public objectHasAnyValue(gridKey: string): boolean {
+    let hasValue = false;
+    if (
+      gridKey &&
+      this.theModel &&
+      this.theModel[gridKey] &&
+      this.theModel[gridKey].length > 0 &&
+      this.theModel[gridKey][this.theModel[gridKey].length - 1]
+    ) {
+      const data = JSON.parse(
+        JSON.stringify(this.theModel[gridKey][this.theModel[gridKey].length - 1]).replace('"#"', 'null')
+      );
+      Object.keys(data).forEach((key) => {
+        if (data[key]) {
+          hasValue = true;
+        }
+      });
+    }
+    return hasValue;
+  }
+
+  /**
+   * Patchs form data
+   * @param gridKey grid key ID
+   */
+  private patchFormData(gridKey: string): void {
+    this.theModel[gridKey] = [...this.theModel[gridKey]];
+    const gridData = this.theModel[gridKey];
+    this.theForm.controls[gridKey] = this.fb.array([]);
+    const Id = this.theForm.get(gridKey) as FormArray;
+    if (gridData && Id) {
+      for (let data of gridData) {
+        Id.push(this.fb.group({ ...data }));
+      }
+    }
+
+    this.theForm.markAsPristine();
+  }
+
+  /** Build each field */
+  private buildGridFields(field: UserFormField) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let fieldData: any = {};
+    // this.addField(field)
+    switch (field.Type) {
+      case BaseFieldTypes.Group:
+        this.buildGridFieldGroup(field);
+        break;
+      case BaseFieldTypes.Tab:
+      case BaseFieldTypes.Grid:
+        break;
+      case BaseFieldTypes.YesNo:
+      case BaseFieldTypes.YesNoBlank:
+      case BaseFieldTypes.YesNoNABlank:
+      case BaseFieldTypes.YesNoUnknown:
+      case BaseFieldTypes.YesNoUnknownBlank:
+      case BaseFieldTypes.RadioGroup:
+        fieldData = this.buildRadioGroupInput(field, true);
+        break;
+      case BaseFieldTypes.SelectSingleFromList:
+      case BaseFieldTypes.SelectSingleFromLookup:
+      case BaseFieldTypes.SelectMultipleFromLookup:
+        fieldData = this.buildSelectInput(field, true);
+        break;
+      case BaseFieldTypes.Comments:
+        fieldData = this.buildCommentsInput(field, true);
+        break;
+      case BaseFieldTypes.CheckBox:
+        fieldData = this.buildCheckBoxInput(field, true, false);
+        break;
+      case BaseFieldTypes.Literal:
+        fieldData = this.buildHTMLField(field, true);
+        break;
+      case BaseFieldTypes.Space:
+        fieldData = this.buildSpaceField(field);
+        break;
+      case BaseFieldTypes.CombinedDateTime:
+        fieldData = this.buildDateTimeField(field, true, false);
+        break;
+      case BaseFieldTypes.DateField:
+      case BaseFieldTypes.ElapsedCombinedDateTime:
+        fieldData = this.buildDateField(field, true, false);
+        break;
+      default:
+        fieldData = this.buildDefaultInput(field, true);
+        break;
+    }
+    // Execute load rules here
+
+    let tempData = fieldData;
+    if (fieldData && !fieldData.key && fieldData.fieldGroup && fieldData.fieldGroup[0]) {
+      tempData = fieldData.fieldGroup[0];
+    }
+
+    if (tempData?.templateOptions?.label) {
+      tempData.templateOptions.label = null;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return tempData;
+  }
+  /** Function to check if the FormlyGrid's member field is disabled or not */
+  private isFormlyGridFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
+    return (
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ((field as any)?.data?.isComputed as boolean) ||
+      this.isInquiry ||
+      this.rulesService?.getGridFieldsState(
+        field.templateOptions.gridId,
+        field.templateOptions.rowIndex,
+        field.key as string
+      )?.disabled
+    );
+  };
+  /** Function to check if the FormlyGrid's member field is mandatory or required */
+  private isFormlyGridFieldRequired: formlyFunction = (_model, _formState, field): boolean => {
+    return this.rulesService?.getGridFieldsState(
+      field.templateOptions.gridId,
+      field.templateOptions.rowIndex,
+      field.key as string
+    )?.mandatory;
+  };
+
+  /**Function to check if the formly field is hidden */
+  private isFormlyFieldHidden: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fieldID = (field as any)?.data?.fieldID as string;
+    return (
+      (fieldID ?? field?.key) &&
+      this.theModel?.isVisible &&
+      !this.theModel.isVisible.get(fieldID ?? (field?.key as string))
+    );
+  };
+
+  /**Function to check if the formly field is disabled */
+  private isFormlyFieldDisabled: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fieldID = (field as any)?.data?.fieldID as string;
+    return (
+      (fieldID ?? field?.key) &&
+      (this.theModel?.isDisabled?.get(fieldID ?? (field.key as string)) ||
+        this.theModel?.isReadOnly?.get(fieldID ?? (field.key as string)) ||
+        this.isInquiry)
+    );
+  };
+
+  /**Function to check formly field is required */
+  private isFormlyFieldRequired: formlyFunction = (_model, _formState, field: FormlyFieldConfig): boolean => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fieldID = (field as any)?.data?.fieldID as string;
+    return (
+      (fieldID ?? field?.key) &&
+      (this.theModel?.isRequired?.get(fieldID ?? (field.key as string)) ||
+        this.theModel?.isMandatory?.get(fieldID ?? (field.key as string)))
+    );
+  };
+}

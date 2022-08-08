@@ -1,0 +1,26 @@
+<div *ngIf="this.rdeService.rdeAccess; else noAccess">
+  <h4>The Remote Data Entry web session has timed out or is no longer valid.</h4>
+  <div *ngIf="!this.authenticationService.isGuestUser()">
+    <button class="btn btn-primary btn-rounded" (click)="this.authenticationService.logout()">
+      Return to Log In Page
+    </button>
+  </div>
+  <div *ngIf="this.authenticationService.isGuestUser()">
+    <button class="btn btn-primary btn-rounded" [routerLink]="'/rde/home'">
+      Start Over
+    </button>
+  </div>
+</div>
+
+<ng-template #noAccess>
+  <h4>
+    The Midas Remote Data Entry Parameters screen has not been configured to display any form types.
+    <br />
+    Please contact your Midas System Manager.
+  </h4>
+  <div>
+    <button class="btn btn-primary btn-rounded" (click)="this.authenticationService.logout()">
+      Return to Log In Page
+    </button>
+  </div>
+</ng-template>

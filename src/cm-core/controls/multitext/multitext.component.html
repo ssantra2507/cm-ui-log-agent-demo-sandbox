@@ -1,0 +1,119 @@
+<div [formArrayName]="fgName">
+  <div *ngFor="let item of this.getControls(); let i = index" class="multi-dict-item">
+    <div class="multiline-row" formGroupName="{{ i }}">
+      <div class="input-group input-group-multiple form-icon-wrapper">
+        <div
+          appLongPress
+          #Name="bs-tooltip"
+          [tooltip]="inp.disabled || (inputDisabled && item && item?.value) ? (item?.value)[this.displayField] : ''"
+          (longPress)="Name.show()"
+          (hideTooltip)="Name.hide()"
+          [isTextControl]="true"
+          [adaptivePosition]="false"
+          placement="top"
+          container="body"
+          class="w-100"
+        >
+          <input
+            #inp
+            type="text"
+            class="form-control"
+            container="body"
+            [formControlName]="this.displayField"
+            [ngClass]="item.get(displayField).invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [tabIndex]="tabIDX"
+            [maxlength]="maxLength"
+            (change)="fillLastItem()"
+            [disabled]="disabled"
+            triggers="pointerenter:pointerout"
+            [adaptivePosition]="false"
+          />
+        </div>
+
+        <button
+          [disabled]="disabled || inputDisabled"
+          class="fa fa-times form-icon text-conduentblue mr-2"
+          (click)="clearItem(i)"
+          (touchstart)="clearItem(i)"
+          [hidden]="!hasValue(item) || inputDisabled"
+          tabindex="-1"
+        ></button>
+        <button
+          [disabled]="disabled"
+          [id]="fgName + 'menu' + i"
+          class="bg-transparent border-0 multi-select-menu fa fa-caret-down ml-1 action-button-dropdown"
+          *ngIf="!showDeleteButton"
+          type="button"
+          data-toggle="dropdown"
+          aria-haspopup="true"
+          aria-expanded="false"
+          [tabIndex]="tabIDX"
+        ></button>
+        <div
+          class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+          aria-labelledby="dropdownMenuButton"
+          [attr.aria-labelledby]="fgName + 'menu' + i"
+          [style.visibility]="disabled ? 'hidden' : 'visible'"
+          style="min-width: 50px;"
+        >
+          <p class="dropdown-header text-body">Row Actions</p>
+          <br />
+          <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i)" *ngIf="!hideInsertRow"
+            ><i class="fa fa-plus" tooltip="Insert Row" container="body"></i
+          ></a>
+          <a
+            class="dropdown-item horizontal-dropdown-item"
+            [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+            *ngIf="!hideCutRow"
+            (click)="cutItem(i, item)"
+          >
+            <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+          </a>
+          <a
+            class="dropdown-item horizontal-dropdown-item"
+            [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+            *ngIf="!hideCopyRow"
+            (click)="copyItem(i, item)"
+          >
+            <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+          </a>
+          <a
+            class="dropdown-item horizontal-dropdown-item"
+            [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
+            *ngIf="!hidePasteRow"
+            (click)="pasteItem(i, item)"
+          >
+            <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" container="body"></i>
+          </a>
+          <a
+            class="dropdown-item horizontal-dropdown-item"
+            [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+            *ngIf="!hideDeleteRow"
+            (click)="removeItem(i, item)"
+          >
+            <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+          </a>
+        </div>
+        <div>
+          <button
+            [disabled]="!canDeleteItem(i, item) || disabled"
+            class="trash-icon-styling"
+            [ngClass]="!canDeleteItem(i, item) || disabled ? 'dropdown-item-disabled' : ''"
+            *ngIf="showDeleteButton"
+            (click)="removeItem(i, item)"
+          >
+            <i
+              class="far fa-trash-alt"
+              [adaptivePosition]="false"
+              [tooltip]="!canDeleteItem(i, item) || disabled ? '' : 'Delete Row'"
+              container="body"
+            ></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div *ngIf="showNoEntriesMessage && this.getControls().length === 0">
+    <div class="unhappy-text text-center" style="margin-top: 20%;">No entries</div>
+  </div>
+</div>

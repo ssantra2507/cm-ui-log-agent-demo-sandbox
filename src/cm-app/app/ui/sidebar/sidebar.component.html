@@ -1,0 +1,158 @@
+<div class="sidenav-section py-0" id="sideBarSection" *ngIf="this.authenticationService.isAppModeCM()">
+  <div [hidden]="!checkFavoritesEnabled()" class="sidebar-item mr-0 ml-0" id="favoritesHeader">
+    <div
+      class="sidebar-item-header fs-lg font-weight-bold expander align-self-center"
+      (click)="toggleFavorites()"
+      [ngClass]="isFavoritesCollapsed ? 'collapsed' : ''"
+      aria-controls="collapseFavorites"
+    >
+      Favorites
+    </div>
+    <div class="sidebar-item-add">
+      <button
+        class="btn btn-primary btn-circle btn-circle-xs m-1"
+        tooltip="Edit Favorites"
+        (click)="openModal()"
+        container="body"
+        [adaptivePosition]="false"
+      >
+        <i class="fa fa-pencil-alt text-primary fa-sm mt-auto mb-auto clickable"></i>
+      </button>
+    </div>
+  </div>
+  <div
+    [hidden]="!checkFavoritesEnabled() || isFavoritesCollapsed"
+    id="collapseFavorites"
+    class="collapse show"
+    [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
+    aria-labelledby="favoritesHeader"
+  >
+    <div class="sidenav-item mt-0">
+      <div class="sidenav-item-link">
+        <div *ngFor="let functionItem of this.favoriteList">
+          <div
+            *ngIf="this.isFunctionSupported(functionItem)"
+            (click)="this.clickEventHandler(functionItem.ClickAction, $event, functionItem)"
+            [ngClass]="
+              this.functionItemHasSubFields(functionItem) ? 'sidenav-item-favorite-header' : 'sidenav-item-favorite'
+            "
+          >
+            <div>
+              <span [tooltip]="getItemText(functionItem)" container="body" [adaptivePosition]="false">{{
+                getItemText(functionItem)
+              }}</span>
+            </div>
+            <div *ngIf="this.functionItemHasSubFields(functionItem)" class="sidenav-item-favorite-sub">
+              <div *ngFor="let subItem of this.getFunctionItemSubFields(functionItem)">
+                <span [tooltip]="subItem" container="body" [adaptivePosition]="false"> {{ subItem }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div [hidden]="!checkRemindersEnabled()" class="sidebar-item" id="notesHeader">
+    <div
+      class="sidebar-item-header fs-lg font-weight-bold align-self-center mb-0 pb-0"
+      (click)="toggleNotes()"
+      [ngClass]="editReminderNotes ? 'pad-rnhead' : isNotesCollapsed ? 'expander collapsed' : 'expander'"
+      aria-controls="collapseNotes"
+    >
+      &nbsp;Reminder Notes
+    </div>
+    <button
+      [hidden]="!editReminderNotes || !areThereReminderNotes()"
+      class="tri-state-checkbox"
+      (click)="toggleRNState()"
+      tooltip="Click to select or unselect all."
+      [ngClass]="
+        getRNState()
+          ? 'fs-xl fas fa-check-square text-conduentblue border-0'
+          : getRNState() === false
+          ? ''
+          : 'tri-state-undefined'
+      "
+    ></button>
+    <div class="sidebar-item-add" [hidden]="editReminderNotes">
+      <button
+        class="btn btn-primary btn-circle btn-circle-xs m-1"
+        tooltip="Edit Reminder Notes"
+        (click)="toggleReminderNotesMode()"
+      >
+        <i class="fa fa-pencil-alt text-primary fa-sm mt-auto mb-auto clickable"></i>
+      </button>
+    </div>
+    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
+      <button
+        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 mr-1 ml-0"
+        [disabled]="deleteNoteDisabled()"
+        (click)="deleteReminder()"
+        tooltip="Delete Reminder Note"
+      >
+        <i class="fa fa-trash-alt fa-sm"></i>
+      </button>
+    </div>
+    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
+      <button
+        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 mr-1 ml-0"
+        (click)="AddEditReminderNote(-1)"
+        tooltip="Add Reminder Note"
+      >
+        <i class="fa fa-plus fa-sm"></i>
+      </button>
+    </div>
+    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
+      <button
+        class="btn btn-primary btn-circle btn-circle-xs mt-1 mr-1 ml-0"
+        tooltip="Display Reminder Notes"
+        (click)="toggleReminderNotesMode()"
+      >
+        <i class="fa fa-times fa-sm"></i>
+      </button>
+    </div>
+  </div>
+  <div
+    [hidden]="!checkRemindersEnabled() || isNotesCollapsed"
+    id="collapseNotes"
+    class="collapse show"
+    [ngClass]="this.getNumberOfSections() > 1 ? 'sidebar-area' : 'sidebar-area-full'"
+    aria-labelledby="notesHeader"
+  >
+    <div *ngIf="areThereReminderNotes() > 0">
+      <ng-template ngFor let-reminder [ngForOf]="getReminderNotes().Notes" let-i="index">
+        <div
+          class="row ml-0 mr-0"
+          [class]="!editReminderNotes ? 'reminder-box-display' : 'reminder-box-edit'"
+          id="Reminder_Row_{{ i }}"
+        >
+          <div class="sidenav-item my-1 pt-1">
+            <div class="input-group">
+              <label class="checkboxinput" [hidden]="!editReminderNotes">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  [(ngModel)]="reminder.Select"
+                  ng-true-value="true"
+                  ng-false-value="false"
+                />
+                <div class="checkbox"></div>
+              </label>
+              <div
+                class="fs-md ml-1 check-box-item"
+                [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
+                (click)="AddEditReminderNote(i)"
+              >
+                {{ reminder.Subject }}
+                <div [hidden]="!editReminderNotes" class="fs-xs">
+                  {{ reminder.CreationDate }} {{ reminder.CreationTime }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+    <p align="center" *ngIf="areThereReminderNotes() &lt; 1">&nbsp;<br /><i>No Reminder Notes</i></p>
+  </div>
+</div>

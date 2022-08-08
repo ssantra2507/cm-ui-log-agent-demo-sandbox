@@ -1,0 +1,124 @@
+.intervention-row {
+  display: flex;
+  width: 100%;
+  margin-left: 0;
+}
+
+.intervention-header {
+  background: rgba(#0047ba, 0.1);
+  // border: 1px solid white;
+  //width: 50%;
+  padding: 10px;
+}
+
+.outcome-item {
+  margin: 5px 0;
+}
+
+.intervention-item {
+  margin: 5px 0;
+}
+
+.intervention-name {
+  margin-left: 16px;
+  width: 50%;
+  min-width: 300px;
+}
+
+.intervention-date {
+  width: 40%;
+}
+
+.intervention-dropdown {
+  width: 40%;
+}
+
+.form-control {
+  min-width: 200px;
+}
+
+.multiline-table-header {
+  padding-bottom: 0px;
+}
+
+.multiline-table-body {
+  padding-top: 0px;
+}
+
+.multiline-menu-item {
+  cursor: pointer;
+}
+
+.border-top-rounded {
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  border-bottom-left-radius: 0px;
+  border-bottom-right-radius: 0px;
+}
+
+.border-bottom-rounded {
+  border-top-left-radius: 0px;
+  border-top-right-radius: 0px;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+// View more and view less button styles
+.cm-view-more {
+  height: 155px;
+}
+.cm-view-less {
+  height: 547px;
+}
+.pl-13 {
+  padding-left: 13px;
+}
+
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+::ng-deep .dropdown-menu {
+  left: $dictionary-left !important;
+}
+
+::ng-deep .dropdown-menu.dictionary-no-results {
+  left: 0px !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 130px;
+  }
+  .ipad-vmlb-mb {
+    margin-bottom: 150px !important;
+  }
+  .ipad-px-1 {
+    padding: 0 0.25rem;
+    padding-left: 0px !important;
+  }
+  .ipad-outcome-pl {
+    padding-left: 4px !important;
+  }
+  .pl-11 {
+    padding-left: 11px !important;
+  }
+  .sidebar-open-outcome {
+    max-width: 99% !important;
+    margin-left: 5px !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 180px;
+  }
+  .ipad-vmlb-mb {
+    margin-bottom: 190px !important;
+  }
+}
+.sidebar-open-outcome {
+  max-width: 91%;
+  margin-left: 5px;
+}

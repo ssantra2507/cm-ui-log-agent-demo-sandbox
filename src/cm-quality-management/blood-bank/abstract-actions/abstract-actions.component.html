@@ -1,0 +1,45 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-12 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Episode Abstract</label></div>
+          <div class="col-12 pr-1 py-1">
+            <cm-comment
+              formControlName="EpisodeComments"
+              [disabled]="isInquiry"
+              [secure]="secureEpisodeComments"
+              [override]="secureOverride"
+            ></cm-comment>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto"></div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-12 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Episode Action</label></div>
+          <div class="col-12 pr-1 py-1">
+            <cm-comment
+              formControlName="Action"
+              [disabled]="isInquiry"
+              [secure]="secureAction"
+              [override]="secureOverride"
+            ></cm-comment>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

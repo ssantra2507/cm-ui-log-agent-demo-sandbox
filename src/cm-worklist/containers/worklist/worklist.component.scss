@@ -1,0 +1,244 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.modal-lg-wl {
+  min-width: 550px !important;
+}
+
+.wl-options {
+  background: none !important;
+  border: none;
+  padding: 0 !important;
+  color: $conduentblue;
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* This hover works but it splits at the frozen column line. Need approval or alternate approach
+.wlTable tr:hover {
+  background-color: #E8F1FD;
+}
+*/
+.form-header-row {
+  margin-bottom: 0px;
+  padding-right: 10px;
+  padding-left: 10px;
+  height: 55px;
+}
+
+.select-padding {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.worklist-main-container {
+  height: calc(100% - 93px);
+  //overflow-y: scroll;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+
+.worklist-main-container-paging-hidden {
+  height: calc(100% - 55px);
+  //overflow-y: scroll;
+}
+
+.worklist-table td {
+  border-bottom: 1px $greyback solid;
+  padding: 2px !important;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  display: block !important;
+}
+
+.worklist-table th {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  display: block !important;
+}
+
+.worklist-selected-range.top {
+  border-top: 2px solid rgba(70, 140, 255, 0.75);
+}
+
+.worklist-selected-range.bottom {
+  border-bottom: 2px solid rgba(70, 140, 255, 0.75);
+}
+
+.worklist-selected-range.frozen-col {
+  border-left: 4px solid $conduentblue !important;
+}
+
+.worklist-current-row {
+  background-color: #dae8ff !important;
+}
+
+.worklist-current-row-header {
+  font-weight: bold;
+}
+
+.worklist-section-header-row {
+  background-color: #f8f8f8 !important;
+}
+
+.worklist-section-header-row-header {
+  color: #000000;
+}
+
+.worklist-section-header-row-body {
+  color: #000000;
+}
+
+.worklist-section-data-row-header {
+  color: #0050d6 !important;
+  @media (min-width: 768px) and (max-width: 1024px) {
+    max-width: 150px;
+    width: 100%;
+  }
+}
+
+// .worklist-section-data-row-body {
+
+// }
+
+.worklist-bottom-bar {
+  border: 1px solid $greyback;
+  background-color: $offwhite;
+  height: 38px;
+  padding: 5px;
+}
+
+.worklist-table > tbody::before {
+  content: '';
+  display: block;
+  height: 39px;
+}
+
+.worklist-table > thead {
+  background-color: white;
+  position: absolute;
+}
+
+.worklist-table-wrapper {
+  height: 100%;
+  overflow: auto;
+}
+
+.worklist-table {
+  margin-right: 15px;
+}
+
+.date-dither {
+  color: #555b5a;
+  border: 1px solid #ced4da; // follows other border colors defaulted by Bootstrap
+  opacity: 0.5;
+}
+
+.date-dither + i {
+  opacity: 0.5;
+}
+
+.date-dither:focus {
+  opacity: 1;
+}
+.date-dither:focus + i {
+  opacity: 1;
+}
+
+.status-control {
+  min-width: 100px;
+}
+
+.wl-unhappy-placement {
+  height: 100%;
+}
+
+tr.noAccess td > * {
+  color: #aaafb9;
+  cursor: text;
+}
+
+.worklist-special-instruction-menu-button {
+  color: $mediumgrey;
+}
+
+span.worklist-item-text {
+  overflow: hidden;
+  text-overflow: ellipsis !important;
+  display: inline-block;
+  @media (min-width: 768px) and (max-width: 1024px) {
+    max-width: 220px;
+    width: 100%;
+  }
+}
+.p-datatable-scrollable-view.p-datatable-frozen-view {
+  padding-left: 4px;
+}
+
+.d-flex.flex-column.worklist-table {
+  form {
+    height: inherit;
+
+    p-table {
+      height: inherit;
+
+      .p-datatable {
+        height: inherit;
+
+        .p-datatable-wrapper {
+            height: inherit !important;
+          }
+      }
+    }
+  }
+}
+
+@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: portrait) {
+  /* For portrait layouts only */
+  .configureWorkList {
+    display: none;
+  }
+  span.worklist-item-text {
+    padding-left: 5px;
+  }
+  .worklist-section-header-row-header {
+    padding-left: 5px;
+  }
+  .work-list-truncate {
+    padding-left: 5px;
+    white-space: nowrap;
+    text-overflow: ellipsis !important;
+    width: 50%;
+    display: block;
+    overflow: hidden;
+  }
+}
+@media only screen and (min-device-width: 481px) and (max-device-width: 1024px) and (orientation: landscape) {
+  /* For landscape layouts only */
+  .configureWorkList {
+    display: none;
+  }
+  span.worklist-item-text {
+    padding-left: 5px;
+    white-space: nowrap;
+    text-overflow: ellipsis !important;
+    overflow: hidden;
+    font-weight: bold;
+    max-width: 220px;
+  }
+
+  .work-list-truncate {
+    padding-left: 5px;
+    white-space: nowrap;
+    text-overflow: ellipsis !important;
+    display: block;
+    width: 50%;
+    overflow: hidden;
+  }
+  .worklist-section-header-row-header {
+    padding-left: 5px;
+  }
+}

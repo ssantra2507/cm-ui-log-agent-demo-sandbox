@@ -1,0 +1,65 @@
+import { NgModule, ModuleWithProviders, SkipSelf, Optional } from '@angular/core';
+import { Configuration } from './configuration';
+import { HttpClient } from '@angular/common/http';
+
+
+import { AuthService } from './api/auth.service';
+import { CCMService } from './api/cCM.service';
+import { CoreService } from './api/core.service';
+import { EncounterService } from './api/encounter.service';
+import { FocusService } from './api/focus.service';
+import { HelpService } from './api/help.service';
+import { HomeService } from './api/home.service';
+import { ICService } from './api/iC.service';
+import { IntegrationService } from './api/integration.service';
+import { PatientService } from './api/patient.service';
+import { QMService } from './api/qM.service';
+import { RDEService } from './api/rDE.service';
+import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
+import { RegistrationService } from './api/registration.service';
+import { ReportsService } from './api/reports.service';
+import { RiskService } from './api/risk.service';
+import { WorklistService } from './api/worklist.service';
+
+@NgModule({
+  imports:      [],
+  declarations: [],
+  exports:      [],
+  providers: [
+    AuthService,
+    CCMService,
+    CoreService,
+    EncounterService,
+    FocusService,
+    HelpService,
+    HomeService,
+    ICService,
+    IntegrationService,
+    PatientService,
+    QMService,
+    RDEService,
+    RapidSpellAPIService,
+    RegistrationService,
+    ReportsService,
+    RiskService,
+    WorklistService ]
+})
+export class ApiModule {
+    public static forRoot(configurationFactory: () => Configuration): ModuleWithProviders<ApiModule> {
+        return {
+            ngModule: ApiModule,
+            providers: [ { provide: Configuration, useFactory: configurationFactory } ]
+        };
+    }
+
+    constructor( @Optional() @SkipSelf() parentModule: ApiModule,
+                 @Optional() http: HttpClient) {
+        if (parentModule) {
+            throw new Error('ApiModule is already loaded. Import in your base AppModule only.');
+        }
+        if (!http) {
+            throw new Error('You need to import the HttpClientModule in your AppModule! \n' +
+            'See also https://github.com/angular/angular/issues/20575');
+        }
+    }
+}

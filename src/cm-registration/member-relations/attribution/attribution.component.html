@@ -1,0 +1,82 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Departments</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="MemRelDepartment"
+              fgName="AttributionDepartments"
+              [templateItem]="{ AttDepartment: [''], AttDepartmentName: '' }"
+              [parentArray]="this.theModel?.AttributionDepartments"
+              displayField="AttributionDepartments"
+              (changed)="detectChanges()"
+              [disabled]="isInquiry"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('AttributionDepartments'))" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('AttributionDepartments'), 'Departments') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Agency</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="Agency"
+              fgName="AttributionAgencies"
+              [templateItem]="{ AttAgency: [''], AttAgencyName: '' }"
+              [parentArray]="this.theModel?.AttributionAgencies"
+              displayField="AttributionAgencies"
+              (changed)="detectChanges()"
+              [disabled]="isInquiry"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('AttributionAgencies'))" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('AttributionAgencies'), 'Agencies') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Provider</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="Providers"
+              fgName="AttributionProviders"
+              [templateItem]="{ AttProvider: [''], AttProviderName: '' }"
+              [parentArray]="this.theModel?.AttributionProviders"
+              displayField="AttributionProviders"
+              (changed)="detectChanges()"
+              [disabled]="isInquiry"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('AttributionProviders'))" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('AAttributionProviders'), 'Providers') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

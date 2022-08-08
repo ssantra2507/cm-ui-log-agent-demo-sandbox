@@ -1,0 +1,75 @@
+.inlineTB {
+  font-family: 'Lato';
+  font-size: 10pt;
+  color: black;
+}
+
+.placeholder {
+  color: #aca899;
+}
+
+.RS_MultiLineTB {
+  margin: 0px;
+  padding: 0px;
+  font-family: 'Lato';
+  font-size: 10pt;
+  word-wrap: break-word;
+}
+
+.RS_MultiLineTB p {
+  margin: 0px;
+  font-size: 12px;
+}
+
+.RS_SingleLineTB {
+  margin: 0px;
+  padding: 0px;
+
+  font-family: 'Lato';
+  font-size: 10pt;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.RS_SingleLineTB_Disabled {
+  margin: 0px;
+  padding: 0px;
+  font-family: 'Lato';
+  font-size: 10pt;
+  color: #aca899;
+  overflow: hidden;
+  white-space: nowrap;
+  background-color: rgb(229, 229, 229);
+}
+.RS_MultiLineTB_Disabled {
+  margin: 0px;
+  padding: 0px;
+  font-family: 'Lato';
+  font-size: 10pt;
+  color: #aca899;
+  overflow: hidden;
+  background-color: rgb(229, 229, 229);
+  word-wrap: break-word;
+}
+
+.oldBrowserBox {
+  /*OVERFLOW: scroll !important;*/
+  border: 1px solid #7f9db9 !important;
+  /*padding: 2px !important;*/
+  z-index: 900 !important;
+  background-color: White !important;
+  resize: none !important;
+  /*	margin:1px;*/
+}
+
+.oldBrowserBox p {
+  margin: 0px;
+}
+
+.rs_err_hl {
+  background-image: url(underline.png) !important;
+  background-position: bottom !important;
+  background-repeat: repeat-x !important;
+  cursor: pointer !important;
+  cursor: hand !important;
+}

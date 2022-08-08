@@ -1,0 +1,30 @@
+<div class="home-container" #gridster>
+  <gridster
+    [style]="this.showEditor ? 'background-color: grey' : 'background-color: #F2F6FA'"
+    [options]="dashboardOptions"
+  >
+    <gridster-item
+      [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'"
+      [item]="item"
+      *ngFor="let item of this.dashboardService.activeDashboard?.Widgets"
+    >
+      <cm-widget-dynamic
+        [gridsterItem]="item"
+        [resizeEvent]="resizeEvent"
+        [editModeChangeEvent]="editModeChangeEvent"
+      ></cm-widget-dynamic>
+    </gridster-item>
+  </gridster>
+</div>
+<button
+  class="btn btn-lg btn-primary dashboard-button"
+  *ngIf="this.showEditor"
+  (click)="this.addWidgetClick()"
+  style="bottom: 110px"
+>
+  <i class="fa fa-plus"></i>
+</button>
+<button class="btn btn-lg btn-primary dashboard-button" (click)="this.editDashboardClick()" style="bottom: 50px">
+  <i *ngIf="!this.showEditor" class="far fa-edit"></i>
+  <i *ngIf="this.showEditor" class="fas fa-check"></i>
+</button>

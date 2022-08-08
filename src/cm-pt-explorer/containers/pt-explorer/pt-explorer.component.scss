@@ -1,0 +1,213 @@
+@import 'src/cm-app/variables.scss';
+
+// TODO: move this to core/styles/primeng.scss -Jaime 02/18/20
+// If we want our component styles to cascade to all child elements of a component,
+// but not to any other element on the page, we can currently do so using by combining the :host with the ::ng-deep selector:
+// By doing this we can override PrimeNG styles without using main.css or !important
+// We must add a styleClass prop to the PrimeNG component and use it like this:
+:host {
+  ::ng-deep .pt-explorer-tree {
+    width: 100%;
+    height: 100%;
+    border: none;
+    padding: 0;
+    margin: 0;
+
+    .p-tree-wrapper {
+      width: 100%;
+    }
+
+    .p-tree-container {
+      padding: 0;
+      margin: 0;
+      width: 100%;
+      border-top: none;
+      border-bottom: none;
+      border-left: 1px solid $greyback;
+      border-right: 1px solid $greyback;
+      height: 100%;
+      display: block;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -ms-overflow-style: auto;
+
+      .p-treenode {
+        padding: 0;
+      }
+
+      .p-treenode .p-treenode-content {
+        padding-left: 5px;
+        border-bottom: 1px solid $greyback;
+        width: 100%;
+        outline: none;
+        :focus {
+          outline: none;
+        }
+
+        span {
+          padding-left: 5px;
+        }
+
+        .p-treenode-label {
+          position: relative;
+          width: 94%;
+          margin: 0;
+          padding: 0;
+          line-height: 28px;
+          outline: none;
+          :focus {
+            outline: none;
+          }
+
+          span {
+            padding-left: 11px;
+          }
+        }
+        .p-treenode-label.p-highlight {
+          background-color: $conduentbluelighter;
+          background-size: 100%;
+          margin: 0;
+          padding: 0;
+          color: black;
+          border-radius: 0;
+          width: 105%;
+          outline: none;
+          :focus {
+            outline: none;
+          }
+        }
+        .p-treenode-toggler {
+          display: none;
+        }
+      }
+      .p-treenode-content-selected {
+        background-color: $conduentbluelighter;
+      }
+      .p-treenode.encounters {
+        font-weight: 400;
+        position: relative;
+        left: -12px;
+        width: 105%;
+
+        .p-treenode-content {
+          padding-left: 15px;
+        }
+      }
+    }
+  }
+
+  ::ng-deep .p-datatable {
+    overflow-y: auto;
+    -ms-overflow-style: auto;
+    border-bottom: none;
+    height: 100%;
+  }
+}
+
+.pt-explorer-topbar {
+  height: 55px;
+  line-height: 55px;
+  background: rgb(193, 196, 196);
+  background: linear-gradient(180deg, rgba(193, 196, 196, 1) 0%, rgba(218, 221, 220, 1) 100%);
+
+  h3 {
+    line-height: 55px;
+  }
+}
+
+.pt-explorer-topbar__title {
+  width: 95%;
+  display: inline-flex;
+
+  strong {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.pt-explorer-tree-container {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+
+  .col-4 {
+    min-height: 30px;
+    border: 1px solid $greyback;
+    margin: 0;
+    padding: 0;
+  }
+  span {
+    font-size: 12px;
+    line-height: 25px;
+    cursor: pointer;
+  }
+}
+
+.pt-explorer-tree-container-expanded {
+  height: calc(100vh - 250px);
+}
+
+.pt-explorer-tree-container-collapsed {
+  height: calc(100vh - 203px);
+}
+
+.pt-explorer-tree-header {
+  padding: 0 5px;
+  margin: 0;
+  border-bottom: 1px solid $greyback;
+  border-right: 1px solid $greyback;
+
+  .divider {
+    padding: 0 5px 4px;
+  }
+}
+
+.pt-explorer-encounter-data {
+  width: 100%;
+}
+
+.pt-explorer-acc {
+  color: red;
+}
+
+.encounter-shadow {
+  box-shadow: 0px 3px 15px #55585a4d;
+  opacity: 1;
+}
+
+.legacy {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  top: 9em;
+  left: 0;
+  p {
+    font-size: 15px;
+  }
+}
+.legacy-warning {
+  color: white;
+  background-color: $warning;
+  border-radius: 25px;
+  font-size: 20px;
+  width: 39px;
+  line-height: 39px;
+  margin: 2rem;
+}
+
+.pat-node {
+  cursor: pointer;
+  background-color: $conduentbluelighter !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .col-5.pt-explorer-tree-container.pt-explorer-tree-container-expanded {
+    padding-left: 10px;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .col-5.pt-explorer-tree-container.pt-explorer-tree-container-expanded {
+    padding-left: 10px;
+  }
+}

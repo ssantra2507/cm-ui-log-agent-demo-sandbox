@@ -1,0 +1,48 @@
+<ng-container>
+  <div [ngClass]="fieldData.inGrid ? 'col pr-2' : fieldData.fieldWidth || 'col'">
+    <div class="row flex-nowrap">
+      <div class="col pl-0 dictionary-col" [ngClass]="{ 'pr-0': fieldData.inGrid }">
+        <div
+          class="form-icon-wrapper pr-2"
+          [ngClass]="{ 'my-n1': to.multiple, col: fieldData.inGrid, 'pl-0': fieldData.inGrid }"
+        >
+          <!-- Single Select -->
+          <cm-dictionary
+            *ngIf="!to.multiple"
+            #formcontrol
+            [formControl]="formControl"
+            [disabled]="to.disabled"
+            appendTo="#formly-wrapper"
+            [name]="fieldID"
+            [attr.grid-name]="gridName"
+            [attr.grid-field-name]="fieldID"
+            (changed)="onChange()"
+            [dictionary]="dictionaryKey"
+            [dictLookupID]="LookupID"
+            [dictSortID]="SortID"
+            [cmclass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
+            [fieldLabelText]="getLabelText()"
+          ></cm-dictionary>
+
+          <!-- Multi Select -->
+          <cm-dictionarymultr
+            *ngIf="to.multiple"
+            [disabled]="to.disabled"
+            [fgName]="fieldID"
+            [templateItem]="defaultTemplate"
+            [parentArray]="formControl.value"
+            (changed)="onChange()"
+            [dictionary]="dictionaryKey"
+            [dictLookupID]="LookupID"
+            [dictSortID]="SortID"
+            [fieldLabelText]="getLabelText()"
+            [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
+          ></cm-dictionarymultr>
+        </div>
+        <div class="pl-3 pt-2" *ngIf="!fieldData.inGrid">
+          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>

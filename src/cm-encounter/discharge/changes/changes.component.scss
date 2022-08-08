@@ -1,0 +1,43 @@
+.border-gray {
+  border: 1px solid #dadddc;
+}
+.grid-header-main {
+  text-align: center;
+  background: rgba(0, 71, 186, 0.1);
+}
+.grid-header-dep {
+  background: #f4f4f4;
+  padding-bottom: 5px;
+  padding-top: 5px;
+  display: flex;
+  justify-content: flex-start;
+}
+.border-dep {
+  border-top: 1px solid #dadddc;
+  font-weight: 600;
+  color: #000;
+}
+// css specifc to changes grid
+.cm-view-less {
+  height: 569px;
+}
+.col-min-w {
+  min-width: 100%;
+}
+.cm-feild-position {
+  bottom: 10px;
+}
+.action-button-dropdown {
+  line-height: 25px !important;
+  width: 22px !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 50px;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 20px;
+  }
+}

@@ -1,0 +1,408 @@
+import { AfterContentInit, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { Subscription } from 'rxjs';
+import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
+import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { MidasUser, ReminderNote } from 'src/cm-model/user';
+import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
+import { AuthenticationService, FavoritesService } from 'src/cm-services/public-api';
+import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
+
+type UICMFunction = FunctionListItem & CMFunction;
+
+/** Component declarator for the Sidebar Component */
+@Component({
+  selector: 'app-sidebar',
+  templateUrl: './sidebar.component.html',
+  styleUrls: ['./sidebar.component.scss'],
+})
+
+/** Export class for the Sidebar Component */
+export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
+  /** Indicator that shows whether the sidebar toggle has been clicked */
+  @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
+
+  /** Handle for modal panel */
+  private bsModalRef: BsModalRef;
+
+  /** Handle for modal panel subscriber */
+  private finishedSubscriber: Subscription;
+
+  /** Object to contain currently credentialled midasUser */
+  private midasUser: MidasUser;
+
+  /** Flag that indicates whether the Reminder Notes are in display mode or editmode */
+  protected editReminderNotes: boolean;
+
+  /** identifies whether or not  */
+  protected isFavoritesCollapsed = false;
+
+  /** identifies whether or not  */
+  protected isNotesCollapsed = false;
+
+  /** favorites list */
+  protected favoriteList: Array<UICMFunction> = [];
+
+  /** Care Management Functions class */
+  public cmFunctions: CareManagementFunctions;
+  /** Variable for getting initial innerwidth of the window */
+  private windowWidth: number;
+
+  /** Constructor for Sidebar Component
+   * @param authenticationService is the authentication service
+   * @param favoriteService is the service that maintains favorites
+   * @param modalService is the service for modal pop-ups
+   * @param router Router
+   * @param reminderNoteService is the service for Reminder Notes
+   * @param menuService the menu serivce
+   * @param commonProperties is the instance of CommonPropertiesService
+   */
+  constructor(
+    public authenticationService: AuthenticationService,
+    private favoriteService: FavoritesService,
+    private modalService: BsModalService,
+    private router: Router,
+    private reminderNoteService: RemindernoteService,
+    public menuService: MenuService,
+    private commonProperties: CommonPropertiesService
+  ) {}
+
+  /** Initialize current instance */
+  ngOnInit() {
+    this.windowWidth = window.innerWidth;
+    this.midasUser = this.authenticationService.getUser();
+    if (this.midasUser && this.authenticationService.isAppModeCM()) {
+      this.reminderNoteService.getAllReminderNotes();
+    }
+    this.editReminderNotes = false;
+    this.cmFunctions = new CareManagementFunctions();
+  }
+
+  /** wait to resize content panes (Favorites, Reminder Notes) until after content is initialized. */
+  ngAfterContentInit() {
+    this.getUserFavorites();
+  }
+
+  /** Destroy current instance */
+  ngOnDestroy() {
+    // TODO: save current data in window
+    if (this.bsModalRef) {
+      this.bsModalRef.hide();
+    }
+
+    if (this.finishedSubscriber) {
+      this.finishedSubscriber.unsubscribe();
+    }
+  }
+
+  /** Determine whether a favorite item has sub-fields
+   * @param functionItem is a favorite item (object)
+   * @return boolean indicating whether item has subfields
+   */
+  functionItemHasSubFields(functionItem: FunctionListItem): boolean {
+    // Needs to be expanded
+    switch (functionItem.FunctionCode) {
+      case 'SR': {
+        /* Note: We may remove this function altogether. Assess during Reporting build */
+        return true;
+      }
+      default: {
+        return false;
+      }
+    }
+  }
+
+  /** Get the name of a favorite item
+   * @param functionItem is a favorite item (object)
+   * @return name of the item
+   */
+  public getItemText(functionItem: FunctionListItem): string {
+    if (functionItem?.ButtonText) {
+      return functionItem.ButtonText.split('~').shift();
+    } else {
+      return '';
+    }
+  }
+
+  /** Get sub-fields for favorite item
+   * @param  functionItem is a favorite item (object)
+   * @return array of sub-fields
+   */
+  getFunctionItemSubFields(functionItem: FunctionListItem): string[] {
+    let subFieldArray = null as string[];
+    if (functionItem.Focus?.Name) {
+      subFieldArray = functionItem.Focus.Name.split('~');
+      subFieldArray.shift();
+      if (subFieldArray.length === 0) {
+        subFieldArray = null;
+      }
+    }
+    return subFieldArray;
+  }
+
+  /** Reminder Notes Edit Mode toggle */
+  toggleReminderNotesMode() {
+    this.editReminderNotes = !this.editReminderNotes;
+  }
+
+  /** Are there any Reminder Notes */
+  areThereReminderNotes(): number {
+    return this.reminderNoteService.areThereReminderNotes();
+  }
+
+  /** Get the Reminder Notes */
+  getReminderNotes(): ReminderNoteUserNotes {
+    return this.reminderNoteService.reminderNotes;
+  }
+
+  /** Determine whether the Delete Reminder Note button should be disabled */
+  deleteNoteDisabled() {
+    return this.reminderNoteService.deleteNoteDisabled();
+  }
+
+  /** Action for click on reminder selection box */
+  reminderClick(ii: number, event: MouseEvent) {
+    this.reminderNoteService.reminderClick(ii, event);
+  }
+
+  /** Open modal panel */
+  openModal(): void {
+    const modalOptions = Utilities.getModalOptions<FavoritelookupComponent>(
+      {
+        title: 'Edit Favorites',
+      },
+      'edit-favorites-modal'
+    );
+    this.bsModalRef = this.modalService.show(FavoritelookupComponent, modalOptions);
+
+    this.finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      this.getUserFavorites();
+    });
+  }
+
+  /** Determine whether the Favorites section in the side panel should be shown or not */
+  FavoritesEnabled(): boolean {
+    return this.commonProperties.getShowFavorites();
+  }
+
+  /** Determine whether a line-item for the favorites is supported
+   * @param item is the line-item
+   * @returns a flag that indicates whether the item is supported
+   */
+  isFunctionSupported(item: UICMFunction) {
+    let result = false;
+    if (item?.ButtonText) {
+      result = this.cmFunctions.isInList(item.FunctionCode);
+    }
+    return result;
+  }
+
+  /** Determine whether the Reminders section in the side panel should be shown or not */
+  RemindersEnabled(): boolean {
+    return this.commonProperties.getShowReminderNotes();
+  }
+
+  /** Determine whether the Favorites section in the side panel should be shown or not */
+  checkFavoritesEnabled() {
+    return this.FavoritesEnabled();
+  }
+
+  /** Determine whether the Reminders section in the side panel should be shown or not */
+  checkRemindersEnabled() {
+    return this.RemindersEnabled();
+  }
+
+  /** getUserFavorites - gets user favorites which populates the list of favorites.
+   * @returns array of favorite items
+   */
+  public getUserFavorites(): void {
+    this.favoriteList = [];
+    if (this.midasUser?.Favorites?.Items && this.cmFunctions) {
+      for (let favoriteItem of this.midasUser.Favorites.Items) {
+        const obj = this.getUserFavoriteObject(favoriteItem);
+        if (obj !== null) {
+          this.favoriteList.push(obj);
+        }
+      }
+    } else {
+      this.favoriteList = [];
+    }
+  }
+
+  /** Builds favorite item object
+   * @param midasItem is a midasUser.Favorites item
+   * @param favoriteItemData is a care-management-function item
+   * @return merged object item, if applicable
+   */
+  public getUserFavoriteObject(midasItem: FunctionListItem): UICMFunction {
+    let favoriteItemData = this.cmFunctions.getFavoriteListDataForItem(midasItem.FunctionCode);
+    let obj = Object.assign({}, midasItem, favoriteItemData);
+    // Modify focus favorite items
+    const focusName = this.favoriteService.getFocusText(midasItem);
+    obj.ButtonText = this.favoriteService.getFavoriteText(obj.ButtonText, midasItem.FunctionCode, focusName);
+    if (midasItem.Focus) {
+      obj.Focus = midasItem.Focus;
+    }
+    if (this.favoriteList) {
+      // Return object if item not already in favoriteList[] array
+      for (let favoriteItem of this.favoriteList) {
+        if (obj?.ButtonText === favoriteItem.ButtonText) {
+          obj = null;
+        }
+      }
+    }
+
+    return obj;
+  }
+  /** Delete one Reminder Note from Database and Side Bar
+   * @Param NoteOID is the OID number of the current reminder note
+   */
+  deleteReminderNote(NoteOID: number) {
+    return this.reminderNoteService.deleteReminderNote(NoteOID);
+  }
+
+  /** Delete Reminder Note(s) */
+  deleteReminder() {
+    this.reminderNoteService.deleteReminder();
+  }
+
+  /** Add or Edit Reminder Note */
+  AddEditReminderNote(NoteIndex: number) {
+    const action = NoteIndex < 0 ? 'new' : 'edit';
+    const route = '/remindernote/' + action + '/' + NoteIndex;
+    this.router.navigate([route]);
+    if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
+      this.sidebarTogglerClicked.emit(false);
+    }
+  }
+  /** get number of Sections enabled in side bar
+   * @returns number of sections in side bar
+   */
+  public getNumberOfSections(): number {
+    let sections = 0;
+    if (this.FavoritesEnabled()) {
+      sections++;
+    }
+    if (this.RemindersEnabled()) {
+      sections++;
+    }
+    return sections;
+  }
+
+  /** toggle Favorites will toggle the content section */
+  toggleFavorites() {
+    this.isFavoritesCollapsed = !this.isFavoritesCollapsed;
+  }
+
+  /** toggle Notes will toggle the content section */
+  toggleNotes() {
+    this.isNotesCollapsed = !this.isNotesCollapsed;
+  }
+
+  /** toggleRNState will change the state of all the reminder notes based on their current state. */
+  toggleRNState() {
+    // check for the state of the reminder notes
+    const rnState = this.getRNState();
+    for (let note of this.getReminderNotes().Notes) {
+      (note as ReminderNote).Select = !rnState;
+    }
+  }
+
+  /** Get the Reminder Notes State
+   * @return boolean value, true means all is selected, false means none are selected, null means some are selected.
+   */
+  getRNState(): boolean {
+    const rNotes = this.getReminderNotes();
+    if (!rNotes) {
+      return null;
+    }
+    let isAllSelected = true;
+    let isAllUnselected = true;
+    for (let note of rNotes.Notes) {
+      if ((note as ReminderNote).Select) {
+        isAllUnselected = false;
+      } else {
+        isAllSelected = false;
+      }
+    }
+
+    if (isAllSelected) {
+      return true;
+    } else if (isAllUnselected) {
+      return false;
+    } else {
+      return null;
+    }
+  }
+
+  /** clickEventHandler manages the methods executed by click events
+   * @param method - The name of the method to execute
+   * @param event - The event from the UI
+   * @param args - An array of any arguments to pass to the method to execute
+   */
+  public clickEventHandler(method: string, event, args: UICMFunction): void {
+    if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
+      this.sidebarTogglerClicked.emit(false);
+    }
+    const focusForm = args.Focus ? args.Focus : null;
+    switch (method) {
+      case 'openPatientLookup': {
+        this.openPatientLookup(args, event, focusForm);
+        break;
+      }
+      case 'openFocusLookup': {
+        // Focus Study outlined in favorite
+        if (focusForm) {
+          if (args.FunctionCode === 'FPRE' || args.FunctionCode === 'FPRI') {
+            // Process Focus Study
+            this.openProcessFocusLookup(args);
+          } else {
+            // Patient or Encounter Focus Study
+            this.openPatientLookup(args, event, focusForm);
+          }
+        } else {
+          // No Focus Study outlined in favorite
+          this.menuService.openFocusLookup(args, event);
+        }
+        break;
+      }
+      case 'routerLink': {
+        this.router.navigateByUrl(args.ActionArgs[0]);
+        break;
+      }
+    }
+  }
+
+  /** opens the patient lookup modal
+   * @param pModel is the model or function code for the lookup to use.  eq. REG = Risk Event.  These are from the existing application.
+   */
+  openPatientLookup(cmFunction: CMFunction, event, focus?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>(
+      {
+        cmFunction,
+        focusDefn: focus,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+  }
+
+  /** opens the process focus study lookup modal
+   * @param args - An array of any arguments to pass to the method to execute
+   */
+  openProcessFocusLookup(args: UICMFunction) {
+    const modalOptions = Utilities.getModalOptions<ProcesslookupComponent>(
+      { functioncode: args.FunctionCode, focusDefn: args.Focus },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(ProcesslookupComponent, modalOptions);
+    return false;
+  }
+}

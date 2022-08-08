@@ -1,0 +1,32 @@
+.tab-selected {
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  background-color: #526982;
+  text-align: center;
+  line-height: 40px;
+  height: 40px;
+  width: 90px;
+  cursor: pointer;
+}
+
+.tab-not-selected {
+  color: black;
+  font-size: 12px;
+  font-weight: bold;
+  background-color: #f5f5f7;
+  text-align: center;
+  line-height: 40px;
+  height: 40px;
+  width: 90px;
+  cursor: pointer;
+}
+
+.tab-filler {
+  color: black;
+  font-size: 12px;
+  background-color: #f5f5f7;
+  text-align: center;
+  vertical-align: middle;
+  height: 40px;
+}

@@ -1,0 +1,317 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row row-top">
+      <div class="col-sm-6 col-lg-6 pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
+            <div class="form-row" style="padding: 0px">
+              <div class="col grid-header-column-title pl-3 pr-0">Provider</div>
+            </div>
+          </div>
+        </div>
+        <div class="table-overflow" formArrayName="ProviderReferrals">
+          <div
+            *ngFor="let item of this.getControls(theForm, 'ProviderReferrals'); let i = index"
+            class="form-row p-0 m-0"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+            formGroupName="{{ i }}"
+            id="ProviderReferralsGrid{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                name="RefProvider"
+                [dictdata]="refProvDataDict"
+                formControlName="RefProvider"
+                [readonly]="isInquiry"
+                (click)="setCurrentRow(i)"
+                (changed)="fillLastItem(item, providerReferralTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Provider"
+                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                [disabled]="isInquiry"
+              ></cm-dictionarylocal>
+            </div>
+
+            <div class="col-auto pl-3 pr-2 my-1" style="min-width: 55px">
+              <button
+                id="provReferralMenu{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, providerReferralTemplate)"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" placement="top"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'referral')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'referral')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'referral', providerReferralTemplate)"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('referral') ? '' : 'Paste Row'"
+                    placement="left"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item)"
+                  (click)="errorCheck(item, providerReferralTemplate)"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="left"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="row validation-row mb-3">
+          <div class="col text-invalid">&nbsp;{{ referralErrorMessage }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row top-row">
+      <div class="col-sm-4 col-lg-12 py-0 pl-0 pr-0 pb-4 pt-3">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+          <div>
+            <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
+            <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+              <div formArrayName="ProviderReferrals">
+                <div
+                  *ngFor="let item of this.getControls(theForm, 'ProviderReferrals'); let childi = index"
+                  formGroupName="{{ childi }}"
+                  [hidden]="childi !== this.currentRow"
+                >
+                  <div #deptReferralDetailsgrid *ngIf="childi === this.currentRow">
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Person</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-text
+                          type="text"
+                          formControlName="RefProvPerson"
+                          [cmclass]="
+                            hasError(theForm.get('RefProvPerson')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                          "
+                          [disabled]="isInquiry"
+                        ></cm-text>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvPerson')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvPerson'), 'Person') }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Date</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-date
+                          formControlName="RefProvDateReferred"
+                          [currentDateError]="validationError(theForm.get('RefProvDateReferred'), 'Date')"
+                          [cmclass]="isInvalid('RefProvDateReferred') ? 'form-icon-field-invalid' : ''"
+                          [disabled]="isInquiry"
+                        ></cm-date>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvDateReferred')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvDateReferred'), 'Date') }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Reason</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-comment
+                          formControlName="RefProvReason"
+                          id="RefProvReason{{ childi }}"
+                          [disabled]="isInquiry"
+                          [override]="secureOverride"
+                          [secure]="secureReason"
+                        ></cm-comment>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvReason')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvReason'), Reason') }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Resp.Expected</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-date
+                          formControlName="RefProvDateResponseExpected"
+                          [cmclass]="isInvalid('RefProvDateResponseExpected') ? 'form-icon-field-invalid' : ''"
+                          [disabled]="isInquiry"
+                        ></cm-date>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvDateResponseExpected')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvDateResponseExpected'), Resp.Expcted') }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="row validation-row">
+              <div class="col-lg-9 col-md-12 ml-auto">
+                <span *ngIf="hasError(theForm.get('ProviderReferrals'))" class="text-invalid pl-md-2 pl-lg-0">
+                  {{ validationError(theForm.get('ProviderReferrals'), 'Providers') }}
+                </span>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+              <div formArrayName="ProviderReferrals">
+                <div
+                  *ngFor="let item of this.getControls(theForm, 'ProviderReferrals'); let childi = index"
+                  formGroupName="{{ childi }}"
+                  [hidden]="childi !== this.currentRow"
+                >
+                  <div #deptReferralDetailsgrid *ngIf="childi === this.currentRow">
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Resp.Received</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-date
+                          formControlName="RefProvDateResponseReceived"
+                          [cmclass]="isInvalid('RefProvDateResponseReceived') ? 'form-icon-field-invalid' : ''"
+                          [disabled]="isInquiry"
+                        ></cm-date>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvDateResponseReceived')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvDateResponseReceived'), Resp.Received') }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Action</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-text
+                          type="text"
+                          formControlName="RefProvAction"
+                          [cmclass]="
+                            hasError(theForm.get('RefProvAction')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                          "
+                          [disabled]="isInquiry"
+                        ></cm-text>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvAction')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvAction'), 'Action') }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Comments</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-comment
+                          formControlName="RefProvComments"
+                          [disabled]="isInquiry"
+                          [secure]="secureComments"
+                          [override]="secureOverride"
+                        ></cm-comment>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvComments')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvComments'), 'Comments') }}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="form-row left-padding">
+                      <div class="col-lg-3 col-md-12"><label>Disposition</label></div>
+                      <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                        <cm-dictionarylocal
+                          [readonly]="isInquiryMode"
+                          name="RefProvDisposition"
+                          [dictdata]="referralDispostionDataDict"
+                          dictionary="Dispositions"
+                          formControlName="RefProvDisposition"
+                          fieldLabelText="Disposition"
+                          (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                          [disabled]="isInquiry"
+                        ></cm-dictionarylocal>
+                      </div>
+                    </div>
+                    <div class="row validation-row">
+                      <div class="col-lg-9 col-md-12 ml-auto">
+                        <span *ngIf="isInvalid('RefProvDisposition')" class="text-invalid pl-md-2 pl-lg-0">
+                          {{ validationError(theForm.get('RefProvDisposition'), 'Disposition') }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="row validation-row">
+              <div class="col-lg-9 col-md-12 ml-auto">
+                <span *ngIf="hasError(theForm.get('ProviderReferrals'))" class="text-invalid pl-md-2 pl-lg-0">
+                  {{ validationError(theForm.get('ProviderReferrals'), 'Provider') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

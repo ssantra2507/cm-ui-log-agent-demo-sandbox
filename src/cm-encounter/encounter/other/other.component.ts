@@ -1,0 +1,61 @@
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { FormGroup, FormArray } from '@angular/forms';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { PatientService } from 'src/cm-services/public-api';
+import { EncounterModel } from '../../classes/encounter-model';
+
+/** Other tab component declarator */
+@Component({
+  selector: 'cm-encounter-other',
+  templateUrl: './other.component.html',
+  styleUrls: ['./other.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+
+/** CM Encounter Other Component Class Definition */
+export class CMEncounterOtherComponent extends MidasTabComponent<EncounterModel> implements OnInit {
+  /** complaintsError holds the complaint error for the complaint multi-text control */
+  complaintError = '';
+  /** complaint template holds the template for new complaints for the multitext control */
+  complaintTemplate = { Complaint: ['', this.customValidators.noInvalidCacheCharacters()] };
+  /** Payer Modal Reference for HTML page */
+  payermodal: BsModalRef;
+  /** constructor for CMEncounterOtherComponent
+   * @param modalService BsModalService is the service that manages modal pop-ups
+   * @param patientService patientService is the service that allows the tab to determine what patient is in context
+   */
+  constructor(protected modalService: BsModalService, public patientService: PatientService) {
+    super(modalService);
+  }
+
+  /** On Init function for CMEncounter Other Component */
+  ngOnInit() {}
+
+  /** getComplaintError returns back the complaint error if it fails validation for the multitext control
+   * @param errorName - String indicating the name of the validation error to search for
+   * @return string of erroring characters.
+   */
+  getComplaintError(errorName: string): boolean {
+    const fa = this.theForm.get('Complaints') as FormArray;
+    if (fa.hasError(errorName)) {
+      this.complaintError = fa.getError(errorName);
+      return true;
+    } else {
+      for (const control of fa.controls) {
+        if (control.hasError(errorName)) {
+          this.complaintError = fa.getError(errorName);
+          return true;
+        } else {
+          const fg = control as FormGroup;
+          const key = 'Complaint';
+          if (fg.controls[key].errors) {
+            this.complaintError = fg.controls[key].getError(errorName);
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+}

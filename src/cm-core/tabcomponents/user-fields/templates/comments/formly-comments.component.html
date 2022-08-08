@@ -1,0 +1,52 @@
+<div class="col pl-0">
+  <div class="row flex-nowrap">
+    <div class="col form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid }">
+      <cm-comment
+        *ngIf="!fieldData.inGrid"
+        [formControl]="formControl"
+        fullheight="false"
+        (changed)="checkSpelling(); onChange()"
+        [id]="field.id"
+        [secure]="fieldData.isSecureComments"
+        [commentRows]="fieldData.inGrid ? 2 : to.rows"
+        [commentsCSS]="getFormlyCommentsCSS(this.rulesService.validationDisplayStatus$ | async)"
+        [disabled]="fieldData.isInquiry || to.disabled"
+      ></cm-comment>
+      <div *ngIf="fieldData.inGrid">
+        <!-- Non Secure Comments -->
+        <input
+          *ngIf="!fieldData.isSecureComments"
+          class="form-control border-rounded doubleicon grid-comment-input"
+          [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
+          #formcontrol
+          [formControl]="formControl"
+          [attr.grid-name]="gridName"
+          [attr.grid-field-name]="fieldID"
+          name="formcontrol"
+          disabled="true"
+        />
+        <!-- Secure Comments -->
+        <input
+          *ngIf="fieldData.isSecureComments"
+          class="form-control border-rounded doubleicon grid-comment-input"
+          [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
+          #formcontrol
+          [value]="secureCommentsDisplay"
+          [attr.grid-name]="gridName"
+          [attr.grid-field-name]="fieldID"
+          name="formcontrol"
+          disabled="true"
+        />
+        <!-- Text Bubble Button -->
+        <button
+          type="button"
+          class="fas fa-comment-dots form-icon grid-comment-icon"
+          (click)="onCommentIconClick()"
+        ></button>
+      </div>
+    </div>
+    <div *ngIf="!fieldData.inGrid" class="col-3 pl-2">
+      <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+    </div>
+  </div>
+</div>

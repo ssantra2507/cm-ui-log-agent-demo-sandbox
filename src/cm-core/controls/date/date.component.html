@@ -1,0 +1,57 @@
+<div
+  appLongPress
+  #Date="bs-tooltip"
+  [tooltip]="inp && (inp?.readOnly || inp?.disabled) && value ? value : ''"
+  (longPress)="Date.show()"
+  (hideTooltip)="Date.hide()"
+  [isTextControl]="true"
+  [adaptivePosition]="false"
+  placement="top"
+  container="body"
+>
+  <input
+    bsDatepicker
+    iosFixes
+    #inp
+    #dp="bsDatepicker"
+    class="form-control border-rounded doubleicon date-input"
+    (ngModelChange)="bsChange($event)"
+    [ngModel]="value"
+    [(bsValue)]="bsValue"
+    [bsConfig]="dpConfig"
+    [ngClass]="cmclass"
+    (focus)="onFocus($event)"
+    (blur)="onBlur($event)"
+    [readonly]="readonly || disabled"
+    (keydown)="onKeyPress($event)"
+    (keyup)="bsKeyDown()"
+    (onShown)="onShown()"
+    (onHidden)="onHidden()"
+    [triggers]="''"
+    [isDisabled]="readonly"
+    [disabled]="disabled"
+    [tabindex]="tabIDX"
+    [minDate]="minDate"
+    (click)="onInputClick(); $event.target.focus()"
+    [isOpen]="isOpen"
+    (focusout)="$event.target.blur()"
+  />
+</div>
+
+<button
+  type="button"
+  class="fa fa-times form-icon form-icon-sub-x"
+  [disabled]="disabled"
+  [hidden]="readonly || this.value === null || this.value === ''"
+  (click)="this.value = ''"
+  (touchstart)="this.value = ''"
+  tabindex="-1"
+></button>
+<button
+  (keydown)="onKeyPress($event)"
+  [disabled]="disabled || readonly"
+  type="button"
+  class="far fa-calendar-alt form-icon"
+  (click)="onCalendarButtonClick()"
+  [tabindex]="tabIDX"
+></button>

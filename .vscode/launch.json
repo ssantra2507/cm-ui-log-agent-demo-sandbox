@@ -1,0 +1,53 @@
+{
+  // Use IntelliSense to learn about possible attributes.
+  // Hover to view descriptions of existing attributes.
+  // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch ng serve & Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "npm: ngchromeserve",
+      "url": "http://localhost:4200/#",
+
+      // Root directory of project opened.
+      "webRoot": "${workspaceFolder}",
+
+      "sourceMaps": true,
+      "sourceMapPathOverrides": {
+        "webpack:/*": "${webRoot}/*",
+        "/./*": "${webRoot}/*",
+        "/src/*": "${webRoot}/*",
+        "/*": "${webRoot}/*",
+        "/./~/*": "${webRoot}/node_modules/*"
+      }
+    },
+    {
+      "name": "Local ng serve & Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "npm: nglocalserve",
+      "url": "http://localhost:4200/#",
+
+      // Root directory of project opened.
+      "webRoot": "${workspaceFolder}",
+
+      "sourceMaps": true,
+      "sourceMapPathOverrides": {
+        "webpack:/*": "${webRoot}/*",
+        "/./*": "${webRoot}/*",
+        "/src/*": "${webRoot}/*",
+        "/*": "${webRoot}/*",
+        "/./~/*": "${webRoot}/node_modules/*"
+      }
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "Launch Program",
+      "program": "${workspaceFolder}\\serve",
+      "runtimeArgs": ["--max-old-space-size=4096"]
+    }
+  ]
+}

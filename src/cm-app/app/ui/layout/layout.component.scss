@@ -1,0 +1,87 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.layout-container-div {
+  min-height: 100vh;
+  flex-direction: column;
+  display: flex;
+  height: 100%;
+  position: fixed;
+  width: 100%;
+}
+
+.fixed-header-padding {
+  padding-top: 48px;
+}
+.layout-container.content-outer {
+  height: 100%;
+  width: 100%;
+}
+.content-outer {
+  flex: 1 0 auto;
+  overflow: auto;
+}
+.content-outer-inner {
+  height: 100%;
+  overflow: hidden;
+}
+.main-content-row {
+  align-content: flex-start;
+  height: 100%;
+  padding-left: 10px;
+  min-height: 100%;
+}
+
+.sidebar-wrapper {
+  height: 100%;
+  border: 1px solid $greyback;
+  min-height: 100%;
+}
+
+.content-wrapper {
+  height: calc(100vh - 48px);
+}
+.content-wrapper-sidebar-open {
+  width: calc(100vw - 257px);
+  min-width: 508px;
+}
+
+.content-wrapper-sidebar-closed {
+  width: 101vw;
+}
+
+@media (min-width: 576px) {
+  .content-wrapper {
+    height: calc(100vh - 85px);
+  }
+}
+
+.rde-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.rde-content-wrapper {
+  width: (100vw - 0);
+  height: calc(100vh - 85px);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .rdeFormHeaderIpad {
+    margin-left: -5px;
+    font-size: 18px;
+  }
+  .rde-layout-width {
+    width: 99% !important;
+  }
+  .ipad-sub-title {
+    padding-left: 12px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .content-wrapper-sidebar-open {
+    width: 100vw;
+    min-width: 508px;
+  }
+}

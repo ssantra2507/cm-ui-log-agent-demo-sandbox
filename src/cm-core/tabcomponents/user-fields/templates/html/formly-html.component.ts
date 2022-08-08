@@ -1,0 +1,31 @@
+import { Component, OnInit } from '@angular/core';
+import { FieldType } from '@ngx-formly/core';
+import { DomSanitizer } from '@angular/platform-browser';
+
+/** Formly custom HTML component delaration */
+@Component({
+  selector: 'formly-field-custom-html',
+  template: ' <div id="{{ this.field.id }}-html" style="white-space: normal" [innerHTML]="this.htmlCode"></div> ',
+  styles: [],
+})
+
+/** Export Class for FormlyTextComponent */
+export class FormlyHtmlComponent extends FieldType implements OnInit {
+  /** html code for component */
+  htmlCode;
+
+  /**
+   * Creates an instance of formly html component.
+   * @param sanitizer angular dom sanitizer
+   */
+  constructor(private sanitizer: DomSanitizer) {
+    super();
+  }
+
+  /**
+   * on init
+   */
+  ngOnInit() {
+    this.htmlCode = this.sanitizer.bypassSecurityTrustHtml(this.field.defaultValue);
+  }
+}

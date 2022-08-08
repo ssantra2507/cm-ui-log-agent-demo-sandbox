@@ -1,0 +1,138 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.img-banner {
+  min-height: 100px;
+}
+
+.error-message {
+  text-align: center;
+  border-radius: 3px;
+  padding: 5px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  background: rgba(255, 204, 0, 0.5);
+  display: inline-block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.error-message-placeholder {
+  @extend .error-message;
+  background: transparent;
+}
+
+.login-input div {
+  padding: 3px;
+  //width: 80%;
+  margin: auto;
+}
+
+.btm-image-container {
+  background: url('../../assets/Login-CM-min.png') 0% 80% no-repeat padding-box;
+  opacity: 1;
+  position: absolute;
+  margin: 0px;
+  min-width: 100%;
+  background-size: cover;
+  bottom: 0px;
+  right: 0px;
+  z-index: -999;
+}
+
+.login-bottom {
+  padding: 5px;
+  margin: 0 auto;
+  color: whitesmoke;
+  position: fixed;
+  width: 100%;
+  bottom: 5px;
+}
+
+.conduent-logo {
+  max-height: 150px;
+}
+
+.align-right {
+  align-items: right;
+  float: right;
+}
+
+.btn {
+  font-weight: bold;
+}
+
+.centered {
+  position: fixed;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.row {
+  position: relative;
+}
+
+.btn-login {
+  margin: 20px 0 20px 0;
+  width: 200px;
+  height: 33px;
+  border-radius: 16px;
+}
+
+.btn-enter-rde {
+  @extend .btn-login;
+  margin-top: 0;
+}
+
+.multi-select-menu {
+  background-color: $conduentblue;
+  color: white;
+  border-radius: 15px;
+  width: 145px;
+  height: 28px;
+}
+button.multi-select-menu:focus {
+  outline: none !important;
+}
+button.multi-select-menu:focus {
+  outline: none !important;
+}
+
+.dropdown-menu {
+  background: #ffffff 0% 0% no-repeat padding-box;
+  box-shadow: 0px 3px 6px #dadddcbf;
+  border-radius: 0 0 16px 16px;
+  opacity: 1;
+  width: 145px;
+  border: 0px;
+}
+
+.dropdown-item {
+  text-align: right;
+  font: Semibold 12px/17px $alloy-font-family;
+  letter-spacing: 0px;
+  color: #206eef;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.loading-text {
+  font: normal 19px/2 $alloy-font-family;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.buttons-menu {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .drop-down-menu {
+    display: none;
+  }
+  .buttons-menu {
+    display: unset;
+  }
+}

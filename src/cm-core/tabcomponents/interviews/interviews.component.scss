@@ -1,0 +1,61 @@
+.red-star {
+  color: red;
+}
+// view more less button styles
+.cm-view-more {
+  height: 170px;
+}
+.cm-view-less {
+  height: 541px;
+}
+.cm-height-fixed {
+  height: 270px;
+}
+.files-header {
+  min-width: 65px;
+}
+.cm-view-more-background,
+.btn-view-more-less-container {
+  border: none !important;
+}
+.interview-table-border {
+  border: 2px solid #dadddc;
+}
+.ipad-interview-position {
+  position: relative;
+  z-index: 2;
+}
+.ipad-container-position {
+  z-index: 3;
+}
+.action-button-dropdown {
+  line-height: 22px !important;
+  width: 22px !important;
+}
+
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  ::ng-deep .dropdown-menu {
+    left: $dictionary-left !important;
+  }
+  ::ng-deep .dropdown-menu.dictionary-no-results {
+    left: -9px !important;
+  }
+  .ipad-form-mb {
+    margin-bottom: 100px;
+    background: #fff;
+  }
+}
+
+.ipad-icon-position {
+  min-width: 55px;
+  margin-right: 8px;
+}
+.ipad-anchor-pl {
+  left: 8px;
+}

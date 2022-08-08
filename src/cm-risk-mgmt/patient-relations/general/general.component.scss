@@ -1,0 +1,78 @@
+// View more less buttons styles
+.cm-view-more,
+.event-grid-height {
+  height: 90px;
+}
+.cm-view-less {
+  height: 525px;
+}
+.ipad-phys-position {
+  max-width: 42%;
+  right: 25px;
+}
+.shift-error-truncate {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  width: 90%;
+  display: block;
+  overflow: hidden;
+}
+.action-button-dropdown {
+  line-height: 20px !important;
+  width: 20px !important;
+}
+.file-attachment-lh-25 {
+  line-height: 20px !important;
+}
+
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+::ng-deep .dropdown-menu {
+  left: $dictionary-left !important;
+}
+
+::ng-deep .dropdown-menu.dictionary-no-results {
+  left: 0px !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 160px;
+  }
+  .ipad-event-row-position {
+    padding-top: 15px !important;
+  }
+  .phys-padd-left {
+    padding-left: 30px;
+  }
+  .event-grid-height {
+    height: 112px;
+  }
+  .ipad-input-position {
+    padding-left: 5px !important;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 160px;
+  }
+  ::ng-deep body.sidebar-is-open .ipad-sidebar-open-7 {
+    flex: 0 0 58.3333333333%;
+    max-width: 58.3333333333%;
+  }
+  ::ng-deep body.sidebar-is-open .ipad-sidebar-open-5 {
+    flex: 0 0 41.666667%;
+    max-width: 41.666667%;
+  }
+  .validation-msg-truncate {
+    white-space: nowrap;
+    text-overflow: ellipsis !important;
+    width: 90%;
+    display: block;
+    overflow: hidden;
+  }
+}

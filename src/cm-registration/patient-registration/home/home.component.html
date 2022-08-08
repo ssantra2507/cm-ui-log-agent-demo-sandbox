@@ -1,0 +1,197 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden;">
+    <!-- Each row will have 2 columns of controls.  equally spaced-->
+    <!-- Address 1 / Address 2 -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="addressone">Address 1</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Address1"
+              maxlength="100"
+              [cmclass]="hasError(theForm.get('Address1')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('Address1'))" class="text-invalid">
+              {{ validationError(theForm.get('Address1'), 'Address1') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="addresstwo">Address 2</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Address2"
+              maxlength="100"
+              [cmclass]="hasError(theForm.get('Address2')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('Address2'))" class="text-invalid">
+              {{ validationError(theForm.get('Address2'), 'Address2') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- City / State / Zip -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="city">City</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="City"
+              maxlength="60"
+              [cmclass]="hasError(theForm.get('City')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('City'))" class="text-invalid">
+              {{ validationError(theForm.get('City'), 'City') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="form-row pl-1">
+          <!-- this has 2 fields in it.. -->
+          <div class="col-lg-8 col-md-7">
+            <div class="row">
+              <div class="col-lg-6 col-md-11 pr-0 pl-2"><label for="inpState">State</label></div>
+              <div class="col-lg-5 col-md-11 pl-1 pr-1 state-padding form-icon-wrapper">
+                <cm-dictionary
+                  formControlName="State"
+                  (changed)="stateChanged()"
+                  dictionary="State"
+                  [cmclass]="hasError(theForm.get('State')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [displayFields]="['Code']"
+                ></cm-dictionary>
+              </div>
+
+              <div class="col-lg-1 col-md-1"></div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-5">
+            <div class="row">
+              <div class="col-lg-4 col-md-12"><label for="inpZip">Zip</label></div>
+              <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                <cm-text
+                  formControlName="ZIP"
+                  maxlength="10"
+                  (cleared)="checkForValidZip()"
+                  (onblur)="utils.formatZipCode(theForm, 'ZIP'); checkForValidZip()"
+                  [cmclass]="invalidZip && hasError(theForm.get('ZIP')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-4 col-md-5 ml-auto">
+            <div class="row">
+              <div class="col-lg-8 col-md-12 ml-auto">
+                <span *ngIf="invalidZip && hasError(theForm.get('ZIP'))" class="text-invalid zip-invalid">
+                  {{ validationError(theForm.get('ZIP'), 'ZIP') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- County / Country -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="HomeCounty">County</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="HomeCounty"
+              dictionary="County"
+              [cmclass]="hasError(theForm.get('HomeCounty')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('HomeCounty'))" class="text-invalid">
+              {{ validationError(theForm.get('HomeCounty'), 'County') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="HomeCountry">Country</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="HomeCountry"
+              dictionary="Country"
+              [cmclass]="hasError(theForm.get('HomeCountry')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Phone / Email -->
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="HomePhoneNumber">Phone</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="HomePhoneNumber"
+              maxlength="30"
+              [cmclass]="hasError(theForm.get('HomePhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="hasError(theForm.get('HomePhoneNumber'))" class="text-invalid">
+              {{ validationError(theForm.get('HomePhoneNumber'), 'Phone') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="HomeEmail">Email</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="HomeEmail"
+              maxlength="30"
+              (cleared)="checkForValidEmail()"
+              (onblur)="checkForValidEmail()"
+              [cmclass]="
+                invalidEmail && hasError(theForm.get('HomeEmail')) ? 'form-icon-field-invalid' : 'form-icon-field'
+              "
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="invalidEmail && hasError(theForm.get('HomeEmail'))" class="text-invalid">
+              {{ validationError(theForm.get('HomeEmail'), 'Phone') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

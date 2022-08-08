@@ -1,0 +1,122 @@
+<ng-template #secureCommentTemplate>
+  <div class="w-100 d-flex justify-content-center">Secure Comment.</div>
+  Comments will not be editable once the form is saved
+</ng-template>
+<!-- Secure Comments -->
+<form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div id="{{ this.id }}">
+    <!-- Secure Comment -->
+    <div formArrayName="OldComment" *ngIf="secure && getOldComment().length > 0" class="old-comment">
+      <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
+        <p [class]="textOverflow ? 'text-red' : 'text-black'">
+          <i [class]="textOverflow ? 'text-red secure-header' : 'text-grey secure-header'">{{
+            item.get('Header').value
+          }}</i>
+          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
+            ><i class="fas fa-pencil-alt blue-pencil ml-2"></i></span
+          ><br />
+          <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
+          <span
+            id="Old_{{ this.id }}_Text_{{ seq }}"
+            style="white-space: normal; display: inline-block"
+            [innerHTML]="getDisplayText(item)"
+          ></span>
+          <span
+            *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0"
+            class="pencil-icon"
+            (click)="toggleTextArea(seq)"
+            ><i class="fas fa-pencil-alt blue-pencil ml-2"></i></span
+          ><br />
+          <span id="Old_{{ this.id }}_{{ seq }}" style="display: none">
+            <textarea
+              #textarea
+              (blur)="updateValues()"
+              [maxlength]="maximumCharacters(seq)"
+              id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
+              [class]="
+                commentsCSS
+                  ? commentsCSS
+                  : 'form-control w-100' + (item.get('CommentText').invalid ? ' form-icon-field-invalid' : '')
+              "
+              formControlName="CommentText"
+              style="width: 100%; min-height: 10vh"
+              [rows]="commentRows"
+              (keyup)="onKeyUp()"
+              (change)="onValueChange()"
+            ></textarea>
+            <span
+              *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq)"
+              class="text-invalid pt-1"
+              >{{ ' Cannot contain ' + item.get('CommentText').errors['invalidCacheCharacters'] }}</span
+            >
+            <span *ngIf="textOverflow" class="text-invalid pt-1"> Total comment length cannot exceed 32,500.</span>
+          </span>
+        </p>
+      </div>
+    </div>
+    <!-- New Comment -->
+    <div #newCommentView *ngIf="!viewonly && !disabled" class="row">
+      <div class="col">
+        <span *ngIf="getOldComment().length > 0" class="textboxlabel">Add Comment<br /></span>
+        <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
+        <div class="anchor">
+          <span [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment">
+            <textarea
+              #inp
+              #textarea
+              class="form-control w-100"
+              (blur)="updateValues()"
+              [maxlength]="maximumCharacters(-1)"
+              formControlName="NewComment"
+              id="newComment_{{ this.id }}_{{ spellCheckID }}"
+              spellcheck="false"
+              [class]="commentsCSS"
+              [ngClass]="{
+                'form-icon-field-invalid': !commentsCSS && commentForm.get('NewComment').invalid,
+                'textarea-default': !commentsCSS
+              }"
+              [rows]="commentRows"
+              (keyUp)="onKeyUp()"
+              (change)="onValueChange()"
+            ></textarea>
+          </span>
+          <span
+            *ngIf="secure"
+            class="key-position"
+            title="Secure Comment.
+Comments will not be editable
+once the form is saved."
+            ><i class="fas fa-key"></i
+          ></span>
+        </div>
+        <span *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters')" class="text-invalid pt-1">{{
+          ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters']
+        }}</span>
+        <span *ngIf="textOverflow" class="text-invalid pt-1"> Total comment length cannot exceed 32,500.</span>
+      </div>
+    </div>
+    <!-- No Comment -->
+    <div *ngIf="viewonly && noComment()">
+      <p class="text-grey"><i>No comments entered</i></p>
+    </div>
+    <!-- Inquiry Mode Comment -->
+    <div *ngIf="getOldComment().length < 1 && disabled">
+      <textarea
+        class="form-control w-100"
+        [maxlength]="maximumCharacters(-1)"
+        formControlName="NewComment"
+        id="newComment_{{ this.id }}_{{ spellCheckID }}"
+        spellcheck="false"
+        [class]="commentsCSS"
+        [ngClass]="{
+          'form-icon-field-invalid': !commentsCSS && commentForm.get('NewComment').invalid,
+          'textarea-default': !commentsCSS
+        }"
+        [rows]="commentRows"
+        disabled="true"
+        (keyup)="onKeyUp()"
+        (change)="onValueChange()"
+      ></textarea>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,262 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div class="container-fluid form-section text-wrap non-patient-form">
+    <div class="row top-row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="name" class="required">Name</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="NonPTName"
+              [readonly]="disableNonpatientForm"
+              maxlength="50"
+              [cmclass]="hasError(theForm.get('NonPTName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 pl-sm-4 pl-lg-2 mb-lg-2 ipad-pl-12">
+            <span *ngIf="hasError(theForm.get('NonPTName'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTName'), 'Non-Patient Name') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pr-3 pl-0 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="id" class="required">ID</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="NonPTID"
+              dictionary="NonPatientIds"
+              [readonly]="disableNonpatientForm"
+              fieldLabelText="ID"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 pl-sm-4 pl-lg-2 mb-lg-2 ipad-pl-12">
+            <span *ngIf="hasError(theForm.get('NonPTID'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTID'), 'Non-Patient ID') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12 text-nowrap"><label for="birthdate">Birth Date</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="NonPTDOB"
+              [readonly]="disableNonpatientForm"
+              [currentDateError]="validationError(theForm.get('NonPTDOB'), 'Birth Date')"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 pl-sm-4 pl-lg-2 ipad-pl-12">
+            <span *ngIf="hasError(theForm.get('NonPTDOB'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTDOB'), 'Birth Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="row">
+          <div class="col-lg-7 col-sm-6 pl-0 pr-1">
+            <div class="form-row">
+              <div class="col-lg-7 col-md-12 text-nowrap"><label for="birthdate">Current Age</label></div>
+              <div class="col-lg-5 col-md-12 form-icon-wrapper pr-2 pr-sm-0 pl-lg-2">
+                <input class="form-control form-icon-field" readonly formControlName="CurrentAge" />
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5 col-sm-6 pl-0 pr-1">
+            <div class="form-row">
+              <div class="col-lg-6 col-md-12 text-wrap">
+                <label for="inpRoom" class="age-event">Age at Event</label>
+              </div>
+              <div class="col-lg-6 col-md-12 pr-3 pr-sm-0 pl-lg-0 form-icon-wrapper">
+                <input class="form-control form-icon-field" readonly formControlName="NonPTAge" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-row validation-row"></div>
+      </div>
+    </div>
+    <div class="row mb-1">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="occupation">Occupation</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTOccupation" [readonly]="disableNonpatientForm" maxlength="40"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 pl-lg-2 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTOccupation'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTOccupation'), 'Occupation') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pr-3 pl-0 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="gender">Sex</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <select
+              class="form-icon-field form-control"
+              formControlName="NonPTSex"
+              [attr.disabled]="disableNonpatientForm"
+            >
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </div>
+        </div>
+        <div class="row validation-row"></div>
+      </div>
+    </div>
+    <div class="row mb-2">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="addressone">Address 1</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTAddress1" [readonly]="disableNonpatientForm" maxlength="100"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 pl-lg-2 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTAddress1'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTAddress1'), 'Address 1') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pr-3 pl-0 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="addresstwo">Address 2</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTAddress2" [readonly]="disableNonpatientForm" maxlength="100"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 pl-lg-2 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTAddress2'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTAddress2'), 'Address 2') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row mb-1">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 com-md-12"><label for="city">City</label></div>
+          <div class="col-lg-8 com-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTCity" [readonly]="disableNonpatientForm" maxlength="60"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 pl-lg-2 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTCity'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTCity'), 'City') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div class="row">
+          <div class="col-lg-7 col-sm-6 pl-0 pr-1">
+            <div class="form-row">
+              <div class="col-lg-7 col-md-12 text-nowrap"><label for="state">State</label></div>
+              <div class="col-lg-5 col-md-12 form-icon-wrapper pr-2 pr-sm-0 pl-lg-2">
+                <cm-dictionary
+                  formControlName="NonPTState"
+                  (changed)="stateChanged()"
+                  dictionary="State"
+                  [displayFields]="['Code']"
+                  [readonly]="disableNonpatientForm"
+                  (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5 col-sm-6 pl-0 pr-1">
+            <div class="form-row">
+              <div class="col-lg-6 col-md-12 text-nowrap"><label for="zipcode">Zip Code</label></div>
+              <div class="col-lg-6 col-md-12 pr-3 pr-sm-0 pl-lg-0 form-icon-wrapper">
+                <cm-text
+                  formControlName="NonPTZIP"
+                  [readonly]="disableNonpatientForm"
+                  maxlength="10"
+                  (cleared)="checkForValidZip()"
+                  (onblur)="utils.formatZipCode(theForm, 'NonPTZIP'); checkForValidZip()"
+                  [cmclass]="
+                    invalidZip && hasError(theForm.get('NonPTZIP')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                ></cm-text>
+                <div *ngIf="invalidZip && hasError(theForm.get('NonPTZIP'))" class="text-invalid mt-1 pl-1">
+                  {{ validationError(theForm.get('NonPTZIP'), 'Zip') }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row mb-1">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row text-nowrap">
+          <div class="col-lg-4 col-md-12"><label for="homephone">Home Phone</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTHomePhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 pl-lg-2 ipad-pl-12 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTHomePhone'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTHomePhone'), 'Home Phone') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pr-3 pl-0 pr-sm-0">
+        <div class="form-row text-nowrap">
+          <div class="col-lg-4 col-md-12"><label for="workphone">Work Phone</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTWorkPhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 pl-lg-2 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTWorkPhone'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTWorkPhone'), 'Work Phone') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row mb-1">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row text-nowrap">
+          <div class="col-lg-4 col-md-12"><label for="cellphone">Cell Phone</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="NonPTCellPhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 pl-lg-2 mb-lg-1">
+            <span *ngIf="hasError(theForm.get('NonPTCellPhone'))" class="text-invalid">
+              {{ validationError(theForm.get('NonPTCellPhone'), 'Cell Phone') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

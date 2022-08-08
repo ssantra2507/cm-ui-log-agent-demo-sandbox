@@ -1,0 +1,187 @@
+<!-- Spinner -->
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ title }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+<form #searchForm="ngForm" style="height: 100%;">
+  <div class="row mt-2 mx-3" style="height: 100%;">
+    <div class="col-4">
+      <!-- Reviewed By -->
+      <div class="row">
+        <div class="col">
+          <label class="font-weight-bold fs-md required">Reviewed By</label>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col form-icon-wrapper pad-form">
+          <cm-dictionary
+            [(ngModel)]="reviewer"
+            name="reviewer"
+            dictionary="Employees"
+            filter="SmarTrackWorklistEmployee"
+            (changed)="updateReviewer($event)"
+            [oidIgnoreList]="openItemsOIDS"
+            [dictionaryFilter]="openItemsDictionaryObj"
+            fieldLabelText="Reviewed By"
+          ></cm-dictionary>
+        </div>
+      </div>
+
+      <!-- Assigned To -->
+      <div class="row mt-3" [hidden]="!isReviewer()">
+        <div class="col">
+          <label class="font-weight-bold fs-md">Assigned To</label>
+        </div>
+      </div>
+
+      <div class="row" [hidden]="!isReviewer()">
+        <div class="col form-icon-wrapper pad-form">
+          <cm-dictionary
+            [(ngModel)]="assignedto"
+            name="assignedto"
+            dictionary="Employees"
+            filter="SmarTrackWorklistEmployee"
+            (changed)="loadRules(true)"
+            fieldLabelText="Assigned To"
+          ></cm-dictionary>
+        </div>
+      </div>
+
+      <!-- Review Date -->
+      <div class="row mt-3" [hidden]="!isReviewer()">
+        <div class="col">
+          <label class="font-weight-bold fs-md required">Review Date</label>
+        </div>
+      </div>
+
+      <div class="row" [hidden]="!isReviewer()">
+        <div class="col form-icon-wrapper pad-form">
+          <cm-date
+            [(ngModel)]="reviewDate"
+            name="reviewDate"
+            [currentDateError]="reviewDateError"
+            (changed)="checkDate()"
+            appDateSyntaxValidator
+          ></cm-date>
+        </div>
+      </div>
+      <div class="row ml-0 pl-0 mt-0">
+        <div class="col p-0">
+          <span *ngIf="this.reviewDateValidationError()" class="text-invalid"> {{ reviewDateError }} </span>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="row mt-3" [hidden]="!isReviewer()">
+        <div class="col">
+          <label class="font-weight-bold fs-md">Location</label>
+        </div>
+      </div>
+
+      <div class="row" [hidden]="!isReviewer()">
+        <div class="col form-icon-wrapper pad-form">
+          <cm-dictionary
+            [(ngModel)]="location"
+            name="location"
+            dictionary="Locations"
+            (changed)="loadRules(true)"
+            fieldLabelText="Location"
+          ></cm-dictionary>
+        </div>
+      </div>
+
+      <div class="row mt-3" [hidden]="!isReviewer()">
+        <div class="col ml-0 p-0">
+          <label class="checkboxinput">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              name="includecompleted"
+              id="chkIncludeCompleted"
+              value="Include Completed"
+              [(ngModel)]="includecompleted"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
+            <span class="checkbox"></span>
+            <span class="checkboxlabel pl-2">Include Completed</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div [ngSwitch]="isFormValid(false)" class="col-8">
+      <ng-container *ngSwitchCase="true" style="height: 100%;">
+        <!-- Worklists to Include -->
+        <div class="row">
+          <div class="col">
+            <label class="font-weight-bold fs-md required">Worklists to Include</label>
+          </div>
+        </div>
+        <p-listbox
+          [options]="rules"
+          [(ngModel)]="selectedRules"
+          name="selectedRules"
+          [multiple]="true"
+          [showToggleAll]="false"
+          [metaKeySelection]="false"
+          styleClass="cm-listbox"
+          (onChange)="this.hasSaveValidationError = false"
+        >
+          <ng-template let-rule let-i="index" pTemplate="item">
+            <div>{{ rule.label }}</div>
+            <div *ngIf="!this.worklistRuleAvailable(rule)">
+              <i class="text-white fa fa-sm m-auto message-circle message-circle-warning fa-exclamation"></i>
+              <i style="font-weight: normal; padding-left: 10px;">These entries only available on Desktop app.</i>
+            </div>
+          </ng-template>
+        </p-listbox>
+      </ng-container>
+      <div *ngSwitchCase="false" class="ml-5 openReviewers">
+        <div *ngIf="this.openItemsNames.length > 0" class="font-weight-bold my-2 fs-lg">Worklists Already Open</div>
+        <div class="reviewerList">
+          <div *ngFor="let reviewer of this.openItemsNames" class="py-1 fs-md">
+            {{ reviewer }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+<div class="row mt-2 mb-2 btn-footer">
+  <div class="col text-center">
+    <button
+      class="btn btn-primary btn-rounded m-2"
+      (click)="save()"
+      [disabled]="!isFormValid(true) || this.hasSaveValidationError"
+    >
+      Load Worklist
+    </button>
+    <button class="btn btn-light btn-rounded m-2" (click)="close()">Cancel</button>
+  </div>
+</div>

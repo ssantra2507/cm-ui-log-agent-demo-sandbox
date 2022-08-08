@@ -1,0 +1,607 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap pt-1" style="overflow-x: hidden">
+    <!-- Each row will have 2 columns of controls.  equally spaced-->
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-3 col-md-12"><label for="inpFacility" class="required">Facility</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="Facility"
+              dictionary="Facilities"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              filter="FacilitiesForUser"
+              [filterParameter]="this.functionCode?.charAt(this.functionCode.length - 1) === 'I' ? 'I' : ''"
+              [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-9 col-sm-12 pl-4 pl-lg-3">
+            <span *ngIf="hasError(theForm.get('Facility'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('Facility'), 'Facility') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpEnteredBy">Entered By</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="EnteredBy"
+              dictionary="Employees"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('EnteredBy')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-8 col-sm-12 pl-4 pl-lg-3">
+            <span *ngIf="hasError(theForm.get('EnteredBy'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('EnteredBy'), 'Entered By') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="row">
+          <div class="col-sm-7 col-md-12 pr-sm-1">
+            <div class="form-row col-md-6 ipad-sidebar-open-7 pr-sm-0">
+              <div class="col-lg-6 ipad-sidebar-open-5 col-md-12">
+                <label for="datereceived" class="required">Date Received</label>
+              </div>
+              <div class="col-lg-6 ipad-sidebar-open-7 col-md-12 pr-sm-0 pl-lg-1 form-icon-wrapper">
+                <cm-date
+                  formControlName="DateReceived"
+                  [readonly]="isInquiry"
+                  [currentDateError]="validationError(theForm.get('DateReceived'), 'Date Received')"
+                  [cmclass]="hasError(theForm.get('DateReceived')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-date>
+              </div>
+            </div>
+            <div class="form-row validation-row pt-1">
+              <div class="ml-auto col-lg-9 pl-sm-3 pl-lg-2">
+                <span *ngIf="hasError(theForm.get('DateReceived'))" class="text-invalid mb-2">
+                  {{ validationError(theForm.get('DateReceived'), 'Date Received') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpInfoSource">Info Source</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="InfoSource"
+              dictionary="InfoSources"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('InfoSource')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="row">
+          <div class="col-sm-7 col-md-12 pr-sm-1">
+            <div class="form-row col-md-6 ipad-sidebar-open-7 pr-sm-0">
+              <div class="col-lg-6 ipad-sidebar-open-5 col-md-12">
+                <label for="dateofevent" class="required">Event Date</label>
+              </div>
+              <div class="col-lg-6 ipad-sidebar-open-7 col-md-12 pr-sm-0 pl-lg-1 form-icon-wrapper">
+                <cm-date
+                  formControlName="DateOfEvent"
+                  [readonly]="isInquiry"
+                  [currentDateError]="validationError(theForm.get('DateOfEvent'), 'Event Date')"
+                  [cmclass]="hasError(theForm.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  (changed)="updateEventNumber()"
+                ></cm-date>
+              </div>
+            </div>
+            <div class="form-row validation-row pt-1">
+              <div class="ml-auto col-lg-9 pl-sm-3 pl-lg-2">
+                <span *ngIf="hasError(theForm.get('DateOfEvent'))" class="text-invalid mb-2">
+                  {{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <!-- To add controls on right side -->
+        </div>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-3 col-md-12"><label for="inpEventNumber" class="required">Event No.</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="EventNo"
+              [readonly]="isInquiry"
+              maxlength="22"
+              [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-9 col-sm-12 pl-4 pl-lg-3">
+            <span *ngIf="hasError(theForm.get('EventNo'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('EventNo'), 'Event number') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="row">
+          <div class="col-lg-7 col-sm-6 pr-sm-1">
+            <div class="form-row pr-sm-0">
+              <div class="col-lg-7 col-md-12"><label for="inpTime">Time</label></div>
+              <div class="col-lg-5 col-md-12 pr-sm-0 pl-lg-0 form-icon-wrapper">
+                <cm-time
+                  type="text"
+                  formControlName="Time"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(theForm.get('Time')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-time>
+              </div>
+            </div>
+            <div class="form-row validation-row pt-1">
+              <div class="ml-auto col-lg-5 col-md-12 pl-3 pl-lg-2">
+                <span
+                  appLongPress
+                  triggers=""
+                  [tooltip]="validationError(theForm.get('Time'), 'Time')"
+                  #timeValidation="bs-tooltip"
+                  (longPress)="timeValidation.show()"
+                  (hideTooltip)="timeValidation.hide()"
+                  [tooltipAppendToBody]="true"
+                  [isDisabled]="utils.isBsTooltipHidden"
+                  *ngIf="hasError(theForm.get('Time'))"
+                  class="text-invalid mb-2 validation-msg-truncate"
+                >
+                  {{ validationError(theForm.get('Time'), 'Time') }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5 col-sm-6 pl-sm-1 pl-lg-0">
+            <div class="form-row">
+              <div class="col-lg-6 col-md-12 pl-lg-4 pl-sm-2 ipad-shift-position">
+                <label for="inpShift">Shift</label>
+              </div>
+              <div class="col-lg-6 col-md-12 form-icon-wrapper">
+                <cm-text
+                  formControlName="Shift"
+                  [readonly]="isInquiry"
+                  maxlength="4"
+                  [cmclass]="hasError(theForm.get('Shift')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+              </div>
+            </div>
+            <div class="form-row validation-row pt-1">
+              <div class="ml-auto col-lg-6 col-md-12 pl-3 pl-lg-2">
+                <span
+                  appLongPress
+                  triggers=""
+                  [tooltip]="validationError(theForm.get('Shift'), 'Shift')"
+                  #shiftValidation="bs-tooltip"
+                  (longPress)="shiftValidation.show()"
+                  (hideTooltip)="shiftValidation.hide()"
+                  [tooltipAppendToBody]="true"
+                  [isDisabled]="utils.isBsTooltipHidden"
+                  *ngIf="hasError(theForm.get('Shift'))"
+                  class="text-invalid mb-2 shift-error-truncate"
+                >
+                  {{ validationError(theForm.get('Shift'), 'Shift') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-3 col-md-12"><label for="inpLocation" class="required">Location</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="Loc"
+              dictionary="Locations"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('Loc')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-9 col-sm-12 pl-4 pl-lg-3">
+            <span *ngIf="hasError(theForm.get('Loc'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('Loc'), 'Location') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpRoom">Room</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Room"
+              [readonly]="isInquiry"
+              maxlength="20"
+              [cmclass]="hasError(theForm.get('Room')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-8 col-sm-12 pl-4 pl-lg-3">
+            <span *ngIf="hasError(theForm.get('Room'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('Room'), 'Room') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row pt-2 ipad-event-row-position">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-12">
+            <div class="row form-row multiline-table-header py-0 px-0 m-0">
+              <div
+                class="col border border-1 border-solid border-medium-grey border-top-rounded"
+                style="padding-top: 0px"
+              >
+                <div class="form-row" style="padding: 0px">
+                  <div class="col grid-header px-2 required-grid">Event Type</div>
+                  <div class="col-3 grid-header pl-0">Quantity</div>
+                  <div class="col-auto grid-header px-1" style="min-width: 55px">Files</div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="table-overflow table-border-color"
+              [ngClass]="
+                setClasses(isGeneralTabBtnClicked, eventTypeGridLength, intialNumofRows, false, 'EventTypeGrid')
+              "
+              formArrayName="Types"
+            >
+              <div
+                *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
+                class="form-row m-0"
+                style="padding: 0px"
+                [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+                formGroupName="{{ i }}"
+                id="EventTypeGrid{{ i }}"
+              >
+                <div class="col border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1">
+                  <cm-dictionarylocal
+                    name="Type"
+                    [dictdata]="patientRelationsEventTypes"
+                    formControlName="Type"
+                    [readonly]="isInquiry"
+                    [cmclass]="hasError(item.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('0px')"
+                    (changed)="errorCheck(item, eventTypesTemplate)"
+                    (cleared)="errorCheck(item, eventTypesTemplate)"
+                    container="body"
+                    style="width: 100%"
+                    fieldLabelText="Event Type"
+                  ></cm-dictionarylocal>
+                </div>
+                <div
+                  class="col-3 border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                >
+                  <cm-text
+                    name="Quantity"
+                    formControlName="Quantity"
+                    (onfocus)="setCurrentRow(i)"
+                    maxlength="3"
+                    [readonly]="isInquiry"
+                    [cmclass]="item.get('Quantity').hasError('integer') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (changed)="errorCheck(item, eventTypesTemplate)"
+                    (cleared)="errorCheck(item, eventTypesTemplate)"
+                    style="width: 100%"
+                  ></cm-text>
+                </div>
+                <div class="col-auto pl-3 my-1" style="min-width: 55px">
+                  <span class="anchor">
+                    <button
+                      class="bg-transparent border-0 pl-0 file-attachment-lh-25"
+                      (focus)="this.setCurrentRow(i)"
+                      (click)="AttachFile(item, this.messageRef, isInquiry, 'Patient Relations', ['Files', 'Type'])"
+                      tooltip="Attachments"
+                      container="body"
+                      [adaptivePosition]="false"
+                      type="button"
+                    >
+                      <i class="fa fa-paperclip fa-md" [ngClass]="this.AttachClass(item)"></i>
+                    </button>
+                    <span class="counter-grid" [hidden]="CountFiles(item) === 0"
+                      >{{ showFileNumberAndErrorCheck(item) }}
+                    </span>
+                  </span>
+                  <button
+                    id="typemenu{{ i }}"
+                    class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+                    type="button"
+                    [disabled]="isInquiry"
+                    data-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    (focus)="this.setCurrentRow(i)"
+                  >
+                    <i class="fa fa-caret-down"></i>
+                  </button>
+                  <ul
+                    class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                    container="body"
+                    aria-labelledby="dropdownMenuButton"
+                    [attr.aria-labelledby]="'menu' + i"
+                    style="min-width: 50px"
+                  >
+                    <li class="dropdown-header text-body">Row Actions</li>
+                    <br />
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      (click)="insertItem(i, item, eventTypesTemplate); errorCheck(item, eventTypesTemplate)"
+                    >
+                      <i class="fa fa-plus" tooltip="Insert Row"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                      (click)="cutItem(i, item, 'type'); errorCheck(item, eventTypesTemplate)"
+                    >
+                      <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                      (click)="copyItem(i, item, 'type')"
+                    >
+                      <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="isClipboardEmpty('type') ? 'dropdown-item-disabled' : ''"
+                      (click)="pasteItem(i, item, 'type', eventTypesTemplate); errorCheck(item, eventTypesTemplate)"
+                    >
+                      <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                      (click)="removeItem(i, item); errorCheck(item, eventTypesTemplate)"
+                    >
+                      <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></i>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div *ngIf="eventTypeGridLength > intialNumofRows" class="cm-view-more-background">
+              <div class="btn-view-more-less-container">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary btn-rounded mr-2 mt-3 ml-1 px-3"
+                  (click)="toggleViewMoreLessButton()"
+                >
+                  View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
+                </button>
+              </div>
+            </div>
+            <div class="form-row validation-row pt-1">
+              <div class="col text-invalid mb-2">
+                {{ typeErrorMessage }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="row mb-lg-2">
+          <div class="col-lg-6 col-sm-6 pr-lg-1">
+            <div class="form-row pr-lg-0">
+              <div class="col-lg-8 col-md-12"><label for="chkRiskMgmt" class="checkboxlabel">Risk Mgmt.</label></div>
+              <div class="col-lg-4 col-md-12 pl-0 form-icon-wrapper">
+                <label class="checkboxinput">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="chkRiskMgmt"
+                    id="chkRiskMgmt"
+                    value="Risk Management"
+                    formControlName="riskmanagement"
+                    [attr.disabled]="isInquiry"
+                  />
+                  <span class="checkbox"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6 col-sm-6 pl-sm-2 pl-lg-0 pl-xl-1 pr-lg-3 ipad-phys-position">
+            <div class="form-row phys-padd-left">
+              <div class="col-lg-8 col-md-12">
+                <label for="chkPhysicianNotified" class="checkboxlabel">Phys. Notified</label>
+              </div>
+              <div class="col-lg-4 col-md-12 form-icon-wrapper pl-0">
+                <label class="checkboxinput">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="chkPhysicianNotified"
+                    id="chkPhysicianNotified"
+                    value="Physician Notified"
+                    formControlName="physiciannotified"
+                    [attr.disabled]="isInquiry"
+                  />
+                  <span class="checkbox"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12">
+            <label for="inpNotifiedPhysician" class="ipad-notified-phys">Notified Physician</label>
+          </div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="NotifiedPhysician"
+              dictionary="Providers"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('NotifiedPhysician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="col-4">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row pr-3 pl-sm-3">
+          <div class="col-lg-3 col-md-12 pl-sm-0"><label for="inpEventParameters">Event Parameters</label></div>
+          <div
+            class="col-lg-9 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame multiline-frame-short"
+          >
+            <cm-dictionarymultr
+              dictionary="PatientRelationsParameters"
+              [disabled]="isInquiry"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              fgName="PatientRelationsParameters"
+              [templateItem]="parameterTemplate"
+              [parentArray]="theModel.PatientRelationsParameters"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-9 col-sm-12 pl-4 pl-lg-3">
+            <span *ngIf="theForm.get('PatientRelationsParameters').hasError('duplicates')" class="text-invalid mb-2"
+              >Duplicate entries found.</span
+            >
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpSignificance">Significance</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="Significance"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              dictionary="PatientRelationsSignificances"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('Significance')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1"></div>
+      </div>
+    </div>
+    <div class="row pt-1">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-3 col-md-12 ipad-input-position"><label for="inpReviewer">Reviewer</label></div>
+          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper ipad-input-position">
+            <cm-dictionary
+              formControlName="Reviewer"
+              dictionary="Employees"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('Reviewer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="col-3">&nbsp;</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="dateclosed">Follow-up Date</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              [readonly]="isInquiry"
+              formControlName="FollowUpDate"
+              (changed)="onDateChange(theForm.get('DateOfEvent'))"
+              (cleared)="onDateChange(theForm.get('DateOfEvent'))"
+              [currentDateError]="validationError(theForm.get('FollowUpDate'), 'Follow-Up Date')"
+              [cmclass]="hasError(theForm.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-8 col-sm-12 pl-4 pl-lg-3">
+            <!-- <span *ngIf="this.followUpDateValidationError()" class="text-invalid">{{ followUpDateError }}</span> -->
+            <span *ngIf="hasError(theForm.get('FollowUpDate'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('FollowUpDate'), 'Follow-Up Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-3 col-md-12 ipad-input-position"><label for="inpStatus">Status</label></div>
+          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper ipad-input-position">
+            <cm-dictionary
+              formControlName="Status"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              dictionary="PatientRelationsStatuses"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="col-4">&nbsp;</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-5 py-0 pl-0 pr-3 pr-sm-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="dateclosed">Date Closed</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DateClosed"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('DateClosed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('DateClosed'), 'Date Closed')"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row pt-1">
+          <div class="ml-auto col-lg-8 col-sm-12 pl-4 pl-lg-3">
+            <!-- <span *ngIf="this.closedDateValidationError()" class="text-invalid">{{ closedDateError }}</span> -->
+            <span *ngIf="hasError(theForm.get('DateClosed'))" class="text-invalid mb-2">
+              {{ validationError(theForm.get('DateClosed'), 'Date Closed') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

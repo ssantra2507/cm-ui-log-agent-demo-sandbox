@@ -1,0 +1,123 @@
+<form
+  style="height: 100%"
+  [formGroup]="focusForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  onkeydown="return event.key != 'Enter';"
+>
+  <div class="container-fluid" #loginframe style="height: 100%" [hidden]="!this.tokenReady">
+    <div class="row" style="padding: 5px">
+      <div class="col-6" align="left">
+        <img src="" class="" />
+      </div>
+      <div class="col-6" *ngIf="this.authenticationService.showSwitchSitesMenu">
+        <div class="align-right drop-down-menu">
+          <button
+            id="menuPortal"
+            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1"
+            type="button"
+            data-toggle="dropdown"
+            aria-haspopup="true"
+            aria-expanded="false"
+            style="line-height: 25px"
+            (click)="this.setExpanded()"
+          >
+            Switch Sites
+            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" style="padding-left: 1em"></i>
+          </button>
+          <ul
+            class="dropdown-menu p-1"
+            container="body"
+            aria-labelledby="dropdownMenuButton"
+            [attr.aria-labelledby]="'menuPoral'"
+            style="min-width: 50px"
+          >
+            <li class="dropdown-item" (click)="openCM()" style="text-align: center">Care Management</li>
+            <li class="dropdown-item" (click)="openRDE()" style="text-align: center">Remote Data Entry</li>
+          </ul>
+        </div>
+        <div class="align-right buttons-menu">
+          <div class="btn btn-primary btn-rounded mt-1 mr-2" (click)="openCM()">Care Management</div>
+          <div class="btn btn-primary btn-rounded mt-1 mr-2" (click)="openRDE()">Remote Data Entry</div>
+        </div>
+      </div>
+    </div>
+    <div #focusform class="row align-items-center login-screen">
+      <div class="col"></div>
+      <div class="col-xl-3 col-lg-4 col-md-5 col-sm-11">
+        <img
+          *ngIf="this.authenticationService?.Config?.BrandingImagePath"
+          src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
+          alt="Your Brand Here"
+        />
+        <div class="text-center" style="font-size: 18px; font-weight: bold">Midas</div>
+        <div class="text-center" style="font-size: 18px; font-weight: bold; padding: 5px">Focus Study</div>
+        <div
+          *ngIf="this.authenticationService?.Config?.BrandingMarkup"
+          class="text-center"
+          style="padding: 5px"
+          [innerHtml]="getBrandingMarkup()"
+        ></div>
+        <p></p>
+        <div class="text-center">
+          Focus Study entries do not require a login. Select a Focus below to complete an entry.
+        </div>
+        <p></p>
+
+        <div id="focusForm" class="focus-form">
+          <div class="form-row">
+            <div class="col font-weight-bold pb-1" align="left">Select Focus Name</div>
+            <div class="col" align="right">
+              <button class="btn float-right text-conduentblue pt-0 pr-0" tooltip="Help" (click)="loadHelpDocument()">
+                <i class="fa fa-question-circle fa-md"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="col form-icon-wrapper p-0">
+              <cm-dictionary
+                formControlName="Focus"
+                dictionary="FocusCriteriaDefn"
+                filter="FocusLookup"
+                [filterParameter]="this.userFocusPermissions"
+                [cmclass]="'form-icon-field'"
+                (changed)="this.loginFocusUnauth()"
+                fieldLabelText="Select Focus Name"
+              ></cm-dictionary>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col"></div>
+    </div>
+  </div>
+  <div class="btm-image-container" [style.height.px]="this.getBtmImgHeight()" [hidden]="!this.tokenReady">
+    <div class="btm-img-top" [style.height.px]="this.getBtmImgHeight() / 2"></div>
+    <div class="btm-img-btm" [style.height.px]="this.getBtmImgHeight() / 2"></div>
+  </div>
+  <div class="login-bottom" [hidden]="!this.tokenReady">
+    <div class="row">
+      <div class="col text-center">
+        Version {{ version }} | Server {{ server }} | Database {{ namespace }} |
+        {{ copyright() }}
+      </div>
+    </div>
+    <div class="row m-1 p-1" *ngIf="this.cptCopyright$ | async"></div>
+    <div class="row text-justify" *ngIf="this.cptCopyright$ | async">
+      <div class="col-1"></div>
+      <div class="col-10" [innerHTML]="cptCopyright$ | async | sanitizeHtml"></div>
+      <div class="col-1"></div>
+    </div>
+  </div>
+  <div class="container-fluid" style="height: 100%" [hidden]="this.tokenReady">
+    <div class="row" style="position: relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
+      <div class="centered loading-text">
+        Opening Focus Study App...
+        <div class="spinner-border text-primary"></div>
+      </div>
+    </div>
+  </div>
+</form>

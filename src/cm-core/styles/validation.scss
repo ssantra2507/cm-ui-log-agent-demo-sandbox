@@ -1,0 +1,10 @@
+@import 'src/cm-app/variables.scss';
+
+.error-style {
+  border-color: rgba(255, 204, 0, 0.5) !important;
+  border-width: 2px !important;
+}
+.error-red-style {
+  border-color: #ff0000 !important;
+  border-width: 2px !important;
+}

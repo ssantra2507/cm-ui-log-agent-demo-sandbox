@@ -1,0 +1,81 @@
+// Import Color Variables
+@import '../../../../src/cm-app/variables.scss';
+
+.form-input {
+  padding: 5px 0px 5px 5px;
+  font-family: $alloy-font-family;
+  font-size: 0.7rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #212529;
+  text-align: left;
+}
+
+.form-sub-input {
+  line-height: 1.25px;
+  margin: auto;
+}
+
+.form-control {
+  display: inline-block;
+  margin-left: 4px;
+}
+
+.dict-control-row {
+  padding-left: 10px;
+  padding-right: 5px;
+}
+
+.dict-control {
+  width: 100%;
+  margin-left: 0;
+  padding-top: 0px;
+}
+
+.dict-grid {
+  height: 100%;
+}
+
+.btn-add-term {
+  border-radius: 20px;
+  height: 28px;
+}
+
+.dict-multi-label {
+  font: Bold 11px/15px $alloy-font-family;
+  letter-spacing: 0;
+  color: $blue;
+}
+
+.form-section__title {
+  display: inline-grid;
+  width: 70%;
+  justify-content: center;
+
+  span {
+    text-align: center;
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  span:last-child {
+    font-weight: normal;
+  }
+}
+
+:root {
+  --dictionary-bottom: '0px';
+}
+
+$dictionary-bottom: var(--dictionary-bottom);
+
+::ng-deep .footer {
+  position: absolute;
+  bottom: $dictionary-bottom;
+  width: 100%;
+  left: 0px;
+  padding: 0;
+  margin: 0;
+}

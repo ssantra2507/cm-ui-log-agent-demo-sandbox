@@ -1,0 +1,134 @@
+<div class="container-fluid form-section" id="AttachContainer" style="height: 100%;">
+  <!-- Spinner -->
+  <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ Title }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal px-0"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="cancel()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="button-section text-right mt-3" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
+    <button type="submit" class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5" *ngIf="!ViewOnly" (click)="addFile()">
+      <i class="fas fa-plus"></i> &nbsp; Add
+    </button>
+    <input
+      #fileSelector
+      id="SelectedFile"
+      [hidden]="true"
+      type="file"
+      onclick="this.value=''"
+      (change)="fileChange($event)"
+      multiple="multiple"
+      placeholder="Upload file"
+      accept=".pdf,.doc,.docx,.png,.jpg,.gif"
+    />
+    <div id="dwtcontrolContainer" style="display: none;"></div>
+  </div>
+
+  <div class="row mt-3 ml-2 pr-3 d-flex flex-grow-1 display-box" id="DisplayBox">
+    <div class="col-6 left-column ml-0 mr-0 pl-0 pr-0" style="height: 100%;">
+      <div class="row font-weight-bold separator-border ml-0 mr-0 pl-1 pt-1 pb-1">Attached files</div>
+      <div class="row">
+        <div class="col">
+          <div
+            *ngFor="let item of Files; let i = index"
+            class="row p-0 m-0 border-bottom pointer"
+            id="UploadRow_{{ i }}"
+          >
+            <div class="col-8 align-bottom pl-0 ml-1 pt-2" (click)="selectRow(i)">
+              <div class="attached-file-name">{{ Files[i].Name }}</div>
+            </div>
+            <div [ngClass]="ViewOnly ? 'col-3 pl-5' : 'col-1 pr-2'">
+              <i
+                class="fas fa-download text-conduentblue clickable at-icon"
+                (click)="downloadFile(i)"
+                tooltip="Download"
+              >
+              </i>
+            </div>
+            <div *ngIf="!ViewOnly" class="col-1 pr-2">
+              <i
+                class="far fa-trash-alt text-conduentblue clickable at-icon"
+                (click)="deleteFile(i)"
+                tooltip="Delete"
+                [hidden]="!canDeleteFile(i)"
+              >
+              </i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 right-column fs-lg pl-0 ml-0 d-flex align-items-center" id="PreviewAreaRow" style="height: 100%;">
+      <img [src]="PreviewURL" [hidden]="!PreviewURL" style="height: 100%; width: 100%; object-fit: contain;" />
+      <div
+        class="happy-text text-center"
+        *ngIf="!ViewOnly"
+        [hidden]="ShowImagePreview >= 0"
+        style="width: 100%; height: 100%; display: flex; justify-content: center; align-items: center;"
+      >
+        Click Add to add attachments.
+      </div>
+      <div
+        class="happy-text text-center"
+        [hidden]="ShowImagePreview < 0 || PreviewURL"
+        style="width: 100%; height: 100%; display: flex; justify-content: center; align-items: center;"
+      >
+        No preview available.
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt-2 mb-2 btn-footer">
+    <div class="col text-center">
+      <button
+        *ngIf="!ViewOnly"
+        type="submit"
+        class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5"
+        [disabled]="disableOK()"
+        (click)="save()"
+      >
+        &nbsp; &nbsp; OK &nbsp; &nbsp;
+      </button>
+      <button
+        *ngIf="!ViewOnly"
+        type="button"
+        id="btnCancel"
+        class="btn btn-light btn-rounded mr-2 ml-2 pl-5 pr-5"
+        (click)="cancel()"
+      >
+        Cancel
+      </button>
+      <button
+        *ngIf="ViewOnly"
+        type="button"
+        id="btnCancel"
+        class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5"
+        (click)="cancel()"
+      >
+        Close
+      </button>
+    </div>
+  </div>
+</div>

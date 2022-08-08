@@ -1,0 +1,28 @@
+@import 'src/cm-app/variables.scss';
+
+.message-circle {
+  height: 75px;
+  width: 75px;
+  border-radius: 37px;
+  background-color: $warning;
+  padding-left: 24px;
+  padding-top: 24px;
+}
+
+.message-circle-warning {
+  background-color: $warning;
+  padding-left: 31px;
+}
+
+.text-red {
+  color: #f44;
+}
+
+.error-message-yellow {
+  color: $warning;
+}
+
+.login-input div {
+  padding: 3px;
+  margin: auto;
+}

@@ -1,0 +1,16 @@
+<div class="row ipad-form-mb" id="formly-container" style="position: relative; word-wrap: normal;">
+  <div class="col-12 flex-grow-1">
+    <form #content id="formly-wrapper" style="position: relative;" [formGroup]="theForm" class="form-horizontal">
+      <formly-form
+        lazy
+        id="formly-body"
+        *ngIf="fields"
+        [model]="theModel"
+        [options]="options"
+        [fields]="fields"
+        [form]="theForm"
+      >
+      </formly-form>
+    </form>
+  </div>
+</div>

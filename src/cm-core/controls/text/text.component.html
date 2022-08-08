@@ -1,0 +1,46 @@
+<div
+  appLongPress
+  #Name="bs-tooltip"
+  tooltip
+  triggers=""
+  (longPress)="Name.show()"
+  (hideTooltip)="Name.hide()"
+  [isTextControl]="true"
+>
+  <input
+    #inp
+    class="form-control form-icon-field"
+    autocomplete="off"
+    [value]="value"
+    [ngClass]="cmclass"
+    [type]="type"
+    [placeholder]="placeholder"
+    [tabindex]="tabIDX"
+    (change)="onChange($event)"
+    (input)="onChange($event)"
+    (focus)="onFocus($event)"
+    (blur)="onBlur($event)"
+    [disabled]="disabled"
+    triggers=""
+  />
+</div>
+
+<button
+  *ngIf="replaceSelect; else ngbtnTemplate"
+  type="button"
+  class="bg-transparent border-1 fa fa-caret-down form-icon"
+  style="padding-right: 10px"
+  [disabled]="disabled"
+  tabindex="-1"
+></button>
+<ng-template #ngbtnTemplate
+  ><button
+    type="button"
+    class="fa fa-times form-icon text-conduentblue"
+    (click)="clear()"
+    (touchstart)="clear()"
+    [disabled]="disabled"
+    [hidden]="this.value === null || this.value === '' || this.readonly"
+    tabindex="-1"
+  ></button>
+</ng-template>

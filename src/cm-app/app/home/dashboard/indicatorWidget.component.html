@@ -1,0 +1,90 @@
+<div class="d-flex justify-content-between">
+  <div [title]="this.getChartTitle()" class="navbar-brand overflow-hidden text-truncate text-nowrap pl-2">
+    {{ this.getChartTitle() }}
+  </div>
+  <div class="widgetToolbar">
+    <sympl-tools-menu
+      *ngIf="isEditMode"
+      [items]="this.editToolbarItems"
+      (selected)="this.toolbarMenuSelected($event)"
+    ></sympl-tools-menu>
+    <sympl-tools-menu
+      *ngIf="!isEditMode"
+      [items]="this.toolbarItems"
+      (selected)="this.toolbarMenuSelected($event)"
+    ></sympl-tools-menu>
+  </div>
+</div>
+
+<dx-chart
+  *ngIf="isCommonChart"
+  [dataSource]="this.dataSource"
+  [palette]="this.chartTheme"
+  [style]="'height: calc(100% - 45px);'"
+  resolveLabelOverlapping="hide"
+  #dxChartComponent
+>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxo-common-series-settings
+    argumentField="label"
+    name="Indicators"
+    [ignoreEmptyPoints]="true"
+  ></dxo-common-series-settings>
+
+  <dxi-series
+    *ngFor="let item of this.indicators"
+    [valueField]="'val' + item.OID"
+    [name]="item.Name"
+    [type]="this.chartType"
+  >
+  </dxi-series>
+  <dxo-zoom-and-pan argumentAxis="both"></dxo-zoom-and-pan>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-chart>
+
+<dx-pie-chart
+  *ngIf="isPieChart"
+  [type]="this.chartType"
+  [palette]="this.chartTheme"
+  [dataSource]="dataSource"
+  resolveLabelOverlapping="hide"
+  #dxChartComponent
+  [style]="'height: calc(100% - 45px);'"
+>
+  <dxi-series
+    *ngFor="let item of this.indicators"
+    argumentField="label"
+    [valueField]="'val' + item.OID"
+    [name]="item.Name"
+  >
+    <dxo-label [visible]="this.indicators?.length === 1">
+      <dxo-connector [visible]="true" [width]="1"></dxo-connector>
+    </dxo-label>
+  </dxi-series>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxo-zoom-and-pan argumentAxis="both"></dxo-zoom-and-pan>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-pie-chart>
+
+<dx-polar-chart
+  *ngIf="isPolarChart"
+  [dataSource]="dataSource"
+  [palette]="this.chartTheme"
+  #dxChartComponent
+  [style]="'height: calc(100% - 45px);'"
+>
+  <dxo-loading-indicator [enabled]="true"></dxo-loading-indicator>
+  <dxi-series *ngFor="let item of this.indicators" [valueField]="'val' + item.OID" [name]="item.Name"></dxi-series>
+  <dxo-common-series-settings
+    #seriesSettings
+    [type]="chartType?.split('_')[1]"
+    [ignoreEmptyPoints]="true"
+  ></dxo-common-series-settings>
+  <dxo-export [enabled]="false"></dxo-export>
+  <dxo-legend [visible]="false"></dxo-legend>
+  <dxo-tooltip [enabled]="true" [customizeTooltip]="this.customizeTooltip"></dxo-tooltip>
+</dx-polar-chart>

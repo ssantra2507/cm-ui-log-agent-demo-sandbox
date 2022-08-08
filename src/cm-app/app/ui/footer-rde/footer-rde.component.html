@@ -1,0 +1,88 @@
+<ng-container *ngIf="this.rdeService.isReady | async">
+  <div class="bg-offwhite rde-bottom-bar">
+    <div class="appInfo login-bottom col-sm-12 text-center centered">
+      <!-- This can be consolidated once RDE is refactored to move buttons into footer -->
+      <span>
+        <span class="float-left" style="padding: 5px;">Version {{ version }} ({{ server }} on {{ namespace }})</span>
+        <!-- Home  (Focus Unauthenticated) -->
+        <span
+          class="float-right"
+          *ngIf="
+            !this.rdeService.formEntry &&
+            this.authenticationService.isAppModeFOCUSRDE() &&
+            !this.rdeService.timeoutExpired
+          "
+        >
+          <span style="padding: 5px;">
+            <button
+              class="btn btn-primary btn-rounded rde-bottom-bar-button"
+              (click)="this.launchForm()"
+              [disabled]="!this.rdeService.selectedPatient"
+            >
+              OK
+            </button>
+          </span>
+          <span style="padding: 5px;">
+            <button class="btn btn-light rde-bottom-bar-button" (click)="this.authenticationService.logout()">
+              Cancel
+            </button>
+          </span>
+        </span>
+        <!-- Form Entry (Focus Unauthenticated) -->
+        <span
+          class="float-right"
+          style="display: flex; margin-top: -4px;"
+          *ngIf="
+            this.rdeService.formEntry &&
+            this.authenticationService.isAppModeFOCUSRDE() &&
+            !this.rdeService.timeoutExpired
+          "
+        >
+          <span>
+            <div class="custom-control custom-switch completed-margin">
+              <input type="checkbox" class="custom-control-input" (click)="this.toggleFormComplete()" id="rdeCompleteSwitch" color="accent">
+              <label class="custom-control-label" for="rdeCompleteSwitch" [ngClass]="this.rdeService.formCompleted ? 'completed-true' : ''">Completed</label>
+            </div> 
+          </span>
+
+          <span style="padding: 5px;">
+            <button
+              class="btn btn-primary btn-rounded rde-bottom-bar-button"
+              (click)="this.saveForm()"
+              [disabled]="!this.rdeService.displayCloseFormModal"
+            >
+              Save
+            </button>
+          </span>
+          <span style="padding: 5px;">
+            <button
+              class="btn btn-rounded rde-bottom-bar-button"
+              [ngClass]="this.rdeService.displayCloseFormModal ? 'btn-light' : 'btn-primary'"
+              (click)="this.closeForm()"
+            >
+              {{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}
+            </button>
+          </span>
+        </span>
+        <!-- Form Entry (RDE) -->
+        <span
+          class="float-right"
+          *ngIf="
+            this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired
+          "
+        >
+          <span style="padding: 5px;">
+            <button class="btn btn-primary btn-rounded rde-bottom-bar-button" (click)="this.submitForm()">
+              Submit
+            </button>
+          </span>
+          <span style="padding: 5px;">
+            <button class="btn btn-light rde-bottom-bar-button" (click)="this.cancelForm()">
+              Cancel
+            </button>
+          </span>
+        </span>
+      </span>
+    </div>
+  </div>
+</ng-container>

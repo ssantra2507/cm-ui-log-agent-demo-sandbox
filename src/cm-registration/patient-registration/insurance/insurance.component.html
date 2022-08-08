@@ -1,0 +1,379 @@
+<div #fcontainer class="row mt-1 bg-whiteback" style="overflow-x: hidden;">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    style="min-width: 100%;"
+  >
+    <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+      <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+        <div class="form-row" style="padding: 0px;">
+          <div class="col grid-header px-2">Payer</div>
+          <div class="col-auto grid-header px-1" style="width: 40px;"></div>
+          <div class="col-2 grid-header px-2">Status</div>
+          <div class="col-2 grid-header px-2">Group ID</div>
+          <div class="col-2 grid-header px-1">Eff. Date</div>
+          <div class="col-2 grid-header px-1">Term. Date</div>
+          <div class="col-auto grid-header px-1" style="width: 32px;"></div>
+        </div>
+      </div>
+    </div>
+    <div
+      [ngClass]="
+        setClasses(
+          isInsuranceTabBtnClicked,
+          insuranceGridLength,
+          intialNumofRows,
+          isInsuranceDependentGridExpanded,
+          'InsuranceGrid'
+        )
+      "
+      formArrayName="Payer"
+      class="table-overflow border-gray border-view bg-whiteback"
+    >
+      <div
+        *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index"
+        style="background: #ffffff;"
+        class="form-row p-0 m-0"
+        [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+        formGroupName="{{ i }}"
+        id="InsuranceGrid{{ i }}"
+      >
+        <div
+          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper pl-2 my-1"
+          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+        >
+          <!-- can not set min-width on this due to IE rendering issues. -->
+          <cm-dictionarylocal
+            name="Payer"
+            [dictdata]="insPayer"
+            formControlName="Payer"
+            [readonly]="isInquiry"
+            [cmclass]="item.get('Payer')?.invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (click)="setCurrentRow(i)"
+            (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
+            (cleared)="errorCheck(item, payerTemplate)"
+            (onfocus)="dictionaryDropdownLeftAlignment('150px')"
+            container="body"
+            style="width: 100%;"
+            fieldLabelText="Payer"
+          ></cm-dictionarylocal>
+        </div>
+        <div class="col-auto px-1 my-0">
+          <button
+            class="btn btn-primary btn-circle btn-circle-xs my-1"
+            [disabled]="!hasValue(item.get('Payer'))"
+            style="font-size: 12px;"
+            tooltip="Payer Info"
+            container="body"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            [adaptivePosition]="false"
+            (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"
+          >
+            <i class="fas fa-info"></i>
+          </button>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+        >
+          <!-- can not set min-width on this due to IE rendering issues. -->
+          <cm-dictionarylocal
+            name="Status"
+            [dictdata]="insStatus"
+            formControlName="Status"
+            [readonly]="isInquiry"
+            [dictionaryFilter]="filteredItems"
+            [cmclass]="hasError(item.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (onfocus)="setCurrentRow(i)"
+            (changed)="errorCheck(item, payerTemplate); updateFilteredList(); setInsuranceTabGridLength()"
+            (cleared)="errorCheck(item, payerTemplate); updateFilteredList()"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            container="body"
+            style="width: 100%;"
+            fieldLabelText="Status"
+          ></cm-dictionarylocal>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+        >
+          <cm-dictionarylocal
+            name="GroupID"
+            [dictdata]="insGroupId"
+            formControlName="GroupID"
+            [readonly]="isInquiry"
+            (onfocus)="setCurrentRow(i)"
+            (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
+            (cleared)="errorCheck(item, payerTemplate)"
+            container="body"
+            style="width: 100%;"
+            fieldLabelText="Group ID"
+          ></cm-dictionarylocal>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+        >
+          <cm-date
+            formControlName="DateEffective"
+            id="DateEffective"
+            style="width: 100%;"
+            (click)="setCurrentRow(i)"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(item.get('DateEffective')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="checkForValidDate(item); setInsuranceTabGridLength()"
+            [currentDateError]="this.payerErrorMessage"
+          ></cm-date>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+        >
+          <cm-date
+            formControlName="DateOfTermination"
+            id="DateOfTermination"
+            style="width: 100%;"
+            (click)="setCurrentRow(i)"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(item.get('DateOfTermination')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="checkForValidDate(item); setInsuranceTabGridLength()"
+            [currentDateError]="this.payerErrorMessage"
+          ></cm-date>
+        </div>
+        <div class="col-auto px-1 my-1">
+          <button
+            id="insMenu{{ i }}"
+            class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+            type="button"
+            [disabled]="isInquiry"
+            data-toggle="dropdown"
+            aria-haspopup="true"
+            aria-expanded="false"
+            (focus)="this.setCurrentRow(i)"
+          >
+            <i class="fa fa-caret-down"></i>
+          </button>
+          <ul
+            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+            container="body"
+            aria-labelledby="dropdownMenuButton"
+            [attr.aria-labelledby]="'menu' + i"
+            style="min-width: 50px;"
+          >
+            <li class="dropdown-header text-body">Row Actions</li>
+            <br />
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              (click)="insertItem(i, item, payerTemplate); setInsuranceTabGridLength()"
+            >
+              <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+              (click)="cutItem(i, item, 'contact'); setInsuranceTabGridLength()"
+            >
+              <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+              (click)="copyItem(i, item, 'contact')"
+            >
+              <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
+              (click)="pasteItem(i, item, 'contact', payerTemplate); setInsuranceTabGridLength()"
+            >
+              <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+              (click)="removeItem(i, item); setInsuranceTabGridLength()"
+            >
+              <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="insuranceGridLength > intialNumofRows" class="cm-view-more-background">
+      <div class="btn-view-more-less-container">
+        <button
+          type="button"
+          class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+          (click)="toggleViewMoreLessButton()"
+        >
+          View {{ isInsuranceTabBtnClicked ? 'Less' : 'More' }}
+        </button>
+      </div>
+    </div>
+    <div class="row validation-row mb-3">
+      <div class="col text-invalid payer-invalid">&nbsp;{{ payerErrorMessage ? payerErrorMessage : '' }}</div>
+    </div>
+    <div formArrayName="Payer">
+      <div
+        *ngFor="let item of this.getControls(theForm, 'Payer'); let childi = index"
+        formGroupName="{{ childi }}"
+        [hidden]="childi !== this.currentRow"
+      >
+        <div *ngIf="isInsuranceDependentGridExpanded; else collapsed">
+          <div
+            *ngIf="childi === this.currentRow"
+            class="dependent-grid-styling border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3"
+          >
+            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
+              <i class="fa fa-caret-down mr-1 cm-twisty-icon-size"></i>
+              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
+            </span>
+            <!-- Reimbursement Type / Coverage Option -->
+            <div class="row top-row">
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="reimbursementType">Reimbursement Type</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-dictionarylocal
+                      name="reimbursementType"
+                      formControlName="ReimbursementType"
+                      [dictdata]="insReimbType"
+                      (changed)="errorCheck(item, payerTemplate)"
+                      (cleared)="errorCheck(item, payerTemplate)"
+                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                    ></cm-dictionarylocal>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">&nbsp;</div>
+                </div>
+              </div>
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="coverageOption">Coverage Option</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-dictionarylocal
+                      name="coverageOption"
+                      formControlName="CoverageOption"
+                      [dictdata]="insCoverageOpt"
+                      (changed)="errorCheck(item, payerTemplate)"
+                      (cleared)="errorCheck(item, payerTemplate)"
+                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                    ></cm-dictionarylocal>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Policy Number / Subscriber -->
+            <div class="row">
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="policyNumber">Policy Number</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text
+                      formControlName="PolicyNumber"
+                      (changed)="errorCheck(item, payerTemplate)"
+                      (cleared)="errorCheck(item, payerTemplate)"
+                      maxlength="32767"
+                      [cmclass]="hasError(item.get('PolicyNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    ></cm-text>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">
+                    <span *ngIf="hasError(item.get('PolicyNumber'))" class="text-invalid">
+                      {{ validationError(item.get('PolicyNumber'), 'Policy Number') }} </span
+                    >&nbsp;
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="subscriber">Subscriber</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text
+                      formControlName="Subscriber"
+                      (changed)="errorCheck(item, payerTemplate)"
+                      (cleared)="errorCheck(item, payerTemplate)"
+                      [cmclass]="hasError(item.get('Subscriber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      maxlength="32767"
+                    ></cm-text>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">
+                    <span *ngIf="hasError(item.get('Subscriber'))" class="text-invalid">
+                      {{ validationError(item.get('Subscriber'), 'Subscriber') }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Subscriber SSN / Relationship -->
+            <div class="row">
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="subscriberSsn">Subscriber SSN</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text
+                      formControlName="SubscribersSSN"
+                      (cleared)="errorCheck(item, payerTemplate); checkForValidSSN()"
+                      (onblur)="utils.formatSSN(theForm, 'SubscribersSSN', 'Payer', currentRow); checkForValidSSN()"
+                      [cmclass]="
+                        invalidSSN && hasError(item.get('SubscribersSSN'))
+                          ? 'form-icon-field-invalid'
+                          : 'form-icon-field'
+                      "
+                    ></cm-text>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">
+                    <span *ngIf="invalidSSN && hasError(item.get('SubscribersSSN'))" class="text-invalid">
+                      {{ validationError(item.get('SubscribersSSN'), 'Subscriber SSN') }} </span
+                    >&nbsp;
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="relationship">Relationship</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-dictionarylocal
+                      name="relationship"
+                      formControlName="RelationshipOfSubscriber"
+                      [dictdata]="relationship"
+                      (changed)="errorCheck(item, payerTemplate)"
+                      (cleared)="errorCheck(item, payerTemplate)"
+                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                    ></cm-dictionarylocal>
+                  </div>
+                  <div class="row validation-row">
+                    <div class="col-lg-8 col-md-12 ml-auto"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-template #collapsed>
+          <div (click)="toggleExpandCollapseBtn()">
+            <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon px-2">
+              <span #collapseTitle class="mr-4">
+                <i class="fa fa-caret-right mr-1 cm-twisty-icon-size"></i>
+                <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
+              </span>
+              <span #firtFieldLabel class="mr-3">
+                <label class="cm-contains-label" *ngIf="getReimbursementFieldData()">Contains data</label>
+              </span>
+            </span>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </form>
+</div>

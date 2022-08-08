@@ -1,0 +1,19 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb pt-3 pb-3"
+>
+  <div class="container-fluid form-section text-wrap ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row">
+      <textarea
+        readonly
+        class="border border-rounded border-mediumgrey p-2"
+        style="height: calc(40vh); width: 100%; font-family: monospace"
+        >{{ this.theForm.get('InterfaceTransaction').value }}</textarea
+      >
+    </div>
+  </div>
+</form>

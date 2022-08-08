@@ -1,0 +1,41 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+// CSS specific to general component
+.cm-view-less {
+  height: 569px;
+}
+.cm-view-more {
+  height: 165px;
+}
+
+.grid-header-main {
+  text-align: center;
+  background: $gridheaderBg;
+}
+
+.grid-header-dep {
+  background: $bgGrey;
+  padding-bottom: 5px;
+  padding-top: 5px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.border-dep {
+  border-top: 1px solid #dadddc;
+}
+
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+::ng-deep .dropdown-menu {
+  left: $dictionary-left !important;
+}
+
+::ng-deep .dropdown-menu.dictionary-no-results {
+  left: -9px !important;
+}

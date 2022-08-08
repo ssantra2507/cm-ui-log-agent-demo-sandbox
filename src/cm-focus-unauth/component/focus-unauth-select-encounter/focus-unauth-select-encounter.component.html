@@ -1,0 +1,212 @@
+<!-- Main Form -->
+<form [formGroup]="focusForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div class="container-fluid">
+    <div class="form-row">
+      <div class="col-md-1"></div>
+      <div class="col-md-1">
+        <div><label for="searchBy">Search By</label></div>
+        <div>
+          <select class="form-control my-auto" formControlName="searchBy">
+            <option value="Name">Name</option>
+            <option value="Number">Number</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <div><label for="Facility" class="required">Facility</label></div>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="Facility"
+            dictionary="Facilities"
+            [cmclass]="'form-icon-field'"
+            fieldLabelText="Facility"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <div><label for="StartDate" class="required">Enc. Start Date</label></div>
+        <div class="form-icon-wrapper">
+          <cm-date formControlName="StartDate"></cm-date>
+        </div>
+
+        <div
+          *ngIf="hasError(focusForm.controls.StartDate) && focusForm.controls.StartDate.touched"
+          class="text-invalid"
+        >
+          {{ validationError(focusForm.controls.StartDate, 'Start Date', false) }}
+        </div>
+      </div>
+
+      <!-- Search By Name -->
+      <div *ngIf="this.searchByName" class="col-md-2">
+        <div><label for="LastName" class="required">Last Name</label></div>
+        <div class="form-icon-wrapper">
+          <cm-text formControlName="LastName"></cm-text>
+        </div>
+        <div *ngIf="focusForm.controls.LastName.errors?.minlength" class="text-invalid">
+          Last Name must be at least {{ lastNameMinLength }} characters long.
+        </div>
+      </div>
+      <div *ngIf="this.searchByName" class="col-md-2">
+        <div><label for="FirstName">First Name</label></div>
+        <div class="form-icon-wrapper">
+          <cm-text formControlName="FirstName"></cm-text>
+        </div>
+        <div *ngIf="focusForm.controls.FirstName.errors?.minlength" class="text-invalid">
+          First Name must be at least {{ firstNameMinLength }} characters long.
+        </div>
+      </div>
+
+      <!-- Search By Number -->
+      <div *ngIf="!this.searchByName" class="col-md-2">
+        <div><label for="IDNumber" class="required">ID Number</label></div>
+        <div class="form-icon-wrapper">
+          <cm-text formControlName="IDNumber"></cm-text>
+        </div>
+      </div>
+      <div *ngIf="!this.searchByName" class="col-md-2">
+        <div><label for="IDType">ID Type</label></div>
+        <div class="form-icon-wrapper">
+          <cm-dictionary
+            formControlName="IDType"
+            dictionary="IDType"
+            [cmclass]="'form-icon-field'"
+            fieldLabelText="ID Type"
+          ></cm-dictionary>
+        </div>
+      </div>
+
+      <div class="col-md-1">
+        <div><label>&nbsp;</label></div>
+        <div>
+          <button
+            class="btn btn-primary btn-rounded"
+            style="padding-left: 25px; padding-right: 25px;"
+            (click)="showEncounterLookup()"
+            [disabled]="!focusForm.valid"
+          >
+            Search
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient / Encounter Selection Screens -->
+
+  <div *ngIf="showEncounterTable" #encounterTable class="form-row">
+    <div class="col-1"></div>
+    <div class="col-10" style="padding-top: 20px;">
+      <div
+        class="container-fluid border border-rounded border-mediumgrey bg-white"
+        style="padding-left: 0px; padding-right: 0px;"
+      >
+        <div class="row ml-2 mr-2">
+          <div class="col">
+            <span class="dependent-grid-label pl-2 pr-2">{{ this.tableHeader }}</span>
+            <p-table
+              [value]="results.Patients"
+              [scrollable]="true"
+              scrollHeight="50vh"
+              [resizableColumns]="true"
+              (onRowSelect)="setPatient($event)"
+              (onRowUnselect)="this.rdeService.removeSelectedPatient()"
+              [selectionMode]="'single'"
+              #table
+            >
+              <ng-template pTemplate="header" let-columns>
+                <tr class="encounter-table-header-row">
+                  <th>Patient Name</th>
+                  <th>Birth Date</th>
+                  <th>Encounter Type</th>
+                  <th>Enc. Start Date</th>
+                  <th>Discharge Date</th>
+                  <th>Location</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
+                <tr class="patient-table-data-row" style="border-bottom: steelblue;" [pSelectableRow]="encounter">
+                  <td>
+                    <span
+                      [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
+                      [tooltip]="encounter?.Name === '<Blocked>' ? 'Private' : encounter?.Name"
+                      [placement]="+rowIndex === 0 ? 'right' : 'top'"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.Name).replace(',', ', ') }}</span
+                    >
+                  </td>
+                  <td>
+                    <span [ngClass]="encounter.BirthDate === '<Blocked>' ? 'private' : ''">{{
+                      fieldMarkupText(encounter.BirthDate)
+                    }}</span>
+                  </td>
+                  <td>
+                    <span [ngClass]="encounter.EncounterTypeName === '<Blocked>' ? 'private' : ''">{{
+                      fieldMarkupText(encounter.EncounterTypeName)
+                    }}</span>
+                  </td>
+                  <td>
+                    <span [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''">{{
+                      fieldMarkupText(encounter.StartDate)
+                    }}</span>
+                  </td>
+                  <td>
+                    <span [ngClass]="encounter.DischargeDate === '<Blocked>' ? 'private' : ''">{{
+                      fieldMarkupText(encounter.DischargeDate)
+                    }}</span>
+                  </td>
+                  <td>
+                    <span [ngClass]="encounter.LocationName === '<Blocked>' ? 'private' : ''">{{
+                      fieldMarkupText(encounter.LocationName)
+                    }}</span>
+                  </td>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="emptymessage">
+                <br />
+                <tr>
+                  <td [attr.colspan]="6">
+                    No records found.
+                  </td>
+                </tr>
+                <br />
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+        <div class="row border-rounded-bottom border-transparent">
+          <div class="col">
+            <div class="paging-bar" [hidden]="!results.NextExists && !results.PreviousExists">
+              <div class="ml-auto mr-auto float-right">
+                <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
+                  <button
+                    type="button"
+                    class="btn paging-button"
+                    [disabled]="!results.PreviousExists"
+                    (click)="loadPreviousPatient(table)"
+                  >
+                    <i class="fa fa-caret-left fa-sm mr-2"></i>Previous
+                  </button>
+                  <button
+                    type="button"
+                    class="btn paging-button"
+                    [disabled]="!results.NextExists"
+                    (click)="loadNextPatient(table)"
+                  >
+                    Next <i class="fa fa-caret-right fa-sm ml-2"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-1"></div>
+  </div>
+  <div class="row">
+    <div class="col">&nbsp;</div>
+  </div>
+</form>

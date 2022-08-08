@@ -1,0 +1,482 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-7 col-lg-7 py-0 pl-0 pr-0">
+        <div class="row">
+          <div class="col">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>Physician</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary formControlName="Physician" dictionary="Physicians"></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-sm-3 offset-3">
+                <button class="btn btn-secondary">Link Surgery Data</button>
+              </div>
+              <div class="col-lg-4 col-sm-4">
+                <button class="btn btn-secondary" disabled>Unlink Surgery Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>OR Room</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary formControlName="ORRoom" dictionary="SurgOperatingRooms"></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>Anes. Type</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary formControlName="AnesType" dictionary="AnesthesiaTypes"></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>Anes. Risk</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary formControlName="AnesType" dictionary="AnesthesiaRisk"></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col-sm-12 col-lg-12">
+            <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+                <div class="form-row p-0 mr-0">
+                  <div class="col grid-header-column-title pl-3 pr-0">Surgery Procedure</div>
+                  <div class="col-2 grid-header-column-title pl-0 pr-0">Attribution</div>
+                  <div class="col-2 grid-header-column-title pl-0 pr-0">NHSN</div>
+                  <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+                </div>
+              </div>
+            </div>
+            <div
+              class="grid-header-border bg-whiteback table-overflow"
+              formArrayName="Procedures"
+              [ngClass]="getGridClasses('Procedures')"
+            >
+              <div
+                *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
+                class="form-row p-0 pr-2 m-0"
+                style="background: #ffffff"
+                [ngClass]="i === getCurrentRow('Procedures') ? 'border border-conduentblue' : 'border-gray'"
+                formGroupName="{{ i }}"
+                id="Procedures{{ i }}"
+              >
+                <div
+                  class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                  [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+                >
+                  <cm-dictionarylocal
+                    name="Procedure"
+                    formControlName="Procedure"
+                    [cmclass]="hasError(item.get('Procedure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (onfocus)="setCurrentRow(i, 'Procedures')"
+                    (changed)="fillLastItem(item, surgicalProcedureTemplate)"
+                    container="body"
+                    style="width: 100%"
+                    fieldLabelText="Procedure"
+                    [dictdata]="surgicalProcedureDataDict"
+                  ></cm-dictionarylocal>
+                </div>
+                <div
+                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1"
+                >
+                  <div class="col-lg-3 col-md-12 form-icon-wrapper">
+                    <label class="checkboxinput">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [formControl]="item.controls['InfectionAttribution']"
+                        [disabled]="isInquiry"
+                      />
+                      <span class="checkbox"></span>
+                    </label>
+                  </div>
+                </div>
+                <div
+                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                >
+                  <cm-text
+                    name="NnisRiskFactor"
+                    formControlName="NnisRiskFactor"
+                    style="width: 100%"
+                    readonly="true"
+                    disabled="true"
+                  ></cm-text>
+                </div>
+                <div class="col-auto px-0 my-0 menu-button">
+                  <button
+                    id="ProceduresMenuPID{{ i }}"
+                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                    type="button"
+                    [disabled]="isInquiry"
+                    data-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    (focus)="this.setCurrentRow(i, 'Procedures')"
+                  >
+                    <i class="fa fa-caret-down"></i>
+                  </button>
+                  <ul
+                    class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                    container="body"
+                    aria-labelledby="dropdownMenuButton"
+                    [attr.aria-labelledby]="'menu' + i"
+                    style="min-width: 50px"
+                  >
+                    <li class="dropdown-header text-body">Row Actions</li>
+                    <br />
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      (click)="insertItem(i, item, surgicalProcedureTemplate, 'Procedures')"
+                    >
+                      <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                    </li>
+
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                      (click)="cutItem(i, item, 'Procedure', surgicalProcedureTemplate, 'Procedures')"
+                    >
+                      <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                      (click)="copyItem(i, item, 'Procedure')"
+                    >
+                      <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="isClipboardEmpty('Procedure') ? 'dropdown-item-disabled' : ''"
+                      (click)="pasteItem(i, item, 'Procedure', surgicalProcedureTemplate, 'Procedures')"
+                    >
+                      <i
+                        class="fa fa-paste"
+                        [tooltip]="isClipboardEmpty('Procedure') ? '' : 'Paste Row'"
+                        container="body"
+                      ></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                      (click)="removeItem(i, item, surgicalProcedureTemplate, 'Procedures')"
+                    >
+                      <i
+                        class="fa fa-trash"
+                        [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                        container="body"
+                      ></i>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div
+              *ngIf="this.getGridRowCount('Procedures') > this.initialNumOfRows.get('Procedures')"
+              class="cm-view-more-background"
+            >
+              <div class="btn-view-more-less-container">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                  (click)="this.toggleViewMoreOrLess('Procedures')"
+                >
+                  View {{ this.moreOrLessButtonStateFlags.get('Procedures') ? 'Less' : 'More' }}
+                </button>
+              </div>
+            </div>
+            <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+              <span *ngIf="this.isGridInvalid('Procedures')" class="text-invalid pl-2 ml-2">
+                {{ this.gridValidationError(theForm.get('Procedures')) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col-sm-12 col-lg-12">
+            <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+                <div class="form-row p-0 mr-0">
+                  <div class="col grid-header-column-title pl-3 pr-0">Encounter Procedure</div>
+                  <div class="col-2 grid-header-column-title pl-0 pr-0">Attribution</div>
+                  <div class="col-2 grid-header-column-title pl-0 pr-0">NHSN</div>
+                  <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+                </div>
+              </div>
+            </div>
+            <!-- <div
+              class="grid-header-border bg-whiteback table-overflow"
+              formArrayName="EncounterProcedures"
+              [ngClass]="getGridClasses('EncounterProcedures')"
+            >
+              <div
+                *ngFor="let item of this.getControls(theForm, 'EncounterProcedures'); let i = index"
+                class="form-row p-0 pr-2 m-0"
+                style="background: #ffffff"
+                [ngClass]="i === getCurrentRow('EncounterProcedures') ? 'border border-conduentblue' : 'border-gray'"
+                formGroupName="{{ i }}"
+                id="EncounterProcedures{{ i }}"
+              >
+                <div
+                  class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                  [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+                >
+                  <cm-dictionarylocal
+                    name="Procedure"
+                    formControlName="Procedure"
+                    [cmclass]="hasError(item.get('Procedure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (onfocus)="setCurrentRow(i, 'EncounterProcedures')"
+                    (changed)="fillLastItem(item, encounterProcedureTemplate)"
+                    container="body"
+                    style="width: 100%"
+                    fieldLabelText="Procedure"
+                    [dictdata]="surgicalProcedureDataDict"
+                  ></cm-dictionarylocal>
+                </div>
+                <div
+                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1"
+                >
+                  <div class="col-lg-3 col-md-12 form-icon-wrapper">
+                    <label class="checkboxinput">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [formControl]="item.controls['ProcedureAttribution']"
+                        [disabled]="isInquiry"
+                      />
+                      <span class="checkbox"></span>
+                    </label>
+                  </div>
+                </div>
+                <div
+                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                >
+                  <cm-text
+                    name="NhsnScore"
+                    formControlName="NhsnScore"
+                    style="width: 100%"
+                    readonly="true"
+                    disabled="true"
+                  ></cm-text>
+                </div>
+                <div class="col-auto px-0 my-0 menu-button">
+                  <button
+                    id="EncounterProceduresMenuPID{{ i }}"
+                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                    type="button"
+                    [disabled]="isInquiry"
+                    data-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    (focus)="this.setCurrentRow(i, 'EncounterProcedures')"
+                  >
+                    <i class="fa fa-caret-down"></i>
+                  </button>
+                  <ul
+                    class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                    container="body"
+                    aria-labelledby="dropdownMenuButton"
+                    [attr.aria-labelledby]="'menu' + i"
+                    style="min-width: 50px"
+                  >
+                    <li class="dropdown-header text-body">Row Actions</li>
+                    <br />
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      (click)="insertItem(i, item, encounterProcedureTemplate, 'EncounterProcedures')"
+                    >
+                      <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                    </li>
+
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                      (click)="cutItem(i, item, 'Procedure', encounterProcedureTemplate, 'EncounterProcedures')"
+                    >
+                      <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                      (click)="copyItem(i, item, 'Procedure')"
+                    >
+                      <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="isClipboardEmpty('Procedure') ? 'dropdown-item-disabled' : ''"
+                      (click)="pasteItem(i, item, 'Procedure', encounterProcedureTemplate, 'EncounterProcedures')"
+                    >
+                      <i
+                        class="fa fa-paste"
+                        [tooltip]="isClipboardEmpty('Procedure') ? '' : 'Paste Row'"
+                        container="body"
+                      ></i>
+                    </li>
+                    <li
+                      class="dropdown-item horizontal-dropdown-item"
+                      [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                      (click)="removeItem(i, item, encounterProcedureTemplate, 'EncounterProcedures')"
+                    >
+                      <i
+                        class="fa fa-trash"
+                        [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                        container="body"
+                      ></i>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div> -->
+            <!-- <div
+              *ngIf="this.getGridRowCount('EncounterProcedures') > this.initialNumOfRows.get('EncounterProcedures')"
+              class="cm-view-more-background"
+            >
+              <div class="btn-view-more-less-container">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                  (click)="this.toggleViewMoreOrLess('EncounterProcedures')"
+                >
+                  View {{ this.moreOrLessButtonStateFlags.get('EncounterProcedures') ? 'Less' : 'More' }}
+                </button>
+              </div>
+            </div> -->
+            <!-- <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+              <span *ngIf="this.isGridInvalid('EncounterProcedures')" class="text-invalid pl-2 ml-2">
+                {{ this.gridValidationError(theForm.get('EncounterProcedures')) }}
+              </span>
+            </div> -->
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4 col-lg-4 py-0 offset-1">
+        <div class="row top-row">
+          <div class="col border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+            <span class="cm-feild-position pl-2 pr-2 event-header-label">Surgery</span>
+            <div class="col py-0 pl-0 pr-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-3 col-md-12"><label>Class</label></div>
+                <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                  <cm-dictionary formControlName="SurgClass" dictionary="SurgicalClass"></cm-dictionary>
+                </div>
+              </div>
+            </div>
+            <div class="col py-0 pl-0 pr-0">
+              <div class="form-row top-row left-padding">
+                <div class="col-lg-3 col-md-12"><label>Date</label></div>
+                <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                  <cm-date
+                    formControlName="DateOfSurgery"
+                    [cmclass]="isInvalid('DateOfSurgery') ? 'form-icon-field-invalid' : ''"
+                  ></cm-date>
+                </div>
+              </div>
+              <div class="row validation-row">
+                <div class="col-lg-9 col-md-12 ml-auto">
+                  <span *ngIf="isInvalid('DateOfSurgery')" class="text-invalid pl-md-2 pl-lg-0">
+                    {{ validationError(theForm.get('DateOfSurgery'), 'Date') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="col py-0 pl-0 pr-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-3 col-md-12"><label>Start Time</label></div>
+                <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                  <cm-time
+                    type="text"
+                    formControlName="SurgStartTime"
+                    [readonly]="isInquiry"
+                    [cmclass]="hasError(theForm.get('SurgStartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (changed)="
+                      calculateElapsedTime(
+                        theForm.get('SurgStartTime'),
+                        theForm.get('SurgEndTime'),
+                        theForm.get('SurgTime')
+                      )
+                    "
+                  ></cm-time>
+                </div>
+              </div>
+              <div class="row validation-row">
+                <div class="col-lg-9 col-md-12 ml-auto">
+                  <span *ngIf="isInvalid('SurgStartTime')" class="text-invalid pl-md-2 pl-lg-0">
+                    {{ validationError(theForm.get('SurgStartTime'), 'Start Time') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="col py-0 pl-0 pr-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-3 col-md-12"><label>End Time</label></div>
+                <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                  <cm-time
+                    type="text"
+                    formControlName="SurgEndTime"
+                    [readonly]="isInquiry"
+                    [cmclass]="hasError(theForm.get('SurgEndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (changed)="
+                      calculateElapsedTime(
+                        theForm.get('SurgStartTime'),
+                        theForm.get('SurgEndTime'),
+                        theForm.get('SurgTime')
+                      )
+                    "
+                  ></cm-time>
+                </div>
+              </div>
+              <div class="row validation-row">
+                <div class="col-lg-9 col-md-12 ml-auto">
+                  <span *ngIf="isInvalid('SurgEndTime')" class="text-invalid pl-md-2 pl-lg-0">
+                    {{ validationError(theForm.get('SurgEndTime'), 'End Time') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="col pt-0 pb-1 pl-0 pr-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-3 col-md-12"><label>Elapsed</label></div>
+                <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                  <cm-text
+                    name="SurgTime"
+                    formControlName="SurgTime"
+                    style="width: 100%"
+                    readonly="true"
+                    disabled="true"
+                  ></cm-text>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

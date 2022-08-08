@@ -1,0 +1,97 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ title }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="focusForm" class="focus-form">
+  <form #searchForm="ngForm">
+    <div class="p-0 m-0" *ngIf="this.selectedPatientText">
+      <div class="row mx-2">
+        <div class="col p-1 font-weight-bold text-conduentblue">Select {{ focusType }}Focus</div>
+      </div>
+      <div class="row mx-2">
+        <div class="col p-1">
+          {{ selectedPatientText }}
+        </div>
+      </div>
+    </div>
+    <div class="row mx-2 mt-2 focus-row">
+      <div class="col p-1 align-self-end">
+        <div class="font-weight-bold">Focus</div>
+        <div class="form-icon-wrapper mt-2">
+          <cm-dictionary
+            dictionary="FocusCriteriaDefn"
+            [(ngModel)]="focus"
+            name="focus"
+            id="focus"
+            filter="FocusLookup"
+            [filterParameter]="userFocusPermissions"
+            (changed)="goNext()"
+            fieldLabelText="Focus"
+            autofocus="autofocus"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
+      <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box">
+        <span class="dependent-grid-label px-2" [innerText]="'Or, Go Directly to Form'"></span>
+        <div class="col p-1 align-self-end">
+          <div class="font-weight-bold">
+            Focus ID
+          </div>
+        </div>
+        <div class="row mx-2 mt-2">
+          <div class="col p-0 align-self-end">
+            <div class="form-icon-wrapper mt-2">
+              <cm-text
+                style="margin-right: 3px;"
+                #focusidcontrol
+                [(ngModel)]="focusId"
+                name="focusId"
+                id="focusId"
+                ngDefaultControl
+                (keydown)="focusIdErrorMessage = ''"
+              ></cm-text>
+              <span class="id-not-found" *ngIf="focusIdErrorMessage && focusId"> {{ focusIdErrorMessage }} </span>
+            </div>
+          </div>
+          <div class="col align-self-start">
+            <button
+              class="btn btn-primary btn-rounded m-2 go-btn"
+              (click)="findFocusForm()"
+              style="width: 112px;"
+              [disabled]="!focusId || goingToForm"
+            >
+              Go
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

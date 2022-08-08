@@ -1,0 +1,268 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+<div
+  class="d-flex flex-column"
+  [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-right ipad-button-section">
+            <cm-field-rules-icon></cm-field-rules-icon>
+            <!-- <button class="btn btn-primary m-1 btn-rounded-submenu" [hidden]="functionCode=='RI'">Copy to QM</button> -->
+            <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Print"><i class="fa fa-print"></i></button> -->
+            <span class="anchor">
+              <button
+                class="btn btn-primary btn-circle btn-circle-xs m-1"
+                (click)="AttachFiles()"
+                tooltip="Attachments"
+                type="button"
+              >
+                <i class="fa fa-paperclip"></i>
+              </button>
+              <span class="counter" [hidden]="CountFiles() === 0">{{ CountFiles() >= 10 ? '9+' : CountFiles() }} </span>
+            </span>
+            <button
+              class="btn btn-primary btn-circle btn-circle-xs m-1"
+              tooltip="Delete"
+              *ngIf="checkDeletePermission()"
+              (click)="deleteEntry()"
+            >
+              <i class="fa fa-trash"></i>
+            </button>
+            <!--<button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Generate Document"><i class="far fa-file-word"></i></button> -->
+            <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
+              <i class="fa fa-question"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- main form pane -->
+    <div
+      #mainform
+      class="container-fluid no-padding alloybody form-background patient-relations-form ipad-container-padding"
+    >
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+          <div class="fs-xl font-weight-bold form-header">Patient Relations</div>
+          <tabset type="pills" justified="true" #formTabs>
+            <tab
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-patient-relations-general
+                  [theForm]="patientRelationsForm"
+                  [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isLoading]="isLoading"
+                  [patientRelationsEventTypes]="patientRelationsEventTypes"
+                  [isInquiry]="isInquiryMode || disableGeneralForm"
+                  [disableFacilityField]="disableFacilityField"
+                  [isGeneralTabBtnClicked]="generalTabBtnClicked"
+                  (viewMoreLessBtnClicked)="viewMoreLessGeneralBtnClicked($event)"
+                ></cm-patient-relations-general>
+              </div>
+            </tab>
+            <tab
+              heading="Outcomes"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Outcomes') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-outcomes
+                  [theForm]="patientRelationsForm"
+                  [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [interventions]=""
+                  [isInquiry]="isInquiryMode || disableOutcomesForm"
+                  [disableOutcomesForm]="disableOutcomesForm"
+                  [outcomeDictionary]="'PtRelOutcome'"
+                  [outcomeField]="'Outcome'"
+                ></cm-tab-outcomes>
+              </div>
+            </tab>
+            <tab
+              heading="Attribution"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-attribution
+                  [theForm]="patientRelationsForm"
+                  [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode || disableAttributionForm"
+                  [disableAttributionForm]="disableAttributionForm"
+                  formMode="PatientRelations"
+                ></cm-tab-attribution>
+              </div>
+            </tab>
+            <tab
+              heading="Referrals"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Referrals') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-referrals
+                  [theForm]="patientRelationsForm"
+                  [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [dispositions]="dispositions"
+                  [departments]="departments"
+                  [secureOverride]="secureOverride"
+                  [secureComments]="secureComments"
+                  [secureReason]="secureReason"
+                  [isInquiry]="isInquiryMode"
+                  [disableReferralsForm]="disableReferralsForm"
+                  formTitle="Patient Relations"
+                  actionDictionary="PatientRelationsAction"
+                  [isReferralsTabBtnClicked]="referralsTabBtnClicked"
+                  (viewMoreLessReferralsBtnClicked)="viewMoreLessReferralsBtnClicked($event)"
+                  [isReferralsDependentFieldExpanded]="isReferralsDependentFieldExpanded"
+                  (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"
+                ></cm-tab-referrals>
+              </div>
+            </tab>
+            <tab
+              heading="Interviews"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Interviews') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-interviews
+                  [theForm]="patientRelationsForm"
+                  [theModel]="patientRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [locations]="locations"
+                  [isInquiry]="isInquiryMode || disableInterviewsForm"
+                  [secureOverride]="secureOverride"
+                  [secureNotes]="secureNotes"
+                  formTitle="Patient Relations"
+                  [isInterviewsTabBtnClicked]="interviewsTabBtnClicked"
+                  (viewMoreLessInterviewsBtnClicked)="viewMoreLessInterviewsBtnClicked($event)"
+                  [isInterviewsDependentFieldExpanded]="isInterviewsDependentFieldExpanded"
+                  (interviewsDependentFieldClicked)="interviewsDependentFieldClicked($event)"
+                ></cm-tab-interviews>
+              </div>
+            </tab>
+            <tab
+              heading="Non-Patient"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('NonPatient') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-non-patient
+                  [theForm]="patientRelationsForm"
+                  [submittedInvalid]="submittedInvalid"
+                  [disableNonpatientForm]="disableNonpatientForm"
+                  [theModel]="patientRelationsModel"
+                ></cm-tab-non-patient>
+              </div>
+            </tab>
+            <tab
+              heading="Comments"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-comments
+                  [theForm]="patientRelationsForm"
+                  [secureOverride]="secureOverride"
+                  [secureAbstract]="secureAbstract"
+                  [disableCommentsForm]="disableCommentsForm"
+                  [isInquiryMode]="isInquiryMode || disableCommentsForm"
+                ></cm-tab-comments>
+              </div>
+            </tab>
+            <tab
+              heading="User Fields"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-user-fields
+                  *ngIf="extScreenData?.RootField"
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                ></cm-tab-user-fields>
+              </div>
+            </tab>
+          </tabset>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar">
+  <div class="row">
+    <div class="col-md-12 lower-btn-row form-lower-button-row">
+      <div class="button-section float-right lower-btn-section">
+        <button
+          type="button"
+          class="btn btn-primary lower-btn btn-rounded"
+          [hidden]="functionCode === 'PRI'"
+          (click)="saveForm()"
+          [disabled]="isLoading || saveClicked"
+        >
+          Save
+        </button>
+        <button
+          type="button"
+          class="btn btn-light lower-btn btn-rounded"
+          [hidden]="functionCode === 'PRI'"
+          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary lower-btn btn-rounded"
+          [hidden]="functionCode !== 'PRI'"
+          (click)="cancelForm(patientRelationsForm, patientRelationsEvent, accessLog)"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

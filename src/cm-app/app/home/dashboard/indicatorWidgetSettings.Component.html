@@ -1,0 +1,196 @@
+<form
+  [formGroup]="widgetSettingForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div *ngIf="isEditMode" class="row">
+    <div class="col-3 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">Indicator Widget Settings</div>
+    </div>
+    <div class="col-3 modal-header text-right mr-3">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="container-fluid">
+    <div class="row p-2"></div>
+    <div class="row">
+      <div class="col-md-6">
+        <div class="form-row">
+          <label class="col-12" for="inpIndicators" class="required">Indicators</label>
+          <div class="col-12">
+            <cm-dictionarymultr
+              dictionary="SmarTrackRules"
+              fgName="WidgetIndicators"
+              [parentArray]="this.indicatorWidgetSettingModel?.WidgetIndicators"
+              [templateItem]="this.indicatorParamTemplate"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [cmclass]="
+                hasError(this.widgetSettingForm?.get('WidgetIndicators'))
+                  ? 'form-icon-field-invalid'
+                  : 'form-icon-field'
+              "
+            >
+            </cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12">
+            <span *ngIf="isFieldInvalid('WidgetIndicators')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ this.validationError(this.widgetSettingForm.get('WidgetIndicators'), 'Indicators') }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <label>Facilities</label>
+        <cm-dictionarymultr
+          dictionary="Facilities"
+          fgName="WidgetFacilities"
+          [parentArray]="this.indicatorWidgetSettingModel?.WidgetFacilities"
+          [templateItem]="this.facilityParamTemplate"
+          (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+        ></cm-dictionarymultr>
+      </div>
+    </div>
+    <div class="row"></div>
+    <div class="row p-2">
+      <div class="col-md-4">
+        <label>Chart Type</label>
+        <ng-select
+          class="cm-select"
+          [clearable]="false"
+          placeholder="Select Chart Type"
+          formControlName="chartType"
+          [items]="this.chartTypes"
+          bindLabel="value"
+          bindValue="key"
+        >
+        </ng-select>
+      </div>
+      <div class="col-md-4">
+        <label>Chart Theme</label>
+        <ng-select
+          class="cm-select"
+          [clearable]="false"
+          placeholder="Select Color Scheme"
+          formControlName="chartTheme"
+          [items]="this.chartThemes"
+          bindLabel="value"
+          bindValue="key"
+        >
+        </ng-select>
+      </div>
+      <div class="col-md-4">
+        <label>Trend</label>
+        <ng-select
+          class="cm-select"
+          [clearable]="false"
+          placeholder="Trend"
+          [items]="this.trends"
+          formControlName="Trend"
+        >
+        </ng-select>
+      </div>
+    </div>
+    <div class="row"></div>
+    <div class="row p-2">
+      <div class="col-md-4">
+        <label> Predefined Period</label>
+        <ng-select
+          class="cm-select"
+          [clearable]="true"
+          placeholder="Select Predefined Period"
+          formControlName="predefinedPeriod"
+          [items]="_predefinedPeriods"
+          bindLabel="value"
+          bindValue="key"
+        >
+          >
+        </ng-select>
+      </div>
+      <div class="col-md-4">
+        <div class="form-row">
+          <label class="col-md-12" for="inpStartDate" [ngClass]="{ required: !isPredefinedPeriodExists() }">
+            Start Date</label
+          >
+          <div class="col-md-12 form-icon-wrapper">
+            <cm-date appDateSyntaxValidator formControlName="StartDate"> </cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12">
+            <span *ngIf="isFieldInvalid('StartDate')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ this.validationError(this.widgetSettingForm.get('StartDate'), 'Start Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-row">
+          <label class="col-md-12" for="inpEndDate" [ngClass]="{ required: !isPredefinedPeriodExists() }"
+            >End Date</label
+          >
+          <div class="col-md-12 form-icon-wrapper">
+            <cm-date appDateSyntaxValidator formControlName="EndDate"></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12">
+            <span *ngIf="isFieldInvalid('EndDate')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ this.validationError(this.widgetSettingForm.get('EndDate'), 'End Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row p-2">
+      <div class="col-md-12">
+        <label>Chart Title</label>
+      </div>
+      <div class="col-md-12">
+        <cm-text formControlName="chartTitle"></cm-text>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div class="row mt-4 mb-1 btn-footer">
+  <div class="p-2 ml-0"></div>
+  <div class="row ml-1"></div>
+  <div class="col text-center">
+    <div *ngIf="isEditMode" class="button-section lower-btn-section text-center">
+      <button
+        type="submit"
+        class="btn btn-primary btn-rounded mx-2 px-5"
+        [disabled]="this.widgetSettingForm?.status === 'INVALID'"
+        (click)="this.applySettings()"
+      >
+        Apply Settings
+      </button>
+      &nbsp;&nbsp;&nbsp;
+      <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">Cancel</button>
+    </div>
+  </div>
+</div>

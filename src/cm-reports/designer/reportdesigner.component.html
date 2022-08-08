@@ -1,0 +1,9 @@
+<dx-report-designer [reportUrl]="this.storedData.reportOID" height="100%">
+  <dxrd-request-options getDesignerModelAction="/DXXRD/GetDesignerModel" [host]="hostUrl"></dxrd-request-options>
+  <dxrd-callbacks
+    (ReportTabClosing)="onReportTabClosing($event)"
+    (CustomizeMenuActions)="onCustomizeMenuActions($event)"
+    (CustomizeElements)="onCustomizeElements($event)"
+  >
+  </dxrd-callbacks>
+</dx-report-designer>

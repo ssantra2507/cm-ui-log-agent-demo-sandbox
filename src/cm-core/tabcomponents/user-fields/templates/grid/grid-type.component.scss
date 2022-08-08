@@ -1,0 +1,124 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.grid-header {
+  padding-bottom: 5px;
+  padding-top: 5px;
+  background: rgba(0, 71, 186, 0.2);
+}
+
+.grid-header P {
+  margin-bottom: 0px !important;
+}
+
+.action-button-dropdown {
+  line-height: 20px !important;
+  width: 20px !important;
+}
+
+:host ::ng-deep .ngx-datatable {
+  width: 100%;
+  overflow: visible;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-body {
+  overflow-y: hidden !important;
+  min-height: 75px !important;
+  border: 1px solid #dee2e6 !important;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-body-row {
+  border: 1px solid #dee2e6 !important;
+  min-width: 100% !important;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-header {
+  border: 1px solid #dee2e6 !important;
+  width: 100% !important;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-body .datatable-scroll {
+  width: 100% !important;
+}
+
+:host ::ng-deep .ngx-datatable.bootstrap.single-selection .datatable-body-row.active {
+  border: 1px solid $conduentblue !important;
+}
+
+:host ::ng-deep .ngx-datatable .form-group {
+  margin-bottom: 0;
+  padding-top: 0px !important;
+  padding-left: 0px;
+  padding-right: 0px;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-body-cell {
+  display: table;
+  overflow: visible;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-header .datatable-header-cell.sortable .datatable-header-cell-wrapper {
+  padding: 0px;
+}
+
+:host ::ng-deep .ngx-datatable .datatable-header {
+  font-weight: 600;
+  background: rgba(0, 71, 186, 0.1);
+}
+
+.column-caption-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.add-row {
+  position: absolute;
+  right: 0;
+  margin: 12px 3px 20px 3px;
+  cursor: pointer;
+}
+
+.add-row-icon {
+  padding-right: 10px;
+}
+
+.grid-validation-section {
+  position: relative;
+  z-index: 999;
+  span {
+    color: $error;
+    font-size: 0.9em;
+    text-overflow: ellipsis !important;
+    display: inline-block;
+    @media (min-width: 768px) and (max-width: 1024px) {
+      max-width: 150px;
+      width: 100%;
+    }
+  }
+}
+
+span.grid-validation-section {
+  overflow: hidden;
+  text-overflow: ellipsis !important;
+  // display: inline-block;
+  @media (min-width: 768px) and (max-width: 1024px) {
+    max-width: 150px;
+    width: 100%;
+  }
+}
+
+.grid-header-asterisk {
+  color: $error;
+  display: inline-block;
+  margin: 3px 5px 0px 0px;
+}
+
+.grid-mandatory-row {
+  display: flex;
+  align-items: stretch;
+  span {
+    color: $error;
+    display: inline-block;
+    margin-top: 6px;
+  }
+}

@@ -1,0 +1,191 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
+  <div class="container-fluid form-section text-wrap">
+    <!-- Each row will have 2 columns of controls.  equally spaced-->
+
+    <!-- Complaints -->
+    <div class="form-row top-row">
+      <div class="col-lg-2 col-md-12"><label for="inpComplaint">Complaints</label></div>
+      <div
+        class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+      >
+        <cm-multitext
+          fgName="Complaints"
+          [templateItem]="complaintTemplate"
+          displayField="Complaint"
+          [parentArray]="theModel.Complaints"
+          [disabled]="isInquiry"
+          maxlength="75"
+        ></cm-multitext>
+      </div>
+    </div>
+
+    <div class="form-row validation-row">
+      <div class="col-md-12 col-lg-10 ml-auto pr-lg-4 mb-lg-2">
+        <span *ngIf="getComplaintError('invalidCacheCharacters')" class="text-invalid">{{
+          'Cannot contain ' + this.complaintError
+        }}</span>
+      </div>
+    </div>
+
+    <!-- Diagnosis -->
+    <div class="form-row">
+      <div class="col-lg-2 col-md-12"><label for="diagnosis"></label></div>
+      <div class="col-lg-10 col-md-12 pl-0 pr-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+            <div class="form-row border-gray" style="padding: 0px;">
+              <div class="col grid-header px-2">Diagnosis</div>
+              <div class="col grid-header px-1 pl-1">Present On Admission</div>
+              <div class="col-auto grid-header px-1" style="width: 21px;"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="border-gray bg-whiteback table-overflow"
+          [ngClass]="setClasses(isDiagnosisTabBtnClicked, diagnosisGridLength, intialNumofRows, false, 'DiagnosisGrid')"
+          formArrayName="Diagnoses"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff;"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="DiagnosisGrid{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionary
+                name="Dx"
+                dictionary="ICD9Diagnoses"
+                formControlName="Dx"
+                [readonly]="isInquiry"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="fillLastItem(item, diagnosisTemplate); setDiagnosisGridLength()"
+                container="body"
+                style="width: 100%;"
+                [displayFields]="['Code', 'Name']"
+                fieldLabelText="Diagnosis"
+              ></cm-dictionary>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                name="PresentOnAdmission"
+                [dictdata]="presentOnAdmission"
+                formControlName="PresentOnAdmission"
+                [readonly]="isInquiry"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="fillLastItem(item, diagnosisTemplate); setDiagnosisGridLength()"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Present On Admission"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="DiagnosisMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px;"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, diagnosisTemplate)">
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'diagnosis')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'diagnosis')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('diagnosis') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'diagnosis', diagnosisTemplate)"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('diagnosis') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item)"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="diagnosisGridLength > intialNumofRows" class="cm-view-more-background">
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="toggleViewMoreViewLess()"
+            >
+              View {{ isDiagnosisTabBtnClicked ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: #ffffff;">
+          <div class="col text-invalid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagnostic Order -->
+    <div class="form-row top-row">
+      <div class="col-lg-2 col-md-12"><label for="inpDiagOrd">Diagnostic Order</label></div>
+      <div
+        class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+      >
+        <cm-dictionarymultr
+          dictionary="DiagnosticTest"
+          fgName="DiagnosticOrders"
+          [templateItem]="diagnosticOrdersTemplate"
+          [parentArray]="theModel.DiagnosticOrders"
+          [disabled]="isInquiry"
+          [displayFields]="['Code', 'Name']"
+          [displayBoth]="false"
+        ></cm-dictionarymultr>
+      </div>
+    </div>
+    <div class="form-row validation-row">
+      <div class="col-md-12 col-lg-4 text-lg-right pr-lg-4 mb-lg-2">
+        <span *ngIf="isInvalid('DiagnosticOrders')" class="text-invalid">Duplicate entries found.</span>
+      </div>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,59 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.sortable-box {
+  height: 250px;
+  border: 1px solid #ccc;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  opacity: 1;
+  padding: 0px 5px;
+  border-radius: 5px;
+}
+
+.column-line {
+  line-height: 36px;
+}
+
+.close-line {
+  line-height: 36px;
+}
+
+.freeze-point {
+  line-height: 24px;
+  background-color: $whiteback;
+  text-align: center;
+}
+
+:host{
+  ::ng-deep {
+      div.col.sortable-box.pr-0 p-table .p-component .p-datatable-wrapper table {
+                width: 100% !important;
+              }
+  
+      div.d-flex.flex-column.worklist-table.w-100.mt-1 {
+        p-table {
+          .p-datatable .p-datatable-wrapper table {
+            .p-datatable-thead tr {
+              &.pb-1 {
+                padding-bottom: 0 !important;
+              }
+  
+              th {
+                align-items: end;
+                flex-basis: auto !important;
+  
+                span {
+                  width: 100% !important;
+                }
+              }
+            }
+  
+            .p-datatable-tbody>tr>td {
+              flex-basis: auto !important;
+            }
+          }
+        }
+      }
+    }
+}

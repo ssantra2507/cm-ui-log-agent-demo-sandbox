@@ -1,0 +1,153 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label class="required">Start Date</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="StartDate"
+              [cmclass]="isInvalid('StartDate') ? 'form-icon-field-invalid' : ''"
+              (changed)="this.calculateElapsedTime()"
+            ></cm-date>
+          </div>
+          <div class="col-lg-3 col-md-12"><label>Start Time</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-time
+              formControlName="StartTime"
+              [cmclass]="isInvalid('StartTime') ? 'form-icon-field-invalid' : ''"
+              [readonly]="!this.theForm.get('StartDate').value"
+              (changed)="this.calculateElapsedTime()"
+            ></cm-time>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-3 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('StartDate')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('StartDate'), 'Start Date') }}
+            </span>
+          </div>
+          <div class="col-lg-3 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('StartTime')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('StartTime'), 'Start Time') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Elapsed Time</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="ElapsedTime" readonly="true"></cm-text>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>End Date</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="EndDate"
+              [cmclass]="isInvalid('EndDate') ? 'form-icon-field-invalid' : ''"
+              (changed)="this.calculateElapsedTime()"
+            ></cm-date>
+          </div>
+          <div class="col-lg-3 col-md-12"><label>End Time</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-time
+              formControlName="EndTime"
+              [cmclass]="isInvalid('EndTime') ? 'form-icon-field-invalid' : ''"
+              [readonly]="!this.theForm.get('EndDate').value"
+              (changed)="this.calculateElapsedTime()"
+            ></cm-time>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-3 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('EndDate')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('EndDate'), 'End Date') }}
+            </span>
+          </div>
+          <div class="col-lg-3 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('EndTime')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('EndTime'), 'End Time') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Attending Phys.</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="AttendingPhysician" dictionary="Providers"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Principal Payer</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="PrincipalPayer" dictionary="Payer" readonly="true"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Admitting Phys</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="AdmittingPhysician" dictionary="Providers"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Secondary Payer</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="SecondaryPayer" dictionary="Payer" readonly="true"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Location</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="Location" dictionary="Location"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Room</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="Room"></cm-text>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Complaint</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="Complaint"></cm-text>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

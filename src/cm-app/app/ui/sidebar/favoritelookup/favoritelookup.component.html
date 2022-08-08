@@ -1,0 +1,153 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ title }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="row mt-4 mb-2 px-5">
+  <div class="col p-0 ml-0 font-weight-bold">
+    {{ primaryFavoriteTitle }}
+  </div>
+  <div *ngIf="this.showSecondary" class="col-6 pr-0 form-icon-wrapper font-weight-bold">
+    {{ secondaryFavoriteTitle }}
+  </div>
+</div>
+<form #favoriteLookupForm="ngForm" style="height: 100%">
+  <div class="row px-5">
+    <div class="col p-0 form-icon-wrapper">
+      <cm-dictionary
+        dictionary="Favorites"
+        filter="ManageFavoritesFunction"
+        name="favorite"
+        [(ngModel)]="primaryFavorite"
+        (changed)="primaryChange()"
+        cmclass="form-icon-field"
+        [fieldLabelText]="primaryFavoriteTitle"
+      ></cm-dictionary>
+    </div>
+    <div *ngIf="this.showSecondary === 'Reports'" class="col-6 pr-0 form-icon-wrapper">
+      <cm-dictionarylocal
+        [dictdata]="this.secondaryLookupData"
+        name="secondaryFavorite"
+        [(ngModel)]="secondaryFavorite"
+        (changed)="secondaryChange()"
+        cmclass="form-icon-field"
+        [fieldLabelText]="secondaryFavoriteTitle"
+      ></cm-dictionarylocal>
+    </div>
+    <div *ngIf="this.showSecondary === 'Focus'" class="col-6 pr-0 form-icon-wrapper">
+      <cm-dictionary
+        dictionary="FocusReports"
+        filter="FocusLookup"
+        [filterParameter]="this.focusFilter"
+        name="secondaryFavorite"
+        [(ngModel)]="secondaryFavorite"
+        cmclass="form-icon-field"
+        [fieldLabelText]="secondaryFavoriteTitle"
+      ></cm-dictionary>
+    </div>
+  </div>
+  <div class="row px-5">
+    <div class="col mb-2 p-0">
+      <button
+        type="button"
+        (click)="addFavorite()"
+        class="btn btn-primary lower-btn btn-rounded btn-small btn-popup-wd ml-0"
+        [disabled]="!canAddSelectedFavorite()"
+      >
+        Add
+      </button>
+    </div>
+  </div>
+  <div class="row pt-1 mb-1 px-5">
+    <div class="col ml-0 p-0 font-weight-bold">Favorites</div>
+  </div>
+  <div class="row px-5" style="height: 100%">
+    <div class="col favorite-box ml-0 pl-0" style="height: 100%">
+      <bs-sortable
+        #sortable="ngModel"
+        name="sortable"
+        [(ngModel)]="selectedFavorites"
+        [itemTemplate]="itemTemplate"
+        itemClass="sortable-item"
+        itemActiveClass="sortable-item-active"
+        [placeholderItem]="emptyItemListMessage"
+        placeholderClass="happy-text-favorite"
+        wrapperClass="sortable-wrapper pt-2"
+      ></bs-sortable>
+    </div>
+  </div>
+  <div class="row cm-popup-position">
+    <div class="col text-center">
+      <!--<button type="button" id="btnSave" class="btn btn-primary btn-small" (click)="save()">-->
+      <button
+        type="button"
+        class="btn btn-primary lower-btn btn-rounded"
+        (click)="save()"
+        [disabled]="!this.enableSaveButton(sortable.touched)"
+      >
+        Save
+      </button>
+      <!--<button type="button" id="btnCancel" class="btn btn-outline-primary btn-small" (click)="close()" >-->
+      <button type="button" class="btn btn-light lower-btn btn-rounded" (click)="close()">Cancel</button>
+    </div>
+  </div>
+</form>
+
+<ng-template #itemTemplate let-item="item" let-index="index">
+  <div class="container-fluid card-af pl-0 pr-0" [ngClass]="HowHigh(item)">
+    <div class="row m-0 pl-0 pr-0">
+      <div class="col-11" [ngClass]="HowManyLines(item)">
+        <div class="row">
+          <div class="col">
+            {{ this.getFavoriteText(item, 1) }}
+          </div>
+        </div>
+        <div *ngIf="this.isMultiLineFavorite(item)" class="row">
+          <div class="col">
+            {{ this.getFavoriteText(item, 2) }}
+          </div>
+        </div>
+        <div *ngIf="!this.isSupported(item)" class="row">
+          <div class="col">
+            <i class="fa fa-sm text-white m-auto message-circle message-circle-warning fa-exclamation"></i>
+            &nbsp;
+            <i>Available to use in desktop application only.</i>
+          </div>
+        </div>
+        <div *ngIf="this.isGenericFocus(item)" class="row">
+          <div class="col">
+            <i class="fa fa-sm text-white m-auto message-circle fa-exclamation" style="padding-left: 6px"></i>
+            &nbsp;
+            <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
+          </div>
+        </div>
+      </div>
+      <div class="col pr-0 single-line text-right">
+        <i class="fa fa-times text-conduentblue close-card" aria-hidden="true" (click)="removeItem(item.value)"></i>
+      </div>
+    </div>
+  </div>
+</ng-template>

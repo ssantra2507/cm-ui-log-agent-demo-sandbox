@@ -1,0 +1,138 @@
+// Import Color Variables
+@import '../../../variables.scss';
+
+.patient-header-label {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  overflow: hidden;
+}
+
+.patient-header-data {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  overflow: hidden;
+}
+
+.tooltip {
+  display: contents !important;
+}
+.patient-header-data:hover {
+  text-overflow: clip;
+  word-break: break-all;
+}
+.ellipsis {
+  width: 100px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pt-header-expanded {
+  height: 82px;
+}
+
+.pt-header-collapsed {
+  height: 33px;
+}
+
+.clip {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  // padding-right:20px; // to prevent wrapping into the next div in the patient header
+}
+
+.record-type-button {
+  border: 1px solid $blue;
+  background: $whiteback;
+  border-radius: 3px;
+  opacity: 1;
+  padding: 3px;
+  padding-bottom: 1px;
+  padding-top: 1px;
+  line-height: 16px;
+  margin-left: 20px;
+  font-style: normal;
+}
+
+.pt-fulldata-popover {
+  width: 400px;
+}
+
+.disabled-button {
+  background-color: $greyback;
+  color: #555b5a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pt-header-wrapper {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.pt-header-column {
+  display: table-cell;
+}
+
+.pt-header-divider-line {
+  color: $disabledgrey;
+}
+
+.pt-label-truncate {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  display: inline-block;
+  width: 90%;
+  overflow: hidden;
+}
+
+// Medium devices (tablets, 768px and up)
+@media (min-width: 768px) {
+  button[name='PE'] {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    text-align: center;
+    margin-left: -8px;
+    padding: 0px;
+  }
+
+  .col-sm-1,
+  .col-sm-2,
+  .col-sm-3,
+  .col-sm-4,
+  .col-sm-5,
+  .col-sm-6,
+  .col-sm-7,
+  .col-sm-8,
+  .col-sm-9,
+  .col-sm-10,
+  .col-sm-12 {
+    padding: 0;
+  }
+}
+
+@media (min-width: 992px) {
+  button[name='PE'] {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+    text-align: center;
+    padding: 0px;
+  }
+
+  .col-sm-1,
+  .col-sm-2,
+  .col-sm-3,
+  .col-sm-4,
+  .col-sm-5,
+  .col-sm-6,
+  .col-sm-7,
+  .col-sm-8,
+  .col-sm-9,
+  .col-sm-10,
+  .col-sm-12 {
+    padding: 0;
+  }
+}

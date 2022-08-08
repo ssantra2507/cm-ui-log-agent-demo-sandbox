@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script>
+      if (window.document.documentMode) {
+        alert('Your web browser is not supported. We recommend the latest version of Chrome, Firefox, Safari or Edge.');
+      }
+
+      (function (window) {
+        window['base-href'] = '/' + window.location.pathname;
+      })(this);
+    </script>
+    <meta charset="utf-8" />
+    <title>Care Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <link rel="icon" type="image/x-icon" href="./assets/symplr-favicon.ico" />
+
+    <script type="text/javascript" src="./assets/Keyoti_RapidSpell_Web_Common/RapidSpell-AYT.js"></script>
+    <script type="text/javascript" src="./distribution.development.js"></script>
+    <script type="text/javascript" src="./distribution.production.js"></script>
+    <script type="text/javascript" src="./assets/scripts/spellcheck.js"></script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

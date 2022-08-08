@@ -1,0 +1,1142 @@
+@import 'src/cm-app/variables.scss';
+
+textarea:disabled,
+textarea[readonly] {
+  color: $lightgrey !important;
+  cursor: default;
+  background-color: $whiteback !important;
+  border: 1px solid $mediumgrey !important;
+}
+
+.worklist-reviewer {
+  min-width: 250px;
+}
+
+.required::before {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-left: -10px;
+  position: absolute;
+}
+
+.required-grid::before {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-left: -6px;
+  position: absolute;
+}
+
+.conditionally-required-grid::before {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-left: -8px;
+  position: absolute;
+  line-height: 29px;
+}
+
+div > .required-grid-control::before {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-left: -6px;
+  position: absolute;
+}
+
+.required-table-header::before {
+  content: '*';
+  color: #c92500;
+  display: inline;
+  margin-right: 2px;
+  position: relative;
+}
+
+/* button styling */
+
+/* override bootstrap button focus style */
+.btn-primary {
+  border: 0;
+  color: white;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.btn-primary:focus,
+.btn-primary.focus {
+  box-shadow: none;
+  border: 2px solid $activeLink;
+  opacity: 1;
+}
+
+.btn-primary:hover,
+.btn-primary.hover {
+  opacity: 0.35;
+  border: 0;
+}
+
+.btn-primary:focus:hover,
+.btn-primary.focus.hover {
+  box-shadow: none;
+  border: 2px solid $activeLink;
+  opacity: 0.35;
+}
+
+.btn-primary:disabled,
+.btn-primary.disabled {
+  background-color: $greyback;
+  border: 0;
+  color: $lightgrey;
+  opacity: 1;
+}
+
+.btn-rules-show {
+  background-color: $ruleIconColor !important;
+  border: 0;
+  color: white;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.btn-rules-show:focus,
+.btn-rules-show.focus {
+  box-shadow: none;
+  border: 2px solid $ruleIconColor;
+  opacity: 1;
+}
+
+.btn-rules-show:hover,
+.btn-rules-show.hover {
+  opacity: 0.35;
+  border: 0;
+  color: white;
+}
+
+.btn-rules-show:focus:hover,
+.btn-rules-show.focus.hover {
+  box-shadow: none;
+  border: 2px solid $ruleIconColor;
+  opacity: 0.35;
+}
+
+.btn-rules-show:disabled,
+.btn-rules-show.disabled {
+  background-color: $greyback;
+  border: 0;
+  color: $lightgrey;
+  opacity: 1;
+}
+
+.btn-rules-hide {
+  color: $ruleIconColor !important;
+  background-color: transparent;
+  border: 0;
+  font-weight: 600;
+  opacity: 1;
+  border: 2px solid $ruleIconColor;
+}
+
+.btn-rules-hide:focus,
+.btn-rules-hide.focus {
+  box-shadow: none;
+  border: 2px solid $ruleIconColor;
+  opacity: 1;
+}
+
+.btn-rules-hide:hover,
+.btn-rules-hide.hover {
+  opacity: 0.35;
+  border: 1;
+  border: 2px solid $ruleIconColor;
+}
+
+.btn-rules-hide:focus:hover,
+.btn-rules-hide.focus.hover {
+  box-shadow: none;
+  border: 2px solid $ruleIconColor;
+  opacity: 0.35;
+}
+
+.btn-rules-hide:disabled,
+.btn-rules-hide.disabled {
+  background-color: $greyback;
+  border: 0;
+  color: $lightgrey;
+  opacity: 1;
+}
+
+.btn-rule-show {
+  color: $ruleIconColor !important;
+  background-color: transparent;
+  border: 0;
+  font-weight: 600;
+  opacity: 1;
+}
+
+.btn-rule-show:focus,
+.btn-rule-show.focus {
+  box-shadow: none;
+  opacity: 1;
+}
+
+.btn-rule-show:hover,
+.btn-rule-show.hover {
+  opacity: 0.35;
+  border: 1;
+}
+
+.btn-rule-show:focus:hover,
+.btn-rule-show.focus.hover {
+  box-shadow: none;
+  opacity: 0.35;
+}
+
+.btn-rule-show:disabled,
+.btn-rule-show.disabled {
+  background-color: $greyback;
+  border: 0;
+  color: $lightgrey;
+  opacity: 1;
+}
+
+.btn-rounded {
+  border-radius: 27px;
+}
+
+.lower-btn,
+.lower-btn-home {
+  margin: 5px;
+}
+
+.lower-btn-row {
+  background: #f4f4f4;
+}
+
+.btn-light {
+  border: 1px solid $conduentblue;
+  color: $conduentblue;
+  background-color: transparent;
+  border-radius: 20px;
+  height: 28px;
+}
+
+.btn-light:focus {
+  border: 1px solid $warning;
+  background-color: transparent;
+  -webkit-box-shadow: none;
+  -moz-box-shadow: none;
+  box-shadow: none;
+}
+
+.btn-light:hover {
+  border: 1px solid $activeLink;
+  color: $activeLink;
+  background-color: transparent;
+}
+
+.btn-light:disabled {
+  border: 1px solid $mediumgrey;
+  color: $mediumgrey;
+  background-color: transparent;
+}
+
+/* listbox styling (PrimeNg) */
+
+.cm-listbox {
+  width: 100%;
+  border-radius: 6px;
+  height: 100%;
+}
+
+.cm-listbox .p-listbox-list-wrapper {
+  height: 100%;
+}
+
+.rde-listbox {
+  width: 100%;
+  border: 1.5px solid #a6a6a6 !important;
+  border-radius: 3px;
+  max-height: 350px;
+  height: 100%;
+}
+
+.rde-listbox .p-listbox-list-wrapper {
+  height: 300px;
+}
+
+.rde-listbox .p-listbox .p-listbox-header .p-listbox-filter-container {
+  width: 100%;
+}
+
+.cm-select-report-listbox .p-listbox-list-wrapper {
+  height: calc(100% - 45px);
+}
+
+.cm-select-report-listbox .p-listbox-empty-message {
+  margin-left: 10px;
+}
+
+.cm-listbox .p-chkbox-box {
+  border: 0 !important;
+  background-color: transparent !important;
+}
+
+.cm-listbox .p-chkbox-icon {
+  color: black !important;
+}
+
+.cm-listbox .p-listbox-item {
+  border-top: 1px solid $mediumgrey !important;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+  font-size: 12px;
+  display: block !important;
+}
+
+.cm-listbox .p-listbox-list {
+  max-height: 350px;
+  margin-top: 5px;
+  margin-bottom: -20px;
+}
+
+.cm-listbox .p-listbox-list {
+  max-height: 350px;
+  margin-top: 5px;
+  margin-bottom: -20px;
+}
+
+.cm-listbox .p-highlight {
+  background-color: $activeLink !important;
+  color: black !important;
+  font-weight: bold;
+  border-top: 1px solid $mediumgrey;
+  border-bottom: 1px solid $mediumgrey;
+}
+
+/* Other Control Styles */
+
+.pad-form {
+  padding-right: 5px;
+  padding-left: 5px;
+}
+
+.form-icon {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  z-index: 555;
+  border: none;
+  background-color: transparent;
+  margin: 0 0 0 0;
+  padding: 0px;
+  color: $conduentblue;
+}
+
+.form-icon:disabled {
+  color: $mediumgrey;
+}
+
+form-icon:focus {
+  border: none !important;
+}
+
+form-icon:active {
+  border: none !important;
+}
+
+.form-icon.fa-times {
+  display: none;
+}
+
+.display-none {
+  display: none !important;
+}
+
+/* IE 10 / 11 check */
+@media screen and (-ms-high-contrast: none), (-ms-high-contrast: active) {
+  .form-icon.fa-times {
+    display: inline-block;
+  }
+}
+
+.form-icon-wrapper:focus-within button.fa-times {
+  display: inline-block;
+  opacity: 1;
+  outline: 0;
+}
+
+@media all and (-ms-high-contrast: none), (-ms-high-contrast: active) {
+  // IE10+ CSS here IE11 does not support focus-within, so make this always visible on IE.
+  .form-icon-wrapper.focus-within button.fa-times {
+    display: inline-block;
+    opacity: 1;
+    outline: 0;
+  }
+}
+
+.fa-calendar {
+  cursor: pointer;
+}
+
+.fa-search {
+  cursor: pointer;
+}
+
+.form-control {
+  border-radius: 6px;
+  color: black;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.form-control:focus,
+.form-control:active {
+  border: 2px solid $conduentblue !important;
+  box-shadow: none;
+}
+
+.form-control:disabled,
+.form-control[readonly] {
+  color: $lightgrey !important;
+  cursor: default;
+  background-color: $whiteback !important;
+  border: 1px solid $mediumgrey !important;
+}
+
+.form-icon-multiple {
+  right: 25px;
+}
+
+.form-icon-mult-select {
+  right: 24px;
+}
+
+.form-icon-mult-x {
+  right: 40px;
+}
+
+.form-icon-sub-x {
+  right: 35px;
+}
+
+.form-icon-field {
+  padding-right: 20px; // allow for fa-times and fa-search icon spacing
+  border: 1px solid #aaafb9 !important;
+  border-top-right-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+}
+
+.form-icon-field:focus,
+.form-icon-field:active {
+  padding-right: 20px; // allow for fa-times and fa-search icon spacing
+  border: 2px solid $conduentblue !important;
+  border-top-right-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+}
+
+.form-icon-field.doubleicon {
+  padding-right: 40px;
+}
+
+.input-group > .form-control {
+  border: none;
+}
+
+label {
+  padding-top: 8px; // align forms
+}
+
+.form-icon-field:focus ~ i {
+  cursor: pointer;
+  opacity: 1;
+}
+
+.form-icon-field:focus {
+  box-shadow: none !important;
+}
+
+.select-field-invalid {
+  border: 1px solid #aaafb9 !important;
+  border-top-right-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+  box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6);
+}
+
+.form-icon-field-invalid {
+  padding-right: 20px;
+  @extend .select-field-invalid;
+}
+
+.form-icon-modal {
+  background-color: $offwhite;
+}
+
+.help-icon {
+  border: none;
+  background-color: transparent;
+}
+
+.close-modal {
+  margin-right: 10px;
+}
+
+.help-icon-modal {
+  border: none;
+  background-color: $conduentblue;
+  color: white;
+  height: 16px;
+  width: 16px;
+  border-radius: 8px;
+  line-height: 12px;
+  margin-right: 35px;
+}
+
+.help-icon-modal i {
+  margin-left: -3px;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+.nowrap {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// style to make spinner on number style inputs use the pointer icon.
+input[type='number']::-webkit-inner-spin-button {
+  cursor: pointer;
+}
+
+// Popover styling
+.wl-options-popover .popover-content {
+  max-width: 500px;
+  line-height: 20px;
+}
+
+// Popover styling
+.wl-options-popover {
+  max-width: 500px;
+}
+
+.popover {
+  border: 2px solid $conduentblue;
+}
+
+.popover-rules-section {
+  overflow-y: auto;
+  max-height: 100px;
+  margin-right: 5px;
+  margin-left: -5px;
+  padding-left: 10px;
+}
+
+.popover-top .popover-arrow:before,
+.popover-top .popover-arrow {
+  border-top-color: $conduentblue;
+}
+
+.popover-bottom .popover-arrow:before,
+.popover-bottom .popover-arrow {
+  border-bottom-color: $conduentblue;
+}
+
+.popover-left .popover-arrow:before,
+.popover-left .popover-arrow {
+  border-left-color: $conduentblue;
+}
+
+.popover-right .popover-arrow:before,
+.popover-right .popover-arrow {
+  border-right-color: $conduentblue;
+}
+
+.encounter-table {
+  border: 1px solid #aaafb9 !important;
+}
+
+.encounter-table-data {
+  background: transparent !important;
+  border: 0 !important;
+  display: block !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.encounter-table-data-row {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.encounter-table-header {
+  border-top: none !important;
+  border-bottom: 2px solid $mediumgrey !important;
+  border-left: 1px solid $greyback !important;
+  border-right: 1px solid $greyback !important;
+  font-weight: bold;
+  background: transparent !important;
+  display: block !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.episode-table {
+  border: 1px solid #aaafb9 !important;
+}
+
+.episode-table-data {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.episode-table-data-row {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.episode-table-header {
+  border-top: none !important;
+  border-bottom: 1px solid $mediumgrey !important;
+  border-left: 1px solid $mediumgrey !important;
+  border-right: 1px solid $mediumgrey !important;
+  font-weight: bold;
+  background: transparent !important;
+  display: block !important;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.worklist-table {
+  border: 1px solid #aaafb9 !important;
+  width: 100%;
+}
+
+.worklist-table-data {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.worklist-table-data-row {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.worklist-table-header {
+  border-top: none !important;
+  border-bottom: 2px solid $mediumgrey !important;
+  border-left: 1px solid $greyback !important;
+  border-right: 1px solid $greyback !important;
+  font-weight: normal;
+  background: transparent !important;
+}
+
+.p-column-freeze-marker {
+  background-color: $offwhite;
+  // cursor: col-resize;
+  border-left: 1px solid $greyback !important;
+  border-right: 1px solid $greyback !important;
+  width: 4px !important;
+  position: absolute;
+  right: 0px;
+  top: 0px;
+  padding: 0px;
+  margin: 0;
+}
+
+.p-column-freeze-marker-span {
+  float: right;
+  min-height: 50px;
+}
+
+.frozen-border {
+  position: relative;
+}
+
+.noselect {
+  -webkit-touch-callout: none; /* iOS Safari */
+  -webkit-user-select: none; /* Safari */
+  -khtml-user-select: none; /* Konqueror HTML */
+  -moz-user-select: none; /* Old versions of Firefox */
+  -ms-user-select: none; /* Internet Explorer/Edge */
+  user-select: none; /* Non-prefixed version, currently
+                                  supported by Chrome, Opera and Firefox */
+}
+
+.dictionary-lookup-data {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: 26px;
+  height: 28px;
+  display: block !important;
+}
+
+.dictionary-lookup-data-disabled {
+  color: #aaafb9 !important;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: 26px;
+  height: 28px;
+  display: block !important;
+}
+
+.dictionary-lookup-header {
+  border: 1px solid $greyback !important;
+  border-top: 2px solid $mediumgrey !important;
+  font-weight: bold;
+  background: transparent !important;
+  font-family: $alloy-font-family;
+}
+
+.query-highlight {
+  font-weight: 700;
+  color: $blue;
+}
+
+/* ------ */
+
+.checkbox-row {
+  font-weight: bold;
+}
+
+.checkboxinput {
+  padding: 0px 5px;
+  padding-top: 8px; // center align in forms.
+}
+
+.checkbox-input-row {
+  padding-left: 20px;
+}
+
+/* Hide the browser's default checkbox */
+.checkboxinput input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Create a custom checkbox */
+.checkbox {
+  display: inline-block;
+  height: 18px;
+  width: 18px;
+  border-radius: 3px;
+  border: 1px solid $mediumgrey;
+  padding: 0px;
+  line-height: 18px;
+}
+
+.checkboxinput input:focus ~ .checkbox {
+  border: 2px solid $conduentblue;
+}
+
+/* When the checkbox button is checked, add a blue border */
+
+.checkboxinput input:checked ~ .checkbox {
+  border-color: transparent;
+}
+
+.checkboxinput input:focus ~ .checkbox {
+  box-shadow: 3px 3px 2px #aaafb9;
+}
+
+/* Create and Style the indicator (checkmark - hidden when not checked) */
+
+.checkboxinput .checkbox:after {
+  top: 4px;
+  left: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 6px;
+  font-size: 18px;
+  color: $conduentblue;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f14a';
+  visibility: hidden;
+  display: block;
+}
+
+.checkbox:focus {
+  box-shadow: 3px 3px 2px #aaafb9;
+}
+
+/* Show the indicator (checkmark) when checked */
+.checkboxinput input:checked ~ .checkbox:after {
+  visibility: visible;
+}
+
+.checkbox:after {
+  top: 4px;
+  left: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 6px;
+  font-size: 18px;
+  color: $conduentblue;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 600;
+  content: '\f14a';
+  visibility: hidden;
+  display: block;
+}
+.checkbox.checked {
+  border-color: transparent;
+}
+
+.checkbox.checked:after {
+  visibility: visible;
+}
+
+.tri-state-checkbox {
+  position: absolute;
+  left: 10px;
+  border: 1px $mediumgrey solid;
+  border-radius: 2px;
+  height: 18px;
+  width: 18px;
+  margin-top: 10px;
+  padding: 0px;
+  background-color: white;
+}
+
+.tri-state-checkbox:focus {
+  border: 1px solid $conduentblue;
+  box-shadow: 3px 3px 2px #aaafb9;
+}
+
+.tri-state-undefined:focus {
+  border: 1px solid $conduentblue;
+}
+
+.tri-state-undefined {
+  padding: 4px;
+  font-size: 8px;
+  font-weight: 900;
+  font-family: 'Font Awesome 5 Free';
+  color: $conduentblue;
+  -webkit-font-smoothing: antialiased;
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1;
+  border-width: 1px !important;
+}
+
+.tri-state-undefined::before {
+  content: '\f45c';
+}
+
+.form-check-input:disabled ~ span.checkboxlabel {
+  color: $lightgrey;
+}
+
+.form-check-input:disabled ~ span.checkbox {
+  border-color: $mediumgrey;
+  color: $mediumgrey;
+  background-color: $whiteback;
+}
+.form-check-input:disabled ~ span.checkboxlabel {
+  color: $lightgrey;
+}
+
+.form-check-input:disabled ~ .checkbox {
+  border-color: $mediumgrey;
+}
+
+.form-check-input:disabled ~ .checkbox:after {
+  color: $mediumgrey;
+}
+
+.form-check-input[readonly] ~ span.checkbox {
+  border-color: $mediumgrey;
+  color: $mediumgrey;
+}
+.form-check-input[readonly] ~ span.checkboxlabel {
+  color: $lightgrey;
+}
+
+.form-check-input[readonly] ~ .checkbox {
+  border-color: $mediumgrey;
+}
+
+.form-check-input[readonly] ~ .checkbox:after {
+  color: $mediumgrey;
+}
+
+/* Style Code for radio buttons and checkboxes */
+
+.radio-row .radiolabel {
+  width: 225px;
+}
+
+.radiolabel {
+  font-weight: bold;
+}
+
+.radiobuttonlabel {
+  padding-left: 5px;
+}
+
+/* Hide the browser's default radio button */
+.radiohidedefault input {
+  opacity: 0;
+  cursor: pointer;
+}
+.radio-input ~ div {
+  font-size: 16px;
+  display: inline-block;
+}
+
+.radio-input ~ div:after {
+  color: dimgray;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 400;
+  content: '\f111';
+}
+
+.radio-input:checked ~ div:after {
+  color: $conduentblue;
+  font-family: 'Font Awesome 5 Free';
+  font-weight: 400;
+  content: '\f192';
+}
+
+.radio-input:focus ~ div:after {
+  color: $conduentblue;
+}
+
+/* When the radio button is checked, change label to be bold 'conduentblue' */
+.radio-input:checked ~ .radiobuttonlabel {
+  color: $conduentblue;
+  font-weight: bold;
+}
+
+.force-hide {
+  display: none !important;
+}
+
+/* Sortable Card Styling */
+
+.card-af {
+  border: 1px solid #ddd;
+  margin-top: 3px; /* Prevent double borders */
+  background-color: white;
+  width: 100%;
+  height: 44px;
+  border-top-right-radius: 5px;
+  border-top-left-radius: 5px;
+  // Font Styling
+  font-family: $alloy-font-family;
+  font-size: 12px;
+  padding-left: 5px;
+}
+
+.card-af:hover {
+  background-color: #a2c5ff;
+  cursor: pointer;
+}
+
+.card-af {
+  border: 1px solid #ddd;
+  margin-top: 3px; /* Prevent double borders */
+  background-color: white;
+  width: 100%;
+  height: 44px;
+  border-radius: 5px;
+  // Font Styling
+  font-family: $alloy-font-family;
+  font-size: 12px;
+  padding-left: 5px;
+}
+
+.card-af:hover {
+  background-color: #a2c5ff;
+  cursor: pointer;
+}
+
+.card-af.slim {
+  height: 36px;
+}
+
+.card-af.super-slim {
+  height: 24px;
+}
+
+label {
+  font-weight: 600;
+  color: black;
+}
+
+.counter {
+  position: absolute;
+  top: -9px;
+  left: 24px;
+  background-color: $orange;
+  color: white;
+  border-radius: 4px;
+  font-size: 10px;
+  padding: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.counter-grid {
+  position: absolute;
+  top: -8px;
+  left: 13px;
+  background-color: $orange;
+  color: white;
+  border-radius: 4px;
+  font-size: 10px;
+  padding: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+/** no results style for dropdown for dictionary - BD 2/27/2020 **/
+.dictionary-no-results {
+  position: absolute;
+  display: block;
+  visibility: visible;
+  top: 28px;
+  left: 5px;
+  height: auto;
+  width: 95%;
+  border-radius: 0;
+}
+
+/** no results style for dropdown for multi select dictionary - BD 2/27/2020 **/
+.dictionary-multi-no-results {
+  position: absolute;
+  display: block;
+  visibility: visible;
+  top: 28px;
+  left: 0px;
+  height: auto;
+  width: 95%;
+  border-radius: 0;
+}
+
+.grid-header {
+  background: rgba(#0047ba, 0.1);
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-weight: 600;
+}
+
+.grid-header-border {
+  border: 1px solid #dadddc;
+}
+
+.grid-header-column-title {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-weight: 600;
+}
+
+.grid-header-label {
+  font-weight: 650;
+}
+
+.grid-header-spacer-column {
+  width: 21px;
+}
+
+.cm-view-less {
+  height: 560px;
+}
+
+.cm-view-more-2 {
+  height: 90px;
+}
+
+.cm-view-more-3 {
+  height: 130px;
+}
+
+.cm-view-more-4 {
+  height: 170px;
+}
+
+.hide {
+  display: none !important;
+}
+
+.dependent-grid-label {
+  top: -5px;
+  position: relative;
+  background-color: white;
+  font-weight: 600;
+}
+
+.trash-icon-styling {
+  display: block;
+  width: 100%;
+  clear: both;
+  font-weight: 400;
+  color: #212529;
+  text-align: inherit;
+  white-space: nowrap;
+  background-color: transparent;
+  border: 0;
+  font-size: 14px;
+}
+
+.formly-text-invalid {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  display: block;
+  font-size: 0.9em !important;
+  color: #c92500;
+  white-space: nowrap;
+  padding-left: 4px;
+}
+
+// prevent lowercase g and q's from clipping.
+select {
+  padding-bottom: 2px !important;
+}
+
+//Styles for Invalid Dictionary Controls
+.form-control-field-invalid {
+  border-top-right-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+  border-radius: 6px;
+  color: white;
+  padding-right: 0px;
+  box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6);
+}
+
+.form-control-field-valid {
+  border-top-right-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+  border-radius: 6px;
+  color: white;
+  padding-right: 0px;
+}
+
+.form-row .row cm-text button {
+  padding-right: 10px;
+}
+
+.form-row .row cm-time button {
+  padding-right: 10px;
+}
+
+.ipad-icon-wrapper .form-icon.fa-times {
+  padding-right: 15px !important;
+  top: 13px;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .ipad-icon-wrapper .form-icon.fa-times {
+    top: 14px !important;
+  }
+}

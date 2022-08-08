@@ -1,0 +1,147 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { BsModalRef } from 'ngx-bootstrap/modal';
+import { interval, Subscription } from 'rxjs';
+import { ModalResponseButton } from '../../classes/utilities';
+
+export enum MessageIcon {
+  warning = 'warning',
+  error = 'error',
+  success = 'success',
+  info = 'info',
+  exit = 'exit',
+}
+
+/** component declaration for the message component */
+@Component({
+  // eslint-disable-next-line @angular-eslint/component-selector
+  selector: 'cm-message',
+  templateUrl: './message.component.html',
+  styleUrls: ['./message.component.scss'],
+})
+
+/** class declaration for the Message Component.  This component will provide a standard message box for the
+ * Care Management application.  To call, instantiate a NGX-BootStrap modal reference using Utility class:
+ * const modalOptions = Utilities.getModalOptions<MessageComponent>(
+ *     {
+ *       title: 'Confirm Clear Recents',
+ *       message: 'Continue?',
+ *       icon: 'warning',
+ *       cancelbuttontext: 'Cancel',
+ *       responseButtons: [ {text: 'Clear Recents', value: 'clear'} ]
+ *     },
+ *     class: 'message-dialog');
+ *
+ */
+export class MessageComponent implements OnInit, OnDestroy {
+  /** identifies the textual string for the dialog title. */
+  title = '';
+  /** identifies the textual string for the dialog message */
+  message = ' ';
+  /** identifies the icon to use for the dialog.  */
+  icon: MessageIcon = MessageIcon.info;
+  /** option to display icon (default is true) */
+  iconDisplay = true;
+  /** identifies the cancel button text which is used to determine what the close button says */
+  cancelbuttontext = 'Cancel';
+  /** cancel style is the class to be used for styling the cancel button */
+  cancelstyle = 'btn-light';
+  /** response buttons identifies any additional buttons including their result value and their text */
+  responseButtons: ModalResponseButton[] = [{ text: 'Save', value: 'save', class: '' }];
+  /** value is the value returned from the dialog upon a save event (one of the response buttons getting clicked) */
+  value = '';
+  /** formsaved is set whenever a response button is clicked.  True indicates a response button was clicked */
+  formsaved = null;
+  /** formclosed is set whenever the form is hidden through normal means. */
+  formclosed = false;
+  /** idle message display */
+  idle = false;
+  /** total warning time for idle modal countdown (default = 60 seconds) */
+  timeoutWarning = 60;
+  /** modal countdown (interval in miliseconds) */
+  timeElapsed = interval(1000);
+  /** timeoutSubscription - A subscription object to subscribe to the countdown event */
+  timeoutSubscription: Subscription;
+  /** timed out flag */
+  timedOut = false;
+
+  /** constructor method for the message dialog
+   * @param modalRef is the NGX Bootstrap Modal dialog object
+   */
+  constructor(public modalRef: BsModalRef) {}
+
+  /** ngOnInit initializes the component and set default values when needed */
+  ngOnInit() {
+    this.formsaved = false;
+
+    // Idle Timeout Subscription, if applicable (countdown by seconds)
+    //  Note: This is for display purposes only. Elapsed time is based on idle timer within Authentication Service.
+    if (this.idle) {
+      this.timeoutSubscription = this.timeElapsed.subscribe((val) => {
+        const elapsed = this.timeoutWarning - val - 1;
+        if (elapsed < 0) {
+          this.timeoutSubscription.unsubscribe();
+          this.timedOut = true;
+          this.close();
+        } else {
+          this.message = 'For security purposes you will be logged out in ' + elapsed.toString() + ' seconds.';
+        }
+      });
+    }
+  }
+
+  /** ngOnDestroy is lifecycle event that executes when component gets removed */
+  ngOnDestroy(): void {
+    this.close();
+    if (this.timeoutSubscription && !this.timeoutSubscription.closed) {
+      this.timeoutSubscription.unsubscribe();
+    }
+  }
+
+  /** getIcon gets the class for the icon being used in this.icon */
+  public getIcon(): string {
+    return MessageComponent.getIconClass(this.icon);
+  }
+
+  /** save performs the save event including setting the value of the form for the appropriate response button */
+  public save(index: number): void {
+    this.value = this.responseButtons[index].value;
+    this.formsaved = true;
+    this.formclosed = true;
+    this.modalRef.hide();
+  }
+
+  /** close hides the message dialog without saving */
+  public close(): void {
+    this.formclosed = true;
+    this.modalRef.hide();
+  }
+
+  /** returns font awesome css class for the icon */
+  public static getIconClass(icon: MessageIcon): string {
+    let faClass = 'fa-question';
+    switch (icon) {
+      case MessageIcon.success: {
+        faClass = 'fa-check';
+        break;
+      }
+      case MessageIcon.info: {
+        faClass = 'fa-info';
+        break;
+      }
+      case MessageIcon.warning: {
+        faClass = 'fa-exclamation';
+        break;
+      }
+      case MessageIcon.error: {
+        faClass = 'fa-times';
+        break;
+      }
+      case MessageIcon.exit: {
+        faClass = 'fa-sign-out-alt';
+        break;
+      }
+    }
+
+    return `message-circle-${icon} ${faClass}`;
+  }
+}

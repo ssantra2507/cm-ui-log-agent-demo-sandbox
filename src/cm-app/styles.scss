@@ -1,0 +1,1312 @@
+/* You can add global styles to this file, and also import other style files */
+$popover-arrow-outer-color: #000000;
+// Fonts
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+@import '@symplr-ux/alloy-theme/dist/fonts/lato.css';
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+// Theme
+$theme-colors: (
+  'conduentblue': $conduentblue,
+  'muteblue': #526982,
+  'white': #ffffff,
+  'grey': $grey,
+  'mediumgrey': $mediumgrey,
+  'black': #000000,
+  'lightgrey': $lightgrey,
+  'lightgreen': #00b4a0,
+  'darkgreen': #00837b,
+  'blue': $blue,
+  'lavender': #663ab6,
+  'purple': #3c006e,
+  'lightblue': $conduentblue,
+  'yellow': #ffcc00,
+  'offwhite': $offwhite,
+  'greyback': $greyback,
+  'required': #ff8700,
+  'invalid': #c92500,
+  'primary': $conduentblue,
+  'activelink': $activeLink,
+  'whiteback': $whiteback,
+  'success': $success,
+  'warning': $warning,
+  'error': $error,
+  'info': $info,
+  'selected': $selected,
+  'orange': $orange,
+);
+
+$input-border-color: $mediumgrey;
+
+// Bootstrap Styles
+@import 'node_modules/bootstrap/scss/bootstrap';
+
+// toastr styles
+@import '~ngx-toastr/toastr.css';
+
+// Standard Styles for the application below this point.
+
+// Support minimum width equal to a tablet's smallest width.  This will keep windows browsers from shrinking the resolution so small that they can't see anything.
+// for Phone, need to update to:  min-width:320px;
+html {
+  height: 100%;
+}
+body {
+  min-width: 768px;
+  overflow: hidden;
+  min-height: 100%; /* Fallback for browsers that do not support Custom Properties */
+  height: 100%;
+  min-height: -webkit-fill-available;
+  font-family: $alloy-font-family;
+}
+
+@-ms-viewport {
+  width: device-width;
+}
+
+@media print {
+  app-layout,
+  .tooltip,
+  .anchor,
+  .pt-fulldata-popover,
+  bs-days-calendar-view {
+    display: none !important;
+  }
+}
+
+@media screen {
+  .printable {
+    display: none;
+  }
+}
+
+// Extra small devices (portrait phones, less than 576px)
+// No media query since this is the default in Bootstrap
+.fs-xs {
+  font-size: 10px;
+}
+.fs-sm {
+  font-size: 11px;
+}
+.fs-md {
+  font-size: 12px;
+}
+.fs-lg {
+  font-size: 14px;
+}
+.fs-xl {
+  font-size: 18px;
+}
+.fs-xxl {
+  font-size: 19px;
+}
+.fs-xxxl {
+  font-size: 26px;
+}
+
+// fa styles refer to the sizes for font-awesome.
+.fa-sm {
+  font-size: 12px;
+}
+.fa-md {
+  font-size: 16px;
+}
+.fa-lg {
+  font-size: 37px;
+}
+
+// Pending user story to handle sizing for entire application.
+.worklist-label {
+  font-size: 12px;
+}
+
+.fa-worklist-label {
+  font-size: 12px;
+}
+
+// Small devices (landscape phones, 576px and up)
+@media (min-width: 576px) {
+  .fs-xs {
+    font-size: 10px;
+  }
+  .fs-sm {
+    font-size: 11px;
+  }
+  .fs-md {
+    font-size: 12px;
+  }
+  .fs-lg {
+    font-size: 14px;
+  }
+  .fs-xl {
+    font-size: 18px;
+  }
+  .fs-xxl {
+    font-size: 19px;
+  }
+  .fs-xxxl {
+    font-size: 26px;
+  }
+  .fa-sm {
+    font-size: 12px;
+  }
+  .fa-md {
+    font-size: 16px;
+  }
+  .fa-lg {
+    font-size: 37px;
+  }
+  // Pending user story to handle sizing for entire application.
+  .worklist-label {
+    font-size: 12px;
+  }
+  .fa-worklist-label {
+    font-size: 12px;
+  }
+  .cm-action-mx-w {
+    max-width: 47%;
+  }
+  .cm-validation-date {
+    max-width: 80%;
+  }
+}
+
+// Medium devices (tablets, 768px and up)
+@media (min-width: 768px) {
+  .fs-xs {
+    font-size: 10px;
+  }
+  .fs-sm {
+    font-size: 11px;
+  }
+  .fs-md {
+    font-size: 12px;
+  }
+  .fs-lg {
+    font-size: 14px;
+  }
+  .fs-xl {
+    font-size: 18px;
+  }
+  .fs-xxl {
+    font-size: 19px;
+  }
+  .fs-xxxl {
+    font-size: 26px;
+  }
+  .fa-sm {
+    font-size: 12px;
+  }
+  .fa-md {
+    font-size: 16px;
+  }
+  .fa-lg {
+    font-size: 37px;
+  }
+  // Pending user story to handle sizing for entire application.
+  .worklist-label {
+    font-size: 12px;
+  }
+  .fa-worklist-label {
+    font-size: 12px;
+  }
+}
+
+// Large devices (desktops, 992px and up)
+@media (min-width: 992px) {
+  .fs-xs {
+    font-size: 10px;
+  }
+  .fs-sm {
+    font-size: 11px;
+  }
+  .fs-md {
+    font-size: 12px;
+  }
+  .fs-lg {
+    font-size: 14px;
+  }
+  .fs-xl {
+    font-size: 18px;
+  }
+  .fs-xxl {
+    font-size: 19px;
+  }
+  .fs-xxxl {
+    font-size: 26px;
+  }
+  .fa-sm {
+    font-size: 12px;
+  }
+  .fa-md {
+    font-size: 16px;
+  }
+  .fa-lg {
+    font-size: 37px;
+  }
+  // Pending user story to handle sizing for entire application.
+  .worklist-label {
+    font-size: 14px;
+  }
+  .fa-worklist-label {
+    font-size: 14px;
+  }
+  .cm-action-mx-w {
+    max-width: 39%;
+  }
+  .cm-validation-date {
+    max-width: 60%;
+  }
+}
+
+// Extra large devices (large desktops, 1200px and up)
+@media (min-width: 1200px) {
+  .fs-xs {
+    font-size: 10px;
+  }
+  .fs-sm {
+    font-size: 11px;
+  }
+  .fs-md {
+    font-size: 12px;
+  }
+  .fs-lg {
+    font-size: 14px;
+  }
+  .fs-xl {
+    font-size: 18px;
+  }
+  .fs-xxl {
+    font-size: 19px;
+  }
+  .fs-xxxl {
+    font-size: 26px;
+  }
+  .fa-sm {
+    font-size: 12px;
+  }
+  .fa-md {
+    font-size: 16px;
+  }
+  .fa-lg {
+    font-size: 37px;
+  }
+  // Pending user story to handle sizing for entire application.
+  .worklist-label {
+    font-size: 16px;
+    max-width: 90%;
+  }
+  .fa-worklist-label {
+    font-size: 16px;
+  }
+  .cm-action-mx-w {
+    max-width: 40%;
+  }
+}
+
+// Extra extra large devices (extra large desktops, 1920px and up)
+@media (min-width: 1920px) {
+  // Pending user story to handle sizing for entire application.
+  .worklist-label {
+    font-size: 18px;
+  }
+  .fa-worklist-label {
+    font-size: 18px;
+  }
+}
+.page-header {
+  padding-top: 10px;
+}
+
+// Navbar
+.nav-item .nav-link {
+  color: white;
+}
+
+.nav-link.active {
+  color: $activeLink !important;
+}
+
+a.active {
+  color: $activeLink !important;
+}
+
+/*  removing this because some buttons need a transparent background.
+button:disabled {
+  background: $greyback 0% 0% no-repeat padding-box !important;
+  border: $greyback solid 1px !important;
+}
+*/
+.btn-rounded {
+  border-radius: 20px;
+  height: 28px;
+}
+
+// Link color (default)
+body a,
+body a:hover {
+  color: $conduentblue;
+}
+
+// Circle Buttons
+
+.btn-circle {
+  width: 45px;
+  height: 45px;
+  line-height: 45px;
+  text-align: center;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.btn-circle:disabled {
+  background-color: $disabledgrey !important;
+}
+
+.btn-circle i {
+  position: relative;
+  top: -1px;
+}
+
+.btn-circle-xxxs {
+  width: 13.75px;
+  height: 13.75px;
+  line-height: 12px;
+  font-size: 8px;
+}
+
+.btn-circle-xxs {
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  font-size: 0.7rem;
+}
+
+.btn-circle-xs {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  font-size: 0.9rem;
+}
+
+.btn-circle-sm {
+  width: 35px;
+  height: 35px;
+  line-height: 35px;
+  font-size: 0.9rem;
+}
+
+.btn-circle-lg {
+  width: 55px;
+  height: 55px;
+  line-height: 55px;
+  font-size: 1.1rem;
+}
+
+.btn-circle-xl {
+  width: 70px;
+  height: 70px;
+  line-height: 70px;
+  font-size: 1.3rem;
+}
+
+/* required to be in styles.scss due to loading dependencies */
+
+.midastab {
+  border-radius: 0px !important;
+  white-space: nowrap;
+  font-size: 11px;
+  a {
+    span {
+      line-height: 17px;
+    }
+    background-color: #f5f5f7;
+    color: black !important;
+  }
+  a.active {
+    background-color: #526982 !important;
+    color: white !important;
+  }
+}
+
+.midastab-invalid {
+  border-radius: 0px !important;
+  white-space: nowrap;
+  > a {
+    background-color: #f5f5f7;
+    color: black !important;
+    > span:nth-child(1) {
+      font-weight: bold;
+    }
+    > span:nth-child(1)::before {
+      padding-right: 5px;
+      content: '\f071';
+      color: #c92500;
+      font-family: 'Font Awesome 5 Free';
+    }
+  }
+  > a.active {
+    background-color: #526982 !important;
+    color: white !important;
+    > span:nth-child(1)::before {
+      color: #d9664c;
+    }
+  }
+}
+
+.card {
+  border-radius: 10px;
+  box-shadow: 0 6px 30px rgba(85, 89, 90, 0.3);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  background-color: #ffffff;
+  border-radius: 0.25em;
+}
+/*
+::-webkit-scrollbar-track {
+ // box-shadow: inset 0 0 6px $mediumgrey;
+}
+*/
+
+::-webkit-scrollbar-thumb {
+  border-radius: 7px;
+  background-color: $greyback;
+  border: 1px solid $mediumgrey;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #cccccc;
+}
+
+// Clickable style. Have the cursor be pointer for anything clickable.
+.clickable {
+  cursor: pointer;
+}
+
+// Forms
+.top-row {
+  padding-top: 10px !important;
+}
+
+.form-row {
+  padding-top: 3px;
+  padding-left: 10px;
+  padding-right: 10px;
+  padding-bottom: 0px !important;
+}
+
+.validation-row {
+  padding: 5px;
+}
+
+.validation-row div {
+  padding-right: 0px;
+}
+
+.validation-right {
+  padding-right: 5px;
+  text-align: right !important;
+}
+
+.validation-row-long {
+  margin-top: -20px;
+  padding: 0 5px 10px 0;
+}
+
+.menu-bubble {
+  height: 20px;
+  width: 20px;
+  line-height: 20px;
+  /* padding: 0; */
+  font-size: 9px;
+  text-align: center;
+  display: inline-block;
+  display: -webkit-inline-grid;
+  /* -webkit-box-align: center; */
+  /* align-items: center; */
+  margin-right: 10px;
+  border-color: $alloy-header-background !important;
+  /* padding-left: 3px; */
+}
+
+.ml-main-div {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
+.border-rounded {
+  border-top-right-radius: 6px !important;
+  border-top-left-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+  border-bottom-left-radius: 6px !important;
+}
+
+.border-rounded-bottom {
+  border-bottom-right-radius: 6px !important;
+  border-bottom-left-radius: 6px !important;
+}
+
+.multi-dict-item {
+  margin: 5px 0;
+}
+
+.multiline-frame {
+  padding-top: 5px;
+  padding-bottom: 5px;
+  height: 175px;
+  overflow: auto;
+  padding-left: 3px !important;
+  padding-right: 3px !important;
+}
+
+.multiline-frame-short {
+  height: 90px;
+}
+
+.multiline-menu-item {
+  background-color: transparent !important;
+  min-width: 0;
+  margin: 0 0 0 0;
+  cursor: pointer;
+}
+
+.multiline-menu-item > i {
+  padding-right: 10px;
+}
+
+.multiline-menu-item:hover,
+.multiline-menu-item:focus {
+  background-color: $whiteback !important;
+}
+
+.multi-select-menu {
+  width: 16px;
+  margin-left: 0px;
+  margin-right: 0px;
+  padding-right: 0px;
+  padding-left: 0px;
+  color: black;
+}
+
+.multi-select-menu:disabled {
+  color: $mediumgrey;
+}
+
+.midastab > a.nav-link {
+  display: block;
+  padding: 0.5rem 0.5rem;
+}
+
+/*  Theme for boostrap datepicker */
+.bs-datepicker-container {
+  padding: 0px;
+}
+
+.bs-datepicker-body table.days span {
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+}
+
+.bs-datepicker-head {
+  min-width: 270px;
+  height: 40px;
+  padding: 5px;
+  border-radius: 3px 3px 0 0;
+  text-align: justify;
+}
+
+.bs-datepicker-body {
+  padding: 0px;
+  border-radius: 0 0 3px 3px;
+  min-height: 0px;
+  min-width: 278px;
+  border: 1px solid #e9edf0;
+}
+
+.theme-default .bs-datepicker-head {
+  background-color: $alloy-header-background;
+}
+
+.theme-default .bs-datepicker-body table td span.selected,
+.theme-default .bs-datepicker-body table td.selected span,
+.theme-default .bs-datepicker-body table td span[class*='select-']:after,
+.theme-default .bs-datepicker-body table td[class*='select-'] span:after {
+  background-color: $alloy-header-background;
+}
+
+.theme-default .bs-datepicker-body table td.week span {
+  color: $alloy-header-background;
+}
+
+.theme-default .bs-datepicker-body table td.active-week span:hover {
+  cursor: pointer;
+  background-color: $alloy-header-background;
+  color: #fff;
+  opacity: 0.5;
+  transition: 0s;
+}
+
+/* End theme */
+
+/* Change the white to any color ;) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  box-shadow: 0 0 0 30px white inset !important;
+  -webkit-box-shadow: 0 0 0 30px white inset !important;
+}
+
+//override bootstrap dropdown menu border opacity
+.dropdown-menu {
+  border: 1px solid #aaafb9;
+  z-index: 1300 !important;
+  overflow-x: hidden;
+}
+
+// Class for grid controls that are made required.
+.grid-Required::before {
+  content: '*';
+  color: red;
+}
+
+//special class for the grid row actions menus to keep the tooltips above that menu
+.grid-row-actions-menu {
+  z-index: 1200 !important;
+}
+
+.tooltip {
+  z-index: 1201 !important;
+}
+
+// Override bootstrap background color for menu drop downs.
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: $whiteback;
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+  color: black;
+  text-decoration: none;
+  background-color: $whiteback;
+}
+
+.dropdown-item-disabled {
+  opacity: 0.5;
+}
+
+.nav-link {
+  border-radius: 0px !important;
+}
+
+.text-semibold {
+  font-weight: 600;
+}
+
+input {
+  text-overflow: ellipsis;
+  border-radius: 6px;
+}
+
+input::-ms-clear {
+  display: none;
+}
+
+.input-error {
+  border-color: #c92500;
+}
+
+input:active {
+  border: 2px solid $conduentblue;
+}
+
+/* Helper class to override default opacity to full. */
+.opaque {
+  opacity: 1;
+}
+
+.happy-text {
+  font-size: 18px;
+  color: $mediumgrey;
+}
+
+.unhappy-text {
+  font-size: 18px;
+  color: black;
+  font-style: italic;
+}
+
+.happy-text-favorite {
+  font-size: 18px;
+  color: $mediumgrey;
+  padding-top: 150px;
+  white-space: pre-wrap;
+  text-align: center;
+}
+
+.text-invalid {
+  display: inline-block;
+  font-size: 11px;
+  word-wrap: break-word;
+}
+
+.invalid-id {
+  color: #c92500 !important;
+  padding: 5px;
+  display: block;
+  font-size: 11px;
+}
+
+.rssfeedcontents a {
+  font-weight: 700;
+}
+
+.rssfeedcontents .articletitle {
+  font-size: 14px;
+}
+
+.rssfeedcontents .errordetails {
+  margin-top: 15px;
+  font-style: italic;
+  font-size: 12px;
+  color: black;
+  text-align: center;
+}
+
+.rssfeedcontents .pubdate {
+  font-size: 10px;
+  color: $mediumgrey;
+}
+
+.rssfeedcontents .feeddescription {
+  font-size: 12px;
+  margin-bottom: 10px;
+  color: #555b5a;
+}
+
+.rssfeedcontents .rsswarning {
+  background-color: rgba(255, 204, 0, 0.5);
+  text-align: center;
+  border-radius: 5px;
+  line-height: 34px;
+}
+
+.rssfeedcontents .rsstext {
+  color: #555b5a;
+}
+
+.pt-fulldata-popover {
+  width: 400px;
+}
+
+// form layout styles
+.main-content-pt-header-expanded {
+  height: calc(100vh - 215px);
+}
+
+.main-content-pt-header-collapsed {
+  height: calc(100vh - 166px);
+}
+
+.form-section-nonmodal {
+  height: calc(100vh - 293px);
+}
+
+.form-section-nonmodal-expanded {
+  height: calc(100vh - 340px);
+}
+
+.form-section-admin {
+  overflow: auto;
+}
+
+.admin-link:hover,
+.admin-link:focus {
+  color: #ffcc00 !important;
+}
+
+// Pagination styling
+@import 'src/cm-core/styles/paging.scss';
+
+// Modals Styling
+@import 'src/cm-core/styles/modal.scss';
+
+// Validation Styles for shared controls.
+@import 'src/cm-core/styles/validation.scss';
+
+// Controls styling
+@import 'src/cm-core/styles/controls.scss';
+
+// primeNg styling
+@import 'src/cm-core/styles/primeng.scss';
+
+// Toast styling
+@import 'src/cm-core/styles/toast.scss';
+
+// Privacy Profile Styling
+@import 'src/cm-core/styles/privacy.scss';
+
+// NGX-Bootstrap styling
+@import 'src/cm-core/styles/ngx-bootstrap-overrides.scss';
+
+// Module Form Styles
+@import 'src/cm-core/styles/module-form.scss';
+
+// ng-select Styles
+@import '~@ng-select/ng-select/themes/default.theme.css';
+
+@media (max-width: 1200px) {
+  body.sidebar-is-open .pt-header-wrapper {
+    table-layout: auto;
+  }
+  body.sidebar-is-open .non-patient-form .age-event {
+    padding-top: 0px;
+  }
+  body.sidebar-is-open .ipad-phys-position {
+    max-width: 42%;
+    right: 10px;
+  }
+  body.sidebar-is-open .ipad-shift-position {
+    padding-left: 15px !important;
+  }
+  body.sidebar-is-open .ipad-notified-phys {
+    padding-top: 0px;
+  }
+  body.sidebar-is-open .sidebar-open-ml-3 {
+    max-width: 89%;
+    margin-left: 15px;
+  }
+  body.sidebar-is-open .sidebar-open-outcome {
+    max-width: 88% !important;
+    margin-left: 21px !important;
+  }
+  body.sidebar-is-open .sidebar-open-validation {
+    padding-left: 30px;
+  }
+}
+
+@media (max-width: 960px) {
+  body.sidebar-is-closed .pt-header-wrapper {
+    table-layout: auto;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1351px) {
+  body.sidebar-is-open .qm-container .surg-label {
+    position: relative;
+    bottom: 8px;
+  }
+  body.sidebar-is-open .qm-container .info-label {
+    position: relative;
+    bottom: 1px;
+  }
+}
+
+@media (min-width: 1091px) {
+  body.sidebar-is-closed .qm-container .surg-label,
+  body.sidebar-is-closed .qm-container .info-label {
+    position: relative;
+    bottom: 1px;
+  }
+}
+
+@media (min-width: 992px) and (max-width: 1700px) {
+  body.sidebar-is-open .qm-container .surg-field .fa-search,
+  body.sidebar-is-closed .qm-container .surg-field .fa-search {
+    right: 28px;
+  }
+  body.sidebar-is-closed .qm-container .surg-field {
+    padding-right: 17px;
+  }
+  body.sidebar-is-open .qm-container .surg-field {
+    padding-right: 15px;
+  }
+}
+
+// Shared Dictionary Styles
+.item-row {
+  min-width: 300px;
+}
+
+.item-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.item-name-column {
+  padding-left: 5px;
+  padding-right: 0px;
+}
+
+.item-code {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+// View more less buttons background mask
+.btn-view-more-less-container {
+  background: transparent linear-gradient(180deg, #f4f4f41a 0%, #f4f4f4cc 28%, #f4f4f4 48%, #f4f4f41a 100%) 0% 0%
+    no-repeat padding-box;
+  border: 1px solid #dee2e6;
+  border-top: none;
+  width: 100%;
+  bottom: 20px;
+  border-bottom: none;
+  height: 30px;
+  position: relative;
+}
+.cm-view-more-background {
+  border: 1px solid #dee2e6;
+  background: transparent linear-gradient(180deg, #f4f4f41a 0%, #f4f4f4cc 28%, #f4f4f4 48%, #f4f4f41a 100%) 0% 0%
+    no-repeat padding-box;
+  border-top: none;
+  position: relative;
+  width: 100%;
+}
+.cm-h-auto {
+  height: auto !important;
+  padding-bottom: 20px;
+}
+.cm-border-bottom {
+  border-bottom: none !important;
+}
+.cm-padding-bottom {
+  padding-bottom: 30px;
+}
+.table-overflow {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.table-border-color {
+  border: 1px solid #dee2e6 !important;
+}
+.bspicker-today-date {
+  font-weight: bold;
+  background-color: $conduentbluelighter;
+}
+//Dependent grid styles
+.cm-twisty-icon {
+  bottom: 10px;
+  position: relative;
+  font-weight: 600;
+  align-items: center;
+  cursor: pointer;
+  display: inline;
+  background: #fff;
+}
+.cm-row-position {
+  position: relative;
+  top: -2px;
+  font-weight: bolder;
+}
+.cm-twisty-icon-size {
+  font-size: 18px;
+}
+.cm-twisty-icon-collapse {
+  background: #f4f4f4;
+  display: flex;
+}
+.cm--twisty-icon-expand {
+  background: #fff;
+}
+.cm-contains-label {
+  color: #00837b;
+  font-style: italic;
+  font-size: 12px;
+  font-family: $alloy-font-family;
+}
+
+.form-check-input:checked {
+  background: $conduentblue;
+  color: white;
+  border: 1px solid gray;
+}
+.form-check-input {
+  cursor: pointer;
+  border-radius: 0% !important;
+  -moz-appearance: none;
+  appearance: none;
+  outline: 0;
+  background: white;
+  height: 16px;
+  width: 16px;
+  border: 1px solid gray;
+  color: white;
+}
+.form-check-input:checked:after {
+  display: block;
+}
+.form-check-input:after {
+  content: ' ';
+  position: relative;
+  left: 39%;
+  top: 0;
+  width: 36%;
+  height: 84%;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(50deg);
+  display: none;
+}
+.cm-feild-position {
+  bottom: 11px;
+  position: relative;
+  background-color: white;
+  font-weight: 600;
+}
+
+@media (orientation: landscape) {
+  .login-screen {
+    padding-top: 5%;
+  }
+}
+
+@media (orientation: portrait) {
+  .login-screen {
+    top: 10%;
+  }
+}
+
+body.sidebar-is-open .reviewer-label {
+  max-width: 13% !important;
+}
+body.sidebar-is-open .date-of-review {
+  max-width: 20% !important;
+}
+body.sidebar-is-open .reviewer-dictionary {
+  max-width: 30% !important;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  body.sidebar-is-open .process-comment-section .date-of-review-label {
+    max-width: 14% !important;
+  }
+  body.sidebar-is-open .process-comment-section .date-of-review {
+    max-width: 26% !important;
+  }
+  body.sidebar-is-closed .process-comment-section .reviewer-label {
+    max-width: 16% !important;
+  }
+  body.sidebar-is-open .reference-date-container {
+    max-width: 30% !important;
+  }
+  body.sidebar-is-open .quality-mgmt-form .reference-date {
+    max-width: 50% !important;
+  }
+  body.sidebar-is-open .quality-mgmt-form .reference-date-row,
+  body.sidebar-is-open .quality-mgmt-form .qm-row {
+    min-height: 29px;
+  }
+
+  body.sidebar-is-open .quality-mgmt-form .qm-number {
+    max-width: 50%;
+    width: 100%;
+  }
+  body.sidebar-is-open .quality-review-form .qm-number-text {
+    width: 100%;
+    max-width: 49%;
+    padding-left: 0 !important;
+  }
+  body.sidebar-is-closed .quality-review-form .qm-number-text {
+    padding-left: 0 !important;
+  }
+  body.sidebar-is-closed .quality-review-form .qm-number-container {
+    max-width: 23%;
+    margin-left: 87px !important;
+  }
+  body.sidebar-is-open .quality-review-form .qm-number-container {
+    max-width: 23%;
+    margin-left: 0px !important;
+    padding-left: 0 !important;
+    width: 100%;
+  }
+  body.sidebar-is-open .quality-review-form .qm-number-label {
+    padding-right: 0 !important;
+    padding-left: 0 !important;
+  }
+  body.sidebar-is-open .quality-review-form .quality-review-row {
+    padding-right: 0 !important;
+  }
+  body.sidebar-is-open .quality-review-form .service-committee-container {
+    padding-right: 2px !important;
+    margin-left: 25px !important;
+    width: 100%;
+    padding-left: 0 !important;
+  }
+  body.sidebar-is-open .quality-review-form .service-commitee-label {
+    padding-left: 0 !important;
+  }
+  body.sidebar-is-open .quality-mgmt-form .qm-number {
+    padding-right: 0 !important;
+    padding-left: 9px !important;
+  }
+  body.sidebar-is-open .quality-mgmt-form .reference-date-text {
+    padding-right: 8px !important;
+  }
+  body.sidebar-is-closed .quality-review-form .qm-number-label {
+    padding-left: 0 !important;
+  }
+  body.sidebar-is-closed .quality-review-form .service-commitee-label {
+    padding-left: 10px !important;
+    padding-right: 0 !important;
+    max-width: 48% !important;
+  }
+  body.sidebar-is-closed .quality-review-form .service-dictionary {
+    padding-left: 0 !important;
+    width: 100%;
+  }
+  body.sidebar-is-closed .quality-mgmt-form .reference-date {
+    padding-left: 51px !important;
+    padding-right: 0;
+    max-width: 48%;
+  }
+  body.sidebar-is-closed .process-comment-section .date-of-review-control {
+    max-width: 75% !important;
+  }
+  body.sidebar-is-open .process-comment-section .date-of-review-control {
+    max-width: 75% !important;
+  }
+  body.sidebar-is-closed .date-container {
+    max-width: 29%;
+    margin-right: 25px;
+  }
+  body.sidebar-is-open .date-container {
+    max-width: 42%;
+  }
+  body.sidebar-is-closed .date-of-review-control {
+    padding-left: 0px !important;
+  }
+  body.sidebar-is-closed .process-comment-section .reviewer-control {
+    max-width: 68%;
+  }
+  body.sidebar-is-open .reviewer-label {
+    max-width: 23% !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  body.sidebar-is-open .quality-mgmt-form .reference-date-row,
+  body.sidebar-is-open .quality-mgmt-form .qm-row,
+  body.sidebar-is-closed .quality-mgmt-form .reference-date-row,
+  body.sidebar-is-closed .quality-mgmt-form .qm-row {
+    min-height: 29px;
+  }
+}
+.cpt-copyright-without-toppadding {
+  padding-left: 20px;
+  padding-bottom: 10px;
+  font-size: 11px;
+  font-style: italic;
+  color: gray;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 700px;
+}
+.cpt-copyright {
+  @extend .cpt-copyright-without-toppadding;
+  padding-top: 16px;
+}
+
+.cpt-copyright-worklist {
+  @extend .cpt-copyright-without-toppadding;
+  padding-top: 8px;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .ipad-trash-icon {
+    padding-right: 25px !important;
+  }
+  .ipad-form-mb {
+    margin-bottom: 35px;
+  }
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    z-index: 900;
+  }
+  .lower-button-bar,
+  .ipad-lower-btn {
+    position: fixed;
+    right: 0;
+    bottom: 36px;
+    z-index: 900;
+  }
+  .cm-ipad-button-hide {
+    display: none;
+  }
+}
+
+.cm-info-icon-padding {
+  padding-left: 20px;
+}
+.action-button-dropdown {
+  line-height: 25px;
+  width: 25px;
+}
+.action-button-dropdown:focus {
+  outline: none !important;
+  border: 1px solid #aaafb9 !important;
+}
+.file-attachment-lh-25 {
+  line-height: 25px;
+}
+
+.card-area {
+  height: calc(100% - 45px);
+  width: 100%;
+  margin-top: 25px;
+}
+
+.card-subtitle {
+  margin-top: 15px;
+}
+
+.card-text {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.card-body {
+  overflow-y: auto;
+}
+
+.widget-edit-header {
+  background-color: lightgrey;
+  padding-top: 0.1rem;
+  padding-right: 0px;
+  padding-bottom: 0.1rem;
+}
+.widget-navbar {
+  padding-bottom: 0px;
+  padding-top: 0px;
+  padding-left: 0.5rem;
+  padding-right: 0px;
+}
+.alloybody {
+  background-color: $alloy-body-background;
+}
+
+.alloyheader {
+  background-color: $alloy-header-background;
+}
+
+.alloy-dark-icon {
+  color: $alloy-dark-icon-color;
+}
+
+.alloy-font {
+  font-family: $alloy-font-family;
+  font-size: 12px;
+}

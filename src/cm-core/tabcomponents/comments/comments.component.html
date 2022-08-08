@@ -1,0 +1,22 @@
+<form
+  [formGroup]="theForm"
+  class="commentsform"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  style="height: 100%;"
+>
+  <div class="h-100">
+    <cm-comment
+      [formControlName]="commentField"
+      [override]="secureOverride"
+      [viewonly]="isInquiryMode || disableCommentsForm"
+      [disabled]="isInquiryMode || disableCommentsForm"
+      fullheight="true"
+      [secure]="secureAbstract"
+      (changed)="checkSpelling()"
+      id="tabComments"
+    ></cm-comment>
+  </div>
+</form>

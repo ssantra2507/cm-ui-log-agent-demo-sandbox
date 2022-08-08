@@ -1,0 +1,333 @@
+import { OpenitemsService, LockingService, AuthenticationService, EncounterService } from 'src/cm-services/public-api';
+import { ToastrService } from 'ngx-toastr';
+import { Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
+import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from '../modal/message/message.component';
+
+/** Navigation class used for centralizing navigation functionality. */
+export class Navigation {
+  /** function code */
+  functioncode: MidasFunctions;
+  /** message reference */
+  messageRef: BsModalRef;
+  /** modal reference */
+  modalRef: BsModalRef;
+  /** patient OID */
+  patientOID = null as number;
+  /** encounter OID */
+  encounterOID = null as number;
+  /** episode OID */
+  episodeOID = null as number;
+  /** nonpatient Name */
+  nonpatientName = '';
+  /** Parameters to pass though navigation */
+  navParams = {};
+  /** form OID */
+  formOID: number;
+  /** Care Management class for database references */
+  cmFunctions: CareManagementFunctions;
+
+  /** navigation class constructor.
+   * @param toastr the toast service
+   * @param router the routing service
+   * @param authservice the authentication service
+   * @param modalService the modal service
+   * @param openitemsService the open items service
+   * @param lockingService the locking service
+   * @param encounterService the encounter service
+   */
+  constructor(
+    private toastr: ToastrService,
+    private router: Router,
+    public authservice: AuthenticationService,
+    private modalService: BsModalService,
+    private openitemsService: OpenitemsService,
+    private lockingService: LockingService,
+    private encounterService: EncounterService
+  ) {
+    // Populate the cmFunctions property with the Care Management function list
+    this.cmFunctions = new CareManagementFunctions();
+  }
+
+  /** navigate - Navigate to a form.
+   * @param functioncode the functioncode to nav to
+   * @param patientOID the patient oid
+   * @param encounterOID the encounter oid
+   * @param episodeOID the episode OID
+   * @param nonpatientName the non-patient name
+   * @param messageRef the message reference from BSModalRef for the locking message dialog
+   * @param modalRef if the navigation happens from a modal dialog this is the reference to that modal dialog so that we can close it on navigation.
+   * @param navParams if there are additional navigation params they are captured here.
+   * @param formOID the form OID
+   */
+  navigate(
+    functioncode: MidasFunctions,
+    patientOID: number,
+    encounterOID: number,
+    episodeOID: number,
+    nonpatientName: string,
+    messageRef: BsModalRef,
+    modalRef?: BsModalRef,
+    navParams?: {},
+    formOID = 0
+  ) {
+    this.messageRef = messageRef;
+    this.functioncode = functioncode;
+    this.patientOID = patientOID;
+    this.encounterOID = encounterOID ? encounterOID : 0;
+    this.episodeOID = episodeOID;
+    this.nonpatientName = nonpatientName ? nonpatientName : '0';
+    this.navParams = navParams ? navParams : {};
+    this.formOID = formOID ? formOID : 0;
+    if (modalRef) {
+      this.modalRef = modalRef;
+    }
+
+    this.renavigate();
+  }
+
+  /** renavigate - Perform the actual navigation, it is called renavigate so that redirection from the locking can call this function */
+  private renavigate(): void {
+    let lockCheckID: number = null;
+
+    let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
+
+    const FMDictNo = moduleFunction.MidFMNumber;
+
+    const globref = moduleFunction.GlobalReference?.length > 0 ? moduleFunction.GlobalReference[0] : null;
+    const checkLock = this.functioncode !== moduleFunction.IDView;
+
+    if (checkLock) {
+      switch (moduleFunction.FeatureLevel) {
+        case FeatureLevel.Encounter: {
+          lockCheckID = this.encounterOID;
+          break;
+        }
+        case FeatureLevel.Episode: {
+          if (globref === 'MIDMR') {
+            lockCheckID = this.episodeOID;
+          } else {
+            lockCheckID = this.episodeOID || this.encounterOID;
+          }
+          break;
+        }
+        case FeatureLevel.Patient: {
+          lockCheckID = this.patientOID;
+        }
+      }
+    }
+
+    let pillkey = moduleFunction.GetPillKey(
+      this.functioncode,
+      this.patientOID,
+      this.encounterOID,
+      this.episodeOID,
+      this.formOID
+    );
+
+    let routeparams = moduleFunction.GetRouteParams(
+      moduleFunction.DefaultRoute,
+      this.functioncode,
+      this.patientOID,
+      this.encounterOID,
+      this.episodeOID,
+      this.formOID,
+      this.nonpatientName
+    );
+
+    const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
+
+    if (openPill) {
+      this.router.navigate([openPill]);
+      this.close();
+    } else {
+      if (
+        this.functioncode === CMFunctionsTree.Discharge.IDEdit ||
+        this.functioncode === CMFunctionsTree.Discharge.IDView
+      ) {
+        this.encounterService.isDischargeTypeOutpatient(this.encounterOID).subscribe((outOfPatient) => {
+          if (outOfPatient) {
+            this.showDischargeIsOutpatient();
+          } else {
+            this.navParams = { outpatientCheck: true, ...this.navParams };
+            this.routeToPage(checkLock, lockCheckID, routeparams, globref, FMDictNo);
+          }
+        });
+      } else {
+        this.routeToPage(checkLock, lockCheckID, routeparams, globref, FMDictNo);
+      }
+    }
+  }
+
+  /** routeToPage
+   * Performs the router navigation to the appropriate page
+   * @param checkLock - boolean - Whether or not to check for locks
+   * @param lockCheckID - number - What unique value to check for a lock with
+   * @param routeparams - any[] - routing parameters for navigation
+   * @param globref - string - Global Reference in database
+   * @param FMDictNo - string - fileMan dictionary ID (used to look at extended fields)
+   */
+  private routeToPage(
+    checkLock: boolean,
+    lockCheckID: number,
+    routeparams: (string | number)[],
+    globref: string,
+    FMDictNo: number
+  ): void {
+    if (globref === 'MIDMR') {
+      routeparams[3] = this.episodeOID;
+    }
+    if (!checkLock || !lockCheckID) {
+      this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+      this.close();
+    } else if (globref === 'MIDFOC') {
+      // This is a Focus Form
+
+      /*
+      Not Locked:
+        "LockID": 20116,
+      Locked:
+        "LockID": 0,
+        "LockMessage": "Record currently being processed by Andrew Smith.",
+      */
+      const key = 'initResponse';
+      const initResponse = this.navParams[key];
+      if (initResponse) {
+        if (initResponse?.LockID !== 0) {
+          // Not Locked!
+          this.close();
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+        } else {
+          const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
+          if (initResponse?.EpisodeOID === 0) {
+            // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
+            const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
+            this.openMessage(lockTitle, lockMessage, MessageIcon.warning, 'Close', [], 'btn-primary');
+          } else {
+            const lockMessage = initResponse?.LockMessage;
+            this.openMessage(
+              lockTitle,
+              lockMessage,
+              MessageIcon.warning,
+              'Cancel',
+              [{ text: 'Open as Read-Only', value: 'oaro' }],
+              'btn-light'
+            ); // The cancel button is white for this one
+          }
+        }
+      }
+    } else {
+      this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
+        if (lockStatus.Result === 'Not Locked') {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        } else if (lockStatus.Result === 'Locked') {
+          this.showRecordIsLockedMessage(lockStatus);
+        } else {
+          this.showFormIsLockedMessage(lockStatus);
+        }
+      });
+    }
+  }
+
+  /** showDischargeIsOutpatient - opens up a modal informing user that encounter is oupatient type and can't be opened. */
+  showDischargeIsOutpatient() {
+    this.openMessage(
+      'Outpatient Record',
+      'You cannot use the Discharge function with an outpatient encounter type.',
+      MessageIcon.warning,
+      'Ok',
+      null,
+      'btn-light'
+    ); // The cancel button is white for this one
+  }
+
+  /** showRecordIsLockedMessage - opens up a modal with a 'Open read-only' or 'Cancel' option
+   * @param lockStatus is the lock status of the resource
+   */
+  showRecordIsLockedMessage(lockStatus: UIUXLockStatus) {
+    this.openMessage(
+      'Record is Locked',
+      'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
+      MessageIcon.warning,
+      'Cancel',
+      [{ text: 'Open as Read-Only', value: 'oaro' }],
+      'btn-light'
+    ); // The cancel button is white for this one
+  }
+
+  /** showFormIsLockedMessage - opens up a modal with a 'Open read-only' or 'Cancel' option
+   * @param lockStatus is the lock status of the resource
+   */
+  showFormIsLockedMessage(lockStatus: UIUXLockStatus) {
+    this.openMessage(
+      'Form is Locked',
+      lockStatus.Result,
+      MessageIcon.warning,
+      'Cancel',
+      [{ text: 'Open as Read-Only', value: 'oaro' }],
+      'btn-light'
+    ); // The cancel button is white for this one
+  }
+
+  /** openMessage
+   * Generic logic to open a message box with info about login status
+   * @param titleText is the text for the title of the box
+   * @param messageText is the message text for the box
+   * @param iconType is the type of icon (success, info, warning or error)
+   * @param cancelText is the text for the cancel button
+   * @param buttons is the array of texts and values for the other buttons, if any
+   * @param cancelStyle is the display style for the cancel button (default is btn-light)
+   */
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    cancelText: string,
+    buttons: ModalResponseButton[],
+    cancelStyle: string
+  ) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        cancelbuttontext: cancelText,
+        cancelstyle: cancelStyle,
+        responseButtons: buttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      if (this.messageRef.content.formclosed) {
+        finishedSubscriber.unsubscribe();
+        if (this.messageRef.content.value === 'oaro') {
+          const inquiryCode = this.cmFunctions.getViewFromEdit(this.functioncode);
+          if (!inquiryCode) {
+            // TODO: Implement other Forms.
+            this.toastr.error('', 'Entries available on Desktop Application only', {
+              positionClass: 'toast-top-center',
+            });
+            return false;
+          } else {
+            this.functioncode = inquiryCode;
+            this.renavigate();
+          }
+        }
+      }
+    });
+  }
+
+  /** close method in case this navigation happens from a modal dialog box. */
+  close() {
+    if (this.modalRef) {
+      this.modalRef.hide();
+    }
+    this.toastr.clear();
+  }
+}

@@ -1,0 +1,201 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="top-row form-row ipad-px-1 pl-1" *ngIf="theForm.get('Outcomes')">
+    <div class="col-lg-1 col-md-12 pl-0 pt-lg-2 ipad-outcome-pl"><label for="inpOutcome">Outcome</label></div>
+    <div
+      class="col-lg-11 col-md-12 border border-1 border-solid sidebar-open-outcome border-medium-grey multiline-frame sidebar-open-ml-3"
+    >
+      <cm-dictionarymultr
+        [dictionary]="outcomeDictionary"
+        [disabled]="isInquiry || disableOutcomesForm"
+        fgName="Outcomes"
+        [templateItem]="outcomeTemplate"
+        [parentArray]="theModel.Outcomes"
+        (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+      ></cm-dictionarymultr>
+    </div>
+  </div>
+  <div class="row validation-row" *ngIf="theForm.get('Outcomes')">
+    <div class="ml-auto mb-lg-2 col-lg-11 col-md-12 pl-13 pl-11 sidebar-open-validation pt-1">
+      <span *ngIf="hasError(theForm.get('Outcomes'))" class="text-invalid">
+        {{ validationError(theForm.get('Outcomes'), 'Outcomes') }}
+      </span>
+    </div>
+  </div>
+  <div class="row pl-0 pr-1">
+    <div class="col-lg-1 col-md-12 pt-lg-1"><label for="outcomesTreatment">Treatment</label></div>
+    <div class="col-lg-11 col-md-12 form-icon-wrapper ipad-icon-wrapper sidebar-open-ml-3 pt-1">
+      <cm-text
+        formControlName="Treatment"
+        [readonly]="disableOutcomesForm"
+        maxlength="60"
+        [cmclass]="hasError(theForm.get('Treatment')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-text>
+    </div>
+  </div>
+  <div class="row validation-row">
+    <div class="ml-auto mb-lg-2 pl-13 col-lg-11 col-md-12 sidebar-open-validation">
+      <span *ngIf="hasError(theForm.get('Treatment'))" class="text-invalid">
+        {{ validationError(theForm.get('Treatment'), 'Treatment') }}
+      </span>
+    </div>
+  </div>
+  <div class="row pl-0 pr-1">
+    <div class="col-lg-1 col-md-12 pt-lg-1"><label for="outcomesComment">Comment</label></div>
+    <div class="col-lg-11 col-md-12 form-icon-wrapper ipad-icon-wrapper sidebar-open-ml-3 pt-1">
+      <cm-text
+        formControlName="Comment"
+        [readonly]="disableOutcomesForm"
+        maxlength="60"
+        [cmclass]="hasError(theForm.get('Comment')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+      ></cm-text>
+    </div>
+  </div>
+  <div class="row validation-row">
+    <div class="ml-auto mb-lg-2 mb-2 col-lg-11 col-md-12 pl-13 sidebar-open-validation">
+      <span *ngIf="hasError(theForm.get('Comment'))" class="text-invalid">
+        {{ validationError(theForm.get('Comment'), 'Comment') }}
+      </span>
+    </div>
+  </div>
+  <div class="row multiline-table-header pl-0 pr-1" *ngIf="theForm.get('Interventions')">
+    <div class="col-md-12">
+      <div class="row form-row multiline-table-header py-0 px-0 m-0">
+        <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+          <div class="form-row" style="padding: 0px;">
+            <div class="col-4 grid-header px-2">Date</div>
+            <div class="col grid-header px-2">Intervention</div>
+            <div class="col-auto grid-header pl-0 pr-1"></div>
+          </div>
+        </div>
+      </div>
+      <div
+        [ngClass]="
+          setClasses(isOutcomesTabBtnClicked, outcomesTypeGridLength, intialNumofRows, false, 'OutcomesTypeGrid')
+        "
+        class="table-overflow table-border-color"
+        formArrayName="Interventions"
+      >
+        <div
+          *ngFor="let item of this.getControls(theForm, 'Interventions'); let i = index"
+          class="form-row m-0"
+          style="padding: 0px;"
+          [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+          formGroupName="{{ i }}"
+          id="OutcomesTypeGrid{{ i }}"
+        >
+          <div class="col-4 border-1 border-solid input-group-multiple form-icon-wrapper px-1 my-1">
+            <cm-date
+              formControlName="InterventionDate"
+              (changed)="errorCheckInterventions(item, interventionTemplate); setOutcomesGridLength()"
+              [cmclass]="hasError(item.get('InterventionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [disabled]="isInquiry || disableOutcomesForm"
+              (click)="setDateInterventionCurrentRow(i)"
+              [currentDateError]="this.interventionError"
+            >
+            </cm-date>
+          </div>
+          <div
+            class="col border-1 border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+          >
+            <cm-dictionarylocal
+              name="Intervention"
+              (changed)="errorCheckInterventions(item, interventionTemplate); setOutcomesGridLength()"
+              [dictdata]="interventions"
+              formControlName="Intervention"
+              (click)="setDateInterventionCurrentRow(i)"
+              container="body"
+              [cmclass]="hasError(item.get('Intervention')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [disabled]="isInquiry || disableOutcomesForm"
+              fieldLabelText="Intervention"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionarylocal>
+          </div>
+          <div class="col-auto pr-1 pl-0 my-1">
+            <button
+              id="interventionmenu{{ i }}"
+              class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+              type="button"
+              [disabled]="isInquiry"
+              data-toggle="dropdown"
+              aria-haspopup="true"
+              aria-expanded="false"
+              (focus)="this.setCurrentRow(i)"
+            >
+              <i class="fa fa-caret-down"></i>
+            </button>
+            <ul
+              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+              container="body"
+              aria-labelledby="dropdownMenuButton"
+              [attr.aria-labelledby]="'interventionmenu' + i"
+              style="min-width: 50px;"
+            >
+              <li class="dropdown-header text-body">Row Actions</li>
+              <br />
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                (click)="insertItem(i, item, interventionTemplate); setOutcomesGridLength()"
+              >
+                <i class="fa fa-plus" tooltip="Insert Row" placement="top"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="cutItem(i, item, 'intervention'); setOutcomesGridLength()"
+              >
+                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="copyItem(i, item, 'intervention')"
+              >
+                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="isClipboardEmpty('intervention') ? 'dropdown-item-disabled' : ''"
+                (click)="pasteItem(i, item, 'intervention', interventionTemplate); setOutcomesGridLength()"
+              >
+                <i
+                  class="fa fa-paste"
+                  [tooltip]="isClipboardEmpty('intervention') ? '' : 'Paste Row'"
+                  placement="left"
+                ></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                (click)="removeItem(i, item); setOutcomesGridLength()"
+              >
+                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="left"></i>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="outcomesTypeGridLength > intialNumofRows" class="cm-view-more-background">
+        <div class="btn-view-more-less-container">
+          <button
+            type="button"
+            class="btn btn-primary btn-rounded mr-2 ml-1 px-3 mt-3"
+            (click)="toggleViewMoreLessButton()"
+          >
+            View {{ isOutcomesTabBtnClicked ? 'Less' : 'More' }}
+          </button>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="col text-invalid pl-13">{{ this.interventionError }}</div>
+      </div>
+    </div>
+  </div>
+</form>

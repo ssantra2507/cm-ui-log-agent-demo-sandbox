@@ -1,0 +1,18 @@
+@import 'src/cm-app/variables.scss';
+
+.form-icon-wrapper {
+  position: relative;
+}
+
+.focus-form {
+  padding: 25px;
+}
+
+.focus-row {
+  padding-bottom: 30px;
+}
+
+.dependent-grid-label {
+  font-weight: bold;
+  font-size: larger;
+}

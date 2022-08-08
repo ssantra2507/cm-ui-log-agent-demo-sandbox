@@ -1,0 +1,72 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.grid-header {
+  background: rgba(#0047ba, 0.1);
+  // border: 1px solid white;
+  //width: 50%;
+  // padding-left: 10px;
+  // padding-right: 10px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  font-weight: 600;
+}
+
+.dependent-grid-label {
+  top: -5px;
+  position: relative;
+  background-color: white;
+  font-weight: 600;
+}
+
+.control-line-height {
+  line-height: 29px;
+}
+
+.anchor {
+  position: relative;
+}
+
+.key-position {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+}
+
+.border-gray {
+  border: 1px solid #dadddc;
+}
+// CSS specific to contacts component
+.cm-view-less {
+  height: 569px;
+}
+.cm-view-more {
+  height: 81px;
+}
+.cm-height-fixed {
+  height: 84px;
+}
+
+@media (min-width: 992px) {
+  .state-padding {
+    padding-left: 5px !important;
+  }
+
+  .text-invalid {
+    margin-left: -5px;
+  }
+
+  .zip-invalid {
+    margin-left: -21px;
+  }
+
+  .contacts-invalid {
+    margin-left: 1px;
+  }
+}
+
+@media (max-width: 992px) {
+  .text-invalid {
+    padding-left: 6px;
+  }
+}

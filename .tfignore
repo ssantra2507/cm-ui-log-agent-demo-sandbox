@@ -1,0 +1,28 @@
+#######################################
+#
+# Files to ignore
+#
+# dependencies
+/node_modules
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/*
+
+# Testing
+/coverage
+TESTS-*
+
+# Distribution
+/dist
+
+# Documentation
+/documentation
+
+# System Files
+.DS_Store
+Thumbs.db

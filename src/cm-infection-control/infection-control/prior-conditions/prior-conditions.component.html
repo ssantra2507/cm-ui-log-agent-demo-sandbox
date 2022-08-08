@@ -1,0 +1,618 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0">Risk Factor</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="RiskFactors"
+          [ngClass]="getGridClasses('RiskFactors')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'RiskFactors'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('RiskFactors') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="RiskFactors{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <cm-dictionarylocal
+                name="Factor"
+                formControlName="Factor"
+                [cmclass]="hasError(item.get('Factor')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'RiskFactors')"
+                (changed)="fillLastItem(item, riskFactorsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Factor"
+                [dictdata]="riskFactorsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="RiskFactorsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i, 'RiskFactors')"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, riskFactorsTemplate, 'RiskFactors')"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Factor', riskFactorsTemplate, 'RiskFactors')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Factor')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Factor') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Factor', riskFactorsTemplate, 'RiskFactors')"
+                >
+                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('Factor') ? '' : 'Paste Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item, riskFactorsTemplate, 'RiskFactors')"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('RiskFactors') > this.initialNumOfRows.get('RiskFactors')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('RiskFactors')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('RiskFactors') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('RiskFactors')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('RiskFactors')) }}
+          </span>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0">Diagnostic</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="Diagnostics"
+          [ngClass]="getGridClasses('Diagnostics')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Diagnostics'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('Diagnostics') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="Diagnostics{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <cm-dictionarylocal
+                name="Diagnostic"
+                formControlName="Diagnostic"
+                [cmclass]="hasError(item.get('Diagnostic')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'Diagnostics')"
+                (changed)="fillLastItem(item, diagnosticsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Diagnostic"
+                [dictdata]="diagnosticsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="DiagnosticsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i, 'Diagnostics')"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, diagnosticsTemplate, 'Diagnostics')"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Diagnostic', diagnosticsTemplate, 'Diagnostics')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Diagnostic')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Diagnostic') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Diagnostic', diagnosticsTemplate, 'Diagnostics')"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('Diagnostic') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item, diagnosticsTemplate, 'Diagnostics')"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('Diagnostics') > this.initialNumOfRows.get('Diagnostics')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('Diagnostics')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('Diagnostics') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('Diagnostics')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('Diagnostics')) }}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0">Implant</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="Implants"
+          [ngClass]="getGridClasses('Implants')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Implants'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('Implants') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="Implants{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <cm-dictionarylocal
+                name="Implant"
+                formControlName="Implant"
+                [cmclass]="hasError(item.get('Implant')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'Implants')"
+                (changed)="fillLastItem(item, implantsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Implant"
+                [dictdata]="implantsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="ImplantsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i, 'Implants')"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, implantsTemplate, 'Implants')"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Implant', implantsTemplate, 'Implants')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Implant')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Implant') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Implant', implantsTemplate, 'Implants')"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('Implant') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item, implantsTemplate, 'Implants')"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('Implants') > this.initialNumOfRows.get('Implants')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('Implants')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('Implants') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('Implants')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('Implants')) }}
+          </span>
+        </div>
+      </div>
+      <div class="col-sm-2 col-lg-2">
+        <div class="form-row left-padding">
+          <div class="col-lg-9 col-md-12"><label>Readmit &lt; 30</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <label class="checkboxinput">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                name="Readmit"
+                id="Readmit"
+                value="Readmit"
+                formControlName="Readmit"
+                [attr.disabled]="isInquiry"
+              />
+              <span class="checkbox"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row top-row">
+      <div class="col-sm-12 col-lg-12 pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0">Preop Antimicrobial</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Dose</div>
+              <div class="col grid-header-column-title pl-0 pr-0">Route</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Date Given</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Time Given</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="PreopAntimicrobials"
+          [ngClass]="getGridClasses('PreopAntimicrobials')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'PreopAntimicrobials'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('PreopAntimicrobials') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="PreopAntimicrobials{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-dictionarylocal
+                name="PreopAntimicrobial"
+                formControlName="PreopAntimicrobial"
+                [cmclass]="hasError(item.get('PreopAntimicrobial')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
+                (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="PreopAntimicrobial"
+                [dictdata]="preopAntimicrobialsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="PreopAntimicrobialDose"
+                formControlName="PreopAntimicrobialDose"
+                [cmclass]="hasError(item.get('PreopAntimicrobialDose')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
+                (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
+                style="width: 100%"
+                [disabled]="isInquiry"
+              ></cm-text>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <cm-dictionarylocal
+                name="PreopAntimicrobialRoute"
+                formControlName="PreopAntimicrobialRoute"
+                [cmclass]="
+                  hasError(item.get('PreopAntimicrobialRoute')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                "
+                (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
+                (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="PreopAntimicrobialRoute"
+                [dictdata]="preopAntimicrobialsRouteDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-date
+                name="PreopAntimicrobialDateGiven"
+                formControlName="PreopAntimicrobialDateGiven"
+                (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
+                [cmclass]="
+                  hasError(item.get('PreopAntimicrobialDateGiven')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                "
+                style="width: 100%"
+                (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
+              ></cm-date>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-time
+                type="text"
+                formControlName="PreopAntimicrobialTimeGiven"
+                [readonly]="isInquiry"
+                [cmclass]="
+                  hasError(theForm.get('PreopAntimicrobialTimeGiven')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                "
+                (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
+                (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
+              ></cm-time>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="PreopAntimicrobialsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i, 'PreopAntimicrobials')"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, preopAntimicrobialsTemplate, 'PreopAntimicrobials')"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'PreopAntimicrobial', preopAntimicrobialsTemplate, 'PreopAntimicrobials')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'PreopAntimicrobial')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('PreopAntimicrobial') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'PreopAntimicrobial', preopAntimicrobialsTemplate, 'PreopAntimicrobials')"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('PreopAntimicrobial') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item, preopAntimicrobialsTemplate, 'PreopAntimicrobials')"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('PreopAntimicrobials') > this.initialNumOfRows.get('PreopAntimicrobials')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('PreopAntimicrobials')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('PreopAntimicrobials') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('PreopAntimicrobials')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('PreopAntimicrobials')) }}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-8 col-lg-8 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Info Source</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="InfoSource"
+              dictionary="InfoSources"
+              [cmclass]="isInvalid('InfoSource') ? 'form-icon-field-invalid' : ''"
+            ></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-8 col-lg-8 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Tracer</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Tracer"
+              [cmclass]="isInvalid('Tracer') ? 'form-icon-field-invalid' : ''"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('Tracer')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('Tracer'), 'Tracer') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

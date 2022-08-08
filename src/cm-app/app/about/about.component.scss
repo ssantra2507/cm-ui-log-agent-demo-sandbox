@@ -1,0 +1,94 @@
+@import 'src/cm-app/variables.scss';
+
+.radio-line {
+  padding-top: 12px;
+}
+
+.form-icon-wrapper {
+  position: relative;
+}
+
+.bottom-search-btn {
+  position: absolute;
+  bottom: -4px;
+}
+
+.right {
+  right: 0;
+}
+
+.dot {
+  height: 5px;
+  width: 5px;
+  background-color: black;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.paging-bar-sm {
+  background-color: #f5f5f7;
+}
+
+.focus-form {
+  padding: 5px;
+}
+
+.focus-row {
+  padding-bottom: 10px;
+}
+
+.go-to-form-container {
+  padding-bottom: 20px;
+}
+
+.focus-id-box {
+  min-height: 30px;
+  min-width: 374px;
+  width: 100%;
+}
+
+.large-box {
+  width: 100%;
+  height: 100%;
+}
+.header-text {
+  color: black;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.label-text {
+  color: black;
+  font-size: 12px;
+  font-weight: bold;
+}
+.aboutStyle {
+  background-color: #23395d;
+  font-size: 18px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: left;
+  height: 35px;
+  width: 100%;
+  text-justify: auto;
+  opacity: 1;
+  margin-left: auto;
+  padding-left: 10px;
+  padding-top: 5px;
+}
+.aboutInfo {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  -ms-word-break: break-all;
+  word-wrap: break-word;
+  word-break: break-all;
+  -ms-hyphens: auto;
+  -moz-hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-y: scroll;
+  font-size: 12px;
+  height: 100%;
+  width: 100%;
+  resize: none;
+}

@@ -1,0 +1,173 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.sidenav-container {
+  border-right: solid 1px grey;
+}
+
+.sidenav-section {
+  padding: 8px;
+  // margin-bottom: 36px;
+  width: 260px;
+  height: 100%;
+  overflow-y: auto;
+  min-height: 100%;
+}
+
+/** when only one item in side bar **/
+.sidebar-area-full {
+  overflow-y: auto;
+  height: calc(95vh - 100px);
+}
+
+/** when width smaller than 768 **/
+.sidebar-area {
+  overflow-y: auto;
+  height: calc(50vh - 93px);
+}
+
+// the bottom bar appears when greater than 768px.  Need to account for this.
+@media (min-width: 768px) {
+  .sidebar-area {
+    overflow-y: auto;
+    height: calc(50vh - 100px);
+  }
+}
+
+.sidenav-item {
+  margin-top: 15px;
+  margin-bottom: 15px;
+  cursor: pointer;
+  display: flex;
+  width: 100%;
+}
+
+.sidenav-item-link {
+  width: 100%;
+}
+
+.sidenav-item-favorite {
+  width: 100%;
+  padding-left: 22px; // align to the header indention.
+  padding-right: 5px;
+  margin: 15px 0px;
+  cursor: pointer;
+}
+
+.sidenav-item-favorite-header {
+  margin-top: 15px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sidenav-item-favorite-sub {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  margin-bottom: 15px;
+  font-size: 12px;
+}
+
+.sidenav-item-notes {
+  margin-bottom: 15px;
+  cursor: pointer;
+}
+
+.sidenav-item-remove {
+  color: $conduentbluelight;
+}
+
+.close-sidenav {
+  cursor: pointer;
+}
+
+.sidebar-item {
+  margin-top: 5px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  display: flex;
+  border-top: solid 1px lightgrey;
+  border-bottom: solid 1px lightgrey;
+}
+
+.sidebar-item-header {
+  width: 100%;
+}
+
+.sidebar-item-add {
+  margin-left: 25px;
+  color: $conduentbluelight;
+}
+
+.sidebar-item-edit {
+  margin-left: 0px;
+  color: $conduentbluelight;
+}
+
+.fa-thumb-tack {
+  color: $conduentblue;
+  -webkit-text-fill-color: white; /* Will override color (regardless of order) */
+  -webkit-text-stroke-width: 1px;
+  -webkit-text-stroke-color: $conduentblue;
+  margin-right: 15px;
+}
+
+.expander:before {
+  font-family: 'Font Awesome 5 Free';
+  content: '\f0d7';
+  padding: 5px;
+}
+.expander.collapsed:before {
+  content: '\f0d8';
+}
+
+.remove-icon {
+  margin-right: 12px;
+}
+
+.text-primary {
+  color: white !important;
+}
+
+.subject-black {
+  color: black;
+  font-weight: normal;
+}
+
+.subject-blue {
+  color: $blue;
+  font-weight: bold;
+}
+
+.reminder-box-edit {
+  border-bottom: 1px solid lightgrey;
+  border-radius: 0px 0px 0px 0px;
+  margin-left: 2px;
+  margin-right: 0px;
+}
+
+.reminder-box-display {
+  border: none;
+  margin-left: 22px;
+  margin-right: 0px;
+}
+
+.pad-rnhead {
+  padding-left: 24px;
+}
+
+.check-box-item {
+  width: 85%;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 799px) {
+  .sidenav-section {
+    background-color: white;
+    z-index: 999;
+    position: absolute;
+    top: 0px;
+  }
+}

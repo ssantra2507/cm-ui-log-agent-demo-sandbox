@@ -1,0 +1,145 @@
+<div class="container-fluid">
+  <div class="row justify-content-between pt-explorer-topbar" (click)="topLevelPatientShow()">
+    <div class="col">
+      <h3 class="pt-explorer-topbar__title">
+        Patient: <strong>{{ patientName }}</strong>
+      </h3>
+    </div>
+    <div class="col-2 text-right">
+      <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Reload Page">
+        <i class="fa fa-redo" (click)="reload()"></i>
+      </button>
+      <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
+        <i class="fa fa-question"></i>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="container-fluid">
+  <div class="row">
+    <div
+      #dataTreeContainer
+      class="col-5 pt-explorer-tree-container"
+      [ngClass]="
+        patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
+      "
+    >
+      <div *ngIf="dataTree" class="row pt-explorer-tree-header">
+        <span>
+          <i
+            class="text-conduentblue fas fa-angle-double-down"
+            tooltip="Expand All"
+            triggers="hover"
+            (click)="expandAll()"
+          ></i>
+        </span>
+        <span class="divider"> | </span>
+        <span>
+          <i
+            class="text-conduentblue fas fa-angle-double-up"
+            tooltip="Collapse All"
+            triggers="hover"
+            (click)="collapseAll()"
+          ></i>
+        </span>
+      </div>
+      <p-tree
+        #expandingTree
+        [value]="dataTree"
+        styleClass="pt-explorer-tree d-flex justify-content-between"
+        selectionMode="single"
+        [(selection)]="selectedNode"
+        (onNodeSelect)="nodeSelect($event)"
+        (dblclick)="toggleNode()"
+        [loading]="loading"
+        emptyMessage=""
+      >
+      </p-tree>
+    </div>
+
+    <div *ngIf="records; else patientNode" class="col-7 pr-0">
+      <div #eContainer class="encounter-container row w-100">
+        <div
+          class="col-12 pr-0"
+          [ngClass]="
+            patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
+          "
+        >
+          <p-table
+            class="w-100"
+            #selectedDataTable
+            [columns]="this.columnDefs"
+            [value]="this.records"
+            selectionMode="single"
+            [(selection)]="selectedRecord"
+            (onRowSelect)="singleClick($event)"
+            tableStyleClass="ptEpisode"
+            [resizableColumns]="true"
+          >
+            <!-- Add prop [pSortableColumn]="col.field" to  make  columns sortable - JV MAR/17/20 -->
+            <ng-template pTemplate="header" let-columns>
+              <tr>
+                <th *ngFor="let col of columns" class="selected_node_header" pResizableColumn>
+                  {{ col.header }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-rowData let-columns="columns">
+              <tr
+                [pSelectableRow]="rowData"
+                [pSelectableRowDisabled]="rowData.isSecured && !rowData.isReadOnly"
+                [tooltip]="returnSecurityTooltip(rowData.isSecured, rowData.isReadOnly)"
+                style="cursor: pointer;"
+              >
+                <td *ngFor="let col of columns; let i = index" class="p-resizable-column">
+                  <span
+                    [ngClass]="
+                      returnPrivacyStyle(rowData[col.field], rowData.isSecured, col.index, rowData.isReadOnly) ||
+                      (i === 0 ? 'private-content text-nowrap' : '')
+                    "
+                  >
+                    <span [ngClass]="rowData[col.field] === '<Secured Entry>' ? 'font-italic' : ''">
+                      {{ fieldMarkupText(rowData[col.field], rowData[0] === '<' + 'Secured Entry' + '\>') }}
+                    </span>
+                  </span>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </div>
+    <ng-template #patientNode>
+      <div #eContainer *ngIf="patient" class="col">
+        <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw">
+          <ng-template pTemplate="header">
+            <tr>
+              <th pResizableColumn>Name</th>
+              <th pResizableColumn>Universal ID</th>
+              <th pResizableColumn>Birth Date</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-pat>
+            <tr
+              *ngIf="!patientSecurityMessage || !patientInquirySecurityMessage"
+              (click)="singleClick($event)"
+              class="pat-node"
+            >
+              <td class="p-resizable-column">{{ pat.Info.Name }}</td>
+              <td class="p-resizable-column">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
+              <td class="p-resizable-column">{{ pat.Info.DOB }}</td>
+            </tr>
+            <tr
+              *ngIf="patientSecurityMessage && patientInquirySecurityMessage"
+              tooltip="No security to open this Registration"
+            >
+              <td>
+                <span class="private private-content text-nowrap lightgrey">Secured Entry</span>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </ng-template>
+  </div>
+</div>

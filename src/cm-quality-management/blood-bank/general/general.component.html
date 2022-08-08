@@ -1,0 +1,233 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="grid-header text-center">
+              <label for="Components" class="grid-header-label required-grid">Components</label>
+            </div>
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0 required-grid">Component</div>
+              <div class="col-2 grid-header-column-title pl-4 pr-2">Order Type</div>
+              <div class="col-2 grid-header-column-title pl-4 pr-2">No.Transfused</div>
+              <div class="col-2 grid-header-column-title pl-4 pr-2">Date</div>
+              <div class="col-2 grid-header-column-title pl-4 pr-2">Time</div>
+              <div class="col-2 md-12 grid-header-column-title pl-4 pr-2">More</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="Components"
+          [ngClass]="getGridClasses('Components')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Components'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('Components') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="Components{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-dictionarylocal
+                name="Component"
+                formControlName="Component"
+                [cmclass]="hasError(theForm.get('Component')) ? 'form-icon-field-invalid' : ''"
+                (onfocus)="setCurrentRow(i, 'Components')"
+                (changed)="fillLastItem(item, componentsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Components"
+                [dictdata]="componentsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                name="OrderType"
+                formControlName="OrderType"
+                [cmclass]="hasError(item.get('OrderType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'Components')"
+                (changed)="fillLastItem(item, componentsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="OrderType"
+                [dictdata]="orderTypeDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="UnitsTransfused"
+                formControlName="UnitsTransfused"
+                [maxlength]="6"
+                style="width: 100%"
+              ></cm-text>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-date
+                name="DateOfTransfusion"
+                formControlName="DateOfTransfusion"
+                (onfocus)="setCurrentRow(i, 'Components')"
+                [cmclass]="hasError(item.get('DateOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                style="width: 100%"
+                (changed)="fillLastItem(item, componentTemplate)"
+              ></cm-date>
+            </div>
+
+            <div class="col form-icon-wrapper">
+              <cm-time
+                type="text"
+                formControlName="TimeOfTransfusion"
+                [cmclass]="hasError(item.get('TimeOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [readonly]="isInquiry"
+              ></cm-time>
+            </div>
+
+            <div class="col form-icon-wrapper">
+              <button type="button" class="btn text text-decoration-none open-button" [disabled]="true">
+                <span class="open-label">More</span>
+              </button>
+            </div>
+
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="ComponentsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i, 'Components')"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, componentTemplate, 'Components')"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Component', componentTemplate, 'Components')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Component')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Component') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Component', componentTemplate, 'Components')"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('Component') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item, componentTemplate, 'Components')"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('Components') > this.initialNumOfRows.get('Components')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('Components')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('Components') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('Components')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('Components')) }}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Final Disposition</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="FinalDisposition"
+              dictionary="QMDisposition"
+              [cmclass]="isInvalid('FinalDisposition') ? 'form-icon-field-invalid' : ''"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('FinalDisposition')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('FinalDisposition'), 'FinalDisposition') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Tracer</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="Tracer" [maxlength]="100"></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('Tracer')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('Tracer'), 'Tracer') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

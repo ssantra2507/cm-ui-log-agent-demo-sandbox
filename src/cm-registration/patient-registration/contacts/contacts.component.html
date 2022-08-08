@@ -1,0 +1,360 @@
+<div #fcontainer class="row mt-1 bg-whiteback" style="overflow-x: hidden;">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    style="min-width: 100%;"
+  >
+    <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+      <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+        <div class="form-row" style="padding: 0px;">
+          <div class="col grid-header px-2">Name</div>
+          <div class="col-2 grid-header px-1">Relationship</div>
+          <div class="col-2 grid-header px-1">Home Phone</div>
+          <div class="col-2 grid-header px-1">Work Phone</div>
+          <div class="col-auto grid-header px-1" style="width: 32px;"></div>
+        </div>
+      </div>
+    </div>
+    <div
+      style="overflow-y: auto; overflow-x: hidden; background-color: none !important;"
+      [ngClass]="
+        setClasses(
+          isContactsTabBtnClicked,
+          contactGridLength,
+          intialNumofRows,
+          isContactDependentGridExpanded,
+          'ContactsGrid'
+        )
+      "
+      formArrayName="Contacts"
+      class="border-gray border-view bg-whiteback"
+    >
+      <div
+        *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
+        style="background: #ffffff;"
+        class="form-row p-0 m-0"
+        [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+        formGroupName="{{ i }}"
+        id="ContactsGrid{{ i }}"
+      >
+        <div
+          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+        >
+          <!-- can not set min-width on this due to IE rendering issues. -->
+          <cm-text
+            name="ContactName"
+            maxlength="80"
+            formControlName="ContactName"
+            (click)="setCurrentRow(i)"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(item.get('ContactName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            (changed)="errorCheck(item, contactsTemplate)"
+            (cleared)="errorCheck(item, contactsTemplate)"
+            style="width: 100%;"
+          ></cm-text>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+        >
+          <cm-dictionarylocal
+            name="Relationship"
+            [dictdata]="relationship"
+            formControlName="Relationship"
+            [readonly]="isInquiry"
+            (click)="setCurrentRow(i)"
+            (changed)="errorCheck(item, contactsTemplate)"
+            (cleared)="errorCheck(item, contactsTemplate)"
+            container="body"
+            style="width: 100%;"
+            fieldLabelText="Relationship"
+          ></cm-dictionarylocal>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+        >
+          <cm-text
+            name="ContactHomePhoneNumber"
+            formControlName="ContactHomePhoneNumber"
+            (click)="setCurrentRow(i)"
+            maxlength="30"
+            [readonly]="isInquiry"
+            (changed)="errorCheck(item, contactsTemplate)"
+            (cleared)="errorCheck(item, contactsTemplate)"
+            [cmclass]="hasError(item.get('ContactHomePhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            style="width: 100%;"
+          ></cm-text>
+        </div>
+        <div
+          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+        >
+          <cm-text
+            name="ContactWorkPhoneNumber"
+            formControlName="ContactWorkPhoneNumber"
+            maxlength="30"
+            (click)="setCurrentRow(i)"
+            [readonly]="isInquiry"
+            (changed)="errorCheck(item, contactsTemplate)"
+            (cleared)="errorCheck(item, contactsTemplate)"
+            [cmclass]="hasError(item.get('ContactWorkPhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            style="width: 100%;"
+          ></cm-text>
+        </div>
+        <div class="col-auto px-1 my-1">
+          <button
+            id="contactMenu{{ i }}"
+            class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+            type="button"
+            [disabled]="isInquiry"
+            data-toggle="dropdown"
+            aria-haspopup="true"
+            aria-expanded="false"
+            (focus)="this.setCurrentRow(i)"
+          >
+            <i class="fa fa-caret-down"></i>
+          </button>
+          <ul
+            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+            container="body"
+            aria-labelledby="dropdownMenuButton"
+            [attr.aria-labelledby]="'menu' + i"
+            style="min-width: 50px;"
+          >
+            <li class="dropdown-header text-body">Row Actions</li>
+            <br />
+            <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, contactsTemplate)">
+              <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+              (click)="cutItem(i, item, 'contact')"
+            >
+              <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+              (click)="copyItem(i, item, 'contact')"
+            >
+              <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
+              (click)="pasteItem(i, item, 'contact', contactsTemplate)"
+            >
+              <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
+            </li>
+            <li
+              class="dropdown-item horizontal-dropdown-item"
+              [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+              (click)="removeItem(i, item)"
+            >
+              <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="contactGridLength > intialNumofRows" class="btn-view-more-background">
+      <div class="btn-view-more-less-container">
+        <button
+          type="button"
+          class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+          (click)="toggleContactsBtnClicked()"
+        >
+          View {{ isContactsTabBtnClicked ? 'Less' : 'More' }}
+        </button>
+      </div>
+    </div>
+    <div class="row validation-row mb-3">
+      <div class="col text-invalid pl-2 contacts-invalid">
+        &nbsp;{{ contactsErrorMessage && submittedInvalid ? contactsErrorMessage : '' }}
+      </div>
+    </div>
+    <div formArrayName="Contacts">
+      <div
+        *ngFor="let item of this.getControls(theForm, 'Contacts'); let childi = index"
+        formGroupName="{{ childi }}"
+        [hidden]="childi !== this.currentRow"
+      >
+        <div
+          *ngIf="isContactDependentGridExpanded; else collapsed"
+          class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3"
+        >
+          <div *ngIf="childi === this.currentRow">
+            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
+              <i class="fa fa-caret-down mr-1 cm-twisty-icon-size"></i>
+              <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
+            </span>
+            <!-- Address 1 / Address 2 -->
+            <div class="row top-row">
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="addressone">Address 1</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text
+                      formControlName="ContactAddress1"
+                      (changed)="errorCheck(item, contactsTemplate)"
+                      (cleared)="errorCheck(item, contactsTemplate)"
+                      maxlength="32767"
+                      [cmclass]="hasError(item.get('ContactAddress1')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    ></cm-text>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">
+                    <span *ngIf="hasError(item.get('ContactAddress1'))" class="text-invalid">
+                      {{ validationError(item.get('ContactAddress1'), 'Address 1') }} </span
+                    >&nbsp;
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="addresstwo">Address 2</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text
+                      formControlName="ContactAddress2"
+                      maxlength="32767"
+                      (changed)="errorCheck(item, contactsTemplate)"
+                      (cleared)="errorCheck(item, contactsTemplate)"
+                      [cmclass]="hasError(item.get('ContactAddress2')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    ></cm-text>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">
+                    <span *ngIf="hasError(item.get('ContactAddress2'))" class="text-invalid">
+                      {{ validationError(item.get('ContactAddress2'), 'Address 2') }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- City / State / Zip -->
+            <div class="row">
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="city">City</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text
+                      formControlName="ContactCity"
+                      (changed)="errorCheck(item, contactsTemplate)"
+                      (cleared)="errorCheck(item, contactsTemplate)"
+                      maxlength="32767"
+                      [cmclass]="hasError(item.get('ContactAddress2')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    ></cm-text>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8 col-md-12 ml-auto">
+                    <span *ngIf="hasError(item.get('ContactCity'))" class="text-invalid">
+                      {{ validationError(item.get('ContactCity'), 'City') }} </span
+                    >&nbsp;
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <!-- this has 2 fields in it.. -->
+                  <div class="col-lg-8 col-md-7">
+                    <div class="row">
+                      <div class="col-lg-6 col-md-11 pr-0 pl-3"><label for="inpState">State</label></div>
+                      <div class="col-lg-5 col-md-11 state-padding form-icon-wrapper pr-0">
+                        <cm-dictionarylocal
+                          name="contactState"
+                          formControlName="ContactState"
+                          (changed)="errorCheck(item, contactsTemplate)"
+                          (cleared)="errorCheck(item, contactsTemplate)"
+                          [dictdata]="state"
+                          [displayFields]="['Code']"
+                        ></cm-dictionarylocal>
+                      </div>
+                      <div class="col-lg-1 col-md-1"></div>
+                    </div>
+                  </div>
+
+                  <div class="col-lg-4 col-md-5">
+                    <div class="row">
+                      <div class="col-lg-4 col-md-12 pr-0"><label for="inpZip">Zip</label></div>
+                      <div class="col-lg-8 col-md-12 state-padding form-icon-wrapper">
+                        <cm-text
+                          formControlName="ContactZIP"
+                          maxlength="10"
+                          (cleared)="checkForValidZip(); errorCheck(item, contactsTemplate)"
+                          (onblur)="
+                            utils.formatZipCode(theForm, 'ContactZIP', 'Contacts', currentRow); checkForValidZip()
+                          "
+                          (changed)="errorCheck(item, contactsTemplate)"
+                          [cmclass]="
+                            invalidZip && hasError(item.get('ContactZIP'))
+                              ? 'form-icon-field-invalid'
+                              : 'form-icon-field'
+                          "
+                        ></cm-text>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-4 col-md-5 pl-0 ml-auto">
+                    <div class="row">
+                      <div class="col-lg-8 col-md-12 ml-auto">
+                        <span *ngIf="invalidZip && hasError(item.get('ContactZIP'))" class="text-invalid zip-invalid">
+                          {{ validationError(item.get('ContactZIP'), 'Zip') }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Contact Type -->
+            <div class="row">
+              <div class="col-sm-6 py-0 pl-0 pr-3">
+                <div class="form-row">
+                  <div class="col-lg-4 col-md-12"><label for="ContactType">Contact Type</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-dictionarylocal
+                      name="contactType"
+                      formControlName="ContactType"
+                      [dictdata]="contactType"
+                      (changed)="errorCheck(item, contactsTemplate)"
+                      (cleared)="errorCheck(item, contactsTemplate)"
+                      [cmclass]="hasError(item.get('ContactType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    ></cm-dictionarylocal>
+                  </div>
+                </div>
+                <div class="row validation-row">
+                  <div class="col-lg-8col-md-12 ml-auto">
+                    <span *ngIf="hasError(item.get('ContactType'))" class="text-invalid">
+                      {{ validationError(item.get('ContactType'), 'Contact Type') }} </span
+                    >&nbsp;
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ng-template #collapsed>
+          <div (click)="toggleExpandCollapseBtn()">
+            <span [ngClass]="getDependentGridClass(isContactDependentGridExpanded)" class="cm-twisty-icon px-2">
+              <span #collapseTitle class="mr-4">
+                <i class="fa fa-caret-right mr-1 cm-twisty-icon-size"></i>
+                <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
+              </span>
+              <span #firtFieldLabel class="mr-3">
+                <label class="cm-contains-label" *ngIf="getAddressOneFieldData()">Contains data</label>
+              </span>
+            </span>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </form>
+</div>

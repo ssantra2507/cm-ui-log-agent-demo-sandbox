@@ -1,0 +1,29 @@
+<div>
+  <div class="row my-3">
+    <i *ngIf="iconDisplay" class="fa fa-lg text-white m-auto message-circle" [ngClass]="getIcon()"></i>
+  </div>
+  <div class="row my-3">
+    <div class="col font-weight-bold fs-xxl pl-3 pr-3 text-center">
+      {{ title }}
+    </div>
+  </div>
+  <div class="row my-3">
+    <div *ngIf="!idle" class="col fs-lg pl-3 pr-3 text-center" [innerHTML]="message"></div>
+    <div *ngIf="idle" class="col fs-lg pl-3 pr-3 text-center">{{ message }}</div>
+  </div>
+  <div class="row my-3">
+    <div class="col button-section lower-btn-section d-flex justify-content-center">
+      <button
+        *ngFor="let item of responseButtons; index as i"
+        class="btn btn-primary btn-rounded m-2 btn-width"
+        [ngClass]="item.class ? item.class : ''"
+        (click)="save(i)"
+      >
+        {{ item.text }}
+      </button>
+      <button class="btn btn-rounded m-2 btn-width" [ngClass]="cancelstyle" (click)="close()">
+        {{ cancelbuttontext }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,108 @@
+<ng-container *ngIf="this.rdeService.isReady | async">
+  <!-- Timeoout Screen -->
+  <div *ngIf="this.checkTimeout()" style="padding: 20px">
+    <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
+  </div>
+  <!-- Main -->
+  <div *ngIf="!this.rdeService.timeoutExpired">
+    <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <!-- main form pane -->
+      <div class="container-fluid form-divide ipad-container-padding">
+        <div class="form-row">
+          <div class="col">
+            <div class="row pt-3 mx-3 focus-header">
+              <div class="col-4 fs-xl font-weight-bold px-0">{{ focusName }}</div>
+              <div class="col-8">
+                <div class="row">
+                  <div class="col-1">&nbsp;</div>
+                  <div class="col-2 focus-label required mt-1">Date &nbsp;</div>
+                  <div class="col-3 form-icon-wrapper px-1">
+                    <cm-date
+                      formControlName="focusDate"
+                      [cmclass]="hasError(theForm.get('focusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [currentDateError]="validationError(theForm.get('focusDate'), 'Focus Date')"
+                      (onblur)="focusIDAutoAssign()"
+                      ngDefaultControl
+                    ></cm-date>
+                    <span *ngIf="hasError(theForm.get('focusDate'))" class="text-invalid">{{
+                      validationError(theForm.get('focusDate'), 'Date')
+                    }}</span>
+                    <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
+                  </div>
+                  <div class="col-2 focus-label required mt-1">Focus ID &nbsp;</div>
+                  <div class="col-4 form-icon-wrapper px-1">
+                    <cm-text
+                      name="focusID"
+                      formControlName="focusID"
+                      [cmclass]="hasError(theForm.get('focusID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      ngDefaultControl
+                      maxlength="30"
+                      [disabled]="this.formSaved"
+                    ></cm-text>
+                    <span *ngIf="hasError(theForm.get('focusID'))" class="text-invalid">{{
+                      validationError(theForm.get('focusID'), 'Focus ID')
+                    }}</span>
+                    <span *ngIf="!hasError(theForm.get('focusID'))">&nbsp;</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="container-fluid focus-container">
+              <div
+                class="container-fluid mt-3"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-tab-user-fields
+                  *ngIf="theData?.RootField"
+                  [formRawData]="theData"
+                  (keydown)="this.rdeService.toggleTimeoutCheck()"
+                  (mousedown)="this.rdeService.toggleTimeoutCheck()"
+                ></cm-tab-user-fields>
+              </div>
+            </div>
+          </div>
+          <div class="d-flex">
+            <div style="margin-left: auto">
+              <div>
+                <button
+                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                  tooltip="Help"
+                  (click)="loadHelpDocument()"
+                >
+                  <i class="fa fa-question"></i>
+                </button>
+              </div>
+              <div>
+                <button
+                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                  (click)="AttachFiles()"
+                  tooltip="Attachments"
+                  type="button"
+                >
+                  <i class="fa fa-paperclip"></i>
+                </button>
+                <span class="counter" style="position: relative; top: 0px; left: -6px" [hidden]="CountFiles() === 0">
+                  {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
+                </span>
+              </div>
+              <div>
+                <button
+                  *ngIf="this.qualifyingCriteria?.length > 0"
+                  container="body"
+                  data-placement="left"
+                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                  tooltip="Qualifying Criteria"
+                  (click)="OpenQualifyingCriteria()"
+                >
+                  <i class="far fa-map"></i>
+                </button>
+              </div>
+              <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</ng-container>

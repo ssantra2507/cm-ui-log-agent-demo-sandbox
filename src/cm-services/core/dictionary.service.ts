@@ -1,0 +1,133 @@
+import { Injectable } from '@angular/core';
+import { from } from 'linq-to-typescript';
+import {
+  CoreService,
+  DictDisplayFields,
+  Dictionary,
+  DictLookupParameters,
+  DictLookupResults,
+  MultipleDictLookupResults,
+  SortColumnDirection,
+} from 'projects/cm-midas-api';
+import { AuthenticationService } from './authentication.service';
+
+/** Injectable declarator for the dictionary service */
+@Injectable({
+  providedIn: 'root',
+})
+
+/** Export class for the dictionary service
+ * @param authenticationService - Authentication Service, used here to gather environment specific data.
+ */
+export class DictionaryService {
+  constructor(private apiCoreService: CoreService, private authenticationService: AuthenticationService) {
+    this.authenticationService.logoutEvent.subscribe(() => {
+      DictionaryService.dictionaryCache.clear();
+    });
+  }
+
+  /** Get Dictionary
+   * @param dictNum is the dictionary number
+   * @param addlParameters contains any additional parameters
+   * @param paging defaults to true. if true, this call will return paginated results
+   * @return HTTP post object
+   */
+  public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
+    let body = {
+      DictNum: dictNum,
+      ShowDeactivatedTerms: false,
+      DisplayFields: DictDisplayFields.DefaultValue,
+      SortColumnDirection: SortColumnDirection.Ascending,
+      MaxToReturn: this.authenticationService.Config.DictLookupMaxToReturn,
+      SortColumn: 0,
+      SearchColumn: addlParameters.SearchColumn ? addlParameters.SearchColumn : '',
+    };
+    if (paging) {
+      addlParameters = {
+        ...addlParameters,
+        ...{ PageSize: this.authenticationService.Config.DictLookupDefaultPageSize },
+      };
+    }
+    if (addlParameters) {
+      body = { ...body, ...addlParameters };
+    }
+
+    return this.apiCoreService.dictionaryLookup(body);
+  }
+
+  private static dictionaryCache = new Map<Dictionary, MultipleDictLookupResults>();
+
+  /** Get Dictionaries
+   * @param dictionaries Array of dictionaries
+   */
+  public async getDictionaries(dictionaries: Dictionary[]) {
+    let cachedDictionary = from(dictionaries)
+      .where((d) => !!DictionaryService.dictionaryCache.get(d))
+      .toArray();
+
+    let notCachedDictionary = from(dictionaries).except(cachedDictionary).toArray();
+
+    let result: MultipleDictLookupResults[] = [];
+
+    if (notCachedDictionary.length > 0) {
+      result = await this.apiCoreService.dictionariesLookup(notCachedDictionary).toPromise();
+    }
+
+    for (let newDictionary of result) {
+      DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
+    }
+
+    for (let oldDictionary of cachedDictionary) {
+      result.push(DictionaryService.dictionaryCache.get(oldDictionary));
+    }
+
+    return result;
+  }
+
+  /** Get Dictionary Lookup
+   * @return HTTP get object containing dictionary items in User Fields
+   */
+  public async getDictionaryLookup(dictionary): Promise<DictLookupResults> {
+    const body = {
+      DictNum: dictionary.Dictionary,
+      LookupID: dictionary.DictLookupID,
+      SortID: dictionary.DictSortID,
+      DisplayFields: DictDisplayFields.DefaultValue,
+      MaxToReturn: 1000,
+      SortColumnDirection: SortColumnDirection.Ascending,
+      SortColumn: 0,
+    };
+
+    let results = await this.apiCoreService.dictionaryLookup(body).toPromise();
+    return results;
+  }
+
+  /** getBatch - Gets page from paginated dictionary lookup
+   * @param pageAction - The paging action (next, previous, page (get certain page))
+   * @param workID - The database work ID that contains the data and the pages associated with it
+   * @param batchNumber - The actual page from the paginated dictionary results
+   * @return HTTP get object
+   */
+  public getBatch(pageAction: 'next' | 'previous' | 'page', workID: number, batchNumber: number) {
+    switch (pageAction) {
+      case 'next':
+        return this.apiCoreService.nextDictionaryPage(workID);
+      case 'previous':
+        return this.apiCoreService.previousDictionaryPage(workID);
+      case 'page':
+        return this.apiCoreService.getDictionaryPage(workID, batchNumber);
+    }
+  }
+
+  /** isDictionaryVersionOK retrieves a boolean to determine if a specific LFN (OID) for a dictionary entry is in the right version
+   * of the dictionary.
+   * Builds GET request using parameters provided:
+   * serviceURL/core/isversionok/:LFN/:ContextDate"
+   * @param LFN is the database OID for the dictionary entry
+   * @param ContextDate is the date being checked in MM/DD/YYYY format
+   * @param dictionary dictionary id
+   */
+  public isDictionaryVersionOK(LFN: number, contextDate: string, dictionary: number = 20) {
+    return this.apiCoreService.isDictionaryVersionOK(dictionary, LFN, contextDate);
+  }
+}

@@ -1,0 +1,53 @@
+.checkboxinput {
+  padding-left: 10px;
+}
+
+.shift-error-truncate {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  width: 90%;
+  display: block;
+  overflow: hidden;
+}
+
+.ipad-event-position {
+  min-width: 64% !important;
+  margin-left: 6px;
+  border-radius: unset !important;
+}
+
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+::ng-deep .dropdown-menu {
+  left: $dictionary-left !important;
+}
+
+::ng-deep .dropdown-menu.dictionary-no-results {
+  left: 0px !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 160px !important;
+  }
+
+  .validation-msg-truncate {
+    white-space: nowrap;
+    text-overflow: ellipsis !important;
+    width: 90%;
+    display: block;
+    overflow: hidden;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 170px !important;
+  }
+  .ipad-event-position {
+    max-width: 97%;
+  }
+}

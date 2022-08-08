@@ -1,0 +1,539 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto qm-container" style="overflow-x: hidden; width: 100%">
+    <!-- Quality Management Location and Description -->
+    <div class="row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12">
+            <label for="Location">Location</label>
+          </div>
+          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper">
+            <cm-dictionary
+              type="text"
+              dictionary="Locations"
+              formControlName="Location"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row"></div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row right-padding">
+          <div class="col-lg-3 col-md-12"><label for="description">Description</label></div>
+          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper">
+            <cm-text
+              maxlength="75"
+              formControlName="Description"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('Description')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+            <div class="pl-1 text-invalid">
+              {{ validationErrors(theForm.get('Description'), 'Description', submittedInvalid) }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Surg. Procedure and Info Source -->
+    <div class="row mb-2">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12 text-wrap surg-label">
+            <label for="Location">Surg. Procedure</label>
+          </div>
+          <div class="col-lg-8 col-md-10 pl-0 form-icon-wrapper surg-field">
+            <cm-dictionary
+              *ngIf="surgeFlagStatus === procedureDictionary"
+              formControlName="SurgicalProcedure"
+              dictionary="ProceduresICD9AndCPT4"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [readonly]="isInquiry"
+              (changed)="procedureChanged(theForm)"
+            ></cm-dictionary>
+            <cm-dictionary
+              *ngIf="surgeFlagStatus !== procedureDictionary"
+              formControlName="SurgicalProcedure"
+              dictionary="SurgSurgicalProcedures"
+              [readonly]="isInquiry"
+              (changed)="surgicalProcedureChanged(theForm)"
+            ></cm-dictionary>
+          </div>
+          <div class="col-lg-1 col-md-2 pl-lg-0 pl-sm-2 form-icon-wrapper info-icon">
+            <button
+              type="button"
+              [disabled]="!hasValue(theForm.get('SurgicalProcedure'))"
+              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
+              tooltip="Procedure Criteria"
+              container="body"
+              [adaptivePosition]="false"
+              (click)="showProcedureInfo(theForm.get('SurgicalProcedure'), theForm.get('SurgicalProcedure').value?.OID)"
+            >
+              <i class="fa fa-info"></i>
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row"></div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row right-padding">
+          <div class="col-lg-3 col-md-12 text-wrap info-label">
+            <label for="description">Info Source</label>
+          </div>
+          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper">
+            <cm-dictionary
+              dictionary="InfoSources"
+              formControlName="InfoSource"
+              [readonly]="isInquiry"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row"></div>
+      </div>
+    </div>
+
+    <!-- Quality Management Event Grid -->
+    <div class="border qm-border grid-padding-bottom">
+      <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+        <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0" style="padding-top: 0px">
+          <div class="col-lg-12 col-md-12 pl-0 pr-0 border-gray event-header-main">
+            <label for="events" class="event-header-label">Events</label>
+            <div class="form-row ml-0 mr-0 p-0 border-dep">
+              <div class="col event-header-dep pl-3 pr-1">Date</div>
+              <div class="col event-header-dep pl-0">Event</div>
+              <div class="col event-header-dep px-0">Outcome</div>
+              <div class="col event-header-dep pl-0">Significance</div>
+              <div class="col event-header-dep pl-0">Reviewer</div>
+              <div class="col-auto event-header-dep pl-0 file-header">Files</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div formArrayName="Events">
+        <div class="table-overflow qm-event-table-body">
+          <div
+            class="form-row pl-2 py-0 pr-0 m-0"
+            *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index"
+            formGroupName="{{ i }}"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 input-position"
+              [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-date
+                formControlName="DateOfEvent"
+                id="dateOfEvent"
+                style="width: 100%"
+                (click)="setEventGridCurrentRow(i)"
+                (changed)="errorCheck(item, eventGridTemplate)"
+                [cmclass]="hasError(item.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [currentDateError]="this.eventGridErrorMessage"
+                [readonly]="isInquiry"
+              ></cm-date>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper pl-2 pr-1 my-1"
+              [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-dictionarylocal
+                formControlName="Event"
+                name="event"
+                [dictdata]="qmeventsData"
+                fieldLabelText="Event"
+                (click)="setEventGridCurrentRow(i)"
+                (changed)="errorCheck(item, eventGridTemplate)"
+                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                container="body"
+                style="width: 100%"
+                [ngClass]="
+                  item.get('Event').invalid && submittedInvalid && hasValue(item)
+                    ? 'form-control-field-invalid'
+                    : 'form-control-field-valid'
+                "
+                [readonly]="isInquiry"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                formControlName="Outcome"
+                name="outcome"
+                container="body"
+                style="width: 100%"
+                [dictdata]="qmoutcomes"
+                fieldLabelText="Outcome"
+                (click)="setEventGridCurrentRow(i)"
+                (changed)="errorCheck(item, eventGridTemplate); getDefaultSignificance()"
+                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                [cmclass]="item.get('Outcome').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [readonly]="isInquiry"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                formControlName="Significance"
+                name="significances"
+                container="body"
+                style="width: 100%"
+                [dictdata]="significances"
+                fieldLabelText="Significance"
+                (click)="setEventGridCurrentRow(i)"
+                (changed)="errorCheck(item, eventGridTemplate)"
+                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                [cmclass]="item.get('Significance').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [readonly]="isInquiry"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionary
+                formControlName="QMReviewer"
+                name="qmReviewer"
+                container="body"
+                style="width: 100%"
+                (click)="setEventGridCurrentRow(i)"
+                dictionary="Employees"
+                fieldLabelText="Reviewer"
+                (changed)="errorCheck(item, eventGridTemplate)"
+                (onfocus)="dictionaryDropdownLeftAlignment('-188px')"
+                [cmclass]="item.get('QMReviewer').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [readonly]="isInquiry"
+              ></cm-dictionary>
+            </div>
+            <div class="col-auto pl-3 my-1-action" style="min-width: 55px">
+              <span class="anchor">
+                <button
+                  class="bg-transparent border-0 pl-0 file-attachment-lh-25"
+                  (click)="AttachFile(item, bsModalRef, isInquiry, formTitle)"
+                  tooltip="Attachments"
+                  container="body"
+                  type="button"
+                  [adaptivePosition]="false"
+                >
+                  <i class="fa fa-paperclip fa-md" [ngClass]="AttachClass(item)"></i>
+                </button>
+                <span class="counter-grid" [hidden]="CountFiles(item) === 0">{{ showFileNumber(item) }} </span>
+              </span>
+              <button
+                id=""
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setEventGridCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="addRow(i, item)">
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Event')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Event')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Event') ? 'dropdown-item-disabled' : ''"
+                  (click)="
+                    gridPasteItem(i, item, 'Event', eventGridTemplate, 'DefaultGridName');
+                    setReviewStatus(0, item.get('Physicians')[0])
+                  "
+                >
+                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('Event') ? '' : 'Paste Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="deleteItem(i, item, eventGridTemplate); errorCheck(item, eventGridTemplate)"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="row validation-row mb-3">
+          <div class="col text-invalid">&nbsp;{{ eventGridErrorMessage }}</div>
+        </div>
+
+        <!-- Quality Management Provider Attributions grid -->
+        <div>
+          <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+            <div>
+              <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
+              <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+                <div
+                  class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0"
+                  style="padding-top: 0px"
+                >
+                  <div class="form-row ml-0 mr-0 p-0 border-dep text-wrap">
+                    <div class="col event-header px-1">Provider</div>
+                    <div
+                      class="col event-header px-1"
+                      #ProviderType="bs-tooltip"
+                      tooltip="Provider Type"
+                      appLongPress
+                      [isDisabled]="utils.isBsTooltipHidden"
+                      (longPress)="ProviderType.show()"
+                      (hideTooltip)="ProviderType.hide()"
+                      [tooltipAppendToBody]="true"
+                    >
+                      Provider Type
+                    </div>
+                    <div
+                      class="col event-header px-1"
+                      #Service="bs-tooltip"
+                      tooltip="Service/Committee"
+                      appLongPress
+                      [isDisabled]="utils.isBsTooltipHidden"
+                      (longPress)="Service.show()"
+                      (hideTooltip)="Service.hide()"
+                      [tooltipAppendToBody]="true"
+                    >
+                      Service/Committee
+                    </div>
+                    <div
+                      class="col event-header px-1"
+                      #Qmdisposition="bs-tooltip"
+                      tooltip="QM Disposition"
+                      appLongPress
+                      [isDisabled]="utils.isBsTooltipHidden"
+                      (longPress)="Qmdisposition.show()"
+                      (hideTooltip)="Qmdisposition.hide()"
+                      [tooltipAppendToBody]="true"
+                    >
+                      QM Disposition
+                    </div>
+                    <div
+                      class="col event-header px-1"
+                      #Date="bs-tooltip"
+                      tooltip="Exp'd Resp Date"
+                      appLongPress
+                      [isDisabled]="utils.isBsTooltipHidden"
+                      (longPress)="Date.show()"
+                      (hideTooltip)="Date.hide()"
+                      [tooltipAppendToBody]="true"
+                    >
+                      Exp'd Resp Date
+                    </div>
+                    <div
+                      class="col event-header px-1"
+                      #Template="bs-tooltip"
+                      tooltip="Template"
+                      appLongPress
+                      [isDisabled]="utils.isBsTooltipHidden"
+                      (longPress)="Template.show()"
+                      (hideTooltip)="Template.hide()"
+                      [tooltipAppendToBody]="true"
+                    >
+                      Template
+                    </div>
+                    <div class="col-auto event-header pr-1" style="min-width: 55px">Review</div>
+                  </div>
+                </div>
+              </div>
+              <div class="table-overflow table-border-color qm-provider-table-body" style="border-bottom: none">
+                <div
+                  *ngFor="let eventItem of this.getControls(this.theForm, 'Events'); let eventIndex = index"
+                  formGroupName="{{ eventIndex }}"
+                >
+                  <div *ngIf="currentRow === eventIndex" [formGroup]="eventItem">
+                    <div formArrayName="Physicians">
+                      <div
+                        class="form-row p-0 m-0"
+                        *ngFor="let physiciansGroup of this.getControls(eventItem, 'Physicians'); let childi = index"
+                        formGroupName="{{ childi }}"
+                      >
+                        <div
+                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        >
+                          <!-- can not set min-width on this due to IE rendering issues. -->
+                          <cm-dictionary
+                            formControlName="Physician"
+                            name="physician"
+                            container="body"
+                            style="width: 100%"
+                            dictionary="Providers"
+                            fieldLabelText="Provider"
+                            (onfocus)="
+                              isSmallerDeviceWidth
+                                ? dictionaryDropdownLeftAlignment('230px')
+                                : dictionaryDropdownLeftAlignment('0px')
+                            "
+                            (window:resize)="
+                              isSmallerDeviceWidth
+                                ? dictionaryDropdownLeftAlignment('230px')
+                                : dictionaryDropdownLeftAlignment('0px')
+                            "
+                            (changed)="
+                              fillLastItem(physiciansGroup, attributeGrid);
+                              attributeErrorCheck(childi);
+                              validateChanges('Physician', childi)
+                            "
+                            [readonly]="isInquiry"
+                          ></cm-dictionary>
+                        </div>
+                        <div
+                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        >
+                          <cm-dictionarylocal
+                            formControlName="PhysType"
+                            name="physicianType"
+                            container="body"
+                            style="width: 100%"
+                            [dictdata]="qmphysiciantype"
+                            fieldLabelText="Provider Type"
+                            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                            (changed)="fillLastItem(physiciansGroup, attributeGrid); attributeErrorCheck(childi)"
+                            [readonly]="isInquiry"
+                          ></cm-dictionarylocal>
+                        </div>
+                        <div
+                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          [ngClass]="providerGridHasValues(childi, eventItem) ? 'conditionally-required-grid' : ''"
+                        >
+                          <cm-dictionarylocal
+                            formControlName="ServiceCommittee"
+                            name="serviceCommittee"
+                            container="body"
+                            style="width: 100%"
+                            [dictdata]="serviceCommitte"
+                            fieldLabelText="Service/Committee"
+                            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                            (changed)="
+                              fillLastItem(physiciansGroup, attributeGrid);
+                              attributeErrorCheck(childi);
+                              validateChanges('ServiceCommittee', childi)
+                            "
+                            [ngClass]="
+                              physiciansGroup.get('ServiceCommittee').invalid &&
+                              submittedInvalid &&
+                              hasValue(physiciansGroup)
+                                ? 'form-control-field-invalid'
+                                : 'form-control-field-valid'
+                            "
+                            [readonly]="isInquiry"
+                          ></cm-dictionarylocal>
+                        </div>
+                        <div
+                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        >
+                          <cm-dictionarylocal
+                            formControlName="QMDisposition"
+                            name="qmDiposition"
+                            container="body"
+                            style="width: 100%"
+                            [dictdata]="qmdisposition"
+                            fieldLabelText="QM Disposition"
+                            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                            (changed)="
+                              fillLastItem(physiciansGroup, attributeGrid);
+                              attributeErrorCheck(childi);
+                              setReviewStatus(childi, physiciansGroup);
+                              validateChanges('QMDisposition', childi)
+                            "
+                            [readonly]="isInquiry"
+                          ></cm-dictionarylocal>
+                        </div>
+                        <div
+                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        >
+                          <cm-date
+                            id="expectedDate"
+                            formControlName="ExpectedDate"
+                            name="expectedDate"
+                            style="width: 100%"
+                            (changed)="fillLastItem(physiciansGroup, attributeGrid); attributeErrorCheck(childi)"
+                            [readonly]="isInquiry"
+                            [cmclass]="
+                              hasError(physiciansGroup.get('ExpectedDate'))
+                                ? 'form-icon-field-invalid'
+                                : 'form-icon-field'
+                            "
+                            [currentDateError]="this.attributeErrorMsg"
+                          ></cm-date>
+                        </div>
+                        <div
+                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                        >
+                          <cm-dictionarylocal
+                            formControlName="Template"
+                            name="template"
+                            container="body"
+                            style="width: 100%"
+                            qmReviewTemplate
+                            [dictdata]="qmReviewTemplate"
+                            fieldLabelText="Template"
+                            (changed)="fillLastItem(physiciansGroup, attributeGrid); attributeErrorCheck(childi)"
+                            [disabled]="templateFlagStatus(childi, eventItem)"
+                            [readonly]="isInquiry || templateFlagStatus(childi, eventItem)"
+                            (onfocus)="dictionaryDropdownLeftAlignment('-215px')"
+                          ></cm-dictionarylocal>
+                        </div>
+                        <div class="border-1 border-rounded border-solid form-icon-wrapper my-1">
+                          <div name="openFlag" style="width: 100%">
+                            <button
+                              type="button"
+                              class="btn text text-decoration-none open-button"
+                              [disabled]="templateFlagStatus(childi, eventItem) || isNavigateToQR"
+                              (click)="openQrReview(true, childi)"
+                            >
+                              <span
+                                class="open-label"
+                                [ngClass]="!templateFlagStatus(childi, eventItem) ? 'openBtnColor' : ''"
+                                >Open</span
+                              >
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row validation-row mb-3" *ngIf="attributeErrorMsg">
+                <div class="col text-invalid">{{ attributeErrorMsg }}</div>
+              </div>
+              <div *ngIf="!attributeErrorMsg" class="spacer">&nbsp;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,182 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label class="required">Date Received</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DateReceived"
+              [currentDateError]="validationError(theForm.get('DateReceived'), 'Date Received')"
+              [cmclass]="isInvalid('DateReceived') ? 'form-icon-field-invalid' : ''"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('DateReceived')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('DateReceived'), 'Date Received') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>PCP Notified</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <label class="checkboxinput pl-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                name="chkPCPNotified"
+                id="chkPCPNotified"
+                value="PCPNotified"
+                formControlName="PCPNotified"
+                [attr.disabled]="isInquiry"
+              />
+              <span class="checkbox"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label class="required">Event Date</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DateOfEvent"
+              (changed)="onEventDateChange()"
+              [currentDateError]="validationError(theForm.get('DateOfEvent'), 'Event Date')"
+              [cmclass]="isInvalid('DateOfEvent') ? 'form-icon-field-invalid' : ''"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('DateOfEvent')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Event Time</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="TimeOfEvent"
+              [cmclass]="isInvalid('TimeOfEvent') ? 'form-icon-field-invalid' : ''"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('TimeOfEvent')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('TimeOfEvent'), 'Time') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Potential Liability</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <label class="checkboxinput pl-0">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                name="chkLiability"
+                id="chkLiability"
+                value="Liability"
+                formControlName="Liability"
+                [attr.disabled]="isInquiry"
+              />
+              <span class="checkbox"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0"></div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label class="required">Event No</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="EventNo"
+              [cmclass]="isInvalid('EventNo') ? 'form-icon-field-invalid' : ''"
+            ></cm-text>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('EventNo')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('EventNo'), 'Event No') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0"></div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Status</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="Status" dictionary="Statuses"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0"></div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Information Source</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="InfoSource" dictionary="MemRelInfoSource"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Primary Physician</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="PrimaryCareProvider" dictionary="Providers"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0"></div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Event Type</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="MemRelEventType"
+              fgName="EventTypes"
+              [templateItem]="{ EventType: [''], EventTypeName: '' }"
+              [parentArray]="this.theModel?.EventTypes"
+              displayField="EventTypes"
+              (changed)="detectChanges()"
+              [disabled]="isInquiry"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

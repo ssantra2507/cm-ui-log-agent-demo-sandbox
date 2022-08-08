@@ -1,0 +1,49 @@
+<div #gridWrapper class="p-0 m-0" class="d-flex flex-column flex-grow-1" style="height: 100%">
+  <div class="container-fluid form-section text-wrap message-header">
+    <div class="row">
+      <div class="col modal-header fs-xxl" appDraggable>
+        <span style="min-width: 50px; display: inline-block">&nbsp;</span>
+        <!-- add left gap to allow title to center -->
+        {{ title }}
+        <button
+          type="button"
+          class="float-right text-conduentblue border-0 form-icon-modal pr-1"
+          aria-label="Close"
+          (click)="close()"
+        >
+          <i class="fa fa-times fa-md"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="form-row px-3 flex-grow-1 grid-comment-container">
+    <cm-comment
+      [formControl]="formControl"
+      [secure]="true"
+      fullheight="true"
+      (changed)="checkSpelling()"
+      [id]="field.id"
+      [secure]="fieldData.isSecureComments"
+      [commentRows]="10"
+      [commentsCSS]="getCSS(this.formControl.status, this.formControl.dirty, fieldData.isSecureComments)"
+      [disabled]="fieldData.isInquiry"
+      class="grid-comment"
+      (validated)="onValidated($event)"
+      autofocus="autofocus"
+    ></cm-comment>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col button-section lower-btn-section d-flex justify-content-center">
+      <button
+        class="btn btn-primary btn-rounded m-2"
+        style="width: 112px"
+        (click)="save(); onChange()"
+        [disabled]="!isValid || this.formControl?.disabled"
+      >
+        OK
+      </button>
+      <button class="btn btn-light btn-rounded m-2" style="width: 112px" (click)="close()">Cancel</button>
+    </div>
+  </div>
+</div>

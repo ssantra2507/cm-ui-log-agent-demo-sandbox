@@ -1,0 +1,205 @@
+<form
+  style="height: 100%"
+  [formGroup]="loginForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+>
+  <div class="container-fluid" #loginframe style="height: 100%" [hidden]="clearscreen">
+    <div class="row" style="padding: 5px">
+      <div class="col-6" align="left">
+        <img src="" class="conduent-logo" />
+      </div>
+      <div class="col-6">
+        <div class="align-right drop-down-menu">
+          <button
+            id="menuPortal"
+            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1"
+            type="button"
+            data-toggle="dropdown"
+            aria-haspopup="true"
+            aria-expanded="false"
+            style="line-height: 25px"
+            (click)="this.setExpanded()"
+          >
+            Switch Sites
+            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" style="padding-left: 1em"></i>
+          </button>
+          <ul
+            class="dropdown-menu p-1"
+            container="body"
+            aria-labelledby="dropdownMenuButton"
+            [attr.aria-labelledby]="'menuPoral'"
+            style="min-width: 50px"
+          >
+            <li
+              class="dropdown-item"
+              *ngIf="!this.authenticationService.isAppModeRDE()"
+              (click)="openRDE()"
+              style="text-align: center"
+            >
+              Remote Data Entry
+            </li>
+            <li
+              class="dropdown-item"
+              *ngIf="this.authenticationService.isAppModeRDE()"
+              (click)="openCM()"
+              style="text-align: center"
+            >
+              Care Management
+            </li>
+            <li class="dropdown-item" (click)="openFocus()" style="text-align: center">Focus</li>
+          </ul>
+        </div>
+        <div class="align-right buttons-menu">
+          <div
+            class="btn btn-primary btn-rounded mt-1 mr-2"
+            *ngIf="!this.authenticationService.isAppModeRDE()"
+            (click)="openRDE()"
+          >
+            Remote Data Entry
+          </div>
+          <div
+            class="btn btn-primary btn-rounded mt-1 mr-2"
+            *ngIf="this.authenticationService.isAppModeRDE()"
+            (click)="openCM()"
+          >
+            Care Management
+          </div>
+          <div class="btn btn-primary btn-rounded mt-1" (click)="openFocus()">Focus</div>
+        </div>
+      </div>
+    </div>
+    <div #loginform class="row align-items-center login-screen">
+      <div class="col"></div>
+      <div class="col-xl-5 col-lg-9 col-md-11 col-sm-11">
+        <img
+          *ngIf="this.authenticationService?.Config?.BrandingImagePath"
+          src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
+          alt="Your Brand Here"
+        />
+        <div class="text-center" style="font-size: 18px; font-weight: bold">Midas</div>
+        <div class="text-center" style="font-size: 18px; font-weight: bold; padding: 5px">
+          {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
+        </div>
+        <div
+          *ngIf="this.authenticationService?.Config?.BrandingMarkup"
+          class="text-center"
+          style="padding: 5px"
+          [innerHtml]="getBrandingMarkup()"
+        ></div>
+        <div *ngIf="this.isADConfigured()" class="text-center" style="font-size: 16px; color: #f33f33">
+          Active Directory Login
+        </div>
+        <div class="text-center">
+          <div *ngIf="!this.anyError()" class="error-message-placeholder">&nbsp;</div>
+          <div *ngIf="this.loginError" class="error-message" [ngSwitch]="this.loginStatus">
+            <span *ngSwitchCase="'Failed'"
+              >Your username or password is incorrect. Try again or contact your System Administrator.</span
+            >
+            <span *ngSwitchCase="'MidasUpdateNetworkFailed'"
+              >Error updating Midas Network ID, contact your System Administrator.</span
+            >
+            <span *ngSwitchCase="'MidasDomainNameUpdate'"
+              >Error updating Midas Domain Name, contact your System Administrator</span
+            >
+            <span *ngSwitchDefault> Unexpected Login Status. Notify your Midas System manager.</span>
+          </div>
+          <div *ngIf="this.authenticationService.timedOut" class="error-message">
+            <span>Logged out due to inactivity.</span>
+          </div>
+          <div *ngIf="this.authenticationService.sessionExpired" class="error-message">
+            <span>Your Midas session has expired.</span>
+          </div>
+          <div *ngIf="this.authenticationService.unauthorizedCall" class="error-message">
+            <span>Logged out due to unauthorized call to a server.</span>
+          </div>
+        </div>
+        <div class="login-input">
+          <div *ngIf="this.authenticationService.isAppModeRDE()">
+            <div class="col" style="position: relative; max-width: 250px; margin-right: auto; margin-left: auto">
+              <button
+                class="btn btn-light btn-enter-rde btn-rounded"
+                style="width: 100%"
+                type="button"
+                (click)="this.loginAsGuest()"
+              >
+                Enter RDE
+              </button>
+            </div>
+            <div class="row" style="position: relative; padding-top: 6px; padding-bottom: 20px">
+              <div class="centered" style="white-space: nowrap">
+                <i class="fa fa-minus" aria-hidden="true"></i> Or <i class="fa fa-minus" aria-hidden="true"></i>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col form-icon-wrapper" style="max-width: 300px">
+              <input type="tel" hidden />
+              <!-- used to disable autofill on password and user -->
+              <cm-text
+                formControlName="username"
+                placeholder="Username"
+                autofocus="autofocus"
+                [class]="this.loginError ? 'error-style input-boxes' : null"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col form-icon-wrapper" style="max-width: 300px">
+              <cm-password
+                formControlName="password"
+                placeholder="Password"
+                [class]="this.loginError ? 'error-style' : null"
+              ></cm-password>
+            </div>
+          </div>
+          <!--  Commented this out as part of US 286971 as we don't have the ability to do this right now and it's not in the legacy app
+            <div class="row p-0">
+            <div class="col text-center p-0"><a href="#" class="text-muteblue">Forgot your password?</a></div>
+          </div> -->
+          <div class="row">
+            <div class="col" style="position: relative; max-width: 250px; margin-right: auto; margin-left: auto">
+              <button
+                [disabled]="loginForm.invalid || loggingIn"
+                type="submit"
+                class="btn btn-primary btn-login"
+                style="width: 100%"
+                (click)="login()"
+              >
+                Log Into {{ this.authenticationService.isAppModeCM() ? 'CM' : 'RDE' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col"></div>
+    </div>
+  </div>
+  <div class="btm-image-container" [style.height.px]="this.getBtmImgHeight()" [hidden]="clearscreen">
+    <div class="btm-img-top" [style.height.px]="this.getBtmImgHeight() / 2"></div>
+    <div class="btm-img-btm" [style.height.px]="this.getBtmImgHeight() / 2"></div>
+  </div>
+  <div class="login-bottom" [hidden]="clearscreen">
+    <div class="row">
+      <div class="col text-center">
+        Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}
+      </div>
+    </div>
+    <div class="row m-1 p-1" *ngIf="this.cptCopyright$ | async"></div>
+    <div class="row text-justify" *ngIf="this.cptCopyright$ | async">
+      <div class="col-1"></div>
+      <div class="col-10" [innerHTML]="cptCopyright$ | async | sanitizeHtml"></div>
+      <div class="col-1"></div>
+    </div>
+  </div>
+  <div class="container-fluid" style="height: 100%" [hidden]="!clearscreen">
+    <div class="row" style="position: relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
+      <div class="centered loading-text">
+        Opening Care Management App...
+        <div class="spinner-border text-primary"></div>
+      </div>
+    </div>
+  </div>
+</form>

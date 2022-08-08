@@ -1,0 +1,48 @@
+@import 'src/cm-app/variables.scss';
+
+.form-icon-wrapper {
+  position: relative;
+}
+
+.paging-bar-sm {
+  background-color: #f5f5f7;
+}
+
+.table-header-process-plus-button {
+  position: absolute;
+  right: 15px;
+  margin-top: -8px !important;
+  z-index: 1;
+
+  i {
+    top: 0px;
+    left: 0.5px;
+  }
+}
+
+.process-table-header {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block !important;
+}
+
+.process-table-data {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block !important;
+}
+
+.text-invalid {
+  overflow: hidden;
+}
+:root {
+  --dictionary-left: '0px';
+}
+
+$dictionary-left: var(--dictionary-left);
+
+::ng-deep typeahead-container.dropdown-menu {
+  left: $dictionary-left !important;
+}

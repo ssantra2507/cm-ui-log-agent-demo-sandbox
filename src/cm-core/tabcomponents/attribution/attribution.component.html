@@ -1,0 +1,100 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="row top-row mt-md-2">
+    <div class="col-sm-6">
+      <div class="form-row">
+        <div class="col-lg-4 col-md-12 pl-0 pt-lg-2"><label for="inpDepartments">Department</label></div>
+        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+          <cm-dictionarymultr
+            dictionary="Departments"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="Departments"
+            [templateItem]="formMode === 'PatientRelations' ? departmentTemplatePR : departmentTemplate"
+            [parentArray]="this.theModel.Departments"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2">
+          <span *ngIf="theForm.get('Departments').hasError('duplicates')" class="text-invalid">
+            Duplicate entries found</span
+          >
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6">
+      <div class="form-row">
+        <div class="col-lg-4 col-md-12 pl-0 pt-lg-2"><label for="inpEmployees">Employee</label></div>
+        <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
+          <cm-dictionarymultr
+            dictionary="Employees"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="Employees"
+            [templateItem]="formMode === 'PatientRelations' ? employeeTemplatePR : employeeTemplate"
+            [parentArray]="this.theModel.Employees"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2">
+          <span *ngIf="theForm.get('Employees').hasError('duplicates')" class="text-invalid">
+            Duplicate entries found</span
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-sm-6">
+      <div class="form-row mt-md-2">
+        <div class="col-lg-4 col-md-12 pl-0 pt-lg-2"><label for="inpAttributionPhysicians">Physician</label></div>
+        <div
+          class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame"
+          *ngIf="formMode === 'RiskManagement'"
+        >
+          <cm-dictionarymultr
+            dictionary="Providers"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="AttributionPhysicians"
+            [templateItem]="physicianTemplate"
+            [parentArray]="theModel.AttributionPhysicians"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+          ></cm-dictionarymultr>
+        </div>
+        <div
+          class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame"
+          *ngIf="formMode === 'PatientRelations'"
+        >
+          <cm-dictionarymultr
+            dictionary="Providers"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="Physicians"
+            [templateItem]="physicianTemplatePR"
+            [parentArray]="theModel.Physicians"
+            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2" *ngIf="formMode === 'RiskManagement'">
+          <span *ngIf="theForm.get('AttributionPhysicians').hasError('duplicates')" class="text-invalid">
+            Duplicate entries found
+          </span>
+        </div>
+        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2" *ngIf="formMode === 'PatientRelations'">
+          <span *ngIf="theForm.get('Physicians').hasError('duplicates')" class="text-invalid">
+            Duplicate entries found</span
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

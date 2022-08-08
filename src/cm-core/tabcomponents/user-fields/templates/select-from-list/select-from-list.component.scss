@@ -1,0 +1,23 @@
+.col-form-label {
+  white-space: normal;
+}
+:host ::ng-deep .ng-select .ng-select-container {
+  height: 29px !important;
+  min-height: 29px !important;
+}
+
+::ng-deep .ng-option-label:empty {
+  display: inline-block;
+}
+
+.text-invalid {
+  font-size: 80%;
+}
+
+.multiselect {
+  font-weight: bold;
+  border-bottom: 1px;
+  border-top: 1px;
+  border-left: 1px;
+  border-right: 1px;
+}

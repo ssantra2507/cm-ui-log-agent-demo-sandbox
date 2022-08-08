@@ -1,0 +1,314 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden;">
+    <!-- Each row will have 2 columns of controls.  equally spaced-->
+    <!-- Physicians -->
+    <div class="row top-row">
+      <div class="col-lg-2 col-md-12 pr-0 pl-0" style="padding-left: 10px;">
+        <label for="physicians">Physicians</label>
+      </div>
+      <div class="col-lg-10 col-md-12 pl-0 pr-0 bg-whiteback">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+            <div class="form-row border-gray" style="padding: 0px;">
+              <div class="col referral-header px-2">Physician Name</div>
+              <div class="col-1 referral-header px-1 pl-2">Primary</div>
+              <div class="col-auto referral-header px-1" style="width: 21px;"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="table-overflow table-border-color"
+          [ngClass]="
+            setClasses(isPhysiciansTabBtnClicked, physiciansGridLength, intialNumofRows, false, 'PhysiciansGrid')
+          "
+          formArrayName="Physicians"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Physicians'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff;"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="PhysiciansGrid{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionary
+                name="Physicians"
+                dictionary="Physicians"
+                formControlName="Physicians"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="item.get('Physicians').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="errorCheck(item, i, physiciansTemplate); setPhysicianTabGridLength()"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Physician Name"
+              ></cm-dictionary>
+            </div>
+            <div
+              class="col-1 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <label class="radiohidedefault">
+                <input
+                  class="radio-input radio-input-physician"
+                  [ngClass]="
+                    functionCode === 'REGI' || item.get('Physicians').value.OID === 0 ? 'physician-disabled' : ''
+                  "
+                  type="radio"
+                  [readonly]="functionCode === 'REGI'"
+                  name="PrimaryPhysicianFlag"
+                  (change)="primaryCheck(item, i, physiciansTemplate); setPhysicianTabGridLength()"
+                  (click)="primaryClick($event, item, i)"
+                  id="primaryPhysician{{ i }}"
+                  [value]="true"
+                  formControlName="PrimaryPhysicianFlag"
+                  [attr.disabled]="functionCode === 'REGI' || item.get('Physicians').value.OID === 0 || null"
+                />
+                <div></div>
+                <span class="radiobuttonlabel"></span>
+              </label>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="menuPh{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="functionCode === 'REGI'"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px;"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertPhysicianRow(i, item, physiciansTemplate); setPhysicianTabGridLength()"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'physician'); setPhysicianTabGridLength()"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'physician')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('physician') ? 'dropdown-item-disabled' : ''"
+                  (click)="pastePhysician(i, item, 'physician', physiciansTemplate); setPhysicianTabGridLength()"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('physician') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="deletePhysicianRow(i, item); setPhysicianTabGridLength()"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="physiciansGridLength > intialNumofRows" class="cm-view-more-background">
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-sm btn-primary btn-rounded mr-2 mt-3 ml-1 px-3"
+              (click)="toggleViewMoreLessPhysicianButton()"
+            >
+              View {{ isPhysiciansTabBtnClicked ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: #ffffff;">
+          <div class="col text-invalid physican-directive-invalid">&nbsp;{{ physiciansErrorMessage }}</div>
+        </div>
+      </div>
+    </div>
+    <!-- Advance Directive -->
+    <div class="row">
+      <div class="col-lg-2 col-md-12 pr-0 pl-0" style="padding-left: 10px;">
+        <label for="directives">Directives</label>
+      </div>
+      <div class="col-lg-10 col-md-12 pl-0 pr-0 bg-whiteback">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+            <div class="form-row border-gray" style="padding: 0px;">
+              <div class="col referral-header pl-2">Advance Directive</div>
+              <div class="col-2 referral-header pl-0">Location</div>
+              <div class="col-2 referral-header pl-0">Designee</div>
+              <div class="col-auto referral-header px-1" style="width: 21px;"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="table-overflow table-border-color"
+          [ngClass]="
+            setClasses(isDirectivesTabBtnClicked, directivesGridLength, intialNumofRows, false, 'DirectivesGrid')
+          "
+          formArrayName="AdvanceDirective"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'AdvanceDirective'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff;"
+            [ngClass]="i === currentRow2 ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="DirectivesGrid{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionarylocal
+                name="AdvanceDirective"
+                [dictdata]="advanceDirective"
+                formControlName="AdvanceDirective"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="item.get('AdvanceDirective').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow2(i)"
+                (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
+                (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Advance Directive"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="DocumentLocation"
+                formControlName="DocumentLocation"
+                maxlength="60"
+                (onfocus)="setCurrentRow2(i)"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="hasError(item.get('DocumentLocation')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
+                (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
+                style="width: 100%;"
+              ></cm-text>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="Designee"
+                formControlName="Designee"
+                (onfocus)="setCurrentRow2(i)"
+                [readonly]="functionCode === 'REGI'"
+                [cmclass]="item.get('Designee').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
+                (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
+                maxlength="60"
+                style="width: 100%;"
+              ></cm-text>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="menuAD{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="functionCode === 'REGI'"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px;"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'advDirective'); setDirectivesTabGridLength()"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'advDirective')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('advDirective') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'advDirective', advanceDirectiveTemplate); setDirectivesTabGridLength()"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('advDirective') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item); setDirectivesTabGridLength()"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="directivesGridLength > intialNumofRows" class="cm-view-more-background">
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-sm btn-primary btn-rounded mr-2 mt-3 ml-1 px-3"
+              (click)="toggleViewMoreLessDirectivesButton()"
+            >
+              View {{ isDirectivesTabBtnClicked ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: #ffffff;">
+          <div class="col text-invalid physican-directive-invalid">&nbsp;{{ advanceDirectiveErrorMessage }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

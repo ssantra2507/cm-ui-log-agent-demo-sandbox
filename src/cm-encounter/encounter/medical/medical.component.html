@@ -1,0 +1,70 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="tabform"
+>
+  <div class="container-fluid form-section text-wrap">
+    <!-- Each row will have 2 columns of controls.  equally spaced-->
+    <div class="row top-row">
+      <div class="col-sm-6 col-md-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpSpecialty">Specialty</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="AdmittingSpecialty" dictionary="AdmittingSpecialty"></cm-dictionary>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12">
+            <span class="text-invalid"></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpAdmittingSource">Admit Source</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="AdmittingSource" dictionary="AdmissionSource"></cm-dictionary>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12">
+            <span class="text-invalid"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- row 2, Medical Group, Referral Source-->
+    <div class="row">
+      <div class="col-sm-6 py-0 pl-0 pr-3">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpMedicalGroup">Medical Group</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="MedicalGroup" dictionary="MedicalGroup"></cm-dictionary>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12">
+            <span class="text-invalid"></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 py-0 pl-3 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="inpReferralSource">Referral Source</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="ReferralSource" dictionary="ReferralSource"></cm-dictionary>
+          </div>
+        </div>
+        <div class="form-row validation-row">
+          <div class="ml-auto col-lg-8 col-md-12">
+            <span class="text-invalid"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

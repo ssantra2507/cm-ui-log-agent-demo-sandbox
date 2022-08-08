@@ -1,0 +1,1425 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  AfterViewChecked,
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  EventEmitter,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  Optional,
+  ViewChild,
+} from '@angular/core';
+import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
+import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import {
+  AccessLog,
+  AccessLogAction,
+  ExtendedScreenAppVar,
+  ExtendedScreenAppVars,
+  FunctionDefn,
+  MidasFunctions,
+  UserFormForm,
+} from 'projects/cm-midas-api';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CareManagementFunctions, CMModuleFunction } from 'src/cm-model/classes/care-management-functions';
+import { GetDefaultAccessLog, IDEntity, MidasUser, Patient, PillEntity } from 'src/cm-model/public-api';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  closePillEventData,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { SubSink } from 'subsink';
+import _cloneDeep from 'lodash/cloneDeep';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { MessageComponent, MessageIcon } from '../modal/message/message.component';
+import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
+import { OpenComponent } from './opencomponent';
+import { hasValue, isEmpty, updateFormValidity } from './utilities';
+import { CMValidators } from './validators';
+
+/** A abstract class for ModuleComponents. Must be a superclass for all pages. */
+@Component({
+  selector: 'module-component',
+  template: '',
+})
+export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
+  extends OpenComponent<S>
+  implements OnDestroy, AfterViewInit, OnInit, DoCheck, AfterViewChecked
+{
+  /** Current Patient ID */
+  public patientOID: number;
+  /** Encounter OID */
+  public encounterOID = null as number; //not always in use
+  /** Episode OID */
+  public episodeOID = null as number; //not always in use
+
+  /** Current Patient */
+  public patient: Patient;
+
+  /** isInquiryMode is a boolean to determine if we're in inquiry mode or not */
+  isInquiryMode = false;
+
+  /** MainFormHeight for form */
+  mainFormHeight: number;
+
+  /** isLoading */
+  isLoading: boolean;
+
+  /** Boolean to tell system save is in process */
+  public saveClicked = false;
+
+  /** page cleanup flag */
+  pageCleanup = false;
+
+  /** Empty Dictionary Entry */
+  emptyDictEntry = { OID: 0, Code: '', Name: '' };
+
+  /** allowing function access from template */
+  hasValue = hasValue;
+
+  /** allowing function access from template */
+  isEmpty = isEmpty;
+
+  /** allowing function access from template */
+  updateFormValidity = updateFormValidity;
+
+  /** Submitted Invalid flag */
+  submittedInvalid = false;
+
+  /** Function Code determines what function is being performed */
+  public functionCode: MidasFunctions;
+
+  /** Contains all functions avaiable. Used to lookup metainformation by current module function code */
+  protected careManagementFunctions = new CareManagementFunctions();
+
+  /** CloseEvent string is used to determine if guard should trigger Unsaved alert */
+  closeEvent: string;
+
+  /** saveWarningRef is the BSModalRef for the popups related to closing the form without saving changes or losing data on save */
+  saveWarningRef: BsModalRef;
+
+  /** isDirty is a boolean value representing whether or not to programmatically mark the form as pristine after loading */
+  isDirty = false;
+  /* Component Level Variables for managing subscription calls */
+  /** Nav Subscription */
+  navSubscription;
+
+  /** Cancel Modal Subscription */
+  cancelSubscription;
+
+  /** activeTabHeading is the heading value of the active tab in the RiskEvent tabset */
+  activeTabHeading: string;
+
+  /** invalidTabFields is an array containing the list of tab fields (using tab enum) that are currently invalid. Updated on validation checks */
+  public invalidTabAndFields = new Map<string, Set<string>>();
+
+  /** theForm is the reactive form for this page.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
+  public theForm: FormGroup;
+
+  /** View child to bring user fields back to this form on save  */
+  @ViewChild(UserFieldsComponent) child: UserFieldsComponent;
+
+  /** ViewChild Handler to allow system to programmatically select tabs */
+  @ViewChild('formTabs') formTabs: TabsetComponent;
+
+  /** theData is the JSON data object for this form.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
+  theData: T;
+
+  /** object containing message panel */
+  messageRef: BsModalRef;
+
+  /** attachModalRef is the BSModalRef for the Attachments dialog */
+  attachModalRef: BsModalRef;
+
+  /** Ext screen data of module component */
+  public extScreenData: UserFormForm = {};
+
+  /** accessLog used for audit logs */
+  accessLog: AccessLog = GetDefaultAccessLog();
+
+  /** AccessLogID returned by auditlog */
+  AccessLogID: number;
+
+  /** AccessLogSaved indicates if accesslogs were already created so that destroy event does not call them again or if a route initiated the close event */
+  AccessLogSaved = false;
+
+  /** App var linking data of module component */
+  appVarLinkingData = {};
+
+  /** Form value change subscription of module component */
+  formValueChangeSubscription = [];
+
+  /** Came From Worklist is set in ngOnInit if this item came from the worklist. */
+  cameFromWorklist: boolean;
+
+  /** Flag that indicates whether Comments are secure */
+  public secureComments = false;
+  /** Flag that indicates if we can override the Secure Comments */
+  public secureOverride = false;
+
+  /** function definition from Cache */
+  protected functionDefinition: FunctionDefn;
+
+  /** Form name for help documentation. In legacy, its literally VB.NET form name */
+  protected formName: string;
+
+  /** Storage to keep state of view more / less button clicked for grids */
+  public moreOrLessButtonStateFlags = new Map<string, boolean>();
+
+  /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
+  protected resetFormArrays(): void {}
+
+  /** onAssignedField called after form data was loaded from storage or from web api*/
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+
+    this.setInquiryMode(this.theData, this.moduleFunction.IDView, this.moduleFunction.IDEdit, this.theForm);
+
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
+
+  /** afterUserFieldsLoaded - perform the action after userfield is loaded*/
+  protected afterUserFieldsLoaded?(fromStorage?: boolean): void;
+
+  /** ngOnInit function required.  */
+  abstract ngOnInit(): void;
+
+  /** saveForm function required. */
+  public abstract saveForm(): void;
+
+  /** cleanUpForm function required. */
+  protected abstract cleanUpForm(): void;
+
+  protected async loadLocalDictionaries(): Promise<void> {}
+
+  /** tabReference is the JSON object containing validation fields for tabs */
+  protected tabReference: { ByField; ByTab? };
+
+  /** Method to return tab reference object with tabs/fields for validation.
+   * Only fields that are need validation needs to be included
+   * Return null if processInvaliSave method will be not used */
+  protected abstract getTabReferences(): { ByField; ByTab? };
+
+  public subSink = new SubSink();
+  /**cpt copyright message for module */
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
+
+  /** Constructor for current instance.
+   * @param authenticationService is the authentication service
+   * @param patientService is the patient service
+   * @param fb is the form builder
+   * @param router is the Router
+   * @param route is the activated route
+   * @param toastr is the toaster service for popup messages
+   * @param modalService is the service that manages modal windows
+   * @param openItemsService is the Open Items service
+   * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param lockingService is the service that provides access to database locks
+   * @param cd is the reference to change detection used to detect changes
+   * @param coreService is the core service that provides access to core functionality and central calculations
+   * @param accesslogService is the access log service used to track user access in the application
+   * @param FieldRulesService is the instance of FieldRulesService
+   * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
+   * @param rulesService is the instance of the Rules Service to manage user field rules.
+   * @param commonPropertiesService is the instance of common properties service class which store cpt msg, this is an optional parameter
+   */
+  constructor(
+    protected authenticationService: AuthenticationService,
+    public patientService: PatientService,
+    protected fb: FormBuilder,
+    protected router: Router,
+    protected route: ActivatedRoute,
+    protected toastr: ToastrService,
+    protected modalService: BsModalService,
+    protected openItemsService: OpenitemsService,
+    protected customValidators: CMValidators,
+    protected lockingService: LockingService,
+    protected cd: ChangeDetectorRef,
+    protected coreService: CoreService,
+    protected accesslogService: AccessLogService,
+    protected fieldRulesService: FieldRulesService = null,
+    protected loaderService: LoaderService,
+    protected rulesService: RulesService = null,
+    protected spinner: NgxSpinnerService = null,
+    protected moduleFunction: CMModuleFunction = null,
+    protected helpService: HelpService = null,
+    @Optional() protected commonPropertiesService?: CommonPropertiesService
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService);
+    this.tabReference = this.getTabReferences();
+    this.theForm = this.getReactiveForm();
+    this.navStartEventSubscribe();
+    if (this.loaderService) {
+      this.loaderService.isLoading.subscribe((v) => {
+        this.isLoading = v;
+      });
+    }
+  }
+
+  /** Check for dirty form */
+  ngDoCheck(): void {
+    if (this.theForm?.dirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    }
+
+    if (this.child) {
+      if (
+        this.child.theForm.dirty &&
+        !this.child.isLoading &&
+        !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
+      ) {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      }
+    }
+  }
+
+  /** Clean Up Page */
+  cleanupPage(lockOID?) {
+    // Remove lock
+    if (lockOID > 0) {
+      this.lockingService.removeLock(lockOID);
+    }
+
+    // Set page cleanup boolean so CanDeactivate doesn't recreate session variables
+    this.pageCleanup = true;
+
+    // Close pill and remove pill tracking data from session
+    this.purgeSelf();
+
+    // Remove patient from patient service
+    this.patientService.clearPatient();
+  }
+
+  /** Handle Error
+   * @param error - generic error object
+   */
+  public handleError(error, errorMessage?: string): void {
+    if (error instanceof HttpErrorResponse) {
+      console.error(`Midas API Exception : ${error.message}`);
+    }
+
+    console.error(error);
+
+    if (!errorMessage) {
+      errorMessage = error.message ?? 'Unknown Error';
+    }
+    this.toastr.error(errorMessage);
+  }
+
+  /** handle critical error will attempt to unlock feature, then call superclass handle to navigate user to a critical error "happened" page.
+   * @param errorType - string, denoting the type of error
+   * @param err - any, the actual error
+   */
+  handleCriticalError(errorType: string, err) {
+    this.checkToRemoveLock();
+    this.patientService.clearPatient();
+    this.patientService.clearNonPatient();
+    super.handleCriticalError(errorType, err);
+  }
+  /** Get height of main form */
+  getMainFormHeight() {
+    try {
+      let mainformheight = document.documentElement.clientHeight;
+      mainformheight = this.patientService.expanded ? mainformheight - 265 : mainformheight - 215;
+      return mainformheight;
+    } catch (err) {
+      console.log(err);
+    }
+  }
+
+  /** Resize form */
+  resizeForm() {
+    // do nothing
+  }
+
+  /** Handler to store data on refresh */
+  @HostListener('window:pagehide') pagehideHandler() {
+    this.saveDataToSessionStorage();
+    this.unsubscribeHandler(!this.AccessLogSaved);
+  }
+
+  /** checkToRemoveLock - tries to capture the lockID and removes the lock if successful */
+  checkToRemoveLock() {
+    if (!this.isInquiryMode && this.theData?.LockID) {
+      this.lockingService.removeLock(this.theData.LockID);
+    }
+  }
+
+  protected get dataLockId(): number {
+    return this.theData?.LockID;
+  }
+
+  /** unsubscribeHandler - Called during OnDestroy and in beforeUnload handler to unsubscribe to any pending subscriptions created on the page. */
+  unsubscribeHandler(fromCloseEvent?: boolean) {
+    if (this.navSubscription) {
+      this.navSubscription.unsubscribe();
+    }
+    if (this.cancelSubscription) {
+      this.cancelSubscription.unsubscribe();
+    }
+    if (this.formValueChangeSubscription?.length > 0) {
+      this.formValueChangeSubscription.forEach((sub) => {
+        if (sub) {
+          sub.unsubscribe();
+        }
+      });
+    }
+
+    this.closeAccessLog(fromCloseEvent);
+  }
+
+  /** setInquiryMode - Used to enable the read only inquiry mode */
+  protected setInquiryMode(
+    formdata: T,
+    inquirycode: MidasFunctions,
+    entrycode: MidasFunctions,
+    theForm: FormGroup,
+    footerName?: string,
+    gridData?
+  ): void {
+    let forceInquiry = false;
+    // force inquiry mode if we aren't coming from open items and there's a lockid === 0 (meaning the form is locked)
+    // 20200727 - AJS - Got rid of ItemIndex. Possible alternate code. - if (formdata && formdata.LockID === 0 && !this.openItemsService.getItem(this.footerItemIndex)) {
+    if (formdata?.LockID === 0 && !this.route.snapshot.paramMap.get('ItemIndex')) {
+      forceInquiry = true;
+    }
+
+    if (this.functionCode === inquirycode || forceInquiry) {
+      this.isInquiryMode = true;
+      theForm.disable();
+
+      if (gridData?.length > 0) {
+        this.enableDependantGrids(theForm, gridData);
+      }
+
+      // Need to remove lock id if it is under inquiry mode, otherwise it creates lock on server
+      if (formdata.LockID) {
+        this.lockingService.removeLock(formdata.LockID);
+      }
+
+      // update the pill to text to show Read Only for the locked form
+      const thisComponentKey = this.openItemsService.getItem(this.footerItemIndex).componentKey;
+      const updatedComponentKeyValue = thisComponentKey.replace(entrycode, this.functionCode);
+
+      if (!footerName) {
+        footerName =
+          this.careManagementFunctions
+            .getFavoriteListDataForItem(inquirycode)
+            .DisplayName.replace('Inquiry', '')
+            .trim() + ' - Read-Only';
+      }
+
+      this.updateMyFooter({ name: footerName, componentKey: updatedComponentKeyValue });
+    } else {
+      this.isInquiryMode = false;
+      theForm.enable();
+    }
+  }
+
+  /**
+   * Enables dependant grids
+   * @param theForm the form
+   * @param gridData grid information
+   * @returns null
+   */
+  enableDependantGrids(theForm, gridData) {
+    if (!theForm || !gridData || gridData?.length === 0) {
+      return;
+    }
+    for (const gridInfo of gridData) {
+      if (gridInfo?.grid) {
+        if (gridInfo?.tab) {
+          theForm.get(gridInfo.tab).get(gridInfo.grid).enable();
+        } else theForm.get(gridInfo.grid).enable();
+      }
+    }
+    return;
+  }
+
+  /** setupSpellChecking - Set up spell checking based on user preference.
+   * When in entry mode spell checker should be activated.
+   */
+  private setupSpellChecking(): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    Utilities.refreshKeyotiControls();
+  }
+
+  /** onTabSelect fires when a tab is selected, updating this.activeTabHeading
+   * added call to Keyoti spell checker lib. to scan for new visible textareas and run spell checker.
+   * @param event - Select event, used to get tab heading
+   */
+  onTabSelect(event) {
+    // ngx bootstrap tabs do not track the active tab INDEX, though it can be grabbed through a loop - Instead, we get the heading.
+    this.activeTabHeading = event.heading;
+    // TODO RR - checking for new text areas when all tabs are enabled. We could exclude General/Witness knwon tabs from the function
+    this.setupSpellChecking();
+  }
+
+  /** getActiveTabIndex uses the active tab heading to find the active tab index
+   * @return the index in the tabset array of the active tab
+   */
+  getActiveTabIndex(): number {
+    if (this.formTabs) {
+      for (let i = 0; i < this.formTabs.tabs.length; i++) {
+        if (this.formTabs.tabs[i].active) {
+          return i;
+        }
+      }
+    }
+
+    return -1;
+  }
+
+  /** selectTab - Selects the tab matched by the tabID. Used for programmatically selecting a tab.
+   * @param tabId - A number that indicates the index of the tab to select
+   */
+  selectTab(tabId: number) {
+    if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
+      this.formTabs.tabs[tabId].active = true;
+      this.activeTabHeading = this.formTabs.tabs[tabId].heading;
+    }
+  }
+
+  /** Open message box with info/warning/error message
+   * @param titleText is the title for the message box
+   * @param messageText is the text of the message in the box
+   * @param iconType is the type of icon on top of the box (success, info, warning or error)
+   * @param cancelText is the text for the cancel button (optional)
+   * @param cancelStyle is the style in which the cancel button is to be displayed
+   * @param resonseButtons is the JSON object (optional) for the buttons on the message form.
+   */
+  openMessage(
+    titleText: string,
+    messageText: string,
+    iconType: MessageIcon,
+    cancelText: string = 'Close',
+    cancelStyle: string,
+    responsebuttons: ModalResponseButton[] = []
+  ): EventEmitter<void> {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: titleText,
+        message: messageText,
+        icon: iconType,
+        cancelbuttontext: cancelText,
+        cancelstyle: cancelStyle,
+        responseButtons: responsebuttons,
+      },
+      'message-dialog'
+    );
+    this.messageRef = this.modalService.show(MessageComponent, modalOptions);
+    return this.modalService.onHide as EventEmitter<void>;
+  }
+
+  /** ngAfterViewInit - Last initialization lifecycle method. Sets the status of the form */
+  ngAfterViewInit(theForm?: FormGroup, theData?: T) {
+    //used setInterval as ViewChild was returing null for some cases
+    if (this.submittedInvalid && this.rulesService) {
+      const childInterval = setInterval(() => {
+        if (this.child) {
+          clearInterval(childInterval);
+          //incase of Invalid Save of entry form and re-navigate back from PE run the rules for user fields
+          this.rulesService.setValidationDisplayStatus(true);
+          this.child.processOnSaveRules();
+        }
+      }, 50);
+    }
+    // If isDirty is set, a user had edited this form, navigated away with a pill click and navigated back with a pill click.
+    // isDirty is set in the session data storage to track the status of the form when the user left it, in order to restore it.
+    this.setFormStatus();
+    this.selectTab(0);
+    this.cd.detectChanges();
+    if (theForm) {
+      this.theForm = theForm;
+    }
+    if (theData) {
+      this.theData = theData;
+    }
+    // theForm/theDate overload is pending a refactor.
+    if (this.openItemsService.loadAction === 'C' || this.authenticationService.loggingOut) {
+      if (this.authenticationService.loggingOut) {
+        this.functionCode = null;
+      }
+      this.cancelForm(this.theForm, this.theData, this.accessLog);
+    }
+  }
+
+  /** Destroy current instance */
+  ngOnDestroy() {
+    this.spinner?.hide();
+
+    this.attachModalRef?.hide();
+
+    this.saveWarningRef?.hide();
+
+    this.saveWarningRef = null;
+
+    this.messageRef?.hide();
+
+    if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
+      this.saveDataToSessionStorage();
+    }
+
+    // Unsubscribe to any subscriptions when leaving the page.
+    this.unsubscribeHandler();
+    this.subSink.unsubscribe();
+  }
+
+  /** Cancel Form
+   * @param theForm is the form
+   * @param theData is the form data
+   * @param accessLog is access log data
+   * @param closeDirtyForm is a flag for determining if a dirty form should be closed without saving
+   */
+  cancelForm(theForm: FormGroup, theData: T, accessLog?: AccessLog, closeDirtyForm: boolean = false) {
+    this.closeEvent = 'Cancel';
+    if (
+      (theForm.dirty || this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty')) &&
+      !this.isInquiryMode &&
+      !closeDirtyForm
+    ) {
+      // Cancel button pressed and the form is not pristine
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Unsaved Changes',
+          message: 'Would you like to save your changes before closing this page?',
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'Cancel',
+          cancelstyle: 'btn-light',
+          responseButtons: [
+            { text: 'Save Changes', value: 'Save', class: '' },
+            { text: 'Discard Changes', value: 'Discard', class: '' },
+          ],
+        },
+        'message-dialog'
+      );
+
+      // Open modal only if modal is not yet open. There also must be a form & data.
+      if (
+        (!this.saveWarningRef || this.saveWarningRef?.content?.formclosed) &&
+        this.modalService.getModalsCount() === 0 &&
+        theForm &&
+        theData
+      ) {
+        this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+      }
+      this.cancelSubscription = this.modalService.onHide.subscribe(() => {
+        // Hide if saveWarningRef is still open.
+        if (this.saveWarningRef) {
+          this.saveWarningRef.hide();
+          // This particular subscription can be hit multiple times before the page closes, so we need to unsub on call.
+          if (this.cancelSubscription) {
+            this.cancelSubscription.unsubscribe();
+          }
+          if (this.saveWarningRef?.content?.formsaved) {
+            if (this.saveWarningRef.content.value === 'Save') {
+              // User selected "Save" in modal
+              this.saveForm();
+            } else {
+              // User selected "Discard Changes" in modal
+              this.leavePage(theData, accessLog);
+            }
+          } else {
+            // User selected "Cancel" in modal
+            this.closeEvent = null;
+            this.authenticationService.loggingOut = false;
+          }
+        }
+      });
+    } else {
+      // The form is clean. Still need to clean up and leave page.
+      this.leavePage(theData, accessLog);
+    }
+  }
+
+  /** leavePage performs all closing tasks and navigates from page
+   * @param theData - JSON object capturing all data for the form.
+   * @param accessLog is the access log data
+   */
+  leavePage(theData: T, accessLog: AccessLog) {
+    if (theData) {
+      this.cleanupPage(theData.LockID);
+      // auditLog
+      if (accessLog) {
+        this.AccessLogSaved = true;
+        this.accessLogAdd(AccessLogAction.Cancel, accessLog, this.functionCode, theData);
+      }
+    }
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /** setFormStatus - Used to set form clean or dirty programmatically */
+  setFormStatus() {
+    if (this.theForm) {
+      if (this.isDirty) {
+        this.theForm.markAsTouched();
+        this.theForm.markAsDirty();
+      } else {
+        this.theForm.markAsUntouched();
+        this.theForm.markAsPristine();
+      }
+    }
+  }
+
+  /** getTabStatus returns a status code for the tab status - true means read only access, false means edit access.
+   *  If no access, and tab is not required, tab is removed/hidden.
+   * @param midasUser - midasUser - Used to interrogate Worklist/Authorization function objects
+   * @param tabHeader - string - If populated, the tab to remove if user has no access to it.
+   * @param editFunction - string - The functionCode/Security Code for an edit function to check for access
+   * @param viewFunction - string - The functionCode/Security Code for a view function to check for access
+   * @returns boolean - status code for the tab status - true means read only access, false means edit access.
+   */
+  isTabReadOnly(
+    midasUser: MidasUser,
+    tabHeader: string,
+    editFunction: MidasFunctions,
+    viewFunction: MidasFunctions
+  ): boolean {
+    let returnTabStatus: boolean = null;
+    // Check worklist securities if user launched from worklist
+    if (midasUser.WorklistFunctionsObj && this.cameFromWorklist) {
+      if (midasUser.WorklistFunctionsObj.hasOwnProperty(editFunction)) {
+        returnTabStatus = false;
+      } else if (midasUser.WorklistFunctionsObj.hasOwnProperty(viewFunction)) {
+        returnTabStatus = true;
+      }
+    }
+    // Check entry/inquiry securities, if not already set via worklist priority access
+    if (returnTabStatus === null) {
+      if (midasUser.AuthFunctionsObj.hasOwnProperty(editFunction)) {
+        returnTabStatus = false;
+      } else if (midasUser.AuthFunctionsObj.hasOwnProperty(viewFunction)) {
+        returnTabStatus = true;
+      }
+    }
+    // If user has no access set to read-only and hide tab altogether if a non-required tab.
+    if (returnTabStatus === null) {
+      returnTabStatus = true;
+      if (tabHeader !== '') {
+        this.removeTab(tabHeader);
+      }
+    }
+    return returnTabStatus;
+  }
+
+  /** removeTab removes a tab from the tab array
+   * @param tabHeader - String name of the tab to be removed
+   */
+  removeTab(tabHeader: string) {
+    const deleteIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === tabHeader);
+    this.formTabs.tabs.splice(deleteIndex, 1);
+  }
+
+  /** Clear Empty
+   * @param arrayObj is the array object to remove entries from
+   */
+  clearEmpty(arrayObj: unknown[]) {
+    if (arrayObj) {
+      for (let i = arrayObj.length - 1; i >= 0; i--) {
+        if (isEmpty(arrayObj[i])) {
+          arrayObj.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  /**
+   * Gets form array Group
+   * @param field name of field you want to get
+   */
+  getFormArrayGroup(field, formObject, arrayValidator = null) {
+    if (arrayValidator) {
+      return this.fb.array([this.fb.group(formObject[field])], arrayValidator);
+    }
+    return this.fb.array([this.fb.group(formObject[field])]);
+  }
+
+  /**
+   * Gets form array
+   * @param field name of field you want to get
+   */
+  getFormArray(field, formObject) {
+    return this.fb.array([formObject[field]]);
+  }
+
+  /**
+   * Gets form group
+   * @param field name of field you want to get
+   */
+  getFormGroup(field, formObject, arrayValidator?) {
+    return this.fb.group([formObject[field], arrayValidator]);
+  }
+
+  /** Prep Comment for Save takes a comment and prepares it for saving the module form.
+   * @param comment is the string data for the comment.
+   * @return string updated comment.
+   */
+  protected prepCommentForSave(comment: string): string {
+    return comment.charCodeAt(0) === 4 ? comment.substring(1) : comment;
+  }
+  /** accessLogAdd - adds an entry to the audit trails
+   *
+   * @param action C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog accesslog to work with
+   * @param functionCode functioncode
+   * @param theData form data/RiskEvent/PatientEvent
+   * @param accessLogID optional - when in Pat.Registration
+   * @param newRegName used with new registration
+   */
+
+  accessLogAdd(
+    action: AccessLogAction,
+    accessLog: AccessLog,
+    functionCode: MidasFunctions,
+    theData,
+    newRegName?: string
+  ): void {
+    // if (theData.OID === 0 && action !== AccessLogAction.CANCEL)
+    if ((!theData.OID || theData.OID === 0) && this.closeEvent !== 'Save') {
+      action = AccessLogAction.Create;
+    } else if (theData.OID === 0 && this.functionCode === 'EE' && this.closeEvent === 'Save') {
+      action = AccessLogAction.Create;
+    }
+    // when openning a registration record for a patient OID is always 0
+    if (functionCode === 'REG') {
+      if (!this.AccessLogSaved && theData.PatientOID > 0 && action !== AccessLogAction.Modify) {
+        action = AccessLogAction.Access;
+      }
+    }
+
+    if (this.closeEvent === 'Destroy' || this.closeEvent === 'Cancel') {
+      action = AccessLogAction.Cancel;
+    }
+    accessLog = this.accesslogService.setAccessLogAction(action, this.AccessLogID, accessLog);
+
+    /* Default AccessLog Configuration */
+    accessLog.GenericID = theData.EventNo;
+    accessLog.EncounterOID = theData.EncounterOID || theData.OID;
+    accessLog.PatientOID = theData.PatientOID;
+    accessLog.FunctionCode = functionCode;
+    accessLog.NonPatientName = theData.NonPTName;
+    accessLog.FocusName = theData.Name;
+
+    /* Function Specific AccessLog Configuration */
+    switch (functionCode) {
+      case 'DC':
+        if (theData.OID > 0 && !theData.EndDate && action !== AccessLogAction.Modify) {
+          accessLog.Action = AccessLogAction.Create;
+        }
+        break;
+      case 'REG':
+        if (theData?.OID > 0) {
+          accessLog.NonPatientName = newRegName;
+        }
+        break;
+      case 'FCI':
+        accessLog.EncounterOID = 0;
+        break;
+      case 'RE':
+      case 'PRE':
+      case 'RI':
+      case 'PRI':
+        if (theData.NonPTName) {
+          // AccessLogs for Risk/Non Patient get an empty action
+          accessLog.Action = null;
+        }
+        break;
+    }
+
+    // When user logged out automatically, its happening before page leave, so we cannot add a log
+    if (this.authenticationService.isUserLoggedIn) {
+      this.accesslogService.addAuditLog(accessLog).subscribe(
+        (response) => {
+          if (!this.AccessLogID) {
+            this.AccessLogID = response;
+          }
+        },
+        (err) => console.error('Error adding audit log', err)
+      );
+    }
+  }
+
+  /** closeAccessLog - called from unsubscribeHandler -
+   * adds accesslog when moving from openitem to openitem
+   * @param fromCloseEvent used when browser is being closed
+   */
+  closeAccessLog(fromCloseEvent?: boolean) {
+    if (!this.AccessLogSaved || fromCloseEvent) {
+      this.closeEvent = 'Destroy';
+      this.AccessLogSaved = true;
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.theData);
+    }
+    return;
+  }
+
+  /** navStartEventSubscribe subscribe to navigation start event
+   * used with accesslogs - if navigating to login page -identify as a logout event
+   * When navigating away from a component, because of logout or opening a new form/module
+   * set the event and the accesslogsaved
+   */
+  navStartEventSubscribe() {
+    // this.navSubscription = this.router.events.subscribe((event: Event) => {
+    this.router.events.subscribe((event: Event) => {
+      if (event instanceof NavigationStart) {
+        if (event.url !== '/login') {
+          this.AccessLogSaved = true;
+          this.closeEvent = 'Logout';
+        }
+      }
+    });
+  }
+
+  /* User Fields functions */
+
+  /**
+   * Setups app vars
+   * @param data form data
+   */
+  setupAppVars(data, theForm) {
+    if (data?.ExtScreenID) {
+      this.coreService.extendedScreenAppVarsGet(data.ExtScreenID).subscribe((response) => {
+        if (response?.AppVars?.length) {
+          response.AppVars.forEach((appVar) => {
+            if (appVar?.PropertyName) {
+              this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
+            }
+          });
+          if (this.appVarLinkingData && this.appVarLinkingData !== {}) {
+            // eslint-disable-next-line guard-for-in
+            for (const appVar in this.appVarLinkingData) {
+              Object.keys(theForm.value).forEach((fgControl) => {
+                if (theForm.get(appVar)) {
+                  this.subscribeAppVar(theForm.get(appVar), appVar);
+                } else if (theForm.get(fgControl) && theForm.get(fgControl).get(appVar)) {
+                  this.subscribeAppVar(theForm.get(fgControl).get(appVar), appVar);
+                }
+              });
+            }
+          }
+        }
+      });
+    }
+  }
+
+  /**
+   * Setups app vars with promise
+   * @param data containing form data.
+   * @param theForm containing form.
+   * @returns app vars with promise.
+   */
+  setupAppVarsWithPromise(data, theForm): Promise<ExtendedScreenAppVars> {
+    return new Promise<ExtendedScreenAppVars>((resolve) => {
+      if (data?.ExtScreenID) {
+        this.coreService.extendedScreenAppVarsGet(data.ExtScreenID).subscribe((response) => {
+          if (response?.AppVars?.length) {
+            response.AppVars.forEach((appVar: ExtendedScreenAppVar) => {
+              if (appVar?.PropertyName) {
+                this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
+              }
+            });
+            if (this.appVarLinkingData && this.appVarLinkingData !== {}) {
+              // eslint-disable-next-line guard-for-in
+              for (const appVar in this.appVarLinkingData) {
+                //get the value from the response.AppVars to get the ColumnPropertyName
+                let respAppVar = response.AppVars.find((item) => item.PropertyName === appVar);
+                Object.keys(theForm.value).forEach((fgControl) => {
+                  if (theForm.get(appVar)) {
+                    this.subscribeAppVar(theForm.get(appVar), appVar, respAppVar?.ColumnPropertyName);
+                  } else if (theForm.get(fgControl)?.controls) {
+                    const fa = theForm.get(fgControl);
+                    if (fa?.get(appVar)) {
+                      this.subscribeAppVar(fa?.get(appVar), appVar, respAppVar?.ColumnPropertyName);
+                    }
+                  }
+                });
+              }
+            }
+          }
+          resolve(response);
+        });
+      } else {
+        resolve(null);
+      }
+    });
+  }
+
+  /**
+   * Subscribes app var
+   * @param control control to subscribe
+   * @param appVarPropertyName appVar Property Name. For ex: Events or Types
+   * @param appVarColumnPropertyName appVar Column Property Name : For ex: Event or Type
+   */
+  private subscribeAppVar(control: AbstractControl, appVarPropertyName: string, appVarColumnPropertyName: string = '') {
+    if (control) {
+      this.formValueChangeSubscription.push(
+        control.valueChanges.subscribe((val) => {
+          if (Array.isArray(val) && (control as FormArray)?.controls) {
+            //formArray
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+            this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
+          } else {
+            //formControl
+            this.appVarOnChange(val, appVarPropertyName);
+          }
+        })
+      );
+    }
+  }
+
+  /** Setups app var on change watch */
+  appVarOnChange(change, appVar) {
+    const appVarID = this.appVarLinkingData[appVar];
+    if (appVarID && this.child) {
+      this.child.updateAppVarData(appVarID, change);
+    }
+  }
+  /**
+   * After View Checked lifecycle event
+   */
+  ngAfterViewChecked(): void {
+    this.cd?.detectChanges();
+    // Check if module launched via worklist after openItem exists
+    this.cameFromWorklist = this.openItemsService.cameFromWorklist(this.footerItemIndex);
+  }
+
+  /** Shows a message
+   * @param title string title to show for the modal
+   * @param message string message to show
+   * @param icon MessageIcon to show
+   * @param cancelButtonText string the message to show on the cancel button
+   * @param cancelStyle string class name of cancel button
+   * @param responseButtons: array of objects representing any other buttons besides cancel
+   * @returns EventEmitter<any> the onHide event of the modal to subscribe to.
+   */
+  showMessage(
+    sTitle: string,
+    sMessage: string,
+    oIcon: MessageIcon,
+    sCancelButtonText: string,
+    sCancelStyle: string,
+    aResponseButtons: ModalResponseButton[]
+  ): EventEmitter<void> {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: sTitle,
+        message: sMessage,
+        icon: oIcon,
+        cancelbuttontext: sCancelButtonText,
+        cancelstyle: sCancelStyle,
+        responseButtons: aResponseButtons,
+      },
+      'message-dialog'
+    );
+    this.saveWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    return this.modalService.onHide as EventEmitter<void>;
+  }
+
+  /** hasError determines if the field has an error. */
+  public hasError(field: AbstractControl): boolean {
+    return Utilities.hasError(field, this.submittedInvalid);
+  }
+
+  /** validationError returns the error message for the field in error
+   * order of the validation will be important in some use cases.
+   * Date order: Syntax/Future/BeforeEvent/AfterEvent
+   *
+   * @param field field with error
+   * @param fieldLabel field label
+   */
+  public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel, this.submittedInvalid);
+  }
+
+  /**
+   * Triggers user field loaded subject if there are no user fields at all (normally, its been triggered from userfields components)
+   */
+  private triggerUserFieldLoads(): void {
+    if (!this.extScreenData?.RootField) {
+      this.fieldRulesService?.setUserFieldLoaded(true);
+    }
+  }
+
+  /**
+   * assignFields - assign the form controls and setup the appvars
+   * @param fromStorage - boolean
+   */
+  public assignFields(fromStorage?: boolean): void {
+    this.onAssignedField(fromStorage); // method to override in component
+
+    this.subSink.sink = this.fieldRulesService?.userFieldLoaded$?.subscribe(() => {
+      this.setupAppVarsWithPromise(this.theData, this.theForm)
+        .then(() => {
+          //optional method to override in component
+          if (this.afterUserFieldsLoaded) {
+            this.afterUserFieldsLoaded(fromStorage);
+          }
+        })
+        .finally(() => {
+          this.spinner?.hide();
+        });
+    });
+
+    this.triggerUserFieldLoads();
+  }
+
+  private addInvalidTab(tabKey: string, fieldName?: string): void {
+    if (tabKey) {
+      let fieldArray = this.invalidTabAndFields.get(tabKey);
+      if (!fieldArray) {
+        fieldArray = new Set<string>();
+      }
+
+      if (fieldName) {
+        fieldArray.add(fieldName);
+      }
+
+      this.invalidTabAndFields.set(tabKey, fieldArray);
+    }
+  }
+
+  private getFirstInvalidField(
+    tabsEnum: { [key: number]: string },
+    controls: { [key: string]: AbstractControl },
+    firstInvalidTab: number
+  ): string {
+    let firstInvalidField = '';
+    for (const name of Object.keys(controls)) {
+      let control = controls[name];
+      if (control.invalid) {
+        let invalidTabIndex = this.tabReference.ByField[`${name}`];
+
+        if (invalidTabIndex === undefined && control instanceof FormGroup && control.controls) {
+          let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab);
+          if (childField && firstInvalidTab < this.tabReference.ByField[`${childField}`]) {
+            firstInvalidTab = this.tabReference.ByField[`${childField}`];
+            firstInvalidField = childField;
+          }
+        } else {
+          this.addInvalidTab(tabsEnum[invalidTabIndex], name);
+
+          if (firstInvalidTab < this.tabReference.ByField[`${name}`]) {
+            firstInvalidTab = this.tabReference.ByField[`${name}`];
+            firstInvalidField = name;
+          }
+        }
+      }
+    }
+    return firstInvalidField;
+  }
+
+  private getFirstInvalidUserField(controls: { [key: string]: AbstractControl }): AbstractControl {
+    for (const name of Object.keys(controls)) {
+      let control = controls[name];
+      if (control.invalid) {
+        if (control instanceof FormGroup && control.controls) {
+          let childControl = this.getFirstInvalidUserField(control.controls);
+          if (childControl) {
+            return childControl;
+          }
+        } else {
+          return control;
+        }
+      }
+    }
+    return null;
+  }
+
+  /** processInvalidSave will handle invalid saves including the Event Number Async check. */
+  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true): void {
+    // User submitted an invalid form
+    this.submittedInvalid = true;
+    let invalidUserFieldsControl: AbstractControl;
+
+    let firstInvalidField = this.getFirstInvalidField(tabsEnum, this.theForm.controls, -1);
+
+    let firstInvalidTab = -1;
+
+    if (firstInvalidField) {
+      firstInvalidTab = this.tabReference.ByField[`${firstInvalidField}`];
+    }
+
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    if (tabsEnum['UserFields'] > 0 && this.child && !this.child?.theForm?.valid) {
+      this.addInvalidTab('UserFields');
+
+      if (firstInvalidTab === -1) {
+        firstInvalidTab = this.formTabs?.tabs?.length - 1;
+        invalidUserFieldsControl = this.getFirstInvalidUserField(this.child.theForm.controls);
+      }
+    }
+
+    // If the user is already on a tab that has invalid fields, remain. Otherwise, navigate to the first invalid tab.
+    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab) {
+      this.selectTab(firstInvalidTab);
+    }
+
+    if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs.tabs[firstInvalidTab]) {
+      // eslint-disable-next-line @typescript-eslint/dot-notation
+      if (tabsEnum['UserFields'] && firstInvalidTab === this.formTabs?.tabs?.length - 1 && invalidUserFieldsControl) {
+        // there wil lbe different code to recursively navigate and activate sub tabs before focusing on control itself
+        const firstInvalidControl: HTMLElement =
+          this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
+        firstInvalidControl?.focus();
+      } else {
+        const firstInvalidControl: HTMLElement =
+          this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
+
+        firstInvalidControl?.focus();
+      }
+    }
+
+    if (displayMessage && this.invalidTabAndFields.size > 1) {
+      this.toastr.error('Multiple problems found', 'Cannot Save Form');
+    }
+    //enable the save button
+    this.saveClicked = false;
+  }
+
+  public isTabValid(tab: string): boolean {
+    if (this.invalidTabAndFields?.has(tab)) {
+      return false;
+    } else {
+      return true;
+    }
+  }
+
+  /**Updates pill in footer with patient information and read only flag */
+  protected updateFooterWithPatientInfo(patient: Patient): void {
+    this.patientService.setPatient(patient);
+
+    let encStartDate = patient?.Info?.EncStartDate ?? '';
+    let encType = patient?.Info?.EncType ?? '';
+    let description = patient?.Info?.Name ? patient?.Info?.Name?.replace(',', ', ') : '';
+
+    this.updateMyFooter({ description, descriptionMod: encStartDate, descriptionType: encType });
+  }
+
+  /** Performs common tasks before running saving code */
+  protected beforeSave(): void {
+    this.closeEvent = 'Save';
+    this.saveClicked = true;
+
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields?.clear();
+    }
+
+    this.rulesService.setValidationDisplayStatus(true);
+
+    this.updateFormValidity(this.theForm);
+
+    if (this.child) {
+      this.updateFormValidity(this.child.theForm);
+    }
+  }
+
+  /** Updates models from form control values */
+  public updateModelFromForm(): void {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
+    this.cleanUpForm();
+  }
+
+  /** Performs common tasks after sucessfully running saving code */
+  public afterSuccessfulSave(): void {
+    this.toastr.success('Save Success!', 'Form Saved Successfully');
+    this.cleanupPage(this.theData.LockID);
+    this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+    this.AccessLogSaved = true;
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /** Peforms necessary steps at the beginning of OnInit() */
+  protected async beforeOnInit() {
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.spinner.show();
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+
+    this.loadLocalDictionaries();
+
+    let componentKey = this.moduleFunction.GetPillKey(
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID,
+      this.episodeOID
+    );
+
+    let route = this.moduleFunction.GetRouteParams(
+      this.moduleFunction.DefaultRoute,
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID,
+      this.episodeOID
+    );
+
+    const pillParams = {
+      Name: this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode).DisplayName,
+      Description: '',
+      Route: route.join('/'),
+      componentKey,
+    };
+
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.AccessLogID = storedData.accessLogID;
+        this.submittedInvalid = storedData.submittedInvalid;
+        this.isDirty = storedData.isDirty;
+        this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.secureComments = storedData.secureComments;
+        this.secureOverride = storedData.secureOverride;
+        this.functionDefinition = storedData.functionDefinition;
+        this.moreOrLessButtonStateFlags = storedData.moreOrLessButtonStateFlags;
+        this.assignDataFromStorage(storedData);
+        this.assignFields(true);
+      }
+    } else {
+      await this.setSecureCommentsSettings();
+      this.patient = await this.patientService.getPatDemo(this.patientOID, this.encounterOID).toPromise();
+      this.patient.Info.EpisodeOID = this.episodeOID;
+      this.functionDefinition = await this.coreService.getFunctionDefn(this.functionCode).toPromise();
+    }
+
+    this.updateMyFooter({ componentKey });
+
+    this.updateFooterWithPatientInfo(this.patient);
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+
+    if (!this.theData) {
+      await this.loadTheData();
+      this.assignFields(false);
+    }
+  }
+
+  /** Override if your module have comments and you need to assign secure and override flags */
+  protected async setSecureCommentsSettings() {}
+
+  /** Returns reactive form definition for component */
+  protected getReactiveForm(): FormGroup {
+    return null;
+  }
+
+  /** Override to load and assign theData and user fields from database */
+  protected async loadTheData() {}
+
+  /** Called when data is loading from session storage. Assign the data, user fields and otherucstom flags from your pill entity  */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected assignDataFromStorage(storedData: S): void {}
+
+  /** Returns true if user fields are valid, false if not */
+  protected async isUserFieldsValid() {
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+
+    return !(this.child && (!this.child.theForm?.valid || !userFieldRulesPassed));
+  }
+
+  /** Gets pill entity instance from override and assigns common flags  */
+  protected getTheDataToStore(): S | string {
+    let result = this.getDataToStore();
+
+    if (typeof result !== 'string' && !(result instanceof String)) {
+      result.secureComments = this.secureComments;
+      result.secureOverride = this.secureOverride;
+      result.accessLogID = this.AccessLogID;
+      result.isDirty = this.theForm?.dirty;
+      result.submittedInvalid = this.submittedInvalid;
+      result.invalidTabAndFields = this.invalidTabAndFields;
+      result.moreOrLessButtonStateFlags = this.moreOrLessButtonStateFlags;
+      result.functionDefinition = this.functionDefinition;
+    }
+
+    return result;
+  }
+
+  /**
+   * Loads Help Documentation
+   */
+  public loadHelpDocument(): void {
+    if (this.functionDefinition) {
+      this.helpService.loadHelpDocument(this.functionDefinition.FunctionText, this.formName, 'CareMgmt');
+    } else {
+      this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    }
+  }
+
+  /** Adds records to a form group for "grid" controls. As many as records in data + 1 (for new row) */
+  protected assignArrayTemplate(propertyName: keyof T & string, propertyTemplate, nestedTemplate = false): void {
+    if (this.theData) {
+      if (!this.theData[propertyName]) {
+        this.theData[propertyName as string] = [];
+      }
+
+      const formArray = this.theForm.get(propertyName) as FormArray;
+
+      for (let i = 0; i < this.theData[propertyName as string].length + 1; i++) {
+        if (nestedTemplate) {
+          //for nested template the 2nd level array template is pass by refrence, thus clone object is used
+          formArray.push(this.fb.group(_cloneDeep(propertyTemplate)));
+        } else {
+          formArray.push(this.fb.group(propertyTemplate));
+        }
+      }
+    }
+  }
+
+  /**2 level deep  Child Array of Parent Array*/
+  protected assignChildArrayTemplate(parentPropertyName: string, propertyName: string, propertyTemplate): void {
+    if (this.theData) {
+      if (!this.theData[parentPropertyName]) {
+        this.theData[parentPropertyName] = [];
+      }
+      if (
+        this.theData[parentPropertyName] &&
+        this.theData[parentPropertyName][0] &&
+        !this.theData[parentPropertyName][0][propertyName]
+      ) {
+        let chldArrayObj = {};
+        chldArrayObj[propertyName] = [];
+        this.theData[parentPropertyName].push(chldArrayObj);
+      }
+
+      const formArrayParent = this.theForm.get(parentPropertyName) as FormArray;
+
+      for (let i = 0; i < this.theData[parentPropertyName].length; i++) {
+        let formArray = formArrayParent.at(i);
+        // eslint-disable-next-line @typescript-eslint/prefer-for-of
+        for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName].length; ii++) {
+          (formArray.get(propertyName) as FormArray).push(this.fb.group(propertyTemplate));
+        }
+      }
+    }
+  }
+}

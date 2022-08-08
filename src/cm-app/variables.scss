@@ -1,0 +1,42 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+
+$alloy-body-background: symplr-tools.get-semantic-slot('body.background');
+$alloy-header-background: symplr-tools.get-semantic-slot('body.header.background');
+$alloy-header-alt-background: symplr-tools.get-semantic-slot('body.header.altbackground');
+$alloy-header-alt-background-pressed: symplr-tools.get-semantic-slot('body.header.altbackground--pressed');
+$alloy-panel-background: symplr-tools.get-semantic-slot('card.background');
+$alloy-panel-text: symplr-tools.get-semantic-slot('card.text');
+$alloy-dark-icon-color: symplr-tools.get-semantic-slot('body.header.background');
+$alloy-light-icon-color: symplr-tools.get-semantic-slot('body.header.icon');
+$alloy-header-text: symplr-tools.get-semantic-slot('body.header.text');
+
+// Colors
+$conduentblue: #0047ba;
+$conduentbluelight: rgba(0, 71, 186, 0.5);
+$conduentbluelighter: rgba(0, 71, 186, 0.2);
+$lightgrey: #55585a;
+$activeLink: #a2c5ff;
+$selected: #dae8ff;
+$light-grey-border: #55585a;
+$greyback: #dadddc;
+$disabledgrey: #aaafb9;
+$offwhite: #f5f5f7;
+$whiteback: #f4f4f4;
+$mediumgrey: #aaafb9;
+$modal-backdrop-opacity: 0.1;
+$blue: #0047ba;
+$grey: #707070;
+$success: #b6f2eb;
+$warning: #ffcc00;
+$error: #c92500;
+$info: $conduentblue;
+$orange: #ff8700;
+$ruleIconColor: #00b4a0;
+$bgGrey: #f4f4f4;
+$gridheaderBg: rgba(0, 71, 186, 0.1);
+
+// Font Family and Sizes
+$alloy-font-family: 'Lato';
+
+$font-size-base: 0.75rem;
+$line-height-base: 1.25;

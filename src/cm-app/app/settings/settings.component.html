@@ -1,0 +1,199 @@
+<div class="container-fluid form-section">
+  <div class="row">
+    <div class="col-3 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ title }}
+      </div>
+    </div>
+    <div class="col-3 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+  <tabset type="pills" justified="true" #formTabs>
+    <tab id="SettingsGeneralTab" heading="General" [customClass]="'midastab'">
+      <!-- General tab -->
+      <div id="SettingsGeneralTab" style="min-height: 340px">
+        <div class="row">
+          <div class="col align-top">
+            <div class="row mt-2 mb-2 ml-1">
+              <div class="font-weight-bold">Primary Facility</div>
+            </div>
+            <div class="row">
+              <div class="form-icon-wrapper col m-0 p-0 pr-3 ml-1 mr-1">
+                <cm-dictionary
+                  dictionary="Facilities"
+                  filter="FacilitiesForUserEntryInqRptg"
+                  cmclass="ml-2"
+                  [(ngModel)]="userSettings.primaryFacility"
+                  name="primaryFacility"
+                  fieldLabelText="Primary Facility"
+                ></cm-dictionary>
+              </div>
+            </div>
+            <div class="row mt-2 mb-2 ml-1">
+              <div class="font-weight-bold">Default Worklist Reviewer</div>
+            </div>
+            <div class="row">
+              <div class="form-icon-wrapper col m-0 p-0 pr-3 ml-1 mr-1">
+                <cm-dictionary
+                  dictionary="Employees"
+                  filter="SmarTrackWorklistEmployee"
+                  cmclass="ml-2"
+                  [(ngModel)]="userSettings.defaultReviewer"
+                  name="defaultReviewer"
+                  fieldLabelText="Default Worklist Reviewer"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+          <div class="col align-top">
+            <div class="row mt-2 mb-2 ml-0">
+              <div class="font-weight-bold">Default ID Type for Lookup</div>
+            </div>
+            <div class="row">
+              <div class="form-icon-wrapper col m-0 p-0 pr-3 ml-1 mr-1">
+                <cm-dictionary
+                  dictionary="PatLookupIDType"
+                  cmclass="ml-2"
+                  [(ngModel)]="userSettings.defaultId"
+                  name="defaultId"
+                  fieldLabelText="Default ID Type for Lookup"
+                ></cm-dictionary>
+              </div>
+            </div>
+            <div class="row mt-2 mb-2">&nbsp;</div>
+            <div class="row">
+              <div class="col ml-0">
+                <label class="checkboxinput" style="padding-top: 4px">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="chkOpenWorklist"
+                    id="chkOpenWorklist"
+                    [(ngModel)]="userSettings.openWorklist"
+                    ng-true-value="true"
+                    ng-false-value="false"
+                  />
+                  <span class="checkbox"></span>
+                  <span class="checkboxlabel pl-2">Open Worklist after Login</span>
+                </label>
+              </div>
+            </div>
+            <div class="row mt-2 mb-2">&nbsp;</div>
+            <div class="row">
+              <div class="col ml-0">
+                <label class="checkboxinput" style="padding-top: 4px">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="chkEnableSpellChecker"
+                    id="chkEnableSpellChecker"
+                    [(ngModel)]="userSettings.enableSpellChecker"
+                    ng-true-value="true"
+                    ng-false-value="false"
+                  />
+                  <span class="checkbox"></span>
+                  <span class="checkboxlabel pl-2">Enable Inline Spell Checker</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="config-input mr-3 ml-2 mt-3">
+          <div class="row pad-form">
+            <p class="mb-1 ml-0"><br />Clients Only Website Login</p>
+          </div>
+          <div class="row">
+            <div class="col form-icon-wrapper pad-form ml-1">
+              <cm-text
+                [(ngModel)]="clientUserName"
+                placeholder="Clients Only Website Login"
+                autofocus="autofocus"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row pad-form">
+            <p class="mb-1 ml-0"><br />Clients Only Website Password</p>
+          </div>
+          <div class="row">
+            <div class="col form-icon-wrapper pad-form ml-1">
+              <cm-password [(ngModel)]="clientPassWord" placeholder="Clients Only Website Password"></cm-password>
+            </div>
+          </div>
+        </div>
+        <div class="row mt-2 mb-2">&nbsp;</div>
+      </div>
+    </tab>
+    <tab id="SettingsViewTab" heading="View" [customClass]="'midastab'">
+      <!-- View tab -->
+      <div id="SettingsViewTab" style="min-height: 340px">
+        <div class="mt-2">
+          <label class="checkboxinput">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              name="chkExpandPatientHeader"
+              id="chkExpandPatientHeader"
+              [(ngModel)]="userSettings.expandPatientHeader"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
+            <span class="checkbox"></span>
+            <span class="checkboxlabel pl-2">Expand Patient Header by Default</span>
+          </label>
+        </div>
+        <div class="mt-2">
+          <label class="checkboxinput">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              name="chkShowFavorites"
+              id="chkShowFavorites"
+              [(ngModel)]="userSettings.showFavorites"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
+            <span class="checkbox"></span>
+            <span class="checkboxlabel pl-2">Show Favorites</span>
+          </label>
+        </div>
+        <div class="mt-2">
+          <label class="checkboxinput">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              name="chkShowReminderNotes"
+              id="chkShowReminderNotes"
+              [(ngModel)]="userSettings.showReminderNotes"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
+            <span class="checkbox"></span>
+            <span class="checkboxlabel pl-2">Show Reminder Notes</span>
+          </label>
+        </div>
+      </div>
+    </tab>
+    <div class="button-section text-center">
+      <button type="submit" class="btn btn-primary btn-rounded mx-2 px-5" (click)="this.save()">Save</button>
+      &nbsp;&nbsp;&nbsp;
+      <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">Cancel</button>
+    </div>
+  </tabset>
+</div>

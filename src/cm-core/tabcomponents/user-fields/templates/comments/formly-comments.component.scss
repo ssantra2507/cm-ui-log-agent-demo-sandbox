@@ -1,0 +1,16 @@
+.grid-comment-input {
+  width: 100%;
+  min-width: 100%;
+  padding-right: 40px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background-color: white !important;
+}
+
+.grid-comment-input-disabled {
+  background-color: #f4f4f4 !important;
+}
+
+.grid-comment-icon {
+  margin-right: 10px;
+}

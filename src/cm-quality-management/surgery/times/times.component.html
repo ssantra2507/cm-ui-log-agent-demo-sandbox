@@ -1,0 +1,239 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-4 col-lg-12 py-0 pl-0 pr-0 pb-4 pt-3">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+          <div>
+            <span class="cm-feild-position pl-2 pr-2 event-header-label">Patient</span>
+            <div class="form-row">
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>In</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-time
+                      type="text"
+                      formControlName="PatientTimeIn"
+                      [cmclass]="hasError(theForm.get('PatientTimeIn')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [readonly]="isInquiry"
+                      (changed)="
+                        this.calculateElapsedTime(
+                          theForm.get('PatientTimeIn'),
+                          theForm.get('PatientTimeOut'),
+                          theForm.get('PatientTimeTotal')
+                        )
+                      "
+                    ></cm-time>
+                  </div>
+                  <div class="row validation-row">
+                    <div class="col-lg-9 col-md-12 ml-auto">
+                      <span *ngIf="hasError(theForm.get('PatientTimeIn'))" class="text-invalid validation-msg-truncate">
+                        {{ validationError(theForm.get('PatientTimeIn'), 'Patient Time In') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Out</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-time
+                      type="text"
+                      formControlName="PatientTimeOut"
+                      [cmclass]="
+                        hasError(theForm.get('PatientTimeOut')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                      "
+                      [readonly]="isInquiry"
+                      (changed)="
+                        this.calculateElapsedTime(
+                          theForm.get('PatientTimeIn'),
+                          theForm.get('PatientTimeOut'),
+                          theForm.get('PatientTimeTotal')
+                        )
+                      "
+                    ></cm-time>
+                  </div>
+
+                  <div class="row validation-row">
+                    <div class="col-lg-9 col-md-12 ml-auto">
+                      <span
+                        *ngIf="hasError(theForm.get('PatientTimeOut'))"
+                        class="text-invalid validation-msg-truncate"
+                      >
+                        {{ validationError(theForm.get('PatientTimeOut'), 'Patient Time Out') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Elapsed</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text formControlName="PatientTimeTotal" readonly="true"></cm-text>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row top-row">
+      <div class="col-sm-4 col-lg-12 py-0 pl-0 pr-0 pb-4 pt-3">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+          <div>
+            <span class="cm-feild-position pl-2 pr-2 event-header-label">Anesthesia</span>
+            <div class="form-row">
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Start</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-time
+                      type="text"
+                      formControlName="AnesStartTime"
+                      [cmclass]="hasError(theForm.get('AnesStartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [readonly]="isInquiry"
+                      (changed)="
+                        this.calculateElapsedTime(
+                          theForm.get('AnesStartTime'),
+                          theForm.get('AnesEndTime'),
+                          theForm.get('AnesTime')
+                        )
+                      "
+                    ></cm-time>
+                  </div>
+                  <div class="row validation-row">
+                    <div class="col-lg-9 col-md-12 ml-auto">
+                      <span *ngIf="hasError(theForm.get('AnesStartTime'))" class="text-invalid validation-msg-truncate">
+                        {{ validationError(theForm.get('AnesStartTime'), 'Anesthesia Start Time') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Stop</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-time
+                      type="text"
+                      formControlName="AnesEndTime"
+                      [cmclass]="hasError(theForm.get('AnesEndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [readonly]="isInquiry"
+                      (changed)="
+                        this.calculateElapsedTime(
+                          theForm.get('AnesStartTime'),
+                          theForm.get('AnesEndTime'),
+                          theForm.get('AnesTime')
+                        )
+                      "
+                    ></cm-time>
+                  </div>
+
+                  <div class="row validation-row">
+                    <div class="col-lg-9 col-md-12 ml-auto">
+                      <span *ngIf="hasError(theForm.get('AnesEndTime'))" class="text-invalid validation-msg-truncate">
+                        {{ validationError(theForm.get('AnesEndTime'), 'Anesthesia End Time') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0pb-3 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Elapsed</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text formControlName="AnesTime" readonly="true"></cm-text>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row top-row">
+      <div class="col-sm-4 col-lg-12 py-0 pl-0 pr-0 pb-4 pt-3">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+          <div>
+            <span class="cm-feild-position pl-2 pr-2 event-header-label">Surgery</span>
+            <div class="form-row">
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Start</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-time
+                      type="text"
+                      formControlName="SurgStartTime"
+                      [cmclass]="hasError(theForm.get('SurgStartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [readonly]="isInquiry"
+                      (changed)="
+                        this.calculateElapsedTime(
+                          theForm.get('SurgStartTime'),
+                          theForm.get('SurgEndTime'),
+                          theForm.get('SurgTime')
+                        )
+                      "
+                    ></cm-time>
+                  </div>
+                  <div class="row validation-row">
+                    <div class="col-lg-9 col-md-12 ml-auto">
+                      <span *ngIf="hasError(theForm.get('SurgStartTime'))" class="text-invalid validation-msg-truncate">
+                        {{ validationError(theForm.get('SurgStartTime'), 'Surgery Start Time') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Stop</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-time
+                      type="text"
+                      formControlName="SurgEndTime"
+                      [cmclass]="hasError(theForm.get('SurgEndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                      [readonly]="isInquiry"
+                      (changed)="
+                        this.calculateElapsedTime(
+                          theForm.get('SurgStartTime'),
+                          theForm.get('SurgEndTime'),
+                          theForm.get('SurgTime')
+                        )
+                      "
+                    ></cm-time>
+                  </div>
+                  <div class="row validation-row">
+                    <div class="col-lg-2 col-md-12 ml-auto">
+                      <span *ngIf="hasError(theForm.get('SurgEndTime'))" class="text-invalid validation-msg-truncate">
+                        {{ validationError(theForm.get('SurgEndTime'), 'Surgery End Time') }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
+                <div class="form-row left-padding">
+                  <div class="col-lg-4 col-md-12"><label>Elapsed</label></div>
+                  <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                    <cm-text formControlName="SurgTime" readonly="true"></cm-text>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

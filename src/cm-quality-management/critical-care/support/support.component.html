@@ -1,0 +1,342 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="grid-header text-center">
+              <label for="Supports" class="grid-header-label">Supports</label>
+            </div>
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0">Support</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Start Date</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">End Date</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Total Days</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="Supports"
+          [ngClass]="getGridClasses('Supports')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Supports'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('Supports') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="Supports{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-dictionarylocal
+                name="Support"
+                formControlName="Support"
+                [cmclass]="hasError(item.get('Support')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i, 'Supports')"
+                (changed)="fillLastItem(item, supportsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Support"
+                [dictdata]="supportsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-date
+                name="SupportStartDate"
+                formControlName="SupportStartDate"
+                (onfocus)="setCurrentRow(i, 'Supports')"
+                [cmclass]="hasError(item.get('SupportStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                style="width: 100%"
+                (changed)="calculateSupportFields(item); fillLastItem(item, supportsTemplate)"
+              ></cm-date>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-date
+                name="SupportEndDate"
+                formControlName="SupportEndDate"
+                (onfocus)="setCurrentRow(i, 'Supports')"
+                [cmclass]="hasError(item.get('SupportEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                style="width: 100%"
+                (changed)="calculateSupportFields(item); fillLastItem(item, supportsTemplate)"
+              ></cm-date>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="SupportTotalDays"
+                formControlName="SupportTotalDays"
+                style="width: 100%"
+                readonly="true"
+                disabled="true"
+              ></cm-text>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="SupportsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i, 'Supports')"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  (click)="insertItem(i, item, supportsTemplate, 'Supports')"
+                >
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Support', supportsTemplate, 'Supports')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Support')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Support') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Support', supportsTemplate, 'Supports')"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('Support') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item, supportsTemplate, 'Supports')"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('Supports') > this.initialNumOfRows.get('Supports')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('Supports')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('Supports') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('Supports')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('Supports')) }}
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="grid-header text-center">
+              <label for="Monitors" class="grid-header-label">Monitors</label>
+            </div>
+            <div class="form-row p-0 mr-0">
+              <div class="col grid-header-column-title pl-3 pr-0">Monitor</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Start Date</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">End Date</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Total Days</div>
+              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="Monitors"
+          [ngClass]="getGridClasses('Monitors')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Monitors'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="Monitors{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-dictionarylocal
+                name="Monitor"
+                formControlName="Monitor"
+                [cmclass]="hasError(item.get('Monitor')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (onfocus)="setCurrentRow(i)"
+                (changed)="fillLastItem(item, monitorsTemplate)"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Monitors"
+                [dictdata]="monitorsDataDict"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <cm-date
+                name="MonitorStartDate"
+                formControlName="MonitorStartDate"
+                (onfocus)="setCurrentRow(i)"
+                [cmclass]="hasError(item.get('MonitorStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                style="width: 100%"
+                (changed)="calculateMonitorFields(item); fillLastItem(item, monitorsTemplate)"
+              ></cm-date>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-date
+                name="MonitorEndDate"
+                formControlName="MonitorEndDate"
+                (onfocus)="setCurrentRow(i)"
+                [cmclass]="hasError(item.get('MonitorEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                style="width: 100%"
+                (changed)="calculateMonitorFields(item); fillLastItem(item, monitorsTemplate)"
+              ></cm-date>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="MonitorTotalDays"
+                formControlName="MonitorTotalDays"
+                style="width: 100%"
+                readonly="true"
+                disabled="true"
+              ></cm-text>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="MonitorsMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, monitorsTemplate)">
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'Monitor')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'Monitor')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('Monitor') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'Monitor', monitorsTemplate)"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('Monitor') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item)"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div
+          *ngIf="this.getGridRowCount('Monitors') > this.initialNumOfRows.get('Monitors')"
+          class="cm-view-more-background"
+        >
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="this.toggleViewMoreOrLess('Monitors')"
+            >
+              View {{ this.moreOrLessButtonStateFlags.get('Monitors') ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+          <span *ngIf="this.isGridInvalid('Monitors')" class="text-invalid pl-2 ml-2">
+            {{ this.gridValidationError(theForm.get('Monitors')) }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

@@ -1,0 +1,49 @@
+import { Component, OnInit } from '@angular/core';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { FormlyBaseComponent } from '../formly-base.component';
+
+/** User fields timepicker component delaration */
+@Component({
+  selector: 'app-user-fields-time',
+  template: `
+    <div class="col">
+      <div class="row flex-nowrap">
+        <div class="col pl-0 form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid, 'pr-1': !fieldData.inGrid }">
+          <cm-time
+            [formControl]="formControl"
+            [attr.grid-name]="gridName"
+            [attr.grid-field-name]="fieldID"
+            [cmclass]="
+              ((rulesService.validationDisplayStatus$ | async) || formControl.value) && formControl.status === 'INVALID'
+                ? 'form-icon-field-invalid'
+                : ''
+            "
+            (onblur)="onChange()"
+          ></cm-time>
+        </div>
+        <div *ngIf="!this.fieldData.inGrid" class="col-3 pt-2 pl-3">
+          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+        </div>
+      </div>
+    </div>
+  `,
+  styles: [],
+})
+export class FormlyTimePickerComponent extends FormlyBaseComponent implements OnInit {
+  gridName: string = '';
+  /** Constructor for current instance
+   * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
+   */
+  constructor(public rulesService: RulesService) {
+    super();
+  }
+  ngOnInit() {
+    this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+  }
+  /** triggers a rule action if field has a change watch on it. */
+  onChange() {
+    if (this.fieldData?.onChange) {
+      this.fieldData.onChange(this.field.key, this.fieldData?.parentFieldID);
+    }
+  }
+}

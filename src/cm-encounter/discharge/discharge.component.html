@@ -1,0 +1,172 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+<div
+  class="d-flex flex-column"
+  [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col-md-12">
+          <div class="button-section float-right ipad-button-section">
+            <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
+              <i class="fa fa-question"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- main form pane -->
+    <div #mainform class="container-fluid no-padding alloybody form-background ipad-container-padding">
+      <div class="row">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+          <div class="fs-xl font-weight-bold form-header">Discharge</div>
+          <tabset type="pills" justified="true" #formTabs>
+            <tab
+              id="GeneralTab"
+              heading="General"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('GeneralTab') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-encounter-discharge-general
+                  *ngIf="!resettingForm"
+                  [theForm]="theForm.get('GeneralTab')"
+                  [theModel]="encounterModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isLoading]="isLoading"
+                  [isInquiry]="isInquiryMode"
+                  [status]="status"
+                  [APC]="APC"
+                  [presentOnAdmission]="presentOnAdmission"
+                  [diagnosesTemplate]="formObject.Diagnoses"
+                  [isGeneralTabBtnClicked]="generalTabBtnClicked"
+                  (viewMoreLessDiagnosesBtnClicked)="viewMoreLessDiagnosesBtnClicked($event)"
+                ></cm-encounter-discharge-general>
+              </div>
+            </tab>
+            <tab
+              id="ProceduresTab"
+              heading="Procedures/Consultants"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('ProceduresTab') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-encounter-discharge-procedures
+                  *ngIf="!resettingForm"
+                  [theForm]="theForm.get('ProceduresTab')"
+                  [theModel]="encounterModel"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [anesthesiaTypes]="anesthesiaTypes"
+                  [anesthesiaRisks]="anesthesiaRisks"
+                  [surgicalClasses]="surgicalClasses"
+                  [isLoading]="isLoading"
+                  [isProceduresTabBtnClicked]="proceduresTabBtnClicked"
+                  (viewMoreLessProceduresBtnClicked)="viewMoreLessProceduresBtnClicked($event)"
+                  [isProcedureDependentGridExpanded]="isProcedureDependentGridExpanded"
+                  (proceduresDependentGridClicked)="proceduresDependentGridClicked($event)"
+                ></cm-encounter-discharge-procedures>
+              </div>
+            </tab>
+            <tab
+              id="ChangesTab"
+              heading="Charges/Cost Center"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('ChangesTab') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-encounter-discharge-changes
+                  *ngIf="!resettingForm"
+                  [theForm]="theForm.get('ChangesTab')"
+                  [theModel]="encounterModel"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [costCenters]="costCenters"
+                  [isLoading]="isLoading"
+                  [chargesTemplate]="formObject.CostCenters"
+                  [isChangesTabBtnClicked]="changesTabBtnClicked"
+                  (viewMoreLessChangesBtnClicked)="viewMoreLessChangesBtnClicked($event)"
+                ></cm-encounter-discharge-changes>
+              </div>
+            </tab>
+            <tab
+              id="SeverityTab"
+              heading="Severity Assessments"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('SeverityTab') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-encounter-discharge-severity
+                  *ngIf="!resettingForm"
+                  [theForm]="theForm.get('SeverityTab')"
+                  [theModel]="encounterModel"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [currentDRGOID]="currentDRGOID"
+                  [APRMDC]="APRMDC"
+                ></cm-encounter-discharge-severity>
+              </div>
+            </tab>
+          </tabset>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar">
+  <div class="row">
+    <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+      <div class="lower-btn-row cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-right lower-btn-section">
+            <button
+              type="button"
+              class="btn btn-primary lower-btn btn-rounded"
+              [hidden]="isInquiryMode"
+              [disabled]="isLoading"
+              (click)="saveForm()"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              class="btn btn-light lower-btn btn-rounded"
+              [hidden]="isInquiryMode"
+              (click)="cancelForm(theForm, theData, accessLog)"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary lower-btn btn-rounded"
+              [hidden]="!isInquiryMode"
+              (click)="cancelForm(theForm, theData, accessLog)"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

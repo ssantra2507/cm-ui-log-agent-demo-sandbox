@@ -1,0 +1,91 @@
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-3 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">Add widget</div>
+    </div>
+    <div class="col-3 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+  <div style="min-height: 400px">
+    <div class="row p-2">
+      <div class="col">
+        <ng-select
+          class="cm-select"
+          [items]="this.widgetsList"
+          placeholder="Select Widget Type"
+          bindLabel="title"
+          bindValue="type"
+          [(ngModel)]="this.selectedWidgetType"
+          (change)="this.onWidgetTypeChange()"
+        >
+        </ng-select>
+      </div>
+    </div>
+    <div class="row p-2" style="height: 400px; max-height: 100%">
+      <div *ngIf="this.selectedWidgetType" class="col h-100">
+        <div *ngIf="this.selectedWidgetType === 'RssWidgetComponent'">
+          <div>
+            <label class="font-weight-bold p-3 ml-0">Select RSS Feed to display</label>
+          </div>
+          <div class="row mb-3 p-3">
+            <div class="col pad-form ml-2">
+              <cm-dictionary [(ngModel)]="rssFeed" dictionary="RSSFeeds" fieldLabelText="RSS Feed"> </cm-dictionary>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="this.selectedWidgetType === 'IndicatorWidgetComponent'">
+          <div class="row p-2">
+            <div class="col pad-form ml-2">
+              <cm-indicator-widget-settings [theModel]="widgetSettingModel"></cm-indicator-widget-settings>
+            </div>
+          </div>
+        </div>
+        <div
+          class="text-center"
+          *ngIf="
+            this.selectedWidgetType === 'MessagesWidgetComponent' ||
+            this.selectedWidgetType === 'WhitespaceWidgetComponent'
+          "
+        >
+          No settings available for selected widget type
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="row mt-4 mb-1 btn-footer">
+  <div class="p-2 ml-0"></div>
+  <div class="row ml-1"></div>
+  <div class="col text-center">
+    <div class="button-section lower-btn-section text-center">
+      <button
+        #btnOK
+        type="submit"
+        [disabled]="this.disableOK()"
+        class="btn btn-primary btn-rounded mx-2 px-5"
+        (click)="this.save()"
+      >
+        OK
+      </button>
+      &nbsp;&nbsp;&nbsp;
+      <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">Cancel</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,53 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col modal-header fs-xxl flex-grow-1" appDraggable>
+      <span style="min-width: 50px; display: inline-block">&nbsp;</span>
+      <!-- add left gap to allow title to center -->
+      {{ title }}
+      <button
+        type="button"
+        class="float-right text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="aboutForm" class="focus-form" style="height: 100%">
+  <div class="row mr-2 ml-2 mt-2 focus-row">
+    <div class="col p-1 align-self-end">
+      <div class="col p-0 ml-0 font-weight-bold">Version: {{ careMgmtVersion }} Build {{ buildTimeStamp }}</div>
+    </div>
+  </div>
+
+  <div class="row mr-2 ml-2 mt-2 focus-form">
+    <div class="col p-1 align-self-end">
+      <div class="col p-0 ml-0 font-weight-bold"></div>
+
+      <div class="alloy-font">
+        Visit Midas on the Web:
+        <span style="display: inline-block; width: 30px"></span>
+        <a [href]="this.midasPlusURL" target="_blank">{{ this.midasPlusURL }}</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mr-2 ml-2 mt-2 focus-row">
+    <!--<div class="col-1"></div>-->
+    <div class="col p-0 ml-1 font-weight-bold"></div>
+    <div class="aboutStyle">Midas Care Management</div>
+  </div>
+  <div class="container-fluid text-wrap focus-form" style="height: 100%">
+    <textarea rows="15" readonly class="border border-rounded border-mediumgrey bg-white mt-2 aboutInfo">{{
+      aboutInfo
+    }}</textarea>
+  </div>
+  <div class="row mt-2 mb-2 btn-footer">
+    <div class="col text-center">
+      <button type="button" class="btn btn-primary lower-btn btn-rounded" (click)="close()">OK</button>
+    </div>
+  </div>
+</div>

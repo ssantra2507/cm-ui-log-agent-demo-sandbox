@@ -1,0 +1,109 @@
+import { Component, OnInit } from '@angular/core';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.component';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { FormlyBaseComponent } from '../formly-base.component';
+
+/** Component declaration */
+@Component({
+  selector: 'cm-formly-comments',
+  templateUrl: './formly-comments.component.html',
+  styleUrls: ['./formly-comments.component.scss'],
+})
+/** Export Class for FormlyCommentsComponent */
+export class FormlyCommentsComponent extends FormlyBaseComponent implements OnInit {
+  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
+  spellCheckerInit = false;
+
+  /** object containing modal panel */
+  commentModalRef: BsModalRef;
+
+  /** Secure Comments Display */
+  secureCommentsDisplay = '';
+  gridName: string = '';
+
+  /** constructor method for the Comments Component
+   * @param authenticationService is the authentication service
+   * @param modalService is the modal service
+   * @param rulesService Instance of Rules Service
+   */
+  constructor(
+    private authenticationService: AuthenticationService,
+    public modalService: BsModalService,
+    public rulesService: RulesService
+  ) {
+    super();
+  }
+
+  /** Run spellcheck on init */
+  ngOnInit(): void {
+    this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+
+    if (this.field) {
+      this.checkSpelling();
+      if (this.fieldData?.isSecureComments) {
+        if (this.formControl?.value) {
+          this.secureCommentsDisplay = this.formControl.value.split('---')[2];
+        }
+      }
+    }
+  }
+  onChange() {
+    if (this.fieldData?.onChange) {
+      this.fieldData.onChange(this.field.key, this.gridName);
+    }
+  }
+
+  /** check spelling */
+  checkSpelling() {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+  }
+
+  /**
+   * Returns CSS class for Formly Comments field UI Validations like rquired, invalid etc
+   * @param ruleServiceCheck rulesService.validationDisplayStatus$ |async
+   * @returns string
+   */
+  protected getFormlyCommentsCSS(ruleServiceCheck: boolean): string {
+    if (!this.fieldData.isSecureComments) {
+      const commentsFieldCSS =
+        (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
+          ? 'form-icon-field-invalid'
+          : 'form-icon-field';
+      return `form-control textarea-default-size ${commentsFieldCSS}`;
+    } else {
+      return 'textarea-default-size';
+    }
+  }
+
+  /**
+   * Handles comment icon click
+   */
+  onCommentIconClick() {
+    const modalOptions = Utilities.getModalOptions<GridCommentComponent>(
+      {
+        title: 'Comments',
+        subTitle: '',
+        formControl: this.formControl,
+        fieldData: this.fieldData,
+        field: this.field,
+      },
+      'grid-comment-modal'
+    );
+    this.commentModalRef = this.modalService.show(GridCommentComponent, modalOptions);
+    const finishedSubscriber = this.commentModalRef.content.savedComment.subscribe(() => {
+      if (this.commentModalRef.content.savedComment) {
+        if (this.formControl?.value !== null) {
+          this.formControl.setValue(this.formControl.value);
+          this.secureCommentsDisplay = this.formControl.value.split('---')[2];
+        }
+      }
+      finishedSubscriber.unsubscribe();
+    });
+  }
+}

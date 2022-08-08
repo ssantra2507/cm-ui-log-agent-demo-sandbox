@@ -1,0 +1,55 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.display-box {
+  width: 100%;
+  height: calc(100% - 120px);
+}
+
+.left-column {
+  border-top: 1px solid $mediumgrey;
+  border-left: 1px solid $mediumgrey;
+  border-bottom: 1px solid $mediumgrey;
+  overflow-y: auto;
+  overflow-x: hidden !important;
+}
+
+.right-column {
+  border: 1px solid $mediumgrey;
+}
+
+.custom-pad {
+  padding-top: calc((100% * 0.5) - 10px);
+  padding-bottom: 0px;
+}
+
+.separator-border {
+  border-bottom: 2px solid #c8c8c8;
+}
+
+.img {
+  width: auto;
+  height: 100%;
+  overflow-x: scroll;
+}
+
+.pointer {
+  cursor: pointer;
+}
+
+.at-icon {
+  line-height: 26px;
+}
+
+.scan-icon {
+  height: 18px;
+  width: 18px;
+  padding-bottom: 5px;
+}
+
+.attached-file-name {
+  white-space: nowrap;
+  width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

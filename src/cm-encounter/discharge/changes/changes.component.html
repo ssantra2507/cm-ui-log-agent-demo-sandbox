@@ -1,0 +1,264 @@
+<div #fcontainer class="row m-2" style="overflow-x: hidden;">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    style="min-width: 100%;"
+  >
+    <!-- Reimbursements -->
+    <div class="pt-3">
+      <div class="border border-rounded border-mediumgrey bg-white mt-2 ml-1 mr-1 pr-3 pl-3">
+        <div>
+          <span class="pl-2 pr-2 cm-feild-position">Reimbursements</span>
+          <!-- DRG / Actual -->
+          <div class="row mb-3 mt-1">
+            <div class="col-sm-6 py-0 px-0">
+              <div class="form-row">
+                <div class="col-lg-4 col-md-12"><label for="drg">DRG</label></div>
+                <div class="col-lg-8 col-md-12 pl-2 form-icon-wrapper">
+                  <cm-text
+                    formControlName="DRGReimbursement"
+                    [cmclass]="isInvalid('DRGReimbursement') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    currency="true"
+                    [readonly]="isInquiry"
+                  ></cm-text>
+                </div>
+              </div>
+              <div class="row validation-row">
+                <div class="ml-auto pl-lg-3 pl-sm-4 col-lg-8 col-md-12">
+                  <span *ngIf="isInvalid('DRGReimbursement')" class="text-invalid">{{
+                    validationError(theForm.get('DRGReimbursement'), 'DRGReimbursement')
+                  }}</span>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 py-0 px-0">
+              <div class="form-row">
+                <div class="col-lg-4 col-md-12 pl-2"><label for="actual">Actual</label></div>
+                <div class="col-lg-8 col-md-12 form-icon-wrapper">
+                  <cm-text
+                    formControlName="ActualReimbursement"
+                    [cmclass]="isInvalid('ActualReimbursement') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    currency="true"
+                    [readonly]="isInquiry"
+                  ></cm-text>
+                </div>
+              </div>
+              <div class="row validation-row">
+                <div class="ml-auto pl-lg-3 pl-md-4 pl-sm-4 col-lg-8 col-md-12 text-wrap">
+                  <span *ngIf="isInvalid('ActualReimbursement')" class="text-invalid">{{
+                    validationError(theForm.get('ActualReimbursement'), 'ActualReimbursement')
+                  }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ml-4 pr-5 col-min-w">
+      <!-- Payer -->
+      <div class="row">
+        <div class="col py-0 px-0">
+          <div class="form-row pt-4">
+            <div class="col-lg-2 col-md-12"><label for="payer" style="text-align: center;">Payer</label></div>
+            <div class="col-lg-10 col-md-12 pl-lg-2 form-icon-wrapper">
+              <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-4 col-lg-10 col-md-12"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Total Charges / Total Costs -->
+      <div class="row pt-2">
+        <div class="col-sm-6 py-0 px-0">
+          <div class="form-row">
+            <div class="col-lg-4 col-md-12"><label for="totalCharges">Total Charges</label></div>
+            <div class="col-lg-8 col-md-12 pl-2 form-icon-wrapper">
+              <cm-text
+                formControlName="Charge"
+                [cmclass]="isInvalid('Charge') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                currency="true"
+                [readonly]="isInquiry"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-lg-3 pl-sm-4 col-lg-8 col-md-12">
+              <span *ngIf="isInvalid('Charge')" class="text-invalid">{{
+                validationError(theForm.get('Charge'), 'Charge')
+              }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 py-0 px-0">
+          <div class="form-row">
+            <div class="col-lg-4 col-md-12 pl-2"><label for="totalCosts">Total Costs</label></div>
+            <div class="col-lg-8 col-md-12 pl-2 form-icon-wrapper">
+              <cm-text
+                formControlName="Cost"
+                [cmclass]="isInvalid('Cost') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                currency="true"
+                [readonly]="isInquiry"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-lg-3 pl-sm-4 col-lg-8 col-md-12 text-wrap">
+              <span *ngIf="isInvalid('Cost')" class="text-invalid">{{
+                validationError(theForm.get('Cost'), 'Cost')
+              }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Charges -->
+      <div class="row">
+        <div class="col-lg-12 col-md-12 ml-0 pl-0 mr-0 pr-0">
+          <div class="row form-row multiline-table-header pt-3 pb-0 pl-1 pr-1">
+            <div class="col border border-1 border-solid border-medium-grey border-top-rounded pl-0 pr-0">
+              <div class="col-lg-12 col-md-12 pl-0 pr-0 border-gray grid-header-main">
+                <label for="charges">Charges</label>
+                <div class="form-row ml-0 mr-0 p-0 border-dep">
+                  <div class="col grid-header-dep pl-2">Cost Center</div>
+                  <div class="col-2 grid-header-dep pl-0">Amount</div>
+                  <div class="col-auto grid-header-dep px-1" style="width: 21px;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            style="overflow-y: auto; overflow-x: hidden; background-color: none !important;"
+            [ngClass]="setClasses(isChangesTabBtnClicked, changesGridLength, intialNumofRows, false, 'ChargesGrid')"
+            formArrayName="CostCenters"
+            class="border-gray bg-whiteback"
+          >
+            <div
+              *ngFor="let item of this.getControls(theForm, 'CostCenters'); let i = index"
+              class="form-row p-0 pr-2 m-0"
+              style="background: #ffffff;"
+              [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+              formGroupName="{{ i }}"
+              id="ChargesGrid{{ i }}"
+            >
+              <div
+                class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+              >
+                <!-- can not set min-width on this due to IE rendering issues. -->
+                <cm-dictionarylocal
+                  name="costCenter"
+                  [dictdata]="costCenters"
+                  formControlName="CostCenter"
+                  [cmclass]="
+                    item.get('CostCenter').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                  [readonly]="isInquiry"
+                  (onfocus)="setCurrentRow(i)"
+                  (changed)="errorCheck(item, chargesTemplate)"
+                  container="body"
+                  style="width: 100%;"
+                  fieldLabelText="Cost Center"
+                ></cm-dictionarylocal>
+              </div>
+              <div
+                class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <cm-text
+                  formControlName="CostCenterAmount"
+                  [readonly]="isInquiry"
+                  (onfocus)="setCurrentRow(i)"
+                  (changed)="errorCheck(item, chargesTemplate)"
+                  [cmclass]="item.get('CostCenterAmount').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  currency="true"
+                  container="body"
+                  style="width: 100%;"
+                  [readonly]="isInquiry"
+                ></cm-text>
+              </div>
+              <div class="col-auto px-0 my-0 menu-button">
+                <button
+                  id="CostCenterMenuPID{{ i }}"
+                  class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                  type="button"
+                  [disabled]="isInquiry"
+                  data-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  (focus)="this.setCurrentRow(i)"
+                >
+                  <i class="fa fa-caret-down"></i>
+                </button>
+                <ul
+                  class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                  container="body"
+                  aria-labelledby="dropdownMenuButton"
+                  [attr.aria-labelledby]="'menu' + i"
+                  style="min-width: 50px;"
+                >
+                  <li class="dropdown-header text-body">Row Actions</li>
+                  <br />
+                  <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, chargesTemplate)">
+                    <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                    (click)="cutItem(i, item, 'diagnosis')"
+                  >
+                    <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                    (click)="copyItem(i, item, 'diagnosis')"
+                  >
+                    <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="isClipboardEmpty('diagnosis') ? 'dropdown-item-disabled' : ''"
+                    (click)="pasteItem(i, item, 'diagnosis', chargesTemplate)"
+                  >
+                    <i
+                      class="fa fa-paste"
+                      [tooltip]="isClipboardEmpty('diagnosis') ? '' : 'Paste Row'"
+                      container="body"
+                    ></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                    (click)="removeItem(i, item); clearErrorMsg()"
+                  >
+                    <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div *ngIf="changesGridLength > intialNumofRows" class="cm-view-more-background">
+            <div class="btn-view-more-less-container">
+              <button
+                type="button"
+                class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                (click)="toggleChangesBtnClicked()"
+              >
+                View {{ isChangesTabBtnClicked ? 'Less' : 'More' }}
+              </button>
+            </div>
+          </div>
+          <div class="row validation-row" style="background: #ffffff;">
+            <div class="pl-0 col-lg-12 col-md-12">
+              <div class="col pl-2 text-invalid">&nbsp;{{ chargesErrorMessage }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

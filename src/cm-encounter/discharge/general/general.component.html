@@ -1,0 +1,357 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%;">
+    <!-- Discharge Date / Discharge Time / LOS(Days) -->
+    <div class="row top-row">
+      <div class="col-sm-4 col-lg-5 py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-4 col-md-12"><label for="dischargedate">Discharge Date</label></div>
+          <div class="ml-auto col-lg-5 col-md-12 pl-0 form-icon-wrapper">
+            <cm-date
+              formControlName="EndDate"
+              (changed)="onDateChange()"
+              [cmclass]="isInvalid('EndDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('EndDate'), 'Start Date')"
+            ></cm-date>
+          </div>
+          <div class="col-lg-2 col-md-12 form-icon-wrapper"></div>
+        </div>
+        <div class="row validation-row">
+          <div
+            class="ml-lg-auto ml-sm-3 pt-0 col-sm-12 col-lg-7 py-0 pl-lg-1 pl-sm-0 pr-0 cm-validation-date form-icon-wrapper"
+          >
+            <span *ngIf="isInvalid('EndDate')" class="text-invalid">{{
+              validationError(theForm.get('EndDate'), 'Start Date')
+            }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4 col-lg-4 py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-5 col-md-12">
+            <label for="dischargetime">Discharge Time</label>
+          </div>
+          <div class="ml-auto col-lg-6 col-md-12 pl-0 form-icon-wrapper">
+            <cm-time
+              type="text"
+              formControlName="EndTime"
+              [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [readonly]="isInquiry"
+            ></cm-time>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="ml-auto pr-3 pl-lg-0 col-lg-6 col-md-12 form-icon-wrapper">
+            <span *ngIf="hasError(theForm.get('EndTime'))" class="text-invalid">
+              {{ validationError(theForm.get('EndTime'), 'Discharge Time') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4 col-lg-3 py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-5 col-md-12"><label for="los">LOS (days)</label></div>
+          <div class="col-lg-7 col-md-12 pl-0 form-icon-wrapper">
+            <cm-text formControlName="LOS"></cm-text>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Discharge Phys. -->
+    <div class="row">
+      <div class="col py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-2 col-md-12"><label for="dischargephys">Discharge Phys.</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <!--  setup formControl for cm-dictionary -->
+            <cm-dictionary
+              formControlName="DischPhysician"
+              dictionary="Providers"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="ml-auto col-lg-10 col-md-12"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Disposition -->
+    <div class="row">
+      <div class="col py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-2 col-md-12"><label for="disposition">Disposition</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="DischDisposition"
+              dictionary="DischDisp"
+              lookuptitle="Disposition"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="ml-auto col-lg-10 col-md-12"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Diagnosis -->
+    <div class="row">
+      <div class="col-lg-0 col-md-0"><label for="diagnoses"></label></div>
+      <div class="col-lg-12 col-md-12 pt-2 pl-2 pr-2">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
+            <div class="form-row border-gray" style="padding: 0px;">
+              <div class="col grid-header pl-2">Diagnosis</div>
+              <div class="col-2 col-sm-3 grid-header pl-2">Date</div>
+              <div class="col-2 grid-header px-2">Status</div>
+              <div class="col grid-header px-1">Present On Admission</div>
+              <div class="col-auto grid-header pl-0" style="width: 21px;"></div>
+            </div>
+          </div>
+        </div>
+        <div
+          style="overflow-y: auto; overflow-x: hidden; background-color: none !important;"
+          [ngClass]="setClasses(isGeneralTabBtnClicked, diagnosesGridLength, intialNumofRows, false, 'DiagnosisGrid')"
+          formArrayName="Diagnoses"
+          class="border-gray bg-whiteback"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff;"
+            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="DiagnosisGrid{{ i }}"
+          >
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionary
+                name="Dx"
+                dictionary="ICD9Diagnoses"
+                formControlName="Dx"
+                [cmclass]="item.get('Dx').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                [readonly]="isInquiry"
+                [displayFields]="['Code', 'Name']"
+                (onfocus)="
+                  setCurrentRow(i);
+                  isSmallerDeviceWidth
+                    ? dictionaryDropdownLeftAlignment('130px') 
+                    : dictionaryDropdownLeftAlignment('0px')
+                "
+                (window:resize)="
+                  isSmallerDeviceWidth
+                    ? dictionaryDropdownLeftAlignment('130px')
+                    : dictionaryDropdownLeftAlignment('0px')
+                "
+                (changed)="errorCheck(item, diagnosesTemplate)"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Diagnosis"
+              ></cm-dictionary>
+            </div>
+            <div
+              class="col-2 col-sm-3 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-date
+                name="DateOfOnset"
+                formControlName="DateOfOnset"
+                [readonly]="isInquiry"
+                [cmclass]="item.get('DateOfOnset').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+                (changed)="errorCheck(item, diagnosesTemplate)"
+                (onfocus)="setCurrentRow(i)"
+                container="body"
+                style="width: 100%;"
+                [currentDateError]="diagnosisErrorMessage"
+              ></cm-date>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <!-- can not set min-width on this due to IE rendering issues. -->
+              <cm-dictionarylocal
+                name="Status"
+                [dictdata]="status"
+                formControlName="Status"
+                [readonly]="isInquiry"
+                (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('0px')"
+                (changed)="errorCheck(item, diagnosesTemplate)"
+                [displayFields]="['Code']"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Status"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                name="PresentOnAdmission"
+                [dictdata]="presentOnAdmission"
+                formControlName="PresentOnAdmission"
+                [readonly]="isInquiry"
+                (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('-63px')"
+                (changed)="errorCheck(item, diagnosesTemplate)"
+                container="body"
+                style="width: 100%;"
+                fieldLabelText="Present On Admission"
+              ></cm-dictionarylocal>
+            </div>
+            <div class="col-auto px-0 my-0 menu-button">
+              <button
+                id="DiagnosisMenuPID{{ i }}"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                type="button"
+                [disabled]="isInquiry"
+                data-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+                (focus)="this.setCurrentRow(i)"
+              >
+                <i class="fa fa-caret-down"></i>
+              </button>
+              <ul
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                container="body"
+                aria-labelledby="dropdownMenuButton"
+                [attr.aria-labelledby]="'menu' + i"
+                style="min-width: 50px;"
+              >
+                <li class="dropdown-header text-body">Row Actions</li>
+                <br />
+                <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, diagnosesTemplate)">
+                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="cutItem(i, item, 'diagnosis')"
+                >
+                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                </li>
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                  (click)="copyItem(i, item, 'diagnosis')"
+                >
+                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="isClipboardEmpty('diagnosis') ? 'dropdown-item-disabled' : ''"
+                  (click)="pasteItem(i, item, 'diagnosis', diagnosesTemplate)"
+                >
+                  <i
+                    class="fa fa-paste"
+                    [tooltip]="isClipboardEmpty('diagnosis') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
+                </li>
+
+                <li
+                  class="dropdown-item horizontal-dropdown-item"
+                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                  (click)="removeItem(i, item); clearErrorMsg()"
+                >
+                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="diagnosesGridLength > intialNumofRows" class="cm-view-more-background">
+          <div class="btn-view-more-less-container">
+            <button
+              type="button"
+              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              (click)="toggleDiagnosesBtnClicked()"
+            >
+              View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
+            </button>
+          </div>
+        </div>
+        <div class="row validation-row" style="background: #ffffff;">
+          <div class="col pl-2 text-invalid">&nbsp;{{ diagnosisErrorMessage }}</div>
+        </div>
+      </div>
+    </div>
+    <!-- APC -->
+    <div class="row">
+      <div class="col py-0 pl-0 pr-0">
+        <div class="form-row pt-0 pl-3 pr-3">
+          <div class="col-lg-2 col-md-12"><label for="apc">APC</label></div>
+          <div
+            class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey multiline-frame"
+          >
+            <cm-dictionarymultr
+              dictionary="APC"
+              [disabled]="isInquiry"
+              fgName="APC"
+              [templateItem]="APCTemplate"
+              [parentArray]="theModel.APC"
+              [displayFields]="['Code', 'Name']"
+              (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
+              (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="ml-auto col-lg-10 col-md-12 p-0 pl-lg-3 pl-md-4">
+            <span *ngIf="isInvalid('APC')" class="text-invalid">Duplicate entries found.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Federal DRG -->
+    <div class="row">
+      <div class="col py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-2 col-md-12"><label for="federaldrg">Federal DRG</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="DRG"
+              dictionary="DRG"
+              [contextdate]="getContextDate()"
+              [payer]="getPayer()"
+              [cmclass]="isInvalid('DRG') ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [displayFields]="['Code', 'Name']"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="ml-lg-auto pl-3 ml-md-1 col-lg-10 col-md-12">
+            <span *ngIf="isInvalid('DRG')" class="text-invalid text-wrap">{{
+              validationError(theForm.get('DRG'), 'DRG')
+            }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- State DRG -->
+    <div class="row ipad-form-mb">
+      <div class="col py-0 pl-0 pr-0">
+        <div class="form-row">
+          <div class="col-lg-2 col-md-12"><label for="statedrg">State DRG</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="StateDRG"
+              dictionary="StateDRG"
+              [displayFields]="['Code', 'Name']"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="ml-auto col-lg-10 col-md-12"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

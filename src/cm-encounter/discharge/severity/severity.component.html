@@ -1,0 +1,159 @@
+<div #fcontainer class="row mt-3 m-2" style="overflow-x: hidden;">
+  <form
+    [formGroup]="theForm"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+    style="min-width: 100%;"
+  >
+    <!-- Reimbursements -->
+    <div>
+      <div class="border border-rounded border-mediumgrey bg-white mt-2 ml-1 mr-1 pr-3 pl-3">
+        <div>
+          <span class="cm-feild-position pl-2 pr-2">APR-DRG</span>
+          <!-- Description -->
+          <div class="row top-row">
+            <div class="col py-0 px-0">
+              <div class="form-row">
+                <div class="col-lg-2 col-md-12"><label for="description">Description</label></div>
+                <div class="col-lg-10 col-md-12 form-icon-wrapper" style="padding-left: 8px;">
+                  <cm-dictionary
+                    formControlName="APRDRG"
+                    dictionary="APRDRG"
+                    (changed)="updateMDC()"
+                    [displayFields]="['Code', 'Name']"
+                  ></cm-dictionary>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-3 col-lg-10 col-md-12"></div>
+          </div>
+          <!-- MDC -->
+          <div class="row">
+            <div class="col py-0 px-0">
+              <div class="form-row">
+                <div class="col-lg-2 col-md-12"><label for="MDC">MDC</label></div>
+                <div class="col-lg-10 col-md-12 form-icon-wrapper" style="padding-left: 8px;">
+                  <cm-dictionary formControlName="APRMDC" dictionary="APRMDC"></cm-dictionary>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-3 col-lg-10 col-md-12"></div>
+          </div>
+          <!-- Severity -->
+          <div class="row">
+            <div class="col py-0 px-0">
+              <div class="form-row">
+                <div class="col-lg-2 col-md-12"><label for="severity">Severity</label></div>
+                <div class="col-lg-10 col-md-12 form-icon-wrapper" style="padding-left: 8px;">
+                  <cm-dictionary
+                    formControlName="APRDRGSeverity"
+                    dictionary="APRDRGSeverity"
+                    [displayFields]="['Code', 'Name']"
+                  ></cm-dictionary>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-3 col-lg-10 col-md-12"></div>
+          </div>
+          <!-- Mortality Risk -->
+          <div class="row">
+            <div class="col py-0 px-0">
+              <div class="form-row">
+                <div class="col-lg-2 col-md-12"><label for="mortalityRisk">Mortality Risk</label></div>
+                <div class="col-lg-10 col-md-12 pb-3 form-icon-wrapper" style="padding-left: 8px;">
+                  <cm-dictionary
+                    formControlName="APRDRGRiskOfMortality"
+                    dictionary="APRDRGRiskOfMortality"
+                    [displayFields]="['Code', 'Name']"
+                  ></cm-dictionary>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto pl-3 col-lg-10 col-md-12"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ml-1 mr-1 pr-3 pl-3">
+      <!-- Addmission -->
+      <div class="row">
+        <div class="col py-0 px-0">
+          <div class="form-row pt-4">
+            <div class="col-lg-2 col-md-12"><label for="admission" style="text-align: center;">Admission</label></div>
+            <div class="col-lg-10 col-md-12 form-icon-wrapper" style="padding-left: 8px;">
+              <cm-text
+                formControlName="SeverityAdmission"
+                [cmclass]="hasError(theForm.get('SeverityAdmission')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                maxlength="4"
+                [readonly]="isInquiry"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto col-lg-10 col-md-12">
+              <span *ngIf="hasError(theForm.get('SeverityAdmission'))" class="text-invalid pl-lg-1 pl-md-2">
+                {{ validationError(theForm.get('SeverityAdmission'), 'Admission') }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Outcome -->
+      <div class="row">
+        <div class="col py-0 px-0">
+          <div class="form-row">
+            <div class="col-lg-2 col-md-12"><label for="outcome" style="text-align: center;">Outcome</label></div>
+            <div class="col-lg-10 col-md-12 form-icon-wrapper" style="padding-left: 8px;">
+              <cm-text
+                formControlName="SeverityOutcome"
+                [cmclass]="hasError(theForm.get('SeverityOutcome')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                maxlength="4"
+                [readonly]="isInquiry"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto col-lg-10 col-md-12">
+              <span *ngIf="hasError(theForm.get('SeverityOutcome'))" class="text-invalid pl-lg-1 pl-md-2">
+                {{ validationError(theForm.get('SeverityOutcome'), 'Outcome') }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Other -->
+      <div class="row ipad-form-mb">
+        <div class="col py-0 px-0">
+          <div class="form-row">
+            <div class="col-lg-2 col-md-12"><label for="other" style="text-align: center;">Other</label></div>
+            <div class="col-lg-10 col-md-12 form-icon-wrapper" style="padding-left: 8px;">
+              <cm-text
+                formControlName="SeverityOther"
+                [cmclass]="hasError(theForm.get('SeverityOther')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                maxlength="4"
+                [readonly]="isInquiry"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="row validation-row">
+            <div class="ml-auto col-lg-10 col-md-12">
+              <span *ngIf="hasError(theForm.get('SeverityOther'))" class="text-invalid pl-lg-1 pl-md-2">
+                {{ validationError(theForm.get('SeverityOther'), 'Other') }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

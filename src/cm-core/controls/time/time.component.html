@@ -1,0 +1,35 @@
+<div
+  appLongPress
+  #Time="bs-tooltip"
+  [tooltip]="(inp.disabled || inp.readOnly) && value ? value : ''"
+  (longPress)="Time.show()"
+  (hideTooltip)="Time.hide()"
+  [isTextControl]="true"
+  [adaptivePosition]="false"
+  placement="top"
+  container="body"
+>
+  <input
+    #inp
+    class="form-control form-icon-field"
+    autocomplete="off"
+    [value]="value"
+    [ngClass]="cmclass"
+    [placeholder]="placeholder"
+    [tabindex]="tabIDX"
+    (change)="onChange($event)"
+    (input)="onChange($event)"
+    (focus)="onFocus($event)"
+    (blur)="onBlur($event)"
+  />
+</div>
+
+<button
+  type="button"
+  class="fa fa-times form-icon text-conduentblue"
+  (click)="clear()"
+  (touchstart)="clear()"
+  [disabled]="disabled"
+  [hidden]="!this.value || this.readonly"
+  tabindex="-1"
+></button>

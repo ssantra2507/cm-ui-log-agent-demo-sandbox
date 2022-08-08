@@ -1,0 +1,36 @@
+import { Component, OnInit, Input } from '@angular/core';
+import { FormGroup } from '@angular/forms';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { PatReg } from 'src/cm-model/public-api';
+
+/** Component declarator for the Registration Other Names component */
+@Component({
+  selector: 'cm-rg-other-names',
+  templateUrl: './other-names.component.html',
+  styleUrls: ['./other-names.component.scss'],
+})
+/** Export class for the Registration Other Names component */
+export class RGOtherNamesComponent implements OnInit {
+  /** theForm is the responsive form group for the overall Form */
+  @Input() theForm: FormGroup;
+  /** theModel is the data model for the overall Form */
+  @Input() theModel: PatReg;
+  /** boolean variable to determine if the form has been submitted with validation errors */
+  @Input() submittedInvalid: boolean;
+  /** function code is the function code for this form.  It is used to determine inquiry mode. */
+  @Input() functionCode: MidasFunctions;
+  /** Used to determine inquiry mode. */
+  @Input() isInquiry: boolean;
+  /** PreviousPatientNameTemplate is the empty object type for the PreviousPatientName dictionary - required on all multiple dictionary searches */
+  PreviousPatientNameTemplate = { PreviousPatientName: [''], DateNameEntered: '' };
+
+  /**
+   * Creates an instance of rgother names component.
+   */
+  constructor() {}
+
+  /**
+   * Initialization Function
+   */
+  ngOnInit() {}
+}

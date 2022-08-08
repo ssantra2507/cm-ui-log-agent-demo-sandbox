@@ -1,0 +1,31 @@
+// Import Color Variables
+@import './src/cm-app/variables.scss';
+
+.appInfo {
+  color: rgb(163, 160, 160);
+  padding: 5px;
+}
+
+.rde-bottom-bar {
+  display: flex;
+  white-space: nowrap;
+  box-shadow: 0 -6px 20px 0 rgba(245, 245, 247, 1);
+  border-top: solid 1px lighten($light-grey-border, 50%);
+  height: 38px;
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+}
+
+.rde-bottom-bar-button {
+  width: 112px;
+  margin-bottom: 6px;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .rde-bottom-bar {
+    position: fixed !important;
+    bottom: 0 !important;
+    z-index: 1000;
+  }
+}

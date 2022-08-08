@@ -1,0 +1,124 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ this.episoderesult.Caption }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal px-0"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Encounter Label and header -->
+<div class="row">
+  <div class="col ml-3 mt-2">
+    <div class="text-blue font-weight-bold">
+      {{ this.getHeaderLabel() }}
+    </div>
+    <div *ngIf="!this.toggleformsflag; else npCaption" class="text-lightgrey">
+      <span
+        [ngclass]="
+          encounter?.StartDate && encounter?.StartDate !== '<Blocked>'
+            ? episode - select__patient - name
+            : episode - select__patient - info
+        "
+      >
+        {{ this.getPatientInfo() }}</span
+      >
+      <span *ngIf="encounter?.StartDate && encounter?.StartDate !== '<Blocked>'">
+        {{ this.encounterLabel }}
+      </span>
+    </div>
+    <ng-template #npCaption>
+      <div class="text-lightgrey">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
+    </ng-template>
+  </div>
+  <div class="col-auto mr-2">
+    <button
+      class="btn btn-primary btn-rounded m-2 pl-4 pr-4"
+      [hidden]="isInquiryMode || isQualityReviewMode"
+      (click)="newEpisode()"
+    >
+      <i class="fa fa-plus mr-2"></i>Add
+    </button>
+  </div>
+</div>
+
+<!-- Episode Table -->
+<div class="row ml-3 mt-1 mb-3 mr-3" style="height: 100%">
+  <p-table
+    #episodes
+    [value]="episoderesult.Episodes"
+    [scrollable]="true"
+    [scrollHeight]="getTableHeight()"
+    [resizableColumns]="true"
+    [columns]="episoderesult.ColumnHeaders"
+    [(selection)]="selectedepisode"
+    [class]="'episode-table'"
+    dataKey="OID"
+    selectionMode="single"
+    stickyHeader="true"
+    [autoLayout]="true"
+  >
+    <ng-template pTemplate="header" let-columns>
+      <tr class="episode-table-header-row">
+        <th *ngFor="let col of episoderesult.ColumnHeaders" pResizableColumn [ngClass]="'episode-table-header'">
+          {{ col }}
+        </th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-episode let-rowIndex="rowIndex">
+      <tr
+        class="patient-table-data-row"
+        [pSelectableRow]="episode"
+        [pSelectableRowDisabled]="episode.IsSecured && !allowLookup"
+      >
+        <td
+          *ngFor="let col of episoderesult.ColumnHeaders; index as i"
+          [ngClass]="returnEpisodeStyle(episode.IsSecured, episoderesult.Episodes.length)"
+          [tooltip]="episode.IsSecured && !allowLookup ? 'No security to open this Event' : ''"
+          [placement]="returnPlacement(rowIndex)"
+          container="body"
+          class="encounter-table-data"
+        >
+          <span [ngClass]="returnPrivacyStyle(i, episode.IsSecured)" tooltip="Read-Only"></span>
+          <span>
+            {{ episode.Fields[i] }}
+          </span>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<div class="row mt-4 mb-3 btn-footer">
+  <div class="col button-section lower-btn-section d-flex justify-content-center">
+    <button
+      class="btn btn-primary btn-rounded m-2"
+      (click)="openEpisode()"
+      [disabled]="!selectedepisode"
+      style="width: 112px"
+    >
+      Load
+    </button>
+    <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+  </div>
+</div>

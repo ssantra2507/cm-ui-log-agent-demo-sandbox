@@ -1,0 +1,128 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+textarea {
+  height: 80px;
+  min-height: 10vh;
+  width: 100%;
+  border-radius: 6px;
+  font-size: 9pt;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+textarea.h-100 {
+  resize: none;
+}
+
+textarea.h-200 {
+  height: 200px;
+  resize: both;
+}
+
+textarea.h-300 {
+  height: 300px;
+  resize: both;
+}
+
+textarea.h-400 {
+  height: 400px;
+  resize: both;
+}
+
+textarea.h-500 {
+  height: 500px;
+  resize: both;
+}
+
+.textarea-default-size {
+  width: 100%;
+  min-height: 10vh;
+}
+
+.resizable {
+  resize: both !important;
+}
+
+.text-grey {
+  color: #aaafb9;
+}
+
+.text-black {
+  color: black;
+}
+
+.text-red {
+  color: red;
+}
+
+.textboxlabel {
+  font-weight: bold;
+}
+
+.blue-pencil {
+  color: $conduentblue;
+}
+
+.anchor {
+  position: relative;
+}
+
+.key-position {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  color: $alloy-dark-icon-color;
+}
+
+.greyed-out {
+  border: #aaafb9 solid 1px;
+  background-color: #f4f4f4;
+  border-radius: 6px;
+}
+
+.normal {
+  border: none;
+  background-color: white;
+  border-radius: none;
+}
+.full-height {
+  height: 100%;
+  resize: none;
+}
+
+.old-comment {
+  overflow: auto;
+  max-height: 180px;
+  white-space: pre-wrap;
+
+  /* Series of CSS commands to supoprt forcing word wrap */
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  -ms-word-break: break-all;
+  /* This is the dangerous one in WebKit, as it breaks things wherever */
+  word-break: break-all;
+  /* Instead use this non-standard one: */
+  word-break: break-word;
+  /* Adds a hyphen where the word breaks, if supported (No Blink) */
+  -ms-hyphens: auto;
+  -moz-hyphens: auto;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+.secure-header {
+  white-space: normal;
+}
+.pencil-icon {
+  display: inline-block;
+  top: -15px;
+}
+.textarea-default {
+  padding-right: 20px;
+  overflow: auto;
+  width: 100%;
+  min-height: 40vh !important;
+}
