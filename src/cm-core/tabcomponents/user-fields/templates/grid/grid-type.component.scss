@@ -37,6 +37,10 @@
   width: 100% !important;
 }
 
+:host ::ng-deep .ngx-datatable .datatable-header .datatable-header-cell {
+  white-space: normal !important;
+}
+
 :host ::ng-deep .ngx-datatable .datatable-body .datatable-scroll {
   width: 100% !important;
 }

@@ -15,6 +15,29 @@ enum GridErrorType {
   InvalidTime,
 }
 
+enum minWidth {
+  Categorical = 150,
+  CheckBox = 75,
+  CombinedDateTime = 225,
+  Comments = 200,
+  Computed = 75,
+  DateField = 125,
+  ElapsedCombinedDateTime = 125,
+  ElapsedDays = 50,
+  ElapsedTime = 100,
+  Numeric = 100,
+  SelectSingleFromList = 150,
+  SelectSingleFromLookup = 150,
+  TextSingle = 200,
+  TimeField = 100,
+  WordProcessing = 200,
+  YesNo = 85,
+  YesNoBlank = 85,
+  YesNoNABlank = 85,
+  YesNoUnknown = 85,
+  YesNoUnknownBlank = 120,
+}
+
 /** Component declaration for formly-field-datatable */
 @Component({
   selector: 'formly-field-datatable',
@@ -35,9 +58,9 @@ enum GridErrorType {
         [columns]="to.columns"
         [columnMode]="ColumnMode.standard"
         [rowHeight]="to.rowHeight"
+        [headerHeight]="50"
         [footerHeight]="to.footerHeight"
         [limit]="to.limit"
-        [scrollbarH]="to.scrollbarH"
         [reorderable]="to.reorderable"
         [externalSorting]="true"
         [selectionType]="'single'"
@@ -49,11 +72,11 @@ enum GridErrorType {
           *ngFor="let col of to.columns"
           [name]="col?.name"
           [prop]="col?.prop"
-          [width]="col?.width * 1.25"
+          [width]="getColumnWidth(col)"
           canAutoResize="false"
         >
           <ng-template let-column="col" ngx-datatable-header-template>
-            <div class="d-flex justify-content-center pt-1">
+            <div class="d-flex justify-content-center p-1">
               <div class="column-caption-text" [tooltip]="col?.name" container="body">
                 {{ col?.name }}
               </div>
@@ -75,7 +98,7 @@ enum GridErrorType {
                 class="m-0"
                 style="overflow:hidden;
               padding: 0px 2px;
-              width: {{ col.width * 1.25 }}px;"
+              width: {{ getColumnWidth(col) }}px;"
               >
                 <formly-field
                   [field]="getField(field, col, rowIndex)"
@@ -419,6 +442,27 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       arrayTemplate = { [String(field.key)]: [null], ...arrayTemplate };
     });
     return arrayTemplate;
+  }
+
+  /** Get Grid Width (if defined in Form Definition)
+   * @return width of grid
+   */
+  public getGridWidth(): string {
+    return this.fieldData.field.FieldWidth ? this.fieldData.field.FieldWidth + 'px' : '100%';
+  }
+
+  /** Get Column Width Based on Field Type by checking Angular minimum width outline
+   * @param column is the grid column object
+   * @return width of column
+   */
+  public getColumnWidth(column): number {
+    const type = column?.field?.Type;
+    let width: minWidth = 150;
+    if (type) {
+      width = (minWidth as unknown)[type];
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return column?.width > width ? column.width : width;
   }
 
   /** Show Row Action
