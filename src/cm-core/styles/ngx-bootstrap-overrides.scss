@@ -10,17 +10,6 @@
   font-family: $alloy-font-family !important;
 }
 
-.tooltipCustom {
-  top: -65% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-}
-
-.tooltipCustom .tooltip-arrow {
-  left: 50% !important;
-  transform: translate(-50%, -5%) !important;
-}
-
 .tooltip-inner {
   background-color: white;
   color: black;

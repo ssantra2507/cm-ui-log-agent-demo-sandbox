@@ -1,6 +1,5 @@
-import { AfterViewInit, Component, forwardRef, HostBinding, Input, NgZone, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, forwardRef, HostBinding, Input } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the dictionary common control */
@@ -131,41 +130,15 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
       }
     }
   }
-  @ViewChild(TooltipDirective) toolTip: TooltipDirective;
-  /** constructor for the control (does nothing right now) */
-  constructor(private readonly zone: NgZone) {
-    super();
-  }
 
-  public setTooltipFromText() {
-    this.toolTip.tooltip = this.inp.nativeElement.value;
-    if (this.toolTip.tooltip !== null || this.toolTip.tooltip !== '') {
-      this.toolTip.placement = 'top';
-      this.toolTip.containerClass = 'tooltipCustom';
-      this.toolTip.show();
-    }
-    setTimeout(() => {
-      if (this.toolTip.isOpen) {
-        this.toolTip.hide();
-      }
-    }, 5000);
+  /** constructor for the control (does nothing right now) */
+  constructor() {
+    super();
   }
 
   public ngAfterViewInit() {
     super.ngAfterViewInit();
     this.maxlength = this.maxlength;
-
-    this.zone.runOutsideAngular(() => {
-      this.inp.nativeElement?.addEventListener('mouseenter', () => {
-        this.setTooltipFromText();
-      });
-      this.inp.nativeElement?.addEventListener('mouseleave', () => {
-        this.toolTip.hide();
-      });
-      this.inp.nativeElement?.addEventListener('click', () => {
-        this.toolTip.hide();
-      });
-    });
   }
 
   /** Clear the control if not read only */

@@ -1,11 +1,13 @@
 <div
   appLongPress
   #Name="bs-tooltip"
-  tooltip
-  triggers=""
+  [tooltip]="(inp.disabled || inp.readOnly) && value ? value : ''"
   (longPress)="Name.show()"
   (hideTooltip)="Name.hide()"
   [isTextControl]="true"
+  [adaptivePosition]="false"
+  placement="top"
+  container="body"
 >
   <input
     #inp
@@ -21,7 +23,9 @@
     (focus)="onFocus($event)"
     (blur)="onBlur($event)"
     [disabled]="disabled"
-    triggers=""
+    triggers="pointerenter:pointerout"
+    placement="top"
+    container="body"
   />
 </div>
 
