@@ -74,7 +74,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   /** Parameters to pass though navigation */
   navParams = {};
   /** User Focus Permissions */
-  userFocusPermissions: string;
+  userFocusPermissions: string = '';
   /** UI Function Code (CM Focus combines multiple database Function Codes in new UI) */
   uiFunctionCode: string;
   /** DB Function Code is the database function code */
@@ -133,12 +133,9 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   ngOnInit(): void {
     const user = this.authservice.getUser();
 
-    if (this.cmFunction.LookupOptions?.ReadOnly) {
+    if (this.cmFunction?.LookupOptions?.ReadOnly) {
       this.title = 'Focus Lookup';
     }
-
-    this.userFocusPermissions = '';
-
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
     } else {
