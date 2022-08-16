@@ -2200,7 +2200,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     const innerHeight = Math.min(document.documentElement.clientHeight, window.innerHeight);
     const innerWidth = Math.min(document.documentElement.clientWidth, window.innerWidth);
     let footerAdjustment = 90;
-
     if (innerWidth < innerHeight) {
       footerAdjustment = 110;
     }
@@ -2226,14 +2225,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.originalTopPosition = topPosition;
       }
     }
-    // Size of the grid is dialog height - top position - height of the footer
-    this.encounterTableHeight =
-      clientHeight -
-      this.originalTopPosition -
-      footerAdjustment -
-      (this.oldIsContainsNameSearch || this.oldIsEntriesWithDataOnlyShown ? 20 : 0);
-    // Do not let encounter table height go below minimum for single row result
-    this.encounterTableHeight = this.encounterTableHeight < 43 ? 43 : this.encounterTableHeight;
+    // Size of the encounter table grid is set as per device width
+    const deviceWidth = window.innerWidth;
+    const deviceHeight = window.innerHeight;
+    if (deviceWidth >= 1200 && deviceWidth < 1500) {
+      this.encounterTableHeight = 110;
+    } else if (deviceWidth > 1500 && deviceWidth < 2000 && deviceHeight > 1000) {
+      this.encounterTableHeight = 230;
+    } else if (deviceWidth <= 840 && deviceHeight <= 1042) {
+      this.encounterTableHeight = 300;
+    } else {
+      this.encounterTableHeight = 200;
+    }
 
     if (this.blockEncDisForPat) {
       this.encounterTableHeight = 0;
