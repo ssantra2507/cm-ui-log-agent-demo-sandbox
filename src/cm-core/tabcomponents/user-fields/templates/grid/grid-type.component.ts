@@ -61,6 +61,7 @@ enum minWidth {
         [headerHeight]="50"
         [footerHeight]="to.footerHeight"
         [limit]="to.limit"
+        [scrollbarH]="to.scrollbarH"
         [reorderable]="to.reorderable"
         [externalSorting]="true"
         [selectionType]="'single'"
