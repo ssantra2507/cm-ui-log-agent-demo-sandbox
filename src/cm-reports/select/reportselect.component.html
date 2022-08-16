@@ -89,7 +89,7 @@
   <div *ngIf="readonly" class="col text-center">
     <button
       class="btn btn-primary btn-rounded m-2"
-      (click)="openReportViewer()"
+      (click)="openReportViewer(selectedReport)"
       [disabled]="!selectedReport"
       style="width: 112px"
     >

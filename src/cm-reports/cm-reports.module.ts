@@ -10,12 +10,19 @@ import { ListboxModule } from 'primeng/listbox';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { ReportsRoutingModule } from './cm-reports-routing.module';
 import { ReportDefinitionComponent } from './definition/report-definition.component';
+import { ReportCriteriaComponent } from './criteria/report-criteria.component';
 import { ReportDesignerComponent } from './designer/reportdesigner.component';
 import { ReportSelectComponent } from './select/reportselect.component';
 import { ReportViewerComponent } from './viewer/reportviewer.component';
 
 @NgModule({
-  declarations: [ReportViewerComponent, ReportSelectComponent, ReportDesignerComponent, ReportDefinitionComponent],
+  declarations: [
+    ReportViewerComponent,
+    ReportSelectComponent,
+    ReportDesignerComponent,
+    ReportDefinitionComponent,
+    ReportCriteriaComponent,
+  ],
   imports: [
     CommonModule,
     DxReportViewerModule,

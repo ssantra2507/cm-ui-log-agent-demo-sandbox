@@ -1,0 +1,72 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-3 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">Selection Criteria</div>
+      <div class="fs-l">{{ existingReport.Name }}</div>
+    </div>
+    <div class="col-3 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        tooltip="Help"
+        placement="left"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+
+  <tabset type="pills" justified="true" #formTabs>
+    <tab id="CriteriaTab" heading="Criteria" [customClass]="'midastab'">
+      <!-- Criteria tab -->
+      <div id="CriteriaTab" style="min-height: 340px">
+        <!-- Loop Parameters: THIS WILL NEED WORK TO DYNAMICALLY DISPLAY CRITERIA TYPES -->
+        <div *ngFor="let parameter of this.parameters">
+          <div *ngIf="parameter.PromptForValues">
+            <div class="config-input mr-3 ml-2">
+              <div class="row pad-form">
+                <p class="mb-1 ml-0"><br />{{ parameter.DisplayName }} <br />( {{ parameter.Operator }} )</p>
+              </div>
+              <div class="row">
+                <div class="col form-icon-wrapper pad-form ml-1">
+                  <cm-text
+                    [(ngModel)]="parameter.PredicateValues[0].Name"
+                    placeholder="{{ parameter.DisplayName }}"
+                  ></cm-text>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </tab>
+    <tab id="IndicatorTab" heading="Indicator" [customClass]="'midastab'">
+      <!-- Indicator tab -->
+      <div id="IndicatorTab" style="min-height: 340px"></div>
+    </tab>
+  </tabset>
+</div>
+<div class="btn-footer">
+  <div class="col button-section lower-btn-section d-flex justify-content-center">
+    <button
+      class="btn btn-primary btn-rounded m-2"
+      (click)="openReportViewer()"
+      [disabled]="!reportName"
+      style="width: 112px"
+    >
+      OK
+    </button>
+    <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+  </div>
+</div>

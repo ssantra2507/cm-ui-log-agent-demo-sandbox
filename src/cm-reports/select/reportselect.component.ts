@@ -6,6 +6,7 @@ import { ReporTrackWebReport, ReportsService } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { ReportCriteriaComponent } from '../criteria/report-criteria.component';
 import { ReportDefinitionComponent } from '../definition/report-definition.component';
 
 /** component declarion for Episode Select Component */
@@ -79,23 +80,26 @@ export class ReportSelectComponent implements OnInit, AfterViewInit {
     }
   }
 
-  /** Opens web report viewer */
-  public openReportViewer(): void {
+  /** Opens web report viewer
+   *  @param existingReport is the selected rerport, if applicable.
+   */
+  public openReportViewer(existingReport: ReporTrackWebReport): void {
     this.modalRef.hide();
-
+    // Get ReporTrack Report Selection Criteria
     this.reportService.getReporTrackReport(this.selectedReport.ReporTrackName).subscribe((response) => {
-      if (response.Parameters) {
-        for (let parameter of response.Parameters) {
-          if (parameter.PromptForValues) {
-            //this is temporary. We will need full modal to generate UI to input parameters
-            parameter.PredicateValues = [];
-            parameter.PredicateValues.push({ Name: prompt(parameter.DisplayName) });
-          }
-        }
+      // If any Parameters Prompt for Value, Launch Selection Criteria Modal
+      if (response.Parameters?.findIndex((p) => p.PromptForValues) > -1) {
+        const modalOptions = Utilities.getModalOptions<ReportCriteriaComponent>(
+          { existingReport, parameters: response.Parameters },
+          'report-criteria-modal'
+        );
+        this.modalService.show(ReportCriteriaComponent, modalOptions);
+      } else {
+        // Otherewise, launch viewer
+        this.router.navigate([`/reports/viewer/${this.selectedReport.OID}`], {
+          state: { parameters: response.Parameters },
+        });
       }
-      this.router.navigate([`/reports/viewer/${this.selectedReport.OID}`], {
-        state: { parameters: response.Parameters },
-      });
     });
   }
 
