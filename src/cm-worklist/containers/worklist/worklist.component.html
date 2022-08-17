@@ -128,6 +128,7 @@
             name="fh"
             pFrozenColumn
             [style.height.px]="40"
+            [style.position]="'initial'"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient">
               <div class="font-weight-bold">Name</div>
@@ -359,6 +360,7 @@
             *ngFor="let colitem of cols.unfrozen; index as colnumber"
             (click)="wlRowClick(i, colitem.ColumnType)"
             class="text-nowrap pointer px-1 worklist-section-data-row-body"
+            [style.min-width.px]="120"
           >
             <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus" class="text-nowrap">
               <select
