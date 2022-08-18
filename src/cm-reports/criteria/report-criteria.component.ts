@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { ReporTrackReportParameter, ReporTrackWebReport, ReportsService } from 'projects/cm-midas-api';
+import { ReporTrackReportParameter, ReporTrackWebReport } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportSelectComponent } from '../select/reportselect.component';
@@ -19,18 +19,24 @@ export class ReportCriteriaComponent implements OnInit {
   public existingReport: ReporTrackWebReport;
   // Array of ReporTrackReportParameters (passed from reportselect component when launching modal)
   public parameters: Array<ReporTrackReportParameter>;
+  // Array of DATA parameters
+  public dataParameters: Array<ReporTrackReportParameter>;
+  // Array of INDICATOR parameters
+  public indParameters: Array<ReporTrackReportParameter>;
 
   constructor(
     private modalRef: BsModalRef,
     private router: Router,
     protected helpService: HelpService,
-    private reportService: ReportsService,
     public modalService: BsModalService
   ) {}
 
   /** initialize the form */
   ngOnInit(): void {
     this.reportName = this.existingReport?.Name;
+    // Separate DATA parameters from INDICATOR parameters for displaying on separate tabs
+    this.dataParameters = this.parameters.filter((p) => p.ParameterType === 'Data');
+    this.indParameters = this.parameters.filter((p) => p.ParameterType === 'Indicator');
   }
 
   /** Opens web report viewer */

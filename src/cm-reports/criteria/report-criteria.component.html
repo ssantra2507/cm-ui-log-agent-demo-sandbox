@@ -32,7 +32,7 @@
       <!-- Criteria tab -->
       <div id="CriteriaTab" style="min-height: 340px">
         <!-- Loop Parameters: THIS WILL NEED WORK TO DYNAMICALLY DISPLAY CRITERIA TYPES -->
-        <div *ngFor="let parameter of this.parameters">
+        <div *ngFor="let parameter of this.dataParameters">
           <div *ngIf="parameter.PromptForValues">
             <div class="config-input mr-3 ml-2">
               <div class="row pad-form">
@@ -53,7 +53,50 @@
     </tab>
     <tab id="IndicatorTab" heading="Indicator" [customClass]="'midastab'">
       <!-- Indicator tab -->
-      <div id="IndicatorTab" style="min-height: 340px"></div>
+      <div id="IndicatorTab" style="min-height: 340px">
+        <!-- Loop Parameters: THIS WILL NEED WORK TO UPDATE PARAMETER VALUES AND SUPPORT FACILITY LOOKUP -->
+        <div *ngFor="let parameter of this.indParameters">
+          <div *ngIf="parameter.PromptForValues">
+            <div class="config-input mr-3 ml-2">
+              <div class="row pad-form">
+                <p class="mb-1 ml-0"><br />{{ parameter.SmarTrackIndicator.Name }}</p>
+              </div>
+              <div class="row">
+                <div class="col form-icon-wrapper pad-form ml-1">
+                  <cm-text placeholder="Start Date"></cm-text>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col form-icon-wrapper pad-form ml-1">
+                  <cm-text placeholder="End Date"></cm-text>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col ml-0">
+                  <label class="checkboxinput" style="padding-top: 4px">
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      name="chkOpenWorklist"
+                      id="chkOpenWorklist"
+                      [(ngModel)]="parameter.IndAllFacilities"
+                      ng-true-value="true"
+                      ng-false-value="false"
+                    />
+                    <span class="checkbox"></span>
+                    <span class="checkboxlabel pl-2">All Facilities</span>
+                  </label>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col form-icon-wrapper pad-form ml-1">
+                  <cm-text [disabled]="parameter.IndAllFacilities" placeholder="Facilities"></cm-text>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </tab>
   </tabset>
 </div>
