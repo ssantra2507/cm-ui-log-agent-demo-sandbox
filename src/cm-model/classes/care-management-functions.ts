@@ -563,6 +563,11 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Focus Definition',
+      FunctionCode: MidasFunctions.FD,
+      ClickAction: 'openFocusLookup',
+    },
+    {
       DisplayName: 'Focus Entry - Encounter Level',
       FunctionCode: MidasFunctions.FEE,
       ClickAction: 'openFocusLookup',
