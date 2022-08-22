@@ -25,6 +25,8 @@ import { MemberRelationsGeneralComponent } from './member-relations/general/gene
 import { MemberRelationsAgencyReferralsComponent } from './member-relations/agency-referrals/agency-referrals.component';
 import { MemberRelationsProviderReferralsComponent } from './member-relations/provider-referrals/provider-referrals.component';
 import { MemberRelationsDepartmentReferralsComponent } from './member-relations/department-referrals/department-referrals.component';
+import { AuthorizationComponent } from './patient-authorization/authorization.component';
+import { AuthorizationGeneralComponent } from './patient-authorization/general/general.component';
 
 @NgModule({
   declarations: [
@@ -42,6 +44,8 @@ import { MemberRelationsDepartmentReferralsComponent } from './member-relations/
     MemberRelationsAgencyReferralsComponent,
     MemberRelationsProviderReferralsComponent,
     MemberRelationsDepartmentReferralsComponent,
+    AuthorizationComponent,
+    AuthorizationGeneralComponent,
   ],
   imports: [
     RegistrationRoutingModule,
@@ -56,6 +60,6 @@ import { MemberRelationsDepartmentReferralsComponent } from './member-relations/
     NgxSpinnerModule,
   ],
   providers: [CMValidators, Utilities],
-  exports: [RegistrationComponent, MemberRelationsComponent],
+  exports: [RegistrationComponent, MemberRelationsComponent, AuthorizationComponent],
 })
 export class CmRegistrationModule {}

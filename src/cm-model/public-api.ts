@@ -12,3 +12,4 @@ export * from './patient-relations';
 export * from './pt-explorer';
 export * from './encounter';
 export * from './accesslog';
+export * from './patient-registration';

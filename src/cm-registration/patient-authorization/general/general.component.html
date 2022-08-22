@@ -1,0 +1,93 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label class="required">Authorization No:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-text formControlName="AuthorizationNo"></cm-text>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Date Authorized:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DateAuthorized"
+              [cmclass]="isInvalid('DateAuthorized') ? 'form-icon-field-invalid' : ''"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('DateAuthorized')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('DateAuthorized', 'Date')) }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Authorized By:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="AuthorizedBy" dictionary="Employees"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Primary Physician:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="PrimaryCarePhysician" dictionary="Providers"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Payer:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="Payer" dictionary="Payer"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Diagnosis:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="Dx" dictionary="ICDDiagnosis"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Referred to Provider:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="ReferredToProvider" dictionary="Providers"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Referred to Agency:</label></div>
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="ReferredToAgency" dictionary="Agency"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

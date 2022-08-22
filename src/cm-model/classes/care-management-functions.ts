@@ -186,6 +186,20 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, episodeOID];
     },
   };
+  public static Authorization: CMModuleFunction = {
+    IDEdit: MidasFunctions.AUE,
+    IDView: MidasFunctions.AUI,
+    FeatureLevel: FeatureLevel.Patient,
+    DefaultRoute: '/registration/authorization/',
+    MidFMNumber: 78,
+    GlobalReference: ['MAUTH', 'MAUTHE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, authorizationOID: number) => {
+      return functionCode + '|' + patientOID + '|' + authorizationOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, authorizationOID: number) => {
+      return [baseRoute, functionCode, patientOID, authorizationOID];
+    },
+  };
   public static FocusStudyEncounter: CMModuleFunction = {
     IDEdit: MidasFunctions.FEE,
     IDView: MidasFunctions.FCI,
@@ -746,6 +760,16 @@ export class CareManagementFunctions {
       },
     },
     {
+      FunctionCode: MidasFunctions.AUI,
+      DisplayName: 'Authorization Inquiry',
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        LookupTitle: 'Authorization',
+        FormLevel: 'Patient',
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Risk Event Entry',
       FunctionCode: MidasFunctions.RE,
       ClickAction: 'openPatientLookup',
@@ -755,7 +779,23 @@ export class CareManagementFunctions {
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
       },
     },
-
+    {
+      FunctionCode: MidasFunctions.AUE,
+      DisplayName: 'Authorization Entry',
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.AUI,
+      DisplayName: 'Authorization Inquiry',
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+        ReadOnly: true,
+      },
+    },
     {
       DisplayName: 'Risk Event Inquiry',
       FunctionCode: MidasFunctions.RI,
@@ -1024,10 +1064,13 @@ export class CareManagementFunctions {
         DisplayName: 'Registration',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.REG,
+            FunctionCode: MidasFunctions.AUE,
           },
           {
             FunctionCode: MidasFunctions.MRELE,
+          },
+          {
+            FunctionCode: MidasFunctions.REG,
           },
         ],
       },
@@ -1134,10 +1177,13 @@ export class CareManagementFunctions {
         DisplayName: 'Registration',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.REGI,
+            FunctionCode: MidasFunctions.AUI,
           },
           {
             FunctionCode: MidasFunctions.MRELI,
+          },
+          {
+            FunctionCode: MidasFunctions.REGI,
           },
         ],
       },

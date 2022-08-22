@@ -1,4 +1,4 @@
-import { MemberRelations, MidasFunctions, UserFormForm } from 'projects/cm-midas-api';
+import { MemberRelations, Authorization, MidasFunctions, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient, PatReg } from './patient';
 
@@ -31,5 +31,18 @@ export enum MemberRelationsTabs {
   AgencyReferrals,
   ProviderReferrals,
   Comments,
+  UserFields,
+}
+
+export interface AuthorizationStorageEntity extends PillEntity {
+  theData: Authorization;
+  extScreenData: UserFormForm;
+  patient: Patient;
+}
+
+/** AuthorizationTabs enum for validation checking and navigation */
+export enum AuthorizationTabs {
+  General,
+  Services,
   UserFields,
 }
