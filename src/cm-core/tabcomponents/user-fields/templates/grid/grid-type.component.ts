@@ -78,7 +78,7 @@ enum minWidth {
         >
           <ng-template let-column="col" ngx-datatable-header-template>
             <div class="d-flex justify-content-center p-1">
-              <div class="column-caption-text" [tooltip]="col?.name" container="body">
+              <div class="column-caption-text two-line-wrap" [tooltip]="col?.name" container="body">
                 {{ col?.name }}
               </div>
               <cm-common-icons class="pl-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
