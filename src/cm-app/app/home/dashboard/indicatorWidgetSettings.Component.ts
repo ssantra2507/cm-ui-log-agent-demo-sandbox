@@ -118,7 +118,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
     this.updateWidgetSettingsForm();
 
     this.subSink.sink = this.widgetSettingForm.get('chartType').valueChanges.subscribe((val: string) => {
-      if (val.startsWith('Polar_')) {
+      if (val?.startsWith('Polar_')) {
         this.widgetSettingForm.get('Trend').setValue(SmarTrackCompileTrend.Monthly);
         this.widgetSettingForm.get('predefinedPeriod').setValue(null);
       }
@@ -133,7 +133,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
 
   /** filter predefinedPeriods based on the chart type */
   private filterpredefinedPeriods(val: string): void {
-    if (val.startsWith('Polar_')) {
+    if (val?.startsWith('Polar_')) {
       this._predefinedPeriods = [...this.predefinedPeriods.filter((item) => item.value.toLowerCase().includes('year'))];
     } else {
       this._predefinedPeriods = [...this.predefinedPeriods];
@@ -144,7 +144,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
   /** Set Tren Based on charttype */
   private setTrendBasedOnChartType(val: string): void {
     const trend = this.widgetSettingForm.get('Trend');
-    if (val.startsWith('Polar_')) {
+    if (val?.startsWith('Polar_')) {
       trend.disable();
     } else {
       trend.enable();
