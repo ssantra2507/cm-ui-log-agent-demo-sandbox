@@ -1,8 +1,10 @@
 import { Component, OnInit } from '@angular/core';
+import { FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ReporTrackReportParameter, ReporTrackWebReport } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportSelectComponent } from '../select/reportselect.component';
 
@@ -13,6 +15,9 @@ import { ReportSelectComponent } from '../select/reportselect.component';
   styleUrls: ['./report-criteria.component.scss'],
 })
 export class ReportCriteriaComponent implements OnInit {
+  /** Empty dict entry of encounter component */
+  emptyDictEntry = { OID: 0, Code: '', Name: '' };
+  facilityParamTemplate = { Facility: [''], FacilityName: [''] };
   // Web Report Name
   public reportName: string;
   // Existing Web Report if passed in via reportselect component
@@ -23,10 +28,14 @@ export class ReportCriteriaComponent implements OnInit {
   public dataParameters: Array<ReporTrackReportParameter>;
   // Array of INDICATOR parameters
   public indParameters: Array<ReporTrackReportParameter>;
+  // Form Array for Indicators
+  public indParametersForm: FormGroup;
 
   constructor(
     private modalRef: BsModalRef,
     private router: Router,
+    private fb: FormBuilder,
+    private customValidators: CMValidators,
     protected helpService: HelpService,
     public modalService: BsModalService
   ) {}
@@ -37,15 +46,50 @@ export class ReportCriteriaComponent implements OnInit {
     // Separate DATA parameters from INDICATOR parameters for displaying on separate tabs
     this.dataParameters = this.parameters.filter((p) => p.ParameterType === 'Data');
     this.indParameters = this.parameters.filter((p) => p.ParameterType === 'Indicator');
+    // Define Indicator(s) Form Group
+    this.indParametersForm = this.fb.group({
+      indCriteria: this.fb.array([]),
+    });
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    for (let p of this.indParameters) {
+      p.IndicatorFacilities = [];
+      p.IndicatorFacilities.push(this.emptyDictEntry);
+      this.indCriteria.push(
+        this.fb.group({
+          StartMonth: [''],
+          EndMonth: [''],
+          Facilities: this.fb.array(
+            [
+              this.fb.group({
+                Facility: this.emptyDictEntry,
+              }),
+            ],
+            [this.customValidators.noDuplicateValidator('Facility')]
+          ),
+        })
+      );
+    }
+    console.log();
+  }
+
+  get indCriteria(): FormArray {
+    return this.indParametersForm.get('indCriteria') as FormArray;
+  }
+
+  public toggleIndAllFacilities(index: number) {
+    this.indParameters[index].IndAllFacilities = !this.indParameters[index].IndAllFacilities;
   }
 
   /** Opens web report viewer */
   public openReportViewer(): void {
     this.modalRef.hide();
 
+    // Update INDICATOR Parameters, if applicable
+    //  These need to be inserted into parameters[] array manually since the properties do not exist by default
+
     // TO DO: Determine how to properly define non-mandatory parameters where no input entered
-    //  If no entry is provided it should be treated like REMOVING the criteria
-    //  However, first attempts at simply deleting the parameter caused viewer to err
+    //  If no input is provided it should be treated like REMOVING the criteria
+    //  However, first attempts at simply removing the parameter caused viewer to err
 
     // Launch Report Viewer
     this.router.navigate([`/reports/viewer/${this.existingReport.OID}`], {
