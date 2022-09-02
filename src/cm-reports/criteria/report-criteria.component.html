@@ -42,6 +42,7 @@
                 <div class="col-2">
                   <p>( {{ parameter.Operator }} )</p>
                 </div>
+                <!-- TODO: Conditional per type -->
                 <div class="col">
                   <div class="col form-icon-wrapper pad-form ml-1">
                     <cm-text
@@ -59,66 +60,99 @@
     <tab id="IndicatorTab" heading="Indicator" [customClass]="'midastab'">
       <div id="IndicatorTab" style="min-height: 340px">
         <!-- Loop Parameters: THIS WILL NEED WORK TO UPDATE PARAMETER VALUES AND SUPPORT FACILITY LOOKUP -->
-        <ng-container [formGroup]="indParametersForm" ]>
-          <ng-container formArrayName="indCriteria">
-            <div [formGroupName]="i" *ngFor="let parameter of this.indParameters; let i = index">
-              <div *ngIf="parameter.PromptForValues">
-                <div class="config-input">
-                  <div class="p-2 my-2" style="font-size: medium; background-color: lightgray">
-                    <p>{{ parameter.SmarTrackIndicator.Name }}</p>
-                  </div>
-                  <!---->
-                  <div class="row my-2">
-                    <div class="col-3">Start Month</div>
-                    <div class="col-3">End Month</div>
-                  </div>
-                  <div class="row my-2">
-                    <div class="col-3">
-                      <cm-text placeholder="M/YYYY" formControlName="StartMonth"></cm-text>
+        <form [formGroup]="indParametersForm">
+          <div formArrayName="indCriteria">
+            <div *ngFor="let ind of this.getControls(this.indParametersForm, 'indCriteria'); let i = index">
+              <div formGroupName="{{ i }}">
+                <div>
+                  <div class="config-input">
+                    <div class="p-2 my-2" style="font-size: medium; background-color: lightgray">
+                      <!--<p>{{ parameter.SmarTrackIndicator.Name }}</p>-->
+                      <p>INDICATOR NAME</p>
                     </div>
-                    <div class="col-3">
-                      <cm-text placeholder="M/YYYY" formControlName="EndMonth"></cm-text>
+                    <div class="row my-2">
+                      <div class="col-3">Start Month</div>
+                      <div class="col-3">End Month</div>
                     </div>
-                  </div>
+                    <div class="row my-2">
+                      <div class="col-3">
+                        <cm-text (click)="setCurrentRow(i)" placeholder="M/YYYY" formControlName="StartMonth"></cm-text>
+                      </div>
+                      <div class="col-3">
+                        <cm-text (click)="setCurrentRow(i)" placeholder="M/YYYY" formControlName="EndMonth"></cm-text>
+                      </div>
+                    </div>
 
-                  <div class="row my-2">
-                    <div class="col-3 ml-0">
-                      <label class="checkboxinput">
-                        <input
-                          (click)="this.toggleIndAllFacilities(i)"
-                          class="form-check-input"
-                          type="checkbox"
-                          name="chkOpenWorklist"
-                          id="chkOpenWorklist"
-                          ng-true-value="true"
-                          ng-false-value="false"
-                        />
-                        <span class="checkbox"></span>
-                        <span class="checkboxlabel pl-2">All Facilities</span>
-                      </label>
-                    </div>
-                    <div class="col form-icon-wrapper pad-form mx-2">
-                      <!--
-                      <cm-dictionary
-                        [disabled]="parameter.IndAllFacilities"
-                        formControlName="Facility"
-                        dictionary="Facilities"
-                      ></cm-dictionary>-->
-                      <cm-dictionarymultr
-                        dictionary="Facilities"
-                        fgName="Facilities"
-                        [disabled]="parameter.IndAllFacilities"
-                        [parentArray]="parameter.IndicatorFacilities"
-                        [templateItem]="this.facilityParamTemplate"
-                      >
-                      </cm-dictionarymultr>
+                    <div class="row my-2">
+                      <div class="col-3 ml-0">
+                        <label class="checkboxinput">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            name="chkOpenWorklist"
+                            id="chkOpenWorklist"
+                            ng-true-value="true"
+                            ng-false-value="false"
+                          />
+                          <span class="checkbox"></span>
+                          <span class="checkboxlabel pl-2">All Facilities</span>
+                        </label>
+                      </div>
+                      <div [formGroup]="currentFormGroup" class="col form-icon-wrapper pad-form mx-2">
+                        <cm-dictionarymultr
+                          dictionary="Facilities"
+                          fgName="Facilities"
+                          [parentArray]="
+                            indicatorTemplateModel?.indCriteria && indicatorTemplateModel.indCriteria[i]?.Facilities
+                          "
+                          [templateItem]="this.facilityTemplate"
+                        >
+                        </cm-dictionarymultr>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </ng-container>
-        </ng-container>
+          </div>
+        </form>
+
+        <!--
+        <form
+          [formGroup]="indicatorTemplateForm"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          class="ipad-form-mb"
+        >
+          <div class="container-fluid">
+            <div class="row my-2">
+              <div class="col-3">Start Month</div>
+              <div class="col-3">End Month</div>
+            </div>
+            <div class="row my-2">
+              <div class="col-3">
+                <cm-text placeholder="M/YYYY" formControlName="StartMonth"></cm-text>
+              </div>
+              <div class="col-3">
+                <cm-text placeholder="M/YYYY" formControlName="EndMonth"></cm-text>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-md-6">
+                <label>Facilities</label>
+                <cm-dictionarymultr
+                  dictionary="Facilities"
+                  fgName="Facilities"
+                  [parentArray]="this.indicatorTemplateModel?.IndicatorFacilities"
+                  [templateItem]="this.facilityTemplate"
+                ></cm-dictionarymultr>
+              </div>
+            </div>
+          </div>
+        </form>
+        -->
       </div>
     </tab>
   </tabset>
