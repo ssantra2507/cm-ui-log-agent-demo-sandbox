@@ -151,6 +151,34 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     }
   }
 
+  /**
+   * set multiselect dictionary control in the form
+   * @param name - name
+   * @param control -abstractcontrol
+   */
+  private setMultiSelectControl(name: string, control: AbstractControl): void {
+    if (this.controlForm.form.controls[name]) {
+      delete this.controlForm.form.controls[name];
+    }
+    if (control) {
+      this.registerMultiSelectControl(name, control);
+    }
+    this.controlForm.form.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /**
+   * register the multiselect control in th parent formgroup
+   * @param name - formcontrol name
+   * @param control -abstract control
+   * @returns - abstract control
+   */
+  private registerMultiSelectControl(name: string, control: AbstractControl): AbstractControl {
+    if (this.controlForm.form.controls[name]) return this.controlForm.form.controls[name];
+    this.controlForm.form.controls[name] = control;
+    control.setParent(this.controlForm.form);
+    return control;
+  }
+
   /** buildControl is an event which builds out the form group used in this control. */
   public buildControl(): void {
     if (!this.controlForm.form) {
@@ -169,11 +197,10 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         this.fa.push(this.fb.group(this.templateItem));
       }
       this.fa.patchValue(this.controlForm.form.get(this.fgName).value);
-      this.controlForm.form.controls[this.fgName] = this.fa;
+      this.setMultiSelectControl(this.fgName, this.fa);
     } else {
       this.fa = this.fb.array([], validator);
-
-      this.controlForm.form.controls[this.fgName] = this.fa;
+      this.setMultiSelectControl(this.fgName, this.fa);
       if (this.parentArray) {
         // eslint-disable-next-line @typescript-eslint/prefer-for-of
         for (let i = 0; i < this.parentArray.length; i++) {

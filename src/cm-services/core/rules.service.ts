@@ -1793,7 +1793,7 @@ export class RulesService {
         //in case of grid removed the last line also as last row control can have values
         while (abstractControl?.length !== 0 && this.context.theModel[fieldId]?.length !== 0) {
           abstractControl.removeAt(0);
-          this.context.theModel[fieldId].splice(0, 1);
+          this.context.theModel[fieldId]?.splice(0, 1);
         }
       } else if (
         this.context.userFields.get(fieldId)?.Type === BaseFieldTypes.SelectMultipleFromLookup &&
@@ -1801,6 +1801,9 @@ export class RulesService {
       ) {
         while (abstractControl?.length !== 1) {
           abstractControl.removeAt(0);
+          if (this.context.theModel[fieldId]?.length !== 1) {
+            this.context.theModel[fieldId]?.splice(0, 1);
+          }
         }
       }
     } else if (!(abstractControl instanceof FormArray)) {
