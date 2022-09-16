@@ -139,7 +139,7 @@
                 type="checkbox"
                 class="custom-control-input"
                 formControlName="completed"
-                [disabled]="isInquiryMode"
+                [attr.disabled]="isInquiryMode ? true : null"
                 id="CompleteSwitch"
                 color="accent"
               />
