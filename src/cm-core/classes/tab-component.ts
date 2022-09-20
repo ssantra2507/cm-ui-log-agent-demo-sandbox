@@ -1,4 +1,14 @@
-import { Component, EventEmitter, Input, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  OnInit,
+  Optional,
+  QueryList,
+  ViewChildren,
+} from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
@@ -7,8 +17,10 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictLookupResults } from 'projects/cm-midas-api/model/dictLookupResults';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { Subject } from 'rxjs';
+import { DictionaryMultrService } from 'src/cm-services/core/dictionary-multr.service';
 import { DetailMessageComponent } from '../modal/detailmessage/detailmessage.component';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
+import { DictionaryMultRComponent } from '../controls/dictionarymultr/dictionarymultr.component';
 import { Filefunctions } from './filefunctions';
 import { CleanUpComponent } from './clean-up-component';
 
@@ -16,7 +28,7 @@ import { CleanUpComponent } from './clean-up-component';
 @Component({
   template: '',
 })
-export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit {
+export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit, AfterViewInit, OnDestroy {
   /** theForm is the responsive form group for the Form */
   @Input() theForm: FormGroup;
   /** theModel is the overall data model for the form */
@@ -67,8 +79,28 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   /** Construct Current Instance
    * @param modalService is the service that manages modal pop-ups
    */
-  constructor(protected modalService: BsModalService) {
+  constructor(
+    protected modalService: BsModalService,
+    @Optional() protected dictionaryMultrService?: DictionaryMultrService
+  ) {
     super();
+  }
+
+  //get refrence of all the DictionaryMultrComponent
+  @ViewChildren(DictionaryMultRComponent) dictMultrComponents: QueryList<DictionaryMultRComponent>;
+
+  ngAfterViewInit(): void {
+    if (this.dictionaryMultrService) {
+      //looping dictMultrComponents viewchildren and automatically add all the dictionaryMultr fgName to the _dictMultrList of dictionaryMultrService
+      this.dictMultrComponents.forEach((dictMultrComponent) => {
+        this.dictionaryMultrService.addDictMultrItem(dictMultrComponent?.fgName);
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.dictionaryMultrService?.clearDictMultrList();
+    super.ngOnDestroy();
   }
 
   /** Default ngOnInit */
@@ -226,6 +258,10 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
         }
       }
     }
+  }
+
+  public ondictMultrValueChage(fgName: string) {
+    this.dictionaryMultrService?.onDictMultrsValueChange(fgName);
   }
 
   /**

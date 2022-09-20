@@ -8,6 +8,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientPatientIDNumbers, UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatReg } from 'src/cm-model/public-api';
 import { RegistrationService } from 'src/cm-services/public-api';
+import { DictionaryMultrService } from 'src/cm-services/core/dictionary-multr.service';
 
 /** Component declarator for the Registration Demographics component */
 @Component({
@@ -75,9 +76,10 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
   constructor(
     public utils: Utilities,
     private registrationService: RegistrationService,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    protected dictionaryMultrService: DictionaryMultrService
   ) {
-    super(modalService);
+    super(modalService, dictionaryMultrService);
   }
 
   /**

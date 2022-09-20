@@ -46,6 +46,9 @@ import {
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { DictionaryMultrService } from 'src/cm-services/core/dictionary-multr.service';
+import { iif } from 'rxjs';
+import { filter, map } from 'rxjs/operators';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
@@ -262,7 +265,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     protected spinner: NgxSpinnerService = null,
     protected moduleFunction: CMModuleFunction = null,
     protected helpService: HelpService = null,
-    @Optional() protected commonPropertiesService?: CommonPropertiesService
+    @Optional() protected commonPropertiesService?: CommonPropertiesService,
+    @Optional() protected dictionaryMultrService?: DictionaryMultrService
   ) {
     super(openItemsService, modalService, router, fieldRulesService);
     this.tabReference = this.getTabReferences();
@@ -581,6 +585,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.saveDataToSessionStorage();
     }
 
+    this.dictionaryMultrService?.clearDictMultrList();
     // Unsubscribe to any subscriptions when leaving the page.
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
@@ -973,7 +978,21 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   private subscribeAppVar(control: AbstractControl, appVarPropertyName: string, appVarColumnPropertyName: string = '') {
     if (control) {
       this.formValueChangeSubscription.push(
-        control.valueChanges.subscribe((val) => {
+        iif(
+          //check if the control is dictionaryMultr Component by comparing it to dictMultrList
+          () => this.dictionaryMultrService?.dictMultrList?.has(appVarPropertyName),
+          //if control is dictionaryMultr then subscribe to dictMultrsValueChanges - custom build as valuechange was not triggering
+          this.dictionaryMultrService?.dictMultrsValueChanges.pipe(
+            filter((dictMultrName) => dictMultrName === appVarPropertyName),
+            map((dictMultrName) => {
+              //map function is used to transform the observable value from dictionaryMultr.fgName --> dictionaryMultr.value
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              return this.theForm.get(dictMultrName).value;
+            })
+          ),
+          //if control is not a dictionaryMultr then subscribe to valuechanges
+          control.valueChanges
+        ).subscribe((val) => {
           if (Array.isArray(val) && (control as FormArray)?.controls) {
             //formArray
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return

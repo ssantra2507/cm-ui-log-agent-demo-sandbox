@@ -21,6 +21,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { RegistrationStorageEntity } from 'src/cm-model/patient-registration';
 import { GetPatRegTabReference, MidasUser, PatReg, PatRegTabs } from 'src/cm-model/public-api';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { DictionaryMultrService } from 'src/cm-services/core/dictionary-multr.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -323,7 +324,8 @@ export class RegistrationComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
-    private location: Location
+    private location: Location,
+    protected dictionaryMultrService: DictionaryMultrService
   ) {
     super(
       authenticationService,
@@ -342,7 +344,11 @@ export class RegistrationComponent
       fieldRulesService,
       loaderService,
       rulesService,
-      spinner
+      spinner,
+      null,
+      null,
+      null,
+      dictionaryMultrService
     );
     this.navStartEventSubscribe();
   }
