@@ -75,6 +75,7 @@ import { CMValidators } from './classes/validators';
 import { IosFixesDirective } from './directives/iosfix-datepicker.directive';
 import { RemoveCharsPipe } from './pipes/remove-chars.pipe';
 import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
+import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -133,6 +134,7 @@ import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
     SelectFromListComponent,
     RemoveCharsPipe,
     SanitizeHtmlPipe,
+    FileViewerComponent,
   ],
   imports: [
     CommonModule,
