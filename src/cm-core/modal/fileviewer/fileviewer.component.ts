@@ -1,0 +1,89 @@
+import { Component, OnInit, AfterViewInit, Input, ViewChild, ElementRef, OnDestroy } from '@angular/core';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { FileService } from 'src/cm-services/core/file.service';
+
+@Component({
+  selector: 'file-viewer',
+  templateUrl: './fileviewer.component.html',
+  styleUrls: ['./fileviewer.component.scss'],
+})
+export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
+  @Input() public fileOID: number;
+  @Input() public fileExtension: string;
+  @ViewChild('fileViewer') fileViewer: ElementRef;
+  // Sanitized URL for the BlobURL
+  public previewURL: string | SafeUrl | ArrayBuffer;
+  // Booleans for FileExtn Types
+  public imgExtnType: boolean = false;
+  public videoExtnType: boolean = false;
+  public audioExtnType: boolean = false;
+  public miscExtnType: boolean = false;
+  public txtExtnType: boolean = false;
+  constructor(
+    public modalRef: BsModalRef,
+    private fileService: FileService,
+    private modalService: BsModalService,
+    private spinner: NgxSpinnerService,
+    private domSanitizer: DomSanitizer
+  ) {}
+  ngOnInit() {
+    this.extnType(this.fileExtension);
+    this.openFileViewer(this?.fileOID);
+  }
+  public close(): void {
+    this.modalRef?.hide();
+  }
+
+  ngAfterViewInit(): void {}
+  /**
+   * Method to open the file for Preview
+   * @param fileOID : OID of the File to be opened or preview
+   */
+  public openFileViewer(fileOID: number) {
+    this.previewURL = '';
+    this.spinner.show();
+    this.fileService.openFile(fileOID).subscribe((blob) => {
+      this.spinner.hide();
+      this.previewURL = this.domSanitizer.bypassSecurityTrustUrl(window.URL.createObjectURL(blob));
+    });
+  }
+  ngOnDestroy() {
+    window.URL.revokeObjectURL(this?.previewURL as string);
+    this.modalRef.hide();
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+    });
+  }
+
+  /**
+   * Function to set the  ExtnType boolean for a given file extension
+   * @param extension is fileType extension:
+   */
+  public extnType(fileExtension: string): void {
+    switch (fileExtension) {
+      case 'png':
+      case 'bmp':
+      case 'jpg':
+      case 'jpeg':
+      case 'gif':
+      case 'tiff':
+      case 'svg':
+        this.imgExtnType = true;
+        break;
+      case 'mp3':
+      case 'wav':
+      case 'ogg':
+        this.audioExtnType = true;
+        break;
+      case 'mp4':
+      case 'webm':
+        this.videoExtnType = true;
+        break;
+      default:
+        this.miscExtnType = true;
+        break;
+    }
+  }
+}

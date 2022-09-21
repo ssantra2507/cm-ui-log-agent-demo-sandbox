@@ -34,6 +34,15 @@ export class FileService {
   public deleteUploadedFile(fileOID: number) {
     return this.apiCoreService.deleteUploadedFile(fileOID);
   }
+  /**
+   * Open the File for View in Browser
+   * @param fileOID
+   * @returns File
+   */
+  public openFile(fileOID: number) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.previewFile(fileOID);
+  }
 
   /**
    * Download file

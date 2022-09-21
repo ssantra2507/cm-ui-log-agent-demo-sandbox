@@ -21,7 +21,8 @@
     "qc-build": "npm install && node ./timestamp.js && ng build --prod=true --configuration=ngtest && node add-web-config.js",
     "prod-build": "npm install && node ./timestamp.js && ng build --prod=true --configuration=production && node add-web-config.js",
     "code-analysis": "npx jscpd ./src -o ./coverage/caremanagementcoverage -s",
-    "build-stats": "ng build --stats-json && npx webpack-bundle-analyzer dist/caremanagement/stats.json"
+    "build-stats": "ng build --stats-json && npx webpack-bundle-analyzer dist/caremanagement/stats.json",
+    "ipadserve": "ng serve --port 4000 --disable-host-check"
   },
   "private": true,
   "dependencies": {
@@ -42,6 +43,7 @@
     "@ngx-formly/bootstrap": "^5.5.15",
     "@ngx-formly/core": "^5.5.15",
     "@ngx-formly/schematics": "^5.10.22",
+    "@pdftron/webviewer": "^8.8.0",
     "@swimlane/ngx-datatable": "^20.0.0",
     "@symplr-ux/alloy": "^1.12.0",
     "angular-gridster2": "^13.1.1",
@@ -81,7 +83,7 @@
   "devDependencies": {
     "@angular-builders/custom-webpack": "^13.0.0",
     "@angular-devkit/architect": "^0.1301.1",
-    "@angular-devkit/build-angular": "~13.1.1",
+    "@angular-devkit/build-angular": "^13.3.9",
     "@angular-devkit/build-ng-packagr": "^0.1002.0",
     "@angular-devkit/build-optimizer": "^0.1301.01",
     "@angular-devkit/build-webpack": "~0.1301.1",
