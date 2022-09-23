@@ -42,7 +42,6 @@ export class WebViewerComponent implements OnInit, AfterViewInit {
       WebViewer(
         {
           path: 'wv-resources/lib',
-          fullAPI: true,
         },
         this.viewer.nativeElement
       ).then((instance) => {
@@ -105,9 +104,12 @@ export class WebViewerComponent implements OnInit, AfterViewInit {
           await PDFNet.Convert.fromTiff(doc, tiffFile);
           doc.unlock();
         }, licenseKey);
-        this.setWebViewerSettings(instance);
         //load document with tiff
+        this.setWebViewerSettings(instance);
         instance.UI.loadDocument(doc);
+        this.spinner.hide();
+        instance.Core.documentViewer.addEventListener('documentLoaded', this.wvDocumentLoadedHandler);
+        instance.Core.documentViewer.zoomTo(1);
       });
     });
   }
