@@ -46,7 +46,7 @@ import {
 import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { DictionaryMultrService } from 'src/cm-services/core/dictionary-multr.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { iif } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
@@ -244,6 +244,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param loaderService is the instance of the Loader Service to track whether or not something is loading.
    * @param rulesService is the instance of the Rules Service to manage user field rules.
    * @param commonPropertiesService is the instance of common properties service class which store cpt msg, this is an optional parameter
+   * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
     protected authenticationService: AuthenticationService,
@@ -266,7 +267,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     protected moduleFunction: CMModuleFunction = null,
     protected helpService: HelpService = null,
     @Optional() protected commonPropertiesService?: CommonPropertiesService,
-    @Optional() protected dictionaryMultrService?: DictionaryMultrService
+    @Optional() protected uiControlComponentService?: UIControlComponentService
   ) {
     super(openItemsService, modalService, router, fieldRulesService);
     this.tabReference = this.getTabReferences();
@@ -585,7 +586,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.saveDataToSessionStorage();
     }
 
-    this.dictionaryMultrService?.clearDictMultrList();
+    this.uiControlComponentService?.clearDictMultrList();
     // Unsubscribe to any subscriptions when leaving the page.
     this.unsubscribeHandler();
     this.subSink.unsubscribe();
@@ -979,18 +980,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (control) {
       this.formValueChangeSubscription.push(
         iif(
-          //check if the control is dictionaryMultr Component by comparing it to dictMultrList
-          () => this.dictionaryMultrService?.dictMultrList?.has(appVarPropertyName),
-          //if control is dictionaryMultr then subscribe to dictMultrsValueChanges - custom build as valuechange was not triggering
-          this.dictionaryMultrService?.dictMultrsValueChanges.pipe(
-            filter((dictMultrName) => dictMultrName === appVarPropertyName),
-            map((dictMultrName) => {
-              //map function is used to transform the observable value from dictionaryMultr.fgName --> dictionaryMultr.value
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-              return this.theForm.get(dictMultrName).value;
-            })
+          //check if the control is dictionaryMultr/multiselect Component by comparing it to uicontrolList
+          () => this.uiControlComponentService?.UIControlList?.has(appVarPropertyName),
+          //if control is dictionaryMultr/multiselect then subscribe to UIControlValueChanges - custom build as valuechange was not triggering
+          this.uiControlComponentService?.UIControlValueChanges.pipe(
+            filter(([uiControlName]) => uiControlName === appVarPropertyName),
+            /*map function is used to return controlvalue only to downstream*/
+            map(([, uiControlValue]) => uiControlValue)
           ),
-          //if control is not a dictionaryMultr then subscribe to valuechanges
+          //if control is not a dictionaryMultr/Multitext then subscribe to valuechanges
           control.valueChanges
         ).subscribe((val) => {
           if (Array.isArray(val) && (control as FormArray)?.controls) {

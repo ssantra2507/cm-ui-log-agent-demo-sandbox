@@ -121,6 +121,7 @@
               [parentArray]="theModel.Complaints"
               [disabled]="isInquiry"
               maxlength="75"
+              (changed)="onUIControlValueChage('Complaints', $event)"
             ></cm-multitext>
           </div>
         </div>

@@ -17,10 +17,11 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictLookupResults } from 'projects/cm-midas-api/model/dictLookupResults';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { Subject } from 'rxjs';
-import { DictionaryMultrService } from 'src/cm-services/core/dictionary-multr.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DetailMessageComponent } from '../modal/detailmessage/detailmessage.component';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { DictionaryMultRComponent } from '../controls/dictionarymultr/dictionarymultr.component';
+import { MultitextComponent } from '../controls/multitext/multitext.component';
 import { Filefunctions } from './filefunctions';
 import { CleanUpComponent } from './clean-up-component';
 
@@ -78,10 +79,11 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
 
   /** Construct Current Instance
    * @param modalService is the service that manages modal pop-ups
+   * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
     protected modalService: BsModalService,
-    @Optional() protected dictionaryMultrService?: DictionaryMultrService
+    @Optional() protected uiControlComponentService?: UIControlComponentService
   ) {
     super();
   }
@@ -89,17 +91,19 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   //get refrence of all the DictionaryMultrComponent
   @ViewChildren(DictionaryMultRComponent) dictMultrComponents: QueryList<DictionaryMultRComponent>;
 
+  @ViewChildren(MultitextComponent) multitextComponents: QueryList<MultitextComponent>;
+
   ngAfterViewInit(): void {
-    if (this.dictionaryMultrService) {
+    if (this.uiControlComponentService) {
       //looping dictMultrComponents viewchildren and automatically add all the dictionaryMultr fgName to the _dictMultrList of dictionaryMultrService
-      this.dictMultrComponents.forEach((dictMultrComponent) => {
-        this.dictionaryMultrService.addDictMultrItem(dictMultrComponent?.fgName);
+      [...this.dictMultrComponents, ...this.multitextComponents].forEach((uiComponent) => {
+        this.uiControlComponentService.addUIControlNameToList(uiComponent?.fgName);
       });
     }
   }
 
   ngOnDestroy(): void {
-    this.dictionaryMultrService?.clearDictMultrList();
+    this.uiControlComponentService?.clearDictMultrList();
     super.ngOnDestroy();
   }
 
@@ -260,8 +264,12 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     }
   }
 
-  public ondictMultrValueChage(fgName: string) {
-    this.dictionaryMultrService?.onDictMultrsValueChange(fgName);
+  /**
+   * Emit the controlName via the subject in the uiControlComponentService
+   * @param uiControlName
+   */
+  public onUIControlValueChage(uiControlName: string, uiControlValue: unknown) {
+    this.uiControlComponentService?.onUIControlValueChange(uiControlName, uiControlValue);
   }
 
   /**
