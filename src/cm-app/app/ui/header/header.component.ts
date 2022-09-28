@@ -332,14 +332,12 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           ],
         },
         {
+          visible: this.sideBarEnabled(),
           label: '',
           icon: PrimeIcons.STAR,
-          // styleClass: 'fa fa-star font-weight-bold text-yellow nav-block menu-icon favorites-star m-0 p-0',
           tooltip: 'Toggle Side Bar',
           command: () => {
-            if (this.authenticationService.isAppModeCM() && this.sideBarEnabled()) {
-              this.sidebarTogglerChange();
-            }
+            this.sidebarTogglerChange();
           },
         },
         {
