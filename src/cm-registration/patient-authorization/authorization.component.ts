@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { Authorization, RegistrationService } from 'projects/cm-midas-api';
+import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -17,6 +19,7 @@ import {
   AccessLogService,
   AuthenticationService,
   CoreService,
+  DictionaryService,
   LockingService,
   OpenitemsService,
   PatientService,
@@ -35,6 +38,38 @@ export class AuthorizationComponent
 {
   /** Current Authorization ID */
   public authorizationOID: number;
+
+  public authorizationServiceDataDict: DictLookupAndLookupResults;
+  public typeOfServiceDataDict: DictLookupAndLookupResults;
+  public authorizationServicesTemplate = {
+    AuthorizationService: [
+      this.emptyDictEntry,
+      this.customValidators.conditionallyRequired(null, 'AuthorizationService'),
+    ],
+    TypeOfService: [this.emptyDictEntry, this.customValidators.conditionallyRequired(null, 'TypeOfService')],
+    StartDate: [
+      '',
+      [
+        this.customValidators.conditionallyRequired(null, 'Start Date'),
+        this.customValidators.dateSyntaxValidator('Start Date'),
+        this.customValidators.notAfterOtherDateValidator('EndDate', 'End Date', 'Start Date'),
+      ],
+    ],
+    EndDate: [
+      '',
+      [
+        this.customValidators.dateSyntaxValidator('End Date'),
+        this.customValidators.notBeforeOtherDateValidator('StartDate', 'Start Date', 'End Date'),
+      ],
+    ],
+    FollowUpDate: [
+      '',
+      [
+        this.customValidators.dateSyntaxValidator('FollowUp Date'),
+        this.customValidators.notBeforeOtherDateValidator('EndDate', 'Start Date', 'End Date'),
+      ],
+    ],
+  };
 
   constructor(
     authenticationService: AuthenticationService,
@@ -56,7 +91,8 @@ export class AuthorizationComponent
     spinner: NgxSpinnerService,
     private registrationService: RegistrationService,
     private riskEventService: RiskEventService,
-    helpService: HelpService
+    helpService: HelpService,
+    private dictionaryService: DictionaryService
   ) {
     super(
       authenticationService,
@@ -111,8 +147,14 @@ export class AuthorizationComponent
     }
   }
 
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.assignArrayTemplate('AuthorizationServices', this.authorizationServicesTemplate);
+
+    super.onAssignedField(fromStorage);
+  }
+
   protected cleanUpForm(): void {
-    //this.clearEmpty(this.theData.AdverseReactions);
+    this.clearEmpty(this.theData.AuthorizationServices);
   }
 
   protected getTabReferences(): { ByField } {
@@ -120,6 +162,7 @@ export class AuthorizationComponent
       ByField: {
         AuthorizationNumber: AuthorizationTabs.General,
         DateAuthorized: AuthorizationTabs.General,
+        AuthorizationServices: AuthorizationTabs.Services,
       },
     };
   }
@@ -146,12 +189,13 @@ export class AuthorizationComponent
       Dx: [this.emptyDictEntry],
       ReferredToProvider: [this.emptyDictEntry],
       ReferredToAgency: [this.emptyDictEntry],
+      AuthorizationServices: this.fb.array([]),
     });
   }
 
   protected async loadTheData() {
     let response = await this.registrationService
-      .getPatientAuthorization(this.patientOID, 0, this.isInquiryMode)
+      .getPatientAuthorization(this.patientOID, this.episodeOID, this.isInquiryMode)
       .toPromise();
     this.theData = response.Data;
     this.extScreenData = response.ExtScreenData;
@@ -161,5 +205,22 @@ export class AuthorizationComponent
     this.theData = storedData.theData;
     this.extScreenData = storedData.extScreenData;
     this.patient = storedData.patient;
+  }
+
+  protected async loadLocalDictionaries(): Promise<void> {
+    let response = await this.dictionaryService.getDictionaries([
+      DictionaryEnum.ProceduresICD9AndCPT4,
+      DictionaryEnum.EncounterType,
+    ]);
+
+    const responseLookup = from(response);
+
+    this.authorizationServiceDataDict = responseLookup
+      .where((r) => r.DictNum === DictionaryEnum.ProceduresICD9AndCPT4)
+      .first() as DictLookupAndLookupResults;
+
+    this.typeOfServiceDataDict = responseLookup
+      .where((r) => r.DictNum === DictionaryEnum.EncounterType)
+      .first() as DictLookupAndLookupResults;
   }
 }
