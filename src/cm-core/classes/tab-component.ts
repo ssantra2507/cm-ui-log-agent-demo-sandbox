@@ -103,7 +103,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   }
 
   ngOnDestroy(): void {
-    this.uiControlComponentService?.clearDictMultrList();
+    this.uiControlComponentService?.clearUIControlList();
     super.ngOnDestroy();
   }
 

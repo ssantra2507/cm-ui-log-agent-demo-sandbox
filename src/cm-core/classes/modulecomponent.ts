@@ -586,7 +586,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.saveDataToSessionStorage();
     }
 
-    this.uiControlComponentService?.clearDictMultrList();
+    this.uiControlComponentService?.clearUIControlList();
     // Unsubscribe to any subscriptions when leaving the page.
     this.unsubscribeHandler();
     this.subSink.unsubscribe();

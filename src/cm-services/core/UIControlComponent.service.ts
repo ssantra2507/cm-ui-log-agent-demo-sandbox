@@ -17,7 +17,7 @@ export class UIControlComponentService {
     this._UIControlList.add(uiControlName);
   }
   //clear the list
-  public clearDictMultrList() {
+  public clearUIControlList() {
     this._UIControlList.clear();
   }
 
