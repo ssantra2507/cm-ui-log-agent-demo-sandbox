@@ -905,7 +905,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
             }
           });
-          if (this.appVarLinkingData && Object.keys(this.appVarLinkingData).length === 0) {
+          if (this.appVarLinkingData && Object.keys(this.appVarLinkingData).length !== 0) {
             // eslint-disable-next-line guard-for-in
             for (const appVar in this.appVarLinkingData) {
               Object.keys(theForm.value).forEach((fgControl) => {
@@ -938,7 +938,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                 this.appVarLinkingData[appVar.PropertyName] = appVar.AppVarOID;
               }
             });
-            if (this.appVarLinkingData && Object.keys(this.appVarLinkingData).length === 0) {
+            if (this.appVarLinkingData && Object.keys(this.appVarLinkingData).length !== 0) {
               // eslint-disable-next-line guard-for-in
               for (const appVar in this.appVarLinkingData) {
                 //get the value from the response.AppVars to get the ColumnPropertyName
