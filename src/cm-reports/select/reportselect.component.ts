@@ -91,7 +91,7 @@ export class ReportSelectComponent implements OnInit, AfterViewInit {
       if (response.Parameters?.findIndex((p) => p.PromptForValues) > -1) {
         const modalOptions = Utilities.getModalOptions<ReportCriteriaComponent>(
           { existingReport, parameters: response.Parameters },
-          'report-criteria-modal'
+          'select-report-modal'
         );
         this.modalService.show(ReportCriteriaComponent, modalOptions);
       } else {
