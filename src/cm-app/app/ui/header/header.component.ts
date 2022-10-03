@@ -13,7 +13,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, PrimeIcons } from 'primeng/api';
 import { MidasAuthType, SecurityDefn } from 'projects/cm-midas-api';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -218,7 +218,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       {
         label: this.dashboardService?.activeDashboard?.Title,
         styleClass: 'p-menuitem-showdrop text-center',
-        icon: 'fa fa-home',
+        icon: this.isIPadScreen ? 'fa fa-home' : '',
         items: [],
       },
     ];
@@ -293,7 +293,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)) {
       this.menuItemsCenter = this.menuItemsCenter.concat({
         label: 'Worklist',
-        icon: 'fa fa-tasks',
+        icon: this.isIPadScreen ? 'fa fa-tasks' : '',
         styleClass: 'text-center no-drop-down',
         routerLink: ['/worklist'],
         items: [],
@@ -306,9 +306,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.authenticationService.isAppModeCM()) {
       this.menuItemsRight = [
         {
-          label: 'Launch',
-          icon: 'fa fa-external-link-alt',
-          styleClass: 'p-menuitem-showdrop text-center d-lg-inline d-xl-inline',
+          icon: PrimeIcons.ANGLE_DOUBLE_DOWN,
           items: [
             {
               label: 'CM Desktop',
@@ -332,6 +330,15 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
               target: '_blank',
             },
           ],
+        },
+        {
+          visible: this.sideBarEnabled(),
+          label: '',
+          icon: PrimeIcons.STAR,
+          tooltip: 'Toggle Side Bar',
+          command: () => {
+            this.sidebarTogglerChange();
+          },
         },
         {
           label: this.authenticationService.getUser().Name,
@@ -402,7 +409,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.menuItemsRight.push({
       label: '',
-      icon: 'fa fa-question-circle',
+      icon: PrimeIcons.QUESTION_CIRCLE,
       tooltip: 'Show Online Help',
       command: () => {
         this.helpService.loadHelpDocument('', '', 'CareMgmt');

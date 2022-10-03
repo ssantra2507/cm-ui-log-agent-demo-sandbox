@@ -863,6 +863,9 @@ input:active {
 // ng-select Styles
 @import '~@ng-select/ng-select/themes/default.theme.css';
 
+//Alloy Styles
+@import 'src/cm-core/styles/alloy.scss';
+
 @media (max-width: 1200px) {
   body.sidebar-is-open .pt-header-wrapper {
     table-layout: auto;

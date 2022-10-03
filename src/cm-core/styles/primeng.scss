@@ -884,7 +884,7 @@ body .p-menubar .p-submenu {
 // submenu items
 body .p-menu .p-submenu .p-menuitem-link .p-menuitem-text,
 body .p-menubar .p-submenu-list .p-menuitem-link .p-menuitem-text {
-  color: #333333 !important;
+  color: #ffffff !important;
 }
 body .p-menu .p-submenu .p-menuitem-link .p-menuitem-icon,
 body .p-menubar .p-submenu-list .p-menuitem-link .p-menuitem-icon {
@@ -953,7 +953,7 @@ body .p-menubar .p-menubar-root-list > .p-menu-separator {
 }
 body .p-menubar .p-submenu-list {
   padding: 0;
-  background-color: #ffffff;
+  background-color: #2d4460;
   border: 1px solid #c8c8c8;
   -webkit-box-shadow: 0 0px 6px 0 rgba(0, 0, 0, 0.16);
   -moz-box-shadow: 0 0px 6px 0 rgba(0, 0, 0, 0.16);
@@ -1107,7 +1107,7 @@ body .p-datatable .p-datatable-tbody > tr {
   }
 }
 
-.p-datatable-scrollable>.p-datatable-wrapper>.p-datatable-table>.p-datatable-thead {
+.p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead {
   z-index: 556 !important;
 }
 
@@ -1157,11 +1157,11 @@ span.p-menuitem-icon.fa.fa-star {
 }
 
 .header-link {
-  padding: 5px !important;
+  padding: 12px !important;
 }
 .header-link a {
-  padding-left: 5px !important;
-  padding-right: 5px !important;
+  padding-left: 0px !important;
+  padding-right: 0px !important;
 }
 
 .pi-angle-right:before {
