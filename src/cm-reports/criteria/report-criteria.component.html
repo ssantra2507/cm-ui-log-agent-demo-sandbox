@@ -27,85 +27,172 @@
     </div>
   </div>
 
-  <tabset type="pills" justified="true" #formTabs>
+  <tabset *ngIf="this.isReady | async" type="pills" justified="true" #formTabs>
     <tab id="CriteriaTab" heading="Criteria" [customClass]="'midastab'">
-      <!-- Criteria tab -->
       <div id="CriteriaTab" style="min-height: 340px">
-        <!-- Loop Parameters: THIS WILL NEED WORK TO DYNAMICALLY DISPLAY CRITERIA TYPES -->
-        <div *ngFor="let parameter of this.dataParameters">
-          <div *ngIf="parameter.PromptForValues">
-            <div class="config-input mr-3 ml-2">
-              <div class="row pad-form">
-                <p class="mb-1 ml-0"><br />{{ parameter.DisplayName }} <br />( {{ parameter.Operator }} )</p>
-              </div>
-              <div class="row">
-                <div class="col form-icon-wrapper pad-form ml-1">
-                  <cm-text
-                    [(ngModel)]="parameter.PredicateValues[0].Name"
-                    placeholder="{{ parameter.DisplayName }}"
-                  ></cm-text>
+        <!-- Loop Parameters -->
+        <form [formGroup]="dataParametersForm">
+          <div formArrayName="dataCriteria">
+            <div *ngFor="let parameter of this.dataParameters; let i = index">
+              <div formGroupName="{{ i }}">
+                <div *ngIf="parameter.PromptForValues">
+                  <div class="config-input">
+                    <div class="p-2 my-2" style="font-size: medium; background-color: lightgray">
+                      <p>{{ parameter.DisplayName }}</p>
+                    </div>
+                    <div class="row my-2">
+                      <div class="col-1">
+                        <p>( {{ parameter.Operator }} )</p>
+                      </div>
+                      <!-- Value #1 (default) - Conditional, per type -->
+                      <div class="col-4 form-icon-wrapper pad-form ml-2">
+                        <!-- Single Entry -->
+                        <div *ngIf="!parameter.Operator.includes('InList')">
+                          <!-- Date -->
+                          <cm-date *ngIf="isDateField(i)" formControlName="value1"></cm-date>
+                          <!-- Text -->
+                          <cm-text
+                            *ngIf="!isDateField(i) && !isDictionaryField(parameter)"
+                            formControlName="value1"
+                            placeholder="{{ parameter.DisplayName }}"
+                          ></cm-text>
+                          <!-- Dictionary -->
+                          <cm-dictionary
+                            *ngIf="isDictionaryField(parameter)"
+                            formControlName="value1"
+                            [dictionary]="getDictionary(parameter)"
+                          ></cm-dictionary>
+                        </div>
+                        <!-- Multiple Entry-->
+                        <div *ngIf="parameter.Operator.includes('InList')" [formGroup]="getCurrentDataFormGroup(i)">
+                          <!-- Text -->
+                          <cm-multitext
+                            *ngIf="!isDictionaryField(parameter)"
+                            fgName="textList"
+                            [parentArray]="
+                              dataTemplateModel?.dataCriteria && dataTemplateModel.dataCriteria[i]?.textList
+                            "
+                            [templateItem]="this.textTemplate"
+                            displayField="textEntry"
+                            maxlength="50"
+                          ></cm-multitext>
+                          <!-- Dictionary -->
+                          <cm-dictionarymultr
+                            *ngIf="isDictionaryField(parameter)"
+                            [dictionary]="getDictionary(parameter)"
+                            fgName="dictList"
+                            [parentArray]="
+                              dataTemplateModel?.dataCriteria && dataTemplateModel.dataCriteria[i]?.dictList
+                            "
+                            [templateItem]="this.dictionaryTemplate"
+                          >
+                          </cm-dictionarymultr>
+                        </div>
+                      </div>
+                      <!-- Value #2 (Between / NotBetween Only) -->
+                      <div *ngIf="parameter.Operator.includes('Between')" class="col-4 form-icon-wrapper pad-form ml-2">
+                        <!-- Date -->
+                        <cm-date *ngIf="isDateField(i)" formControlName="value2"></cm-date>
+                        <!-- Text -->
+                        <cm-text
+                          *ngIf="!isDateField(i) && !isDictionaryField(parameter)"
+                          formControlName="value2"
+                          placeholder="{{ parameter.DisplayName }}"
+                        ></cm-text>
+                        <!-- Dictionary -->
+                        <cm-dictionary
+                          *ngIf="isDictionaryField(parameter)"
+                          formControlName="value2"
+                          [dictionary]="getDictionary(parameter)"
+                        ></cm-dictionary>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </form>
       </div>
     </tab>
     <tab id="IndicatorTab" heading="Indicator" [customClass]="'midastab'">
-      <!-- Indicator tab -->
       <div id="IndicatorTab" style="min-height: 340px">
-        <!-- Loop Parameters: THIS WILL NEED WORK TO UPDATE PARAMETER VALUES AND SUPPORT FACILITY LOOKUP -->
-        <div *ngFor="let parameter of this.indParameters">
-          <div *ngIf="parameter.PromptForValues">
-            <div class="config-input mr-3 ml-2">
-              <div class="row pad-form">
-                <p class="mb-1 ml-0"><br />{{ parameter.SmarTrackIndicator.Name }}</p>
-              </div>
-              <div class="row">
-                <div class="col form-icon-wrapper pad-form ml-1">
-                  <cm-text placeholder="Start Date"></cm-text>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col form-icon-wrapper pad-form ml-1">
-                  <cm-text placeholder="End Date"></cm-text>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col ml-0">
-                  <label class="checkboxinput" style="padding-top: 4px">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      name="chkOpenWorklist"
-                      id="chkOpenWorklist"
-                      [(ngModel)]="parameter.IndAllFacilities"
-                      ng-true-value="true"
-                      ng-false-value="false"
-                    />
-                    <span class="checkbox"></span>
-                    <span class="checkboxlabel pl-2">All Facilities</span>
-                  </label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="col form-icon-wrapper pad-form ml-1">
-                  <cm-text [disabled]="parameter.IndAllFacilities" placeholder="Facilities"></cm-text>
+        <!-- Loop Parameters -->
+        <form [formGroup]="indParametersForm">
+          <div formArrayName="indCriteria">
+            <div *ngFor="let parameter of this.indParameters; let i = index">
+              <div formGroupName="{{ i }}">
+                <div *ngIf="parameter.PromptForValues">
+                  <div class="config-input">
+                    <div class="p-2 my-2" style="font-size: medium; background-color: lightgray">
+                      <p>{{ parameter.SmarTrackIndicator.Name }}</p>
+                    </div>
+                    <div class="row my-2">
+                      <div class="col-2">Start Month</div>
+                      <div class="col-2" style="padding-left: 30px">End Month</div>
+                    </div>
+                    <div class="row my-2">
+                      <div class="col-2 form-icon-wrapper pad-form mx-2">
+                        <cm-text placeholder="M/YYYY" formControlName="StartMonth"></cm-text>
+                      </div>
+                      <div class="col-2 form-icon-wrapper pad-form mx-2">
+                        <cm-text placeholder="M/YYYY" formControlName="EndMonth"></cm-text>
+                      </div>
+                    </div>
+
+                    <div class="row my-2">
+                      <div class="col-2 form-icon-wrapper pad-form mx-2">
+                        <label class="checkboxinput">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            formControlName="AllFacilities"
+                            (click)="this.toggleIndAllFacilities(i)"
+                            ng-true-value="true"
+                            ng-false-value="false"
+                          />
+                          <span class="checkbox"></span>
+                          <span class="checkboxlabel pl-2">All Facilities</span>
+                        </label>
+                      </div>
+                      <div [formGroup]="getCurrentIndicatorFormGroup(i)" class="col-4 form-icon-wrapper pad-form mx-2">
+                        <cm-dictionarymultr
+                          dictionary="Facilities"
+                          fgName="Facilities"
+                          [disabled]="parameter.IndAllFacilities"
+                          [parentArray]="
+                            indicatorTemplateModel?.indCriteria && indicatorTemplateModel.indCriteria[i]?.Facilities
+                          "
+                          [templateItem]="this.dictionaryTemplate"
+                        >
+                        </cm-dictionarymultr>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </form>
       </div>
     </tab>
   </tabset>
 </div>
 <div class="btn-footer">
-  <div class="col button-section lower-btn-section d-flex justify-content-center">
+  <div *ngIf="this.isReady | async" class="col button-section lower-btn-section d-flex justify-content-center">
+    <!-- Assist in Validation
     <button
       class="btn btn-primary btn-rounded m-2"
       (click)="openReportViewer()"
-      [disabled]="!reportName"
+      [disabled]="!this.dataParametersForm.valid || !this.indParametersForm.valid"
+      style="width: 112px"
+    >
+      valid
+    </button> -->
+    <button
+      [disabled]="!this.dataParametersForm.valid || !this.indParametersForm.valid"
+      class="btn btn-primary btn-rounded m-2"
+      (click)="openReportViewer()"
       style="width: 112px"
     >
       OK
