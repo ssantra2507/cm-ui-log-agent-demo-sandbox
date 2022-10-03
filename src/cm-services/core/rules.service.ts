@@ -796,6 +796,8 @@ export class RulesService {
             isFound = true;
           } else if (+val[condition.FieldID]?.OID === +checkValue) {
             isFound = true;
+          } else if (typeof val === 'string' && val === checkValue) {
+            isFound = true;
           }
         });
       } else if (Array.isArray(checkValue) && checkValue?.length > 0) {

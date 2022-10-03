@@ -37,6 +37,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -285,6 +286,7 @@ export class EncounterComponent
    * @param helpService is the instance of Help Service
    * @param FieldRulesService is the instance of FieldRulesService
    * @param CommonPropertiesService is the instance of CommonPropertiesService
+   * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
     protected authenticationService: AuthenticationService,
@@ -309,7 +311,8 @@ export class EncounterComponent
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
     protected rulesService: RulesService,
-    public commonPropertiesService: CommonPropertiesService
+    public commonPropertiesService: CommonPropertiesService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -328,7 +331,11 @@ export class EncounterComponent
       fieldRulesService,
       null,
       rulesService,
-      spinner
+      spinner,
+      null,
+      null,
+      null,
+      uiControlComponentService
     );
     this.navStartEventSubscribe();
   }

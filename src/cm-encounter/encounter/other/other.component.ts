@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { FormGroup, FormArray } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { PatientService } from 'src/cm-services/public-api';
 import { EncounterModel } from '../../classes/encounter-model';
 
@@ -24,9 +25,14 @@ export class CMEncounterOtherComponent extends MidasTabComponent<EncounterModel>
   /** constructor for CMEncounterOtherComponent
    * @param modalService BsModalService is the service that manages modal pop-ups
    * @param patientService patientService is the service that allows the tab to determine what patient is in context
+   * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
-  constructor(protected modalService: BsModalService, public patientService: PatientService) {
-    super(modalService);
+  constructor(
+    protected modalService: BsModalService,
+    public patientService: PatientService,
+    protected uiControlComponentService: UIControlComponentService
+  ) {
+    super(modalService, uiControlComponentService);
   }
 
   /** On Init function for CMEncounter Other Component */
