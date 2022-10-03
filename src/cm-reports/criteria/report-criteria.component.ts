@@ -336,12 +336,10 @@ export class ReportCriteriaComponent implements OnInit {
       if (dictList.length > 1) {
         dictList.forEach((d) => {
           if (d.dictEntry?.OID) {
-            if (d.dictEntry) {
-              if (!this.dataParameters[index].PredicateValues) {
-                this.dataParameters[index].PredicateValues = [];
-              }
-              this.dataParameters[index].PredicateValues.push(d.dictEntry);
+            if (!this.dataParameters[index].PredicateValues) {
+              this.dataParameters[index].PredicateValues = [];
             }
+            this.dataParameters[index].PredicateValues.push(d.dictEntry);
           }
         });
       }

@@ -179,10 +179,9 @@
   </tabset>
 </div>
 <div class="btn-footer">
-  <div class="col button-section lower-btn-section d-flex justify-content-center">
+  <div *ngIf="this.isReady | async" class="col button-section lower-btn-section d-flex justify-content-center">
     <!-- Assist in Validation
     <button
-      *ngIf="this.isReady | async"
       class="btn btn-primary btn-rounded m-2"
       (click)="openReportViewer()"
       [disabled]="!this.dataParametersForm.valid || !this.indParametersForm.valid"
@@ -190,7 +189,14 @@
     >
       valid
     </button> -->
-    <button class="btn btn-primary btn-rounded m-2" (click)="openReportViewer()" style="width: 112px">OK</button>
+    <button
+      [disabled]="!this.dataParametersForm.valid || !this.indParametersForm.valid"
+      class="btn btn-primary btn-rounded m-2"
+      (click)="openReportViewer()"
+      style="width: 112px"
+    >
+      OK
+    </button>
     <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
   </div>
 </div>
