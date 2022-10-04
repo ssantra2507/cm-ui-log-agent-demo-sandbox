@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, forwardRef, HostBinding, Input, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, forwardRef, HostBinding, Input, OnDestroy, ViewChild } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import * as $ from 'jquery';
 import { getLocale, updateLocale } from 'ngx-bootstrap/chronos';
@@ -41,7 +41,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   public dpConfig: Partial<BsDatepickerConfig> = new BsDatepickerConfig();
 
   /** Constructor for new instance */
-  constructor(public deviceService: DeviceDetectorService, private cdRef: ChangeDetectorRef) {
+  constructor(public deviceService: DeviceDetectorService) {
     super();
     this.dpConfig.containerClass = 'theme-default';
     this.dpConfig.showWeekNumbers = false;
@@ -101,9 +101,6 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
       if (this.validChange(pVal, val)) {
         if (this.onChangeFn) {
           this.onChangeFn(val);
-          if (!this.isFocused) {
-            this.cdRef.detectChanges()
-          }
         }
         if (this.onTouchedFn) {
           this.onTouchedFn();
@@ -516,13 +513,11 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /** event emitter for onFocus event */
   public onFocus(event): void {
     this.onfocus.emit(event);
-    this.isFocused = true;
   }
 
   /** event emitter for onBlur event */
   public onBlur(event): void {
     this.onblur.emit(event);
-    this.isFocused = false;
   }
 
   /** Scroll event for hiding the calender popup */

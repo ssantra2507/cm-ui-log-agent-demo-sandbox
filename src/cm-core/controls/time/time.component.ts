@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, forwardRef } from '@angular/core';
+import { Component, forwardRef } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import * as moment from 'moment';
 import { UIControlComponent } from '../uicontrol.component';
@@ -34,9 +34,6 @@ export class TimeComponent extends UIControlComponent<string> {
     if (this.validChange(pVal, val) && (!this.validateTime() || this._value === '')) {
       // an external value set will retrigger the time validation.
       this.runChange(val);
-      if (!this.isFocused) {
-        this.cdRef.detectChanges();
-      }
     }
   }
 
@@ -47,7 +44,7 @@ export class TimeComponent extends UIControlComponent<string> {
   }
 
   /** constructor for the control */
-  constructor(private cdRef: ChangeDetectorRef) {
+  constructor() {
     super();
   }
 
@@ -64,7 +61,6 @@ export class TimeComponent extends UIControlComponent<string> {
   public onFocus(event) {
     this.previousValue = this.value;
     this.onfocus.emit(event);
-    this.isFocused = true;
   }
 
   /** event emitter for onBlur event
@@ -73,7 +69,6 @@ export class TimeComponent extends UIControlComponent<string> {
   public onBlur(event) {
     this.validateTime();
     this.onblur.emit(event);
-    this.isFocused = false;
   }
 
   /** validateTime - time validator
