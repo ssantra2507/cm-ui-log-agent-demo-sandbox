@@ -371,12 +371,19 @@ export class RulesService {
       this.context.appVarData[appVarID] = { data: {}, rules: [] };
     }
     this.context.appVarData[appVarID].rules.push(ruleIndex);
-    const value: UserFormFieldData = _find(this.context.formRawData.Data, { ApplicationVariableOID: appVarID });
-    if (value?.DisplayValue) {
-      this.context.appVarData[appVarID].data.DisplayValue = value.DisplayValue;
-    }
-    if (value?.LogicalValue) {
-      this.context.appVarData[appVarID].data.LogicalValue = value.LogicalValue;
+    //in case of multitext appvar the array value is sent in multiple object which have same ApplicationVariableOID with different rowid
+    const valueArray = this.context.formRawData?.Data?.filter((x) => x.ApplicationVariableOID === appVarID);
+    if (valueArray?.length === 1) {
+      const value: UserFormFieldData = _find(this.context.formRawData.Data, { ApplicationVariableOID: appVarID });
+      if (value?.DisplayValue) {
+        this.context.appVarData[appVarID].data.DisplayValue = value.DisplayValue;
+      }
+      if (value?.LogicalValue) {
+        this.context.appVarData[appVarID].data.LogicalValue = value.LogicalValue;
+      }
+    } else if (valueArray?.length > 1) {
+      this.context.appVarData[appVarID].data.DisplayValue = valueArray.map((x) => x.DisplayValue);
+      this.context.appVarData[appVarID].data.LogicalValue = valueArray.map((x) => x.LogicalValue);
     }
   }
 
