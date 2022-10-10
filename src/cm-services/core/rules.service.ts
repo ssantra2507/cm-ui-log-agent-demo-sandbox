@@ -383,7 +383,7 @@ export class RulesService {
     } else if (valueArray?.length > 1) {
       this.context.appVarData[appVarID].data.DisplayValue = valueArray.map((x) => x.DisplayValue);
       this.context.appVarData[appVarID].data.LogicalValue = valueArray.map((x) =>
-        x.LogicalValue ? x.LogicalValue : x.DisplayValue
+        x.LogicalValue !== '' ? x.LogicalValue : x.DisplayValue
       );
     }
   }
