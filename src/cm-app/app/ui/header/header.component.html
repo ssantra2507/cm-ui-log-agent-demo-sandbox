@@ -3,27 +3,28 @@
   id="mainheader"
 >
   <p-menubar styleClass="d-flex flex-row-reverse padding-left-3">
-    <span class="header-link">
+    <span class="header-link" routerLink="/home" style="cursor: pointer">
       <span>
-        <img class="symplr-header-logo" src="../../../assets/symplr_Logo_RGB_White.svg" alt="Symplr" />
+        <img class="symplr-header-logo" [src]="getpath()" alt="Symplr" />
       </span>
       <a
         (click)="this.appTitleClicked($event)"
         class="d-lg-inline d-xl-inline fs-lg app-title"
         style="cursor: pointer; font-size: 0.9rem"
       >
-        <span> Midas </span>
+        <span> MIDAS </span>
         <span class="font-weight-bold">
           {{
             this.authenticationService.isAppModeRDE()
-              ? 'Remote Data Entry'
+              ? 'REMOTE DATA ENTRY'
               : this.authenticationService.isAppModeFOCUSRDE()
-              ? 'Focus Study'
-              : 'Care Management'
+              ? 'FOCUD STUDY'
+              : 'CARE MANAGEMENT'
           }}
         </span>
       </a>
     </span>
+    <span class="divider-vertical"></span>
   </p-menubar>
   <p-menubar *ngIf="this.authenticationService.isAppModeCM()" [model]="menuItemsCenter"></p-menubar>
   <div class="right-container">

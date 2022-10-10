@@ -86,6 +86,11 @@ export class Utilities {
     return 'Copyright 1987-' + new Date().getFullYear() + ', Midas Healthcare Analytics Solutions.';
   }
 
+   /** basepath */
+   public static getbasepath(): string {
+    return window.location.href.split('#')[0];
+  }
+
   /** Resizing the Initial Number of rows when Expand/Collapse status happens*/
   public static getResizeInitialRows(tabStatus: boolean, defaultRows: number, gridLenth: number): number {
     let initialNumofRows = defaultRows;
