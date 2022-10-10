@@ -31,6 +31,7 @@ import { getElapsedDayTimeValue, hasValue, isComputedRuleAction, Utilities } fro
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { gridFieldsState } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
+import { UIControlComponentService } from './UIControlComponent.service';
 
 /** Context Interface */
 export interface ContextInterface {
@@ -228,7 +229,7 @@ export class RulesService {
   /** Constructor for rules service used to process user fields rules
    * @param modalService BsModalService - Used to provide modal popups, specifically for MessageComponent
    */
-  constructor(protected modalService: BsModalService) {}
+  constructor(protected modalService: BsModalService, private uiControlCompService: UIControlComponentService) {}
 
   /** Clears Warnings  */
   public clearWarnings(): void {
@@ -370,12 +371,19 @@ export class RulesService {
       this.context.appVarData[appVarID] = { data: {}, rules: [] };
     }
     this.context.appVarData[appVarID].rules.push(ruleIndex);
-    const value: UserFormFieldData = _find(this.context.formRawData.Data, { ApplicationVariableOID: appVarID });
-    if (value?.DisplayValue) {
-      this.context.appVarData[appVarID].data.DisplayValue = value.DisplayValue;
-    }
-    if (value?.LogicalValue) {
-      this.context.appVarData[appVarID].data.LogicalValue = value.LogicalValue;
+    //in case of multitext appvar the array value is sent in multiple object which have same ApplicationVariableOID with different rowid
+    const valueArray = this.context.formRawData?.Data?.filter((x) => x.ApplicationVariableOID === appVarID);
+    if (valueArray?.length === 1) {
+      const value: UserFormFieldData = _find(this.context.formRawData.Data, { ApplicationVariableOID: appVarID });
+      if (value?.DisplayValue) {
+        this.context.appVarData[appVarID].data.DisplayValue = value.DisplayValue;
+      }
+      if (value?.LogicalValue) {
+        this.context.appVarData[appVarID].data.LogicalValue = value.LogicalValue;
+      }
+    } else if (valueArray?.length > 1) {
+      this.context.appVarData[appVarID].data.DisplayValue = valueArray.map((x) => x.DisplayValue);
+      this.context.appVarData[appVarID].data.LogicalValue = valueArray.map((x) => x.LogicalValue);
     }
   }
 
@@ -1940,8 +1948,10 @@ export class RulesService {
                 fg.addControl(`${fieldID}Name`, new FormControl(val[`${fieldID}Name`]));
                 if (fieldForm instanceof FormArray && fieldForm.length > 1) {
                   fieldForm.insert(fieldForm.length - 1, fg);
+                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
                 } else {
                   (fieldForm as FormArray).insert(0, fg);
+                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
                 }
                 break;
               }

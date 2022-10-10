@@ -180,6 +180,9 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   /** value setter */
   public abstract set value(val: T);
 
+
+  private _isFocused: boolean = false;
+
   /** on after view init function (sets autofocused elements to have focus) */
   public ngAfterViewInit() {
     this.hasBeenInitialized = true;
@@ -239,5 +242,13 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
    */
   public setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+  }
+
+  public get isFocused(): boolean {
+    return this._isFocused;
+  }
+
+  public set isFocused(focus: boolean) {
+    this._isFocused = focus;
   }
 }
