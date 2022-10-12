@@ -13,7 +13,11 @@
       </div>
       <hr class="rde-form-hr" style="border: 1px solid #000; border-radius: 5px" />
       <div class="container-fluid focus-container">
-        <div class="col">
+        <div
+          class="col"
+          [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+          style="overflow-x: auto"
+        >
           <cm-tab-user-fields
             *ngIf="extScreenData?.RootField"
             [formRawData]="extScreenData"

@@ -43,6 +43,13 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </ng-template>
   `,
+  styles: [
+    `
+      .cmdatestyles {
+        min-width: 120px;
+      }
+    `,
+  ],
 })
 export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
   /** Constructor for current instance

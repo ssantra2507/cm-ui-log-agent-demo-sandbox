@@ -11,7 +11,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
   selector: 'formly-date-time-wrapper',
   template: `
     <ng-template #labelTooltip>
-      <div class="container">
+      <div class="container" style="word-break: break-word">
         <div class="row">
           {{ to.label | removeChars: ':' }}
         </div>
@@ -23,10 +23,9 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
     <div class="form-group row horizontal-wrapper clearfix">
       <label
         [attr.for]="id"
-        class="col-form-label pl-0 pr-1"
+        class="col-form-label col-12"
         *ngIf="to.label"
-        [ngClass]="fieldData.promptWidth"
-        [ngStyle]="{ 'text-align': this.fieldData?.field?.PromptAlignment }"
+        [ngStyle]="{ 'text-align': this.fieldData?.field?.PromptAlignment, 'min-width': fieldData.promptWidth }"
       >
         <div
           [class]="rulesService.getHelpTextClass(to)"
@@ -42,7 +41,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           }"
         ></div>
       </label>
-      <div [ngClass]="fieldData.fieldWidth && !fieldData.inGrid ? fieldData.fieldWidth : 'col'" class="pl-0">
+      <div [ngStyle]="{ 'min-width': fieldData.fieldWidth }" class="col-12">
         <ng-template #fieldComponent></ng-template>
       </div>
     </div>
@@ -51,10 +50,9 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       class="row validation-row"
       [ngClass]="!fieldData.inGrid ? 'wrapper-validation' : ''"
     >
-      <div *ngIf="to.label" class="col-form-label pl-0 pr-1" [ngClass]="isInGroup ? 'col-4' : 'col-2'"></div>
-      <div [ngClass]="fieldData.fieldWidth && !fieldData.inGrid ? fieldData.fieldWidth : 'col'">
+      <div class="col">
         <div class="row flex-nowrap">
-          <div class="col-6 pl-1">
+          <div class="col-6">
             <span
               class="invalid-feedback formly-text-invalid d-block"
               *ngIf="
@@ -88,13 +86,13 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       .col-form-label {
         white-space: normal;
         padding-right: 2rem;
+        word-break: break-word;
+        max-width: 80%;
       }
       .col-form-label-span {
         display: block;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        width: 98%;
+        white-space: normal;
+        width: 100%;
       }
       :host(.custom-control-label) {
         color: blue;
@@ -118,7 +116,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       .horizontal-wrapper {
         padding-left: 10px;
         margin-bottom: 0px;
-        margin-top: 7px;
+        margin-top: 10px;
       }
     `,
   ],
