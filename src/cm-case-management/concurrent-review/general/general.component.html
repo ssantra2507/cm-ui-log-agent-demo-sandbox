@@ -1,0 +1,277 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col-sm-3 col-lg-3 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-4 col-md-12"><label class="required">Review Date</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="DateOfReview"
+              [cmclass]="isInvalid('DateOfReview') ? 'form-icon-field-invalid' : ''"
+              (changed)="detectChanges()"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-4 col-md-12"></div>
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('DateOfReview')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('DateOfReview'), 'Review Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-3 col-lg-3 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-4 col-md-12"><label>Review Time</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-time
+              formControlName="TimeOfReview"
+              [cmclass]="isInvalid('TimeOfReview') ? 'form-icon-field-invalid' : ''"
+              (changed)="detectChanges()"
+            ></cm-time>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-4 col-md-12"></div>
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('TimeOfReview')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('TimeOfReview'), 'Review Time') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-4 col-md-12"><label>Care Date</label></div>
+          <div class="col-lg-8 col-md-12 form-icon-wrapper">
+            <cm-date
+              formControlName="CareDate"
+              [cmclass]="isInvalid('CareDate') ? 'form-icon-field-invalid' : ''"
+              (onblur)="warnIfCareDateBeforeEncounterDate()"
+            ></cm-date>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-4 col-md-12"></div>
+          <div class="col-lg-8 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('CareDate')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('CareDate'), 'Care Date') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-2 col-md-12"><label class="required">Review By</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionary
+              formControlName="ReviewedBy"
+              dictionary="Employees"
+              [cmclass]="isInvalid('ReviewedBy') ? 'form-icon-field-invalid' : ''"
+            ></cm-dictionary>
+          </div>
+        </div>
+        <div class="row validation-row">
+          <div class="col-lg-2 col-md-12"></div>
+          <div class="col-lg-10 col-md-12 ml-auto">
+            <span *ngIf="isInvalid('ReviewedBy')" class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('ReviewedBy'), 'Reviewed By') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-2 col-md-12"><label>Review Location</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionary formControlName="ReviewLocation" dictionary="Locations"></cm-dictionary>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-2 col-md-12"><label>Severity</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="HCMSeverityOfIllness"
+              fgName="SeverityOfIllness"
+              [parentArray]="this.theModel?.ConcurrentReviews[0]?.SeverityOfIllness"
+              [templateItem]="this.severitiesOfIllnessTemplate"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [cmclass]="hasError(theForm?.get('SeverityOfIllness')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              displayField="SeverityOfIllness"
+              (changed)="detectChanges()"
+              [disabled]="isInquiry"
+            >
+            </cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-2 col-md-12"><label>Intensity</label></div>
+          <div class="col-lg-10 col-md-12 form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="HCMIntensityOfService"
+              fgName="IntensityOfService"
+              [parentArray]="this.theModel?.ConcurrentReviews[0]?.IntensityOfService"
+              [templateItem]="this.intensityOfServiceTemplate"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+              [cmclass]="hasError(theForm?.get('IntensityOfService')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              displayField="IntensityOfService"
+              (changed)="detectChanges()"
+              [disabled]="isInquiry"
+            >
+            </cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-3 pl-3">
+        <span class="cm-feild-position pl-2 pr-2 event-header-label">Series Fields Common Across Reviews</span>
+        <div class="row top-row">
+          <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>Admission Review Reason</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary formControlName="AdmitReview" dictionary="HCMAdmReview"></cm-dictionary>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12">
+                <label class="checkboxlabel">Priority</label>
+              </div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper mr-0 my-1">
+                <label class="checkboxinput pl-0 pt-0">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    name="Priority"
+                    id="Priority"
+                    value="Priority"
+                    formControlName="Priority"
+                    [attr.disabled]="isInquiry"
+                  />
+                  <span class="checkbox"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>Diagnostic Category</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary formControlName="DiagnosticCategory" dictionary="HCMDiagnosticCategory"></cm-dictionary>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>Reasons for Priority</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionarymultr
+                  dictionary="HCMReason"
+                  fgName="Reasons"
+                  [parentArray]="this.theModel?.Reasons"
+                  [templateItem]="this.reasonsTemplate"
+                  (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+                  [cmclass]="hasError(theForm?.get('Reasons')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  displayField="Reasons"
+                  (changed)="detectChanges()"
+                  [disabled]="isInquiry"
+                >
+                </cm-dictionarymultr>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>HCM Diagnosis</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-text formControlName="HCMDiagnosis"></cm-text>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row top-row">
+          <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="form-row left-padding">
+              <div class="col-lg-3 col-md-12"><label>HCM Procedure</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-text formControlName="HCMProcedure"></cm-text>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col border border-rounded bg-white border-mediumgrey mt-3 mr-0 mb-2 ml-0 pb-2 pr-3 pl-3">
+          <div class="row">
+            <div class="col-md-12 col-lg-12 col-sm-12 py-0 pl-0 pr-0 pb-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-1 col-md-1 col-sm-1"></div>
+                <div class="col-lg-7 col-md-7 col-sm-7 text-center"><label>DRG</label></div>
+                <div class="col-lg-2 col-md-2 col-sm-2 text-center"><label>GLOS</label></div>
+                <div class="col-lg-2 col-md-2 col-sm-2 text-center"><label>ALOS</label></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-sm-12 col-md-12 col-lg-12 py-0 pl-0 pr-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-1 col-md-2 col-sm-2"><label>HCM</label></div>
+                <div class="col-lg-7 col-md-6 col-sm-2 form-icon-wrapper">
+                  <cm-dictionary
+                    formControlName="DRGHCM"
+                    dictionary="DRG"
+                    (changed)="onDrgHcmChanged(this.theForm?.get('DRGHCM')?.value)"
+                  ></cm-dictionary>
+                </div>
+                <div class="col-lg-2 col-md-2 col-sm-2 form-icon-wrapper">
+                  <cm-text formControlName="LOSGeometric" readonly="true" (changed)="detectChanges()"></cm-text>
+                </div>
+                <div class="col-lg-2 col-md-2 col-sm-2 form-icon-wrapper">
+                  <cm-text formControlName="LOS" readonly="true" (changed)="detectChanges()"></cm-text>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="row top-row">
+            <div class="col-md-12 col-lg-12 col-sm-12 py-0 pl-0 pr-0">
+              <div class="form-row left-padding">
+                <div class="col-lg-1 col-md-2 col-sm-2"><label>CDIWorking</label></div>
+                <div class="col-lg-7 col-md-6 col-md-6 form-icon-wrapper">
+                  <cm-text formControlName="CDIWorkingDRG" readonly="true"></cm-text>
+                </div>
+                <div class="col-lg-2 col-md-2 col-sm-2 form-icon-wrapper">
+                  <cm-text formControlName="CDIGeometricLOS" readonly="true"></cm-text>
+                </div>
+                <div class="col-lg-2 col-md-2 col-sm-2 form-icon-wrapper">
+                  <cm-text formControlName="CDIArithmeticLOS" readonly="true"></cm-text>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

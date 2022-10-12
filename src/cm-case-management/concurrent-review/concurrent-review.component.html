@@ -1,0 +1,210 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div
+    class="d-flex flex-column"
+    [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
+  >
+    <div class="flex-grow-1 d-flex flex-column">
+      <!-- top button bar -->
+      <div class="container-fluid form-top-bar">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-right ipad-button-section">
+              <cm-field-rules-icon></cm-field-rules-icon>
+              <button
+                class="btn btn-primary btn-circle btn-circle-xs m-1"
+                tooltip="Help"
+                (click)="this.loadHelpDocument()"
+              >
+                <i class="fa fa-question"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+        <div class="row h-100">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+            <div class="fs-xl font-weight-bold form-header">HCM Concurrent Review</div>
+            <tabset type="pills" justified="true" #formTabs>
+              <tab
+                heading="General"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-concurrent-review-general
+                    [theForm]="this.theForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="this.theData"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-concurrent-review-general>
+                </div>
+              </tab>
+              <tab
+                heading="Payers"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('Payers') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-concurrent-review-payers
+                    [theForm]="this.theForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="this.theData"
+                    [isInquiry]="true"
+                    [payersDataDict]="payersDataDict"
+                    [payerStatusDataDict]="payerStatusDataDict"
+                    [payersTemplate]="payersTemplate"
+                    [moreOrLessButtonStateFlags]="moreOrLessButtonStateFlags"
+                  ></cm-concurrent-review-payers>
+                </div>
+              </tab>
+              <tab
+                heading="Referral"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('Referral') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-concurrent-review-referral
+                    [theForm]="this.theForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="this.theData"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-concurrent-review-referral>
+                </div>
+              </tab>
+              <tab
+                heading="Comments"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-tab-comments
+                    *ngIf="!isLoading"
+                    [secureOverride]="secureOverride"
+                    [secureAbstract]="secureComments"
+                    [isInquiryMode]="isInquiryMode"
+                    commentField="ReviewerComments"
+                    [theForm]="theForm"
+                  ></cm-tab-comments>
+                </div>
+              </tab>
+              <tab
+                heading="User Fields"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-tab-user-fields
+                    *ngIf="extScreenData?.RootField"
+                    [formRawData]="extScreenData"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-tab-user-fields>
+                </div>
+              </tab>
+            </tabset>
+          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- bottom bar (save) -->
+  <div class="container-fluid lower-button-bar status-section lower-btn-row">
+    <div class="row">
+      <div class="col-lg-7 col-md-7 col-sm-7 lower-btn-row">
+        <div class="col-lg-12 col-md-12 col-sm-12 row form-row status-labels">
+          <div class="col-lg-5 col-md-6 col-sm-3"><label>Pending Reason</label></div>
+          <div class="col-lg-3 col-md-3 col-sm-3"><label class="required">Status</label></div>
+          <div class="col-lg-3 col-md-3 col-sm-3"><label>Next Review</label></div>
+        </div>
+        <div class="col-lg-12 col-md-12 col-sm-12 row form-row status-field-row">
+          <div class="col-lg-5 col-md-6 col-sm-6 form-icon-wrapper">
+            <cm-text
+              formControlName="PendingReason"
+              [disabled]="this.theForm?.get('Completed').value === 'Complete'"
+            ></cm-text>
+          </div>
+          <div class="col-lg-3 col-md-3 col-sm-3 form-icon-wrapper">
+            <select
+              class="form-icon-field form-control pt-0 pr-0"
+              formControlName="Completed"
+              (change)="onCompletedStatusChange()"
+              [ngClass]="hasError(theForm?.get('Completed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            >
+              <option value="Complete">Complete</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+          <div class="col-lg-3 col-md-3 col-sm-3 form-icon-wrapper">
+            <cm-date
+              formControlName="DateOfNextReview"
+              [disabled]="this.theForm?.get('Completed').value === 'Pending'"
+              [cmclass]="hasError(theForm?.get('DateOfNextReview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-date>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5 col-md-5 col-sm-5 lower-btn-row">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-right lower-btn-section">
+              <button
+                type="button"
+                class="btn btn-primary lower-btn btn-rounded"
+                [hidden]="isInquiryMode"
+                (click)="saveForm()"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                class="btn btn-light lower-btn btn-rounded"
+                [hidden]="isInquiryMode"
+                (click)="cancelForm(this.theForm, this.theData, accessLog)"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary lower-btn btn-rounded"
+                [hidden]="!isInquiryMode"
+                (click)="cancelForm(this.theForm, this.theData, accessLog)"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

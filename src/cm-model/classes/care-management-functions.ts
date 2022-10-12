@@ -491,6 +491,27 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+
+  public static ConcurrentReview: CMModuleFunction = {
+    IDEdit: MidasFunctions.URE,
+    IDView: MidasFunctions.URI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/casemanagement/concurrentreview/',
+    MidFMNumber: 34,
+    GlobalReference: ['MIDUR'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -950,6 +971,25 @@ export class CareManagementFunctions {
         ReadOnly: true,
       },
     },
+    {
+      DisplayName: 'Concurrent Review Entry',
+      FunctionCode: MidasFunctions.URE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideOptionOnlyFieldsWithData: true,
+      },
+    },
+    {
+      DisplayName: 'Concurrent Review Inquiry',
+      FunctionCode: MidasFunctions.URI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1148,6 +1188,16 @@ export class CareManagementFunctions {
         ],
       },
       {
+        DisplayCode: 'CM',
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Hospital Case Management',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URE,
+          },
+        ],
+      },
+      {
         FunctionCode: MidasFunctions.ANGFE,
       },
     ];
@@ -1257,6 +1307,16 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RI,
+          },
+        ],
+      },
+      {
+        DisplayCode: 'CM',
+        FunctionCode: MidasFunctions.URI,
+        DisplayName: 'Hospital Case Management',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URI,
           },
         ],
       },

@@ -1107,7 +1107,7 @@ body .p-datatable .p-datatable-tbody > tr {
   }
 }
 
-.p-datatable-scrollable>.p-datatable-wrapper>.p-datatable-table>.p-datatable-thead {
+.p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead {
   z-index: 556 !important;
 }
 
@@ -1250,6 +1250,11 @@ span.p-menuitem-icon.fa.fa-star {
 .menu-item-circle-E::before {
   @extend %menu-item-circle;
   content: 'E';
+}
+
+.menu-item-circle-CM::before {
+  @extend %menu-item-circle;
+  content: 'CM';
 }
 
 .p-menuitem-link {

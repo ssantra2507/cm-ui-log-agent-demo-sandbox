@@ -1,0 +1,108 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+    <div class="row top-row">
+      <div class="col pl-0">
+        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+            <div class="grid-header text-center">
+              <label for="Supports" class="grid-header-label">Payers</label>
+            </div>
+            <div class="form-row p-0 mr-0">
+              <div class="col-4 grid-header-column-title pl-3 pr-0">Payer</div>
+              <div class="col-1 grid-header-column-title pl-0 pr-0">Cert. Required</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Status</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Authorization No.</div>
+              <div class="col-2 grid-header-column-title pl-0 pr-0">Insurance No.</div>
+            </div>
+          </div>
+        </div>
+        <div
+          class="grid-header-border bg-whiteback table-overflow"
+          formArrayName="Payers"
+          [ngClass]="getGridClasses('Payers')"
+        >
+          <div
+            *ngFor="let item of this.getControls(theForm, 'Payers'); let i = index"
+            class="form-row p-0 pr-2 m-0"
+            style="background: #ffffff"
+            [ngClass]="i === getCurrentRow('Payers') ? 'border border-conduentblue' : 'border-gray'"
+            formGroupName="{{ i }}"
+            id="Payers{{ i }}"
+          >
+            <div
+              class="col-4 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            >
+              <cm-dictionarylocal
+                name="Payer"
+                formControlName="Payer"
+                (onfocus)="setCurrentRow(i, 'Payers')"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Payer"
+                [dictdata]="payersDataDict"
+                [readonly]="true"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-1 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <label class="checkboxinput pl-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  name="CertificationRequired"
+                  id="CertificationRequired"
+                  value="CertificationRequired"
+                  formControlName="CertificationRequired"
+                  (onfocus)="setCurrentRow(i, 'Payers')"
+                  [cmclass]="
+                    hasError(item.get('CertificationRequired')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                  "
+                  [readonly]="true"
+                  disabled="true"
+                />
+                <span class="checkbox"></span>
+              </label>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-dictionarylocal
+                name="Status"
+                formControlName="Status"
+                (onfocus)="setCurrentRow(i, 'Payers')"
+                container="body"
+                style="width: 100%"
+                fieldLabelText="Status"
+                [dictdata]="payerStatusDataDict"
+                [readonly]="true"
+              ></cm-dictionarylocal>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text
+                name="AuthorizationNo"
+                formControlName="AuthorizationNo"
+                style="width: 100%"
+                [readonly]="true"
+              ></cm-text>
+            </div>
+            <div
+              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            >
+              <cm-text name="PolicyNo" formControlName="PolicyNo" style="width: 100%" [readonly]="true"></cm-text>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
