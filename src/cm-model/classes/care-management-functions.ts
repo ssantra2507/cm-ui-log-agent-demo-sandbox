@@ -1131,6 +1131,16 @@ export class CareManagementFunctions {
         ],
       },
       {
+        DisplayCode: 'CM',
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Hospital Case Management',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URE,
+          },
+        ],
+      },
+      {
         DisplayCode: 'QM',
         FunctionCode: MidasFunctions.QAE,
         DisplayName: 'Quality Management',
@@ -1184,16 +1194,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RE,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'CM',
-        FunctionCode: MidasFunctions.URE,
-        DisplayName: 'Hospital Case Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URE,
           },
         ],
       },
@@ -1254,6 +1254,16 @@ export class CareManagementFunctions {
         ],
       },
       {
+        DisplayCode: 'CM',
+        FunctionCode: MidasFunctions.URI,
+        DisplayName: 'Hospital Case Management',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URI,
+          },
+        ],
+      },
+      {
         DisplayCode: 'QM',
         FunctionCode: MidasFunctions.QAI,
         DisplayName: 'Quality Management',
@@ -1307,16 +1317,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'CM',
-        FunctionCode: MidasFunctions.URI,
-        DisplayName: 'Hospital Case Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URI,
           },
         ],
       },
