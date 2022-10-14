@@ -135,7 +135,13 @@
         <div class="form-row left-padding">
           <div class="col-sm-12 col-lg-1 py-0 pl-0 pr-0"><label>Comments</label></div>
           <div class="col-sm-12 col-lg-11 py-0 pl-0 pr-0">
-            <cm-comment formControlName="PAComments" fullheight="true" id="PAComments"></cm-comment>
+            <cm-comment
+              formControlName="PAComments"
+              fullheight="true"
+              id="PAComments"
+              [secure]="this.secureComments"
+              [override]="this.secureOverride"
+            ></cm-comment>
           </div>
         </div>
         <div class="row validation-row">

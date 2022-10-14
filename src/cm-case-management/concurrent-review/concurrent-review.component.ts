@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { HCMConcurrentReview } from 'projects/cm-midas-api';
+import * as moment from 'moment';
+import { HCMConcurrentReview, UserFormForm } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -21,11 +30,12 @@ import {
   OpenitemsService,
   PatientService,
   HCMService,
+  RiskEventService,
 } from 'src/cm-services/public-api';
 import { HCMConcurrentReviewEventTabs, HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { from } from 'linq-to-typescript';
-import * as moment from 'moment';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 
 @Component({
   selector: 'cm-concurrent-review',
@@ -35,12 +45,26 @@ import * as moment from 'moment';
 })
 export class HCMConcurrentReviewComponent
   extends ModuleComponent<HCMConcurrentReview, HCMConcurrentReviewStorageEntity>
-  implements OnInit
+  implements OnInit, DoCheck, AfterViewInit
 {
-  /** Flag that indicates whether Comments are secure */
-  secureComments = false;
+  /** Flag that indicates whether PA Comments are secure (Referral tab)*/
+  secureCommentsPA = false;
+
+  /** Flag that indicates whether Reviewer comments are secure (Comments tab) */
+  secureCommentsReviewer = false;
+
   /** Flag that indicates if we can override the Secure Comments */
   secureOverride = false;
+
+  /** Container for the episode user fields form */
+  episodeExtScreenData: UserFormForm = {};
+
+  /** Container for the series user fields form */
+  seriesExtScreenData: UserFormForm = {};
+
+  // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
+  @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
+  @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
 
   public payersDataDict: DictLookupAndLookupResults;
   public payerStatusDataDict: DictLookupAndLookupResults;
@@ -72,7 +96,8 @@ export class HCMConcurrentReviewComponent
     spinner: NgxSpinnerService,
     private dictionaryService: DictionaryService,
     helpService: HelpService,
-    private hcmApiService: HCMService
+    private hcmApiService: HCMService,
+    private riskEventService: RiskEventService
   ) {
     super(
       authenticationService,
@@ -103,12 +128,22 @@ export class HCMConcurrentReviewComponent
     await this.beforeOnInit();
   }
 
-  protected getTabReferences(): { ByField: any; ByTab?: any } {
+  protected getTabReferences(): { ByField; ByTab? } {
     return {
       ByField: {
-        General: HCMConcurrentReviewEventTabs.General,
-        Payer: HCMConcurrentReviewEventTabs.Payers,
-        Referral: HCMConcurrentReviewEventTabs.Referral,
+        DateOfReview: HCMConcurrentReviewEventTabs.General,
+        TimeOfReview: HCMConcurrentReviewEventTabs.General,
+        CareDate: HCMConcurrentReviewEventTabs.General,
+        ReviewedBy: HCMConcurrentReviewEventTabs.General,
+        Completed: HCMConcurrentReviewEventTabs.General,
+        DateOfNextReview: HCMConcurrentReviewEventTabs.General,
+
+        DateToPA: HCMConcurrentReviewEventTabs.Referral,
+        PATime: HCMConcurrentReviewEventTabs.Referral,
+        DispositionDate: HCMConcurrentReviewEventTabs.Referral,
+        DispositionTime: HCMConcurrentReviewEventTabs.Referral,
+        PAComments: HCMConcurrentReviewEventTabs.Referral,
+        ReviewerComments: HCMConcurrentReviewEventTabs.Comments,
       },
     };
   }
@@ -118,21 +153,16 @@ export class HCMConcurrentReviewComponent
 
     return {
       theData: this.theData,
-      extScreenData: this.extScreenData,
+      seriesExtScreenData: this.seriesExtScreenData,
+      episodeExtScreenData: this.episodeExtScreenData,
+      patient: this.patient,
     };
   }
 
   public async saveForm(): Promise<void> {
     this.beforeSave();
     this.getDataToStore();
-
-    // We need to copy back the data that belongs in the Concurrent Reviews array
-    if (this.theData?.ConcurrentReviews) {
-      for (var key in this.theData?.ConcurrentReviews[0]) {
-        this.theData.ConcurrentReviews[0][key] = this.theData[key];
-        delete this.theData[key];
-      }
-    }
+    this.returnDataToConcurrentReviewsArray();
 
     this.theData.ConcurrentReviews[0].ReviewerComments = this.prepCommentForSave(
       this.theData.ConcurrentReviews[0].ReviewerComments
@@ -142,14 +172,18 @@ export class HCMConcurrentReviewComponent
       this.theData.ConcurrentReviews[0].PAComments
     );
 
-    let userFieldsValid = await this.isUserFieldsValid();
+    const userFieldsValid = await this.isUserFieldsValid();
 
     if (this.theForm.valid && userFieldsValid) {
       this.hcmApiService
-        .setHCMEntry(this.episodeOID, { Data: this.theData, ExtScreenData: this.extScreenData })
+        .setHCMEntry(this.episodeOID, {
+          Data: this.theData,
+          EpisodeExtendedScreenData: this.episodeExtScreenData,
+          SeriesExtendedScreenData: this.seriesExtScreenData,
+        })
         .subscribe(
           (response) => {
-            if (response !== -1) {
+            if (response?.OID !== -1) {
               this.afterSuccessfulSave();
             } else {
               this.toastr.error('Unable to save the form');
@@ -162,24 +196,38 @@ export class HCMConcurrentReviewComponent
     }
   }
 
-  protected cleanUpForm(): void {
-    this.clearEmpty(this.theData.ConcurrentReviews);
+  /** Copies data back from the top level of theData to theData.ConcurrentReviews[0] */
+  private returnDataToConcurrentReviewsArray() {
+    const theDataKeys = Object.keys(this.theData);
+    for (let key in this.theData?.ConcurrentReviews?.at(0)) {
+      if (theDataKeys.includes(key)) {
+        this.theData.ConcurrentReviews[0][key] = this.theData[key];
+        delete this.theData[key];
+      }
+    }
   }
 
-  onCompletedStatusChange(): void {
-    let status = this.theForm?.get('Completed')?.value;
-    if (!status) {
-      return;
+  /** Updates models from form control values */
+  public updateModelFromForm(): void {
+    if (this.seriesChild) {
+      this.seriesExtScreenData = this.seriesChild.userFieldsData();
+    }
+    if (this.episodeChild) {
+      this.episodeExtScreenData = this.episodeChild.userFieldsData();
     }
 
-    let pendingReasonField = this.theForm?.get('PendingReason');
-    let dateOfNextReviewField = this.theForm?.get('DateOfNextReview');
+    const formValue = this.theForm.value;
+    this.theData = { ...this.theData, ...formValue };
 
-    if (status === 'Complete') {
-      pendingReasonField?.setValue('');
-    } else if (status === 'Pending') {
-      dateOfNextReviewField?.setValue('');
-    }
+    this.cleanUpForm();
+  }
+
+  /** Remove blank items from array data */
+  protected cleanUpForm(): void {
+    this.clearEmpty(this.theData.ConcurrentReviews[0].IntensityOfService);
+    this.clearEmpty(this.theData.ConcurrentReviews[0].SeverityOfIllness);
+    this.clearEmpty(this.theData.Reasons);
+    this.clearEmpty(this.theData.Payers);
   }
 
   protected getReactiveForm(): FormGroup {
@@ -241,24 +289,27 @@ export class HCMConcurrentReviewComponent
       // Non-tabbed fields
       PendingReason: [''], // Needs to be required if Completed field is set to "Pending"
       Completed: ['', this.customValidators.dictionaryRequiredValidator()],
-      DateOfNextReview: ['', this.customValidators.notBeforeOtherDateValidator('DateOfReview', 'Review Date')], // TODO: Doesn't seem to be a "must be after today" validator?
+      DateOfNextReview: [
+        '',
+        [
+          this.customValidators.notBeforeOtherDateValidator('DateOfReview', 'Review Date'),
+          this.customValidators.noPastDateValidator(),
+        ],
+      ],
     });
   }
 
-  // protected async setSecureCommentsSettings() {
-  //   this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
-
-  //   let response = await this.riskEventService.getSecureComment('MICROBIOLOGY.COMMENTS').toPromise();
-  //   this.secureComments = !!response?.Secured;
-  // }
-
   protected async loadTheData() {
-    let response = await this.hcmApiService
+    const response = await this.hcmApiService
       .getHCMEntry(this.encounterOID, this.episodeOID, this.isInquiryMode)
       .toPromise();
 
     this.theData = response.Data;
-    this.extScreenData = response.ExtScreenData;
+    this.seriesExtScreenData = response.SeriesExtendedScreenData;
+    this.episodeExtScreenData = response.EpisodeExtendedScreenData;
+
+    // Flatten the concurrent reviews section into main data so the form functions
+    this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
 
     // Some Cache Stored Procedures do not return the Patient OID nor Encounter OID for new entries.
     if (!this.theData.PatientOID) {
@@ -272,25 +323,38 @@ export class HCMConcurrentReviewComponent
     }
   }
 
+  protected async setSecureCommentsSettings() {
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+
+    let paCommentsResponse = await this.riskEventService
+      .getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.PACOMMENTS')
+      .toPromise();
+    let reviewerCommentsResponse = await this.riskEventService
+      .getSecureComment('HCMCONCURRENTREVIEW_CONCURRENTREVIEWS.REVIEWERCOMMENTS')
+      .toPromise();
+    this.secureCommentsPA = !!paCommentsResponse?.Secured;
+    this.secureCommentsReviewer = !!reviewerCommentsResponse?.Secured;
+  }
+
   protected assignDataFromStorage(storedData: HCMConcurrentReviewStorageEntity): void {
     this.theData = storedData.theData;
-    this.extScreenData = storedData.extScreenData;
+    this.seriesExtScreenData = storedData.seriesExtScreenData;
+    this.episodeExtScreenData = storedData.episodeExtScreenData;
+    this.patient = storedData.patient;
   }
 
   protected onAssignedField(fromStorage?: boolean): void {
-    // Episode-specific data is stored in the ConcurrentReviews array's first item,
-    // while Encounter-specific data is at the top level of theData. Flattening the items into one model.
-    for (var key in this.theData?.ConcurrentReviews[0]) {
-      let value = this.theData?.ConcurrentReviews[0][key];
-      this.theForm?.get(key)?.patchValue(value);
-    }
-
     this.assignArrayTemplate('Payers', this.payersTemplate);
-
     super.onAssignedField(fromStorage);
   }
 
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
+    // If it's in storage, this has already been calculated.
+    if (fromStorage) {
+      return;
+    }
+    super.afterUserFieldsLoaded();
+    // Add the current date/time to the Review date/time fields if they're not yet set
     const reviewDateField = this.theForm?.get('DateOfReview');
     const reviewTimeField = this.theForm?.get('TimeOfReview');
     const now = moment.utc().local();
@@ -306,9 +370,9 @@ export class HCMConcurrentReviewComponent
     }
   }
 
+  /** Loads the necessary dictionaries to populate the grid items */
   protected async loadLocalDictionaries(): Promise<void> {
-    let response = await this.dictionaryService.getDictionaries([DictionaryEnum.Payer, DictionaryEnum.PayerStatus]);
-
+    const response = await this.dictionaryService.getDictionaries([DictionaryEnum.Payer, DictionaryEnum.PayerStatus]);
     const responseLookup = from(response);
 
     this.payersDataDict = responseLookup
@@ -318,5 +382,113 @@ export class HCMConcurrentReviewComponent
     this.payerStatusDataDict = responseLookup
       .where((r) => r.DictNum === DictionaryEnum.PayerStatus)
       .first() as DictLookupAndLookupResults;
+  }
+
+  /** Handles updating form values for the Pending Reason and Next Review Date when the Completed status item is changed */
+  onCompletedStatusChange(): void {
+    const completedStatus = this.theForm?.get('Completed')?.value;
+    if (!completedStatus) {
+      return;
+    }
+
+    const pendingReasonField = this.theForm?.get('PendingReason');
+    const dateOfNextReviewField = this.theForm?.get('DateOfNextReview');
+
+    // A complete status means we no longer need a pending reason, and
+    // a pending status means we don't set a next review date yet.
+    if (completedStatus === 'Complete') {
+      pendingReasonField?.setValue('');
+    } else if (completedStatus === 'Pending') {
+      dateOfNextReviewField?.setValue('');
+    }
+  }
+
+  /** Overriding the DoCheck function as I need to validate the separate user fields tabs
+   * TODO: the way this is implemented runs unnecessary code on the this.child (in super.ngDoCheck()).
+   * Should probably do some refactoring.
+   */
+  ngDoCheck(): void {
+    super.ngDoCheck();
+
+    if (this.seriesChild) {
+      if (
+        this.seriesChild.theForm.dirty &&
+        !this.seriesChild.isLoading &&
+        !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
+      ) {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      }
+    }
+
+    if (this.episodeChild) {
+      if (
+        this.episodeChild.theForm.dirty &&
+        !this.episodeChild.isLoading &&
+        !(this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean)
+      ) {
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+      }
+    }
+  }
+
+  // TODO: This should probably mostly be refactored with the method in the superclass...
+  // Overriding for now, because this needs to handle both user fields.
+  /** ngAfterViewInit - Last initialization lifecycle method. Sets the status of the form */
+  ngAfterViewInit(theForm?: FormGroup, theData?: HCMConcurrentReview) {
+    //used setInterval as ViewChild was returing null for some cases
+    if (this.submittedInvalid && this.rulesService) {
+      const childInterval = setInterval(() => {
+        if (this.seriesChild) {
+          clearInterval(childInterval);
+          //incase of Invalid Save of entry form and re-navigate back from PE run the rules for user fields
+          this.rulesService.setValidationDisplayStatus(true);
+          this.seriesChild.processOnSaveRules();
+        }
+        if (this.episodeChild) {
+          clearInterval(childInterval);
+          //incase of Invalid Save of entry form and re-navigate back from PE run the rules for user fields
+          this.rulesService.setValidationDisplayStatus(true);
+          this.episodeChild.processOnSaveRules();
+        }
+      }, 50);
+    }
+    // If isDirty is set, a user had edited this form, navigated away with a pill click and navigated back with a pill click.
+    // isDirty is set in the session data storage to track the status of the form when the user left it, in order to restore it.
+    this.setFormStatus();
+    this.selectTab(0);
+    this.cd.detectChanges();
+    if (theForm) {
+      this.theForm = theForm;
+    }
+    if (theData) {
+      this.theData = theData;
+    }
+
+    // theForm/theDate overload is pending a refactor.
+    if (this.openItemsService.loadAction === 'C' || this.authenticationService.loggingOut) {
+      if (this.authenticationService.loggingOut) {
+        this.functionCode = null;
+      }
+      this.cancelForm(this.theForm, this.theData, this.accessLog);
+    }
+  }
+
+  /** Setups app var on change watch */
+  appVarOnChange(change, appVar) {
+    const appVarID = this.appVarLinkingData[appVar];
+    if (appVarID && this.seriesChild) {
+      this.seriesChild.updateAppVarData(appVarID, change);
+    }
+    if (appVarID && this.episodeChild) {
+      this.episodeChild.updateAppVarData(appVarID, change);
+    }
+  }
+
+  /** Checks whether the user fields tabs have valid entries */
+  protected async isUserFieldsValid() {
+    const episodeUserFieldRulesPassed = await this.seriesChild?.processOnSaveRules();
+    const seriesUserFieldRulesPassed = await this.episodeChild?.processOnSaveRules();
+
+    return !(this.child && (!this.child.theForm?.valid || !episodeUserFieldRulesPassed || !seriesUserFieldRulesPassed));
   }
 }

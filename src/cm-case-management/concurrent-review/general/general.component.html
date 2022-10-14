@@ -30,7 +30,7 @@
       </div>
       <div class="col-sm-3 col-lg-3 py-0 pl-0 pr-0">
         <div class="form-row left-padding">
-          <div class="col-lg-4 col-md-12"><label>Review Time</label></div>
+          <div class="col-lg-4 col-md-12"><label class="required">Review Time</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-time
               formControlName="TimeOfReview"
@@ -55,7 +55,6 @@
             <cm-date
               formControlName="CareDate"
               [cmclass]="isInvalid('CareDate') ? 'form-icon-field-invalid' : ''"
-              (onblur)="warnIfCareDateBeforeEncounterDate()"
             ></cm-date>
           </div>
         </div>
@@ -108,7 +107,7 @@
               dictionary="HCMSeverityOfIllness"
               fgName="SeverityOfIllness"
               [parentArray]="this.theModel?.ConcurrentReviews[0]?.SeverityOfIllness"
-              [templateItem]="this.severitiesOfIllnessTemplate"
+              [templateItem]="{ SeverityOfIllness: [''], SeverityOfIllnessName: '' }"
               (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [cmclass]="hasError(theForm?.get('SeverityOfIllness')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               displayField="SeverityOfIllness"
@@ -127,7 +126,7 @@
               dictionary="HCMIntensityOfService"
               fgName="IntensityOfService"
               [parentArray]="this.theModel?.ConcurrentReviews[0]?.IntensityOfService"
-              [templateItem]="this.intensityOfServiceTemplate"
+              [templateItem]="{ IntensityOfService: [''], IntensityOfServiceName: '' }"
               (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [cmclass]="hasError(theForm?.get('IntensityOfService')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               displayField="IntensityOfService"
@@ -190,7 +189,7 @@
                   dictionary="HCMReason"
                   fgName="Reasons"
                   [parentArray]="this.theModel?.Reasons"
-                  [templateItem]="this.reasonsTemplate"
+                  [templateItem]="{ Reason: [''], ReasonName: '' }"
                   (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                   [cmclass]="hasError(theForm?.get('Reasons')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                   displayField="Reasons"

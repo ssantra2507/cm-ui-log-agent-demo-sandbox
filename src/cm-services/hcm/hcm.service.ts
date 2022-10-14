@@ -1,5 +1,12 @@
 import { Injectable } from '@angular/core';
-import { HCMService as ApiHCMService, HCMConcurrentReviewExtendedScreenTuple } from 'projects/cm-midas-api';
+import {
+  HCMService as ApiHCMService,
+  HCMConcurrentReviewHCMExtendedScreenTuple,
+  FileList,
+  FacilityCriteriaAssignment,
+  DRGLengthOfStay,
+} from 'projects/cm-midas-api';
+import { Observable } from 'rxjs';
 
 /** injectable declaration for the hcm service */
 @Injectable({
@@ -30,27 +37,53 @@ export class HCMService {
    * @param body The object to save
    * @returns HTTP response object
    */
-  public setHCMEntry(reviewID: number, body: HCMConcurrentReviewExtendedScreenTuple) {
+  public setHCMEntry(reviewID: number, body: HCMConcurrentReviewHCMExtendedScreenTuple) {
     return this.apiHCMService.setHCMEntry(reviewID, body);
   }
 
+  /**
+   * Gets the principal payer for a given encounter.
+   * @param patientID The patient's OID
+   * @param encounterID The encounter's OID
+   * @returns The ID of the principal payer
+   */
   public getPrincipalPayer(patientID: number, encounterID: number) {
     return this.apiHCMService.getPrinciplePayer(patientID, encounterID);
   }
 
-  public deleteHCMLinkedFiles(body: any) {
+  /**
+   * Deletes files linked to an HCM entry.
+   * @param body The list of files
+   * @returns True if the deletion was successful, false otherwise.
+   */
+  public deleteHCMLinkedFiles(body: FileList) {
     return this.apiHCMService.deleteHCMLinkedFiles(body);
   }
 
+  /**
+   * Gets the date the patient was discharged from an encounter
+   * @param encounterID The encounter ID
+   * @returns The discharge date (as a string)
+   */
   public getDischargeDate(encounterID: number) {
     return this.apiHCMService.getDischargeDate(encounterID);
   }
 
-  public getFacilityCriteria(facilityID: number) {
+  /**
+   * Gets information regarding the third party integration with the facility
+   * @param facilityID The facility's ID
+   * @returns An object containing infromation regarding the third party integration with the facility.
+   */
+  public getFacilityCriteria(facilityID: number): Observable<FacilityCriteriaAssignment> {
     return this.apiHCMService.getFacilityCriteria(facilityID);
   }
 
-  public getHCMEntryDRGLOS(drgOID: number) {
+  /**
+   * Retrieves the expected length of stay information for a given diagnosis related group (DRG).
+   * @param drgOID The DRG OID to look up the length of stay for
+   * @returns An object containing calculated averages of the lengths of stay.
+   */
+  public getHCMEntryDRGLOS(drgOID: number): Observable<DRGLengthOfStay> {
     return this.apiHCMService.getHCMEntryDRGLOS(drgOID);
   }
 }

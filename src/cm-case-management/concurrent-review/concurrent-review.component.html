@@ -67,11 +67,12 @@
                     [theForm]="this.theForm"
                     [submittedInvalid]="submittedInvalid"
                     [theModel]="this.theData"
-                    [isInquiry]="true"
+                    isInquiry="true"
                     [payersDataDict]="payersDataDict"
                     [payerStatusDataDict]="payerStatusDataDict"
                     [payersTemplate]="payersTemplate"
                     [moreOrLessButtonStateFlags]="moreOrLessButtonStateFlags"
+                    [patientOID]="this.patientOID"
                   ></cm-concurrent-review-payers>
                 </div>
               </tab>
@@ -90,6 +91,8 @@
                     [submittedInvalid]="submittedInvalid"
                     [theModel]="this.theData"
                     [isInquiry]="isInquiryMode"
+                    [secureComments]="this.secureCommentsPA"
+                    [secureOverride]="this.secureOverride"
                   ></cm-concurrent-review-referral>
                 </div>
               </tab>
@@ -105,8 +108,8 @@
                 >
                   <cm-tab-comments
                     *ngIf="!isLoading"
-                    [secureOverride]="secureOverride"
-                    [secureAbstract]="secureComments"
+                    [secureOverride]="this.secureOverride"
+                    [secureAbstract]="this.secureCommentsReviewer"
                     [isInquiryMode]="isInquiryMode"
                     commentField="ReviewerComments"
                     [theForm]="theForm"
@@ -114,7 +117,7 @@
                 </div>
               </tab>
               <tab
-                heading="User Fields"
+                heading="Episode User Fields"
                 (selectTab)="onTabSelect($event)"
                 [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
               >
@@ -124,9 +127,28 @@
                   style="overflow-x: auto"
                 >
                   <cm-tab-user-fields
-                    *ngIf="extScreenData?.RootField"
-                    [formRawData]="extScreenData"
+                    *ngIf="episodeExtScreenData?.RootField"
+                    [formRawData]="episodeExtScreenData"
                     [isInquiry]="isInquiryMode"
+                    #episodeUserFieldsTab
+                  ></cm-tab-user-fields>
+                </div>
+              </tab>
+              <tab
+                heading="Series User Fields"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-tab-user-fields
+                    *ngIf="seriesExtScreenData?.RootField"
+                    [formRawData]="seriesExtScreenData"
+                    [isInquiry]="isInquiryMode"
+                    #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                 </div>
               </tab>

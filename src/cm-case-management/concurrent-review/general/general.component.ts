@@ -3,7 +3,6 @@ import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
-
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { HCMService } from 'src/cm-services/hcm/hcm.service';
 
@@ -14,11 +13,9 @@ import { HCMService } from 'src/cm-services/hcm/hcm.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<HCMConcurrentReview> {
-  intensityOfServiceTemplate = { IntensityOfService: [''], IntensityOfServiceName: '' };
-  severitiesOfIllnessTemplate = { SeverityOfIllness: [''], SeverityOfIllnessName: '' };
-  reasonsTemplate = { Reason: [''], ReasonName: '' };
-
+  /** the model containing all of the data being stored */
   @Input() theModel: HCMConcurrentReview;
+  /** the form containing all of the inputs */
   @Input() theForm: FormGroup;
   /** boolean variable to determine if the form has been submitted with validation errors */
   @Input() submittedInvalid: boolean;
@@ -36,7 +33,14 @@ export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<H
     super(modalService, cdRef);
   }
 
-  async onDrgHcmChanged(selection: DictTerm) {
+  /**
+   * When you change a DRG option in the list, we need to retrieve its
+   * values for Length of Stay from the cache server to display in
+   * read-only fields.
+   *
+   * @param selection The choice selected in the DRG list
+   */
+  onDrgHcmChanged(selection: DictTerm) {
     const fieldLosGeometric = this.theForm?.get('LOSGeometric');
     const fieldLos = this.theForm?.get('LOS');
 
@@ -54,12 +58,5 @@ export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<H
         }
       });
     }
-  }
-
-  async warnIfCareDateBeforeEncounterDate() {
-    // TODO: Needs to be implemented when full functionality is complete.
-    // Encounter Date is not part of the original response, so it will need to be retrieved.
-    // Additionally, I would rethink using a "YES/NO" modal and instead use either an inline text warning
-    // because it's not REQUIRED that Care Date >= Enc Date
   }
 }

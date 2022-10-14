@@ -134,7 +134,7 @@ export * from './hCMConcurrentReviewConcurrentReviewsMCAPQualityCodes';
 export * from './hCMConcurrentReviewConcurrentReviewsMCAPReasons';
 export * from './hCMConcurrentReviewConcurrentReviewsMillimanGuidelines';
 export * from './hCMConcurrentReviewConcurrentReviewsSeverityOfIllness';
-export * from './hCMConcurrentReviewExtendedScreenTuple';
+export * from './hCMConcurrentReviewHCMExtendedScreenTuple';
 export * from './hCMConcurrentReviewPayer';
 export * from './hCMConcurrentReviewReasons';
 export * from './hCMGetOIDs';

@@ -20,7 +20,7 @@ import { Observable }                                        from 'rxjs';
 import { DRGLengthOfStay } from '../model/dRGLengthOfStay';
 import { FacilityCriteriaAssignment } from '../model/facilityCriteriaAssignment';
 import { FileList } from '../model/fileList';
-import { HCMConcurrentReviewExtendedScreenTuple } from '../model/hCMConcurrentReviewExtendedScreenTuple';
+import { HCMConcurrentReviewHCMExtendedScreenTuple } from '../model/hCMConcurrentReviewHCMExtendedScreenTuple';
 import { HCMGetOIDs } from '../model/hCMGetOIDs';
 import { HCMReviewExists } from '../model/hCMReviewExists';
 
@@ -272,9 +272,9 @@ export class HCMService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMConcurrentReviewExtendedScreenTuple>;
-    public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMConcurrentReviewExtendedScreenTuple>>;
-    public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMConcurrentReviewExtendedScreenTuple>>;
+    public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<HCMConcurrentReviewHCMExtendedScreenTuple>;
+    public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMConcurrentReviewHCMExtendedScreenTuple>>;
+    public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMConcurrentReviewHCMExtendedScreenTuple>>;
     public getHCMEntry(encounterID: number, reviewID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (encounterID === null || encounterID === undefined) {
@@ -313,7 +313,7 @@ export class HCMService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<HCMConcurrentReviewExtendedScreenTuple>('get',`${this.basePath}/api/HCM/GetHCMEntry/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(reviewID))}`,
+        return this.httpClient.request<HCMConcurrentReviewHCMExtendedScreenTuple>('get',`${this.basePath}/api/HCM/GetHCMEntry/${encodeURIComponent(String(encounterID))}/${encodeURIComponent(String(reviewID))}`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
@@ -433,10 +433,10 @@ export class HCMService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<HCMGetOIDs>;
-    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMGetOIDs>>;
-    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMGetOIDs>>;
-    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<HCMGetOIDs>;
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMGetOIDs>>;
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMGetOIDs>>;
+    public setHCMEntry(reviewID: number, body?: HCMConcurrentReviewHCMExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (reviewID === null || reviewID === undefined) {
             throw new Error('Required parameter reviewID was null or undefined when calling setHCMEntry.');
