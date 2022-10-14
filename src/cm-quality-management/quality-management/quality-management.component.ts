@@ -281,7 +281,10 @@ export class QualityManagementComponent
 
   /** Destroy current instance */
   ngOnDestroy() {
-    this.lockIdSubscription.unsubscribe();
+    if( this.lockIdSubscription){
+      this.lockIdSubscription.unsubscribe();
+    }
+    // this.lockIdSubscription.unsubscribe();
     if (this.qrLockSubscription) {
       this.qrLockSubscription.unsubscribe();
     }

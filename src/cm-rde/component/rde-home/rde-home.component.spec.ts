@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { async, ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { RdeHomeComponent } from './rde-home.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
@@ -51,8 +51,8 @@ describe('RdeHomeComponent', () => {
   let modalService: BsModalService;
   let modalRef: BsModalRef;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -91,19 +91,91 @@ describe('RdeHomeComponent', () => {
         ApiFocusService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RdeHomeComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.get(BsModalService);
-    modalRef = TestBed.get(BsModalRef);
+    modalService = TestBed.inject(BsModalService);
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  // describe('cancelFormLookup',()=>{
+  //   // it('on btn click call cancelFormLookup()', fakeAsync(()=>{
+  //   //   spyOn(component, 'cancelFormLookup').and.callThrough();
+  //   //   fixture.debugElement.nativeElement.querySelector('.ipad-cancel-button').click();
+  //   //   tick();
+  //   //   fixture.detectChanges();
+  //   //   expect(component.cancelFormLookup).toHaveBeenCalled();
+  //   // }));
+
+  //   it('on btn click call cancelFormLookup() is cancelButtonClicked is true / false', fakeAsync(()=>{
+  //     spyOn(component, 'cancelFormLookup');
+  //     const buttonclicked = true;
+  //     component.cancelFormLookup();
+  //     fixture.detectChanges();
+  //     expect(component.cancelButtonClicked).toEqual(false);
+  //   }));
+  // });
+
+  // describe('cancelPatientLookup',()=>{
+
+  //   it('on btn click call cancelPatientLookup() is showpatienlookup is true / false', fakeAsync(()=>{
+  //     spyOn(component, 'cancelPatientLookup');
+  //     const showpatienlookup = false;
+  //     component.cancelPatientLookup();
+  //     fixture.detectChanges();
+  //     expect(component.showPatientLookup).toEqual(showpatienlookup);
+  //   }));
+
+  //   it('updateFormHeaders by calling cancelPatientLookup method', fakeAsync(()=>{
+  //     const spy_updatefromHeader = spyOn(component,'updateFormHeaders').and.callThrough();
+  //     component.cancelPatientLookup();
+  //     expect(spy_updatefromHeader).toHaveBeenCalled();
+  //   }));
+  // });
+
+  // describe('updateFormHeaders method',()=>{
+  //   describe('condition 1-- if true and form value avaliable',()=>{
+  //     it('updates form headers given location within form navigation (titles...)', fakeAsync(()=>{
+  //       component.showPatientLookup = true;
+  //       component.rdeForm.controls.selectedForm.setValue({ Name: 'Form' });
+  //       component.updateFormHeaders();
+  //       let title = 'Select a Patient and Encounter';
+  //       expect(component.formTitle).toEqual(title);
+  //     }));
+      
+  //     it('updates form headers given location within form navigation (titles...)', fakeAsync(()=>{
+  //       component.showPatientLookup = true;
+  //       component.rdeForm.controls.selectedForm.setValue({ Name: 'Form' });
+  //       const spy_showFormHeader = spyOn(component.rdeService,'showFormHeader').and.callThrough();
+  //       component.updateFormHeaders();
+  //       expect(spy_showFormHeader).toHaveBeenCalled();
+  //     }));
+  //   });
+  //   describe('condition 2-- else/false',()=>{
+  //     it('updates form headers given location within form navigation (titles...)',fakeAsync(()=>{
+  //       component.showPatientLookup = false;
+  //       component.updateFormHeaders();
+  //       let title = 'Form Selected';
+  //       expect(component.formTitle).toEqual(title);
+  //     }));
+
+  //     it('updates form headers given location within form navigation (titles...)',fakeAsync(()=>{
+  //       component.showPatientLookup = false;
+  //       const spy_showFormHeader = spyOn(component.rdeService,'showFormHeader').and.callThrough();
+  //       component.updateFormHeaders();
+  //       expect(spy_showFormHeader).toHaveBeenCalled();
+  //     }));
+  //   });
+  // });
+
+
 
   describe(`checkAccess`, () => {
     it(`should return true if timeout has not expired and rde modules are allowed`, () => {
@@ -172,14 +244,14 @@ describe('RdeHomeComponent', () => {
       expect(showFormHeaderSpy).toHaveBeenCalledTimes(1);
     });
 
-    it(`should update title and show header for facility lookup screen`, () => {
+    it(`should update title and show header for facility lookup screens`, () => {
       // Arrange
       component.showPatientLookup = false;
       const showFormHeaderSpy = spyOn(component.rdeService, 'showFormHeader').and.callThrough();
       // Act
       component.updateFormHeaders();
       // Assert
-      expect(component.formTitle).toEqual('Form Selected ');
+      expect(component.formTitle).toEqual('Form Selected');
       expect(showFormHeaderSpy).toHaveBeenCalledTimes(1);
     });
   });

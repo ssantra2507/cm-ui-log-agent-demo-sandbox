@@ -24,8 +24,8 @@ export class PhysicianComponent extends MidasTabPushComponent<InfectionControl> 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
 
-    this.initialNumOfRows.set('Procedures', 3);
-    this.initialNumOfRows.set('EncounterProcedures', 3);
+    this.initialNumOfRows?.set('Procedures', 3);
+    this.initialNumOfRows?.set('EncounterProcedures', 3);
   }
 
   public calculateElapsedTime(

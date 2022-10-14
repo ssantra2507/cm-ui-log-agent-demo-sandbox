@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PhysicianComponent } from './physician.component';
+import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 
 describe('PhysicianComponent', () => {
   let component: PhysicianComponent;
@@ -8,7 +9,9 @@ describe('PhysicianComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ PhysicianComponent ]
+      declarations: [ PhysicianComponent ],
+      imports:[ModalModule.forRoot()],
+      providers:[BsModalRef, BsModalService]
     })
     .compileComponents();
   });

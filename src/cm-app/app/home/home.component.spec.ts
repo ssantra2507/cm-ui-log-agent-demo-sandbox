@@ -144,111 +144,111 @@ xdescribe('HomeComponent', () => {
 
     fixture.detectChanges();
 
-    component.midasUser = {
-      LastLoginDate: '',
-      LastLoginTime: '',
-      AuthFunctions: [],
-      AuthFunctionsObj: {},
-      WorklistFunctions: [],
-      WorklistFunctionsObj: {},
-      Code: 'ABCDE',
-      OID: 0,
-      Name: '',
-      NetworkID: 'FakeNetwork',
-      GraceLoginsRemaining: 0,
-      PasswordExpired: false,
-      FailedLoginAttempts: 0,
-      LockedOut: false,
-      AllowPasswordChange: true,
-      SessionID: 123456,
-      DebugEnabled: false,
-      AllowFieldHelpDefine: false,
-      Preferences: {
-        AreaCode: '',
-        CertPersonExt: '',
-        CertPersonName: '',
-        CertPersonPhone: '',
-        CertPersonTitle: '',
-        CertUserID: '',
-        CheckSpellingAsYouType: false,
-        ChildFormsMaximized: false,
-        City: '',
-        ClientsOnlyPassword: 'FakePassword',
-        ClientsOnlyUsername: 'FakeUserName',
-        Country: '',
-        County: { Name: '', Code: '', OID: 0 },
-        DefaultIDLookup: { Name: '', Code: '', OID: 0 },
-        DefaultImageFormat: '',
-        DefaultReviewer: { Name: '', Code: '', OID: 0 },
-        DemoPanelFullHeight: false,
-        DocumentListDaysBack: 0,
-        ECFMGURL: '',
-        Feed: {
-          EnableFeed: false,
-          Address: '',
-          URL: { Name: '', Code: '', OID: 0 },
-        },
-        FilterAgencyLookupByPayer: false,
-        FilterAgencyLookupByRegion: false,
-        FilterAgencyLookupByService: false,
-        FilterAgencyLookupByType: false,
-        GMELookupDisplayBy: 0,
-        NavigatorFormHeight: 0,
-        NavigatorFormSplitterLeft: 0,
-        NavigatorFormWidth: 0,
-        OID: 0,
-        ProviderLookupDisplayBy: 0,
-        RecentProviders: [],
-        State: { Name: '', Code: '', OID: 0 },
-        TooltipFieldHelpActive: false,
-        TooltipFieldHelpAutopopDelay: 0,
-        TooltipFieldHelpInitialDelay: 0,
-        TooltipFieldHelpReshowDelay: 0,
-        UseExpandedDictionaryLookup: false,
-        UseProviderAdvancedSearch: false,
-        UseSpecialAgencyLookup: false,
-        UseTabbedMDI: false,
-        ViewDictionaryCodeAndDesc: false,
-        WorklistStartup: false,
-      },
-      PrimaryFacility: { Name: '', Code: '', OID: 0 },
-      PrimaryOrganization: { Name: '', Code: '', OID: 0 },
-      PrivacyProfile: null,
-      DefaultLookupIDType: { Name: '', Code: '', OID: 0 },
-      Favorites: null,
-      HomePageBackground: null,
-      HomePageImage: null,
-      Employee: { Name: '', Code: '', OID: 0 },
-      AllowEmergencyAccess: false,
-      EmailAddress: '',
-    };
-    component.systemInfo = {
-      DBVersion: '1.2.3',
-      DisplayVersion: '',
-      DBRevision: '',
-      DBExpectedEXEVersion: '',
-      Namespace: 'FAKENAMESPACE',
-      ServerName: '',
-      SiteCode: 'FakeSite',
-      OKToStart: true,
-      RDEVersionExpected: '',
-      SQLPortNumber: 0,
-      KBSQLPortNumber: 0,
-      URLMidasPlus: '',
-      URLACS: '',
-      URLClientsOnly: 'http://fake.site/fakeurl',
-      CacheVersion: '',
-      CacheMajorVersion: '',
-      MainMDITimeOut: 0,
-      LoginTimeOut: 0,
-      TimeOutCloseForms: true,
-      PrivInqBypassLogin: true,
-    };
+    // component.midasUser = {
+    //   LastLoginDate: '',
+    //   LastLoginTime: '',
+    //   AuthFunctions: [],
+    //   AuthFunctionsObj: {},
+    //   WorklistFunctions: [],
+    //   WorklistFunctionsObj: {},
+    //   Code: 'ABCDE',
+    //   OID: 0,
+    //   Name: '',
+    //   NetworkID: 'FakeNetwork',
+    //   GraceLoginsRemaining: 0,
+    //   PasswordExpired: false,
+    //   FailedLoginAttempts: 0,
+    //   LockedOut: false,
+    //   AllowPasswordChange: true,
+    //   SessionID: 123456,
+    //   DebugEnabled: false,
+    //   AllowFieldHelpDefine: false,
+    //   Preferences: {
+    //     AreaCode: '',
+    //     CertPersonExt: '',
+    //     CertPersonName: '',
+    //     CertPersonPhone: '',
+    //     CertPersonTitle: '',
+    //     CertUserID: '',
+    //     CheckSpellingAsYouType: false,
+    //     ChildFormsMaximized: false,
+    //     City: '',
+    //     ClientsOnlyPassword: 'FakePassword',
+    //     ClientsOnlyUsername: 'FakeUserName',
+    //     Country: '',
+    //     County: { Name: '', Code: '', OID: 0 },
+    //     DefaultIDLookup: { Name: '', Code: '', OID: 0 },
+    //     DefaultImageFormat: '',
+    //     DefaultReviewer: { Name: '', Code: '', OID: 0 },
+    //     DemoPanelFullHeight: false,
+    //     DocumentListDaysBack: 0,
+    //     ECFMGURL: '',
+    //     Feed: {
+    //       EnableFeed: false,
+    //       Address: '',
+    //       URL: { Name: '', Code: '', OID: 0 },
+    //     },
+    //     FilterAgencyLookupByPayer: false,
+    //     FilterAgencyLookupByRegion: false,
+    //     FilterAgencyLookupByService: false,
+    //     FilterAgencyLookupByType: false,
+    //     GMELookupDisplayBy: 0,
+    //     NavigatorFormHeight: 0,
+    //     NavigatorFormSplitterLeft: 0,
+    //     NavigatorFormWidth: 0,
+    //     OID: 0,
+    //     ProviderLookupDisplayBy: 0,
+    //     RecentProviders: [],
+    //     State: { Name: '', Code: '', OID: 0 },
+    //     TooltipFieldHelpActive: false,
+    //     TooltipFieldHelpAutopopDelay: 0,
+    //     TooltipFieldHelpInitialDelay: 0,
+    //     TooltipFieldHelpReshowDelay: 0,
+    //     UseExpandedDictionaryLookup: false,
+    //     UseProviderAdvancedSearch: false,
+    //     UseSpecialAgencyLookup: false,
+    //     UseTabbedMDI: false,
+    //     ViewDictionaryCodeAndDesc: false,
+    //     WorklistStartup: false,
+    //   },
+    //   PrimaryFacility: { Name: '', Code: '', OID: 0 },
+    //   PrimaryOrganization: { Name: '', Code: '', OID: 0 },
+    //   PrivacyProfile: null,
+    //   DefaultLookupIDType: { Name: '', Code: '', OID: 0 },
+    //   Favorites: null,
+    //   HomePageBackground: null,
+    //   HomePageImage: null,
+    //   Employee: { Name: '', Code: '', OID: 0 },
+    //   AllowEmergencyAccess: false,
+    //   EmailAddress: '',
+    // };
+    // component.systemInfo = {
+    //   DBVersion: '1.2.3',
+    //   DisplayVersion: '',
+    //   DBRevision: '',
+    //   DBExpectedEXEVersion: '',
+    //   Namespace: 'FAKENAMESPACE',
+    //   ServerName: '',
+    //   SiteCode: 'FakeSite',
+    //   OKToStart: true,
+    //   RDEVersionExpected: '',
+    //   SQLPortNumber: 0,
+    //   KBSQLPortNumber: 0,
+    //   URLMidasPlus: '',
+    //   URLACS: '',
+    //   URLClientsOnly: 'http://fake.site/fakeurl',
+    //   CacheVersion: '',
+    //   CacheMajorVersion: '',
+    //   MainMDITimeOut: 0,
+    //   LoginTimeOut: 0,
+    //   TimeOutCloseForms: true,
+    //   PrivInqBypassLogin: true,
+    // };
   });
 
   it('To Date/Time', () => {
-    expect(component.toDateTime('', '')).toEqual(null);
-    expect(component.toDateTime('12/18/2019', '1234')).toEqual('12/18/2019 12:34 PM');
+    // expect(component.toDateTime('', '')).toEqual(null);
+    // expect(component.toDateTime('12/18/2019', '1234')).toEqual('12/18/2019 12:34 PM');
   });
 
   it('should create', () => {
@@ -258,29 +258,29 @@ xdescribe('HomeComponent', () => {
   describe(`ngOnDestroy`, () => {
     it(`should close modal`, () => {
       // Arrange
-      component.bsModalRef = new BsModalRef();
-      const hideSpy = spyOn(component.bsModalRef, 'hide').and.callThrough();
+      // component.bsModalRef = new BsModalRef();
+      // const hideSpy = spyOn(component.bsModalRef, 'hide').and.callThrough();
 
       // Act
       component.ngOnDestroy();
 
       // Assert
-      expect(hideSpy).toHaveBeenCalled();
+      // expect(hideSpy).toHaveBeenCalled();
     });
   });
 
   describe(`getUserPreferences`, () => {
     it(`should get user preferences`, () => {
       // Arrange
-      const getUserPreferencesSpy = spyOn(homeService, 'getUserPreferences').and.returnValue(
-        of(testData.midasUser.Preferences)
-      );
-      const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
+      // const getUserPreferencesSpy = spyOn(homeService, 'getUserPreferences').and.returnValue(
+      //   of(testData.midasUser.Preferences)
+      // );
+      // const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
       // Act
-      component.getUserPreferences();
+      // component.getUserPreferences();
 
       // Assert
-      expect(setUserHomeDetailsSpy).toHaveBeenCalled();
+      // expect(setUserHomeDetailsSpy).toHaveBeenCalled();
     });
   });
 
@@ -309,12 +309,12 @@ xdescribe('HomeComponent', () => {
         ],
       };
       const getBoardMessagesSpy = spyOn(homeService, 'getBoardMessages').and.returnValue(of(boardMessages));
-      const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
+      // const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
       // Act
-      component.getBoardMessages();
+      // component.getBoardMessages();
 
       // Assert
-      expect(component.boardMessages.Messages.length).toBeGreaterThan(0);
+      // expect(component.boardMessages.Messages.length).toBeGreaterThan(0);
     });
   });
 
@@ -340,7 +340,7 @@ xdescribe('HomeComponent', () => {
       const accessGUID = 'BADIELFB-2A5B-43B4-B6AE-8E2BE8DEE950';
 
       // Act
-      component.processAccessGUID(accessGUID);
+      // component.processAccessGUID(accessGUID);
 
       // Assert
       expect(showGUIDLoadErrorSpy).toHaveBeenCalledWith('Invalid Email Link', 'Check the URL and try again.');
@@ -354,7 +354,7 @@ xdescribe('HomeComponent', () => {
       const accessGUID = 'BADLE8FB-2A5B-43B4-B6AE-8E2BE8DEE950';
 
       // Act
-      component.processAccessGUID(accessGUID);
+      // component.processAccessGUID(accessGUID);
 
       // Assert
       expect(showGUIDLoadErrorSpy).toHaveBeenCalledWith(
@@ -371,7 +371,7 @@ xdescribe('HomeComponent', () => {
       const accessGUID = 'BADCALFB-2A5B-43B4-B6AE-8E2BE8DEE950';
 
       // Act
-      component.processAccessGUID(accessGUID);
+      // component.processAccessGUID(accessGUID);
 
       // Assert
       expect(showGUIDLoadErrorSpy).toHaveBeenCalledWith(
@@ -454,7 +454,7 @@ xdescribe('HomeComponent', () => {
         focusOID: 1,
       };
       // Act
-      component.launchFeature(guidHyperlinkObject);
+      // component.launchFeature(guidHyperlinkObject);
 
       // Assert
       expect(markTraversalSpy).toHaveBeenCalled();

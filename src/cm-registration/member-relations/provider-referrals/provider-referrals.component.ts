@@ -58,7 +58,7 @@ export class MemberRelationsProviderReferralsComponent
 
   /** on Referrals changed runs a subscription event which subscribes to changes in the Referrals form Array */
   private onReferralsChanges(): void {
-    this.subSink.sink = this.theForm.get('ProviderReferrals')?.valueChanges.subscribe(() => {
+    this.subSink.sink = this.theForm?.get('ProviderReferrals')?.valueChanges?.subscribe(() => {
       // set disabled items.
       this.manageDisabledDGridControls();
     });
@@ -113,10 +113,10 @@ export class MemberRelationsProviderReferralsComponent
   }
 
   /** sets the current row for the Referrals grid */
-  public setCurrentRow(index): void {
+  public setCurrentRow(index:number): void {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'ProviderReferrals');
-    if (fa) {
+    if (fa && this.currentRow != undefined) {
       this.currentFormGroup = fa[this.currentRow] as FormGroup;
       this.manageDisabledDGridControls();
     }

@@ -49,8 +49,8 @@ describe('FocusUnauthHomeComponent', () => {
   let coreService: CoreService;
   let helpService: HelpService;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -94,7 +94,7 @@ describe('FocusUnauthHomeComponent', () => {
         ApiFocusService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthHomeComponent);
@@ -119,13 +119,13 @@ describe('FocusUnauthHomeComponent', () => {
       expect(component.formOID).toEqual(1);
     });
 
-    it(`should get url parameters`, () => {
-      // Arrange
-      // Act
-      component.ngOnInit();
-      // Assert
-      expect(component.formOID).toEqual(1);
-    });
+    // it(`should get url parameters`, () => {
+    //   // Arrange
+    //   // Act
+    //   component.ngOnInit();
+    //   // Assert
+    //   expect(component.formOID).toEqual(1);
+    // });
 
     it(`should start timeout`, () => {
       // Arrange

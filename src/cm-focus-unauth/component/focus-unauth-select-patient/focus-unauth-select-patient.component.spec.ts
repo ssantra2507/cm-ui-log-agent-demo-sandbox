@@ -37,8 +37,8 @@ describe('FocusUnauthSelectPatientComponent', () => {
   let component: FocusUnauthSelectPatientComponent;
   let fixture: ComponentFixture<FocusUnauthSelectPatientComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -75,7 +75,7 @@ describe('FocusUnauthSelectPatientComponent', () => {
         ApiRDEService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthSelectPatientComponent);

@@ -30,14 +30,20 @@ import {
 import { of } from 'rxjs';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
+import {
+ 
+  PatientService,
+} from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+
 describe('DischargeComponent', () => {
   let component: DischargeComponent;
   let openItemsService: OpenitemsService;
   let fixture: ComponentFixture<DischargeComponent>;
   let encounterService: EncounterService;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [DischargeComponent],
       imports: [
         ReactiveFormsModule,
@@ -73,6 +79,8 @@ describe('DischargeComponent', () => {
         ApiHelpService,
         ApiEncounterService,
         ApiRiskService,
+        PatientService,
+        CommonPropertiesService,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -88,7 +96,7 @@ describe('DischargeComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     const th = new TestHarness();

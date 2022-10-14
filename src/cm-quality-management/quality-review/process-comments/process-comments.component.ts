@@ -73,7 +73,9 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   ngOnInit(): void {
     this.setCurrentRow(0);
     const fa = this.getControls(this.theForm, 'ReviewSeries');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    if(this.currentRow != undefined && fa){
+      this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    }
   }
 
   /** Detech the Changes */
@@ -109,14 +111,14 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   /** Validate Error Fields for Review Series grid */
   public validateErrorFields(): void {
     let refmsg = '';
-    const revSeries: FormArray = this.theForm.get('ReviewSeries') as FormArray;
+    const revSeries: FormArray = this.theForm?.get('ReviewSeries') as FormArray;
     const routeDisp: FormArray = revSeries.controls[this.currentRow].get('RoutingDispositions') as FormArray;
     this.routingDisLength = routeDisp.length - 1;
     for (let i = 0; i < routeDisp.length; i++) {
-      const routingDispositionHasError = routeDisp.controls[i]
+      const routingDispositionHasError = routeDisp?.controls[i]
         .get('RoutingDisposition')
         .hasError('conditionallyRequired');
-      const serviceCommitteeRefHasError = routeDisp.controls[i]
+      const serviceCommitteeRefHasError = routeDisp?.controls[i]
         .get('ServiceCommitteeReferral')
         .hasError('conditionallyRequired');
       const serCommitteeRefHasValue = hasValue(routeDisp.controls[i].get('ServiceCommitteeReferral'));

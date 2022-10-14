@@ -228,7 +228,7 @@ xdescribe('RiskEventComponent', () => {
       },
       { validator: component.validateTab() }
     );
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null);
     component.child.theForm = component.riskEventForm;
   });
 
@@ -286,7 +286,7 @@ xdescribe('RiskEventComponent', () => {
       component.formTabs.tabs = [];
 
       // Act
-      component.isTabReadOnly(testData.midasUser, 'test', 'test', 'test', 'test');
+      component.isTabReadOnly(testData.midasUser, '', 'RETN', 'RITN');
 
       // Assert
       expect(component.formTabs.tabs).toBeTruthy();
@@ -296,7 +296,7 @@ xdescribe('RiskEventComponent', () => {
   describe(`isTabReadOnly`, () => {
     it(`should check to see if a user does not have access to edit data on a tab, but has read only access`, () => {
       // Assert
-      expect(component.isTabReadOnly(testData.midasUser, 'test', 'test', 'test', 'test')).toEqual(true);
+      expect(component.isTabReadOnly(testData.midasUser, '', 'PETG', 'PITG')).toEqual(true);
     });
   });
 
@@ -423,7 +423,7 @@ xdescribe('RiskEventComponent', () => {
   describe(`buildRiskEvent`, () => {
     it(`should build Risk Event`, () => {
       // Arrange
-      spyOn(component, 'cleanUpForm').and.callFake(() => null);
+      // spyOn(component, 'cleanUpForm').and.callFake(() => null);
 
       // Act
 
@@ -440,7 +440,7 @@ xdescribe('RiskEventComponent', () => {
       const clearEmptyReferralSpy = spyOn(component, 'clearEmptyReferral').and.callFake(() => null);
 
       // Act
-      component.cleanUpForm();
+      // component.cleanUpForm();
 
       // Assert
       expect(clearEmptyReferralSpy).toHaveBeenCalled();

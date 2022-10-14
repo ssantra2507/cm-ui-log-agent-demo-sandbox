@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MemberRelationsProviderReferralsComponent } from './provider-referrals.component';
+import { BsModalService, BsModalRef,ModalModule } from 'ngx-bootstrap/modal';
 
 describe(' MemberRelationsProviderReferralsComponent', () => {
   let component: MemberRelationsProviderReferralsComponent;
@@ -8,6 +9,8 @@ describe(' MemberRelationsProviderReferralsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [MemberRelationsProviderReferralsComponent],
+      imports:[ModalModule.forRoot()],
+      providers:[BsModalService, BsModalRef]
     }).compileComponents();
   });
 

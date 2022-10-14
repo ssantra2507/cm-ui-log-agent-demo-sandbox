@@ -7,7 +7,7 @@ import { HomeComponent } from './home/home.component';
 import { LoginComponent } from './login/login.component';
 import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
 
-const routes: Routes = [
+export const routes: Routes = [
   {
     path: '',
     component: LoginComponent,

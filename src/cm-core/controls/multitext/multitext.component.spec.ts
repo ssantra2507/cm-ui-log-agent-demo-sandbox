@@ -12,14 +12,14 @@ describe('MultitextComponent', () => {
   // eslint-disable-next-line prefer-const
   let formGroupDirective: FormControlDirective;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [MultitextComponent],
       imports: [ReactiveFormsModule],
       providers: [FormGroupDirective, { provide: ControlContainer, useValue: formGroupDirective }],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(MultitextComponent);

@@ -94,7 +94,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
 
   ngDoCheck(): void {
     //when control become visible after Invisble in case of grid it's taking some time for formParent to be instantiated
-    const formParent = this.field.formControl.parent as FormGroup;
+    const formParent = this.field?.formControl?.parent as FormGroup;
     //Add the timeFC and dateFC to the parent formgroup once formParent is not null
     if (formParent && !formParent.contains(this.formTimeID) && !formParent.contains(this.formDateID)) {
       formParent.controls[this.formTimeID] = this.timeFC;
@@ -113,10 +113,10 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     this.subSink.sink = this.field.formControl.valueChanges.subscribe((val) => {
       if (!val) {
         if (this.dateFC) {
-          this.dateFC.setValue(null);
+          this.dateFC?.setValue(null);
         }
         if (this.timeFC) {
-          this.timeFC.setValue(null);
+          this.timeFC?.setValue(null);
         }
         if (this.field?.formControl?.value) {
           this.field?.formControl?.setValue(null);
@@ -127,10 +127,10 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     if (this.field.formControl.value) {
       const strArray = this.field.formControl.value.split('#');
       if (strArray?.length > 0 && strArray[0]) {
-        this.dateFC.setValue(strArray[0]);
+        this.dateFC?.setValue(strArray[0]);
       }
       if (strArray?.length > 1 && strArray[1]) {
-        this.timeFC.setValue(strArray[1]);
+        this.timeFC?.setValue(strArray[1]);
       }
     }
     this.isLoading = false;
@@ -160,11 +160,11 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     if (this.dateFC?.value && this.timeFC?.value) {
       tempVal = `${this.dateFC.value}#${this.timeFC.value}`;
     } else if (this.dateFC?.value) {
-      tempVal = `${this.dateFC.value}`;
+      tempVal = `${this.dateFC?.value}`;
     } else if (this.timeFC?.value) {
-      tempVal = `${this.timeFC.value}`;
+      tempVal = `${this.timeFC?.value}`;
     }
-    this.field.formControl.setValue(tempVal);
+    this.field.formControl?.setValue(tempVal);
   }
 
   /**

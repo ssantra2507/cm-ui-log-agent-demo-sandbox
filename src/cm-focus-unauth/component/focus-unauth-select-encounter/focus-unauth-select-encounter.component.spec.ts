@@ -24,6 +24,7 @@ import {
   WorklistService as ApiWorklistService,
   RDEService as ApiRDEService,
 } from 'projects/cm-midas-api';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 
 // Set test midasUser
 @Directive()
@@ -37,8 +38,8 @@ describe('FocusUnauthSelectEncounterComponent', () => {
   let component: FocusUnauthSelectEncounterComponent;
   let fixture: ComponentFixture<FocusUnauthSelectEncounterComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -61,6 +62,10 @@ describe('FocusUnauthSelectEncounterComponent', () => {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
         },
+        {
+          provide: CleanUpComponent,
+          useClass: FocusUnauthSelectEncounterComponent,
+        },
         Keepalive,
         CMValidators,
         DatePipe,
@@ -75,7 +80,7 @@ describe('FocusUnauthSelectEncounterComponent', () => {
         ApiRDEService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthSelectEncounterComponent);
@@ -103,7 +108,7 @@ describe('FocusUnauthSelectEncounterComponent', () => {
     it(`should call setFormValidators method`, () => {
       // Arrange
       const setFormValidatorsSpy = spyOn(component, 'setFormValidators').and.callThrough();
-
+      fixture.detectChanges();
       // Act
       component.toggleLookup();
 

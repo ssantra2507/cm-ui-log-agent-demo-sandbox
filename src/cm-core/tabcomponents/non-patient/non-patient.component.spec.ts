@@ -30,8 +30,8 @@ describe('NonPatientComponent', () => {
   let fixture: ComponentFixture<NonPatientComponent>;
   const formBuilder: FormBuilder = new FormBuilder();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [NonPatientComponent, MessageComponent, TextComponent, DateComponent, DictionaryComponent],
       imports: [
         ReactiveFormsModule,
@@ -69,7 +69,7 @@ describe('NonPatientComponent', () => {
         },
       })
       .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(NonPatientComponent);

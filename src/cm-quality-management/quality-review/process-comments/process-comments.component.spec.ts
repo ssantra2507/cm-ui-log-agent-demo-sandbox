@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
@@ -19,12 +19,14 @@ describe('ProcessComentsComponent', () => {
         //HttpClientTestingModule,
         //RouterTestingModule,
         //NgIdleKeepaliveModule.forRoot(),
+        ModalModule.forRoot()
       ],
       providers: [
         BsModalService,
         ComponentLoaderFactory,
         PositioningService,
         CMValidators,
+        BsModalRef
         //Utilities,
         //ApiCoreService,
         //ApiPatientService,
@@ -43,7 +45,12 @@ describe('ProcessComentsComponent', () => {
     fixture.detectChanges();
   });
 
-  xit('should create', () => {
+  afterEach(() => {
+    fixture.destroy();
+    TestBed.resetTestingModule();
+});
+
+  it('should create', () => {
     expect(component).toBeTruthy();
   });
 });

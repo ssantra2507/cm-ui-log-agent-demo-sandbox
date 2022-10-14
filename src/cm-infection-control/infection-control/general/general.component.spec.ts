@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { GeneralComponent } from './general.component';
+import { BsModalService,BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
+import { ChangeDetectorRef } from '@angular/core';
 
 describe('GeneralComponent', () => {
   let component: GeneralComponent;
@@ -8,7 +10,9 @@ describe('GeneralComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ GeneralComponent ]
+      declarations: [ GeneralComponent ],
+      imports:[ModalModule.forRoot()],
+      providers:[BsModalService, BsModalRef,ChangeDetectorRef]
     })
     .compileComponents();
   });

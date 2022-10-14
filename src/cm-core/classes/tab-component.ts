@@ -79,14 +79,14 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @return returns boolean true if the control is not valid.
    */
   isInvalid(field: string): boolean {
-    const fld = this.theForm.get(field);
+    const fld:any = this.theForm?.get(field);
     return this.hasError(fld);
   }
 
   /** Determines if the grid is in invalid state (no check for error, only state) */
   public isGridInvalid(fieldName: string): boolean {
-    const field = this.theForm.get(fieldName);
-    return field.invalid;
+    const field:any = this.theForm?.get(fieldName);
+    return field?.invalid;
   }
 
   /** Get CSS classes for grid div wrapper */
@@ -233,7 +233,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param fieldName grid model field name
    */
   public getGridRowCount(fieldName: string): number {
-    return (this.theForm.get(fieldName) as FormArray)?.length;
+    return (this.theForm?.get(fieldName) as FormArray)?.length;
   }
 
   //table function

@@ -114,9 +114,12 @@ export class MemberRelationsDepartmentReferralsComponent
 
   /** sets the current row for the Referrals grid */
   public setCurrentRow(index): void {
-    this.currentRow = index;
-    const fa = this.getControls(this.theForm, 'DepartmentReferrals');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
-    this.manageDisabledDGridControls();
+    if(index != undefined){
+      this.currentRow = index;
+      const fa = this.getControls(this.theForm, 'DepartmentReferrals');
+      this.currentFormGroup = fa[this.currentRow] as FormGroup;
+      this.manageDisabledDGridControls();
+    }
+   
   }
 }

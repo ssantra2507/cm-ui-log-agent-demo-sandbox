@@ -3,7 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MenuService } from './menu.service';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ToastrModule } from 'ngx-toastr';
@@ -24,6 +24,7 @@ describe('MenuService', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
+        ModalModule.forRoot()
       ],
       providers: [
         BsModalService,

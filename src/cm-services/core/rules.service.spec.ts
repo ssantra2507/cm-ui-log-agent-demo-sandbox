@@ -14,6 +14,8 @@ import {
   UserFormRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { RulesService } from './rules.service';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { RouterTestingModule } from '@angular/router/testing';
 
 describe('RulesService', () => {
   let service: RulesService;
@@ -22,8 +24,12 @@ describe('RulesService', () => {
 
   beforeEach(() =>
     TestBed.configureTestingModule({
-      imports: [ModalModule.forRoot(), ReactiveFormsModule],
-      providers: [BsModalService, { provide: FormBuilder, useValue: formBuilder }],
+      imports: [ModalModule.forRoot(),
+         ReactiveFormsModule, HttpClientTestingModule,RouterTestingModule
+        ],
+      providers: [BsModalService, 
+        { provide: FormBuilder, useValue: formBuilder },
+        RulesService],
     })
   );
 
@@ -116,20 +122,20 @@ describe('RulesService', () => {
       const visibilityTabCheckSpy = spyOn(service, 'visibilityTabCheck').and.callFake(() => null);
 
       // Act
-      service.actionVisible(action, '', true);
+      service.actionVisible(action, '', true,{},0);
 
       // Assert
-      expect(service.context.theModel.isVisible['someField']).toEqual(true);
+      expect(service?.context?.theModel?.isVisible?.['someField']).toEqual(true);
       expect(visibilityTabCheckSpy).toHaveBeenCalled();
     });
 
     it(`should determine whether the condition check is met and set visible`, () => {
-      // Arrange
+      // Arrange  
       const action = { Action: 'Visible', FieldIDs: [] };
       const visibilityTabCheckSpy = spyOn(service, 'visibilityTabCheck').and.callFake(() => null);
 
       // Act
-      service.actionVisible(action, '', true);
+      service.actionVisible(action, '', true,{},0);
 
       // Assert
       expect(!!service.context.theModel.isVisible['someField']).toEqual(false);
@@ -266,7 +272,7 @@ describe('RulesService', () => {
       service.addConditionalFieldId('F35', 3);
 
       // Assert
-      expect(service.context.ruleControlFields['F35']).toEqual([3]);
+      expect(service?.context?.ruleControlFields['F35']).toEqual([3]);
     });
   });
 
@@ -312,7 +318,7 @@ describe('RulesService', () => {
   describe(`processRuleByConditionalID`, () => {
     it(`should trigger the process rules function`, () => {
       // Arrange
-      const processRuleSpy = spyOn(service, 'processRule').and.callFake(() => null);
+      const processRuleSpy = spyOn(service, 'processRule').and.callThrough();
 
       // Act
       service.processRuleByConditionalID('F35');
@@ -399,7 +405,7 @@ describe('RulesService', () => {
       const processActionSpy = spyOn(service, 'processAction').and.callFake(() => null);
 
       // Act
-      service.processRule(rule);
+      service.processRule(rule, true);
 
       // Assert
       expect(processConditionsSpy).toHaveBeenCalled();
@@ -413,7 +419,7 @@ describe('RulesService', () => {
       const processActionSpy = spyOn(service, 'processAction').and.callFake(() => null);
 
       // Act
-      service.processRule(rule);
+      service.processRule(rule, false);
 
       // Assert
       expect(processConditionsSpy).not.toHaveBeenCalled();
@@ -464,7 +470,7 @@ describe('RulesService', () => {
       const comparisonConditionSpy = spyOn(service, 'comparisonCondition');
 
       // Act
-      service.processCondition(condition);
+      service.processCondition(condition,0);
 
       // Assert
       expect(comparisonConditionSpy).toHaveBeenCalled();
@@ -476,7 +482,7 @@ describe('RulesService', () => {
       const listCheckConditionSpy = spyOn(service, 'listCheckCondition');
 
       // Act
-      service.processCondition(condition);
+      service.processCondition(condition,0);
 
       // Assert
       expect(listCheckConditionSpy).toHaveBeenCalled();
@@ -492,7 +498,7 @@ describe('RulesService', () => {
       const valueCheckConditionSpy = spyOn(service, 'valueCheckCondition');
 
       // Act
-      service.processCondition(condition);
+      service.processCondition(condition,0);
 
       // Assert
       expect(valueCheckConditionSpy).toHaveBeenCalled();
@@ -504,7 +510,7 @@ describe('RulesService', () => {
       const processConditionsSpy = spyOn(service, 'processConditions');
 
       // Act
-      service.processCondition(condition);
+      service.processCondition(condition,0);
 
       // Assert
       expect(processConditionsSpy).toHaveBeenCalled();
@@ -516,7 +522,7 @@ describe('RulesService', () => {
       const processConditionsSpy = spyOn(service, 'processConditions');
 
       // Act
-      service.processCondition(condition);
+      service.processCondition(condition,0);
 
       // Assert
       expect(processConditionsSpy).not.toHaveBeenCalled();
@@ -535,7 +541,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -552,7 +558,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 'hi');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -571,7 +577,7 @@ describe('RulesService', () => {
       });
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -590,7 +596,7 @@ describe('RulesService', () => {
       });
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -607,7 +613,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 5);
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -624,7 +630,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 'hi');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -641,7 +647,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -658,7 +664,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 'hi');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -675,7 +681,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 10);
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -692,7 +698,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 'hi');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -709,7 +715,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -726,7 +732,7 @@ describe('RulesService', () => {
       const processValueSpy = spyOn(service, 'processValue').and.callFake(() => 'hi');
 
       // Act
-      service.comparisonCondition(condition);
+      service.comparisonCondition(condition,0);
 
       // Assert
       expect(processValueSpy).toHaveBeenCalled();
@@ -744,7 +750,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.listCheckCondition(condition);
+      const isMet = service.listCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(true);
@@ -760,7 +766,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.listCheckCondition(condition);
+      const isMet = service.listCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(false);
@@ -775,7 +781,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.listCheckCondition(condition);
+      const isMet = service.listCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(false);
@@ -792,7 +798,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.listCheckCondition(condition);
+      const isMet = service.listCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(true);
@@ -810,7 +816,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.valueCheckCondition(condition);
+      const isMet = service.valueCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(true);
@@ -826,7 +832,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.valueCheckCondition(condition);
+      const isMet = service.valueCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(false);
@@ -843,7 +849,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.valueCheckCondition(condition);
+      const isMet = service.valueCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(false);
@@ -860,7 +866,7 @@ describe('RulesService', () => {
       };
 
       // Act
-      const isMet = service.valueCheckCondition(condition);
+      const isMet = service.valueCheckCondition(condition,0);
 
       // Assert
       expect(isMet).toEqual(true);

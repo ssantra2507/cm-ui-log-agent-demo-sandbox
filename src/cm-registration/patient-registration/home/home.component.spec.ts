@@ -29,8 +29,8 @@ describe('RGHomeComponent', () => {
   const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [RGHomeComponent, DictionaryComponent, TextComponent],
       imports: [
         ReactiveFormsModule,
@@ -59,7 +59,7 @@ describe('RGHomeComponent', () => {
         Utilities,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RGHomeComponent);

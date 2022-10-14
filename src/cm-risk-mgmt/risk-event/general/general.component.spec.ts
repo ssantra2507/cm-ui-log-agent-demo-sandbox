@@ -47,8 +47,8 @@ describe('GeneralComponent', () => {
   const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [GeneralComponent, DictionaryComponent, DateComponent, TimeComponent, TextComponent],
       imports: [
         ReactiveFormsModule,
@@ -87,7 +87,7 @@ describe('GeneralComponent', () => {
         Utilities,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(GeneralComponent);

@@ -43,8 +43,8 @@ describe('FocuslookupComponent', () => {
   let coreService: CoreService;
   let fixture: ComponentFixture<FocuslookupComponentExtended>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [DictionaryComponent, FocuslookupComponentExtended],
       imports: [
         BrowserAnimationsModule,
@@ -75,7 +75,7 @@ describe('FocuslookupComponent', () => {
         Utilities,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocuslookupComponentExtended);
@@ -142,7 +142,7 @@ describe('FocuslookupComponent', () => {
       component.uiFunctionCode = 'ANGFE';
       component.selectedPatient = { OID: 1 };
       component.selectedEncounter = {};
-
+      // component.cmFunction.LookupOptions={};
       const openFocusFormSpy = spyOn(component, 'openFocusForm').and.callFake(() => null);
       const userFormGetSpy = spyOn(coreService, 'requestUserFormGet').and.callFake(() => of({}));
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FEE');
