@@ -32,7 +32,11 @@ import {
   HCMService,
   RiskEventService,
 } from 'src/cm-services/public-api';
-import { HCMConcurrentReviewEventTabs, HCMConcurrentReviewStorageEntity } from 'src/cm-model/concurrent-review';
+import {
+  HCMConcurrentReviewEventTabs,
+  HCMConcurrentReviewSeriesFields,
+  HCMConcurrentReviewStorageEntity,
+} from 'src/cm-model/concurrent-review';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { from } from 'linq-to-typescript';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
@@ -198,9 +202,8 @@ export class HCMConcurrentReviewComponent
 
   /** Copies data back from the top level of theData to theData.ConcurrentReviews[0] */
   private returnDataToConcurrentReviewsArray() {
-    const theDataKeys = Object.keys(this.theData);
-    for (let key in this.theData?.ConcurrentReviews?.at(0)) {
-      if (theDataKeys.includes(key)) {
+    for (let key in this.theData) {
+      if (!(key in HCMConcurrentReviewSeriesFields)) {
         this.theData.ConcurrentReviews[0][key] = this.theData[key];
         delete this.theData[key];
       }
@@ -353,7 +356,7 @@ export class HCMConcurrentReviewComponent
     if (fromStorage) {
       return;
     }
-    super.afterUserFieldsLoaded();
+
     // Add the current date/time to the Review date/time fields if they're not yet set
     const reviewDateField = this.theForm?.get('DateOfReview');
     const reviewTimeField = this.theForm?.get('TimeOfReview');
@@ -368,6 +371,8 @@ export class HCMConcurrentReviewComponent
         reviewTimeField.setValue(now.format('hh:mm A'));
       }
     }
+
+    this.theForm.markAsPristine();
   }
 
   /** Loads the necessary dictionaries to populate the grid items */

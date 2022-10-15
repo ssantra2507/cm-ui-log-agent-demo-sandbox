@@ -1,12 +1,13 @@
-.status-section.lower-button-bar {
-  margin-top: -10px;
-  min-height: 60px;
+@import 'src/cm-app/variables.scss';
 
-  .form-row {
-    padding: 0;
-  }
+.form-section-nonmodal-expanded {
+  height: calc(100vh - 435px);
+}
 
-  .status-labels label {
-    margin-bottom: 0;
-  }
+.below-tabs-row:before {
+  content: '';
+  width: 85vw;
+  height: 0.5px;
+  background: $mediumgrey;
+  margin: auto;
 }
