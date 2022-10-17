@@ -33,8 +33,6 @@ export class HCMConcurrentReviewPayerComponent extends MidasTabPushComponent<HCM
 
   /** Click handler for the View Payer button. Launches modal with string retrieved from db */
   onClickViewPayerButton() {
-    console.log('clicked');
-
     const currentRow = this.getCurrentRow('Payers');
     const payer = this.theForm?.get('Payers')?.value[currentRow]?.Payer;
 
