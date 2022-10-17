@@ -198,6 +198,26 @@ export class CMValidators {
     };
   }
 
+  /** noPastDateValidator Validator that checks to see if date field represents a past date.
+   * @return a JSON object with the validation error ({pastDate: true}) or null
+   */
+  noPastDateValidator() {
+    const now: Date = new Date();
+    return (control: AbstractControl): { pastDate: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const date = new Date(control.value);
+      return date < now ? { pastDate: true } : null;
+    };
+  }
+
   /** patientNameValidator Validator that checks to see if name has a , between words.
    * @return a JSON object with the validation error ({futureDate: true}) or null
    */

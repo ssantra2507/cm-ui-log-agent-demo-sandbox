@@ -90,6 +90,11 @@ const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'casemanagement',
+    loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'remindernote/:action/:NoteIndex',
     component: AddReminderComponent,
     canActivate: [AuthenticationGuard],

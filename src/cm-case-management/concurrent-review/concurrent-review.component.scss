@@ -1,0 +1,13 @@
+@import 'src/cm-app/variables.scss';
+
+.form-section-nonmodal-expanded {
+  height: calc(100vh - 435px);
+}
+
+.below-tabs-row:before {
+  content: '';
+  width: 85vw;
+  height: 0.5px;
+  background: $mediumgrey;
+  margin: auto;
+}
