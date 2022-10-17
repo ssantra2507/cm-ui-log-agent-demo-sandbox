@@ -47,6 +47,28 @@
               </div>
             </tab>
             <tab
+              heading="Services"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('AuthorizationService') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                style="overflow-x: auto"
+              >
+                <cm-authorization-services
+                  [theForm]="this.theForm"
+                  [submittedInvalid]="submittedInvalid"
+                  [theModel]="this.theData"
+                  [isInquiry]="isInquiryMode"
+                  [authorizationServiceDataDict]="authorizationServiceDataDict"
+                  [typeOfServiceDataDict]="typeOfServiceDataDict"
+                  [authorizationServicesTemplate]="authorizationServicesTemplate"
+                  [moreOrLessButtonStateFlags]="moreOrLessButtonStateFlags"
+                ></cm-authorization-services>
+              </div>
+            </tab>
+            <tab
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"

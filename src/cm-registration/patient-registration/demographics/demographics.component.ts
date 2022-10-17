@@ -8,6 +8,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientPatientIDNumbers, UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatReg } from 'src/cm-model/public-api';
 import { RegistrationService } from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** Component declarator for the Registration Demographics component */
 @Component({
@@ -71,13 +72,16 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
    * Creates an instance of rgdemographics component.
    * @param utils utility helper functions
    * @param registrationService registration service
+   * @param modalService modalService instance
+   * @param uiControlComponentService is the instance of uiControlComponentService which is used to emit changeevent for custom control
    */
   constructor(
     public utils: Utilities,
     private registrationService: RegistrationService,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
-    super(modalService);
+    super(modalService, uiControlComponentService);
   }
 
   /**

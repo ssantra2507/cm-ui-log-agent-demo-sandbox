@@ -55,7 +55,7 @@ export class MenuService {
       if (this.entryArray.length > 0) {
         menuItems.push({
           label: 'Entry',
-          icon: 'fa fa-plus',
+          icon: isIPadScreen ? 'fa fa-plus' : '',
           styleClass: 'p-menuitem-showdrop text-center',
           items: this.entryArray.map((item) => {
             return this.buildMenuItem(item, false, isIPadScreen);
@@ -64,7 +64,7 @@ export class MenuService {
       }
       menuItems.push({
         label: 'Reports',
-        icon: 'fa fa-print',
+        icon: isIPadScreen ? 'fa fa-print' : '',
         styleClass: 'p-menuitem-showdrop text-center',
         items: [
           {
@@ -102,7 +102,7 @@ export class MenuService {
       if (this.lookupArray.length > 0) {
         menuItems.push({
           label: 'Lookup',
-          icon: 'fa fa-search',
+          icon: isIPadScreen ? 'fa fa-search' : '',
           styleClass: 'p-menuitem-showdrop text-center',
           items: this.lookupArray.map((item) => {
             return this.buildMenuItem(item, false, isIPadScreen);

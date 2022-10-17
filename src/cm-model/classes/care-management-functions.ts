@@ -193,11 +193,17 @@ export class CMFunctionsTree {
     DefaultRoute: '/registration/authorization/',
     MidFMNumber: 78,
     GlobalReference: ['MAUTH', 'MAUTHE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, authorizationOID: number) => {
-      return functionCode + '|' + patientOID + '|' + authorizationOID;
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + episodeOID;
     },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, authorizationOID: number) => {
-      return [baseRoute, functionCode, patientOID, authorizationOID];
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, episodeOID];
     },
   };
   public static FocusStudyEncounter: CMModuleFunction = {

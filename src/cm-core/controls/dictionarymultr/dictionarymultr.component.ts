@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input, OnChanges } from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -14,6 +14,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
+import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
 
 /** component declaration for the dictionary multr control */
 @Component({
@@ -34,7 +35,7 @@ import { CommonDictionaryComponent } from '../commondictionary.component';
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges {
+export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -132,7 +133,9 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     dictionaryService: DictionaryService,
     private modalService: BsModalService,
     private fb: FormBuilder,
-    parent: FormGroupDirective
+    parent: FormGroupDirective,
+    private cdRef: ChangeDetectorRef,
+    private UIControlCompService: UIControlComponentService,
   ) {
     super(dictionaryService);
     this.controlForm = parent;
@@ -149,6 +152,12 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     if (changes.parentArray) {
       this.buildControl();
     }
+  }
+
+  ngAfterViewInit() {
+    this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName, ])=>{
+      if(fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
+    })
   }
 
   /**

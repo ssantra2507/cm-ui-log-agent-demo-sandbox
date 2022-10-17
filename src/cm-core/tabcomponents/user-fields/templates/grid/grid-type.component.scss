@@ -17,6 +17,9 @@
 
 .grid-header P {
   margin-bottom: 0px !important;
+  overflow: hidden;
+  white-space: break-spaces;
+  word-break: break-word;
 }
 
 .action-button-dropdown {
@@ -33,6 +36,7 @@
   overflow-y: hidden !important;
   min-height: 75px !important;
   border: 1px solid #dee2e6 !important;
+  width: 100% !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body-row {

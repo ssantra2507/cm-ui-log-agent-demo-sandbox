@@ -175,7 +175,8 @@ a.app-title:hover {
     background-color: white;
     z-index: 999;
     position: absolute;
-    top: 0px;
+    top: 48px;
+    right: 0px;
   }
 
   ::ng-deep body #mainheader .d-flex.flex-row-reverse.sub-right-align.p-menubar.p-component .p-menuitem-text {
@@ -208,7 +209,7 @@ a.app-title:hover {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   ::ng-deep body .p-menubar .p-submenu-list {
     position: absolute !important;
-    top: 35px !important;
+    top: 42px !important;
     left: -60px !important;
     width: 245px;
   }
@@ -217,4 +218,12 @@ a.app-title:hover {
     top: 0px !important;
     left: 244px !important;
   }
+}
+.symplr-header-logo {
+  height: 24px;
+  width: 58px;
+  margin: 7px 0px;
+}
+.right-container {
+  margin-left: auto;
 }

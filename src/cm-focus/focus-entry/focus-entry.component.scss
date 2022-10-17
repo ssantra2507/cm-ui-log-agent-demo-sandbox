@@ -89,3 +89,11 @@
 .custom-switch .custom-control-label:after {
   margin-top: 1.5px;
 }
+
+.form-section-nonmodal {
+  height: calc(100vh - 270px);
+}
+
+.form-section-nonmodal-expanded {
+  height: calc(100vh - 320px);
+}
