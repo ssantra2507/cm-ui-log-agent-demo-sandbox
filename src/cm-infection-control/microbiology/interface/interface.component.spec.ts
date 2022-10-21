@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { MicrobiologyInterfaceComponent } from './interface.component';
-import {ModalModule,BsModalService} from 'ngx-bootstrap/modal'
+import { ModalModule, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
 describe('MicrobiologyInterfaceComponent', () => {
@@ -11,13 +11,14 @@ describe('MicrobiologyInterfaceComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [MicrobiologyInterfaceComponent],
-      imports:[ModalModule.forRoot()],
-      providers:[BsModalService,
+      imports: [ModalModule.forRoot()],
+      providers: [
+        BsModalService,
         {
-          provider:MidasTabPushComponent, useClass: MicrobiologyInterfaceComponent
-        }
+          provider: MidasTabPushComponent,
+          useClass: MicrobiologyInterfaceComponent,
+        },
       ],
-      
     }).compileComponents();
   });
 
