@@ -29,7 +29,7 @@ import {
   FocusDefnType,
 } from 'projects/cm-midas-api';
 
-const modalOptions = {
+const modalOptions: any = {
   initialState: {
     title: 'test',
     message: 'test',
@@ -51,7 +51,7 @@ describe('RdeHomeComponent', () => {
   let modalService: BsModalService;
   let modalRef: BsModalRef;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
@@ -149,7 +149,7 @@ describe('RdeHomeComponent', () => {
   //       let title = 'Select a Patient and Encounter';
   //       expect(component.formTitle).toEqual(title);
   //     }));
-      
+
   //     it('updates form headers given location within form navigation (titles...)', fakeAsync(()=>{
   //       component.showPatientLookup = true;
   //       component.rdeForm.controls.selectedForm.setValue({ Name: 'Form' });
@@ -174,8 +174,6 @@ describe('RdeHomeComponent', () => {
   //     }));
   //   });
   // });
-
-
 
   describe(`checkAccess`, () => {
     it(`should return true if timeout has not expired and rde modules are allowed`, () => {

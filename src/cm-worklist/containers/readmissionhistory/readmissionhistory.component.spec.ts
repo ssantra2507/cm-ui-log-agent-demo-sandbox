@@ -21,8 +21,8 @@ describe('ReadmissionhistoryComponent', () => {
   let component: ReadmissionhistoryComponent;
   let fixture: ComponentFixture<ReadmissionhistoryComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [ReadmissionhistoryComponent],
       imports: [
         RouterTestingModule,
@@ -50,7 +50,7 @@ describe('ReadmissionhistoryComponent', () => {
         ApiWorklistService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ReadmissionhistoryComponent);
