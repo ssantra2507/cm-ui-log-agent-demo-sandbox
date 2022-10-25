@@ -33,8 +33,8 @@ describe('FocusUnauthLoginComponent', () => {
   let fixture: ComponentFixture<FocusUnauthLoginComponent>;
   let helpService: HelpService;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [FocusUnauthLoginComponent],
       imports: [
         RouterTestingModule,
@@ -64,7 +64,7 @@ describe('FocusUnauthLoginComponent', () => {
         ApiHelpService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthLoginComponent);

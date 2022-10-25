@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PriorConditionsComponent } from './prior-conditions.component';
 
-import { Component, ChangeDetectionStrategy, ChangeDetectorRef, Input } from '@angular/core';
+import { ChangeDetectorRef } from '@angular/core';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
@@ -12,11 +12,14 @@ describe('PriorConditionsComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ PriorConditionsComponent ],
-      imports:[ModalModule.forRoot()],
-      providers:[BsModalService,{provide:MidasTabPushComponent,useClass:PriorConditionsComponent}]
-    })
-    .compileComponents();
+      declarations: [PriorConditionsComponent],
+      imports: [ModalModule.forRoot()],
+      providers: [
+        BsModalService,
+        ChangeDetectorRef,
+        { provide: MidasTabPushComponent, useClass: PriorConditionsComponent },
+      ],
+    }).compileComponents();
   });
 
   beforeEach(() => {

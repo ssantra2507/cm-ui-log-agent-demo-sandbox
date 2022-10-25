@@ -16,14 +16,14 @@ describe('RGOtherNamesComponent', () => {
   const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [RGOtherNamesComponent, DictionaryComponent, TextComponent],
       imports: [ReactiveFormsModule, HttpClientTestingModule, FormsModule],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [{ provide: FormBuilder, useValue: formBuilder }],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RGOtherNamesComponent);

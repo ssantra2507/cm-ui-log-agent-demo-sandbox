@@ -6,15 +6,17 @@ import { DatePipe } from '@angular/common';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { BsDatepickerConfig, BsDatepickerDirective } from 'ngx-bootstrap/datepicker';
 import { DeviceDetectorService } from 'ngx-device-detector';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 describe('DateComponent', () => {
   let component: DateComponent;
   let fixture: ComponentFixture<DateComponent>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DateComponent],
       imports: [
+        BrowserAnimationsModule,
         BsDatepickerModule.forRoot(),
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -25,7 +27,7 @@ describe('DateComponent', () => {
         }),
         TooltipModule.forRoot(),
       ],
-      providers: [DatePipe,BsDatepickerConfig,BsDatepickerDirective,DeviceDetectorService],
+      providers: [DatePipe, BsDatepickerConfig, BsDatepickerDirective, DeviceDetectorService],
     }).compileComponents();
   });
 
