@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, QueryList, ViewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';

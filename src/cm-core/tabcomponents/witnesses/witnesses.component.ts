@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, QueryList, ViewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormGroup, FormArray } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RiskEvent } from 'src/cm-model/public-api';
