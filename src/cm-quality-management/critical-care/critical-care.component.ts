@@ -26,6 +26,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 @Component({
   selector: 'cm-critical-care',
   templateUrl: './critical-care.component.html',
@@ -95,7 +97,8 @@ export class CriticalCareComponent extends ModuleComponent<CriticalCare, Critica
     private qmApiService: QMService,
     private riskEventService: RiskEventService,
     helpService: HelpService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -116,7 +119,9 @@ export class CriticalCareComponent extends ModuleComponent<CriticalCare, Critica
       rulesService,
       spinner,
       CMFunctionsTree.CriticalCare,
-      helpService
+      helpService,
+      null,
+      uiControlComponentService
     );
 
     this.formName = 'CriticalCare';

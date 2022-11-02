@@ -494,6 +494,7 @@
               fgName="PatientRelationsParameters"
               [templateItem]="parameterTemplate"
               [parentArray]="theModel.PatientRelationsParameters"
+              (changed)="onUIControlValueChange('PatientRelationsParameters', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { hasValue } from 'src/cm-core/classes/utilities';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { tap } from 'rxjs/operators';
 import { RiskEvent } from 'src/cm-model/risk-event';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** component declarator for the General tab on the Risk Events form */
 @Component({
@@ -31,9 +32,10 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   constructor(
     private riskEventService: RiskEventService,
     private patientservice: PatientService,
-    protected modalService: BsModalService
+    protected modalService: BsModalService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
-    super(modalService);
+    super(modalService, uiControlComponentService);
   }
 
   /** Initialization routine for the General tab class */

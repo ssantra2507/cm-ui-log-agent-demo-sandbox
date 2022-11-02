@@ -18,6 +18,7 @@
         [templateItem]="outcomeTemplate"
         [parentArray]="theModel.Outcomes"
         (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+        (changed)="onUIControlValueChange('Outcomes', $event)"
       ></cm-dictionarymultr>
     </div>
   </div>
@@ -67,8 +68,8 @@
   <div class="row multiline-table-header pl-0 pr-1" *ngIf="theForm.get('Interventions')">
     <div class="col-md-12">
       <div class="row form-row multiline-table-header py-0 px-0 m-0">
-        <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-          <div class="form-row" style="padding: 0px;">
+        <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
+          <div class="form-row" style="padding: 0px">
             <div class="col-4 grid-header px-2">Date</div>
             <div class="col grid-header px-2">Intervention</div>
             <div class="col-auto grid-header pl-0 pr-1"></div>
@@ -85,7 +86,7 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Interventions'); let i = index"
           class="form-row m-0"
-          style="padding: 0px;"
+          style="padding: 0px"
           [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
           formGroupName="{{ i }}"
           id="OutcomesTypeGrid{{ i }}"
@@ -136,7 +137,7 @@
               container="body"
               aria-labelledby="dropdownMenuButton"
               [attr.aria-labelledby]="'interventionmenu' + i"
-              style="min-width: 50px;"
+              style="min-width: 50px"
             >
               <li class="dropdown-header text-body">Row Actions</li>
               <br />

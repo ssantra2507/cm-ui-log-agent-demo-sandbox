@@ -7,6 +7,8 @@ import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { hasValue } from '../../classes/utilities';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** component declarator for the Outcomes Tab on the Risk Event form */
 @Component({
   selector: 'cm-tab-outcomes',
@@ -49,8 +51,8 @@ export class OutcomesComponent
   public outcomesTypeGridLength: number;
 
   /** class constructor */
-  constructor(modalService: BsModalService) {
-    super(modalService);
+  constructor(modalService: BsModalService, protected uiControlComponentService: UIControlComponentService) {
+    super(modalService, uiControlComponentService);
   }
 
   /** Intialization of component */

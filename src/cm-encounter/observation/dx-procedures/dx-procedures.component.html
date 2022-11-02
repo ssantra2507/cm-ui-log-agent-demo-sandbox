@@ -20,6 +20,7 @@
               displayField="DischargeDiagnosis"
               (changed)="detectChanges()"
               [disabled]="isInquiry"
+              (changed)="onUIControlValueChange('DischargeDiagnosis', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>

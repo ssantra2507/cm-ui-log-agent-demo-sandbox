@@ -268,7 +268,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * Emit the controlName via the subject in the uiControlComponentService
    * @param uiControlName
    */
-  public onUIControlValueChage(uiControlName: string, uiControlValue: unknown) {
+  public onUIControlValueChange(uiControlName: string, uiControlValue: unknown) {
     this.uiControlComponentService?.onUIControlValueChange(uiControlName, uiControlValue);
   }
 

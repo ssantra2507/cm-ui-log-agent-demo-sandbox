@@ -18,6 +18,7 @@
             fgName="PhysicianWitnesses"
             [templateItem]="this.physicianWitnessTemplate"
             [parentArray]="this.theModel.PhysicianWitnesses"
+            (changed)="onUIControlValueChange('PhysicianWitnesses', $event)"
           ></cm-dictionarymultr>
         </div>
       </div>
