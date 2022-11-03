@@ -1,13 +1,13 @@
-import { async, ComponentFixture, fakeAsync, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HeaderComponent } from './header.component';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { ModalModule } from 'ngx-bootstrap/modal';
 // import { DesktopIconComponent } from 'src/cm-integration/component/desktop-icon/desktop-icon.component';
-import { AuthenticationService, HomeService, LogoutReason  } from 'src/cm-services/public-api';
+import { AuthenticationService, HomeService  } from 'src/cm-services/public-api';
 import { DebugElement, Directive } from '@angular/core';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { MenubarModule } from 'primeng/menubar';
@@ -19,17 +19,14 @@ import {
   AuthService as ApiAuthService,
   PatientService as ApiPatientService,
   RDEService as ApiRDEService,
+  HomeService as ApiHomeService,
+  HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
 import { Router } from '@angular/router';
-import { event } from 'jquery';
-import { By } from '@angular/platform-browser';
 import { Location } from '@angular/common';
-import { RdeService } from 'src/cm-services/core/rde.service';
-import {
-  ChangeDetectorRef,
-} from '@angular/core';
 
-import { MenuService } from 'src/cm-services/core/menu.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { DesktopIconService } from 'src/cm-integration/service/desktop-icon.service';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -73,21 +70,19 @@ describe('HeaderComponent', () => {
       providers: [
         BsModalService,
         {
-          provide: AuthenticationService,
+          provider: AuthenticationService,
           useClass: MockAuthenticationService,
         },
         ApiCoreService,
         ApiAuthService,
         ApiPatientService,
         ApiRDEService,
-        IntegrationService,
-        AuthenticationService,
         HomeService,
-        RdeService,
-        ChangeDetectorRef,
-        BsModalRef,
-        LogoutReason,
-        MenuService
+        HelpService,
+        ApiHomeService,
+        ApiHelpService,
+        DesktopIconService,
+        IntegrationService
       ],
     }).compileComponents();
   });
