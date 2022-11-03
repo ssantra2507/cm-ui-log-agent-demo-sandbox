@@ -4,12 +4,12 @@ import { RdeHomeComponent } from './rde-home.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
-import { Keepalive } from '@ng-idle/keepalive';
+import { Keepalive, NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ListboxModule } from 'primeng/listbox';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Injectable, NO_ERRORS_SCHEMA } from '@angular/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DatePipe } from '@angular/common';
 import { ToastrModule } from 'ngx-toastr';
@@ -44,6 +44,25 @@ const modalOptions: any = {
   ignoreBackdropClick: true,
   class: 'message-dialog',
 };
+
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
+
 
 describe('RdeHomeComponent', () => {
   let component: RdeHomeComponent;
@@ -80,7 +99,7 @@ describe('RdeHomeComponent', () => {
         BsModalService,
         BsModalRef,
         Idle,
-        IdleExpiry,
+        { provide: IdleExpiry, useClass: MockExpiry },
         ApiPatientService,
         ApiCoreService,
         ApiAuthService,
@@ -95,7 +114,7 @@ describe('RdeHomeComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RdeHomeComponent);
-    component = fixture.componentInstance;
+    component = fixture?.componentInstance;
     modalService = TestBed.inject(BsModalService);
     modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
