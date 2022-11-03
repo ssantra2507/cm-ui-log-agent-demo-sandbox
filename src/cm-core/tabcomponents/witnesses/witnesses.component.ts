@@ -3,6 +3,8 @@ import { FormGroup, FormArray } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RiskEvent } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-component';
 
 /** component declaration for the Witnesses Component */
 @Component({
@@ -13,7 +15,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 })
 
 /** Witnesses Component class which is the component used to describe the witnesses tab on the form. */
-export class WitnessesComponent {
+export class WitnessesComponent extends UiFaControlComponent {
   /** theForm is the responsive form group for the overall Form */
   @Input() theForm: FormGroup;
   /** theModel is the data model for the overall Form */
@@ -38,7 +40,9 @@ export class WitnessesComponent {
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
 
   /** constructor method for the Witnesses Component */
-  constructor() {}
+  constructor(protected uiControlComponentService?: UIControlComponentService) {
+    super(uiControlComponentService);
+  }
 
   /** getOtherWitnessError - Calculates the witness error message and returns a boolean indicating whether or not there's an error
    * @param errorName - String indicating the name of the validation error to search for

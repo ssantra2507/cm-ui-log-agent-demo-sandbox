@@ -191,7 +191,7 @@
               [templateItem]="{ MaternalRiskFactor: [''], MaternalRiskFactorName: '' }"
               [parentArray]="this.theModel?.MaternalRiskFactors"
               [disabled]="isInquiry"
-              (changed)="detectChanges()"
+              (changed)="detectChanges(); onUIControlValueChange('MaternalRiskFactors', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -214,7 +214,7 @@
               [parentArray]="this.theModel?.LaborRiskFactors"
               displayField="LaborRiskFactors"
               [disabled]="isInquiry"
-              (changed)="detectChanges()"
+              (changed)="detectChanges(); onUIControlValueChange('LaborRiskFactors', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -238,7 +238,7 @@
               [templateItem]="{ Type: [''], TypeName: '' }"
               [parentArray]="this.theModel?.AnesthesiaTypes"
               displayField="AnesthesiaTypes"
-              (changed)="detectChanges()"
+              (changed)="detectChanges(); onUIControlValueChange('AnesthesiaTypes', $event)"
               [disabled]="isInquiry"
             ></cm-dictionarymultr>
           </div>
@@ -261,7 +261,7 @@
               [templateItem]="{ Parameter: [''], ParameterName: '' }"
               [parentArray]="this.theModel?.DeliveryParameters"
               displayField="DeliveryParameters"
-              (changed)="detectChanges()"
+              (changed)="detectChanges(); onUIControlValueChange('DeliveryParameters', $event)"
               [disabled]="isInquiry"
             ></cm-dictionarymultr>
           </div>

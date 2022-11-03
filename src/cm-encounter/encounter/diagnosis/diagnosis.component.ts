@@ -5,6 +5,8 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { EncounterModel } from '../../classes/encounter-model';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** diagnosis tab component declarator */
 @Component({
   selector: 'cm-encounter-diagnosis',
@@ -45,8 +47,8 @@ export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterMo
   /**
    * Creates an instance of cm encounter diagnosis component.
    */
-  constructor(protected modalService: BsModalService) {
-    super(modalService);
+  constructor(protected modalService: BsModalService, protected uiControlComponentService: UIControlComponentService) {
+    super(modalService, uiControlComponentService);
   }
 
   /**Set the initial length of diagnosis grid */

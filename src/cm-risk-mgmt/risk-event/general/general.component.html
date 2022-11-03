@@ -311,6 +311,7 @@
               fgName="RiskParameters"
               [templateItem]="this.riskParameterTemplate"
               [parentArray]="this.theModel.RiskParameters"
+              (changed)="onUIControlValueChange('RiskParameters', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>

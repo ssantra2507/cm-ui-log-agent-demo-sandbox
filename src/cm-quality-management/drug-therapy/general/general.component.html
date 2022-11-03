@@ -146,6 +146,7 @@
               displayField="AdverseReactions"
               (changed)="detectChanges()"
               [disabled]="isInquiry"
+              (changed)="onUIControlValueChange('AdverseReactions', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>

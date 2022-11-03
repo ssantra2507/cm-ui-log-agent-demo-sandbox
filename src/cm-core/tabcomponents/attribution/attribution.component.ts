@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-component';
 
 /** attribution component declarator */
 @Component({
@@ -12,7 +14,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 })
 
 /** Attribution Component class.  This class will represent code needed for managing the form's Attribution tab */
-export class AttributionComponent {
+export class AttributionComponent extends UiFaControlComponent {
   /** theForm is the form group for the overall form.  It contains the responsive form data for the overall form. */
   @Input() theForm: FormGroup;
   /** theModel is the data behind the form for the overall Form */
@@ -43,5 +45,7 @@ export class AttributionComponent {
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
 
   /** constructor object for the Attribution class */
-  constructor() {}
+  constructor(protected uiControlComponentService?: UIControlComponentService) {
+    super(uiControlComponentService);
+  }
 }

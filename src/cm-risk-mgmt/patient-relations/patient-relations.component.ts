@@ -34,6 +34,8 @@ import {
 } from 'src/cm-services/public-api';
 import { PatientRelationsService } from 'src/cm-services/risk-mgmt/patient-relations.service';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** component declaration for the Patient Relations component */
 @Component({
   selector: 'cm-risk-mgmt-patient-relations',
@@ -146,7 +148,8 @@ export class PatientRelationsComponent
     protected helpService: HelpService,
     protected fieldRulesService: FieldRulesService,
     protected loaderService: LoaderService,
-    protected rulesService: RulesService
+    protected rulesService: RulesService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -165,7 +168,11 @@ export class PatientRelationsComponent
       fieldRulesService,
       loaderService,
       rulesService,
-      spinner
+      spinner,
+      null,
+      helpService,
+      null,
+      uiControlComponentService
     );
     this.navStartEventSubscribe();
   }
