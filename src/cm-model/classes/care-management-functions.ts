@@ -542,6 +542,12 @@ export class CareManagementFunctions {
       ActionArgs: ['/worklist'],
     },
     {
+      DisplayName: 'User Fields Definition',
+      FunctionCode: MidasFunctions.ESD,
+      ClickAction: 'routerLink',
+      ActionArgs: ['/worklist'],
+    },
+    {
       DisplayName: 'Discharge Entry',
       FunctionCode: MidasFunctions.DC,
       ClickAction: 'openPatientLookup',
