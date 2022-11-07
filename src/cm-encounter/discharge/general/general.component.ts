@@ -20,6 +20,8 @@ import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EncounterModel } from '../../classes/encounter-model';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** component declaration for discharge general */
 @Component({
   selector: 'cm-encounter-discharge-general',
@@ -69,8 +71,8 @@ export class DischargeGeneralComponent
    * @param fb - FormBuilder is the instance used to manage Reactive Forms
    * @param utils - Utilities class is used for utility functions
    */
-  constructor(protected modalService: BsModalService) {
-    super(modalService);
+  constructor(protected modalService: BsModalService, protected uiControlComponentService: UIControlComponentService) {
+    super(modalService, uiControlComponentService);
   }
 
   /** cleanup on destroying the component - currently unsubscribes to form changes */

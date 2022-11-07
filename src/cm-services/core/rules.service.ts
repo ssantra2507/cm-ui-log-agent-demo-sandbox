@@ -895,12 +895,12 @@ export class RulesService {
       let isFieldBasedCondition = condition?.Values.every((cond) => cond.FieldID);
       if (isFieldBasedCondition) {
         // get the field type of the field
-        let fieldType = this.context.userFields.get(condition.FieldID).Type;
+        let fieldType = this.context.userFields.get(condition.FieldID)?.Type;
         //get the checkvalues with field Id, to determine the field type
         let checkValues = this.processValues(condition.Values, true).map((fld) => ({
           fieldId: fld.fieldId,
           checkValue: fld.fieldValue,
-          type: this.context.userFields.get(fld.fieldId).Type,
+          type: this.context.userFields.get(fld.fieldId)?.Type,
         }));
         //check the inList condition of various combination in Bug 376599 history
         if (
@@ -2199,7 +2199,7 @@ export class RulesService {
    * @param tabFieldID - Tab ID
    * @returns memberFieldsID as string[]
    */
-  private getMemberFields(parentFieldID: string): string[] {
+  public getMemberFields(parentFieldID: string): string[] {
     let memberFieldsID: string[] = [];
     Array.from(this.context.userFields.values())
       .filter((field) => field?.MemberOf === parentFieldID)

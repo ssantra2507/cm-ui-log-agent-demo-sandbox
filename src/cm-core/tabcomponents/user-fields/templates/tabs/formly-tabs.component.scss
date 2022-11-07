@@ -2,6 +2,7 @@
   border: 1px solid #ddd;
   border-top: 0;
   padding: 1em;
+  overflow-y: auto;
 }
 
 :host ::ng-deep .nav-pills {

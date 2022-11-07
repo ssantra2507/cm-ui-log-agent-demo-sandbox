@@ -21,6 +21,8 @@ import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { disableControl, hasValue, Utilities } from '../../classes/utilities';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** component declarator for the referrals tab
  * the Change Detection Default strategy is required in order to make sure that the AttachFiles icon is getting updated.
  * Ideally we'd change it to OnPush and expect this to have IE issues.
@@ -129,9 +131,10 @@ export class ReferralsComponent
   constructor(
     protected modalService: BsModalService,
     private cdRef: ChangeDetectorRef,
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
-    super(modalService);
+    super(modalService, uiControlComponentService);
   }
 
   /** Initialization routine for the Referrals tab class */

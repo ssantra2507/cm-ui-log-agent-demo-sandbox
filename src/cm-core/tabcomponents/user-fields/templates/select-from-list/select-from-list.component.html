@@ -1,6 +1,6 @@
 <ng-container *ngIf="!fieldData.inGrid; else ngSelectGridWrapperTemplate">
   <div>
-    <div [ngClass]="fieldData.fieldWidth || 'col'">
+    <div class="col">
       <div class="row">
         <div class="col pl-0">
           <div *ngIf="(to.disabled || this.fieldData.isInquiry) && !to.multiple; else ngSelectTemplate">
@@ -45,7 +45,7 @@
       class="form-control-field"
       [disabled]="to.disabled || this.fieldData.isInquiry"
       [value]="getSelectFieldValues()"
-      style="vertical-align: middle; margin: auto;"
+      style="vertical-align: middle; margin: auto"
     >
     </cm-text>
   </div>

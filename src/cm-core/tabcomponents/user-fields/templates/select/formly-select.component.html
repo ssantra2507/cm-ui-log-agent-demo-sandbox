@@ -1,7 +1,7 @@
 <ng-container>
   <div [ngClass]="fieldData.inGrid ? 'col pr-2' : fieldData.fieldWidth || 'col'">
     <div class="row flex-nowrap">
-      <div class="col pl-0 dictionary-col" [ngClass]="{ 'pr-0': fieldData.inGrid }">
+      <div class="col dictionary-col" [ngClass]="{ 'pr-0 pl-0': fieldData.inGrid }">
         <div
           class="form-icon-wrapper pr-2"
           [ngClass]="{ 'my-n1': to.multiple, col: fieldData.inGrid, 'pl-0': fieldData.inGrid }"

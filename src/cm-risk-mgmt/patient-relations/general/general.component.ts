@@ -10,6 +10,8 @@ import { PatientRelationsEvent } from 'src/cm-model/patient-relations';
 import { PatientService } from 'src/cm-services/public-api';
 import { PatientRelationsService } from 'src/cm-services/risk-mgmt/patient-relations.service';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** Component declaration for the patient relations general page */
 @Component({
   selector: 'cm-patient-relations-general',
@@ -69,9 +71,10 @@ export class PatientRelationsGeneralComponent
     protected modalService: BsModalService,
     private patientRelationsService: PatientRelationsService,
     private fb: FormBuilder,
-    private patientservice: PatientService
+    private patientservice: PatientService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
-    super(modalService);
+    super(modalService, uiControlComponentService);
   }
 
   /** Initialization routine for the General tab class */

@@ -25,6 +25,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 @Component({
   selector: 'cm-obstetrics',
   templateUrl: './obstetrics.component.html',
@@ -62,7 +64,8 @@ export class ObstetricsComponent extends ModuleComponent<Obstetrics, ObstetricsS
     private qmApiService: QMService,
     helpService: HelpService,
     private riskEventService: RiskEventService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -83,7 +86,9 @@ export class ObstetricsComponent extends ModuleComponent<Obstetrics, ObstetricsS
       rulesService,
       spinner,
       CMFunctionsTree.Obstetrics,
-      helpService
+      helpService,
+      null,
+      uiControlComponentService
     );
 
     this.formName = 'OB';

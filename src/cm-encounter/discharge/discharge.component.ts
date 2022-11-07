@@ -31,6 +31,8 @@ import {
 } from 'src/cm-services/public-api';
 import { EncounterModel } from '../classes/encounter-model';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
 
@@ -232,7 +234,8 @@ export class DischargeComponent
     protected helpService: HelpService,
     protected loaderService: LoaderService,
     private location: Location,
-    public commonPropertiesService: CommonPropertiesService
+    public commonPropertiesService: CommonPropertiesService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -251,7 +254,11 @@ export class DischargeComponent
       null,
       loaderService,
       null,
-      spinner
+      spinner,
+      null,
+      helpService,
+      commonPropertiesService,
+      uiControlComponentService
     );
     this.navStartEventSubscribe();
   }

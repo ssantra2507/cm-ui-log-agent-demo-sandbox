@@ -49,6 +49,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** Component declarator for the risk event component. */
 @Component({
   selector: 'app-risk-event',
@@ -176,7 +178,8 @@ export class RiskEventComponent
     protected loaderService: LoaderService,
     protected encounterService: EncounterService,
     protected qmService: QMService,
-    protected rulesService: RulesService
+    protected rulesService: RulesService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -195,7 +198,11 @@ export class RiskEventComponent
       fieldRulesService,
       loaderService,
       rulesService,
-      spinner
+      spinner,
+      null,
+      helpService,
+      null,
+      uiControlComponentService
     );
     this.navStartEventSubscribe();
   }

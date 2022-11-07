@@ -305,9 +305,6 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       case 'xlsx':
       case 'xls':
       case 'pdf':
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
       case 'tiff':
         this.openPDFWebViewer(index);
         break;
@@ -319,9 +316,11 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       case 'bmp':
       case 'gif':
       case 'svg':
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
         this.openMiscFilesViewer(index);
         break;
-
       // For the file types other than above mentioned, a default case as download file with a warning msg to the User. //
       // will revisit later based on the requirement
       default:

@@ -22,6 +22,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [(ngModel)]="selectedValue"
             (ngModelChange)="onChange()"
             [ngClass]="'d-flex'"
+            [ngStyle]="{ 'white-space': 'normal' }"
           >
           </p-radioButton>
           <div *ngIf="!fieldData.inGrid" class="mt-2" style="display: inline-block;">
