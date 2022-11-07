@@ -2233,13 +2233,15 @@ export class WorklistComponent
   }
 
   /** worklistRuleAvailable determines whether a worklist rule is supported by Angular or not.
-   * @param rule - The JSON representation of a rule
+   * @param oid - Object ID of Rule as found within 'activeRulesObject[]' array
    * @returns boolean - True if Angular supports the rule.
    */
-  worklistRuleAvailable(rule: number): boolean {
+  worklistRuleAvailable(oid: number): boolean {
     try {
-      if (this.activeRulesObject[rule]) {
-        return this.worklistService.checkRule(this.activeRulesObject[rule]);
+      if (this.activeRulesObject[oid]) {
+        return this.worklistService.isHCM(this.activeRulesObject[oid])
+          ? true
+          : this.worklistService.checkRule(this.activeRulesObject[oid]);
       }
     } catch (err) {
       return false;
