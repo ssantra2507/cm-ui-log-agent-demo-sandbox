@@ -4,6 +4,8 @@ import { DrugTherapy } from 'projects/cm-midas-api';
 
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 @Component({
   selector: 'cm-drug-therapy-general',
   templateUrl: './general.component.html',
@@ -11,7 +13,11 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DrugTherapyGeneralComponent extends MidasTabPushComponent<DrugTherapy> {
-  constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
+  constructor(
+    modalService: BsModalService,
+    cdRef: ChangeDetectorRef,
+    protected uiControlComponentService: UIControlComponentService
+  ) {
     super(modalService, cdRef);
   }
 }

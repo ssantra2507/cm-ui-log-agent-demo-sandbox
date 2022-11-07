@@ -24,6 +24,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 @Component({
   selector: 'cm-observation',
   templateUrl: './observation.component.html',
@@ -53,7 +55,8 @@ export class ObservationComponent extends ModuleComponent<Observation, Observati
     spinner: NgxSpinnerService,
     private encounterService: EncounterService,
     private riskEventService: RiskEventService,
-    helpService: HelpService
+    helpService: HelpService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -74,7 +77,9 @@ export class ObservationComponent extends ModuleComponent<Observation, Observati
       rulesService,
       spinner,
       CMFunctionsTree.Observation,
-      helpService
+      helpService,
+      null,
+      uiControlComponentService
     );
 
     this.formName = 'Observation';

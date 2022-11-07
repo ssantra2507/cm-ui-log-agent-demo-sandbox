@@ -3,6 +3,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Observation } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 @Component({
   selector: 'cm-observation-dx-procedures',
   templateUrl: './dx-procedures.component.html',
@@ -10,7 +12,11 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ObservationDxProceduresComponent extends MidasTabPushComponent<Observation> {
-  constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
+  constructor(
+    modalService: BsModalService,
+    cdRef: ChangeDetectorRef,
+    protected uiControlComponentService: UIControlComponentService
+  ) {
     super(modalService, cdRef);
   }
 }

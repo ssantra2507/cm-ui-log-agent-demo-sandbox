@@ -20,6 +20,7 @@
               displayField="Consultants"
               (changed)="detectChanges()"
               [disabled]="isInquiry"
+              (changed)="onUIControlValueChange('Consultants', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -43,6 +44,7 @@
               displayField="AdmissionReasons"
               (changed)="detectChanges()"
               [disabled]="isInquiry"
+              (changed)="onUIControlValueChange('AdmissionReasons', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>

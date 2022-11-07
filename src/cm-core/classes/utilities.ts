@@ -86,8 +86,8 @@ export class Utilities {
     return 'Copyright 1987-' + new Date().getFullYear() + ', Midas Healthcare Analytics Solutions.';
   }
 
-   /** basepath */
-   public static getbasepath(): string {
+  /** basepath */
+  public static getbasepath(): string {
     return window.location.href.split('#')[0];
   }
 
@@ -773,6 +773,7 @@ export class Utilities {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
           anyWindow.rsw_suppressWarnings = true;
           anyWindow.rsw_logToConsole = false;
+          anyWindow.rsw_setMinWidthHeight = true;
           anyWindow.rapidSpell.ayt_setupTextBoxes(true);
         }, 200);
       } else {

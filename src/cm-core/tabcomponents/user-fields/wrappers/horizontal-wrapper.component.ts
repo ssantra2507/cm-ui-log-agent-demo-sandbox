@@ -34,7 +34,7 @@ import { isIOSDevice } from '../../../classes/utilities';
         [attr.for]="id"
         class="col-form-label col-12"
         *ngIf="to.label"
-        [ngStyle]="{ 'text-align': this.fieldData?.field?.PromptAlignment, 'min-width': fieldData.promptWidth }"
+        [style.min-width]="calcWidth(fieldData.fieldWidth)"
       >
         <div
           [class]="rulesService.getHelpTextClass(to)"
@@ -50,7 +50,7 @@ import { isIOSDevice } from '../../../classes/utilities';
           }"
         ></div>
       </label>
-      <div [ngStyle]="{ 'min-width': fieldData.fieldWidth }" class="col-12">
+      <div [style.min-width]="calcWidth(fieldData.fieldWidth)" class="col-12">
         <ng-template #fieldComponent> </ng-template>
       </div>
     </div>
@@ -243,5 +243,15 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
       default:
         return false;
     }
+  }
+  /**
+   * calculate and restrict the width in case of multi column layout
+   * @param elementWidth - prompt/field width
+   * @returns width in px
+   */
+  public calcWidth(elementWidth: string): string {
+    return this.fieldData?.field?.Column === 0
+      ? this.fieldData.promptWidth
+      : `${Math.min(280, parseInt(elementWidth))}px`;
   }
 }

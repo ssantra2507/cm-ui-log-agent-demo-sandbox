@@ -1,11 +1,11 @@
-<div #fcontainer class="row m-2" style="overflow-x: hidden; overflow-y: hidden;">
+<div #fcontainer class="row m-2" style="overflow-x: hidden; overflow-y: hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="min-width: 100%;"
+    style="min-width: 100%"
     class="ipad-form-mb"
   >
     <div class="bg-whiteback">
@@ -14,7 +14,7 @@
           <div class="form-row p-0">
             <div class="col-7 grid-header px-1 py-0 pl-2"><label>Procedure</label></div>
             <div class="col grid-header px-1 py-0"><label>Provider</label></div>
-            <div class="col-auto grid-header px-1 py-0" style="min-width: 20px;"></div>
+            <div class="col-auto grid-header px-1 py-0" style="min-width: 20px"></div>
           </div>
         </div>
       </div>
@@ -52,7 +52,7 @@
               (changed)="fillLastItem(item, procedureTemplate); setProcedureGridlength()"
               [displayFields]="['Code', 'Name']"
               container="body"
-              style="width: 100%;"
+              style="width: 100%"
               [cmclass]="hasError(item.get('Procedure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               fieldLabelText="Procedure"
             ></cm-dictionary>
@@ -68,11 +68,11 @@
               (onfocus)="setCurrentRow(i)"
               (changed)="fillLastItem(item, procedureTemplate)"
               container="body"
-              style="width: 100%;"
+              style="width: 100%"
               fieldLabelText="Provider"
             ></cm-dictionary>
           </div>
-          <div class="col-auto px-1 my-1" style="min-width: 20px;">
+          <div class="col-auto px-1 my-1" style="min-width: 20px">
             <button
               id="procedureMenu{{ i }}"
               class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
@@ -90,7 +90,7 @@
               container="body"
               aria-labelledby="dropdownMenuButton"
               [attr.aria-labelledby]="'menu' + i"
-              style="min-width: 50px;"
+              style="min-width: 50px"
             >
               <li class="dropdown-header text-body">Row Actions</li>
               <br />
@@ -188,6 +188,7 @@
                     [displayFields]="['Code', 'Name']"
                     [displayBoth]="true"
                     [loadfromform]="true"
+                    (changed)="onUIControlValueChange('CPTModifierDetails', $event)"
                   ></cm-dictionarymultr>
                 </div>
               </div>
@@ -224,6 +225,7 @@
           [displayFields]="['Code', 'Name']"
           (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
           (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
+          (changed)="onUIControlValueChange('APC', $event)"
         ></cm-dictionarymultr>
       </div>
     </div>
@@ -263,9 +265,7 @@
       </div>
     </div>
     <div class="form-row validation-row">
-      <div class="col-lg-10 ml-auto">
-        &nbsp;
-      </div>
+      <div class="col-lg-10 ml-auto">&nbsp;</div>
     </div>
 
     <div class="row">
