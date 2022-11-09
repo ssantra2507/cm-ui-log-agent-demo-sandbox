@@ -19,7 +19,7 @@ export class PatientLookupOptions {
 
 export class CMFunction {
   FunctionCode: MidasFunctions;
-  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'routerLink';
+  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'routerLink' |'openUserFieldDefinitionLookup';
   ActionArgs?: string[];
   DisplayCode?: string;
   DisplayName?: string;
@@ -544,8 +544,8 @@ export class CareManagementFunctions {
     {
       DisplayName: 'User Fields Definition',
       FunctionCode: MidasFunctions.ESD,
-      ClickAction: 'routerLink',
-      ActionArgs: ['/worklist'],
+      ClickAction: 'openUserFieldDefinitionLookup',
+      DisplayCode: 'ESD',
     },
     {
       DisplayName: 'Discharge Entry',
