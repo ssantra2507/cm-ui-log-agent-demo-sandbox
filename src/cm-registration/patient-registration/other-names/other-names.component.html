@@ -1,5 +1,5 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden;">
+  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Other Names -->
     <div class="row top-row">
@@ -20,6 +20,7 @@
               [dontFillLastItem]="true"
               [showNoEntriesMessage]="true"
               maxlength="100"
+              (changed)="onUIControlValueChange('PreviousPatientName', $event)"
             ></cm-multitext>
           </div>
         </div>

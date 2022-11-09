@@ -20,6 +20,8 @@ import { DictTerm, EncounterProceduresCPTModifiers } from 'projects/cm-midas-api
 import { Subscription } from 'rxjs';
 import { EncounterModel } from '../../classes/encounter-model';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** component declaration for discharge procedures */
 @Component({
   selector: 'cm-encounter-discharge-procedures',
@@ -88,8 +90,12 @@ export class DischargeProceduresComponent
    * @param modalService is the service that manages modal pop-ups
    * @param cdRef - ChangeDetectorRef, provides change detection functionality
    */
-  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {
-    super(modalService);
+  constructor(
+    protected modalService: BsModalService,
+    private cdRef: ChangeDetectorRef,
+    protected uiControlComponentService: UIControlComponentService
+  ) {
+    super(modalService, uiControlComponentService);
   }
 
   /** get Row Detail Label will set the label for the dependent grid. */

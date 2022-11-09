@@ -23,6 +23,8 @@ import {
   RiskEventService,
 } from 'src/cm-services/public-api';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 @Component({
   selector: 'cm-drug-therapy',
   templateUrl: './drug-therapy.component.html',
@@ -50,7 +52,8 @@ export class DrugTherapyComponent extends ModuleComponent<DrugTherapy, DrugThera
     spinner: NgxSpinnerService,
     private qmApiService: QMService,
     private riskEventService: RiskEventService,
-    helpService: HelpService
+    helpService: HelpService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -71,7 +74,9 @@ export class DrugTherapyComponent extends ModuleComponent<DrugTherapy, DrugThera
       rulesService,
       spinner,
       CMFunctionsTree.DrugTherapy,
-      helpService
+      helpService,
+      null,
+      uiControlComponentService
     );
 
     this.formName = 'DrugTherapy';
