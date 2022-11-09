@@ -109,6 +109,26 @@ export class MenuService {
           }),
         });
       }
+
+      menuItems.push({
+        label: 'Form Designer',
+        icon: isIPadScreen ? 'fa fa-file-invoice' : '',
+        styleClass: 'p-menuitem-showdrop text-center',
+        items: [
+          {
+            label: 'Focus Definition',
+            styleClass: 'p-submenu-dropdown-item',
+          },
+          {
+            label: 'User Field Definition',
+            styleClass: 'p-submenu-dropdown-item',
+          },
+          {
+            label: 'Remote Data Entry Definition',
+            styleClass: 'p-submenu-dropdown-item',
+          }
+        ]
+      });
       this.storedHeaderMenuItems = menuItems;
     }
     return menuItems;
@@ -180,20 +200,20 @@ export class MenuService {
       styleClass: 'p-submenu-dropdown-item',
       items: item.SubMenus
         ? item.SubMenus.map((subItem) => {
-            return this.buildMenuItem(subItem, true, isIPadScreen);
-          })
+          return this.buildMenuItem(subItem, true, isIPadScreen);
+        })
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this[item.ClickAction]) {
-              this[item.ClickAction](item, event);
-            } else {
-              this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
-            }
+          if (this[item.ClickAction]) {
+            this[item.ClickAction](item, event);
+          } else {
+            this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
           }
+        }
         : isIPadScreen
-        ? undefined
-        : (event) => {
+          ? undefined
+          : (event) => {
             this.defaultSubMenuAction(event);
           },
       badge: item.ClickAction,
