@@ -222,7 +222,9 @@ export class WorklistService {
   }
 
   /** isHCM determines if a worklist rule is for Hospital Case Management or not.
-   * @param name - Name of the rule: this may come from various sources since HCM Worklists have no rule definition.
+   *  This is typically a string value since HCM Worklists have no rule definition (e.g. rule.label where rule is {label:string, value: SmarTrackworklistRuleWithDefn})
+   *  Note: This may need to be expanded upon for additional standardized worklist names for other HCM modules, once implemented, if applicable.
+   * @param name - Name of the rule
    * @returns boolean - True if rule has an HCM naming convention
    */
   isHCM(name: string): boolean {

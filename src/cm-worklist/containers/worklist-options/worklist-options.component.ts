@@ -477,7 +477,7 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
    * @returns boolean - True if Angular supports the rule.
    */
   worklistRuleAvailable(rule: Rule): boolean {
-    // rule is {Label:string, value: SmarTrackworklistRuleWithDefn}. Do not have a defined type.
+    // rule is {label:string, value: SmarTrackworklistRuleWithDefn}. Do not have a defined type.
     try {
       // SmarTrack Worklist Rules
       if (rule.value.Definition) {

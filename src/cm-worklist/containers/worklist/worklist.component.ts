@@ -963,9 +963,16 @@ export class WorklistComponent
     const encounterOID = this.worklists[index].EncounterOID || 0;
     const pRule = this.worklists[index].Rule as MidasFunctions;
     const userOID = this.midasUser.OID;
-    const episodeOID = this.worklists[index].EpisodeOID;
+    //Episode OID for HCM Worklists will be OID1
+    const episodeOID = this.worklistService.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
+      ? this.worklists[index].OID1
+      : this.worklists[index].EpisodeOID;
     const dbAccessReference = this.cmFunctions.getFunctionFromFunctionCode(pRule).GlobalReference;
-    const ruleTriggerTargetFile = this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
+    //Manually set ruleTriggerTargetFile for HCM Worklists
+    // Note: This may need to be expanded upon for additional standardized worklist names for other HCM modules, once implemented, if applicable.
+    const ruleTriggerTargetFile = this.worklistService.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
+      ? 'MIDUR'
+      : this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
     const dbFilePrefix = ruleTriggerTargetFile.split('(')[0];
     const accessFocusType = this.authenticationService.isAFocusRule(pRule);
     if (!accessFocusType) {
@@ -1472,8 +1479,10 @@ export class WorklistComponent
         theworklist.WorklistText.startsWith('CCM Referral:') ||
         theworklist.WorklistText.startsWith('HCM CDI Review:')
       ) {
-        // allow Delete.
-        theworklist.statuslist.push(status);
+        // For HCM, Only allow NEW and DELETE
+        if (status.OID === 0 || status.OID === 2) {
+          theworklist.statuslist.push(status);
+        }
       } else if (status.OID !== 2) {
         theworklist.statuslist.push(status);
       }
@@ -1530,14 +1539,19 @@ export class WorklistComponent
         returnValue += ' noAccess';
         this.tooltip = 'Cannot Open. Only available on desktop app.';
       } else if (
-        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-          this.activeRulesObject[this.worklists[index].RuleOID]?.DefaultFunction?.Code,
-          true,
-          true
-        )
+        // If not an HCM Worklist, check securities given default function code
+        !this.worklistService.isHCM(this.activeRulesObject[this.worklists[index].RuleOID])
       ) {
-        returnValue += ' noAccess';
-        this.tooltip = 'No security to access this item';
+        if (
+          !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+            this.activeRulesObject[this.worklists[index].RuleOID]?.DefaultFunction?.Code,
+            true,
+            true
+          )
+        ) {
+          returnValue += ' noAccess';
+          this.tooltip = 'No security to access this item';
+        }
       }
     } else {
       this.tooltip = '';
@@ -2052,19 +2066,20 @@ export class WorklistComponent
     this.reviewDateErrorText = texts.split('|');
   }
 
-  /** disableControl will disable an input control (e.g. select or custom control) if the user does not have access to the rule functions for that row.
+  /** disableControl will disable an input control (e.g. select or custom control) if the user does not have access to the rule functions for that row (for non HCM Worklists).
    * @param index : number - The index of the row of the worklist grid
    * @returns boolean - true if the control should be disabled
    */
   disableControl(index: number): boolean {
     return (
       !this.worklistRuleAvailable(this.worklists[index].RuleOID) ||
-      !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-        this.activeRulesObject[this.worklists[index].RuleOID]?.DefaultFunction?.Code,
-        true,
-        true,
-        false
-      )
+      (!this.worklistService.isHCM(this.activeRulesObject[this.worklists[index].RuleOID]) &&
+        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          this.activeRulesObject[this.worklists[index].RuleOID]?.DefaultFunction?.Code,
+          true,
+          true,
+          false
+        ))
     );
   }
 
