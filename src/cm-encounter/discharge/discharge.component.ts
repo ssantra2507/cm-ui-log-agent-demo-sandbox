@@ -29,9 +29,8 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { EncounterModel } from '../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };

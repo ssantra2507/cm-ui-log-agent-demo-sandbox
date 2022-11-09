@@ -18,9 +18,8 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictTerm, EncounterProceduresCPTModifiers } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
-import { EncounterModel } from '../../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge procedures */
 @Component({
