@@ -41,8 +41,8 @@
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
               <cm-text
+              class="txt-margin3"
               *ngIf="addRemoteDataEntryButton"
-                style="margin-right: 3px;"
                 [(ngModel)]="remotedataname"
                 name="remotedataname"
                 id="remotedataname"
@@ -56,7 +56,7 @@
               id="remote"
               filter ={{filterparam}}
               [filterParameter]="userRemotePermissions"
-              fieldLabelText="remote"
+              fieldLabelText={{title}}
               autofocus="autofocus"
             ></cm-dictionary>
             </div>

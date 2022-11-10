@@ -2,7 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, MidasFunctions, PatLUResultsPatient } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -12,7 +12,6 @@ import {
 } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { json } from 'stream/consumers';
 
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
@@ -32,14 +31,14 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
   /** object containing message panel */
   messageRef: BsModalRef;
   /** the title of the form */
-  title :string= '';
+  title: string = '';
   closeFormRef: BsModalRef;
   /** User Remote Permissions */
   userRemotePermissions: string = '';
   //flag to save the record
-  saveRemoteData : boolean= true;
+  saveRemoteData: boolean = true;
   /**  remotedataname: Used to input parameter  */
-  remotedataname :string= '';
+  remotedataname: string = '';
   /**  Facility: Used as a search parameter  */
   remote: DictTerm = null;
   /** Boolean going to form */
@@ -70,7 +69,7 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
 
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
-    const user = this.authservice.getUser(); 
+    const user = this.authservice.getUser();
 
     /** dynamicValueChange - dynamicaly  change value based on lookup selection */
     this.dynamicValueChange();
@@ -79,33 +78,33 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
     this.userRemotePermissions = `${this.userRemotePermissions}^${user.OID}`;
   }
 
-    /** here we are using common rdelookup component so, based on funtion code assigning title and filterparam
-   *  title - title of the form 
-   * filterparam - filter dictionary value based on risk
-   */
-     dynamicValueChange() {
-      switch (this.cmFunction.FunctionCode) {
-        case MidasFunctions.RDEDR: {
-          this.title = constantRDE.riskRDE;
-          this.filterparam = constantRDE.FocusDefnRisk;
-          break;
-        }
-        case MidasFunctions.RDEEHE: {
-          this.title = constantRDE.employeeHealthRDE;
-          this.filterparam = constantRDE.FocusDefnEmpHealth;
-          break;
-        }
-        case MidasFunctions.RDEDP: {
-          this.title = constantRDE.patrelRDE;
-          this.filterparam = constantRDE.FocusDefnPatRelations;
-          break;
-        }
+  /** here we are using common rdelookup component so, based on funtion code assigning title and filterparam
+ *  title - title of the form 
+ * filterparam - filter dictionary value based on risk
+ */
+  dynamicValueChange() {
+    switch (this.cmFunction.FunctionCode) {
+      case MidasFunctions.RDEDR: {
+        this.title = constantRDE.riskRDE;
+        this.filterparam = constantRDE.FocusDefnRisk;
+        break;
+      }
+      case MidasFunctions.RDEEHE: {
+        this.title = constantRDE.employeeHealthRDE;
+        this.filterparam = constantRDE.FocusDefnEmpHealth;
+        break;
+      }
+      case MidasFunctions.RDEDP: {
+        this.title = constantRDE.patrelRDE;
+        this.filterparam = constantRDE.FocusDefnPatRelations;
+        break;
       }
     }
+  }
 
   /**  close - closes the modal  */
   close() {
-    if (this.addRemoteDataEntryButton === true) {
+    if (this.addRemoteDataEntryButton === true && !this.saveRemoteData) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: constantRDE.CloseMessage,
@@ -144,7 +143,7 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
   /**On Input keystroke  */
   enterinputValue(event) {
     console.log(event)
-    if (event.length != 0 && this.addRemoteDataEntryButton === true) {
+    if (event.length !== 0 && this.addRemoteDataEntryButton === true) {
       this.saveRemoteData = JSON.parse(JSON.stringify(false));
     } else {
       this.saveRemoteData = true;
@@ -153,8 +152,8 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
 
   /**Save the data */
   saveRemotedataentry() {
-    if (this.remotedataname.includes('^') || this.remotedataname.includes('~')) {
-          this.toastr.warning(constantRDE.Validcharacter, '', { positionClass: 'toast-top-center' });
+    if (this.remotedataname.includes('^') || this.remotedataname.includes('\\') || this.remotedataname.includes('~')) {
+      this.toastr.warning(constantRDE.Validcharacter, '', { positionClass: 'toast-top-center' });
     } else {
       this.toastr.success(constantRDE.SucessSave, '', { positionClass: 'toast-top-center' });
       this.modalRef.hide();
