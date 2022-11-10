@@ -192,7 +192,7 @@ a.app-title:hover {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
   ::ng-deep body .p-menubar .p-submenu-list {
     position: absolute !important;
-    top: 35px !important;
+    top: 40px !important;
   }
   ::ng-deep body .p-menubar .p-submenu-list .p-submenu-list {
     position: absolute !important;
@@ -209,14 +209,14 @@ a.app-title:hover {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   ::ng-deep body .p-menubar .p-submenu-list {
     position: absolute !important;
-    top: 42px !important;
-    left: -60px !important;
-    width: 245px;
+    top: 41px !important;
+    width: 180px;
   }
   ::ng-deep body .p-menubar .p-submenu-list .p-submenu-list {
     position: absolute !important;
     top: 0px !important;
-    left: 244px !important;
+    left: 179px !important;
+    width: fit-content;
   }
 }
 .symplr-header-logo {
@@ -226,4 +226,10 @@ a.app-title:hover {
 }
 .right-container {
   margin-left: auto;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  ::ng-deep body .account-border-circle .p-element >ul.p-submenu-list {
+    right: 10px !important;
+    width: fit-content;
+  }
 }
