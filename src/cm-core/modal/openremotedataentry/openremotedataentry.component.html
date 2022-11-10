@@ -1,0 +1,73 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ title }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="focusForm" class="focus-form">
+  <form #searchForm="ngForm">
+    <div class="row mx-2 mt-2 focus-row">
+      <div class="col p-1 align-self-end">
+        <div class="row mx-0 mt-2">
+          <div class="mx-2 mt-2 font-weight-bold">Name</div>
+          <div class="col p-0 align-self-end">
+            <div class="form-icon-wrapper mt-1">
+              <input
+                type="text"
+                [(ngModel)]="focus"
+                tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
+                class="form-control ng-valid ng-dirty ng-touched"
+                autofocus="autofocus"
+                (input)="enterinputValue($event.target.value)"
+              />
+            </div>
+          </div>
+          <div class="lign-self-start ml-3">
+            <button
+              tooltip="Add"
+              [disabled]="addRemoteDataEntryButton"
+              (click)="addRemoteData()"
+              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
+            >
+              <i class="fa fa-plus fa-sm"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col text-center">
+      <button
+        class="btn btn-primary btn-rounded m-2"
+        [disabled]="saveRemoteData"
+        (click)="saveRemotedataentry()"
+        style="width: 112px"
+      >
+        Save
+      </button>
+      <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+    </div>
+  </form>
+</div>

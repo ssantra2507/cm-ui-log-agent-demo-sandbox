@@ -19,7 +19,7 @@ export class PatientLookupOptions {
 
 export class CMFunction {
   FunctionCode: MidasFunctions;
-  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'routerLink';
+  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'openRemoteDataEntryLookup' | 'routerLink';
   ActionArgs?: string[];
   DisplayCode?: string;
   DisplayName?: string;
@@ -669,6 +669,38 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.ANGFI,
       DisplayName: 'Focus Study',
       ClickAction: 'openFocusLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.RDEDR,
+      DisplayName: 'Risk Remote Data Entry Definition',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.RDEDP,
+      DisplayName: 'Pat Rel Remote Data Entry Definition',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.RDEEHE,
+      DisplayName: 'Employee Health Remote Data Entry Definition',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.RDEP,
+      DisplayName: 'Remote Data Entry Parameter',
+      ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
       },
