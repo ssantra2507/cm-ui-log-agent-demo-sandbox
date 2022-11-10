@@ -341,8 +341,11 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
       for (let selectedRule of this.selectedRules) {
         // Compare savedRule to selectedRule
         if (savedRule.Name === selectedRule.Name) {
-          // If the definition is for a supported Angular function
-          if (this.worklistService.checkRule(selectedRule.Definition)) {
+          // If the definition is for a supported Angular function OR a standard HCM worklist
+          if (
+            this.worklistService.isHCM(selectedRule.Name) ||
+            this.worklistService.checkRule(selectedRule.Definition)
+          ) {
             // Flag saved rule as being selected
             savedRule.Deselect = false;
           }
@@ -474,10 +477,15 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
    * @returns boolean - True if Angular supports the rule.
    */
   worklistRuleAvailable(rule: Rule): boolean {
-    // rule is {Label:string, value: SmarTrackworklistRuleWithDefn}. Do not have a defined type.
+    // rule is {label:string, value: SmarTrackworklistRuleWithDefn}. Do not have a defined type.
     try {
+      // SmarTrack Worklist Rules
       if (rule.value.Definition) {
         return this.worklistService.checkRule(rule.value.Definition);
+      }
+      // HCM Concurrent Review Worklists (no rule definition)
+      if (this.worklistService.isHCM(rule.label)) {
+        return true;
       }
     } catch (err) {
       return false;
