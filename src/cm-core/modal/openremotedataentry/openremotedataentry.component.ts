@@ -142,7 +142,6 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
 
   /**On Input keystroke  */
   enterInputValue(event) {
-    console.log(event)
     if (event.length !== 0 && this.addRemoteDataEntryButton === true) {
       this.saveRemoteData = JSON.parse(JSON.stringify(false));
     } else {
