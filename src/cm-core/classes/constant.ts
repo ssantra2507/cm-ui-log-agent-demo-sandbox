@@ -3,7 +3,7 @@
 /** constants for RDE module */
 export class constantRDE {
   static riskRDE = "Risk Remote Data Entry Definition";
-  static employeeHealthRDE = "Employee Health Remote Data Entry DefinitionEHE";
+  static employeeHealthRDE = "Employee Health Remote Data Entry Definition";
   static patrelRDE = "Pat Rel Remote Data Entry Definition";
   static FocusDefnRisk = "FocusDefnRisk";
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';

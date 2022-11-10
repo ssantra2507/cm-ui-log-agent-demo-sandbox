@@ -108,7 +108,6 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: constantRDE.CloseMessage,
-          message: constantRDE.CloseMessage,
           icon: MessageIcon.warning,
           cancelbuttontext: 'Cancel',
           responseButtons: [
