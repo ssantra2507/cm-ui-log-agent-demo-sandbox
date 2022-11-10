@@ -41,7 +41,7 @@
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
               <cm-text
-              class="txt-margin3"
+              class="txt-margin"
               *ngIf="addRemoteDataEntryButton"
                 [(ngModel)]="remotedataname"
                 name="remotedataname"
@@ -62,14 +62,14 @@
             ></cm-dictionary>
             </div>
           </div>
-          <div class="lign-self-start ml-3">
+          <div class="align-self-start ml-3">
             <button
               tooltip="Add"
               [disabled]="addRemoteDataEntryButton"
               (click)="addRemoteData()"
               class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
             >
-              <i class="fa fa-plus fa-sm"></i>
+              <i class="fa fa-plus fa-sm info-btn-alignment"></i>
             </button>
           </div>
         </div>

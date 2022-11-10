@@ -11,20 +11,20 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import * as testData from 'src/cm-app/app/test-data/variables';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Utilities } from '../../classes/utilities';
-import { remotedataentrylookupComponent } from './openremotedataentry.component';
+import { RemotedataentrylookupComponent } from './openremotedataentry.component';
 
 
 
-describe('remotedataentrylookupComponent', () => {
-  let component: remotedataentrylookupComponent;
+describe('RemotedataentrylookupComponent', () => {
+  let component: RemotedataentrylookupComponent;
   let modalRef: BsModalRef;
   let toastr: ToastrService;
   let modalService: BsModalService;
-  let fixture: ComponentFixture<remotedataentrylookupComponent>;
+  let fixture: ComponentFixture<RemotedataentrylookupComponent>;
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      declarations: [DictionaryComponent, remotedataentrylookupComponent],
+      declarations: [DictionaryComponent, RemotedataentrylookupComponent],
       imports: [
         BrowserAnimationsModule,
         HttpClientTestingModule,
@@ -51,7 +51,7 @@ describe('remotedataentrylookupComponent', () => {
   }));
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(remotedataentrylookupComponent);
+    fixture = TestBed.createComponent(RemotedataentrylookupComponent);
     component = fixture.componentInstance;
     component.authservice.setUser(testData.midasUser);
     component.remote = null;

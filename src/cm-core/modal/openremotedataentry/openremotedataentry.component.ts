@@ -25,7 +25,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 /**
  * remotedataentrylookupComponent serves as the main class for the Remote Lookup Component.
  */
-export class remotedataentrylookupComponent extends CleanUpComponent implements OnInit {
+export class RemotedataentrylookupComponent extends CleanUpComponent implements OnInit {
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** object containing message panel */
@@ -121,10 +121,8 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
       const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef.content.formclosed) {
           finishedSubscriber.unsubscribe();
-          if (this.closeFormRef.content.value === 'Save') {
-            this.modalRef.hide();
-          }
-          if (this.closeFormRef.content.value === 'Discard') {
+          /** Save / Discard not yet completed , need to integrate on uocoming sprint */
+          if (this.closeFormRef.content.value === 'Save' || this.closeFormRef.content.value === 'Discard') {
             this.modalRef.hide();
           }
         }
