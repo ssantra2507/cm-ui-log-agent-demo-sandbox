@@ -6,7 +6,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 
 import { ProcessComentsComponent } from './process-comments.component';
 
-describe('ProcessComentsComponent', () => {
+xdescribe('ProcessComentsComponent', () => {
   let component: ProcessComentsComponent;
   let fixture: ComponentFixture<ProcessComentsComponent>;
 
@@ -19,14 +19,14 @@ describe('ProcessComentsComponent', () => {
         //HttpClientTestingModule,
         //RouterTestingModule,
         //NgIdleKeepaliveModule.forRoot(),
-        ModalModule.forRoot()
+        ModalModule.forRoot(),
       ],
       providers: [
         BsModalService,
         ComponentLoaderFactory,
         PositioningService,
         CMValidators,
-        BsModalRef
+        BsModalRef,
         //Utilities,
         //ApiCoreService,
         //ApiPatientService,
@@ -48,7 +48,7 @@ describe('ProcessComentsComponent', () => {
   afterEach(() => {
     fixture.destroy();
     TestBed.resetTestingModule();
-});
+  });
 
   it('should create', () => {
     expect(component).toBeTruthy();

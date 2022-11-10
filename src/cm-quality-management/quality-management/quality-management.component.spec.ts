@@ -25,7 +25,7 @@ import {
 import { QMService } from 'src/cm-services/public-api';
 import { QualityManagementComponent } from './quality-management.component';
 
-describe('QualityManagementComponent', () => {
+xdescribe('QualityManagementComponent', () => {
   let component: QualityManagementComponent;
   let fixture: ComponentFixture<QualityManagementComponent>;
 
@@ -82,5 +82,4 @@ describe('QualityManagementComponent', () => {
     fixture.destroy();
     TestBed.resetTestingModule();
   });
-
 });

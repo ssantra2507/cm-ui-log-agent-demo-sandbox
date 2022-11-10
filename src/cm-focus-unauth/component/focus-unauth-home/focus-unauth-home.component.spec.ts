@@ -43,13 +43,31 @@ class MockAuthenticationService extends AuthenticationService {
   logout() {}
 }
 
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
+
 describe('FocusUnauthHomeComponent', () => {
   let component: FocusUnauthHomeComponent;
   let fixture: ComponentFixture<FocusUnauthHomeComponent>;
   let coreService: CoreService;
   let helpService: HelpService;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
@@ -68,6 +86,7 @@ describe('FocusUnauthHomeComponent', () => {
       providers: [
         Keepalive,
         Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
         IdleExpiry,
         HelpService,
         {

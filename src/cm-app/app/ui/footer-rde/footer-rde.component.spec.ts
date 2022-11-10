@@ -2,7 +2,7 @@ import { async, ComponentFixture, fakeAsync, TestBed } from '@angular/core/testi
 import { FooterRdeComponent } from './footer-rde.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
+import { NO_ERRORS_SCHEMA, Directive, Injectable } from '@angular/core';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Keepalive } from '@ng-idle/keepalive';
 import { Router } from '@angular/router';
@@ -18,14 +18,24 @@ import {
   RDEService as ApiRDEService,
 } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
-// @Directive()
-// class MockAuthenticationService extends AuthenticationService {
-//   getUser() {
-//     return testData.midasUser;
-//   }
-// }
 
-// class TestingComponent {}
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
 
 describe('FooterRdeComponent', () => {
   let router: Router;
@@ -33,7 +43,7 @@ describe('FooterRdeComponent', () => {
   let component: FooterRdeComponent;
   let fixture: ComponentFixture<FooterRdeComponent>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FooterRdeComponent],
       imports: [
@@ -50,16 +60,17 @@ describe('FooterRdeComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        BsModalRef,BsModalService,
+        BsModalRef,
+        BsModalService,
         AuthenticationService,
         Keepalive,
         Idle,
-        IdleExpiry,
+        { provide: IdleExpiry, useClass: MockExpiry },
         ApiCoreService,
         ApiAuthService,
         ApiPatientService,
         ApiRDEService,
-        RdeService
+        RdeService,
       ],
     })
       .overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [] } })

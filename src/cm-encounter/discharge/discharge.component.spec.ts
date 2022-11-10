@@ -13,7 +13,7 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { DatePipe } from '@angular/common';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Injectable, NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestHarness } from 'src/cm-core/classes/testharness';
 import { MidasUser } from 'src/cm-model/user';
 import { EncounterService, OpenitemsService } from 'src/cm-services/public-api';
@@ -30,11 +30,27 @@ import {
 import { of } from 'rxjs';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 
-import {
- 
-  PatientService,
-} from 'src/cm-services/public-api';
+import { PatientService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { IdleExpiry } from '@ng-idle/core';
+
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
 
 describe('DischargeComponent', () => {
   let component: DischargeComponent;
@@ -42,7 +58,7 @@ describe('DischargeComponent', () => {
   let fixture: ComponentFixture<DischargeComponent>;
   let encounterService: EncounterService;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DischargeComponent],
       imports: [
@@ -72,6 +88,7 @@ describe('DischargeComponent', () => {
         BsModalRef,
         CMValidators,
         HelpService,
+        { provide: IdleExpiry, useClass: MockExpiry },
         ApiRegistrationService,
         ApiPatientService,
         ApiCoreService,
