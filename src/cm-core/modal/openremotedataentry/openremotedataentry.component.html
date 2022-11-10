@@ -32,17 +32,31 @@
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
         <div class="row mx-0 mt-2">
-          <div class="mx-2 mt-2 font-weight-bold">Name</div>
+          <div class="mx-2 mt-2 font-weight-bold">{{constantRDE.Name}}
+            <div
+            class="btn btn-primary btn-circle btn-circle-xxs ml-1 fa fa-info text-white"
+            tooltip={{constantRDE.RdeNameToolTip}}
+          ></div>
+          </div>
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
-              <input
+              <input *ngIf="addRemoteDataEntryButton"
                 type="text"
-                [(ngModel)]="focus"
-                tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
+                [(ngModel)]="remotedataname"
                 class="form-control ng-valid ng-dirty ng-touched"
                 autofocus="autofocus"
                 (input)="enterinputValue($event.target.value)"
               />
+              <cm-dictionary  *ngIf="!addRemoteDataEntryButton"
+              dictionary="FocusCriteriaDefn"
+              [(ngModel)]="remote"
+              name="remote"
+              id="remote"
+              filter ={{filterparam}}
+              [filterParameter]="userRemotePermissions"
+              fieldLabelText="remote"
+              autofocus="autofocus"
+            ></cm-dictionary>
             </div>
           </div>
           <div class="lign-self-start ml-3">
@@ -60,14 +74,14 @@
     </div>
     <div class="col text-center">
       <button
-        class="btn btn-primary btn-rounded m-2"
+        class="btn btn-primary btn-rounded m-2 btn-width"
         [disabled]="saveRemoteData"
         (click)="saveRemotedataentry()"
-        style="width: 112px"
       >
+      {{saveRemoteData}}
         Save
       </button>
-      <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+      <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
     </div>
   </form>
 </div>

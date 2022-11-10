@@ -698,14 +698,6 @@ export class CareManagementFunctions {
       },
     },
     {
-      FunctionCode: MidasFunctions.RDEP,
-      DisplayName: 'Remote Data Entry Parameter',
-      ClickAction: 'openRemoteDataEntryLookup',
-      LookupOptions: {
-        ReadOnly: true,
-      },
-    },
-    {
       DisplayName: 'Patient Explorer',
       FunctionCode: MidasFunctions.NAV,
       ClickAction: 'openPatientLookup',

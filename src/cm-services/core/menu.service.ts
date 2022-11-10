@@ -135,17 +135,7 @@ export class MenuService {
                 FormLevel: 'Encounter',
                 ReadOnly: true,
               },
-            },
-            {
-              FunctionCode: 'RDEP',
-              DisplayName: 'Remote Data Entry Parameter',
-              ClickAction: 'openRemoteDataEntryLookup',
-              LookupOptions: {
-                LookupTitle: 'Risk Remote Data Entry Definition',
-                FormLevel: 'Encounter',
-                ReadOnly: true,
-              },
-            },
+            }
           ],
         });
         menuItems.push({
