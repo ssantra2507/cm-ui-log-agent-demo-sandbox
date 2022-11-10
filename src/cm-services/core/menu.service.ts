@@ -5,7 +5,7 @@ import { MenuItem } from 'primeng/api';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
-import { remotedataentrylookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
+import { RemotedataentrylookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
@@ -218,20 +218,20 @@ export class MenuService {
       styleClass: 'p-submenu-dropdown-item',
       items: item.SubMenus
         ? item.SubMenus.map((subItem) => {
-            return this.buildMenuItem(subItem, true, isIPadScreen);
-          })
+          return this.buildMenuItem(subItem, true, isIPadScreen);
+        })
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this[item.ClickAction]) {
-              this[item.ClickAction](item, event);
-            } else {
-              this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
-            }
+          if (this[item.ClickAction]) {
+            this[item.ClickAction](item, event);
+          } else {
+            this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
           }
+        }
         : isIPadScreen
-        ? undefined
-        : (event) => {
+          ? undefined
+          : (event) => {
             this.defaultSubMenuAction(event);
           },
       badge: item.ClickAction,
@@ -328,13 +328,13 @@ export class MenuService {
         event.preventDefault();
       }
 
-    const modalOptions = Utilities.getModalOptions<remotedataentrylookupComponent>(
+    const modalOptions = Utilities.getModalOptions<RemotedataentrylookupComponent>(
       {
         cmFunction,
       },
       'patient-lookup-modal'
     );
-    this.modalService.show(remotedataentrylookupComponent, modalOptions);
+    this.modalService.show(RemotedataentrylookupComponent, modalOptions);
   }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
