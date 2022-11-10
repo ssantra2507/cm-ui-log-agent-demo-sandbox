@@ -47,7 +47,7 @@
                 name="remotedataname"
                 id="remotedataname"
                 ngDefaultControl
-                (input)="enterinputValue($event.target.value)"
+                (input)="enterInputValue($event.target.value)"
               ></cm-text>
               <cm-dictionary  *ngIf="!addRemoteDataEntryButton"
               dictionary="FocusCriteriaDefn"
@@ -78,7 +78,7 @@
       <button
         class="btn btn-primary btn-rounded m-2 btn-width"
         [disabled]="saveRemoteData"
-        (click)="saveRemotedataentry()"
+        (click)="saveRemoteDataEntry()"
       >
         Save
       </button>

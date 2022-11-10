@@ -141,7 +141,7 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
   }
 
   /**On Input keystroke  */
-  enterinputValue(event) {
+  enterInputValue(event) {
     console.log(event)
     if (event.length !== 0 && this.addRemoteDataEntryButton === true) {
       this.saveRemoteData = JSON.parse(JSON.stringify(false));
@@ -151,7 +151,7 @@ export class remotedataentrylookupComponent extends CleanUpComponent implements 
   }
 
   /**Save the data */
-  saveRemotedataentry() {
+  saveRemoteDataEntry() {
     if (this.remotedataname.includes('^') || this.remotedataname.includes('\\') || this.remotedataname.includes('~')) {
       this.toastr.warning(constantRDE.Validcharacter, '', { positionClass: 'toast-top-center' });
     } else {
