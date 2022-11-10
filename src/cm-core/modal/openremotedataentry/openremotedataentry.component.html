@@ -40,13 +40,15 @@
           </div>
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
-              <input *ngIf="addRemoteDataEntryButton"
-                type="text"
+              <cm-text
+              *ngIf="addRemoteDataEntryButton"
+                style="margin-right: 3px;"
                 [(ngModel)]="remotedataname"
-                class="form-control ng-valid ng-dirty ng-touched"
-                autofocus="autofocus"
+                name="remotedataname"
+                id="remotedataname"
+                ngDefaultControl
                 (input)="enterinputValue($event.target.value)"
-              />
+              ></cm-text>
               <cm-dictionary  *ngIf="!addRemoteDataEntryButton"
               dictionary="FocusCriteriaDefn"
               [(ngModel)]="remote"
@@ -78,7 +80,6 @@
         [disabled]="saveRemoteData"
         (click)="saveRemotedataentry()"
       >
-      {{saveRemoteData}}
         Save
       </button>
       <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
