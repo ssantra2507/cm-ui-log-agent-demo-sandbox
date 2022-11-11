@@ -21,11 +21,11 @@ import {
   BaseFieldTypes,
 } from 'projects/cm-midas-api';
 
-describe('UserFieldsComponent', () => {
+xdescribe('UserFieldsComponent', () => {
   let component: UserFieldsComponent;
   let fixture: ComponentFixture<UserFieldsComponent>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [UserFieldsComponent],
       imports: [
@@ -53,7 +53,7 @@ describe('UserFieldsComponent', () => {
         IdleExpiry,
         ApiCoreService,
         ApiAuthService,
-        {userClass:UserFieldsComponent}
+        { userClass: UserFieldsComponent },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
