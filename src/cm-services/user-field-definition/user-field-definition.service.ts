@@ -6,13 +6,13 @@ import { UserFieldItems } from '../../cm-model/userFieldItems';
 @Injectable({
   providedIn: 'root'
 })
-export class UserFieldItemsService {
-
+export class UserFieldDefinitionService {
+  /** fetching from mockdata, will be replaced once after api integration */
   private _url: string = '/assets/mockData/userFieldItemsMock.json'
 
   constructor(private http: HttpClient) { }
 
-  getUserFieldItems(): Observable<UserFieldItems[]> {
+  getUserFieldDefinitionList(): Observable<UserFieldItems[]> {
     return this.http.get<UserFieldItems[]>(this._url);
   }
 }

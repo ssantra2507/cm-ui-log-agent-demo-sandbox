@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { HelpService } from '../../../cm-help/service/help.service';
-import { UserFieldItemsService } from '../../../cm-services/user-field-definition/user-field-items.service';
+import { UserFieldDefinitionService } from '../../../cm-services/user-field-definition/user-field-definition.service';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
@@ -16,19 +16,19 @@ export class UserFieldsDefinitionComponent implements OnInit {
 
   /** class constructor
    * @param helpService
-   * @param userFieldItemsService
+   * @param userFieldDefinitionService
    * @param modelRef
    */
 
   constructor(
     private helpService: HelpService,
-    private userFieldItemsService: UserFieldItemsService,
+    private userFieldDefinitionService: UserFieldDefinitionService,
     public modalRef: BsModalRef
   ) {}
 
   ngOnInit(): void {
-    this.userFieldItemsService.getUserFieldItems().subscribe((response) => (this.userFieldItems = response));
-    console.log(this.userFieldItems);
+    this.userFieldDefinitionService.getUserFieldDefinitionList()
+      .subscribe((response) => (this.userFieldItems = response));
   }
 
   /** Loads Help Documentation */
