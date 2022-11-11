@@ -76,6 +76,7 @@ import { IosFixesDirective } from './directives/iosfix-datepicker.directive';
 import { RemoveCharsPipe } from './pipes/remove-chars.pipe';
 import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
+import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -135,6 +136,7 @@ import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
     RemoveCharsPipe,
     SanitizeHtmlPipe,
     FileViewerComponent,
+    UserFieldsDefinitionComponent
   ],
   imports: [
     CommonModule,
