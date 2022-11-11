@@ -11,7 +11,7 @@ import {
   EventEmitter,
   Output,
 } from '@angular/core';
-import { FormGroup, FormControl, FormArray, AbstractControl } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, AbstractControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
@@ -91,7 +91,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
   };
 
   /** form group variable which points to the currently selected form group (Payer form object) */
-  currentFormGroup: FormGroup = null;
+  currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
   hasValue = hasValue;
   /** subscription for changes to any Payer, used to manage enabled and disabled state for form fields in the dependent grid */
@@ -164,12 +164,12 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
     if (this.currentFormGroup) {
       const dgridActive: boolean = this.hasValue(this.currentFormGroup) && !this.isInquiry;
 
-      this.disableControl(this.currentFormGroup.get('ReimbursementType') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('CoverageOption') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('PolicyNumber') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('Subscriber') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('SubscribersSSN') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('RelationshipOfSubscriber') as FormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ReimbursementType') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('CoverageOption') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('PolicyNumber') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('Subscriber') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('SubscribersSSN') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('RelationshipOfSubscriber') as UntypedFormControl, dgridActive);
     }
   }
 
@@ -178,7 +178,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
     let rowlabel = '';
 
     const fa = this.getControls(this.theForm, 'Payer');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
 
     if (currentFormGroup) {
       const thedept = currentFormGroup.get('Payer');
@@ -203,7 +203,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
   setCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Payer');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     this.manageDisabledDGridControls();
   }
 
@@ -213,13 +213,13 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
    * @param itemTemplate form template
    */
   /** It checks for form detection */
-  public errorCheck(item: FormGroup, itemTemplate): void {
+  public errorCheck(item: UntypedFormGroup, itemTemplate): void {
     item.updateValueAndValidity();
     item.get('Payer').updateValueAndValidity();
     item.get('Status').updateValueAndValidity();
     this.manageDisabledDGridControls();
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('Payer') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Payer') as UntypedFormArray;
     let refmsg = '';
 
     for (let i = 0; i < ref.length; i++) {
@@ -270,7 +270,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
 
   /** setting inurance gridlength for viewmore and viewless */
   public setInsuranceTabGridLength(): void {
-    const ref: FormArray = this.theForm.get('Payer') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Payer') as UntypedFormArray;
     this.insuranceGridLength = ref.length;
     if (this.isInsuranceTabBtnClicked && this.insuranceGridLength === this.intialNumofRows) {
       this.isInsuranceTabBtnClicked = false;
@@ -289,7 +289,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
    * Checks for valid date
    * @param item form group for current row
    */
-  checkForValidDate(item: FormGroup) {
+  checkForValidDate(item: UntypedFormGroup) {
     item.get('DateOfTermination').updateValueAndValidity();
     item.get('DateEffective').updateValueAndValidity();
     this.errorCheck(item, this.payerTemplate);
@@ -297,7 +297,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
 
   /** checks if ssn is valid */
   checkForValidSSN() {
-    const ref: FormArray = this.theForm.get('Payer') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Payer') as UntypedFormArray;
     this.invalidSSN = ref.controls[this.currentRow].get('SubscribersSSN').invalid;
   }
 
@@ -324,7 +324,7 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
   /** Updates filtered list */
   public updateFilteredList(): void {
     this.filteredItems = [];
-    const ref: FormArray = this.theForm.get('Payer') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Payer') as UntypedFormArray;
     if (ref?.length > 0) {
       for (let i = 0; i < ref.length; i++) {
         const status = ref.controls[i].get('Status');

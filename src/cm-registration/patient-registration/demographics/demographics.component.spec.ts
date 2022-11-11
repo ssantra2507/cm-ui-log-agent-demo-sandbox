@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormArray, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
@@ -27,7 +27,7 @@ import { RGDemographicsComponent } from './demographics.component';
 describe('RGDemographicsComponent', () => {
   let component: RGDemographicsComponent;
   let fixture: ComponentFixture<RGDemographicsComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -52,7 +52,7 @@ describe('RGDemographicsComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         Utilities,
@@ -72,7 +72,7 @@ describe('RGDemographicsComponent', () => {
       /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
-      PatientIDNumbers: new FormArray([]),
+      PatientIDNumbers: new UntypedFormArray([]),
       DOB: [
         '',
         [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
@@ -92,10 +92,10 @@ describe('RGDemographicsComponent', () => {
       Language: '',
       Citizenship: '',
       Religion: '',
-      Races: new FormArray([]),
+      Races: new UntypedFormArray([]),
       /** PhysiciansDirectives Tab */
-      Physicians: new FormArray([]),
-      AdvanceDirective: new FormArray([]),
+      Physicians: new UntypedFormArray([]),
+      AdvanceDirective: new UntypedFormArray([]),
       /** Home Tab */
       Address1: '',
       Address2: '',
@@ -120,9 +120,9 @@ describe('RGDemographicsComponent', () => {
       Occupation: '',
       VocationalEffort: '',
       /** Contacts Tab */
-      Contacts: new FormArray([]),
+      Contacts: new UntypedFormArray([]),
       /** Insurance Tab */
-      Payer: new FormArray([]),
+      Payer: new UntypedFormArray([]),
       Facility: '',
     });
 

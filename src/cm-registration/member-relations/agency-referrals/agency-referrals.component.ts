@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, Input, OnInit } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MemberRelations } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -20,7 +20,7 @@ export class MemberRelationsAgencyReferralsComponent extends MidasTabPushCompone
   @Input() referralDispostionDataDict: DictLookupAndLookupResults;
   //@Input() agencyReferralTemplate;
   /** form group variable which points to the currently selected form group (Referral form object) */
-  currentFormGroup: FormGroup = null;
+  currentFormGroup: UntypedFormGroup = null;
   /** subscription for changes to any referral, used to manage enabled and disabled state for form fields in the dependent grid */
 
   /** dispositions data object to be used in the dictionary controls */
@@ -79,14 +79,14 @@ export class MemberRelationsAgencyReferralsComponent extends MidasTabPushCompone
    */
   private manageDisabledDGridControls(): void {
     const dgridActive: boolean = this.hasValue(this.currentFormGroup) && !this.isInquiry;
-    this.disableControl(this.currentFormGroup.get('RefAgencyPerson') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyDateReferred') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyReason') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyComments') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyDateResponseExpected') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyDateResponseReceived') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyDisposition') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefAgencyAction') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyPerson') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyDateReferred') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyReason') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyComments') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyDateResponseExpected') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyDateResponseReceived') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyDisposition') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefAgencyAction') as UntypedFormControl, dgridActive);
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -95,7 +95,7 @@ export class MemberRelationsAgencyReferralsComponent extends MidasTabPushCompone
 
     const fa = this.getControls(this.theForm, 'AgencyReferrals');
     if (fa) {
-      const currentFormGroup = fa[this.currentRow] as FormGroup;
+      const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
       if (currentFormGroup) {
         const thedept = currentFormGroup.get('RefAgency');
         if (thedept?.value?.Name) {
@@ -116,7 +116,7 @@ export class MemberRelationsAgencyReferralsComponent extends MidasTabPushCompone
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'AgencyReferrals');
     if (fa) {
-      this.currentFormGroup = fa[this.currentRow] as FormGroup;
+      this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
       this.manageDisabledDGridControls();
     }
   }

@@ -1,6 +1,6 @@
 /* eslint-disable prefer-arrow/prefer-arrow-functions */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
@@ -107,7 +107,7 @@ export class Utilities {
   /**
    * Returning first error from grid row validation
    */
-  public static gridValidationError(field: FormGroup | FormArray, submittedInvalid?: boolean): string | boolean {
+  public static gridValidationError(field: UntypedFormGroup | UntypedFormArray, submittedInvalid?: boolean): string | boolean {
     let controls: AbstractControl[] = [];
     Utilities.collectInvalidControls(field, controls);
 
@@ -124,11 +124,11 @@ export class Utilities {
     }
   }
 
-  private static collectInvalidControls(form: FormGroup | FormArray, invalidControls: AbstractControl[]): void {
+  private static collectInvalidControls(form: UntypedFormGroup | UntypedFormArray, invalidControls: AbstractControl[]): void {
     Object.keys(form.controls).forEach((key: string) => {
       const abstractControl = form.controls[key];
 
-      if (abstractControl instanceof FormGroup || abstractControl instanceof FormArray) {
+      if (abstractControl instanceof UntypedFormGroup || abstractControl instanceof UntypedFormArray) {
         this.collectInvalidControls(abstractControl, invalidControls);
       } else if (abstractControl.invalid && abstractControl.errors) {
         invalidControls.push(abstractControl);
@@ -594,7 +594,7 @@ export class Utilities {
   /** method for inserting the hyphen inside the zip code field */
   formatZipCode(form, key, formArray?, index?) {
     if (formArray) {
-      const ref: FormArray = form.get(formArray) as FormArray;
+      const ref: UntypedFormArray = form.get(formArray) as UntypedFormArray;
       const zip = ref.controls[index].get(key).value;
       if (zip.length === 9) {
         ref.controls[index].get(key).setValue(zip.slice(0, 5) + '-' + zip.slice(5, 9));
@@ -610,7 +610,7 @@ export class Utilities {
   /** method for inserting the hyphen inside the SSN field */
   formatSSN(form, key, formArray?, index?) {
     if (formArray) {
-      const ref: FormArray = form.get(formArray) as FormArray;
+      const ref: UntypedFormArray = form.get(formArray) as UntypedFormArray;
       const ssn = ref.controls[index].get(key).value;
       if (ssn.length === 9) {
         ref.controls[index].get(key).setValue(ssn.slice(0, 3) + '-' + ssn.slice(3, 5) + '-' + ssn.slice(5, 9));
@@ -933,7 +933,7 @@ export const updateFormValidity = (parentControl) => {
       if (childControl.controls) {
         updateFormValidity(childControl.controls);
       } else {
-        const localControl = childControl as FormControl;
+        const localControl = childControl as UntypedFormControl;
         localControl.updateValueAndValidity();
       }
     }
@@ -941,7 +941,7 @@ export const updateFormValidity = (parentControl) => {
 };
 
 /** disables an individual control */
-export const disableControl = (control: FormControl, active: boolean) => {
+export const disableControl = (control: UntypedFormControl, active: boolean) => {
   if (active) {
     if (control?.disabled) {
       control.enable();

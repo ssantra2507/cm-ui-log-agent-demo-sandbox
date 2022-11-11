@@ -1,5 +1,5 @@
 import { Component, Input, OnInit, Output, EventEmitter, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -40,7 +40,7 @@ export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterMo
   };
 
   /** form group variable which points to the currently selected form group (Diagnosis form object) */
-  currentFormGroup: FormGroup = null;
+  currentFormGroup: UntypedFormGroup = null;
   /**variable for length of diagnosis Grid */
   public diagnosisGridLength: number;
 
@@ -61,7 +61,7 @@ export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterMo
    * @return string of erroring characters.
    */
   getComplaintError(errorName: string): boolean {
-    const fa = this.theForm.get('Complaints') as FormArray;
+    const fa = this.theForm.get('Complaints') as UntypedFormArray;
     if (fa.hasError(errorName)) {
       this.complaintError = fa.getError(errorName);
       return true;
@@ -71,7 +71,7 @@ export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterMo
           this.complaintError = fa.getError(errorName);
           return true;
         } else {
-          const fg = control as FormGroup;
+          const fg = control as UntypedFormGroup;
           const key = 'Complaint';
           if (fg.controls[key].errors) {
             this.complaintError = fg.controls[key].getError(errorName);
@@ -91,7 +91,7 @@ export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterMo
 
   /** setting diagnosis grid lengh for viewmore and viewless button */
   private setDiagnosisGridLength(): void {
-    const procs = this.theForm.get('Diagnoses') as FormArray;
+    const procs = this.theForm.get('Diagnoses') as UntypedFormArray;
     this.diagnosisGridLength = procs.length;
     if (this.isDiagnosisTabBtnClicked && this.diagnosisGridLength === this.intialNumofRows) {
       this.isDiagnosisTabBtnClicked = false;

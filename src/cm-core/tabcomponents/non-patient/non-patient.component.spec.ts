@@ -1,7 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { NonPatientComponent } from './non-patient.component';
 import { TextComponent } from '../../controls/text/text.component';
 import { DictionaryComponent } from '../../controls/dictionary/dictionary.component';
@@ -28,7 +28,7 @@ import { Utilities } from '../../classes/utilities';
 describe('NonPatientComponent', () => {
   let component: NonPatientComponent;
   let fixture: ComponentFixture<NonPatientComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -53,7 +53,7 @@ describe('NonPatientComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         BsModalRef,
         DatePipe,

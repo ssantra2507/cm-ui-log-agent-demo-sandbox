@@ -2,7 +2,7 @@ import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -40,7 +40,7 @@ xdescribe('FooterComponent', () => {
   let registrationService: RegistrationService;
   let component: FooterComponent;
   let fixture: ComponentFixture<FooterComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -57,7 +57,7 @@ xdescribe('FooterComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalRef,
         {
           provide: AuthenticationService,
