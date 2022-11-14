@@ -82,7 +82,7 @@ describe('DrugTherapyComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        NgxSpinnerService,
+        
       ],
       providers: [
         { provide: ModuleComponent, useClass: DrugTherapyComponent },
@@ -92,7 +92,6 @@ describe('DrugTherapyComponent', () => {
         BsModalService,
         FieldRulesService,
         LoaderService,
-
         RulesService,
         CMValidators,
         HelpService,
@@ -108,11 +107,12 @@ describe('DrugTherapyComponent', () => {
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
         AuthService,
-        PatientService,
+        ApiPatientService,
         QMService,
-        HelpService,
+        ApiHelpService,
         LockingService,
         ApiCoreService,
+        NgxSpinnerService
       ],
       teardown: { destroyAfterEach: false },
     }).compileComponents();

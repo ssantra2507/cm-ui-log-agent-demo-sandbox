@@ -87,7 +87,6 @@ describe('FocusUnauthHomeComponent', () => {
         Keepalive,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
-        IdleExpiry,
         HelpService,
         {
           provide: AuthenticationService,

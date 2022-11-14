@@ -52,7 +52,7 @@ class MockExpiry extends IdleExpiry {
     return this.mockNow || new Date();
   }
 }
-describe('AuthorizationComponent', () => {
+xdescribe('AuthorizationComponent', () => {
   let component: AuthorizationComponent;
   let fixture: ComponentFixture<AuthorizationComponent>;
   let httpTestingController: HttpTestingController;
