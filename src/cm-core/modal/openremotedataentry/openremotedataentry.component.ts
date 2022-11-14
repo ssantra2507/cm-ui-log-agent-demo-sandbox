@@ -25,7 +25,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 /**
  * remotedataentrylookupComponent serves as the main class for the Remote Lookup Component.
  */
-export class RemotedataentrylookupComponent extends CleanUpComponent implements OnInit {
+export class RemoteDataentryLookupComponent extends CleanUpComponent implements OnInit {
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** object containing message panel */

@@ -5,7 +5,7 @@ import { MenuItem } from 'primeng/api';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
-import { RemotedataentrylookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
+import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
@@ -328,13 +328,13 @@ export class MenuService {
         event.preventDefault();
       }
 
-    const modalOptions = Utilities.getModalOptions<RemotedataentrylookupComponent>(
+    const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
       {
         cmFunction,
       },
       'patient-lookup-modal'
     );
-    this.modalService.show(RemotedataentrylookupComponent, modalOptions);
+    this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
   }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
