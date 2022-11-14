@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MenuService } from './menu.service';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -8,7 +8,9 @@ import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ToastrModule } from 'ngx-toastr';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
-import { AuthService as ApiAuthService, CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { AuthService as ApiAuthService, CoreService as ApiCoreService, EncounterService, FocusService, HelpService, PatientService, ReportsService } from 'projects/cm-midas-api';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
 describe('MenuService', () => {
   beforeEach(() =>
@@ -24,6 +26,7 @@ describe('MenuService', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
+        ReactiveFormsModule
       ],
       providers: [
         BsModalService,
@@ -34,6 +37,11 @@ describe('MenuService', () => {
         ApiAuthService,
         CoreService,
         ApiCoreService,
+        PatientService,
+        FocusService,
+        EncounterService,
+        HelpService,
+        ReportsService
       ],
     })
   );
@@ -41,5 +49,97 @@ describe('MenuService', () => {
   it('should be created', () => {
     const service: MenuService = TestBed.inject(MenuService);
     expect(service).toBeTruthy();
+  });
+
+  it('should have menuItems', () => {
+    const service: MenuService = TestBed.inject(MenuService);
+    const menuItems = service.getMenuItems();
+    expect(menuItems).toBeTruthy();
+  });
+
+  it('should have menuItems', fakeAsync(() => {
+    const service: MenuService = TestBed.inject(MenuService);
+    const menuItems = spyOn(service, 'getMenuItems').and.callThrough();
+    service.getMenuItems();
+    expect(menuItems).toHaveBeenCalled();
+  }));
+
+  it('should open reports lookup', () => {
+    const service: MenuService = TestBed.inject(MenuService);
+    const reportLookupSpy = spyOn(service, 'openReportsLookup').and.callThrough();
+    const eventMock = {
+      "originalEvent": {
+          "isTrusted": true,
+          "preventDefault": () => true
+      },
+      "item": {
+          "label": "Manage Reports",
+          "styleClass": "p-submenu-dropdown-item"
+      }
+  }
+    service.openReportsLookup(eventMock, false);
+    expect(reportLookupSpy).toHaveBeenCalled();
+  });
+
+  it('should open patient loopup', () => {
+    const service: MenuService = TestBed.inject(MenuService);
+    const openPatientLookupSpy = spyOn(service, 'openPatientLookup').and.callThrough();
+    const functionMock: CMFunction = {
+      "FunctionCode": "DC",
+      "DisplayName": "Discharge",
+      "ClickAction": "openPatientLookup",
+      "LookupOptions": {
+          "FormLevel": "Encounter",
+          "HideEventNumberField": true,
+          "ShowFacilitySearch": true,
+          "LookupTitle": "Discharge Entry"
+      },
+      "DisplayCode": "DC"
+  }
+    const eventMock = {
+      "originalEvent": {
+          "isTrusted": true,
+          "preventDefault": () => true
+      },
+      "item": {
+          "label": "Discharge",
+          "icon": "",
+          "styleClass": "p-submenu-dropdown-item",
+          "badge": "openPatientLookup",
+          "title": null
+      }
+    }
+    service.openPatientLookup(functionMock, eventMock);
+    expect(openPatientLookupSpy).toHaveBeenCalled();
+  });
+
+  xit('should open focus lookup', () => {
+      const service: MenuService = TestBed.inject(MenuService);
+      const openFocusLookupSpy = spyOn(service, 'openFocusLookup').and.callThrough();
+      const cmfunctionMock: CMFunction = {
+        "FunctionCode": "ANGFE",
+        "DisplayCode": "FS",
+        "DisplayName": "Focus Study",
+        "ClickAction": "openFocusLookup",
+        "LookupOptions": {
+            "LookupTitle": "Focus Study"
+        }
+    }
+
+    const eventMock = {
+      "originalEvent": {
+          "isTrusted": true,
+          "preventDefault": () => true
+      },
+      "item": {
+          "label": "Focus Study",
+          "icon": "menu-item-circle-FS",
+          "styleClass": "p-submenu-dropdown-item",
+          "badge": "openFocusLookup",
+          "title": null
+      }
+  }
+      service.openFocusLookup(cmfunctionMock, eventMock);
+      expect(openFocusLookupSpy).toHaveBeenCalled();
   });
 });

@@ -120,7 +120,7 @@ export class MenuService {
             styleClass: 'p-submenu-dropdown-item',
           },
           {
-            label: 'User Field Definition',
+            label: 'User Fields Definition',
             styleClass: 'p-submenu-dropdown-item',
           },
           {

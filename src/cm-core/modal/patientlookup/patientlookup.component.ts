@@ -254,7 +254,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.opening = val;
     });
     const muser = this.authservice.getUser();
-    this.blockEncDisForPat = muser.PrivacyProfile?.BlockEncDispPatLevelFunc;
+    this.blockEncDisForPat = muser?.PrivacyProfile?.BlockEncDispPatLevelFunc;
     this.currentPatient = this.patientservice.getLastPatient();
     this.subSink.sink = this.coreService.getFunctionDefn(this.cmFunction.FunctionCode).subscribe((response) => {
       this.functionDefn = response;
