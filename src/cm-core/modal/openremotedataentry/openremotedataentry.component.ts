@@ -82,7 +82,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
  *  title - title of the form 
  * filterparam - filter dictionary value based on risk
  */
-  dynamicValueChange() {
+  public  dynamicValueChange() : void {
     switch (this.cmFunction.FunctionCode) {
       case MidasFunctions.RDEDR: {
         this.title = constantRDE.riskRDE;
@@ -99,11 +99,15 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         this.filterparam = constantRDE.FocusDefnPatRelations;
         break;
       }
+      default: {
+        this.title = '';
+        this.filterparam = '';
+      }
     }
   }
 
   /**  close - closes the modal  */
-  close() {
+  public close() : void {
     if (this.addRemoteDataEntryButton === true && !this.saveRemoteData) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
@@ -132,13 +136,13 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     }
   }
   /**Add new data */
-  addRemoteData() {
+  public addRemoteData()  : void{
     this.addRemoteDataEntryButton = true;
     this.remotedataname = '';
   }
 
   /**On Input keystroke  */
-  enterInputValue(event) {
+  public enterInputValue(event) : void {
     if (event.length !== 0 && this.addRemoteDataEntryButton === true) {
       this.saveRemoteData = JSON.parse(JSON.stringify(false));
     } else {
@@ -147,7 +151,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   }
 
   /**Save the data */
-  saveRemoteDataEntry() {
+  public saveRemoteDataEntry() : void {
     if (this.remotedataname.includes('^') || this.remotedataname.includes('\\') || this.remotedataname.includes('~')) {
       this.toastr.warning(constantRDE.Validcharacter, '', { positionClass: 'toast-top-center' });
     } else {
@@ -157,7 +161,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   }
 
   /** Loads Help Documentation */
-  loadHelpDocument() {
+ public loadHelpDocument() : void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
 }
