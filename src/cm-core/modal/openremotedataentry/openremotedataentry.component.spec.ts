@@ -33,12 +33,6 @@ describe('RemotedataentrylookupComponent', () => {
   let BsModalRef: jasmine.SpyObj<BsModalRef>;
   let BsModalService: jasmine.SpyObj<BsModalService>;
   mockAuthenticationService = jasmine.createSpyObj<AuthenticationService>(['getUser']);
-  // mockUserService = jasmine.createSpyObj<UserService>(['getUsersWithActiveLogin', 'getCurrentUser']);
-  // mocksurveyTimeZoneDateFormatDataService = jasmine.createSpyObj<SurveyTimeZoneDateFormatDataService>(['transformDateTimeFormat', 'getTimezone', 'datesTransformUTC']);
-  // mockReminderMetadataService = jasmine.createSpyObj<ReminderMetadataService>(['getRecipients']);
-  // mockActivatedRoute = jasmine.createSpyObj<ActivatedRoute>(['parent']);
-  // mockSurveyVersionService = jasmine.createSpyObj<SurveyVersionService>(['getSurveyVersionDetails', 'updateSurveyVersionDetails']);
-  // mockPermissionsService = jasmine.createSpyObj<PermissionsService>(['getEntityPermissions']);
   function createComponent() {
     component = new RemoteDataentryLookupComponent(
       BsModalRef,
