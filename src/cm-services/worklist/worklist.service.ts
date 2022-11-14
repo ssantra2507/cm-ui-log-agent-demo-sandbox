@@ -206,7 +206,7 @@ export class WorklistService {
     return this.apiWorklistService.getSmarTrackWLBatch(Page, WorkID);
   }
 
-  /** worklistRuleAvailable determines whether a worklist rule is supported by Angular or not.
+  /** checkRule determines whether a worklist rule is supported by Angular or not.
    * @param rule - The JSON representation of a rule
    * @returns boolean - True if Angular supports the rule.
    */
@@ -214,12 +214,20 @@ export class WorklistService {
     try {
       if (ruleDef?.DefaultFunction?.Code) {
         return this.cmFunctions.isInList(ruleDef.DefaultFunction.Code);
-      } else {
-        /* No Access Function in rule. See US 291119 for defined functionality. Code removed for US 322964 */
       }
     } catch (err) {
       return false;
     }
     return false;
+  }
+
+  /** isHCM determines if a worklist rule is for Hospital Case Management or not.
+   *  This is typically a string value since HCM Worklists have no rule definition (e.g. rule.label where rule is {label:string, value: SmarTrackworklistRuleWithDefn})
+   *  Note: This may need to be expanded upon for additional standardized worklist names for other HCM modules, once implemented, if applicable.
+   * @param name - Name of the rule
+   * @returns boolean - True if rule has an HCM naming convention
+   */
+  isHCM(name: string): boolean {
+    return name === 'HCM Concurrent Review' ? true : false;
   }
 }

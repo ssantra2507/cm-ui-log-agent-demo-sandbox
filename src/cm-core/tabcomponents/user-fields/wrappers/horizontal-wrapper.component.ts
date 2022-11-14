@@ -12,7 +12,7 @@ import { isIOSDevice } from '../../../classes/utilities';
   selector: 'formly-horizontal-wrapper',
   template: `
     <ng-template #labelTooltip>
-      <div class="container">
+      <div class="container" style="word-break: break-word">
         <div class="row">{{ parseBrString(to.label | removeChars: ':') }}</div>
         <div class="row mt-2" *ngIf="to.helpText">
           <i>{{ to.helpText }}</i>
@@ -21,14 +21,20 @@ import { isIOSDevice } from '../../../classes/utilities';
     </ng-template>
     <div
       class="form-group row horizontal-wrapper clearfix"
-      [ngClass]="isSelectControl() ? 'horizontal-wrapper-margin-select-ctrl' : 'horizontal-wrapper-margin'"
+      [ngStyle]="fieldData?.field?.Column && isRadioOrCheckBoxControl() ? { 'margin-top': '-5px' } : null"
+      [ngClass]="
+        fieldData?.field?.Column === 0
+          ? isSelectControl()
+            ? 'horizontal-wrapper-margin-select-ctrl'
+            : 'horizontal-wrapper-margin'
+          : ''
+      "
     >
       <label
         [attr.for]="id"
-        class="col-form-label pl-0 pr-1"
-        [ngClass]="fieldData.promptWidth"
+        class="col-form-label col-12"
         *ngIf="to.label"
-        [ngStyle]="{ 'text-align': this.fieldData?.field?.PromptAlignment }"
+        [style.min-width]="calcWidth(fieldData.fieldWidth)"
       >
         <div
           [class]="rulesService.getHelpTextClass(to)"
@@ -44,21 +50,16 @@ import { isIOSDevice } from '../../../classes/utilities';
           }"
         ></div>
       </label>
-      <div [ngClass]="fieldData.fieldWidth && !fieldData.inGrid ? fieldData.fieldWidth : 'col'" class="pl-0">
+      <div [style.min-width]="calcWidth(fieldData.fieldWidth)" class="col-12">
         <ng-template #fieldComponent> </ng-template>
       </div>
     </div>
-    <div
-      class="row validation-row pl-2"
-      *ngIf="hasValidationError | async"
-      [ngStyle]="{ 'margin-top': fieldData.inGrid ? '' : '-1rem' }"
-    >
+    <div class="row validation-row pl-2" *ngIf="hasValidationError | async">
       <div class="col-form-label pl-0 pr-1" [ngClass]="fieldData.promptWidth" *ngIf="to.label"></div>
 
       <div
         *ngIf="!field.formControl.valid && !to.disabled"
-        class="invalid-feedback formly-text-invalid d-block"
-        [ngClass]="offsetValue()"
+        class="col-12 pl-4 invalid-feedback formly-text-invalid d-block"
       >
         <formly-validation-message [field]="field"></formly-validation-message>
         <div *ngIf="!field.formControl.errors">This field is invalid</div>
@@ -70,13 +71,12 @@ import { isIOSDevice } from '../../../classes/utilities';
       .col-form-label {
         white-space: normal;
         padding-right: 2rem;
+        word-break: break-word;
+        max-width: 80%;
       }
       .col-form-label-span {
         display: block;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        width: 98%;
+        white-space: normal;
       }
       :host(.custom-control-label) {
         color: blue;
@@ -85,6 +85,7 @@ import { isIOSDevice } from '../../../classes/utilities';
       .horizontal-wrapper {
         padding-left: 10px;
         margin-bottom: 0px;
+        margin-top: 10px;
       }
 
       .horizontal-wrapper-margin {
@@ -155,7 +156,7 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
     const field: any = this.field;
     this.fieldData = field.data;
 
-    if (!this.fieldData.promptWidth) {
+    if (!this.fieldData.promptWidth && !this.fieldData.field?.Column) {
       this.fieldData.promptWidth = this.fieldData.inGroup ? 'col-4' : 'col-2';
     }
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
@@ -165,10 +166,12 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
    * @returns offset and margin settings based on presence of field label
    */
   public offsetValue(): string {
-    if (!this.fieldData.promptWidth) {
+    if (!this.fieldData.promptWidth && !this.fieldData.field?.Column) {
       this.fieldData.promptWidth = this.fieldData.inGroup ? 'col-4' : 'col-2';
     }
-    return this.to.label ? 'offset-sm-' + this.fieldData.promptWidth.split('-').pop() : 'mt-3';
+    return this.to.label && !this.fieldData.field?.Column
+      ? 'offset-sm-' + this.fieldData.promptWidth.split('-').pop()
+      : 'mt-3';
   }
 
   /**
@@ -219,5 +222,36 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
       this.tooltipPosition = this.rulesService.getTooltipPlacement(this.field?.key as string);
     }
     return this.tooltipPosition;
+  }
+
+  /**
+   * Check the fieldtype is Radio or checkbox
+   * @returns true if radio or checkbox control outside grid
+   */
+  public isRadioOrCheckBoxControl(): boolean {
+    if (this.fieldData.inGrid) return false;
+
+    switch (this.fieldData.fieldType) {
+      case BaseFieldTypes.YesNo:
+      case BaseFieldTypes.YesNoBlank:
+      case BaseFieldTypes.YesNoNABlank:
+      case BaseFieldTypes.YesNoUnknown:
+      case BaseFieldTypes.YesNoUnknownBlank:
+      case BaseFieldTypes.RadioGroup:
+      case BaseFieldTypes.CheckBox:
+        return true;
+      default:
+        return false;
+    }
+  }
+  /**
+   * calculate and restrict the width in case of multi column layout
+   * @param elementWidth - prompt/field width
+   * @returns width in px
+   */
+  public calcWidth(elementWidth: string): string {
+    return this.fieldData?.field?.Column === 0
+      ? this.fieldData.promptWidth
+      : `${Math.min(280, parseInt(elementWidth))}px`;
   }
 }

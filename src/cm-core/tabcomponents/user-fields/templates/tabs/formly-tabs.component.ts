@@ -8,7 +8,17 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
   template: `
     <tabset class="formly-tabs" id="cm-formly-tabs" #userFieldFormTabs type="pills">
       <tab *ngFor="let f of field.fieldGroup; let index = index" [id]="f.id" [heading]="f.templateOptions.tabTitle">
-        <div class="tab-body">
+        <div
+          class="tab-body"
+          [ngStyle]="
+            f?.data?.fieldHeight
+              ? {
+                  'max-height': f?.data?.fieldHeight + 'px',
+                  'overflow-x': f?.data?.hScroll ? 'auto' : 'hidden'
+                }
+              : null
+          "
+        >
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
         </div>
       </tab>

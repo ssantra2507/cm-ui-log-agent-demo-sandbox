@@ -863,6 +863,9 @@ input:active {
 // ng-select Styles
 @import '~@ng-select/ng-select/themes/default.theme.css';
 
+//Alloy Styles
+@import 'src/cm-core/styles/alloy.scss';
+
 @media (max-width: 1200px) {
   body.sidebar-is-open .pt-header-wrapper {
     table-layout: auto;
@@ -1309,4 +1312,16 @@ body.sidebar-is-open .reviewer-dictionary {
 .alloy-font {
   font-family: $alloy-font-family;
   font-size: 12px;
+}
+
+// generate classes for 1 to 100 column width to be used by dynamic form
+.focus-form-row {
+  @for $i from 1 through 100 {
+    $col-size: 300;
+    $calculated-size: $col-size * $i;
+
+    &-col-#{$i} {
+      width: #{$calculated-size}px;
+    }
+  }
 }

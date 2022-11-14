@@ -135,4 +135,11 @@ describe('WorklistService', () => {
       expect(smarTrackWLColDataSetSpy).toHaveBeenCalled();
     });
   });
+
+  describe(`isHCM`, () => {
+    it(`should return true`, () => {
+      // Assert
+      expect(service.isHCM('HCM Concurrent Review')).toBe(true);
+    });
+  });
 });

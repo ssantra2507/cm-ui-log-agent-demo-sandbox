@@ -31,6 +31,7 @@ import { getElapsedDayTimeValue, hasValue, isComputedRuleAction, Utilities } fro
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { gridFieldsState } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { UserFieldsModel } from 'src/cm-model/user-fields';
+import { UIControlComponentService } from './UIControlComponent.service';
 
 /** Context Interface */
 export interface ContextInterface {
@@ -228,7 +229,7 @@ export class RulesService {
   /** Constructor for rules service used to process user fields rules
    * @param modalService BsModalService - Used to provide modal popups, specifically for MessageComponent
    */
-  constructor(protected modalService: BsModalService) {}
+  constructor(protected modalService: BsModalService, private uiControlCompService: UIControlComponentService) {}
 
   /** Clears Warnings  */
   public clearWarnings(): void {
@@ -370,12 +371,21 @@ export class RulesService {
       this.context.appVarData[appVarID] = { data: {}, rules: [] };
     }
     this.context.appVarData[appVarID].rules.push(ruleIndex);
-    const value: UserFormFieldData = _find(this.context.formRawData.Data, { ApplicationVariableOID: appVarID });
-    if (value?.DisplayValue) {
-      this.context.appVarData[appVarID].data.DisplayValue = value.DisplayValue;
-    }
-    if (value?.LogicalValue) {
-      this.context.appVarData[appVarID].data.LogicalValue = value.LogicalValue;
+    //in case of multitext appvar the array value is sent in multiple object which have same ApplicationVariableOID with different rowid
+    const valueArray = this.context.formRawData?.Data?.filter((x) => x.ApplicationVariableOID === appVarID);
+    if (valueArray?.length === 1) {
+      const value: UserFormFieldData = _find(this.context.formRawData.Data, { ApplicationVariableOID: appVarID });
+      if (value?.DisplayValue) {
+        this.context.appVarData[appVarID].data.DisplayValue = value.DisplayValue;
+      }
+      if (value?.LogicalValue) {
+        this.context.appVarData[appVarID].data.LogicalValue = value.LogicalValue;
+      }
+    } else if (valueArray?.length > 1) {
+      this.context.appVarData[appVarID].data.DisplayValue = valueArray.map((x) => x.DisplayValue);
+      this.context.appVarData[appVarID].data.LogicalValue = valueArray.map((x) =>
+        x.LogicalValue !== '' ? x.LogicalValue : x.DisplayValue
+      );
     }
   }
 
@@ -796,6 +806,8 @@ export class RulesService {
             isFound = true;
           } else if (+val[condition.FieldID]?.OID === +checkValue) {
             isFound = true;
+          } else if (typeof val === 'string' && val === checkValue) {
+            isFound = true;
           }
         });
       } else if (Array.isArray(checkValue) && checkValue?.length > 0) {
@@ -883,12 +895,12 @@ export class RulesService {
       let isFieldBasedCondition = condition?.Values.every((cond) => cond.FieldID);
       if (isFieldBasedCondition) {
         // get the field type of the field
-        let fieldType = this.context.userFields.get(condition.FieldID).Type;
+        let fieldType = this.context.userFields.get(condition.FieldID)?.Type;
         //get the checkvalues with field Id, to determine the field type
         let checkValues = this.processValues(condition.Values, true).map((fld) => ({
           fieldId: fld.fieldId,
           checkValue: fld.fieldValue,
-          type: this.context.userFields.get(fld.fieldId).Type,
+          type: this.context.userFields.get(fld.fieldId)?.Type,
         }));
         //check the inList condition of various combination in Bug 376599 history
         if (
@@ -1938,8 +1950,10 @@ export class RulesService {
                 fg.addControl(`${fieldID}Name`, new FormControl(val[`${fieldID}Name`]));
                 if (fieldForm instanceof FormArray && fieldForm.length > 1) {
                   fieldForm.insert(fieldForm.length - 1, fg);
+                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
                 } else {
                   (fieldForm as FormArray).insert(0, fg);
+                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
                 }
                 break;
               }
@@ -2185,7 +2199,7 @@ export class RulesService {
    * @param tabFieldID - Tab ID
    * @returns memberFieldsID as string[]
    */
-  private getMemberFields(parentFieldID: string): string[] {
+  public getMemberFields(parentFieldID: string): string[] {
     let memberFieldsID: string[] = [];
     Array.from(this.context.userFields.values())
       .filter((field) => field?.MemberOf === parentFieldID)

@@ -19,7 +19,7 @@ export class PatientLookupOptions {
 
 export class CMFunction {
   FunctionCode: MidasFunctions;
-  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'routerLink';
+  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'routerLink' |'openUserFieldDefinitionLookup';
   ActionArgs?: string[];
   DisplayCode?: string;
   DisplayName?: string;
@@ -193,11 +193,17 @@ export class CMFunctionsTree {
     DefaultRoute: '/registration/authorization/',
     MidFMNumber: 78,
     GlobalReference: ['MAUTH', 'MAUTHE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, authorizationOID: number) => {
-      return functionCode + '|' + patientOID + '|' + authorizationOID;
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + episodeOID;
     },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, authorizationOID: number) => {
-      return [baseRoute, functionCode, patientOID, authorizationOID];
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, episodeOID];
     },
   };
   public static FocusStudyEncounter: CMModuleFunction = {
@@ -491,6 +497,27 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+
+  public static ConcurrentReview: CMModuleFunction = {
+    IDEdit: MidasFunctions.URE,
+    IDView: MidasFunctions.URI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/casemanagement/concurrentreview/',
+    MidFMNumber: 34,
+    GlobalReference: ['MIDUR'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -513,6 +540,12 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.STW,
       ClickAction: 'routerLink',
       ActionArgs: ['/worklist'],
+    },
+    {
+      DisplayName: 'User Fields Definition',
+      FunctionCode: MidasFunctions.ESD,
+      ClickAction: 'openUserFieldDefinitionLookup',
+      DisplayCode: 'ESD',
     },
     {
       DisplayName: 'Discharge Entry',
@@ -950,6 +983,25 @@ export class CareManagementFunctions {
         ReadOnly: true,
       },
     },
+    {
+      DisplayName: 'Concurrent Review Entry',
+      FunctionCode: MidasFunctions.URE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideOptionOnlyFieldsWithData: true,
+      },
+    },
+    {
+      DisplayName: 'Concurrent Review Inquiry',
+      FunctionCode: MidasFunctions.URI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1091,6 +1143,16 @@ export class CareManagementFunctions {
         ],
       },
       {
+        DisplayCode: 'CM',
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Hospital Case Management',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URE,
+          },
+        ],
+      },
+      {
         DisplayCode: 'QM',
         FunctionCode: MidasFunctions.QAE,
         DisplayName: 'Quality Management',
@@ -1200,6 +1262,16 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.OBSVI,
+          },
+        ],
+      },
+      {
+        DisplayCode: 'CM',
+        FunctionCode: MidasFunctions.URI,
+        DisplayName: 'Hospital Case Management',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URI,
           },
         ],
       },

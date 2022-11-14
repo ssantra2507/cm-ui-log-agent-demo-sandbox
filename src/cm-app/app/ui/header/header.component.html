@@ -3,55 +3,48 @@
   id="mainheader"
 >
   <p-menubar styleClass="d-flex flex-row-reverse padding-left-3">
-    <span class="header-link">
+    <span class="header-link" routerLink="/home" style="cursor: pointer">
       <span>
-        <a
-          *ngIf="this.authenticationService.isAppModeCM() && this.sideBarEnabled()"
-          (click)="this.sidebarTogglerChange()"
-        >
-          <i
-            class="fa fa-star font-weight-bold text-yellow nav-block menu-icon favorites-star m-0 p-0"
-            #ipadToolTip="bs-tooltip"
-            tooltip="Toggle Side Bar"
-            placement="right"
-          ></i
-        ></a>
+        <img class="symplr-header-logo" [src]="getpath()" alt="Symplr" />
       </span>
       <a
         (click)="this.appTitleClicked($event)"
         class="d-lg-inline d-xl-inline fs-lg app-title"
         style="cursor: pointer; font-size: 0.9rem"
       >
-        <span> Midas </span>
+        <span> MIDAS </span>
         <span class="font-weight-bold">
           {{
             this.authenticationService.isAppModeRDE()
-              ? 'Remote Data Entry'
+              ? 'REMOTE DATA ENTRY'
               : this.authenticationService.isAppModeFOCUSRDE()
-              ? 'Focus Study'
-              : 'Care Management'
+              ? 'FOCUS STUDY'
+              : 'CARE MANAGEMENT'
           }}
         </span>
       </a>
     </span>
+    <span class="divider-vertical"></span>
   </p-menubar>
   <p-menubar *ngIf="this.authenticationService.isAppModeCM()" [model]="menuItemsCenter"></p-menubar>
-  <p-menubar [model]="menuItemsRight" class="sub-item-menu" [styleClass]="subRightAlignCss">
-    <span
-      *ngIf="!this.authenticationService.isAppModeCM()"
-      class="nav-item float-left"
-      [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
-    >
-      <span *ngIf="this.rdeService.rdeAccess" class="timeout fs-lg">{{ this.timeoutDisplay }}</span>
-      <span *ngIf="this.authenticationService.isGuestUser()" style="padding-right: 10px">
-        <button type="button" class="btn btn-rounded exitButton" (click)="this.authenticationService.logout()">
-          <span>
-            <i class="fa fa-sign-out-alt"></i>
-            Exit
-          </span>
-        </button>
+  <div class="right-container">
+    <p-menubar [model]="menuItemsRight" class="sub-item-menu" [styleClass]="subRightAlignCss">
+      <span
+        *ngIf="!this.authenticationService.isAppModeCM()"
+        class="nav-item float-left"
+        [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
+      >
+        <span *ngIf="this.rdeService.rdeAccess" class="timeout fs-lg">{{ this.timeoutDisplay }}</span>
+        <span *ngIf="this.authenticationService.isGuestUser()" style="padding-right: 10px">
+          <button type="button" class="btn btn-rounded exitButton" (click)="this.authenticationService.logout()">
+            <span>
+              <i class="fa fa-sign-out-alt"></i>
+              Exit
+            </span>
+          </button>
+        </span>
       </span>
-    </span>
-  </p-menubar>
+    </p-menubar>
+  </div>
 </nav>
 <div *ngIf="authenticationService.getSideBarState()" class="overlay" (click)="this.outSideClick()"></div>

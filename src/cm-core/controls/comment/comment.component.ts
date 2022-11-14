@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
@@ -66,6 +67,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Array of original comment texts */
   public comments: Array<string>;
+
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -212,6 +214,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       if (this._value !== this.initialValue || this.commentForm.dirty) {
         this.onChangeFn(val);
         this.changed.emit(val);
+        if (!this.isFocused){
+          this.cdRef.detectChanges();
+        }
       }
     }
     this.createArray(val);
@@ -234,7 +239,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private customValidators: CMValidators,
     private authenticationService: AuthenticationService,
     private commonProperties: CommonPropertiesService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private cdRef: ChangeDetectorRef
   ) {
     super();
   }
@@ -284,6 +290,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    */
   public onFocus(event): void {
     this.onfocus.emit(event);
+    this.isFocused = true;
   }
 
   /** onBlur - event emitter for onBlur event
@@ -291,6 +298,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    */
   public onBlur(event): void {
     this.onblur.emit(event);
+    this.isFocused = false;
   }
 
   /** createArray - Create local array of comments from input string

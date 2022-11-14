@@ -18,6 +18,8 @@ import { DictLookupResults } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
 import { EncounterModel } from '../../classes/encounter-model';
 
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
 /** component declaration */
 @Component({
   selector: 'cm-encounter-procedures-drgs',
@@ -80,8 +82,12 @@ export class ProceduresDrgsComponent
    * @param modalService is the service that manages modal pop-ups
    * @param cdRef - ChangeDetectorRef, provides change detection functionality
    */
-  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {
-    super(modalService);
+  constructor(
+    protected modalService: BsModalService,
+    private cdRef: ChangeDetectorRef,
+    protected uiControlComponentService: UIControlComponentService
+  ) {
+    super(modalService, uiControlComponentService);
   }
 
   /** get Row Detail Label will set the label for the dependent grid. */

@@ -41,14 +41,14 @@ const routes: Routes = [
     canDeactivate: [CanDeactivateGuard],
   },
   {
-    path: 'authorization/:FunctionCode/:PatientOID/:AuthorizationOID',
+    path: 'authorization/:FunctionCode/:PatientOID/:EpisodeOID',
     component: AuthorizationComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
-    path: 'authorization/:FunctionCode/:PatientOID/:AuthorizationOID/:LockID',
+    path: 'authorization/:FunctionCode/:PatientOID/:EpisodeOID/:LockID',
     component: AuthorizationComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',

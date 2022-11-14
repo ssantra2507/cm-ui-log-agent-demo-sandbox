@@ -6,7 +6,7 @@
   spellcheck="false"
   container="body"
 >
-  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden;">
+  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Name / UNVID -->
     <div class="row top-row">
@@ -59,12 +59,12 @@
       </div>
       <div class="col-lg-10 col-md-12 pl-0">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1 patient-id-number">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-            <div class="form-row border-gray" style="padding: 0px;">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
+            <div class="form-row border-gray" style="padding: 0px">
               <div class="col referral-header pl-2 pr-0">Type</div>
               <div class="col-2 referral-header pl-1">ID Number</div>
               <div class="col referral-header pl-1">Facility</div>
-              <div class="col-auto referral-header px-1" style="width: 21px;"></div>
+              <div class="col-auto referral-header px-1" style="width: 21px"></div>
             </div>
           </div>
         </div>
@@ -79,7 +79,7 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'PatientIDNumbers'); let i = index"
             class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff;"
+            style="background: #ffffff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="PatientIDNumbersGrid{{ i }}"
@@ -99,7 +99,7 @@
                 (changed)="errorCheck(item, patientIdTemplate)"
                 (cleared)="errorCheck(item, patientIdTemplate)"
                 container="body"
-                style="width: 100%;"
+                style="width: 100%"
                 forceLocalLookup="true"
                 fieldLabelText="Type"
               ></cm-dictionarylocal>
@@ -121,7 +121,7 @@
                 "
                 (changed)="errorCheck(item, patientIdTemplate)"
                 (cleared)="errorCheck(item, patientIdTemplate)"
-                style="width: 100%;"
+                style="width: 100%"
               ></cm-text>
               <span *ngIf="patientIdValidation.length > 0 && patientIdValidation[i]?.Valid" class="invalid-id">{{
                 patientIdValidation[i]?.Valid
@@ -145,7 +145,7 @@
                 (changed)="errorCheck(item, patientIdTemplate)"
                 (cleared)="errorCheck(item, patientIdTemplate)"
                 container="body"
-                style="width: 100%;"
+                style="width: 100%"
                 fieldLabelText="Facility"
               ></cm-dictionarylocal>
             </div>
@@ -167,7 +167,7 @@
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px;"
+                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -225,7 +225,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%);">
+        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
           <div class="col text-invalid patient-id-invalid">&nbsp;{{ patientIdErrorMessage }}</div>
         </div>
       </div>
@@ -400,6 +400,7 @@
               [templateItem]="this.raceTemplate"
               [parentArray]="this.theModel.Races"
               displayField="Races"
+              (changed)="onUIControlValueChange('Races', $event)"
             ></cm-dictionarymultr>
           </div>
         </div>

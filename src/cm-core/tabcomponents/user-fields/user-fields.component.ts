@@ -35,6 +35,7 @@ type formlyFunction = (model: UserFieldsModel, formState, field: FormlyFieldConf
 
 class FieldsGroupModel {
   type?: string;
+  className?: string;
   fieldGroupClassName?: string;
   fieldGroup: TabFieldData[];
 }
@@ -49,6 +50,8 @@ class TabFieldData {
     inGrid: boolean;
     isInquiry: boolean;
     rulesDisplayData: RuleDisplayData[];
+    fieldHeight?: number;
+    hScroll?: boolean;
   };
   templateOptions: {
     tabTitle: string;
@@ -56,6 +59,7 @@ class TabFieldData {
 }
 
 class GroupFieldData {
+  className?: string;
   fieldGroupClassName: string;
   hideExpression: string | formlyFunction;
   fieldGroup: FieldsGroupModel[];
@@ -126,6 +130,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
   public canSave = true;
   /** App var data of user fields component */
   public appVarData: {} = {};
+  /**dynamic column threshold limit to fit in single window beyond it scroll with width:max-content will be applied */
+  private columnThresholdToFitWindow: number = 4;
 
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
@@ -267,72 +273,108 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
   public initForm(rawData: UserFormForm): void {
     this.rulesService.getConditionalFields(rawData.Rules);
     this.rulesService.setOnLoad(true);
-    // Need to clear field array so each instance of component has its own fields.
-    this.fields = [];
-    let fieldData;
-    let tabset: FieldsGroupModel;
-    rawData?.RootField?.Fields?.forEach((field) => {
-      if (
-        field.Type === BaseFieldTypes.Tab ||
-        field.Type === BaseFieldTypes.Grid ||
-        field.Type === BaseFieldTypes.Group
-      ) {
-        if (!this.isGroupOpen()) {
-          this.setGroupingState(true);
-          tabset = this.createTabset();
-        }
-        const groupType = this.getGroupFieldType(field.Type);
-        switch (groupType) {
-          case 'tab': {
-            this.lastGroupType = 'tab';
-            const nextTab = this.getTabFields(field, field.Prompt);
-            // If tab doesn't already exist, add to fieldGroup
-            // Otherwise, over-write existing entry when loading last values
-            const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
-            if (tabIndex < 0) {
-              this.addFieldTo(this.tabs, nextTab);
-              tabset.fieldGroup = this.tabs;
+    if (this.formRawData?.RootField?.Fields && this.formRawData?.RootField?.Fields?.length > 0) {
+      //sorting the UserFormField to arrange it based on row and column (Note zero row will be at the last)
+      this.sortUserFields(rawData.RootField.Fields);
+      //grouping the UserFormField based on row column, Map object will have row key ,against each row there will be
+      // Map object which will hold column as key and against each column we will have UserFormField[]
+      let userFieldsGroupByRow = this.groupByRowUserFields(rawData.RootField.Fields);
+      // Need to clear field array so each instance of component has its own fields.
+      this.fields = [];
+      let fieldData;
+      let tabset: FieldsGroupModel;
+      //get the firstvalue from the userFieldsGroupByRow Map, Note each row will have same column based on maxColumn for the group
+      const [firstRowValue] = userFieldsGroupByRow.values();
+      //get the className as defined in the style.css, width:maxcontent does not work with empty fields, used calculated field width
+      //looping each Map object on row and column map
+      for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
+        let RowFields: FieldsGroupModel = {
+          fieldGroupClassName: this.getFieldGroupClass(
+            firstRowValue.size,
+            this.hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
+          ),
+          fieldGroup: [],
+        };
+        //looping each column
+        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
+          let ColFields: FieldsGroupModel = {
+            fieldGroup: [],
+            className: 'col',
+          };
+
+          //looping userfields inside each column
+          userFieldsInColumn?.forEach((field) => {
+            if (
+              field.Type === BaseFieldTypes.Tab ||
+              field.Type === BaseFieldTypes.Grid ||
+              field.Type === BaseFieldTypes.Group
+            ) {
+              if (!this.isGroupOpen()) {
+                this.setGroupingState(true);
+                tabset = this.createTabset();
+              }
+              const groupType = this.getGroupFieldType(field.Type);
+              switch (groupType) {
+                case 'tab': {
+                  this.lastGroupType = 'tab';
+                  const nextTab = this.getTabFields(field, field.Prompt);
+                  // If tab doesn't already exist, add to fieldGroup
+                  // Otherwise, over-write existing entry when loading last values
+                  const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
+                  if (tabIndex < 0) {
+                    this.addFieldTo(this.tabs, nextTab);
+                    tabset.fieldGroup = this.tabs;
+                  } else {
+                    this.tabs[tabIndex] = nextTab;
+                  }
+                  // Bug 328951: Only add tabset to this.fields for the first tab, otherwise, nextTab was added to this.tabs group (above)
+                  if (this.tabs.length === 1) {
+                    this.addFieldTo(ColFields.fieldGroup, tabset);
+                  }
+                  break;
+                }
+                case 'grid':
+                  this.lastGroupType = 'grid';
+                  fieldData = this.getGridFields(field);
+                  this.addFieldTo(ColFields.fieldGroup, fieldData);
+                  break;
+
+                case 'group':
+                  fieldData = this.getGroupFields(field, field.Prompt);
+                  //in case of blank group, it was adding last Tab control, to avoid the same set lastGroupType only if group have fields
+                  if (this.rulesService?.getMemberFields(field?.FieldID)?.length > 0) {
+                    this.lastGroupType = 'group';
+                  } else {
+                    this.lastGroupType = '';
+                  }
+                  this.addFieldTo(ColFields.fieldGroup, fieldData);
+                  break;
+
+                default:
+                  break; // nothing should fall here
+              }
             } else {
-              this.tabs[tabIndex] = nextTab;
+              if (this.isGroupOpen()) {
+                if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
+                  tabset.fieldGroup = this.tabs;
+                  this.addFieldTo(ColFields.fieldGroup, tabset);
+                  this.setGroupingState(false);
+                  this.hasSetTabs = true;
+                } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
+                  tabset.fieldGroup = this.tabs;
+                  this.addFieldTo(ColFields.fieldGroup, tabset);
+                  this.addFieldTo(ColFields.fieldGroup, this.currTabset);
+                }
+              }
+              this.setGroupingState(false);
             }
-            // Bug 328951: Only add tabset to this.fields for the first tab, otherwise, nextTab was added to this.tabs group (above)
-            if (this.tabs.length === 1) {
-              this.addFieldTo(this.fields, tabset);
-            }
-            break;
-          }
-          case 'grid':
-            this.lastGroupType = 'grid';
-            fieldData = this.getGridFields(field);
-            this.addFieldTo(this.fields, fieldData);
-            break;
-
-          case 'group':
-            this.lastGroupType = 'group';
-            fieldData = this.getGroupFields(field, field.Prompt);
-            this.addFieldTo(this.fields, fieldData);
-            break;
-
-          default:
-            break; // nothing should fall here
+            this.addFieldToCol(field, ColFields, false, false);
+          });
+          this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
-      } else {
-        if (this.isGroupOpen()) {
-          if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
-            tabset.fieldGroup = this.tabs;
-            this.addFieldTo(this.fields, tabset);
-            this.setGroupingState(false);
-            this.hasSetTabs = true;
-          } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
-            tabset.fieldGroup = this.tabs;
-            this.addFieldTo(this.fields, tabset);
-            this.addFieldTo(this.fields, this.currTabset);
-          }
-        }
-        this.setGroupingState(false);
+        this.addFieldTo(this.fields, RowFields);
       }
-      this.addField(field, false, false);
-    });
+    }
     this.cd.markForCheck();
     this.zone.runOutsideAngular(() => {
       setTimeout(() => {
@@ -346,6 +388,138 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
             console.log(error);
           });
       }, 500);
+    });
+  }
+  /**
+   * check whether the fields in the row have row column settings
+   * @param userFieldsRowKey - row number
+   * @param userFieldsGroupByColumn - column map object
+   * @returns boolean
+   */
+  private hasRowColumnSettings(
+    userFieldsRowKey: number,
+    userFieldsGroupByColumn: Map<number, UserFormField[]>
+  ): boolean {
+    return userFieldsRowKey > 0 && [...userFieldsGroupByColumn.keys()]?.some((key) => key > 0);
+  }
+  /**
+   * getFieldGroupClass - get the class for the field group
+   * @param maxColumnCount - number of column in the Map of groupByRowUserFields
+   * @returns string - class name
+   */
+  private getFieldGroupClass(maxColumnCount: number, hasRowColumnSetting: boolean): string {
+    if (hasRowColumnSetting) {
+      //if the column count is less then threshold use class = row, else class ="row focus-form-row-col-X" x is the column count
+      return maxColumnCount > this.columnThresholdToFitWindow ? `row focus-form-row-col-${maxColumnCount}` : 'row';
+    } else {
+      return maxColumnCount > this.columnThresholdToFitWindow
+        ? `row focus-form-row-col-${this.columnThresholdToFitWindow}`
+        : 'row';
+    }
+  }
+
+  /**
+   * Get the Map object which contain the row number and maxcolumn against it
+   * @param userfields -Array of Userfields
+   * @returns a map object Map<row,maxcolumn>
+   */
+  private getMaxColumnCountForRows(userfields: UserFormField[]): Map<number, number> {
+    return userfields.reduce((columnRow, userField) => {
+      //check if the columnRow Map<row,maxcolumn> has the row
+      if (columnRow.has(userField.Row)) {
+        //compare the existing maxColumn value with the row column, and update accordingly
+        if (columnRow.get(userField.Row) < userField.Column) {
+          columnRow.set(userField.Row, userField.Column);
+        }
+      } else {
+        //in case row does not exist then add the key value to map
+        columnRow.set(userField.Row, userField.Column);
+      }
+      return columnRow;
+    }, new Map<number, number>());
+  }
+
+  /**
+   * Initialize the userFieldsGrouped by adding the structure of row column
+   * @param userfields - Array of Userfields
+   * @param userFieldsGrouped - Map object which store key:row, value : Map<column,userfiled[]>
+   */
+  private initUserFieldsGrouped(
+    userfields: UserFormField[],
+    userFieldsGrouped: Map<number, Map<number, UserFormField[]>>
+  ): void {
+    //get the Map object Map<row,maxColumn>
+    let maxColumnForEachRow: Map<number, number> = this.getMaxColumnCountForRows(userfields);
+    //get the max column value from the group of row column, the column layout will be based on maxColumnInGroup
+    let maxColumnInGroup = Math.max(...maxColumnForEachRow.values());
+    //looping through the Map object to generate the structure for row column,
+    //which will be overwritten at later stage, means it will generate empty fields for the column where value is not overwritten
+    maxColumnForEachRow.forEach((maxColumn, row) => {
+      //check row not present create the row entry
+      if (!userFieldsGrouped.has(row)) {
+        userFieldsGrouped.set(row, new Map());
+      }
+      if (maxColumn > 0) {
+        //loop and create the column entry based on mxColumnInGroup
+        for (let col = 1; col <= maxColumnInGroup; col++) {
+          //check column not present create the column entry
+          if (!userFieldsGrouped.get(row).has(col)) {
+            userFieldsGrouped.get(row).set(col, []);
+          }
+        }
+      }
+    });
+  }
+
+  /**
+   * Group the User fields based on row
+   * @param userfields
+   * @returns Map<row, Map<column, UserFormField[]>>
+   */
+  private groupByRowUserFields(userfields: UserFormField[]): Map<number, Map<number, UserFormField[]>> {
+    let userFieldsGrouped: Map<number, Map<number, UserFormField[]>> = new Map();
+    //Intialize the userFieldsGrouped - with row column structure
+    this.initUserFieldsGrouped(userfields, userFieldsGrouped);
+
+    for (let userfield of userfields) {
+      //check row not present create the row entry
+      if (!userFieldsGrouped.has(userfield.Row)) {
+        userFieldsGrouped.set(userfield.Row, new Map());
+      }
+      //check column not present create the column entry
+      if (!userFieldsGrouped.get(userfield.Row).has(userfield.Column)) {
+        userFieldsGrouped.get(userfield.Row).set(userfield.Column, []);
+      }
+
+      //add the userfield to the column array
+      userFieldsGrouped.get(userfield.Row).get(userfield.Column).push(userfield);
+    }
+    return userFieldsGrouped;
+  }
+
+  /**
+   * Sort the user fields based on row and column value
+   * @param userfields
+   */
+  private sortUserFields(userfields: UserFormField[]): void {
+    //move the non zero Row to the end and sort by non zero row
+    userfields.sort((field1, field2) => {
+      if (field1?.Row === 0) {
+        return 1;
+      } else if (field2?.Row === 0) {
+        return -1;
+      } else if (field1?.Row === field2?.Row) {
+        return field1?.Column - field2?.Column; //if row is same then use column for sorting
+      } else {
+        return field1?.Row - field2?.Row; // if row is different
+      }
+    });
+
+    //recursively called to sort till nth level
+    userfields.forEach((userfield) => {
+      if (userfield?.Fields?.length > 0) {
+        this.sortUserFields(userfield.Fields);
+      }
     });
   }
 
@@ -541,6 +715,17 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     this.fields = this.fields.filter((item, index) => this.fields.indexOf(item) === index);
   }
 
+  /**Add the user field configuration to row */
+  private addFieldToCol(field: UserFormField, colFields: FieldsGroupModel, inGrid = false, inGroup: boolean): void {
+    this.userFields.set(field.FieldID, field);
+    const newField = this.buildField(field, inGrid, inGroup);
+    if (Object.keys(newField).length >= 1) {
+      this.addFieldTo(colFields.fieldGroup, newField);
+    }
+    // Filters out duplicate fields
+    colFields.fieldGroup = colFields.fieldGroup.filter((item, index) => colFields.fieldGroup.indexOf(item) === index);
+  }
+
   /** Build each field */
   private buildField(field: UserFormField, inGrid: boolean, inGroup: boolean) {
     let fieldData = {};
@@ -611,7 +796,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
   private buildCheckBoxInput(field: RuleField, inGrid: boolean, inGroup: boolean) {
     this.setModelFieldProperties(field);
     return {
-      className: !inGrid ? `${this.getFieldClassName(field.FieldWidth)} pl-3` : '',
+      className: !inGrid ? (field.Row ? ' pl-3 my-n3' : 'col-12') : '',
       data: {
         fieldType: field.Type,
         inGrid,
@@ -720,7 +905,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
           {
             key: field.FieldID,
             id: field.FieldID,
-            className: !inGrid ? this.getFieldClassName(field.FieldWidth, field) : '',
+            className: !inGrid ? 'col' : '',
             data: {
               fieldType: field.Type,
               inGrid,
@@ -791,11 +976,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
 
       return {
         key: field.FieldID,
-        className: !inGrid
-          ? this.getFieldClassName(field.FieldWidth) === 'col'
-            ? 'col-8'
-            : this.getFieldClassName(field.FieldWidth)
-          : '', // 'col-8' : '', // this.getFieldClassName(field.FieldWidth) : '',
         data: {
           fieldType: field.Type,
           inGrid,
@@ -843,7 +1023,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     if (field) {
       this.setModelFieldProperties(field);
       return {
-        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
         data: {
           fieldType: field.Type,
           inGrid,
@@ -880,7 +1059,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     if (field) {
       this.setModelFieldProperties(field);
       return {
-        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
         data: {
           fieldType: field.Type,
           inGrid,
@@ -927,7 +1105,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     if (field) {
       this.setModelFieldProperties(field);
       return {
-        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
         data: {
           fieldType: field.Type,
           inGrid,
@@ -980,8 +1157,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
       }
 
       return {
-        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
-
         data: {
           fieldType: field.Type,
           inGrid,
@@ -1129,7 +1304,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
       this.setModelFieldProperties(field);
       this.theModel.isSecureComments.set(field.FieldID, field.SecureComments ? true : false);
       return {
-        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
         data: {
           fieldType: field.Type,
           inGrid,
@@ -1177,7 +1351,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
         });
       }
       return {
-        className: !inGrid ? this.getFieldClassName(field.FieldWidth) : '',
         data: {
           fieldType: field.Type,
           inGrid,
@@ -1222,50 +1395,36 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     }
   }
 
-  /** Gets column size based on field width */
-  private getFieldClassName(fieldWidth: number, field?: RuleField): string {
-    //special case for radio groups, as they can wrap we want those to take all space avaiable
-    if (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) {
-      return field.Prompt ? 'col-10' : 'col-12';
-    }
-    switch (true) {
-      case fieldWidth >= 0 && fieldWidth <= 70:
-        return 'col-3';
-      case fieldWidth >= 71 && fieldWidth <= 119:
-        return 'col-4';
-      case fieldWidth >= 120 && fieldWidth <= 159:
-        return 'col-5';
-      case fieldWidth >= 160 && fieldWidth <= 179:
-        return 'col-6';
-      case fieldWidth >= 190 && fieldWidth <= 209:
-        return 'col-7';
-      case fieldWidth >= 210 && fieldWidth <= 300:
-        return 'col-8';
-      case fieldWidth > 300:
-        return 'col';
-      default:
-        return 'col-4';
+  /**Get the bootstrap column for the element against the total width passed */
+  private getColClass(elementWidth: number, rowWidth: number): string {
+    //calcuate percentage make 12 as the base value
+    let controlSize = Math.floor((elementWidth / rowWidth) * 12);
+    return `col-lg-${controlSize}`;
+  }
+
+  /** Gets control size (label + field) */
+  private getControlClassName(row: number, controlWidth: number, rowWidth: number = 0): string {
+    if (row === 0) {
+      return 'col-lg-12 col-md-12'; //stack the userfields of having 0/default row
+    } else {
+      //consider a minimum width in case of one control in a row
+      rowWidth = rowWidth > 600 ? rowWidth : 600;
+      return `${this.getColClass(controlWidth, rowWidth)} col-md-12`;
     }
   }
 
   /** Gets column size based on field width */
-  private getPromptClassName(fieldWidth: number): string {
-    switch (true) {
-      case fieldWidth >= 0 && fieldWidth <= 100:
-        return 'col-1';
-      case fieldWidth >= 101 && fieldWidth <= 200:
-        return 'col-2';
-      case fieldWidth >= 201 && fieldWidth <= 300:
-        return 'col-3';
-      case fieldWidth >= 301 && fieldWidth <= 400:
-        return 'col-4';
-      case fieldWidth >= 401 && fieldWidth <= 500:
-        return 'col-5';
-      case fieldWidth > 501:
-        return 'col-6';
-      default:
-        return 'col-2';
+  private getFieldClassName(fieldWidth: number, field?: RuleField): string {
+    //special case for radio groups, as they can wrap we want those to take all space avaiable
+    if (field?.Type === BaseFieldTypes.RadioGroup && (fieldWidth >= 210 || !fieldWidth)) {
+      return '';
     }
+    return fieldWidth ? fieldWidth + 'px' : '100%';
+  }
+
+  /** Gets column size based on field width */
+  private getPromptClassName(fieldWidth: number): string {
+    return fieldWidth ? fieldWidth + 'px' : '100%';
   }
 
   /**
@@ -1531,6 +1690,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
    */
   private createTabset(): FieldsGroupModel {
     this.currTabsetField = {
+      className: 'col-12 my-2',
       type: 'cm-formly-tab',
       fieldGroup: [],
     };
@@ -1548,6 +1708,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     let currField;
 
     const subTabset: FieldsGroupModel = {
+      className: 'col-12 my-2',
       type: 'cm-formly-tab',
       fieldGroup: [],
     };
@@ -1561,6 +1722,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
         inGrid: false,
         isInquiry: this.isInquiry,
         rulesDisplayData: srcTabField.rulesDisplayData,
+        fieldHeight: srcTabField?.FieldHeight,
+        hScroll: false,
       },
       templateOptions: {
         tabTitle: label,
@@ -1571,70 +1734,91 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
 
     // populate the fieldGroup array of the tab
     if (srcTabField.Fields && srcTabField.Fields.length > 0) {
-      srcTabField.Fields.forEach((childField) => {
-        this.userFields.set(childField.FieldID, childField);
+      let childFieldsGroupByRow = this.groupByRowUserFields(srcTabField.Fields);
+      const [firstRowValue] = childFieldsGroupByRow.values();
+      if (!targetTab.data?.hScroll && firstRowValue.size > this.columnThresholdToFitWindow) {
+        targetTab.data.hScroll = true;
+      }
+      for (let [userFieldsRowKey, userFieldsGroupByColumn] of childFieldsGroupByRow) {
+        let RowFields: FieldsGroupModel = {
+          fieldGroupClassName: this.getFieldGroupClass(
+            firstRowValue.size,
+            this.hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
+          ),
+          fieldGroup: [],
+        };
 
-        // if (this.getGroupFieldType(childField.Type) !== 'tab') {
-        // if its not a tab
-        if (this.getGroupFieldType(childField.Type) === 'group') {
-          currField = this.getGroupFields(childField, childField.Prompt);
-          targetTab.templateOptions = { tabTitle: label };
-          this.addFieldTo(targetTab.fieldGroup, currField);
-        } else if (this.getGroupFieldType(childField.Type) === 'grid') {
-          currField = this.getGridFields(childField);
-          this.addFieldTo(targetTab.fieldGroup, currField);
-        } else {
-          switch (childField.Type) {
-            case BaseFieldTypes.CheckBox:
-              currField = this.buildCheckBoxInput(childField, false, false);
-              break;
-            case BaseFieldTypes.SelectSingleFromList:
-            case BaseFieldTypes.SelectSingleFromLookup:
-            case BaseFieldTypes.SelectMultipleFromLookup:
-              currField = this.buildSelectInput(childField, false);
-              break;
-            case BaseFieldTypes.YesNo:
-            case BaseFieldTypes.YesNoBlank:
-            case BaseFieldTypes.YesNoNABlank:
-            case BaseFieldTypes.YesNoUnknown:
-            case BaseFieldTypes.YesNoUnknownBlank:
-            case BaseFieldTypes.RadioGroup:
-              currField = this.buildRadioGroupInput(childField);
-              break;
-            case BaseFieldTypes.CombinedDateTime:
-              currField = this.buildDateTimeField(childField, false, false);
-              break;
-            case BaseFieldTypes.Literal:
-              currField = this.buildHTMLField(childField);
-              break;
-            case BaseFieldTypes.Space:
-              currField = this.buildSpaceField(childField);
-              break;
-            case BaseFieldTypes.DateField:
-            case BaseFieldTypes.ElapsedCombinedDateTime:
-              currField = this.buildDateField(childField, false, false);
-              break;
-            case BaseFieldTypes.Group:
-              //if condition above handles this case
-              break;
-            case BaseFieldTypes.Tab:
-              this.addFieldTo(subTabset.fieldGroup, this.getTabFields(childField, childField.Prompt));
-              break;
-            case BaseFieldTypes.Grid:
-              //if condition above handles this case
-              break;
-            default:
-              currField = this.buildDefaultInput(childField, false);
-              break;
-          }
-          targetTab.templateOptions = { tabTitle: label };
-          if (childField.Type !== BaseFieldTypes.Tab) {
-            this.addFieldTo(targetTab.fieldGroup, currField);
-          } else if (subTabset.fieldGroup && subTabset.fieldGroup.length === 1) {
-            this.addFieldTo(targetTab.fieldGroup, subTabset);
-          }
+        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
+          let ColFields: FieldsGroupModel = {
+            fieldGroup: [],
+            className: 'col',
+          };
+          userFieldsInColumn?.forEach((childField) => {
+            this.userFields.set(childField.FieldID, childField);
+
+            if (this.getGroupFieldType(childField.Type) === 'group') {
+              currField = this.getGroupFields(childField, childField.Prompt);
+              targetTab.templateOptions = { tabTitle: label };
+              this.addFieldTo(ColFields.fieldGroup, currField);
+            } else if (this.getGroupFieldType(childField.Type) === 'grid') {
+              currField = this.getGridFields(childField);
+              this.addFieldTo(ColFields.fieldGroup, currField);
+            } else {
+              switch (childField.Type) {
+                case BaseFieldTypes.CheckBox:
+                  currField = this.buildCheckBoxInput(childField, false, false);
+                  break;
+                case BaseFieldTypes.SelectSingleFromList:
+                case BaseFieldTypes.SelectSingleFromLookup:
+                case BaseFieldTypes.SelectMultipleFromLookup:
+                  currField = this.buildSelectInput(childField, false);
+                  break;
+                case BaseFieldTypes.YesNo:
+                case BaseFieldTypes.YesNoBlank:
+                case BaseFieldTypes.YesNoNABlank:
+                case BaseFieldTypes.YesNoUnknown:
+                case BaseFieldTypes.YesNoUnknownBlank:
+                case BaseFieldTypes.RadioGroup:
+                  currField = this.buildRadioGroupInput(childField, false);
+                  break;
+                case BaseFieldTypes.CombinedDateTime:
+                  currField = this.buildDateTimeField(childField, false, false);
+                  break;
+                case BaseFieldTypes.Literal:
+                  currField = this.buildHTMLField(childField, false);
+                  break;
+                case BaseFieldTypes.Space:
+                  currField = this.buildSpaceField(childField);
+                  break;
+                case BaseFieldTypes.DateField:
+                case BaseFieldTypes.ElapsedCombinedDateTime:
+                  currField = this.buildDateField(childField, false, false);
+                  break;
+                case BaseFieldTypes.Group:
+                  //if condition above handles this case
+                  break;
+                case BaseFieldTypes.Tab:
+                  this.addFieldTo(subTabset.fieldGroup, this.getTabFields(childField, childField.Prompt));
+                  break;
+                case BaseFieldTypes.Grid:
+                  //if condition above handles this case
+                  break;
+                default:
+                  currField = this.buildDefaultInput(childField, false);
+                  break;
+              }
+              targetTab.templateOptions = { tabTitle: label };
+              if (childField.Type !== BaseFieldTypes.Tab) {
+                this.addFieldTo(ColFields.fieldGroup, currField);
+              } else if (subTabset.fieldGroup && subTabset.fieldGroup.length === 1) {
+                this.addFieldTo(ColFields.fieldGroup, subTabset);
+              }
+            }
+          });
+          this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
-      });
+        this.addFieldTo(targetTab.fieldGroup, RowFields);
+      }
     } else {
       //a bug in formly? Tab without any controls messes up validation for all controls in that form.
       currField = {
@@ -1663,11 +1847,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     let currField;
 
     const subTabset: FieldsGroupModel = {
+      className: 'col-12 my-2',
       type: 'cm-formly-tab',
       fieldGroup: [],
     };
 
     targetGroup = {
+      className: 'col-12',
       fieldGroupClassName: `group-container`,
       data: {
         fieldID: srcGroupField.FieldID,
@@ -1682,6 +1868,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
       },
       fieldGroup: [
         {
+          className: 'col-12',
           fieldGroupClassName: 'group-item',
           fieldGroup: [],
         },
@@ -1690,74 +1877,91 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
 
     // populate the fieldGroup array of the group
     if (srcGroupField.Fields) {
-      srcGroupField.Fields.forEach((childField) => {
-        this.userFields.set(childField.FieldID, childField);
+      let userFieldsGroupByRow = this.groupByRowUserFields(srcGroupField.Fields);
 
-        if (this.getGroupFieldType(childField.Type) === 'grid') {
-          currField = this.getGridFields(childField);
-          this.addFieldTo(targetGroup.fieldGroup, currField);
-        } else {
-          switch (childField.Type) {
-            case BaseFieldTypes.CheckBox:
-              currField = this.buildCheckBoxInput(childField, false, true);
-              break;
-            case BaseFieldTypes.SelectSingleFromList:
-            case BaseFieldTypes.SelectSingleFromLookup:
-            case BaseFieldTypes.SelectMultipleFromLookup:
-              currField = this.buildSelectInput(childField, false);
-              break;
-            case BaseFieldTypes.YesNo:
-            case BaseFieldTypes.YesNoBlank:
-            case BaseFieldTypes.YesNoNABlank:
-            case BaseFieldTypes.YesNoUnknown:
-            case BaseFieldTypes.YesNoUnknownBlank:
-            case BaseFieldTypes.RadioGroup:
-              currField = this.buildRadioGroupInput(childField);
-              break;
-            case BaseFieldTypes.CombinedDateTime:
-              currField = this.buildDateTimeField(childField, false, true);
-              break;
-            case BaseFieldTypes.DateField:
-              currField = this.buildDateField(childField, false, true);
-              break;
-            case BaseFieldTypes.Group:
-              currField = this.getGroupFields(childField, childField.Name);
-              break;
-            case BaseFieldTypes.Grid:
-              // if condition above handles this case
-              break;
-            case BaseFieldTypes.Literal:
-              currField = this.buildHTMLField(childField, false);
-              break;
-            case BaseFieldTypes.Space:
-              currField = this.buildSpaceField(childField);
-              break;
-            case BaseFieldTypes.ElapsedCombinedDateTime:
-            case BaseFieldTypes.ElapsedDays:
-            case BaseFieldTypes.ElapsedTime:
-            case BaseFieldTypes.Computed:
-              currField = this.buildComputedField(childField, false, true);
-              break;
-            case BaseFieldTypes.Tab:
-              this.addFieldTo(subTabset.fieldGroup, this.getTabFields(childField, childField.Prompt));
-              break;
-            default:
-              currField = this.buildDefaultInput(childField, false);
-              break;
-          }
-          targetGroup.templateOptions = { groupTitle: label };
-          const currentColumn = Number(childField.Column) - 1;
-          if (childField.Type !== BaseFieldTypes.Tab) {
-            if (targetGroup.fieldGroup[currentColumn]) {
-              this.addFieldTo(targetGroup.fieldGroup[currentColumn].fieldGroup, currField);
+      const [firstRowValue] = userFieldsGroupByRow.values();
+
+      for (let [userFieldsRowKey, userFieldsGroupByColumn] of userFieldsGroupByRow) {
+        let RowFields: FieldsGroupModel = {
+          fieldGroupClassName: this.getFieldGroupClass(
+            firstRowValue.size,
+            this.hasRowColumnSettings(userFieldsRowKey, userFieldsGroupByColumn)
+          ),
+          fieldGroup: [],
+        };
+
+        for (let userFieldsInColumn of userFieldsGroupByColumn.values()) {
+          let ColFields: FieldsGroupModel = {
+            fieldGroup: [],
+            className: 'col',
+          };
+          userFieldsInColumn.forEach((childField) => {
+            this.userFields.set(childField.FieldID, childField);
+
+            if (this.getGroupFieldType(childField.Type) === 'grid') {
+              currField = this.getGridFields(childField);
+              this.addFieldTo(ColFields.fieldGroup, currField);
             } else {
-              this.addFieldTo(targetGroup.fieldGroup[0].fieldGroup, currField);
+              switch (childField.Type) {
+                case BaseFieldTypes.CheckBox:
+                  currField = this.buildCheckBoxInput(childField, false, true);
+                  break;
+                case BaseFieldTypes.SelectSingleFromList:
+                case BaseFieldTypes.SelectSingleFromLookup:
+                case BaseFieldTypes.SelectMultipleFromLookup:
+                  currField = this.buildSelectInput(childField, false);
+                  break;
+                case BaseFieldTypes.YesNo:
+                case BaseFieldTypes.YesNoBlank:
+                case BaseFieldTypes.YesNoNABlank:
+                case BaseFieldTypes.YesNoUnknown:
+                case BaseFieldTypes.YesNoUnknownBlank:
+                case BaseFieldTypes.RadioGroup:
+                  currField = this.buildRadioGroupInput(childField, false);
+                  break;
+                case BaseFieldTypes.CombinedDateTime:
+                  currField = this.buildDateTimeField(childField, false, true);
+                  break;
+                case BaseFieldTypes.DateField:
+                  currField = this.buildDateField(childField, false, true);
+                  break;
+                case BaseFieldTypes.Group:
+                  currField = this.getGroupFields(childField, childField.Name);
+                  break;
+                case BaseFieldTypes.Grid:
+                  // if condition above handles this case
+                  break;
+                case BaseFieldTypes.Literal:
+                  currField = this.buildHTMLField(childField, false);
+                  break;
+                case BaseFieldTypes.Space:
+                  currField = this.buildSpaceField(childField);
+                  break;
+                case BaseFieldTypes.ElapsedCombinedDateTime:
+                case BaseFieldTypes.ElapsedDays:
+                case BaseFieldTypes.ElapsedTime:
+                case BaseFieldTypes.Computed:
+                  currField = this.buildComputedField(childField, false, true);
+                  break;
+                case BaseFieldTypes.Tab:
+                  this.addFieldTo(subTabset.fieldGroup, this.getTabFields(childField, childField.Prompt));
+                  break;
+                default:
+                  currField = this.buildDefaultInput(childField, false);
+                  break;
+              }
+              targetGroup.templateOptions = { groupTitle: label };
+              if (childField.Type !== BaseFieldTypes.Tab) {
+                this.addFieldTo(ColFields.fieldGroup, currField);
+              } else if (subTabset.fieldGroup && subTabset.fieldGroup.length === 1) {
+                this.addFieldTo(ColFields.fieldGroup, subTabset);
+              }
             }
-          } else if (subTabset.fieldGroup && subTabset.fieldGroup.length === 1) {
-            this.addFieldTo(targetGroup.fieldGroup, subTabset);
-          }
+          });
+          this.addFieldTo(RowFields.fieldGroup, ColFields);
         }
-      });
+        this.addFieldTo(targetGroup.fieldGroup, RowFields);
+      }
     }
     return targetGroup;
   }

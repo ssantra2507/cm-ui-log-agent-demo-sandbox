@@ -13,7 +13,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, PrimeIcons } from 'primeng/api';
 import { MidasAuthType, SecurityDefn } from 'projects/cm-midas-api';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -218,7 +218,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       {
         label: this.dashboardService?.activeDashboard?.Title,
         styleClass: 'p-menuitem-showdrop text-center',
-        icon: 'fa fa-home',
+        icon: this.isIPadScreen ? 'fa fa-home' : '',
         items: [],
       },
     ];
@@ -242,12 +242,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.menuItemsCenter[0].items.push({
       label: 'New Dashboard',
-      icon: 'fas fa-plus-circle',
       command: () => {
         let newDashboardName = prompt('Enter name for new dashboard');
         if (newDashboardName && !this.dashboardService.dashboards.find((d) => d.Title === newDashboardName)) {
           let newDashboard = this.dashboardService.addDashboard(newDashboardName);
-          this.menuItemsCenter[0].items.unshift({
+          this.menuItemsCenter[0].items?.unshift({
             label: newDashboardName,
             id: newDashboard.OID.toString(),
             command: () => {
@@ -260,7 +259,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.menuItemsCenter[0].items.push({
       label: 'Rename Dashboard',
-      icon: 'fas fa-spell-check',
       command: () => {
         let newDashboardName = prompt('Enter new name for the dashboard');
         if (newDashboardName && !this.dashboardService.dashboards.find((d) => d.Title === newDashboardName)) {
@@ -274,7 +272,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.deleteDashboardMenu = {
       label: 'Delete Active Dashboard',
-      icon: 'fa fa-trash',
       disabled: this.dashboardService?.dashboards?.length <= 1,
       command: () => {
         let dashboardToRemove = this.dashboardService.activeDashboard;
@@ -293,7 +290,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)) {
       this.menuItemsCenter = this.menuItemsCenter.concat({
         label: 'Worklist',
-        icon: 'fa fa-tasks',
+        icon: this.isIPadScreen ? 'fa fa-tasks' : '',
         styleClass: 'text-center no-drop-down',
         routerLink: ['/worklist'],
         items: [],
@@ -306,9 +303,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.authenticationService.isAppModeCM()) {
       this.menuItemsRight = [
         {
-          label: 'Launch',
-          icon: 'fa fa-external-link-alt',
-          styleClass: 'p-menuitem-showdrop text-center d-lg-inline d-xl-inline',
+          icon: PrimeIcons.ANGLE_DOUBLE_DOWN,
+          styleClass: 'no-content',
           items: [
             {
               label: 'CM Desktop',
@@ -334,29 +330,40 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           ],
         },
         {
-          label: this.authenticationService.getUser().Name,
-          icon: 'far fa-user',
-          styleClass: 'p-menuitem-showdrop text-center d-lg-inline d-xl-inline',
+          visible: this.sideBarEnabled(),
+          label: '',
+          icon: PrimeIcons.STAR,
+          tooltip: 'Toggle Side Bar',
+          command: () => {
+            this.sidebarTogglerChange();
+          },
+        },
+        {
+          label: '',
+          icon: PrimeIcons.QUESTION_CIRCLE,
+          tooltip: 'Show Online Help',
+          command: () => {
+            this.helpService.loadHelpDocument('', '', 'CareMgmt');
+          },
+        },
+        {
+          label: this.getUserInitials(this.authenticationService.getUser().Name),
+          styleClass: 'p-menuitem-showdrop text-center account-border-circle',
           items: [
             {
               label: 'Settings',
-              icon: 'fa fa-sign-out-alt',
-              styleClass: 'hide-icon',
               command: () => {
                 this.openSettings();
               },
             },
             {
               label: 'About',
-              icon: 'fa fa-sign-out-alt',
-              styleClass: 'hide-icon',
               command: () => {
                 this.openAbout();
               },
             },
             {
               label: 'Logout',
-              icon: 'fa fa-sign-out-alt',
               command: () => {
                 this.authenticationService.logoutCheck();
               },
@@ -366,10 +373,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       ];
       this.authenticationService.getAuthType().subscribe((authType) => {
         if (authType === MidasAuthType.CMU) {
-          this.menuItemsRight[1].items.unshift({
+          this.menuItemsRight[1].items?.unshift({
             label: 'Change Password',
-            styleClass: 'hide-icon',
-            icon: 'fa fa-sign-out-alt',
             command: () => {
               this.authenticationService.getPasswordInfo().subscribe((response) => {
                 this.openChangePassword(response);
@@ -390,7 +395,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           items: [
             {
               label: 'Logout',
-              icon: 'fa fa-sign-out-alt',
               command: () => {
                 this.authenticationService.logout(LogoutReason.Manual);
               },
@@ -399,15 +403,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         });
       }
     }
-
-    this.menuItemsRight.push({
-      label: '',
-      icon: 'fa fa-question-circle',
-      tooltip: 'Show Online Help',
-      command: () => {
-        this.helpService.loadHelpDocument('', '', 'CareMgmt');
-      },
-    });
   }
 
   /** handles the click event of the appTitle link */
@@ -482,5 +477,20 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private generateRDEURL(): string {
     let baseHref = window.location.href.substring(0, window.location.href.indexOf('#'));
     return !this.authenticationService.Config?.UseAnonymousRDE ? baseHref + '#/rde/login' : baseHref + '#/rde/login/1';
+  }
+  /**
+   * @param nameUser is the full name
+   * Function will return initials from name
+   */
+  public getUserInitials(nameUser: string) {
+    const fullName = nameUser.split(' ');
+    const initials = fullName.shift().charAt(0) + fullName.pop().charAt(0);
+    return initials.toUpperCase();
+  }
+  /**
+   * @returns path for base assets folder
+   */
+  public getpath(){
+    return Utilities.getbasepath() + 'assets/symplr_Logo_RGB_White.svg';
   }
 }

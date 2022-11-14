@@ -18,6 +18,7 @@
             [templateItem]="formMode === 'PatientRelations' ? departmentTemplatePR : departmentTemplate"
             [parentArray]="this.theModel.Departments"
             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            (changed)="onUIControlValueChange('Departments', $event)"
           ></cm-dictionarymultr>
         </div>
       </div>
@@ -40,6 +41,7 @@
             [templateItem]="formMode === 'PatientRelations' ? employeeTemplatePR : employeeTemplate"
             [parentArray]="this.theModel.Employees"
             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            (changed)="onUIControlValueChange('Employees', $event)"
           ></cm-dictionarymultr>
         </div>
       </div>
@@ -67,6 +69,7 @@
             [templateItem]="physicianTemplate"
             [parentArray]="theModel.AttributionPhysicians"
             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            (changed)="onUIControlValueChange('AttributionPhysicians', $event)"
           ></cm-dictionarymultr>
         </div>
         <div
@@ -80,6 +83,7 @@
             [templateItem]="physicianTemplatePR"
             [parentArray]="theModel.Physicians"
             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
+            (changed)="onUIControlValueChange('Physicians', $event)"
           ></cm-dictionarymultr>
         </div>
       </div>

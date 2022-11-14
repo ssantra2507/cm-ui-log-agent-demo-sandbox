@@ -198,6 +198,26 @@ export class CMValidators {
     };
   }
 
+  /** noPastDateValidator Validator that checks to see if date field represents a past date.
+   * @return a JSON object with the validation error ({pastDate: true}) or null
+   */
+  noPastDateValidator() {
+    const now: Date = new Date();
+    return (control: AbstractControl): { pastDate: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      const date = new Date(control.value);
+      return date < now ? { pastDate: true } : null;
+    };
+  }
+
   /** patientNameValidator Validator that checks to see if name has a , between words.
    * @return a JSON object with the validation error ({futureDate: true}) or null
    */
@@ -218,6 +238,32 @@ export class CMValidators {
         return null;
       }
       return { invalidName: true };
+    };
+  }
+
+  /** Month/Year Validator (M/YYYY or M/YY)
+   * @returns a JSON object with the validation error ({pattern: true}) or null
+   */
+  monthYearValidator() {
+    return (control: AbstractControl): { invalidMonthYear: boolean } | null => {
+      if (!control) {
+        return null;
+      }
+      if (control.value === null) {
+        return null;
+      }
+      if (control.value === '') {
+        return null;
+      }
+      let ok = false;
+      let current = '';
+      if (control.value) {
+        current = control.value;
+      }
+      if (RegExp('^(1[0-2]|0[1-9]|[0-9])[/](20[0-9]{2}|19[0-9]{2}|0(?!0)[0-9]|[1-9][0-9])$').test(current)) {
+        ok = true;
+      }
+      return ok ? null : { invalidMonthYear: true };
     };
   }
 

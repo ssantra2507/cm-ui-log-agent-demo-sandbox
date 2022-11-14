@@ -27,6 +27,7 @@ import { MemberRelationsProviderReferralsComponent } from './member-relations/pr
 import { MemberRelationsDepartmentReferralsComponent } from './member-relations/department-referrals/department-referrals.component';
 import { AuthorizationComponent } from './patient-authorization/authorization.component';
 import { AuthorizationGeneralComponent } from './patient-authorization/general/general.component';
+import { AuthorizationServicesComponent } from './patient-authorization/services/services.component';
 
 @NgModule({
   declarations: [
@@ -46,6 +47,7 @@ import { AuthorizationGeneralComponent } from './patient-authorization/general/g
     MemberRelationsDepartmentReferralsComponent,
     AuthorizationComponent,
     AuthorizationGeneralComponent,
+    AuthorizationServicesComponent,
   ],
   imports: [
     RegistrationRoutingModule,

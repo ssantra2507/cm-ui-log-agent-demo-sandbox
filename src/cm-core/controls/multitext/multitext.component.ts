@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostBinding, Input, OnChanges, ViewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild } from '@angular/core';
 import { ControlContainer, FormArray, FormBuilder, FormControl, FormGroupDirective } from '@angular/forms';
 import { hasValue } from '../../classes/utilities';
 
@@ -46,6 +46,9 @@ export class MultitextComponent implements OnChanges {
   @Input() dontFillLastItem = false;
   /** controls whether the no entries message is displayed or not when no values exist in the array */
   @Input() showNoEntriesMessage = false;
+  /** changed event emitter used to ensure that the control manages changed state events. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  @Output() public changed: EventEmitter<any> = new EventEmitter();
   /** Form Group Directive */
   controlForm: FormGroupDirective;
   /** Clip Board */
@@ -125,6 +128,7 @@ export class MultitextComponent implements OnChanges {
     if (this.disabled || this.inputDisabled) {
       fa.disable();
     }
+    this.changed.emit(fa.value);
   }
 
   /** Clean one item */
@@ -147,6 +151,7 @@ export class MultitextComponent implements OnChanges {
       items.insert(items.length, this.fb.group({ ...this.templateItem }));
     }
     items.updateValueAndValidity();
+    this.changed.emit(items.value);
   }
 
   /** Determine whether an item can be deleted
@@ -225,6 +230,7 @@ export class MultitextComponent implements OnChanges {
     const fa = this.controlForm.form.get(this.fgName) as FormArray;
     // Using spread operator to make sure we create a copy of the template
     fa.insert(index + 1, this.fb.group({ ...this.templateItem }));
+    this.changed.emit(fa.value);
   }
 
   /** Get controls
