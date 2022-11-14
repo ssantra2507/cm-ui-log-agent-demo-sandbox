@@ -176,7 +176,6 @@ export class MenuService {
   private buildMenuItem(item: CMFunction, submenu?: boolean, isIPadScreen: boolean = false): MenuItem {
     return {
       label: item.DisplayName,
-      icon: !submenu ? `menu-item-circle-${item.DisplayCode}` : '',
       styleClass: 'p-submenu-dropdown-item',
       items: item.SubMenus
         ? item.SubMenus.map((subItem) => {
