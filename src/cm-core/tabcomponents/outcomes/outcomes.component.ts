@@ -3,11 +3,10 @@ import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { hasValue } from '../../classes/utilities';
-
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** component declarator for the Outcomes Tab on the Risk Event form */
 @Component({

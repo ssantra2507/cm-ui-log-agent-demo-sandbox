@@ -18,9 +18,8 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { EncounterModel } from '../../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge general */
 @Component({
