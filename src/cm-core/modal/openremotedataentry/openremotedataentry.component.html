@@ -1,0 +1,96 @@
+<div class="container-fluid form-section text-wrap">
+  <div class="row">
+    <div class="col-2 modal-header"></div>
+    <div class="col modal-header flex-grow-1" appDraggable>
+      <div class="fs-xxl">
+        {{ title }}
+      </div>
+    </div>
+    <div class="col-2 modal-header text-right">
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      >
+        <i class="fa fa-question-circle fa-md"></i>
+      </button>
+      <button
+        type="button"
+        class="text-conduentblue border-0 form-icon-modal pr-1"
+        aria-label="Close"
+        (click)="close()"
+      >
+        <i class="fa fa-times fa-md"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="focusForm" class="focus-form">
+  <form #searchForm="ngForm" [formGroup]="theForm">
+    <div class="row mx-2 mt-2 focus-row">
+      <div class="col p-1 align-self-end">
+        <div class="row mx-0 mt-2">
+          <div class="mx-2 mt-2 font-weight-bold">
+            {{ constantRDE.Name }}
+            <div
+              class="btn btn-primary btn-circle btn-circle-xxs ml-1 fa fa-info text-white"
+              tooltip="{{ constantRDE.RdeNameToolTip }}"
+            ></div>
+          </div>
+          <div class="col p-0 align-self-end">
+            <div class="form-icon-wrapper mt-1">
+              <cm-text
+                class="txt-margin"
+                *ngIf="addRemoteDataEntryButton"
+                formControlName="rdeName"
+                name="remotedataname"
+                id="remotedataname"
+                [hasError]="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors"
+                maxlength="35"
+                ngDefaultControl
+              ></cm-text>
+              <span *ngIf="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors" class="text-invalid">
+                {{validationError(theForm.get('rdeName'), 'Name')}}
+             </span>
+              <cm-dictionary
+                *ngIf="!addRemoteDataEntryButton"
+                dictionary="FocusCriteriaDefn"
+                [(ngModel)]="remote"
+                formControlName="rdeSearch"
+                name="remote"
+                id="remote"
+                filter="{{ filterparam }}"
+                [filterParameter]="userRemotePermissions"
+                fieldLabelText="{{ title }}"
+                autofocus="autofocus"
+              ></cm-dictionary>
+            </div>
+          </div>
+          <div class="align-self-start ml-3">
+            <button
+              type="button"
+              tooltip="Add"
+              [disabled]="addRemoteDataEntryButton"
+              (click)="addRemoteData()"
+              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
+            >
+              <i class="fa fa-plus fa-sm info-btn-alignment"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col text-center">
+      <button
+        class="btn btn-primary btn-rounded m-2 btn-width"
+        [disabled]="!theForm.valid"
+        (click)="saveRemoteDataEntry()"
+      >
+        Save
+      </button>
+      <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
+    </div>
+  </form>
+</div>

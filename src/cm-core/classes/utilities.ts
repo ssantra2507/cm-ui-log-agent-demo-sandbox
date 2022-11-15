@@ -193,6 +193,10 @@ export class Utilities {
       return 'Cannot contain ' + field.errors.invalidCacheCharacters;
     }
 
+    if (field.hasError('whitespace')) {
+      return 'Please enter valid data';
+    }
+
     if (field.errors?.dateSyntax) {
       return 'Invalid date';
     }
@@ -494,11 +498,10 @@ export class Utilities {
       .padStart(2, '0')}`;
     return hoursMinutesOnly
       ? totalHours
-      : `${
-          momentStartDT <= momentEndDT
-            ? Math.floor(moment.duration(diff).asDays())
-            : Math.floor(moment.duration(diff).asDays()) * -1
-        } Days ${remainingTime}`;
+      : `${momentStartDT <= momentEndDT
+        ? Math.floor(moment.duration(diff).asDays())
+        : Math.floor(moment.duration(diff).asDays()) * -1
+      } Days ${remainingTime}`;
   }
 
   /**

@@ -5,6 +5,7 @@ import { MenuItem } from 'primeng/api';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
+import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
@@ -100,6 +101,43 @@ export class MenuService {
         ],
       });
       if (this.lookupArray.length > 0) {
+        this.lookupArray.push({
+          DisplayCode: '',
+          FunctionCode: 'RDED',
+          DisplayName: 'Remote Data Entry Definition',
+          SubMenus: [
+            {
+              FunctionCode: 'RDEDP',
+              DisplayName: 'Pat Rel Remote Data Entry Definition',
+              ClickAction: 'openRemoteDataEntryLookup',
+              LookupOptions: {
+                FormLevel: 'Encounter',
+                ReadOnly: true,
+                LookupTitle: 'Pat Rel Remote Data Entry Definition',
+              },
+            },
+            {
+              FunctionCode: 'RDEDR',
+              DisplayName: 'Risk Remote Data Entry Definition',
+              ClickAction: 'openRemoteDataEntryLookup',
+              LookupOptions: {
+                LookupTitle: 'Risk Remote Data Entry Definition',
+                FormLevel: 'Encounter',
+                ReadOnly: true,
+              },
+            },
+            {
+              FunctionCode: 'RDEEHE',
+              DisplayName: 'Employee Health Remote Data Entry Definition',
+              ClickAction: 'openRemoteDataEntryLookup',
+              LookupOptions: {
+                LookupTitle: 'Risk Remote Data Entry Definition',
+                FormLevel: 'Encounter',
+                ReadOnly: true,
+              },
+            }
+          ],
+        });
         menuItems.push({
           label: 'Lookup',
           icon: isIPadScreen ? 'fa fa-search' : '',
@@ -301,6 +339,22 @@ export class MenuService {
     this.modalService.show(ReportSelectComponent, modalOptions);
   }
 
+  public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
+
+    if (event?.originalEvent) {
+      event.originalEvent.preventDefault();
+    } else {
+      event.preventDefault();
+    }
+
+    const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
+      {
+        cmFunction,
+      },
+      'patient-lookup-modal'
+    );
+    this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+  }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
     this.entryArray = null;
