@@ -4,7 +4,7 @@ import { CMEncounterDiagnosisComponent } from './diagnosis.component';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { MultitextComponent } from 'src/cm-core/controls/multitext/multitext.component';
 import { TextComponent } from 'src/cm-core/controls/text/text.component';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -18,7 +18,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 describe('CMEncounterDiagnosisComponent', () => {
   let component: CMEncounterDiagnosisComponent;
   let fixture: ComponentFixture<CMEncounterDiagnosisComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -33,7 +33,7 @@ describe('CMEncounterDiagnosisComponent', () => {
         TooltipModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: FormBuilder, useValue: formBuilder }, BsModalService],
+      providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }, BsModalService],
     }).compileComponents();
   }));
 

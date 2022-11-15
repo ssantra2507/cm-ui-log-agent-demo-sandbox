@@ -234,5 +234,7 @@
       }
     }
   },
-  "defaultProject": "cm-app"
+  "cli": {
+    "analytics": false
+  }
 }

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, ReporTrackReportParameter, ReporTrackWebReport, ReportsService } from 'projects/cm-midas-api';
@@ -68,8 +68,8 @@ export class ReportCriteriaComponent implements OnInit {
   // Array of INDICATOR parameters
   public indParameters: Array<ReporTrackReportParameter>;
   // Form Group for Data and Indicator Criteria
-  public dataParametersForm: FormGroup;
-  public indParametersForm: FormGroup;
+  public dataParametersForm: UntypedFormGroup;
+  public indParametersForm: UntypedFormGroup;
   // Model Templates for Data and Indicator Criteria
   public dataTemplateModel: dataTemplateModel = {};
   public indicatorTemplateModel: indicatorTemplateModel = {};
@@ -77,7 +77,7 @@ export class ReportCriteriaComponent implements OnInit {
   constructor(
     private modalRef: BsModalRef,
     private router: Router,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private customValidators: CMValidators,
     protected helpService: HelpService,
     public modalService: BsModalService,
@@ -117,14 +117,14 @@ export class ReportCriteriaComponent implements OnInit {
       // Setup Placeholders for List Values
       let tIndex = 0;
       do {
-        let list = this.dataCriteria?.at(index)?.get('textList') as FormArray;
+        let list = this.dataCriteria?.at(index)?.get('textList') as UntypedFormArray;
         list.push(this.fb.group(this.textTemplate));
         tIndex++;
       } while (tIndex < dataParameter?.PredicateValues?.length);
 
       let dIndex = 0;
       do {
-        let list = this.dataCriteria?.at(index)?.get('dictList') as FormArray;
+        let list = this.dataCriteria?.at(index)?.get('dictList') as UntypedFormArray;
         list.push(this.fb.group(this.dictionaryTemplate));
         dIndex++;
       } while (dIndex < dataParameter?.PredicateValues?.length);
@@ -148,7 +148,7 @@ export class ReportCriteriaComponent implements OnInit {
       //Setup Placeholders for Facilities
       let facilityIndex = 0;
       do {
-        let facilities = this.indCriteria?.at(index)?.get('Facilities') as FormArray;
+        let facilities = this.indCriteria?.at(index)?.get('Facilities') as UntypedFormArray;
         facilities.push(this.fb.group(this.dictionaryTemplate));
         facilityIndex++;
       } while (facilityIndex < indParameter?.IndicatorFacilities?.length);
@@ -158,28 +158,28 @@ export class ReportCriteriaComponent implements OnInit {
     this.isReady.next(true);
   }
 
-  get dataCriteria(): FormArray {
-    return this.dataParametersForm.get('dataCriteria') as FormArray;
+  get dataCriteria(): UntypedFormArray {
+    return this.dataParametersForm.get('dataCriteria') as UntypedFormArray;
   }
 
-  get indCriteria(): FormArray {
-    return this.indParametersForm.get('indCriteria') as FormArray;
-  }
-
-  /** Returns active form group for facilities array within indicator criteria
-   * @param index is the index of the indicator criteria array
-   * @return active indicator criteria form group
-   */
-  getCurrentIndicatorFormGroup(index: number): FormGroup {
-    return this.indCriteria.at(index) as FormGroup;
+  get indCriteria(): UntypedFormArray {
+    return this.indParametersForm.get('indCriteria') as UntypedFormArray;
   }
 
   /** Returns active form group for facilities array within indicator criteria
    * @param index is the index of the indicator criteria array
    * @return active indicator criteria form group
    */
-  getCurrentDataFormGroup(index: number): FormGroup {
-    return this.dataCriteria.at(index) as FormGroup;
+  getCurrentIndicatorFormGroup(index: number): UntypedFormGroup {
+    return this.indCriteria.at(index) as UntypedFormGroup;
+  }
+
+  /** Returns active form group for facilities array within indicator criteria
+   * @param index is the index of the indicator criteria array
+   * @return active indicator criteria form group
+   */
+  getCurrentDataFormGroup(index: number): UntypedFormGroup {
+    return this.dataCriteria.at(index) as UntypedFormGroup;
   }
 
   /** Updates form validations by condition

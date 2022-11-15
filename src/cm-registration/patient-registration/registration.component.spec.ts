@@ -1,7 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Directive, NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
@@ -42,7 +42,7 @@ describe('RegistrationComponent', () => {
   let ruleService: RulesService;
   let registrationService: RegistrationService;
   let openItemsService: OpenitemsService;
-  let fb: FormBuilder;
+  let fb: UntypedFormBuilder;
   let component: RegistrationComponent;
   let fixture: ComponentFixture<RegistrationComponent>;
 
@@ -94,7 +94,7 @@ describe('RegistrationComponent', () => {
     patientService = TestBed.get(PatientService);
     registrationService = TestBed.get(RegistrationService);
     openItemsService = TestBed.get(OpenitemsService);
-    fb = TestBed.get(FormBuilder);
+    fb = TestBed.get(UntypedFormBuilder);
     ruleService = TestBed.get(RulesService);
 
     openItemsService.initializeItemList();

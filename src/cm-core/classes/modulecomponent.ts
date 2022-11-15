@@ -12,7 +12,7 @@ import {
   Optional,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Event, NavigationStart, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -132,7 +132,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public invalidTabAndFields = new Map<string, Set<string>>();
 
   /** theForm is the reactive form for this page.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
-  public theForm: FormGroup;
+  public theForm: UntypedFormGroup;
 
   /** View child to bring user fields back to this form on save  */
   @ViewChild(UserFieldsComponent) child: UserFieldsComponent;
@@ -249,7 +249,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: FormBuilder,
+    protected fb: UntypedFormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -397,7 +397,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     formdata: T,
     inquirycode: MidasFunctions,
     entrycode: MidasFunctions,
-    theForm: FormGroup,
+    theForm: UntypedFormGroup,
     footerName?: string,
     gridData?
   ): void {
@@ -538,7 +538,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** ngAfterViewInit - Last initialization lifecycle method. Sets the status of the form */
-  ngAfterViewInit(theForm?: FormGroup, theData?: T) {
+  ngAfterViewInit(theForm?: UntypedFormGroup, theData?: T) {
     //used setInterval as ViewChild was returing null for some cases
     if (this.submittedInvalid && this.rulesService) {
       const childInterval = setInterval(() => {
@@ -598,7 +598,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param accessLog is access log data
    * @param closeDirtyForm is a flag for determining if a dirty form should be closed without saving
    */
-  cancelForm(theForm: FormGroup, theData: T, accessLog?: AccessLog, closeDirtyForm: boolean = false) {
+  cancelForm(theForm: UntypedFormGroup, theData: T, accessLog?: AccessLog, closeDirtyForm: boolean = false) {
     this.closeEvent = 'Cancel';
     if (
       (theForm.dirty || this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty')) &&
@@ -991,7 +991,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           //if control is not a dictionaryMultr/Multitext then subscribe to valuechanges
           control.valueChanges
         ).subscribe((val) => {
-          if (Array.isArray(val) && (control as FormArray)?.controls) {
+          if (Array.isArray(val) && (control as UntypedFormArray)?.controls) {
             //formArray
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
             this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
@@ -1126,7 +1126,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       if (control.invalid) {
         let invalidTabIndex = this.tabReference.ByField[`${name}`];
 
-        if (invalidTabIndex === undefined && control instanceof FormGroup && control.controls) {
+        if (invalidTabIndex === undefined && control instanceof UntypedFormGroup && control.controls) {
           let childField = this.getFirstInvalidField(tabsEnum, control.controls, firstInvalidTab);
           if (childField && firstInvalidTab < this.tabReference.ByField[`${childField}`]) {
             firstInvalidTab = this.tabReference.ByField[`${childField}`];
@@ -1149,7 +1149,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     for (const name of Object.keys(controls)) {
       let control = controls[name];
       if (control.invalid) {
-        if (control instanceof FormGroup && control.controls) {
+        if (control instanceof UntypedFormGroup && control.controls) {
           let childControl = this.getFirstInvalidUserField(control.controls);
           if (childControl) {
             return childControl;
@@ -1345,7 +1345,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected async setSecureCommentsSettings() {}
 
   /** Returns reactive form definition for component */
-  protected getReactiveForm(): FormGroup {
+  protected getReactiveForm(): UntypedFormGroup {
     return null;
   }
 
@@ -1399,7 +1399,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.theData[propertyName as string] = [];
       }
 
-      const formArray = this.theForm.get(propertyName) as FormArray;
+      const formArray = this.theForm.get(propertyName) as UntypedFormArray;
 
       for (let i = 0; i < this.theData[propertyName as string].length + 1; i++) {
         if (nestedTemplate) {
@@ -1428,13 +1428,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.theData[parentPropertyName].push(chldArrayObj);
       }
 
-      const formArrayParent = this.theForm.get(parentPropertyName) as FormArray;
+      const formArrayParent = this.theForm.get(parentPropertyName) as UntypedFormArray;
 
       for (let i = 0; i < this.theData[parentPropertyName].length; i++) {
         let formArray = formArrayParent.at(i);
         // eslint-disable-next-line @typescript-eslint/prefer-for-of
         for (let ii = 0; ii < this.theData[parentPropertyName][i][propertyName].length; ii++) {
-          (formArray.get(propertyName) as FormArray).push(this.fb.group(propertyTemplate));
+          (formArray.get(propertyName) as UntypedFormArray).push(this.fb.group(propertyTemplate));
         }
       }
     }

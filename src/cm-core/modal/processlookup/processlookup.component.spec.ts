@@ -1,6 +1,6 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProcesslookupComponent } from './processlookup.component';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from '../../classes/validators';
 /* unreviewed */
@@ -46,7 +46,7 @@ class MockFocusService extends FocusService {
 xdescribe('ProcesslookupComponent', () => {
   let component: ProcesslookupComponent;
   let fixture: ComponentFixture<ProcesslookupComponent>;
-  let fb: FormBuilder;
+  let fb: UntypedFormBuilder;
   let focusService: FocusService;
   let modalRef: BsModalRef;
   let spy: any;
@@ -86,7 +86,7 @@ xdescribe('ProcesslookupComponent', () => {
         BsModalService,
         CMValidators,
         DatePipe,
-        FormBuilder,
+        UntypedFormBuilder,
         HelpService,
         ApiCoreService,
         ApiAuthService,
@@ -99,7 +99,7 @@ xdescribe('ProcesslookupComponent', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ProcesslookupComponent);
-    fb = TestBed.get(FormBuilder);
+    fb = TestBed.get(UntypedFormBuilder);
     component = fixture.componentInstance;
     component.lookupForm = component.getLookupForm();
     focusService = TestBed.get(FocusService);
