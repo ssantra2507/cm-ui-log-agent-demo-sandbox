@@ -57,6 +57,19 @@ describe('FocusService', () => {
     });
   });
 
+  describe(`getUserFieldDefinitionList`, () => {
+    it(`should get User field definition`, () => {
+      // Arrange
+      const userFieldDefinitionSpy = spyOn(apiFocusService, 'getUserFieldDefinitionList').and.callThrough();
+
+      // Act
+      service.getUserFieldDefinitionList();
+
+      // Assert
+      expect(userFieldDefinitionSpy).toHaveBeenCalled();
+    });
+  });
+
   describe(`checkForDuplicateFocusID`, () => {
     it(`should determine if a form exists`, () => {
       // Arrange

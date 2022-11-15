@@ -1,21 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BsModalRef } from 'ngx-bootstrap/modal';
-import { HelpService } from 'src/cm-help/service/help.service';
-
 import { UserFieldsDefinitionComponent } from './user-fields-definition.component';
+import { FocusService } from 'projects/cm-midas-api'
 
 describe('UserFieldsDefinitionComponent', () => {
   let component: UserFieldsDefinitionComponent;
   let fixture: ComponentFixture<UserFieldsDefinitionComponent>;
-  let helpService: HelpService;
-  let modalRef: BsModalRef;
+  let focusService: FocusService;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
       declarations: [ UserFieldsDefinitionComponent ],
-      providers: [ 
-        HelpService,
-        BsModalRef ]
+      providers: [ FocusService ]
     })
     .compileComponents();
   });
@@ -30,25 +25,14 @@ describe('UserFieldsDefinitionComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  xdescribe(`loadHelpDocument`, () => {
-    it(`should load help document`, () => {
+  describe(`ngOnInit`, () => {
+    it('should call getUserFieldDefinitionList', () => {
       // Arrange
-      const helpSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
+      const focusServiceSpy = spyOn(focusService, 'getUserFieldDefinitionList').and.callThrough();
       // Act
-      component.loadHelpDocument();
+      component.ngOnInit();
       // Assert
-      expect(helpSpy).toHaveBeenCalled();
-    });
-  });
-
-  xdescribe(`close`, () => {
-    it(`should close modalref`, () => {
-      // Arrange
-      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
-      // Act
-      component.close();
-      // Assert
-      expect(hideSpy).toHaveBeenCalled();
+      expect(focusServiceSpy).toHaveBeenCalled();
     });
   });
 });
