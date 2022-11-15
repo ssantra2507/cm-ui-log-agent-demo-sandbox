@@ -10,7 +10,7 @@ export class constantRDE {
   static FocusDefnPatRelations = "FocusDefnPatRelations";
   static Name = "Name";
   static Validcharacter = "Enter the valid character.";
-  static SucessSave = "Successfully saved.;";
+  static SucessSave = "Successfully saved.";
   static CloseMessage = "Would you like to save your latest changes before closing this form?";
   static UnsavedChanges = "Unsaved Changes";
   static RdeNameToolTip = "(Mandatory) To select an existing RDE Definition, click the ellipsis button and select the RDE Definition you want to edit.";

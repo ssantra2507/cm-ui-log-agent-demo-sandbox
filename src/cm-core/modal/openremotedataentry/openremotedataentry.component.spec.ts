@@ -151,6 +151,23 @@ describe('RemotedataentrylookupComponent', () => {
 
     });
 
+    it(`should call saveRemoteDataEntry`, () => {
+      // Arrange
+      const toastSpy = spyOn(toastr, 'success').and.callThrough();
+      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      component.saveRemoteDataEntry();
+      // Assert
+      expect(toastSpy).toHaveBeenCalledWith(
+        'Successfully saved.',
+        '',
+        {
+          positionClass: 'toast-top-center',
+        }
+      );
+      expect(hideSpy).toHaveBeenCalled();
+
+    });
+
     it(`should load help doc from help service`, () => {
       // Arrange
       const helpServiceSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
