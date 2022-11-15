@@ -131,11 +131,17 @@ describe('RemotedataentrylookupComponent', () => {
       expect(component.filterparam).toEqual('FocusDefnEmpHealth');
     })
 
-    it(`dynamicValueChange value`, () => {
+    it(`dynamicValueChange valueRDEDP`, () => {
       component.cmFunction.FunctionCode = 'RDEDP';
       component.dynamicValueChange();
       expect(component.title).toEqual('Pat Rel Remote Data Entry Definition');
       expect(component.filterparam).toEqual('FocusDefnPatRelations');
+    })
+    it(`dynamicValueChangedefault`, () => {
+      component.cmFunction.FunctionCode = 'RDED';
+      component.dynamicValueChange();
+      expect(component.title).toEqual('');
+      expect(component.filterparam).toEqual('');
     })
 
     it(`should call addRemoteData`, () => {
