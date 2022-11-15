@@ -28,7 +28,7 @@
 </div>
 
 <div id="focusForm" class="focus-form">
-  <form #searchForm="ngForm">
+  <form #searchForm="ngForm" [formGroup]="theForm">
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
         <div class="row mx-0 mt-2">
@@ -44,17 +44,21 @@
               <cm-text
                 class="txt-margin"
                 *ngIf="addRemoteDataEntryButton"
-                [(ngModel)]="remotedataname"
+                formControlName="rdeName"
                 name="remotedataname"
                 id="remotedataname"
+                [hasError]="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors"
                 maxlength="35"
                 ngDefaultControl
-                (input)="enterInputValue($event.target.value)"
               ></cm-text>
+              <span *ngIf="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors" class="text-invalid">
+                {{validationError(theForm.get('rdeName'), 'Name')}}
+             </span>
               <cm-dictionary
                 *ngIf="!addRemoteDataEntryButton"
                 dictionary="FocusCriteriaDefn"
                 [(ngModel)]="remote"
+                formControlName="rdeSearch"
                 name="remote"
                 id="remote"
                 filter="{{ filterparam }}"
@@ -81,7 +85,7 @@
     <div class="col text-center">
       <button
         class="btn btn-primary btn-rounded m-2 btn-width"
-        [disabled]="saveRemoteData"
+        [disabled]="!theForm.valid"
         (click)="saveRemoteDataEntry()"
       >
         Save

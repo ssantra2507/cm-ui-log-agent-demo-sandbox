@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { NgModel } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, NgModel, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
@@ -12,6 +12,7 @@ import {
 } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
@@ -28,6 +29,8 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 export class RemoteDataentryLookupComponent extends CleanUpComponent implements OnInit {
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
+  /** RDE lookup Entry Form */
+  theForm = this.getDefaultRdeLookupForm();
   /** object containing message panel */
   messageRef: BsModalRef;
   /** the title of the form */
@@ -35,8 +38,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   closeFormRef: BsModalRef;
   /** User Remote Permissions */
   userRemotePermissions: string = '';
-  //flag to save the record
-  saveRemoteData: boolean = true;
   /**  remotedataname: Used to input parameter  */
   remotedataname: string = '';
   /**  Facility: Used as a search parameter  */
@@ -56,13 +57,17 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param toastr - Toaster Service
    * @param modalService - Modal Service
    * @param helpService is the instance of Help Service
+   * @param fb is the form builder
+   * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
    */
   constructor(
     public modalRef: BsModalRef,
     private toastr: ToastrService,
     public authservice: AuthenticationService,
     protected modalService: BsModalService,
-    protected helpService: HelpService
+    protected helpService: HelpService,
+    protected fb: FormBuilder,
+    protected customValidators: CMValidators,
   ) {
     super();
   }
@@ -82,7 +87,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
  *  title - title of the form 
  * filterparam - filter dictionary value based on risk
  */
-  public  dynamicValueChange() : void {
+  public dynamicValueChange(): void {
     switch (this.cmFunction.FunctionCode) {
       case MidasFunctions.RDEDR: {
         this.title = constantRDE.riskRDE;
@@ -106,9 +111,33 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     }
   }
 
+  /** validationError returns the error message for the field in error
+ * order of the validation will be important in some use cases.
+ * Date order: Syntax/Future/BeforeEvent/AfterEvent
+ *
+ * @param field field with error
+ * @param fieldLabel field label
+ */
+  public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
+  }
+
+  /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
+   * @return Returns the default form
+   */
+  protected getDefaultRdeLookupForm(): FormGroup {
+    return this.fb.group({
+      rdeName: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
+      rdeSearch: new FormControl('', {
+        // this onblur doesn't seem to be working correctly, it is always firing on change.
+        updateOn: 'blur',
+      }),
+    });
+  }
+
   /**  close - closes the modal  */
-  public close() : void {
-    if (this.addRemoteDataEntryButton === true && !this.saveRemoteData) {
+  public close(): void {
+    if (this.addRemoteDataEntryButton === true) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: constantRDE.CloseMessage,
@@ -122,9 +151,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         'message-dialog'
       );
       this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
-      const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef.content.formclosed) {
-          finishedSubscriber.unsubscribe();
           /** Save / Discard not yet completed , need to integrate on uocoming sprint */
           if (this.closeFormRef.content.value === 'Save' || this.closeFormRef.content.value === 'Discard') {
             this.modalRef.hide();
@@ -136,32 +164,20 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     }
   }
   /**Add new data */
-  public addRemoteData()  : void{
+  public addRemoteData(): void {
     this.addRemoteDataEntryButton = true;
     this.remotedataname = '';
   }
 
-  /**On Input keystroke  */
-  public enterInputValue(event) : void {
-    if (event.length !== 0 && this.addRemoteDataEntryButton === true) {
-      this.saveRemoteData = JSON.parse(JSON.stringify(false));
-    } else {
-      this.saveRemoteData = true;
-    }
-  }
-
   /**Save the data */
-  public saveRemoteDataEntry() : void {
-    if (this.remotedataname.includes('^') || this.remotedataname.includes('\\') || this.remotedataname.includes('~')) {
-      this.toastr.warning(constantRDE.Validcharacter, '', { positionClass: 'toast-top-center' });
-    } else {
-      this.toastr.success(constantRDE.SucessSave, '', { positionClass: 'toast-top-center' });
-      this.modalRef.hide();
-    }
+  public saveRemoteDataEntry(): void {
+    this.toastr.success(constantRDE.SucessSave, '', { positionClass: 'toast-top-center' });
+    this.modalRef.hide();
+
   }
 
   /** Loads Help Documentation */
- public loadHelpDocument() : void {
+  public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
 }
