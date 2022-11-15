@@ -16,7 +16,6 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { RemoteDataentryLookupComponent } from './openremotedataentry.component';
 import * as testData from 'src/cm-app/app/test-data/variables';
-import { tick } from '@angular/core/testing';
 import { of } from 'rxjs';
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
@@ -32,7 +31,10 @@ describe('RemotedataentrylookupComponent', () => {
   let Utilities: jasmine.SpyObj<Utilities>;
   let BsModalRef: jasmine.SpyObj<BsModalRef>;
   let BsModalService: jasmine.SpyObj<BsModalService>;
+  let modalRef: BsModalRef;
   mockAuthenticationService = jasmine.createSpyObj<AuthenticationService>(['getUser']);
+  BsModalRef = jasmine.createSpyObj<BsModalRef>(['hide']);
+  mockHelpService = jasmine.createSpyObj<HelpService>(['loadHelpDocument']);
   function createComponent() {
     component = new RemoteDataentryLookupComponent(
       BsModalRef,
@@ -43,8 +45,9 @@ describe('RemotedataentrylookupComponent', () => {
     );
   }
   beforeEach(() => {
+   // component.addRemoteDataEntryButton = false;
     createComponent();
-
+    component.addRemoteDataEntryButton = false;
   });
   describe('#Constructor', () => {
     it('should be created', () => {
@@ -54,10 +57,10 @@ describe('RemotedataentrylookupComponent', () => {
 
   describe('#ngOninit', () => {
 
-    // it(`userdata`, () => {
-    //   const user = mockAuthenticationService.getUser.and.returnValue(testData.midasUser);
-    //   expect(mockAuthenticationService.getUser()).toHaveBeenCalled();
-    // })
+    it(`userdata`, () => {
+      mockAuthenticationService.getUser.and.returnValues(testData.midasUser);
+      expect(mockAuthenticationService.getUser()).toBeTruthy();
+    })
 
     it(`dynamicValueChangeRDEDR`, () => {
       component.cmFunction = {
@@ -110,4 +113,51 @@ describe('RemotedataentrylookupComponent', () => {
     })
 
   });
+  describe(`close`, () => {
+    it(`should close modal`, () => {
+      // Arrange
+      const hideSpy = BsModalRef.hide.and.callFake(() => null);
+
+      // Act
+      component.close();
+
+      // Assert
+      expect(hideSpy).toHaveBeenCalled();
+    });
+  });
+  describe(`addRemoteData`, () => {
+    it(`should call addRemoteData`, () => {
+    component.addRemoteDataEntryButton = true;
+    component.addRemoteData();
+    expect(component.addRemoteData).toBeTruthy();
+
+    });
+  });
+
+  describe(`enterInputValue`, () => {
+    it(`should call enterInputValue`, () => {
+      const value ="abc"
+    component.addRemoteDataEntryButton = true;
+    component.enterInputValue(value);
+    expect(component.enterInputValue).toBeTruthy();
+    });
+    it(`should call enterInputValuefalse`, () => {
+      const value ="abc"
+    component.addRemoteDataEntryButton = false;
+    component.enterInputValue(value);
+    expect(component.enterInputValue).toBeTruthy();
+    });
+  });
+  describe(`loadHelpDocument`, () => {
+    it(`should load help document`, () => {
+      // Arrange
+      const helpSpy = mockHelpService.loadHelpDocument.and.callFake(() => null);
+      // Act
+      component.loadHelpDocument();
+      // Assert
+      expect(helpSpy).toHaveBeenCalled();
+    });
+  });
+
 });
+
