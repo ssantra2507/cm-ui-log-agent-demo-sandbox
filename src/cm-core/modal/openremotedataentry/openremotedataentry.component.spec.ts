@@ -21,9 +21,7 @@ import {
   EncounterService as ApiEncounterService,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-
-
-
+import { FormControl, Validators } from '@angular/forms';
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
@@ -84,18 +82,18 @@ describe('RemotedataentrylookupComponent', () => {
     helpService = TestBed.get(HelpService);
     (component.theForm = formBuilder.group({
       rdeName: '',
-      rdeSearch: ''
+      rdeSearch: '',
     })),
-      component.cmFunction = {
-        ClickAction: "openRemoteDataEntryLookup",
-        DisplayName: "Risk Remote Data Entry Definition",
-        FunctionCode: "RDEDR",
+      (component.cmFunction = {
+        ClickAction: 'openRemoteDataEntryLookup',
+        DisplayName: 'Risk Remote Data Entry Definition',
+        FunctionCode: 'RDEDR',
         LookupOptions: {
-          FormLevel: "Encounter",
-          LookupTitle: "Risk Remote Data Entry Definition",
+          FormLevel: 'Encounter',
+          LookupTitle: 'Risk Remote Data Entry Definition',
           ReadOnly: true,
         },
-      };
+      });
     fixture.detectChanges();
   });
 
@@ -117,38 +115,39 @@ describe('RemotedataentrylookupComponent', () => {
   });
 
   describe(`dynamicValueChange`, () => {
+    const customValidators = new CMValidators();
+
     it(`dynamicValueChangeRDEDR`, () => {
-      component.cmFunction.FunctionCode = "RDEDR";
+      component.cmFunction.FunctionCode = 'RDEDR';
       component.dynamicValueChange();
       expect(component.title).toEqual(component.cmFunction.DisplayName);
       expect(component.filterparam).toEqual('FocusDefnRisk');
-    })
+    });
 
     it(`dynamicValueChangeRDEEHE`, () => {
       component.cmFunction.FunctionCode = 'RDEEHE';
       component.dynamicValueChange();
       expect(component.title).toEqual('Employee Health Remote Data Entry Definition');
       expect(component.filterparam).toEqual('FocusDefnEmpHealth');
-    })
+    });
 
     it(`dynamicValueChange valueRDEDP`, () => {
       component.cmFunction.FunctionCode = 'RDEDP';
       component.dynamicValueChange();
       expect(component.title).toEqual('Pat Rel Remote Data Entry Definition');
       expect(component.filterparam).toEqual('FocusDefnPatRelations');
-    })
+    });
     it(`dynamicValueChangedefault`, () => {
       component.cmFunction.FunctionCode = 'RDED';
       component.dynamicValueChange();
       expect(component.title).toEqual('');
       expect(component.filterparam).toEqual('');
-    })
+    });
 
     it(`should call addRemoteData`, () => {
       component.addRemoteDataEntryButton = true;
       component.addRemoteData();
       expect(component.addRemoteData).toBeTruthy();
-
     });
 
     it(`should call saveRemoteDataEntry`, () => {
@@ -178,6 +177,32 @@ describe('RemotedataentrylookupComponent', () => {
       // Assert
       expect(helpServiceSpy).toHaveBeenCalled();
     });
-  })
 
+    it(`should return empty string - valid field`, () => {
+      // Arrange
+      const myField = new FormControl('', [Validators.required, Validators.maxLength(30)]);
+      myField.setValue('123');
+      myField.updateValueAndValidity();
+
+      // Act
+      const returnValue = component.validationError(myField, 'myField');
+
+      // Assert
+      expect(returnValue).toEqual('');
+    });
+    //validationError
+
+    it('call validationError method', () => {
+      spyOn(component, 'validationError').and.callThrough();
+      const myField = new FormControl('', [
+        Validators.required,
+        customValidators.noWhitespaceValidator(),
+        customValidators.noInvalidCacheCharacters(),
+      ]);
+
+      myField.setValue('Test');
+      component.validationError(myField, 'Name');
+      expect(component.validationError).toHaveBeenCalled();
+    });
+  });
 });
