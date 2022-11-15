@@ -22,6 +22,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormControl, Validators } from '@angular/forms';
+import { of } from 'rxjs/internal/observable/of';
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
@@ -103,6 +104,7 @@ describe('RemotedataentrylookupComponent', () => {
 
   describe(`close`, () => {
     it(`should close modal`, () => {
+      component.addRemoteDataEntryButton = false;
       // Arrange
       const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
 
@@ -112,6 +114,30 @@ describe('RemotedataentrylookupComponent', () => {
       // Assert
       expect(hideSpy).toHaveBeenCalled();
     });
+    it(`should close modaltrue`, fakeAsync(() => {
+      const content = {
+        content: {
+          formclosed: true,
+          value: 'save'
+        },
+        hide() { },
+        setClass: {}
+      }
+      component.addRemoteDataEntryButton = true;
+      // Arrange this.modalService.onHidden
+      const service = spyOn(modalService, 'show').and.callFake(() => null);
+      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      component.closeFormRef.content = content.content
+
+
+      // Act
+      component.close();
+
+      // Assert
+      expect(service).toHaveBeenCalled();
+      expect(hideSpy).toHaveBeenCalled();
+
+    }));
   });
 
   describe(`dynamicValueChange`, () => {
