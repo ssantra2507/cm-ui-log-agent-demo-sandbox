@@ -635,11 +635,9 @@ export class CMValidators {
   }
   public noWhitespaceValidator() {
     return (control: AbstractControl): { whitespace: boolean } | null => {
-      debugger
-      const isWhitespace = control.value != '' && (control.value || '').trim().length === 0;
-      const isValid = !isWhitespace;
+      const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;
       return isWhitespace ? { whitespace: true } : null;
-    }
+    };
   }
 
   public static noInvalidCacheCharactersErrMsg(message: string): string {

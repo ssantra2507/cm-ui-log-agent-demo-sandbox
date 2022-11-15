@@ -7,13 +7,10 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
-import {
-  AuthenticationService,
-} from 'src/cm-services/public-api';
-import { Utilities } from '../../classes/utilities';
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
-
+import { Utilities } from '../../classes/utilities';
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a focus study.  This will allow bringing up module forms.
@@ -50,7 +47,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDE;
 
-
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param authservice - authentication service - needs to be public for unit tests.
@@ -67,7 +63,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     protected modalService: BsModalService,
     protected helpService: HelpService,
     protected fb: FormBuilder,
-    protected customValidators: CMValidators,
+    protected customValidators: CMValidators
   ) {
     super();
   }
@@ -84,9 +80,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   }
 
   /** here we are using common rdelookup component so, based on funtion code assigning title and filterparam
- *  title - title of the form 
- * filterparam - filter dictionary value based on risk
- */
+   *  title - title of the form
+   * filterparam - filter dictionary value based on risk
+   */
   public dynamicValueChange(): void {
     switch (this.cmFunction.FunctionCode) {
       case MidasFunctions.RDEDR: {
@@ -112,12 +108,12 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   }
 
   /** validationError returns the error message for the field in error
- * order of the validation will be important in some use cases.
- * Date order: Syntax/Future/BeforeEvent/AfterEvent
- *
- * @param field field with error
- * @param fieldLabel field label
- */
+   * order of the validation will be important in some use cases.
+   * Date order: Syntax/Future/BeforeEvent/AfterEvent
+   *
+   * @param field field with error
+   * @param fieldLabel field label
+   */
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
     return Utilities.validationError(field, fieldLabel);
   }
@@ -127,7 +123,11 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    */
   protected getDefaultRdeLookupForm(): FormGroup {
     return this.fb.group({
-      rdeName: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters(), this.customValidators.noWhitespaceValidator()]),
+      rdeName: new FormControl('', [
+        Validators.required,
+        this.customValidators.noInvalidCacheCharacters(),
+        this.customValidators.noWhitespaceValidator(),
+      ]),
       rdeSearch: new FormControl('', {
         // this onblur doesn't seem to be working correctly, it is always firing on change.
         updateOn: 'blur',
@@ -173,7 +173,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   public saveRemoteDataEntry(): void {
     this.toastr.success(constantRDE.SucessSave, '', { positionClass: 'toast-top-center' });
     this.modalRef.hide();
-
   }
 
   /** Loads Help Documentation */
