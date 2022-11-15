@@ -127,7 +127,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    */
   protected getDefaultRdeLookupForm(): FormGroup {
     return this.fb.group({
-      rdeName: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters()]),
+      rdeName: new FormControl('', [Validators.required, this.customValidators.noInvalidCacheCharacters(), this.customValidators.noWhitespaceValidator()]),
       rdeSearch: new FormControl('', {
         // this onblur doesn't seem to be working correctly, it is always firing on change.
         updateOn: 'blur',

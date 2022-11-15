@@ -633,6 +633,14 @@ export class CMValidators {
       return message.length > 0 ? { invalidCacheCharacters: message } : null;
     };
   }
+  public noWhitespaceValidator() {
+    return (control: AbstractControl): { whitespace: boolean } | null => {
+      debugger
+      const isWhitespace = control.value != '' && (control.value || '').trim().length === 0;
+      const isValid = !isWhitespace;
+      return isWhitespace ? { whitespace: true } : null;
+    }
+  }
 
   public static noInvalidCacheCharactersErrMsg(message: string): string {
     return `Cannot contain ${message}`;

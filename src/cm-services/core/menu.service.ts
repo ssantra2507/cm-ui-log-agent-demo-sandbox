@@ -321,12 +321,12 @@ export class MenuService {
   }
 
   public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
-    if (event)
-      if (event.originalEvent) {
-        event.originalEvent.preventDefault();
-      } else {
-        event.preventDefault();
-      }
+
+    if (event?.originalEvent) {
+      event.originalEvent.preventDefault();
+    } else {
+      event.preventDefault();
+    }
 
     const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
       {
