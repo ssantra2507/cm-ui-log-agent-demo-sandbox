@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -159,7 +159,7 @@ export class RiskEventComponent
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     private riskEventService: RiskEventService,
     protected router: Router,
     protected route: ActivatedRoute,
@@ -442,7 +442,7 @@ export class RiskEventComponent
     }
 
     // make enough placeholders for the Files!
-    const files = this.riskEventForm.get('Files') as UntypedFormArray;
+    const files = this.riskEventForm.get('Files') as FormArray;
     if (this.riskEvent.Files) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.riskEvent.Files.length; i++) {
@@ -454,7 +454,7 @@ export class RiskEventComponent
       }
     }
 
-    const int = this.riskEventForm.get('Interventions') as UntypedFormArray;
+    const int = this.riskEventForm.get('Interventions') as FormArray;
     if (this.riskEvent.Interventions) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.riskEvent.Interventions.length; i++) {
@@ -466,7 +466,7 @@ export class RiskEventComponent
         );
       }
     }
-    const ref = this.riskEventForm.get('Referrals') as UntypedFormArray;
+    const ref = this.riskEventForm.get('Referrals') as FormArray;
     if (this.riskEvent.Referrals) {
       this.clearEmptyReferral(false);
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -493,7 +493,7 @@ export class RiskEventComponent
       /** Need to make sure that the array for files on each Referral contains the right number of entries.  We will not add an extra blank entry for this. */
       for (let i = 0; i < this.riskEvent.Referrals.length; i++) {
         const theref = ref.controls[i];
-        const thefiles = theref.get('Files') as UntypedFormArray;
+        const thefiles = theref.get('Files') as FormArray;
         for (let i2 = thefiles?.length; i2 < this.riskEvent.Referrals[i].Files?.length; i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
@@ -688,7 +688,7 @@ export class RiskEventComponent
     // Check to see if referrals tab contains any empty rows with dependent data.
     // Empty rows with dependent data must happen after form validation but before save because we will perform delete for user.
 
-    const fa = this.riskEventForm.get('Referrals') as UntypedFormArray;
+    const fa = this.riskEventForm.get('Referrals') as FormArray;
     // Assume there is data in the parent row.
     let parentRowPopulated = true;
     const rowsToDelete = [];
@@ -899,7 +899,7 @@ export class RiskEventComponent
   public clearEmptyReferral(copyFiles: boolean): void {
     const array = [];
     if (this.riskEvent.Referrals) {
-      const ref = this.riskEventForm.get('Referrals') as UntypedFormArray;
+      const ref = this.riskEventForm.get('Referrals') as FormArray;
       for (let i1 = 0; i1 < this.riskEvent.Referrals.length; i1++) {
         if (!this.isEmpty(this.riskEvent.Referrals[i1])) {
           const actionarray = [];
@@ -916,7 +916,7 @@ export class RiskEventComponent
             const theRef = ref.controls[i1];
             if (theRef) {
               const newFiles = new Array();
-              const theFiles = theRef.get('Files') as UntypedFormArray;
+              const theFiles = theRef.get('Files') as FormArray;
               if (theFiles?.controls) {
                 for (const control of theFiles.controls) {
                   if (control.value?.File) {
@@ -1190,7 +1190,7 @@ export class RiskEventComponent
   }
 
   /** getDefaultRiskEventForm - Returns the default form, so it can be moved out of the variable declarations above */
-  public getDefaultRiskEventForm(): UntypedFormGroup {
+  public getDefaultRiskEventForm(): FormGroup {
     return this.fb.group(
       {
         OID: ['', Validators.required],
@@ -1558,7 +1558,7 @@ export class RiskEventComponent
               });
           } else {
             // we have mapping/
-            const fa = this.riskEventForm.get('Outcomes') as UntypedFormArray;
+            const fa = this.riskEventForm.get('Outcomes') as FormArray;
             let iMappedOutcome: number = 0;
             let iUnmappedOutcomes: number = 0;
             let strOutcomes: string = '';

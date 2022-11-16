@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -79,7 +79,7 @@ export class CriticalCareComponent extends ModuleComponent<CriticalCare, Critica
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: UntypedFormBuilder,
+    fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -194,7 +194,7 @@ export class CriticalCareComponent extends ModuleComponent<CriticalCare, Critica
     };
   }
 
-  protected getReactiveForm(): UntypedFormGroup {
+  protected getReactiveForm(): FormGroup {
     return this.fb.group({
       Acuity: ['', this.customValidators.nonNegativeNumeric()],
       AdmissionReasons: this.fb.array(

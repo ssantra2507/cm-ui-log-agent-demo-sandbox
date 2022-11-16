@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { UntypedFormArray } from '@angular/forms';
+import { FormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { QREvent } from 'src/cm-model/public-api';
@@ -36,8 +36,8 @@ export class SummaryActionsComponent extends MidasTabComponent<QREvent> implemen
   }
   /** Date validation for Action Date */
   public dateValidation(): void {
-    const events: UntypedFormArray = this.theForm.get('Events') as UntypedFormArray;
-    const actions: UntypedFormArray = events?.controls[this.currentRow]?.get('Actions') as UntypedFormArray;
+    const events: FormArray = this.theForm.get('Events') as FormArray;
+    const actions: FormArray = events?.controls[this.currentRow]?.get('Actions') as FormArray;
     let refmsg = '';
     if (actions?.controls) {
       for (let control of actions.controls) {

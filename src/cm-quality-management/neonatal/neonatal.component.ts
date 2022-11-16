@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -37,7 +37,7 @@ export class NeonatalComponent
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: UntypedFormBuilder,
+    fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -141,7 +141,7 @@ export class NeonatalComponent
     };
   }
 
-  protected getReactiveForm(): UntypedFormGroup {
+  protected getReactiveForm(): FormGroup {
     return this.fb.group({
       MomName: [''],
       MomEncounterId: [''],

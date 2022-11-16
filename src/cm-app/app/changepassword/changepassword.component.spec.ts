@@ -1,7 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -35,7 +35,7 @@ describe('ChangepasswordComponent', () => {
   let authService: AuthenticationService;
   let component: ChangepasswordComponent;
   let fixture: ComponentFixture<ChangepasswordComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -56,7 +56,7 @@ describe('ChangepasswordComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: UntypedFormBuilder, useValue: formBuilder },
+        { provide: FormBuilder, useValue: formBuilder },
         BsModalService,
         BsModalRef,
         HelpService,

@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { UntypedFormBuilder, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -94,7 +94,7 @@ export class LoginComponent extends CleanUpComponent implements OnInit, OnDestro
    * @param sanitizer is the DOM Sanitizer service
    */
   constructor(
-    public fb: UntypedFormBuilder,
+    public fb: FormBuilder,
     public authenticationService: AuthenticationService,
     public route: ActivatedRoute,
     public router: Router,

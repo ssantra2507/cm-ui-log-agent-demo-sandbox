@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { FieldArrayType, FormlyFieldConfig } from '@ngx-formly/core';
 import { ColumnMode, TableColumn } from '@swimlane/ngx-datatable';
 import { filter } from 'rxjs/operators';
@@ -429,7 +429,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @returns boolean
    */
   public hasRequiredError(column: TableColumn, rowIndex: number) {
-    return (this.formControl?.controls[rowIndex] as UntypedFormGroup)?.controls[column.prop]?.hasError('required');
+    return (this.formControl?.controls[rowIndex] as FormGroup)?.controls[column.prop]?.hasError('required');
   }
 
   /**
@@ -480,7 +480,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @param item is the form field being checked.
    */
   private removeItem(index: number, item: AbstractControl): void {
-    const fa = item.parent as UntypedFormArray;
+    const fa = item.parent as FormArray;
     if (fa.length === 1) {
       this.clearItem(item);
       return;
@@ -576,7 +576,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (!item) {
       return false;
     }
-    const fa = item._parent as UntypedFormArray;
+    const fa = item._parent as FormArray;
     // Can delete if the item has a content.  Can delete if we're not on the last item.
     if (hasValue(item) || fa.length > index + 1) {
       return true;
@@ -600,7 +600,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (!hasValue(item)) {
       return;
     }
-    const fa = item._parent as UntypedFormArray;
+    const fa = item._parent as FormArray;
     if (fa.length === 1) {
       return;
     }
@@ -615,9 +615,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @param itemTemplate is the empty template that would be added at the end of the list if the item being removed is the last one in the list.
    */
   private insertItem(index: number, item, itemTemplate): void {
-    const fa = item._parent as UntypedFormArray;
+    const fa = item._parent as FormArray;
     // Using spread operator to make sure we create a copy of the template
-    const fb = new UntypedFormBuilder();
+    const fb = new FormBuilder();
     fa.insert(index + 1, fb.group({ ...itemTemplate }));
     this.clearItem(fa.controls[index + 1]);
     this.setCurrentRow(index + 1);
@@ -629,7 +629,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @return the controls in the form array
    */
   getControls(form, fieldName): AbstractControl[] {
-    const fa = form.get(fieldName) as UntypedFormArray;
+    const fa = form.get(fieldName) as FormArray;
     if (fa) {
       console.log(fa);
       return fa.controls;
@@ -643,7 +643,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private copyItem(index: number, item, itemName: string): void {
     if (hasValue(item)) {
-      const fa = item._parent as UntypedFormArray;
+      const fa = item._parent as FormArray;
       this.clipboard[itemName] = fa.controls[index];
     }
   }
@@ -654,10 +654,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @param itemName is the text name of the field being saved to the clipboard
    */
   private pasteItem(index: number, item, itemName: string): void {
-    const fc = this.clipboard[itemName] as UntypedFormControl;
+    const fc = this.clipboard[itemName] as FormControl;
     if (fc) {
       // Using spread operator to make sure we create a copy of the template
-      const fb = new UntypedFormBuilder();
+      const fb = new FormBuilder();
       const pasteItem = fb.group({ ...fc.value });
       if (hasValue(item)) {
         this.add(index + 1, pasteItem.value);
@@ -754,7 +754,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.gridErrors = [];
     this.isDirty = false;
 
-    this.formControl.controls.forEach((formGroup: UntypedFormGroup, index: number) => {
+    this.formControl.controls.forEach((formGroup: FormGroup, index: number) => {
       if (formGroup.dirty) {
         if (!this.fromGroupIterator()) {
           formGroup.markAsPristine();
@@ -776,7 +776,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     } else if (this.checkGridMandatory()) {
       // if the grid is mandatory, then check if there is a value in any of the grid fields
       if (
-        !this.formControl.controls.some((formGroup: UntypedFormGroup) => {
+        !this.formControl.controls.some((formGroup: FormGroup) => {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           return Object.entries(formGroup.controls).some(([key, value]) => {
             return this.checkInvalidControl(value);
@@ -800,7 +800,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   private fromGroupIterator(validationRequired = false): boolean {
     let isRowHasValue = false;
-    this.formControl.controls.forEach((formGroup: UntypedFormGroup, rowIndex: number) => {
+    this.formControl.controls.forEach((formGroup: FormGroup, rowIndex: number) => {
       Object.keys(formGroup.controls).forEach((key: string) => {
         if (validationRequired && this.checkMandatoryField(key, rowIndex)) {
           formGroup.controls[key].setErrors({ required: true });
@@ -819,7 +819,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @param fgIndex - row index
    * @param lastRow - whether the formgroup is the last row of the grid
    */
-  private findInvalidControls(formGroup: UntypedFormGroup, fgIndex: number, lastRow: boolean): void {
+  private findInvalidControls(formGroup: FormGroup, fgIndex: number, lastRow: boolean): void {
     this.to.columns?.forEach(({ prop: key }, colIndex: number) => {
       if (formGroup.dirty || !lastRow) {
         this.isDirty = true;

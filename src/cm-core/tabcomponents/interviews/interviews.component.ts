@@ -9,7 +9,7 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent } from 'src/cm-model/public-api';
@@ -78,7 +78,7 @@ export class InterviewsComponent
   /** Error message for invalid date */
   DateError = '';
   /** form group variable which points to the currently selected form group (Interview form object) */
-  currentFormGroup: UntypedFormGroup = null;
+  currentFormGroup: FormGroup = null;
 
   /** subscription for changes to any Interview, used to manage enabled and disabled state for form fields in the dependent grid */
   changesSub: Subscription;
@@ -147,7 +147,7 @@ export class InterviewsComponent
   manageDisabledDGridControls() {
     const dgridActive: boolean = hasValue(this.currentFormGroup) && !this.isInquiry;
 
-    this.disableControl(this.currentFormGroup.get('InterviewNotes') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('InterviewNotes') as FormControl, dgridActive);
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -155,7 +155,7 @@ export class InterviewsComponent
     let rowlabel = '';
 
     const fa = this.getControls(this.theForm, 'Interviews');
-    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    const currentFormGroup = fa[this.currentRow] as FormGroup;
 
     if (currentFormGroup) {
       const thedate = currentFormGroup.get('DateOfInterview');
@@ -180,13 +180,13 @@ export class InterviewsComponent
   setCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Interviews');
-    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    this.currentFormGroup = fa[this.currentRow] as FormGroup;
     this.manageDisabledDGridControls();
   }
 
   /** error Check for Interview Data */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  errorCheck(item?: UntypedFormGroup, itemTemplate?: any) {
+  errorCheck(item?: FormGroup, itemTemplate?: any) {
     if (item) {
       item.updateValueAndValidity();
       item.get('PersonInterviewed').updateValueAndValidity();
@@ -194,7 +194,7 @@ export class InterviewsComponent
       updateFormValidity(item);
     }
 
-    const ref: UntypedFormArray = this.theForm.get('Interviews') as UntypedFormArray;
+    const ref: FormArray = this.theForm.get('Interviews') as FormArray;
     this.interviewsGridLength = ref.length;
     if (this.isInterviewsTabBtnClicked && this.interviewsGridLength === this.intialNumofRows) {
       this.isInterviewsTabBtnClicked = false;
@@ -254,7 +254,7 @@ export class InterviewsComponent
    */
   PersonRequired(item): boolean {
     let isRequired = false;
-    const ref: UntypedFormArray = this.theForm.get('Interviews') as UntypedFormArray;
+    const ref: FormArray = this.theForm.get('Interviews') as FormArray;
     if (this.isNonEmpty(ref.controls[item].get('PersonInterviewed'), false)) {
       isRequired = true;
     }
@@ -314,7 +314,7 @@ export class InterviewsComponent
   /** get the Interview Notes Field Data */
   public getInterviewNotesFieldData(): string {
     const fa = this.getControls(this.theForm, 'Interviews');
-    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+    const currentFormGroup = fa[this.currentRow] as FormGroup;
     return currentFormGroup.get('InterviewNotes').value as string;
   }
 }

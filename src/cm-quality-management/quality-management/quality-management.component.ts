@@ -9,7 +9,7 @@ import {
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -171,7 +171,7 @@ export class QualityManagementComponent
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -474,7 +474,7 @@ export class QualityManagementComponent
   }
 
   /** getDefaultQMForm - Returns the default form, so it can be moved out of the variable declarations above */
-  public getDefaultQMForm(): UntypedFormGroup {
+  public getDefaultQMForm(): FormGroup {
     return this.fb.group(
       {
         Location: [''],
@@ -791,7 +791,7 @@ export class QualityManagementComponent
    */
   public checkEvents(): Observable<boolean> {
     // Get form data
-    const fa = this.qualityManagementForm.get('Events') as UntypedFormArray;
+    const fa = this.qualityManagementForm.get('Events') as FormArray;
 
     // Assume event data looks good
     let confirmEventDelete = false;
@@ -915,7 +915,7 @@ export class QualityManagementComponent
 
   /** afterUserFieldsLoaded - perform acttion after userfield is loaded*/
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
-    const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
+    const ref = this.qualityManagementForm.get('Events') as FormArray;
     if (this.qmEvent.Events) {
       this.clearEmptyEvents(false);
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -953,7 +953,7 @@ export class QualityManagementComponent
       }
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const thePhyRef = ref.controls[i];
-        const thePhysiciansGrid = thePhyRef.get('Physicians') as UntypedFormArray;
+        const thePhysiciansGrid = thePhyRef.get('Physicians') as FormArray;
         for (let j = thePhysiciansGrid?.length; j < this.qmEvent.Events[i].Physicians?.length + 1; j++) {
           thePhysiciansGrid.push(
             this.fb.group({
@@ -977,7 +977,7 @@ export class QualityManagementComponent
       /** Need to make sure that the array for files on each Events contains the right number of entries.  We will not add an extra blank entry for this. */
       for (let i = 0; i < this.qmEvent.Events.length; i++) {
         const theref = ref.controls[i];
-        const thefiles = theref.get('Files') as UntypedFormArray;
+        const thefiles = theref.get('Files') as FormArray;
         for (let i2 = thefiles?.length; i2 < this.qmEvent.Events[i].Files?.length; i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
@@ -1209,7 +1209,7 @@ export class QualityManagementComponent
   public clearEmptyEvents(copyFiles: boolean): void {
     const eventsGridArr = [];
     if (this.qmEvent.Events) {
-      const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
+      const ref = this.qualityManagementForm.get('Events') as FormArray;
       for (let i1 = 0; i1 < this.qmEvent.Events.length; i1++) {
         if (!this.isEmpty(this.qmEvent.Events[i1])) {
           const physiciansArray = [];
@@ -1241,7 +1241,7 @@ export class QualityManagementComponent
             const theRef = ref.controls[i1];
             if (theRef) {
               const newFiles = new Array();
-              const theFiles = theRef.get('Files') as UntypedFormArray;
+              const theFiles = theRef.get('Files') as FormArray;
               if (theFiles?.controls) {
                 for (const control of theFiles.controls) {
                   if (control.value?.File) {

@@ -1,5 +1,5 @@
 import { Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
@@ -74,9 +74,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
 export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnInit, DoCheck {
   gridName: string = '';
   /** Time formcontrol of formly date time component */
-  private timeFC: UntypedFormControl;
+  private timeFC: FormControl;
   /** Date formcontrol of formly date time component */
-  private dateFC: UntypedFormControl;
+  private dateFC: FormControl;
   /** Form time id of formly date time component */
   private formTimeID: string;
   /** Form date id of formly date time component */
@@ -94,7 +94,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
 
   ngDoCheck(): void {
     //when control become visible after Invisble in case of grid it's taking some time for formParent to be instantiated
-    const formParent = this.field.formControl.parent as UntypedFormGroup;
+    const formParent = this.field.formControl.parent as FormGroup;
     //Add the timeFC and dateFC to the parent formgroup once formParent is not null
     if (formParent && !formParent.contains(this.formTimeID) && !formParent.contains(this.formDateID)) {
       formParent.controls[this.formTimeID] = this.timeFC;
@@ -107,8 +107,8 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     this.formTimeID = `dt-${this.field.key}-time`;
     this.formDateID = `dt-${this.field.key}-date`;
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    this.timeFC = new UntypedFormControl({ disabled: this.to?.disabled, value: '' }, this.getTimeValidators());
-    this.dateFC = new UntypedFormControl({ disabled: this.to?.disabled, value: '' }, this.getDateValidators());
+    this.timeFC = new FormControl({ disabled: this.to?.disabled, value: '' }, this.getTimeValidators());
+    this.dateFC = new FormControl({ disabled: this.to?.disabled, value: '' }, this.getDateValidators());
 
     this.subSink.sink = this.field.formControl.valueChanges.subscribe((val) => {
       if (!val) {

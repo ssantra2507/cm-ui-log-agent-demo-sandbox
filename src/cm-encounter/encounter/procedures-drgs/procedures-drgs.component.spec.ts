@@ -1,7 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { UntypedFormBuilder, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -32,7 +32,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 describe('ProceduresDrgsComponent', () => {
   let component: ProceduresDrgsComponent;
   let fixture: ComponentFixture<ProceduresDrgsComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -65,7 +65,7 @@ describe('ProceduresDrgsComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: UntypedFormBuilder, useValue: formBuilder },
+        { provide: FormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         ApiRegistrationService,

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -130,7 +130,7 @@ export class PatientRelationsComponent
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     private riskEventService: RiskEventService,
     private patientRelationsService: PatientRelationsService,
     protected router: Router,
@@ -368,7 +368,7 @@ export class PatientRelationsComponent
     this.setPatientRelations();
 
     // make enough placeholders for the Files!
-    const files = this.patientRelationsForm.get('Files') as UntypedFormArray;
+    const files = this.patientRelationsForm.get('Files') as FormArray;
     if (this.patientRelationsEvent.Files) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.patientRelationsEvent.Files.length; i++) {
@@ -380,7 +380,7 @@ export class PatientRelationsComponent
       }
     }
 
-    const ref = this.patientRelationsForm.get('Referrals') as UntypedFormArray;
+    const ref = this.patientRelationsForm.get('Referrals') as FormArray;
     if (this.patientRelationsEvent.Referrals) {
       this.clearEmptyReferral(false);
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -410,14 +410,14 @@ export class PatientRelationsComponent
        */
       for (let i = 0; i < this.patientRelationsEvent.Referrals.length; i++) {
         const theref = ref.controls[i];
-        const thefiles = theref.get('Files') as UntypedFormArray;
+        const thefiles = theref.get('Files') as FormArray;
         for (let i2 = thefiles?.length; i2 < this.patientRelationsEvent.Referrals[i].Files?.length; i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
       }
     }
 
-    const interview = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
+    const interview = this.patientRelationsForm.get('Interviews') as FormArray;
     if (this.patientRelationsEvent.Interviews) {
       this.clearEmptyInterview(false);
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -442,7 +442,7 @@ export class PatientRelationsComponent
        */
       for (let i = 0; i < this.patientRelationsEvent.Interviews.length; i++) {
         const theint = interview.controls[i];
-        const thefiles = theint.get('Files') as UntypedFormArray;
+        const thefiles = theint.get('Files') as FormArray;
         if (this.patientRelationsEvent.Interviews[i].Files) {
           for (let i2 = thefiles.length; i2 < this.patientRelationsEvent.Interviews[i].Files.length; i2++) {
             thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
@@ -452,7 +452,7 @@ export class PatientRelationsComponent
     }
 
     /** Set up Types array and pre-populate it while loading data. */
-    const type = this.patientRelationsForm.get('Types') as UntypedFormArray;
+    const type = this.patientRelationsForm.get('Types') as FormArray;
     if (this.patientRelationsEvent.Types) {
       this.clearEmptyType(false);
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -469,7 +469,7 @@ export class PatientRelationsComponent
       /** Need to make sure that the array for files on each Type contains the right number of entries.  We will not add an extra blank entry for this. */
       for (let i = 0; i < this.patientRelationsEvent.Types.length; i++) {
         const theType = type.controls[i];
-        const thefiles = theType.get('Files') as UntypedFormArray;
+        const thefiles = theType.get('Files') as FormArray;
         const length = this.patientRelationsEvent.Types[i].Files ? this.patientRelationsEvent.Types[i].Files.length : 0;
         for (let i2 = thefiles.length; i2 < length; i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
@@ -652,7 +652,7 @@ export class PatientRelationsComponent
 
     // manually update interview notes because for some reason the value isn't bubbling up...
     if (this.patientRelationsForm.get('Interviews')) {
-      const fa = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      const fa = this.patientRelationsForm.get('Interviews') as FormArray;
       for (let i = 0; i < fa.length - 1; i++) {
         const val = fa.controls[i].get('InterviewNotes').value;
         if (this.patientRelationsEvent.Interviews[i]) {
@@ -773,8 +773,8 @@ export class PatientRelationsComponent
     // Check to see if referrals tab contains any empty rows with dependent data.
     // Empty rows with dependent data must happen after form validation but before save because we will perform delete for user.
 
-    const faRef = this.patientRelationsForm.get('Referrals') as UntypedFormArray;
-    const faInt = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
+    const faRef = this.patientRelationsForm.get('Referrals') as FormArray;
+    const faInt = this.patientRelationsForm.get('Interviews') as FormArray;
     // Assume there is data in the parent row.
     let parentRowPopulated = true;
     const rowsToDeleteRef = [];
@@ -844,7 +844,7 @@ export class PatientRelationsComponent
     for (let i = 0; i < faInt.controls.length; i++) {
       // There is no logical separation between parent and child fields.
       // So, if any fields have values, make sure at least one of the parent fields has a value.
-      const thisRow = faInt.controls[i] as UntypedFormGroup;
+      const thisRow = faInt.controls[i] as FormGroup;
       if (thisRow.controls.InterviewNotes.value !== '') {
         let hasParent = false;
         if (thisRow.controls.DateOfInterview.value !== '') {
@@ -1017,7 +1017,7 @@ export class PatientRelationsComponent
 
     // manually update interview notes because for some reason the value isn't bubbling up...
     if (this.patientRelationsForm.get('Interviews')) {
-      const fa = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      const fa = this.patientRelationsForm.get('Interviews') as FormArray;
       for (let i = 0; i < fa.length - 1; i++) {
         const val = fa.controls[i].get('InterviewNotes').value;
         if (this.patientRelationsEvent.Interviews[i]) {
@@ -1037,7 +1037,7 @@ export class PatientRelationsComponent
   private clearEmptyReferral(copyFiles: boolean): void {
     const array = [];
     if (this.patientRelationsEvent.Referrals) {
-      const ref = this.patientRelationsForm.get('Referrals') as UntypedFormArray;
+      const ref = this.patientRelationsForm.get('Referrals') as FormArray;
       for (let i1 = 0; i1 < this.patientRelationsEvent.Referrals.length; i1++) {
         if (!this.isEmpty(this.patientRelationsEvent.Referrals[i1])) {
           const actionarray = [];
@@ -1054,7 +1054,7 @@ export class PatientRelationsComponent
             const theRef = ref.controls[i1];
             if (theRef) {
               const newFiles = new Array();
-              const theFiles = theRef.get('Files') as UntypedFormArray;
+              const theFiles = theRef.get('Files') as FormArray;
               if (theFiles?.controls) {
                 for (const control of theFiles.controls) {
                   if (control.value?.File) {
@@ -1082,7 +1082,7 @@ export class PatientRelationsComponent
   private clearEmptyInterview(copyFiles: boolean): void {
     const array = [];
     if (this.patientRelationsEvent.Interviews) {
-      const ref = this.patientRelationsForm.get('Interviews') as UntypedFormArray;
+      const ref = this.patientRelationsForm.get('Interviews') as FormArray;
       for (let i1 = 0; i1 < this.patientRelationsEvent.Interviews.length; i1++) {
         if (!this.isEmpty(this.patientRelationsEvent.Interviews[i1])) {
           // Rebuild the list of files for the current interview
@@ -1090,7 +1090,7 @@ export class PatientRelationsComponent
             const theRef = ref.controls[i1];
             if (theRef) {
               const newFiles = new Array();
-              const theFiles = theRef.get('Files') as UntypedFormArray;
+              const theFiles = theRef.get('Files') as FormArray;
               if (theFiles?.controls) {
                 for (const control of theFiles.controls) {
                   if (control.value?.File) {
@@ -1118,7 +1118,7 @@ export class PatientRelationsComponent
   private clearEmptyType(copyFiles: boolean): void {
     const array = [];
     if (this.patientRelationsEvent.Types) {
-      const ref = this.patientRelationsForm.get('Types') as UntypedFormArray;
+      const ref = this.patientRelationsForm.get('Types') as FormArray;
       for (let i1 = 0; i1 < this.patientRelationsEvent.Types.length; i1++) {
         if (!this.isEmpty(this.patientRelationsEvent.Types[i1])) {
           // Rebuild the list of files for the current type
@@ -1126,7 +1126,7 @@ export class PatientRelationsComponent
             const theRef = ref.controls[i1];
             if (theRef) {
               const newFiles = new Array();
-              const theFiles = theRef.get('Files') as UntypedFormArray;
+              const theFiles = theRef.get('Files') as FormArray;
               if (theFiles?.controls) {
                 for (const control of theFiles.controls) {
                   if (control.value?.File) {
@@ -1462,7 +1462,7 @@ export class PatientRelationsComponent
   }
 
   /** getDefaultPatientRelationsForm - Returns the default form, so it can be moved out of the variable declarations above */
-  public getDefaultPatientRelationsForm(): UntypedFormGroup {
+  public getDefaultPatientRelationsForm(): FormGroup {
     return this.fb.group(
       {
         OID: ['', Validators.required],

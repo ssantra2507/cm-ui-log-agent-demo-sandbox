@@ -1,6 +1,6 @@
 import { DatePipe, Location } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import _toNumber from 'lodash/toNumber';
@@ -44,7 +44,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /** reference to the listbox */
   @ViewChild('rdeListbox') rdeListbox: Listbox;
   /** rdeForm is the form group for remote data entry */
-  rdeForm: UntypedFormGroup;
+  rdeForm: FormGroup;
   /** reference to our encounter component */
   @ViewChild(RdeEncounterComponentComponent) private encounterTable: RdeEncounterComponentComponent;
   /** show facility lookup form section */
@@ -119,7 +119,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
   constructor(
     private authenticationService: AuthenticationService,
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     public rdeService: RdeService,
     public emrLinkingService: EMRLinkService,
     protected customValidators: CMValidators,

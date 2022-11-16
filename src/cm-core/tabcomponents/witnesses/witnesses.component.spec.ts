@@ -1,20 +1,20 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WitnessesComponent } from './witnesses.component';
 
 describe('WitnessesComponent', () => {
   let component: WitnessesComponent;
   let fixture: ComponentFixture<WitnessesComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
       declarations: [WitnessesComponent],
       imports: [ReactiveFormsModule, HttpClientTestingModule],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }],
+      providers: [{ provide: FormBuilder, useValue: formBuilder }],
     }).compileComponents();
   }));
 
@@ -30,7 +30,7 @@ describe('WitnessesComponent', () => {
       location: ['', Validators.required],
       eventtype: ['', Validators.required],
       enteredby: ['', Validators.required],
-      eventparameters: new UntypedFormArray([]),
+      eventparameters: new FormArray([]),
       infosource: '',
       time: '',
       shift: '',
@@ -48,9 +48,9 @@ describe('WitnessesComponent', () => {
       outcome: '',
       outcomesTreatment: '',
       outcomesComment: '',
-      PhysicianWitnesses: new UntypedFormArray([]),
-      EmployeeWitnesses: new UntypedFormArray([]),
-      OtherWitnesses: new UntypedFormArray([]),
+      PhysicianWitnesses: new FormArray([]),
+      EmployeeWitnesses: new FormArray([]),
+      OtherWitnesses: new FormArray([]),
     });
 
     fixture.detectChanges();

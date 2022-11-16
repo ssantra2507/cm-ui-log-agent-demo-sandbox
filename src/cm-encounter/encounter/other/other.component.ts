@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
-import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
+import { FormGroup, FormArray } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -43,7 +43,7 @@ export class CMEncounterOtherComponent extends MidasTabComponent<EncounterModel>
    * @return string of erroring characters.
    */
   getComplaintError(errorName: string): boolean {
-    const fa = this.theForm.get('Complaints') as UntypedFormArray;
+    const fa = this.theForm.get('Complaints') as FormArray;
     if (fa.hasError(errorName)) {
       this.complaintError = fa.getError(errorName);
       return true;
@@ -53,7 +53,7 @@ export class CMEncounterOtherComponent extends MidasTabComponent<EncounterModel>
           this.complaintError = fa.getError(errorName);
           return true;
         } else {
-          const fg = control as UntypedFormGroup;
+          const fg = control as FormGroup;
           const key = 'Complaint';
           if (fg.controls[key].errors) {
             this.complaintError = fg.controls[key].getError(errorName);

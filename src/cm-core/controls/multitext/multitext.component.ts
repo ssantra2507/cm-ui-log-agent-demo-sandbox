@@ -1,5 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild } from '@angular/core';
-import { ControlContainer, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, FormGroupDirective } from '@angular/forms';
+import { ControlContainer, FormArray, FormBuilder, FormControl, FormGroupDirective } from '@angular/forms';
 import { hasValue } from '../../classes/utilities';
 
 /** component declarator for the multi text field */
@@ -93,7 +93,7 @@ export class MultitextComponent implements OnChanges {
    * @param fb is Form Builder
    * @param parent is parent of current multi text field
    */
-  constructor(private fb: UntypedFormBuilder, parent: FormGroupDirective) {
+  constructor(private fb: FormBuilder, parent: FormGroupDirective) {
     this.controlForm = parent;
   }
 
@@ -108,7 +108,7 @@ export class MultitextComponent implements OnChanges {
   buildControl() {
     const validator = this.controlForm.form.get(this.fgName).validator;
     this.controlForm.form.controls[this.fgName] = this.fb.array([], validator);
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
     // Always need one empty row in the array
     if (fa.length === 0) {
       fa.push(this.fb.group(this.templateItem));
@@ -134,7 +134,7 @@ export class MultitextComponent implements OnChanges {
   /** Clean one item */
   clearItem(index) {
     // eslint-disable-next-line guard-for-in
-    const items = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const items = this.controlForm.form.get(this.fgName) as FormArray;
     items.removeAt(index);
     this.fillLastItem();
   }
@@ -144,9 +144,9 @@ export class MultitextComponent implements OnChanges {
     if (this.dontFillLastItem) {
       return;
     }
-    const items = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const items = this.controlForm.form.get(this.fgName) as FormArray;
     // const items = item._parent as FormArray;
-    if (items.length < 1 || this.hasValue(items.controls[items.controls.length - 1] as UntypedFormControl)) {
+    if (items.length < 1 || this.hasValue(items.controls[items.controls.length - 1] as FormControl)) {
       // Using spread operator to make sure we create a copy of the template
       items.insert(items.length, this.fb.group({ ...this.templateItem }));
     }
@@ -164,7 +164,7 @@ export class MultitextComponent implements OnChanges {
       return false;
     }
     // const fa = item._parent as FormArray;
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
 
     // Can delete if the item has a content.  Can delete if we're not on the last item.
     if (this.hasValue(item) || fa.length > index + 1) {
@@ -185,7 +185,7 @@ export class MultitextComponent implements OnChanges {
    * @param item is the item to be removed
    */
   removeItem(index, item) {
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
     if (fa.length === 1 && !this.dontFillLastItem) {
       this.clearItem(index);
       return false;
@@ -214,7 +214,7 @@ export class MultitextComponent implements OnChanges {
     if (!this.hasValue(item)) {
       return false;
     }
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
     if (fa.length === 1) {
       return false;
     }
@@ -227,7 +227,7 @@ export class MultitextComponent implements OnChanges {
    *
    */
   protected insertItem(index: number): void {
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
     // Using spread operator to make sure we create a copy of the template
     fa.insert(index + 1, this.fb.group({ ...this.templateItem }));
     this.changed.emit(fa.value);
@@ -237,7 +237,7 @@ export class MultitextComponent implements OnChanges {
    * @return handle to controls
    */
   getControls() {
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
     return fa.controls;
   }
 
@@ -250,7 +250,7 @@ export class MultitextComponent implements OnChanges {
     if (!this.hasValue(item)) {
       return false;
     }
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
     this.clipboard[this.textValue] = fa.controls[index];
     return true;
   }
@@ -261,8 +261,8 @@ export class MultitextComponent implements OnChanges {
    *
    */
   pasteItem(index, item) {
-    const fa = this.controlForm.form.get(this.fgName) as UntypedFormArray;
-    const fc = this.clipboard[this.textValue] as UntypedFormControl;
+    const fa = this.controlForm.form.get(this.fgName) as FormArray;
+    const fc = this.clipboard[this.textValue] as FormControl;
     // Using spread operator to make sure we create a copy of the template
     const pasteItem = this.fb.group({ ...fc.value });
     // const pasteItem = this.fb.group( { ...this.templateItem } );

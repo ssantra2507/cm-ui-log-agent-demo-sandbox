@@ -1,5 +1,5 @@
 import { Component, OnInit, Input, ChangeDetectionStrategy } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 
 /** Component declaration for the medical tab */
 @Component({
@@ -12,7 +12,7 @@ import { UntypedFormGroup } from '@angular/forms';
 /** MedicalComponent for use as the MedicalTab on the Encounter Entry form */
 export class MedicalComponent implements OnInit {
   /** theForm is the responsive form group for the overall Risk Event Form */
-  @Input() theForm: UntypedFormGroup;
+  @Input() theForm: FormGroup;
 
   /** Constructor for Medical component */
   constructor() {}

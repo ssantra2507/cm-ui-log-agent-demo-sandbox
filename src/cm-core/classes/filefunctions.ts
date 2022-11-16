@@ -1,5 +1,5 @@
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { UntypedFormControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { FormControl, FormArray, FormGroup } from '@angular/forms';
 import { DictTerm } from 'projects/cm-midas-api';
 import { FileAttachment } from 'src/cm-model/core';
 import { AttachfileComponent } from '../modal/attachfile/attachfile.component';
@@ -11,10 +11,10 @@ export class Filefunctions {
    * @param newList is the new form array
    * @param oldList is the formArray object to be patched.
    */
-  private copyFileArray(newList: Array<DictTerm>, oldList: UntypedFormArray) {
+  private copyFileArray(newList: Array<DictTerm>, oldList: FormArray) {
     if (oldList.length === undefined) {
       for (let ii = 0; ii < newList.length; ii++) {
-        oldList.controls.push(new UntypedFormControl({ File: newList[ii] }));
+        oldList.controls.push(new FormControl({ File: newList[ii] }));
         oldList.controls[ii].setValue({ File: newList[ii] });
       }
     } else if (newList.length === oldList.length) {
@@ -29,7 +29,7 @@ export class Filefunctions {
     } else {
       // remains new > old
       for (let ii = oldList.length; ii < newList.length; ii++) {
-        oldList.controls.push(new UntypedFormControl({ File: newList[ii] }));
+        oldList.controls.push(new FormControl({ File: newList[ii] }));
       }
       for (let ii = 0; ii < newList.length; ii++) {
         oldList.controls[ii].setValue({ File: newList[ii] });
@@ -44,7 +44,7 @@ export class Filefunctions {
    * @param item FormControl - this needs to be the form control to evaluate for having a value.
    * @return the class name for the control (grey if no value is associated to item)
    */
-  AttachClass(item: UntypedFormControl): string {
+  AttachClass(item: FormControl): string {
     let classname = 'text-mediumgrey';
     if (item) {
       if (hasValue(item)) {
@@ -63,7 +63,7 @@ export class Filefunctions {
    * @param fileControlToRefresh -optional Name of controls to update validity for (Files for attachments)
    */
   AttachFile(
-    item: UntypedFormGroup,
+    item: FormGroup,
     modalRef: BsModalRef,
     isViewOnly: boolean,
     title: string,
@@ -72,7 +72,7 @@ export class Filefunctions {
   ) {
     if (item) {
       const currentFiles = new Array();
-      const filesArray = item.get('Files') as UntypedFormArray;
+      const filesArray = item.get('Files') as FormArray;
       if (filesArray) {
         if (filesArray.controls) {
           if (filesArray.controls.length > 0) {
@@ -121,9 +121,9 @@ export class Filefunctions {
    * @return the number of files
    */
 
-  CountFiles(item: UntypedFormGroup): number {
+  CountFiles(item: FormGroup): number {
     let count = 0;
-    const filesArray = item.get('Files') as UntypedFormArray;
+    const filesArray = item.get('Files') as FormArray;
     if (filesArray) {
       if (filesArray.controls) {
         for (const control of filesArray.controls) {

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { UntypedFormBuilder, UntypedFormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormlyTemplateOptions } from '@ngx-formly/core';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -18,12 +18,12 @@ import { RulesService } from './rules.service';
 describe('RulesService', () => {
   let service: RulesService;
   let modalService: BsModalService;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
 
   beforeEach(() =>
     TestBed.configureTestingModule({
       imports: [ModalModule.forRoot(), ReactiveFormsModule],
-      providers: [BsModalService, { provide: UntypedFormBuilder, useValue: formBuilder }],
+      providers: [BsModalService, { provide: FormBuilder, useValue: formBuilder }],
     })
   );
 
@@ -93,7 +93,7 @@ describe('RulesService', () => {
       // Arrange
       const context = {
         ruleControlFields: new Map<string, number[]>(),
-        theForm: new UntypedFormGroup({}),
+        theForm: new FormGroup({}),
         theModel: null,
         fields: [],
         userFields: new Map<string, UserFormField>(),
@@ -288,7 +288,7 @@ describe('RulesService', () => {
       // Arrange
       service.context = {
         ruleControlFields: new Map<string, number[]>(),
-        theForm: new UntypedFormGroup({}),
+        theForm: new FormGroup({}),
         formRawData: {
           RootField: { Fields: [] },
           Rules: [],

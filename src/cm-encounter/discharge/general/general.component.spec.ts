@@ -1,7 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DischargeGeneralComponent } from './general.component';
-import { UntypedFormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, FormsModule, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { DictionaryLocalComponent } from 'src/cm-core/controls/dictionarylocal/dictionarylocal.component';
@@ -32,7 +32,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 describe('DischargeGeneralComponent', () => {
   let component: DischargeGeneralComponent;
   let fixture: ComponentFixture<DischargeGeneralComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -64,7 +64,7 @@ describe('DischargeGeneralComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: UntypedFormBuilder, useValue: formBuilder },
+        { provide: FormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         Utilities,

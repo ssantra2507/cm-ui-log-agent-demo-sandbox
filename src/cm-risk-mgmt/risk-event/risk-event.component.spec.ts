@@ -1,7 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Directive, NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -39,7 +39,7 @@ class MockAuthenticationService extends AuthenticationService {
 xdescribe('RiskEventComponent', () => {
   let component: RiskEventComponent;
   let patientService: PatientService;
-  let fb: UntypedFormBuilder;
+  let fb: FormBuilder;
   let riskEventService: RiskEventService;
   let router: Router;
   let toastr: ToastrService;
@@ -93,7 +93,7 @@ xdescribe('RiskEventComponent', () => {
     toastr = TestBed.get(ToastrService);
     modalService = TestBed.get(BsModalService);
     dictionaryService = TestBed.get(DictionaryService);
-    fb = TestBed.get(UntypedFormBuilder);
+    fb = TestBed.get(FormBuilder);
     riskEventService = TestBed.get(RiskEventService);
     customValidators = TestBed.get(CMValidators);
     lockingService = TestBed.get(LockingService);

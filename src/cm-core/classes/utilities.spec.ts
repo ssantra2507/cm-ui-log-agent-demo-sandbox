@@ -1,5 +1,5 @@
 import { Utilities, getStyledText } from './utilities';
-import { UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
+import { FormGroup, FormArray, FormControl } from '@angular/forms';
 import * as moment from 'moment';
 
 describe('Utilities', () => {
@@ -12,8 +12,8 @@ describe(`removeEmptyFormArrays`, () => {
   it(`should remove controls without values from form array`, () => {
     // Arrange
     const utils = new Utilities();
-    const form = new UntypedFormGroup({
-      tests: new UntypedFormArray([new UntypedFormControl({ field: null })]),
+    const form = new FormGroup({
+      tests: new FormArray([new FormControl({ field: null })]),
     });
 
     // Act

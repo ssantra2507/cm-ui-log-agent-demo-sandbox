@@ -10,7 +10,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { FormArray, FormGroup } from '@angular/forms';
 import * as moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupResults } from 'projects/cm-midas-api';
@@ -97,14 +97,14 @@ export class DischargeGeneralComponent
       setTimeout(() => {
         if (this.theForm && this.theForm.get('Diagnoses')) {
           const fa = this.getControls(this.theForm, 'Diagnoses');
-          const item = fa[0] as UntypedFormGroup;
+          const item = fa[0] as FormGroup;
           this.errorCheck(item, this.diagnosesTemplate);
         }
       }, 10);
     }
     if (changes && changes.submittedInvalid) {
       const fa = this.getControls(this.theForm, 'Diagnoses');
-      const item = fa[0] as UntypedFormGroup;
+      const item = fa[0] as FormGroup;
       this.errorCheck(item, this.diagnosesTemplate);
     }
     if (changes && changes.APC) {
@@ -113,14 +113,14 @@ export class DischargeGeneralComponent
   }
 
   /** error Check for Diagnosis Data */
-  errorCheck(item: UntypedFormGroup, itemTemplate) {
+  errorCheck(item: FormGroup, itemTemplate) {
     if (item.get('Dx') && item.get('Dx').value && item.get('Dx').value.OID === 0) {
       item.get('DxPrincipal').setValue('');
     }
     item.updateValueAndValidity();
     item.get('Dx').updateValueAndValidity();
     // This needs to change to investigate the entire array.
-    const ref: UntypedFormArray = this.theForm.get('Diagnoses') as UntypedFormArray;
+    const ref: FormArray = this.theForm.get('Diagnoses') as FormArray;
     this.diagnosesGridLength = ref.length;
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
@@ -175,7 +175,7 @@ export class DischargeGeneralComponent
 
   /** setting Diagnoses grid length for view more less button */
   public setDiagnosesBtnClicked(): void {
-    const ref: UntypedFormArray = this.theForm.get('Diagnoses') as UntypedFormArray;
+    const ref: FormArray = this.theForm.get('Diagnoses') as FormArray;
     this.diagnosesGridLength = ref.length;
     if (this.isGeneralTabBtnClicked && this.diagnosesGridLength === this.intialNumofRows) {
       this.isGeneralTabBtnClicked = false;
