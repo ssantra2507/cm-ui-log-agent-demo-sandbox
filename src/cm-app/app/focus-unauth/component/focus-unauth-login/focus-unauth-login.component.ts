@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { UntypedFormBuilder, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -51,7 +51,7 @@ export class FocusUnauthLoginComponent extends LoginComponent implements OnInit 
    * @param sanitizer is the DOM Sanitizer service
    */
   constructor(
-    public fb: UntypedFormBuilder,
+    public fb: FormBuilder,
     public route: ActivatedRoute,
     public router: Router,
     public toastr: ToastrService,

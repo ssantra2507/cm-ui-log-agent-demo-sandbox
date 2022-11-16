@@ -2,10 +2,10 @@ import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewI
 import {
   AbstractControl,
   ControlContainer,
-  UntypedFormArray,
-  UntypedFormBuilder,
-  UntypedFormControl,
-  UntypedFormGroup,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
   FormGroupDirective,
 } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -52,7 +52,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   /** dictionary key value */
   private dictKeyValue = '';
   /** fa is the FormArray in the parent this control sits in */
-  public fa: UntypedFormArray;
+  public fa: FormArray;
   /** duplicateValue is an array of all duplicate indices for displaying duplication errors */
   private duplicateValue: number[];
   /** noResultItem holds the item that has no result so more than one no results menu isn't shown in the multi */
@@ -132,7 +132,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   constructor(
     dictionaryService: DictionaryService,
     private modalService: BsModalService,
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     parent: FormGroupDirective,
     private cdRef: ChangeDetectorRef,
     private UIControlCompService: UIControlComponentService,
@@ -227,9 +227,9 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
       if (this.fa.controls[i]) {
         // Add the dictionary Name control if it doesn't exist.
         if (!this.fa.controls[i].get(this.dictDisplayValue)) {
-          const fgTemp: UntypedFormGroup = this.fa.controls[i] as UntypedFormGroup;
+          const fgTemp: FormGroup = this.fa.controls[i] as FormGroup;
           if (fgTemp) {
-            fgTemp.controls[this.dictDisplayValue] = new UntypedFormControl('');
+            fgTemp.controls[this.dictDisplayValue] = new FormControl('');
           }
         }
         // Concat displayFields into a single string to display in form field.
@@ -390,7 +390,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   /** fillLastItem fills up the last item in the array with a new empty item. */
   private fillLastItem(): void {
     if (this.controlForm.form) {
-      if (this.fa.length < 1 || this.hasValue(this.fa.controls[this.fa.controls.length - 1] as UntypedFormControl)) {
+      if (this.fa.length < 1 || this.hasValue(this.fa.controls[this.fa.controls.length - 1] as FormControl)) {
         // Using spread operator to make sure we create a copy of the template
         this.fa.insert(this.fa.length, this.fb.group({ ...this.templateItem }));
       }
@@ -523,7 +523,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
       return false;
     }
 
-    const fc = this.clipboard[this.dictKeyValue] as UntypedFormControl;
+    const fc = this.clipboard[this.dictKeyValue] as FormControl;
     if (fc) {
       // Using spread operator to make sure we create a copy of the value
       const pasteItem = this.fb.group({ ...fc.value });
@@ -642,7 +642,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
    * @param index - number - Index of the form array to look at
    * @return array of OIDS to ignore.
    */
-  protected generateIgnoreList(fa: UntypedFormArray, index: number): number[] {
+  protected generateIgnoreList(fa: FormArray, index: number): number[] {
     const ignoreList: number[] = [];
     for (let i = 0; i < fa.length; i++) {
       if (i !== index) {

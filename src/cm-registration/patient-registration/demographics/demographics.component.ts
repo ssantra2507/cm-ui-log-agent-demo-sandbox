@@ -1,5 +1,5 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges, Output, EventEmitter } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -100,13 +100,13 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
 
     if (changes?.submittedInvalid) {
       const fa = this.getControls(this.theForm, 'PatientIDNumbers');
-      const item = fa[0] as UntypedFormGroup;
+      const item = fa[0] as FormGroup;
       this.errorCheck(item, this.patientIdTemplate);
     }
   }
 
   /** error Check for PatientID Data */
-  errorCheck(item: UntypedFormGroup, itemTemplate) {
+  errorCheck(item: FormGroup, itemTemplate) {
     this.updateFormValidity(item.parent);
 
     // update the disabled status of the Facility field.
@@ -141,7 +141,7 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
     }
 
     // This needs to change to investigate the entire array.
-    const ref: UntypedFormArray = this.theForm.get('PatientIDNumbers') as UntypedFormArray;
+    const ref: FormArray = this.theForm.get('PatientIDNumbers') as FormArray;
     this.patientIdNumberGrid = ref.length;
     if (this.isDemographicsTabBtnClicked && this.patientIdNumberGrid === this.intialNumofRows) {
       this.isDemographicsTabBtnClicked = false;
@@ -186,7 +186,7 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
     this.patientIdErrorMessage = refmsg;
     this.fillLastItem(item, itemTemplate);
     // check the last item to make sure that its facility validator is right.
-    const fac: UntypedFormControl = item.parent.controls[(item.parent as UntypedFormArray).length - 1].get('Facility') as UntypedFormControl;
+    const fac: FormControl = item.parent.controls[(item.parent as FormArray).length - 1].get('Facility') as FormControl;
     fac.setValidators(this.customValidators.ptRegFacilityConditionallyRequired(this.hasFacility));
   }
 

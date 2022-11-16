@@ -3,10 +3,10 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import {
-  UntypedFormArray,
-  UntypedFormBuilder,
-  UntypedFormControl,
-  UntypedFormGroup,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
   FormsModule,
   ReactiveFormsModule,
   Validators,
@@ -28,7 +28,7 @@ import { RGContactsComponent } from './contacts.component';
 describe('RGContactsComponent', () => {
   let component: RGContactsComponent;
   let fixture: ComponentFixture<RGContactsComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -51,7 +51,7 @@ describe('RGContactsComponent', () => {
         TypeaheadModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }, BsModalService, DatePipe, Utilities],
+      providers: [{ provide: FormBuilder, useValue: formBuilder }, BsModalService, DatePipe, Utilities],
     }).compileComponents();
   }));
 
@@ -63,7 +63,7 @@ describe('RGContactsComponent', () => {
       /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
-      PatientIDNumbers: new UntypedFormArray([]),
+      PatientIDNumbers: new FormArray([]),
       DOB: [
         '',
         [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
@@ -83,10 +83,10 @@ describe('RGContactsComponent', () => {
       Language: '',
       Citizenship: '',
       Religion: '',
-      Races: new UntypedFormArray([]),
+      Races: new FormArray([]),
       /** PhysiciansDirectives Tab */
-      Physicians: new UntypedFormArray([]),
-      AdvanceDirective: new UntypedFormArray([]),
+      Physicians: new FormArray([]),
+      AdvanceDirective: new FormArray([]),
       /** Home Tab */
       Address1: '',
       Address2: '',
@@ -111,9 +111,9 @@ describe('RGContactsComponent', () => {
       Occupation: '',
       VocationalEffort: '',
       /** Contacts Tab */
-      Contacts: new UntypedFormArray([]),
+      Contacts: new FormArray([]),
       /** Insurance Tab */
-      Payer: new UntypedFormArray([]),
+      Payer: new FormArray([]),
     });
     fixture.detectChanges();
   });
@@ -125,15 +125,15 @@ describe('RGContactsComponent', () => {
   describe(`onContactsChanges`, () => {
     it(`should runs a subscription event which subscribes to changes in the Contacts form Array `, () => {
       // Arrange
-      component.theForm = new UntypedFormGroup({
-        Contacts: new UntypedFormArray([
-          new UntypedFormGroup({
-            ContactAddress1: new UntypedFormControl(''),
-            ContactAddress2: new UntypedFormControl(''),
-            ContactCity: new UntypedFormControl(''),
-            ContactState: new UntypedFormControl(''),
-            ContactZIP: new UntypedFormControl(''),
-            ContactType: new UntypedFormControl(''),
+      component.theForm = new FormGroup({
+        Contacts: new FormArray([
+          new FormGroup({
+            ContactAddress1: new FormControl(''),
+            ContactAddress2: new FormControl(''),
+            ContactCity: new FormControl(''),
+            ContactState: new FormControl(''),
+            ContactZIP: new FormControl(''),
+            ContactType: new FormControl(''),
           }),
         ]),
       });
@@ -148,13 +148,13 @@ describe('RGContactsComponent', () => {
   describe(`manageDisabledDGridControls`, () => {
     it(`should manage the dependent grid disabled state`, () => {
       // Arrange
-      component.currentFormGroup = new UntypedFormGroup({
-        ContactAddress1: new UntypedFormControl(''),
-        ContactAddress2: new UntypedFormControl(''),
-        ContactCity: new UntypedFormControl(''),
-        ContactState: new UntypedFormControl(''),
-        ContactZIP: new UntypedFormControl(''),
-        ContactType: new UntypedFormControl(''),
+      component.currentFormGroup = new FormGroup({
+        ContactAddress1: new FormControl(''),
+        ContactAddress2: new FormControl(''),
+        ContactCity: new FormControl(''),
+        ContactState: new FormControl(''),
+        ContactZIP: new FormControl(''),
+        ContactType: new FormControl(''),
       });
       component.isInquiry = false;
       const disableControlSpy = spyOn(component, 'disableControl').and.callThrough();
@@ -170,15 +170,15 @@ describe('RGContactsComponent', () => {
   describe(`getRowDetailLabel`, () => {
     it(`should get the row detail label which is dependant on the values of the relevant form fields in the selected row.`, () => {
       // Arrange
-      component.theForm = new UntypedFormGroup({
-        Contacts: new UntypedFormArray([
-          new UntypedFormGroup({
-            ContactAddress1: new UntypedFormControl(''),
-            ContactAddress2: new UntypedFormControl(''),
-            ContactCity: new UntypedFormControl(''),
-            ContactState: new UntypedFormControl(''),
-            ContactZIP: new UntypedFormControl(''),
-            ContactType: new UntypedFormControl(''),
+      component.theForm = new FormGroup({
+        Contacts: new FormArray([
+          new FormGroup({
+            ContactAddress1: new FormControl(''),
+            ContactAddress2: new FormControl(''),
+            ContactCity: new FormControl(''),
+            ContactState: new FormControl(''),
+            ContactZIP: new FormControl(''),
+            ContactType: new FormControl(''),
           }),
         ]),
       });
@@ -192,15 +192,15 @@ describe('RGContactsComponent', () => {
   describe(`checkForValidZip`, () => {
     it(`should check if zip code is valid`, () => {
       // Arrange
-      component.theForm = new UntypedFormGroup({
-        Contacts: new UntypedFormArray([
-          new UntypedFormGroup({
-            ContactAddress1: new UntypedFormControl(''),
-            ContactAddress2: new UntypedFormControl(''),
-            ContactCity: new UntypedFormControl(''),
-            ContactState: new UntypedFormControl(''),
-            ContactZIP: new UntypedFormControl(''),
-            ContactType: new UntypedFormControl(''),
+      component.theForm = new FormGroup({
+        Contacts: new FormArray([
+          new FormGroup({
+            ContactAddress1: new FormControl(''),
+            ContactAddress2: new FormControl(''),
+            ContactCity: new FormControl(''),
+            ContactState: new FormControl(''),
+            ContactZIP: new FormControl(''),
+            ContactType: new FormControl(''),
           }),
         ]),
       });

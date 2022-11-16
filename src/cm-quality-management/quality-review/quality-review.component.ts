@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit, ViewEncapsulation } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -123,7 +123,7 @@ export class QualityReviewComponent
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -382,7 +382,7 @@ export class QualityReviewComponent
   }
 
   /** getDefaultQRForm - Returns the default form, so it can be moved out of the variable declarations above */
-  public getDefaultQRForm(): UntypedFormGroup {
+  public getDefaultQRForm(): FormGroup {
     return this.fb.group(
       {
         ServiceCommittee: [''],
@@ -430,12 +430,12 @@ export class QualityReviewComponent
 
   // building QMData form
   public buildQRData(): void {
-    let reviewSeries = this.qualityReviewForm.get('ReviewSeries') as UntypedFormArray;
+    let reviewSeries = this.qualityReviewForm.get('ReviewSeries') as FormArray;
     let reviewArr: Array<QualityMgmtReviewReview> = [];
     reviewSeries.controls.forEach((reviewSeriesGroup, index) => {
       reviewArr.push(reviewSeries.controls[index].value);
     });
-    let eventsData = this.qualityReviewForm.get('Events') as UntypedFormArray;
+    let eventsData = this.qualityReviewForm.get('Events') as FormArray;
     let eventsArr: Array<QualityMgmtReviewEvent> = [];
     eventsData.controls.forEach((eventsDataGroup, index) => {
       eventsArr.push(eventsData.controls[index].value);
@@ -557,8 +557,8 @@ export class QualityReviewComponent
     this.qualityReviewForm.markAsUntouched();
     this.qualityReviewForm.markAsPristine();
 
-    const ref = this.qualityReviewForm.get('ReviewSeries') as UntypedFormArray;
-    const eventsRef = this.qualityReviewForm.get('Events') as UntypedFormArray;
+    const ref = this.qualityReviewForm.get('ReviewSeries') as FormArray;
+    const eventsRef = this.qualityReviewForm.get('Events') as FormArray;
     if (this.qrEvent?.ReviewSeries) {
       this.clearEmptyReviewSeries(false);
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -587,14 +587,14 @@ export class QualityReviewComponent
       /** Need to make sure that the array for files on each ReviewSeries contains the right number of entries.  We will not add an extra blank entry for this. */
       for (let i = 0; i < this.qrEvent.ReviewSeries.length; i++) {
         const theref = ref.controls[i];
-        const thefiles = theref.get('Files') as UntypedFormArray;
+        const thefiles = theref.get('Files') as FormArray;
         for (let i2 = thefiles?.length; i2 < this.qrEvent.ReviewSeries[i].Files?.length; i2++) {
           thefiles.push(this.fb.group({ File: this.emptyDictEntry }));
         }
       }
       for (let i = 0; i < this.qrEvent.ReviewSeries.length; i++) {
         const theref = ref.controls[i];
-        const theRoutingDispositions = theref.get('RoutingDispositions') as UntypedFormArray;
+        const theRoutingDispositions = theref.get('RoutingDispositions') as FormArray;
         for (
           let i2 = theRoutingDispositions?.length;
           i2 < this.qrEvent.ReviewSeries[i].RoutingDispositions?.length + 1;
@@ -638,7 +638,7 @@ export class QualityReviewComponent
 
       for (let i = 0; i < this.qrEvent.Events.length; i++) {
         const theref = eventsRef.controls[i];
-        const eventsAction = theref.get('Actions') as UntypedFormArray;
+        const eventsAction = theref.get('Actions') as FormArray;
         for (let i2 = eventsAction?.length; i2 < this.qrEvent.Events[i].Actions?.length; i2++) {
           eventsAction.push(
             this.fb.group({
@@ -727,7 +727,7 @@ export class QualityReviewComponent
   public clearEmptyReviewSeries(copyFiles: boolean): void {
     const reviewSeriesGridArr: Array<QualityMgmtReviewReview> = [];
     if (this.qrEvent.ReviewSeries) {
-      const reviewSeriesArr = this.qualityReviewForm.get('ReviewSeries') as UntypedFormArray;
+      const reviewSeriesArr = this.qualityReviewForm.get('ReviewSeries') as FormArray;
       for (let i1 = 0; i1 < this.qrEvent.ReviewSeries.length; i1++) {
         if (!this.isEmpty(this.qrEvent.ReviewSeries[i1])) {
           const routingDispositionsArray = [];
@@ -744,7 +744,7 @@ export class QualityReviewComponent
             const reviewSeriesFormGroup = reviewSeriesArr.controls[i1];
             if (reviewSeriesFormGroup) {
               const newFiles = new Array();
-              const theFiles = reviewSeriesFormGroup.get('Files') as UntypedFormArray;
+              const theFiles = reviewSeriesFormGroup.get('Files') as FormArray;
               if (theFiles?.controls) {
                 for (const control of theFiles.controls) {
                   if (control.value?.File) {

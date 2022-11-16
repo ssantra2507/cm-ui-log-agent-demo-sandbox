@@ -1,5 +1,5 @@
 import { Component, OnInit, Input, EventEmitter, Output } from '@angular/core';
-import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
+import { FormGroup, FormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import * as $ from 'jquery';
@@ -71,13 +71,13 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param item - the item
    * @param itemTemplate - the item template
    */
-  advanceDirectiveErrorCheck(item: UntypedFormGroup, itemTemplate) {
+  advanceDirectiveErrorCheck(item: FormGroup, itemTemplate) {
     item.updateValueAndValidity();
     item.get('DocumentLocation').updateValueAndValidity();
     item.get('Designee').updateValueAndValidity();
 
     // This needs to change to investigate the entire array.
-    const ref: UntypedFormArray = this.theForm.get('AdvanceDirective') as UntypedFormArray;
+    const ref: FormArray = this.theForm.get('AdvanceDirective') as FormArray;
     let refmsg = '';
     const invalidCacheCharacters = 'invalidCacheCharacters';
     for (let i = 0; i < ref.length; i++) {
@@ -100,7 +100,7 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param rowNumber - the row
    * @param itemTemplate - the item template
    */
-  errorCheck(item: UntypedFormGroup, rowNumber: number, itemTemplate) {
+  errorCheck(item: FormGroup, rowNumber: number, itemTemplate) {
     if (!(this.functionCode === 'REGI')) {
       item.updateValueAndValidity();
       if (item.get('Physicians').value.OID !== 0) {
@@ -126,8 +126,8 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param item - item
    * @param rowNumber - the row
    */
-  primaryCheck(item: UntypedFormGroup, rowNumber: number) {
-    const phys = this.theForm.get('Physicians') as UntypedFormArray;
+  primaryCheck(item: FormGroup, rowNumber: number) {
+    const phys = this.theForm.get('Physicians') as FormArray;
     for (let i = 0; i < phys.value.length; i++) {
       if (i === rowNumber) {
         phys.controls[i].get('PrimaryPhysicianFlag').setValue(true);
@@ -146,8 +146,8 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param rowNumber - the row number
    * Implemented as JQuery to work on IE and IE Edge
    */
-  primaryClick(event: Event, item: UntypedFormGroup, rowNumber: number) {
-    const phys = this.theForm.get('Physicians') as UntypedFormArray;
+  primaryClick(event: Event, item: FormGroup, rowNumber: number) {
+    const phys = this.theForm.get('Physicians') as FormArray;
 
     // handle being the first empty row on a brand new registration
     if (phys.value[rowNumber].Physicians.OID === 0) {
@@ -196,7 +196,7 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param physiciansTemplate template of array being copied
    */
   pastePhysician(i, item, itemName, physiciansTemplate) {
-    const phys = this.theForm.get('Physicians') as UntypedFormArray;
+    const phys = this.theForm.get('Physicians') as FormArray;
     let currentPrimPhysIndex = 0;
     for (let j = 0; j < phys.value.length; j++) {
       if (phys.controls[j].get('PrimaryPhysicianFlag').value) {
@@ -217,7 +217,7 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    */
   insertPhysicianRow(i, item) {
     this.insertItem(i, item, this.physiciansTemplate);
-    const phys = this.theForm.get('Physicians') as UntypedFormArray;
+    const phys = this.theForm.get('Physicians') as FormArray;
     for (let j = 0; j < phys.value.length; j++) {
       if (typeof phys.value[j].Physicians === 'string') {
         phys.value[j] = this.physiciansTemplate;
@@ -237,7 +237,7 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param item item to be pasted
    */
   deletePhysicianRow(i, item) {
-    const phys = this.theForm.get('Physicians') as UntypedFormArray;
+    const phys = this.theForm.get('Physicians') as FormArray;
     if (!(this.functionCode === 'REGI') && phys.length > 1) {
       this.removeItem(i, item, this.physiciansTemplate);
     }
@@ -254,7 +254,7 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
   }
   /** physicianTabGridLength method used to setting the length of the physician grid */
   public setPhysicianTabGridLength(): void {
-    const physiciansRef: UntypedFormArray = this.theForm.get('Physicians') as UntypedFormArray;
+    const physiciansRef: FormArray = this.theForm.get('Physicians') as FormArray;
     this.physiciansGridLength = physiciansRef.length;
     if (this.isPhysiciansTabBtnClicked && this.physiciansGridLength === this.intialNumofRows) {
       this.isPhysiciansTabBtnClicked = false;
@@ -263,7 +263,7 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
   }
   /** physicianTabGridLength method used to setting the length of the directives grid */
   public setDirectivesTabGridLength(): void {
-    const directivesRef: UntypedFormArray = this.theForm.get('AdvanceDirective') as UntypedFormArray;
+    const directivesRef: FormArray = this.theForm.get('AdvanceDirective') as FormArray;
     this.directivesGridLength = directivesRef.length;
     if (this.isDirectivesTabBtnClicked && this.directivesGridLength === this.intialNumofRows) {
       this.isDirectivesTabBtnClicked = false;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -74,7 +74,7 @@ export class AuthorizationComponent
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: UntypedFormBuilder,
+    fb: FormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -177,7 +177,7 @@ export class AuthorizationComponent
     };
   }
 
-  protected getReactiveForm(): UntypedFormGroup {
+  protected getReactiveForm(): FormGroup {
     return this.fb.group({
       AuthorizationNo: [''],
       DateAuthorized: ['', this.customValidators.dateSyntaxValidator()],

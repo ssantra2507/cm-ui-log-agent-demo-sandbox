@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
+import { FormGroup, FormArray } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RiskEvent } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -17,7 +17,7 @@ import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-componen
 /** Witnesses Component class which is the component used to describe the witnesses tab on the form. */
 export class WitnessesComponent extends UiFaControlComponent {
   /** theForm is the responsive form group for the overall Form */
-  @Input() theForm: UntypedFormGroup;
+  @Input() theForm: FormGroup;
   /** theModel is the data model for the overall Form */
   @Input() theModel: RiskEvent;
   /** boolean variable to determine if the form has been submitted with validation errors */
@@ -49,7 +49,7 @@ export class WitnessesComponent extends UiFaControlComponent {
    * @return boolean indicating whether or not there is an error.
    */
   getOtherWitnessError(errorName: string): boolean {
-    const fa = this.theForm.get('OtherWitnesses') as UntypedFormArray;
+    const fa = this.theForm.get('OtherWitnesses') as FormArray;
     if (fa.hasError(errorName)) {
       this.otherWitnessError = fa.getError(errorName);
       return true;
@@ -59,7 +59,7 @@ export class WitnessesComponent extends UiFaControlComponent {
           this.otherWitnessError = fa.getError(errorName);
           return true;
         } else {
-          const fg = control as UntypedFormGroup;
+          const fg = control as FormGroup;
           const key = 'OtherWitness';
           if (fg.controls[key].errors) {
             this.otherWitnessError = fg.controls[key].getError(errorName);

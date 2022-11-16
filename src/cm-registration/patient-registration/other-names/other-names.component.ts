@@ -1,5 +1,5 @@
 import { Component, OnInit, Input } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-component';
 import { PatReg } from 'src/cm-model/public-api';
@@ -14,7 +14,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 /** Export class for the Registration Other Names component */
 export class RGOtherNamesComponent extends UiFaControlComponent implements OnInit {
   /** theForm is the responsive form group for the overall Form */
-  @Input() theForm: UntypedFormGroup;
+  @Input() theForm: FormGroup;
   /** theModel is the data model for the overall Form */
   @Input() theModel: PatReg;
   /** boolean variable to determine if the form has been submitted with validation errors */

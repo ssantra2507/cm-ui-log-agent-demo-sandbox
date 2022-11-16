@@ -4,10 +4,10 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, OnInit 
 import {
   AbstractControl,
   AsyncValidatorFn,
-  UntypedFormArray,
-  UntypedFormBuilder,
-  UntypedFormControl,
-  UntypedFormGroup,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
   ValidationErrors,
   Validators,
 } from '@angular/forms';
@@ -110,7 +110,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -240,7 +240,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     this.theForm.markAsPristine();
 
     // make enough placeholders for the Files!
-    const files = this.theForm.get('Files') as UntypedFormArray;
+    const files = this.theForm.get('Files') as FormArray;
 
     if (this.focusFiles) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -459,16 +459,16 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
-  protected getDefaultFocusEntryForm(): UntypedFormGroup {
+  protected getDefaultFocusEntryForm(): FormGroup {
     return this.fb.group({
-      focusDate: new UntypedFormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
-      focusID: new UntypedFormControl('', {
+      focusDate: new FormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
+      focusID: new FormControl('', {
         validators: [Validators.required, Validators.maxLength(30), this.customValidators.noInvalidCacheCharacters()],
         asyncValidators: [this.validateNoDuplicateFocusID().bind(this)],
         // this onblur doesn't seem to be working correctly, it is always firing on change.
         updateOn: 'blur',
       }),
-      completed: new UntypedFormControl(false),
+      completed: new FormControl(false),
       Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
@@ -723,7 +723,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           this.theForm.get('focusDate').setValue(this.focusDate);
           // initialize child form - START
           this.child.isLoading = true;
-          this.child.theForm = new UntypedFormGroup({});
+          this.child.theForm = new FormGroup({});
           this.child.appVarData = {};
           this.child.hasSetTabs = false;
           this.child.canSave = true;

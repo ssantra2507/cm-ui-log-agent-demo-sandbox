@@ -9,7 +9,7 @@ import {
   QueryList,
   ViewChildren,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { disableControl, hasValue, isEmpty, updateFormValidity } from 'src/cm-core/classes/utilities';
@@ -31,7 +31,7 @@ import { CleanUpComponent } from './clean-up-component';
 })
 export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit, AfterViewInit, OnDestroy {
   /** theForm is the responsive form group for the Form */
-  @Input() theForm: UntypedFormGroup;
+  @Input() theForm: FormGroup;
   /** theModel is the overall data model for the form */
   @Input() theModel: T;
   /** Used to determine inquiry mode. */
@@ -192,7 +192,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * Returns first real error for grid row
    * @param field grid row
    */
-  public gridValidationError(field: UntypedFormGroup | UntypedFormArray): string | boolean {
+  public gridValidationError(field: FormGroup | FormArray): string | boolean {
     return Utilities.gridValidationError(field, this.submittedInvalid);
   }
 
@@ -250,8 +250,8 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param arrayName  is the form array name
    * @param itemName  is the name of the control
    */
-  public multiDictChanged(form: UntypedFormGroup, dictionary: DictLookupResults, arrayName: string, itemName: string): void {
-    const currentFormArray = form.get(arrayName) as UntypedFormArray;
+  public multiDictChanged(form: FormGroup, dictionary: DictLookupResults, arrayName: string, itemName: string): void {
+    const currentFormArray = form.get(arrayName) as FormArray;
     if (dictionary?.Results && currentFormArray?.value) {
       for (let control of currentFormArray.controls) {
         if (control.get(itemName)?.value?.OID) {
@@ -277,7 +277,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param fieldName grid model field name
    */
   public getGridRowCount(fieldName: string): number {
-    return (this.theForm.get(fieldName) as UntypedFormArray)?.length;
+    return (this.theForm.get(fieldName) as FormArray)?.length;
   }
 
   //table function
@@ -325,10 +325,10 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param itemTemplate is the blank data template being used for the new record
    */
   fillLastItem(item, itemTemplate) {
-    const items = item._parent as UntypedFormArray;
-    if (items.length < 1 || hasValue(items.controls[items.controls.length - 1] as UntypedFormControl)) {
+    const items = item._parent as FormArray;
+    if (items.length < 1 || hasValue(items.controls[items.controls.length - 1] as FormControl)) {
       // Using spread operator to make sure we create a copy of the template
-      const fb = new UntypedFormBuilder();
+      const fb = new FormBuilder();
       // need to check each object and if we have a formArray then create a child array.
       const newItemTemplate = {};
       Object.assign(newItemTemplate, itemTemplate);
@@ -363,7 +363,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     if (!item) {
       return false;
     }
-    const fa = item.parent as UntypedFormArray;
+    const fa = item.parent as FormArray;
     // Can delete if the item has a content.  Can delete if we're not on the last item.
     if (hasValue(item) || fa.length > index + 1) {
       return true;
@@ -385,7 +385,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param gridName - Name of the Grid
    */
   public removeItem(index: number, item: AbstractControl, itemTemplate, gridName = this.defaultGridName): boolean {
-    const fa = item.parent as UntypedFormArray;
+    const fa = item.parent as FormArray;
     if (fa.length === 1) {
       this.clearItem(item);
       return false;
@@ -429,7 +429,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     if (!hasValue(item)) {
       return false;
     }
-    const fa = item.parent as UntypedFormArray;
+    const fa = item.parent as FormArray;
     if (fa.length === 1) {
       return false;
     }
@@ -445,9 +445,9 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param gridName - Name of the Grid
    */
   public insertItem(index: number, item: AbstractControl, itemTemplate, gridName = this.defaultGridName): void {
-    const fa = item.parent as UntypedFormArray;
+    const fa = item.parent as FormArray;
     // Using spread operator to make sure we create a copy of the template
-    const fb = new UntypedFormBuilder();
+    const fb = new FormBuilder();
     fa.insert(index + 1, fb.group({ ...itemTemplate }));
     if (fa.controls[index + 1]) {
       this.clearItem(fa.controls[index + 1]);
@@ -467,7 +467,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @return the controls in the form array
    */
   getControls(form, fieldName): AbstractControl[] {
-    const fa = form?.get(fieldName) as UntypedFormArray;
+    const fa = form?.get(fieldName) as FormArray;
     if (fa) {
       return fa.controls;
     }
@@ -483,7 +483,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     if (!hasValue(item)) {
       return false;
     }
-    const fa = item._parent as UntypedFormArray;
+    const fa = item._parent as FormArray;
     this.clipboard[itemName] = fa.controls[index];
     return true;
   }
@@ -502,11 +502,11 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     itemTemplate,
     gridName = this.defaultGridName
   ): void {
-    const fa = item.parent as UntypedFormArray;
-    const fc = this.clipboard[itemName] as UntypedFormControl;
+    const fa = item.parent as FormArray;
+    const fc = this.clipboard[itemName] as FormControl;
     if (fc) {
       // Using spread operator to make sure we create a copy of the template
-      const fb = new UntypedFormBuilder();
+      const fb = new FormBuilder();
       const pasteItem = fb.group({ ...fc.value });
       if (hasValue(item)) {
         fa.insert(index + 1, pasteItem);
@@ -562,7 +562,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param item FormControl - this needs to be the form control to evaluate for having a value.
    * @return the class name for the control (grey if no value is associated to item)
    */
-  AttachClass(item: UntypedFormControl): string {
+  AttachClass(item: FormControl): string {
     const f = new Filefunctions();
     return f.AttachClass(item);
   }

@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
-import { UntypedFormControl } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { QMService, Surgery } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -33,8 +33,8 @@ export class SurgeryGeneralComponent extends MidasTabComponent<Surgery> implemen
    * and the Site Parameter 'SURG-DEFAULT SPECIALTY FROM PHYS' set to 'Y'
    */
   public getSurgeonSpeciality(): void {
-    const surgeon = this.theForm.get('Surgeon') as UntypedFormControl;
-    const surgSpeciality = this.theForm.get('Specialty') as UntypedFormControl;
+    const surgeon = this.theForm.get('Surgeon') as FormControl;
+    const surgSpeciality = this.theForm.get('Specialty') as FormControl;
     if (surgeon?.value) {
       this.qmApiService.getSurgeonSpecialty(surgeon?.value?.OID).subscribe((response) => {
         if (response) {

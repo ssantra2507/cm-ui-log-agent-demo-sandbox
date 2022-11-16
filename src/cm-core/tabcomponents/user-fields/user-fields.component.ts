@@ -10,7 +10,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 import { from } from 'linq-to-typescript';
 import { FocusNumOrTextValidation, UserFormField, UserFormFieldData, UserFormForm } from 'projects/cm-midas-api';
@@ -86,7 +86,7 @@ class GroupFieldData {
 /** Export class for User Fields Component */
 export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy, AfterViewInit {
   /** User Fields form group */
-  public theForm = new UntypedFormGroup({});
+  public theForm = new FormGroup({});
   /** User Fields model */
   public theModel: UserFieldsModel;
 
@@ -142,7 +142,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
   };
 
   constructor(
-    public fb: UntypedFormBuilder,
+    public fb: FormBuilder,
     protected coreService: CoreService,
     protected customValidators: CMValidators,
     protected rulesService: RulesService,
@@ -2182,7 +2182,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     this.theModel[gridKey] = [...this.theModel[gridKey]];
     const gridData = this.theModel[gridKey];
     this.theForm.controls[gridKey] = this.fb.array([]);
-    const Id = this.theForm.get(gridKey) as UntypedFormArray;
+    const Id = this.theForm.get(gridKey) as FormArray;
     if (gridData && Id) {
       for (let data of gridData) {
         Id.push(this.fb.group({ ...data }));

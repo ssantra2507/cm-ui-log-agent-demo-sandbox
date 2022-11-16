@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -62,7 +62,7 @@ export class FormEntryComponent
   /** View child to bring user fields back to this form on save  */
   @ViewChild(UserFieldsComponent) child: UserFieldsComponent;
   /** Focus Entry Form */
-  theForm: UntypedFormGroup = this.getDefaultFocusEntryForm();
+  theForm: FormGroup = this.getDefaultFocusEntryForm();
   /** submitForm Subscription */
   submitFormSubscription: Subscription;
   /** cancelForm Subscription */
@@ -161,7 +161,7 @@ export class FormEntryComponent
     protected toastr: ToastrService,
     protected changeDetectorRef: ChangeDetectorRef,
     public modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: FormBuilder
   ) {
     super();
     // app-footer-rde events

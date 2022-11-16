@@ -3,7 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 import { CommentsComponent } from './comments.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -20,7 +20,7 @@ import {
 xdescribe('CommentsComponent', () => {
   let component: CommentsComponent;
   let fixture: ComponentFixture<CommentsComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -40,7 +40,7 @@ xdescribe('CommentsComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: UntypedFormBuilder, useValue: formBuilder },
+        { provide: FormBuilder, useValue: formBuilder },
         CMValidators,
         BsModalService,
         ComponentLoaderFactory,
@@ -69,7 +69,7 @@ xdescribe('CommentsComponent', () => {
       eventtypeName: '',
       EnteredBy: ['', Validators.required],
       enteredbyName: '',
-      eventparameters: new UntypedFormArray([]),
+      eventparameters: new FormArray([]),
       InfoSource: ['', Validators.required],
       infosourceName: '',
       Time: '',

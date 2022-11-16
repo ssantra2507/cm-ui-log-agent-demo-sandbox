@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormControl } from '@angular/forms';
+import { FormBuilder, FormControl } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ActiveToast, ToastrService } from 'ngx-toastr';
@@ -139,7 +139,7 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
   constructor(
     public modalRef: BsModalRef,
     private toastr: ToastrService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     private router: Router,
     public authservice: AuthenticationService,
     private modalService: BsModalService,
@@ -200,31 +200,31 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
    */
   getLookupForm() {
     return this.fb.group({
-      dateFrom: new UntypedFormControl('', { updateOn: 'blur', validators: this.customValidators.dateSyntaxValidator() }),
-      dateTo: new UntypedFormControl('', {
+      dateFrom: new FormControl('', { updateOn: 'blur', validators: this.customValidators.dateSyntaxValidator() }),
+      dateTo: new FormControl('', {
         updateOn: 'blur',
         validators: [
           this.customValidators.dateSyntaxValidator(),
           this.customValidators.notBeforeOtherDateValidator('dateFrom'),
         ],
       }),
-      completed: new UntypedFormControl(''),
-      lastUpdatedBy: new UntypedFormControl(this.emptyDictEntry),
-      customField1: new UntypedFormControl(''),
-      customField1F1: new UntypedFormControl(''),
-      customField1F2: new UntypedFormControl(''),
-      customField1T1: new UntypedFormControl(''),
-      customField1T2: new UntypedFormControl(''),
-      customField2: new UntypedFormControl(''),
-      customField2F1: new UntypedFormControl(''),
-      customField2F2: new UntypedFormControl(''),
-      customField2T1: new UntypedFormControl(''),
-      customField2T2: new UntypedFormControl(''),
-      customField3: new UntypedFormControl(''),
-      customField3F1: new UntypedFormControl(''),
-      customField3F2: new UntypedFormControl(''),
-      customField3T1: new UntypedFormControl(''),
-      customField3T2: new UntypedFormControl(''),
+      completed: new FormControl(''),
+      lastUpdatedBy: new FormControl(this.emptyDictEntry),
+      customField1: new FormControl(''),
+      customField1F1: new FormControl(''),
+      customField1F2: new FormControl(''),
+      customField1T1: new FormControl(''),
+      customField1T2: new FormControl(''),
+      customField2: new FormControl(''),
+      customField2F1: new FormControl(''),
+      customField2F2: new FormControl(''),
+      customField2T1: new FormControl(''),
+      customField2T2: new FormControl(''),
+      customField3: new FormControl(''),
+      customField3F1: new FormControl(''),
+      customField3F2: new FormControl(''),
+      customField3T1: new FormControl(''),
+      customField3T2: new FormControl(''),
     });
   }
 

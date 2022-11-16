@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { UntypedFormBuilder, Validators } from '@angular/forms';
+import { FormBuilder, Validators } from '@angular/forms';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
@@ -66,7 +66,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
     public changepwdRef: BsModalRef,
     private authenticationService: AuthenticationService,
     private modalService: BsModalService,
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     protected helpService: HelpService
   ) {
     super();

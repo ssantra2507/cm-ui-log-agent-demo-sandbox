@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -16,7 +16,7 @@ import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-componen
 /** Attribution Component class.  This class will represent code needed for managing the form's Attribution tab */
 export class AttributionComponent extends UiFaControlComponent {
   /** theForm is the form group for the overall form.  It contains the responsive form data for the overall form. */
-  @Input() theForm: UntypedFormGroup;
+  @Input() theForm: FormGroup;
   /** theModel is the data behind the form for the overall Form */
   @Input() theModel: PatientRelationsEvent | RiskEvent;
   /** submittedInvalid is a boolean flag to determine if the save button had been clicked but the form is not valid. */

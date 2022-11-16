@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CriticalCare } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -28,7 +28,7 @@ export class CriticalCareSupportComponent extends MidasTabPushComponent<Critical
     this.initialNumOfRows.set('Supports', 3);
   }
 
-  public calculateMonitorFields(item: UntypedFormGroup): void {
+  public calculateMonitorFields(item: FormGroup): void {
     let startDateValue = item.get('MonitorStartDate').value;
     let endDateValue = item.get('MonitorEndDate').value;
 
@@ -40,7 +40,7 @@ export class CriticalCareSupportComponent extends MidasTabPushComponent<Critical
     }
   }
 
-  public calculateSupportFields(item: UntypedFormGroup): void {
+  public calculateSupportFields(item: FormGroup): void {
     let startDateValue = item.get('SupportStartDate').value;
     let endDateValue = item.get('SupportEndDate').value;
 

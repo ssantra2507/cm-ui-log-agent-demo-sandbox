@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { CoreService } from './core.service';
 import { HttpClient } from '@angular/common/http';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import {
   CoreService as ApiCoreService,
   UserFormFieldData,
@@ -226,8 +226,8 @@ describe('CoreService', () => {
   describe(`getInvalidControlNames`, () => {
     it(`should return invalid controls`, () => {
       // Arrange
-      let fb = new UntypedFormBuilder();
-      let theForm: UntypedFormGroup = fb.group({
+      let fb = new FormBuilder();
+      let theForm: FormGroup = fb.group({
         test: ['', [Validators.required]],
         test2: ['', [Validators.required]],
       });

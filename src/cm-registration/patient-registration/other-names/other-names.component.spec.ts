@@ -2,7 +2,7 @@ import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RGOtherNamesComponent } from './other-names.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ReactiveFormsModule, UntypedFormArray, Validators, UntypedFormBuilder, FormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormArray, Validators, FormBuilder, FormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { DateComponent } from 'src/cm-core/controls/date/date.component';
@@ -13,7 +13,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 describe('RGOtherNamesComponent', () => {
   let component: RGOtherNamesComponent;
   let fixture: ComponentFixture<RGOtherNamesComponent>;
-  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
+  const formBuilder: FormBuilder = new FormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -21,7 +21,7 @@ describe('RGOtherNamesComponent', () => {
       declarations: [RGOtherNamesComponent, DictionaryComponent, TextComponent],
       imports: [ReactiveFormsModule, HttpClientTestingModule, FormsModule],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }],
+      providers: [{ provide: FormBuilder, useValue: formBuilder }],
     }).compileComponents();
   }));
 
@@ -34,7 +34,7 @@ describe('RGOtherNamesComponent', () => {
       /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
-      PatientIDNumbers: new UntypedFormArray([]),
+      PatientIDNumbers: new FormArray([]),
       DOB: [
         '',
         [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
@@ -54,10 +54,10 @@ describe('RGOtherNamesComponent', () => {
       Language: '',
       Citizenship: '',
       Religion: '',
-      Races: new UntypedFormArray([]),
+      Races: new FormArray([]),
       /** PhysiciansDirectives Tab */
-      Physicians: new UntypedFormArray([]),
-      AdvanceDirective: new UntypedFormArray([]),
+      Physicians: new FormArray([]),
+      AdvanceDirective: new FormArray([]),
       /** Home Tab */
       Address1: '',
       Address2: '',
@@ -82,9 +82,9 @@ describe('RGOtherNamesComponent', () => {
       Occupation: '',
       VocationalEffort: '',
       /** Contacts Tab */
-      Contacts: new UntypedFormArray([]),
+      Contacts: new FormArray([]),
       /** Insurance Tab */
-      Payer: new UntypedFormArray([]),
+      Payer: new FormArray([]),
     });
 
     fixture.detectChanges();

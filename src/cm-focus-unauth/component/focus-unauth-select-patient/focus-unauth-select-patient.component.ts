@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { fieldMarkupText, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -20,7 +20,7 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 })
 export class FocusUnauthSelectPatientComponent extends CleanUpComponent implements OnInit {
   /** focusForm is the form group for focus (unauthenticated) */
-  focusForm: UntypedFormGroup;
+  focusForm: FormGroup;
   /** search Patient By Name */
   searchByName = true;
   /** dynamic minlength variable from rde settings */
@@ -54,7 +54,7 @@ export class FocusUnauthSelectPatientComponent extends CleanUpComponent implemen
    */
   constructor(
     private authenticationService: AuthenticationService,
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     protected customValidators: CMValidators,
     private patientService: PatientService,
     public rdeService: RdeService

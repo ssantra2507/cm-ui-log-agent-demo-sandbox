@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
@@ -16,7 +16,7 @@ export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<H
   /** the model containing all of the data being stored */
   @Input() theModel: HCMConcurrentReview;
   /** the form containing all of the inputs */
-  @Input() theForm: UntypedFormGroup;
+  @Input() theForm: FormGroup;
   /** boolean variable to determine if the form has been submitted with validation errors */
   @Input() submittedInvalid: boolean;
   /** function code is the function code for this form.  It is used to determine inquiry mode. */

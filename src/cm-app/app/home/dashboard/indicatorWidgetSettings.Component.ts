@@ -8,7 +8,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { SmarTrackCompileTrend } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -36,7 +36,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
   public trend: SmarTrackCompileTrend = SmarTrackCompileTrend.Monthly;
 
   public trends: Array<string> = Object.keys(SmarTrackCompileTrend);
-  public widgetSettingForm: UntypedFormGroup;
+  public widgetSettingForm: FormGroup;
   public indicatorWidgetSettingModel: SmarTrackCompile = {};
   public _predefinedPeriods: Array<DropdownDataItem>;
   public predefinedPeriods: Array<DropdownDataItem> = [
@@ -99,7 +99,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
     private settingsRef: BsModalRef,
     private helpService: HelpService,
     private customValidators: CMValidators,
-    private fb: UntypedFormBuilder,
+    private fb: FormBuilder,
     private modalRef: BsModalRef,
     private changeDetector: ChangeDetectorRef
   ) {
@@ -175,7 +175,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
   }
 
   /** Build the default Indicator Wiget Settings form */
-  private getDefaultWidgetSettingsForm(): UntypedFormGroup {
+  private getDefaultWidgetSettingsForm(): FormGroup {
     return this.fb.group({
       ByFiscalYear: false,
       CurrentTypeOID: null,
@@ -225,7 +225,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
     });
   } /**  method to load the saved Widget Settings on load of the widget settings form */
   public updateWidgetSettingsForm() {
-    const indicatorArray = this.widgetSettingForm?.get('WidgetIndicators').value as UntypedFormArray;
+    const indicatorArray = this.widgetSettingForm?.get('WidgetIndicators').value as FormArray;
 
     if (this.indicatorWidgetSettingModel?.Indicators) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
@@ -234,7 +234,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
       }
     }
 
-    const facArray = this.widgetSettingForm?.get('WidgetFacilities').value as UntypedFormArray;
+    const facArray = this.widgetSettingForm?.get('WidgetFacilities').value as FormArray;
     if (this.indicatorWidgetSettingModel?.Facilities) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.indicatorWidgetSettingModel.Facilities?.Facilities?.length; i++) {

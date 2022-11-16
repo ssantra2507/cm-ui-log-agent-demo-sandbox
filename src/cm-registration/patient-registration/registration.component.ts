@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -274,7 +274,7 @@ export class RegistrationComponent
   patientIdValidation: PatientPatientIDNumbers[] = [];
 
   /** Registration Form */
-  userFieldsForm = new UntypedFormGroup({});
+  userFieldsForm = new FormGroup({});
 
   /** Parameters to pass though navigation */
   navParams: navParams;
@@ -307,7 +307,7 @@ export class RegistrationComponent
   constructor(
     public registrationService: RegistrationService,
     public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
+    protected fb: FormBuilder,
     protected openItemsService: OpenitemsService,
     protected authenticationService: AuthenticationService,
     protected route: ActivatedRoute,
@@ -483,7 +483,7 @@ export class RegistrationComponent
   /** afterUserFieldsLoaded - perform acttion after userfield is loaded*/
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
     this.setPatReg();
-    const patId = this.patRegForm.get('PatientIDNumbers') as UntypedFormArray;
+    const patId = this.patRegForm.get('PatientIDNumbers') as FormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.PatientIDNumbers?.length; i++) {
       patId.push(
@@ -506,7 +506,7 @@ export class RegistrationComponent
       .get('Facility')
       .setValidators(this.customValidators.ptRegFacilityConditionallyRequired(this.hasFacility));
 
-    const phy = this.patRegForm.get('Physicians') as UntypedFormArray;
+    const phy = this.patRegForm.get('Physicians') as FormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.Physicians?.length; i++) {
       phy.push(
@@ -516,7 +516,7 @@ export class RegistrationComponent
         })
       );
     }
-    const advdir = this.patRegForm.get('AdvanceDirective') as UntypedFormArray;
+    const advdir = this.patRegForm.get('AdvanceDirective') as FormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.AdvanceDirective?.length; i++) {
       advdir.push(
@@ -528,7 +528,7 @@ export class RegistrationComponent
       );
     }
 
-    const contacts = this.patRegForm.get('Contacts') as UntypedFormArray;
+    const contacts = this.patRegForm.get('Contacts') as FormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.Contacts?.length; i++) {
       contacts.push(
@@ -553,7 +553,7 @@ export class RegistrationComponent
       );
     }
 
-    const payer = this.patRegForm.get('Payer') as UntypedFormArray;
+    const payer = this.patRegForm.get('Payer') as FormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.patientData?.Payer?.length; i++) {
       payer.push(
@@ -589,7 +589,7 @@ export class RegistrationComponent
 
     // make sure that the Facility fields in Patient Numbers are properly set,
     // they are getting cleared by the Type update during the Patch Value
-    const fa: UntypedFormArray = this.patRegForm.get('PatientIDNumbers') as UntypedFormArray;
+    const fa: FormArray = this.patRegForm.get('PatientIDNumbers') as FormArray;
     if (this.patientData.PatientIDNumbers) {
       for (let i = 0; i < this.patientData.PatientIDNumbers.length; i++) {
         fa.controls[i].get('Facility').setValue(this.patientData.PatientIDNumbers[i].Facility);
@@ -629,7 +629,7 @@ export class RegistrationComponent
 
   /** updateFacilityState will set the enabled / disabled state for facilities in the PatientIDNumbers after the hasFacility has been loaded */
   updateFacilityState() {
-    const fa: UntypedFormArray = this.patRegForm.get('PatientIDNumbers') as UntypedFormArray;
+    const fa: FormArray = this.patRegForm.get('PatientIDNumbers') as FormArray;
     for (let i = 0; i < fa.length; i++) {
       let pDisable = true;
       if (fa.controls[i].get('PatientIDType').value) {

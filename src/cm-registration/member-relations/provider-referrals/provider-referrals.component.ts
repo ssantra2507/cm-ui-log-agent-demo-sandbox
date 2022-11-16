@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, Input, OnInit } from '@angular/core';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MemberRelations } from 'projects/cm-midas-api';
 
@@ -23,7 +23,7 @@ export class MemberRelationsProviderReferralsComponent
   @Input() referralDispostionDataDict: DictLookupAndLookupResults;
 
   /** form group variable which points to the currently selected form group (Referral form object) */
-  currentFormGroup: UntypedFormGroup = null;
+  currentFormGroup: FormGroup = null;
 
   /** dispositions data object to be used in the dictionary controls */
   @Input() dispositions: DictLookupAndLookupResults;
@@ -80,14 +80,14 @@ export class MemberRelationsProviderReferralsComponent
    */
   private manageDisabledDGridControls(): void {
     const dgridActive: boolean = this.hasValue(this.currentFormGroup) && !this.isInquiry;
-    this.disableControl(this.currentFormGroup.get('RefProvPerson') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvDateReferred') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvReason') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvComments') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvDateResponseExpected') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvDateResponseReceived') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvDisposition') as UntypedFormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('RefProvAction') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvPerson') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvDateReferred') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvReason') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvComments') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvDateResponseExpected') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvDateResponseReceived') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvDisposition') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('RefProvAction') as FormControl, dgridActive);
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -96,7 +96,7 @@ export class MemberRelationsProviderReferralsComponent
 
     const fa = this.getControls(this.theForm, 'ProviderReferrals');
     if (fa) {
-      const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+      const currentFormGroup = fa[this.currentRow] as FormGroup;
       if (currentFormGroup) {
         const thedept = currentFormGroup.get('RefProvider');
         if (thedept?.value?.Name) {
@@ -117,7 +117,7 @@ export class MemberRelationsProviderReferralsComponent
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'ProviderReferrals');
     if (fa) {
-      this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
+      this.currentFormGroup = fa[this.currentRow] as FormGroup;
       this.manageDisabledDGridControls();
     }
   }

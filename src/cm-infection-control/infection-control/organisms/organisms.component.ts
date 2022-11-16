@@ -4,7 +4,7 @@ import { InfectionControl } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import _cloneDeep from 'lodash/cloneDeep';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { hasValue, updateFormValidity } from 'src/cm-core/classes/utilities';
 
 @Component({
@@ -51,16 +51,16 @@ export class OrganismsComponent extends MidasTabPushComponent<InfectionControl> 
     this.initialNumOfRows.set('Sensitivities', 3);
   }
   /**add item to Organisms grid (this is a nested array grid) */
-  public addOrganismsGridRow(gridIndex: number, item: UntypedFormGroup): void {
+  public addOrganismsGridRow(gridIndex: number, item: FormGroup): void {
     this.currentRow = gridIndex;
     this.insertItem(gridIndex, item, this.organismTemplate);
   }
 
   /**to fill last item of Organisms grid on click of control */
   public fillLastItemOrganismsGrid(item): void {
-    const items = item._parent as UntypedFormArray;
-    if (items?.length < 1 || hasValue(items?.controls[items?.controls?.length - 1] as UntypedFormControl)) {
-      const fb = new UntypedFormBuilder();
+    const items = item._parent as FormArray;
+    if (items?.length < 1 || hasValue(items?.controls[items?.controls?.length - 1] as FormControl)) {
+      const fb = new FormBuilder();
       items.insert(items.length, fb.group(this.organismTemplate));
       this.addOrDeleteItems.next();
     }
@@ -70,7 +70,7 @@ export class OrganismsComponent extends MidasTabPushComponent<InfectionControl> 
   /**to disaplay showMore or less button for sensitivities grid */
   public showMoreOrLessSensitivitiesGrid(index: number): boolean {
     return (
-      ((this.theForm?.get('Organisms') as UntypedFormArray)?.at(index)?.get('Sensitivities') as UntypedFormArray)?.length >
+      ((this.theForm?.get('Organisms') as FormArray)?.at(index)?.get('Sensitivities') as FormArray)?.length >
       this.initialNumOfRows.get('Sensitivities')
     );
   }

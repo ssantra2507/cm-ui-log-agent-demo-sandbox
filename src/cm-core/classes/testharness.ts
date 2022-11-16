@@ -1,6 +1,6 @@
 import { MidasUser, Patient } from 'src/cm-model/public-api';
 import { RiskEvent } from 'src/cm-model/risk-event';
-import { UntypedFormGroup, UntypedFormBuilder } from '@angular/forms';
+import { FormGroup, FormBuilder } from '@angular/forms';
 import { SmarTrackWorklistColumnSettings } from 'projects/cm-midas-api';
 /** class is made to allow reusable functions for testing. */
 export class TestHarness {
@@ -298,8 +298,8 @@ export class TestHarness {
   /** GetRiskEventFormStructure method
    * @return a sample Risk Event Form
    */
-  public getRiskEventFormStructure(): UntypedFormGroup {
-    const fb = new UntypedFormBuilder();
+  public getRiskEventFormStructure(): FormGroup {
+    const fb = new FormBuilder();
     const riskEventForm = fb.group({
       OID: [''],
       PatientOID: [''],
