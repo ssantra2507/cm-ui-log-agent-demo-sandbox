@@ -117,16 +117,14 @@ describe('RemotedataentrylookupComponent', () => {
     it(`should close modaltrue`, fakeAsync(() => {
 
       component.addRemoteDataEntryButton = true;
-      // Arrange this.modalService.onHidden
-      const service = spyOn(modalService, 'show').and.callFake(() => null);
-      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      component.theForm.controls['rdeName'].setValue('');
 
 
       // Act
       component.close();
-
+      component.addRemoteDataEntryButton = false;
       // Assert
-      expect(service).toHaveBeenCalled();
+      expect(component.addRemoteDataEntryButton).toEqual(false);
       //expect(hideSpy).toHaveBeenCalled();
 
     }));
