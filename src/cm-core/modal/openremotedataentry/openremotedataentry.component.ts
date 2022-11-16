@@ -148,7 +148,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
           cancelbuttontext: 'Cancel',
           responseButtons: [
             { text: 'Save Changes', value: 'Save' },
-            { text: 'DIscard Changes', value: 'Discard' },
+            { text: 'Discard Changes', value: 'Discard' },
           ],
         },
         'message-dialog'
