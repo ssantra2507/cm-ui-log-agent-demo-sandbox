@@ -137,15 +137,18 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
 
   /**  close - closes the modal  */
   public close(): void {
-    if (this.addRemoteDataEntryButton === true) {
+    if (!this.addRemoteDataEntryButton) {
+      this.modalRef.hide();
+    } else if (this.addRemoteDataEntryButton === true && this.theForm.get('rdeName').dirty) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
-          title: constantRDE.CloseMessage,
+          title: constantRDE.UnsavedChanges,
+          message: constantRDE.CloseMessage,
           icon: MessageIcon.warning,
           cancelbuttontext: 'Cancel',
           responseButtons: [
-            { text: 'YES', value: 'Save' },
-            { text: 'NO', value: 'Discard' },
+            { text: 'Save Changes', value: 'Save' },
+            { text: 'DIscard Changes', value: 'Discard' },
           ],
         },
         'message-dialog'
@@ -153,18 +156,23 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
       this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef.content.formclosed) {
-          /** Save / Discard not yet completed , need to integrate on uocoming sprint */
-          if (this.closeFormRef.content.value === 'Save' || this.closeFormRef.content.value === 'Discard') {
-            this.modalRef.hide();
+          if (this.closeFormRef.content.value === 'Save') {
+            /** Save / Discard not yet completed , need to integrate on uocoming sprint */
+            this.saveRemoteDataEntry();
+          } else if (this.closeFormRef.content.value === 'Discard') {
+            this.addRemoteDataEntryButton = false;
+            this.theForm.get('rdeName').setValue('');
           }
         }
       });
-    } else {
-      this.modalRef.hide();
+    } else if (this.addRemoteDataEntryButton || !this.theForm.get('rdeName').dirty) {
+      this.addRemoteDataEntryButton = false;
+      this.theForm.get('rdeName').setValue('');
     }
   }
   /**Add new data */
   public addRemoteData(): void {
+    this.theForm.get('rdeSearch').setValue('');
     this.addRemoteDataEntryButton = true;
     this.remotedataname = '';
   }
