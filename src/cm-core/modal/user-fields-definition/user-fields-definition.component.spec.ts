@@ -1,6 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UserFieldsDefinitionComponent } from './user-fields-definition.component';
-import { FocusService } from 'projects/cm-midas-api'
+import { FocusService } from 'projects/cm-midas-api';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import {
+  CoreService as ApiCoreService,
+  AuthService as ApiAuthService,
+  HomeService as ApiHomeService,
+  FocusService as ApiFocusService,
+} from 'projects/cm-midas-api';
 
 describe('UserFieldsDefinitionComponent', () => {
   let component: UserFieldsDefinitionComponent;
@@ -9,10 +16,11 @@ describe('UserFieldsDefinitionComponent', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
+      imports: [ HttpClientTestingModule ],
       declarations: [ UserFieldsDefinitionComponent ],
-      providers: [ FocusService ]
-    })
-    .compileComponents();
+      providers: [ FocusService, ApiHomeService, ApiCoreService, ApiAuthService, ApiFocusService],
+    });
+    focusService = TestBed.inject(FocusService);
   });
 
   beforeEach(() => {

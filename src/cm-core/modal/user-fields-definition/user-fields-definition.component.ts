@@ -13,9 +13,7 @@ export class UserFieldsDefinitionComponent implements OnInit {
   public userFieldItems = [];
 
   /** class constructor
-   * @param helpService
    * @param focusService
-   * @param modelRef
    */
 
   constructor(
