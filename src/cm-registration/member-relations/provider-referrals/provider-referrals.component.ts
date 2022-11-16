@@ -58,7 +58,7 @@ export class MemberRelationsProviderReferralsComponent
 
   /** on Referrals changed runs a subscription event which subscribes to changes in the Referrals form Array */
   private onReferralsChanges(): void {
-    this.subSink.sink = this.theForm.get('ProviderReferrals')?.valueChanges?.subscribe(() => {
+    this.subSink.sink = this.theForm.get('ProviderReferrals')?.valueChanges.subscribe(() => {
       // set disabled items.
       this.manageDisabledDGridControls();
     });

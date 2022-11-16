@@ -97,13 +97,13 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     if (this.uiControlComponentService) {
       //looping dictMultrComponents viewchildren and automatically add all the dictionaryMultr fgName to the _dictMultrList of dictionaryMultrService
       [...this.dictMultrComponents, ...this.multitextComponents].forEach((uiComponent) => {
-        this.uiControlComponentService.addUIControlNameToList(uiComponent.fgName);
+        this.uiControlComponentService.addUIControlNameToList(uiComponent?.fgName);
       });
     }
   }
 
   ngOnDestroy(): void {
-    this.uiControlComponentService.clearUIControlList();
+    this.uiControlComponentService?.clearUIControlList();
     super.ngOnDestroy();
   }
 
@@ -252,12 +252,12 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    */
   public multiDictChanged(form: FormGroup, dictionary: DictLookupResults, arrayName: string, itemName: string): void {
     const currentFormArray = form.get(arrayName) as FormArray;
-    if (dictionary.Results && currentFormArray.value) {
+    if (dictionary?.Results && currentFormArray?.value) {
       for (let control of currentFormArray.controls) {
-        if (control.get(itemName).value.OID) {
-          const oldDict = dictionary.Results.Dict.find((o) => +o.OID === +control.get(itemName).value.OID);
-          if (oldDict.Code && oldDict.Description) {
-            control.get(`${itemName}Name`).setValue(`${oldDict.Code} ${oldDict.Description}`);
+        if (control.get(itemName)?.value?.OID) {
+          const oldDict = dictionary.Results.Dict.find((o) => +o.OID === +control.get(itemName)?.value?.OID);
+          if (oldDict?.Code && oldDict?.Description) {
+            control.get(`${itemName}Name`).setValue(`${oldDict?.Code} ${oldDict?.Description}`);
           }
         }
       }
@@ -269,7 +269,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param uiControlName
    */
   public onUIControlValueChange(uiControlName: string, uiControlValue: unknown) {
-    this.uiControlComponentService.onUIControlValueChange(uiControlName, uiControlValue);
+    this.uiControlComponentService?.onUIControlValueChange(uiControlName, uiControlValue);
   }
 
   /**
@@ -277,7 +277,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param fieldName grid model field name
    */
   public getGridRowCount(fieldName: string): number {
-    return (this.theForm.get(fieldName) as FormArray).length;
+    return (this.theForm.get(fieldName) as FormArray)?.length;
   }
 
   //table function

@@ -73,9 +73,7 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   ngOnInit(): void {
     this.setCurrentRow(0);
     const fa = this.getControls(this.theForm, 'ReviewSeries');
-    if(this.currentRow != undefined && fa){
-      this.currentFormGroup = fa[this.currentRow] as FormGroup;
-    }
+    this.currentFormGroup = fa[this.currentRow] as FormGroup;
   }
 
   /** Detech the Changes */

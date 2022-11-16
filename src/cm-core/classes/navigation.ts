@@ -97,7 +97,7 @@ export class Navigation {
 
     const FMDictNo = moduleFunction.MidFMNumber;
 
-    const globref = moduleFunction.GlobalReference.length > 0 ? moduleFunction.GlobalReference[0] : null;
+    const globref = moduleFunction.GlobalReference?.length > 0 ? moduleFunction.GlobalReference[0] : null;
     const checkLock = this.functioncode !== moduleFunction.IDView;
 
     if (checkLock) {
@@ -138,7 +138,7 @@ export class Navigation {
       this.nonpatientName
     );
 
-    const openPill = this.openitemsService.getItemByProp('componentKey', pillkey).route;
+    const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
 
     if (openPill) {
       this.router.navigate([openPill]);
@@ -196,7 +196,7 @@ export class Navigation {
       const key = 'initResponse';
       const initResponse = this.navParams[key];
       if (initResponse) {
-        if (initResponse.LockID !== 0) {
+        if (initResponse?.LockID !== 0) {
           // Not Locked!
           this.close();
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
@@ -204,10 +204,10 @@ export class Navigation {
           const lockTitle = this.lockingService.getFocusLockedTitle(initResponse.LockMessage);
           if (initResponse.EpisodeOID === 0) {
             // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
-            const lockMessage = this.lockingService.getFocusLockedMessage(initResponse.LockMessage);
+            const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
             this.openMessage(lockTitle, lockMessage, MessageIcon.warning, 'Close', [], 'btn-primary');
           } else {
-            const lockMessage = initResponse.LockMessage;
+            const lockMessage = initResponse?.LockMessage;
             this.openMessage(
               lockTitle,
               lockMessage,
