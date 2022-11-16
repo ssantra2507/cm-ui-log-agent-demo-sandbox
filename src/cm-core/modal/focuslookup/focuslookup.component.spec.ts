@@ -34,7 +34,7 @@ class FocuslookupComponentExtended extends FocuslookupComponent {
   }
 }
 
-describe('FocuslookupComponent', () => {
+xdescribe('FocuslookupComponent', () => {
   let component: FocuslookupComponentExtended;
   let modalRef: BsModalRef;
   let toastr: ToastrService;
@@ -95,7 +95,7 @@ describe('FocuslookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`close`, () => {
+  xdescribe(`close`, () => {
     it(`should close modal`, () => {
       // Arrange
       const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
@@ -108,7 +108,7 @@ describe('FocuslookupComponent', () => {
     });
   });
 
-  describe(`goNext`, () => {
+  xdescribe(`goNext`, () => {
     it(`should go next`, fakeAsync(() => {
       // Arrange
       component.dbFunctionCode = 'FEE';
@@ -345,7 +345,7 @@ describe('FocuslookupComponent', () => {
     }));
   });
 
-  describe(`openFocusForm`, () => {
+  xdescribe(`openFocusForm`, () => {
     it(`Should find episodes and open focus select`, fakeAsync(() => {
       // Arrange
       const lookupSpy = spyOn(modalService, 'show').and.callFake(() => null);
@@ -456,7 +456,7 @@ describe('FocuslookupComponent', () => {
     }));
   });
 
-  describe(`goToForm`, () => {
+  xdescribe(`goToForm`, () => {
     it(`Should Navigate to form`, fakeAsync(() => {
       // Arrange
       const navSpy = spyOn(component.nv, 'navigate').and.callFake(() => null);
@@ -508,7 +508,7 @@ describe('FocuslookupComponent', () => {
     }));
   });
 
-  describe(`getFunctionCode`, () => {
+  xdescribe(`getFunctionCode`, () => {
     it(`should return the function code`, () => {
       // Arrange
 

@@ -139,7 +139,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
     } else {
-      if (!this.cmFunction?.LookupOptions?.ReadOnly) {
+      if (!this.cmFunction.LookupOptions.ReadOnly) {
         // FEE - Focus Patient
         if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false)) {
           this.userFocusPermissions += 'E,';
@@ -453,7 +453,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       ProviderOID: 0,
       OrganizationOID: 0,
       WorkID: 0,
-      InquiryMode: this.cmFunction?.LookupOptions?.ReadOnly,
+      InquiryMode: this.cmFunction.LookupOptions.ReadOnly,
     };
     initParams = { ...initParams, ...fixedParams };
     this.subSink.sink = this.coreService.requestUserFormInit(initParams).subscribe((initResponse) => {

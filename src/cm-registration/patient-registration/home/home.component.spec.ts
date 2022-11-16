@@ -58,6 +58,7 @@ describe('RGHomeComponent', () => {
         ApiPatientService,
         Utilities,
       ],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   });
 

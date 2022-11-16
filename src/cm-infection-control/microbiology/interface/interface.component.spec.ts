@@ -19,6 +19,7 @@ describe('MicrobiologyInterfaceComponent', () => {
           useClass: MicrobiologyInterfaceComponent,
         },
       ],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   });
 

@@ -100,15 +100,15 @@ describe('AboutComponent', () => {
   
   }));
 
-//   it('should call ngOnInit getUser from authentication service', fakeAsync(() => {
+  xit('should call ngOnInit getUser from authentication service', fakeAsync(() => {
   
-//   const service = fixture.debugElement.injector.get(AuthenticationService);
-//   const spy_getPostDetails = spyOn(service,"getUser").and.callFake(()=>null);
+  const service = fixture.debugElement.injector.get(AuthenticationService);
+  const spy_getPostDetails = spyOn(service,"getUser").and.callFake(()=>null);
 
-//   component.ngOnInit();
-//   tick();
-//   expect(spy_getPostDetails).toHaveBeenCalled();
-// }));
+  component.ngOnInit();
+  tick();
+  expect(spy_getPostDetails).toHaveBeenCalled();
+}));
 
   describe(`ngOnInit`, () => {
     it('should call getAboutInfo', () => {

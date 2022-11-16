@@ -52,6 +52,7 @@ describe('RGContactsComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [{ provide: FormBuilder, useValue: formBuilder }, BsModalService, DatePipe, Utilities],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   });
 

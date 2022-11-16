@@ -60,7 +60,7 @@ class MockExpiry extends IdleExpiry {
   }
 }
 
-describe('DrugTherapyComponent', () => {
+xdescribe('DrugTherapyComponent', () => {
   let component: DrugTherapyComponent;
   let fixture: ComponentFixture<DrugTherapyComponent>;
   let authenticationService: AuthenticationService;

@@ -54,75 +54,75 @@ describe('AppComponent', () => {
 
 
   // --- routing ---
-  // describe('Routing: routingApp',()=>{
+  xdescribe('Routing: routingApp',()=>{
 
-  //   let location: Location;
-  //   let router: Router;
+    let location: Location;
+    let router: Router;
   
-  //   let component: AppComponent;
-  //   let fixture: ComponentFixture<AppComponent>;
+    let component: AppComponent;
+    let fixture: ComponentFixture<AppComponent>;
   
-  //   beforeEach(async()=>{
+    beforeEach(async()=>{
   
-  //     await TestBed.configureTestingModule({
-  //       declarations:[
-  //         LoginComponent,
-  //         HomeComponent,
-  //         AppComponent,
-  //         CriticalErrorComponent
-  //       ],
-  //       imports:[
-  //         RouterTestingModule.withRoutes(routes),
-  //         HttpClientTestingModule,
-  //         FormsModule, ReactiveFormsModule,
-  //         NgIdleKeepaliveModule.forRoot(),
-  //         ToastrModule.forRoot({
-  //           positionClass: 'toast-bottom-center',
-  //           preventDuplicates: true,
-  //           timeOut: 4000,
-  //           closeButton: true,
-  //           tapToDismiss: true,
-  //         }),
-  //       ],
-  //       providers:[
-  //         AuthenticationService,
-  //         EnvironmentService,
-  //         FieldRulesService,
-  //         RulesService,
-  //         BsModalService, 
-  //         ComponentLoaderFactory, 
-  //         PositioningService, 
-  //         ApiCoreService, 
-  //         ApiAuthService  
-  //       ]
-  //     }).compileComponents();
+      await TestBed.configureTestingModule({
+        declarations:[
+          LoginComponent,
+          HomeComponent,
+          AppComponent,
+          CriticalErrorComponent
+        ],
+        imports:[
+          RouterTestingModule.withRoutes(routes),
+          HttpClientTestingModule,
+          FormsModule, ReactiveFormsModule,
+          NgIdleKeepaliveModule.forRoot(),
+          ToastrModule.forRoot({
+            positionClass: 'toast-bottom-center',
+            preventDuplicates: true,
+            timeOut: 4000,
+            closeButton: true,
+            tapToDismiss: true,
+          }),
+        ],
+        providers:[
+          AuthenticationService,
+          EnvironmentService,
+          FieldRulesService,
+          RulesService,
+          BsModalService, 
+          ComponentLoaderFactory, 
+          PositioningService, 
+          ApiCoreService, 
+          ApiAuthService  
+        ]
+      }).compileComponents();
   
-  //   });
+    });
   
-  //   beforeEach(fakeAsync(()=>{
-  //     location = TestBed.inject(Location);
-  //     router =  TestBed.inject(Router);
+    beforeEach(fakeAsync(()=>{
+      location = TestBed.inject(Location);
+      router =  TestBed.inject(Router);
   
-  //     fixture = TestBed.createComponent(AppComponent);
-  //     component = fixture.componentInstance;
-  //     fixture.detectChanges();
+      fixture = TestBed.createComponent(AppComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
   
-  //     router.initialNavigation();
-  //   }));
+      router.initialNavigation();
+    }));
   
-  //   // it('should create the app', () => {
-  //   //   const fixture = TestBed.createComponent(AppComponent);
-  //   //   const app = fixture.debugElement.componentInstance;
-  //   //   expect(app).toBeTruthy();
-  //   // });
+    it('should create the app', () => {
+      const fixture = TestBed.createComponent(AppComponent);
+      const app = fixture.debugElement.componentInstance;
+      expect(app).toBeTruthy();
+    });
     
-  //   it('testcase for default path /login', fakeAsync(()=>{
-  //     fixture.detectChanges();
-  //     fixture.whenStable().then(()=>{
-  //         router.navigate(['']).then(()=>{
-  //             expect(location.path()).toEqual('/login');
-  //         });
-  //     })
-  // }));
+    it('testcase for default path /login', fakeAsync(()=>{
+      fixture.detectChanges();
+      fixture.whenStable().then(()=>{
+          router.navigate(['']).then(()=>{
+              expect(location.path()).toEqual('/login');
+          });
+      })
+  }));
   
-  // });
+  });

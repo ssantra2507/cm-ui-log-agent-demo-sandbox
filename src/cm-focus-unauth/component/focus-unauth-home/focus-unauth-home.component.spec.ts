@@ -137,13 +137,13 @@ describe('FocusUnauthHomeComponent', () => {
       expect(component.formOID).toEqual(1);
     });
 
-    // it(`should get url parameters`, () => {
-    //   // Arrange
-    //   // Act
-    //   component.ngOnInit();
-    //   // Assert
-    //   expect(component.formOID).toEqual(1);
-    // });
+    xit(`should get url parameters`, () => {
+      // Arrange
+      // Act
+      component.ngOnInit();
+      // Assert
+      expect(component.formOID).toEqual(1);
+    });
 
     it(`should start timeout`, () => {
       // Arrange

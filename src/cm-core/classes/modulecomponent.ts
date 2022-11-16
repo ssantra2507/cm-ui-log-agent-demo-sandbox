@@ -582,7 +582,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     this.messageRef?.hide();
 
-    if (!this.pageCleanup && this.authenticationService?.isUserLoggedIn()) {
+    if (!this.pageCleanup && this.authenticationService.isUserLoggedIn()) {
       this.saveDataToSessionStorage();
     }
 
@@ -1296,7 +1296,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     );
 
     const pillParams = {
-      Name: this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName,
+      Name: this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode).DisplayName,
       Description: '',
       Route: route.join('/'),
       componentKey,

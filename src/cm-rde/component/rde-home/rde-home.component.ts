@@ -447,7 +447,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
    */
   protected formSelected(showForm: boolean): void {
     this.showFacilityLookup = showForm;
-    this.formTitle = this.showFacilityLookup ? 'Form Selected' : 'Select a Form';
+    this.formTitle = this.showFacilityLookup ? 'Form Selected ' : 'Select a Form';
     // Associate Default Employee
     this.addEmployeeToSession();
     // For EMR clients that do not specify an Internal ID, automation is triggered upon selection of form
@@ -511,7 +511,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       this.rdeService.showFormHeader(true);
     } else {
       this.rdeService.showFormHeader(false);
-      this.formTitle = 'Form Selected';
+      this.formTitle = 'Form Selected ';
     }
   }
 

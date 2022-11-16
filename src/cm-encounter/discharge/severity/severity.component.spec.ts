@@ -76,6 +76,7 @@ describe('DischargeSeverityComponent', () => {
         ApiEncounterService,
         Utilities,
       ],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   });
 

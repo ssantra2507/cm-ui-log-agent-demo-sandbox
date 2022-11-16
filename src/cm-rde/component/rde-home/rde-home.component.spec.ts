@@ -268,7 +268,7 @@ describe('RdeHomeComponent', () => {
       // Act
       component.updateFormHeaders();
       // Assert
-      expect(component.formTitle).toEqual('Form Selected');
+      expect(component.formTitle).toEqual('Form Selected ');
       expect(showFormHeaderSpy).toHaveBeenCalledTimes(1);
     });
   });

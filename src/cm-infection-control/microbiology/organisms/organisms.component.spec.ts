@@ -19,6 +19,7 @@ describe('MicrobiologyOrganismsComponent', () => {
         BsModalRef,
         ChangeDetectorRef,
       ],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   });
 

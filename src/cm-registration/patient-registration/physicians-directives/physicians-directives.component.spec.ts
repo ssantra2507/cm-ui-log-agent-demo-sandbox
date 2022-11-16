@@ -52,6 +52,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [{ provide: FormBuilder, useValue: formBuilder }, BsModalService, DatePipe],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   }));
 

@@ -62,6 +62,7 @@ describe('NonPatientComponent', () => {
         ApiPatientService,
         Utilities,
       ],
+      teardown: { destroyAfterEach: false },
     })
       .overrideModule(BrowserDynamicTestingModule, {
         set: {
