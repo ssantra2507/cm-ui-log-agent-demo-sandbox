@@ -1,11 +1,11 @@
-import { async, ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import * as testData from '../../test-data/variables';
@@ -17,9 +17,11 @@ import {
   CoreService as ApiCoreService,
   AuthService as ApiAuthService,
   HomeService as ApiHomeService,
+  HelpService as ApiHelpService,
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -32,9 +34,11 @@ describe('SidebarComponent', () => {
   let reminderNoteService: RemindernoteService;
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
+  let helpService: ApiHelpService;
+  let modalService: BsModalService;
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      declarations: [SidebarComponent],
+      declarations: [SidebarComponent, RemoteDataentryLookupComponent],
       imports: [
         RouterTestingModule,
         HttpClientTestingModule,
@@ -42,6 +46,7 @@ describe('SidebarComponent', () => {
         ModalModule.forRoot(),
         TooltipModule.forRoot(),
         FormsModule,
+        ReactiveFormsModule,
         HttpClientModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -60,6 +65,9 @@ describe('SidebarComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiHomeService,
+        ApiHelpService,
+        FormBuilder,
+        CMValidators,
       ],
     }).compileComponents();
   }));
@@ -68,6 +76,7 @@ describe('SidebarComponent', () => {
     fixture = TestBed.createComponent(SidebarComponent);
     component = fixture.componentInstance;
     reminderNoteService = TestBed.get(RemindernoteService);
+    modalService = TestBed.get(BsModalService);
     fixture.detectChanges();
   });
 
@@ -172,7 +181,6 @@ describe('SidebarComponent', () => {
   });
 
   describe(`getRNState`, () => {
-    let modalService: BsModalService;
     it(`should get RN state`, () => {
       // Arrange
       spyOn(component, 'getReminderNotes').and.returnValue({
@@ -242,13 +250,13 @@ describe('SidebarComponent', () => {
       expect(component.getRNState()).toEqual(false);
     });
 
-    xit('call openProcessRemoteDataEntryLookup method', fakeAsync(() => {
+    it('call openProcessRemoteDataEntryLookup method', () => {
       spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
       let event = jasmine.createSpyObj('e', ['preventDefault']);
       var args: CMFunction = {
         FunctionCode: MidasFunctions.RDEEHE,
       };
-      const showSpy = spyOn(modalService, 'show').and.returnValue(null);
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
       const modalOptions = {
         initialState: {
           title: 'test',
@@ -264,12 +272,12 @@ describe('SidebarComponent', () => {
         ignoreBackdropClick: true,
         class: 'message-dialog',
       };
-      //component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
       // Act
       component.openProcessRemoteDataEntryLookup(args, event, null);
+      component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
       // Assert
       expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
       expect(showSpy).toHaveBeenCalled();
-    }));
+    });
   });
 });

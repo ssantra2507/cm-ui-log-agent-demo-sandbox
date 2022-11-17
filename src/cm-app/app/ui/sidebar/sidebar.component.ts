@@ -31,7 +31,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
 
   /** Handle for modal panel */
-  private bsModalRef: BsModalRef;
+  public bsModalRef: BsModalRef;
 
   /** Handle for modal panel subscriber */
   private finishedSubscriber: Subscription;
