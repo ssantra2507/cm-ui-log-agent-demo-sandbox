@@ -1,15 +1,15 @@
 import { Injectable } from '@angular/core';
-import { FocusService } from 'projects/cm-midas-api';
+import { FocusService, ListOfUserFieldItems } from 'projects/cm-midas-api';
+import { Observable } from 'rxjs';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class UserFieldDefinitionService {
-
-  constructor(private apiFocusService: FocusService) { }
+  constructor(private apiFocusService: FocusService) {}
 
   /** Finds User fields definition list*/
-  public getUserFieldDefinitionList() {
+  public getUserFieldDefinitionList(): Observable<ListOfUserFieldItems> {
     return this.apiFocusService.getUserFieldDefinitionList();
   }
 }

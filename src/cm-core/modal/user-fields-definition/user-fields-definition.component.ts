@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
 
 @Component({
@@ -10,18 +10,17 @@ import { UserFieldDefinitionService } from 'src/cm-services/user-field-definitio
 export class UserFieldsDefinitionComponent implements OnInit {
   title = 'User Fields Definition';
   functioncode: MidasFunctions;
-  public userFieldItems = [];
+  public userFieldItems: UserFieldItem[] = [];
 
   /** class constructor
-   * @param focusService
+   * @param UserFieldDefinitionService
    */
 
-  constructor(
-    private userFieldDefinitionService: UserFieldDefinitionService,
-  ) {}
+  constructor(private userFieldDefinitionService: UserFieldDefinitionService) {}
 
   ngOnInit(): void {
-    this.userFieldDefinitionService.getUserFieldDefinitionList()
-      .subscribe(response => this.userFieldItems = response.UserFieldItems);
-    }
+    this.userFieldDefinitionService
+      .getUserFieldDefinitionList()
+      .subscribe((response) => (this.userFieldItems = response.UserFieldItems));
+  }
 }
