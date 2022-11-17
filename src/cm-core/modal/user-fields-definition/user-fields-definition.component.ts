@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { FocusService } from '../../../cm-services/core/focus.service';
+import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
@@ -17,11 +17,11 @@ export class UserFieldsDefinitionComponent implements OnInit {
    */
 
   constructor(
-    private focusService: FocusService,
+    private userFieldDefinitionService: UserFieldDefinitionService,
   ) {}
 
   ngOnInit(): void {
-    this.focusService.getUserFieldDefinitionList()
+    this.userFieldDefinitionService.getUserFieldDefinitionList()
       .subscribe(response => this.userFieldItems = response.UserFieldItems);
     }
 }

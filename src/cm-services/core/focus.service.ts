@@ -25,11 +25,6 @@ export class FocusService {
     return this.apiFocusService.focusLookupByIDAllTypes(focusId, inquiryMode);
   }
 
-  /** Finds User fields definition list*/
-   public getUserFieldDefinitionList() {
-    return this.apiFocusService.getUserFieldDefinitionList();
-  }
-
   /** Finds the Focus ID
    * @param focusDate The focus date to be parsed to generate the new ID
    */
