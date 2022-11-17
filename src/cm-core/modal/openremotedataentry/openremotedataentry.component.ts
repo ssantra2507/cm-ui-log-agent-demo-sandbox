@@ -84,7 +84,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * filterparam - filter dictionary value based on risk
    */
   public dynamicValueChange(): void {
-    switch (this.cmFunction.FunctionCode) {
+    switch (this.cmFunction?.FunctionCode) {
       case MidasFunctions.RDEDR: {
         this.title = constantRDE.riskRDE;
         this.filterparam = constantRDE.FocusDefnRisk;
