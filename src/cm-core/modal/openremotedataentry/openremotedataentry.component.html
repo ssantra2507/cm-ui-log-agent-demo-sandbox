@@ -45,6 +45,7 @@
                 class="txt-margin"
                 *ngIf="addRemoteDataEntryButton"
                 formControlName="rdeName"
+                ngDefaultControl
                 name="remoteDataName"
                 id="remoteDataName"
                 [hasError]="addRemoteDataEntryButton && theForm.controls.rdeName.errors"
@@ -59,6 +60,7 @@
                 dictionary="FocusCriteriaDefn"
                 [(ngModel)]="remote"
                 formControlName="rdeSearch"
+                ngDefaultControl
                 name="remote"
                 id="remote"
                 filter="{{ filterparam }}"
