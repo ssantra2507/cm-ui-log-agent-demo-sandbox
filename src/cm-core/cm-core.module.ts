@@ -41,6 +41,7 @@ import { DetailMessageComponent } from './modal/detailmessage/detailmessage.comp
 import { DictLookupComponent } from './modal/dictlookup/dictlookup.component';
 import { EpisodeselectComponent } from './modal/episodeselect/episodeselect.component';
 import { FieldRulesMessageComponent } from './modal/fieldrulesmessage/fieldrulesmessage.component';
+import { RemoteDataentryLookupComponent } from './modal/openremotedataentry/openremotedataentry.component';
 import { FocuslookupComponent } from './modal/focuslookup/focuslookup.component';
 import { GridCommentComponent } from './modal/gridcomment/gridcomment.component';
 import { MessageComponent } from './modal/message/message.component';
@@ -124,6 +125,7 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
     LongPressDirective,
     IosFixesDirective,
     FormlyDateTimeComponent,
+    RemoteDataentryLookupComponent,
     FocuslookupComponent,
     SelectfocusComponent,
     DetailMessageComponent,
@@ -260,4 +262,4 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 /** Core Module Class Declaration */
-export class CmCoreModule {}
+export class CmCoreModule { }

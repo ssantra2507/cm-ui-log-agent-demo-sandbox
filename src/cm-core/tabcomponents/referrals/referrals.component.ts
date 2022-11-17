@@ -16,12 +16,11 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Subscription } from 'rxjs';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { disableControl, hasValue, Utilities } from '../../classes/utilities';
-
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** component declarator for the referrals tab
  * the Change Detection Default strategy is required in order to make sure that the AttachFiles icon is getting updated.

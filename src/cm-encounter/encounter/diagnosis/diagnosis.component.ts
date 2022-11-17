@@ -3,9 +3,8 @@ import { FormArray, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { EncounterModel } from '../../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../../classes/encounter-model';
 
 /** diagnosis tab component declarator */
 @Component({
