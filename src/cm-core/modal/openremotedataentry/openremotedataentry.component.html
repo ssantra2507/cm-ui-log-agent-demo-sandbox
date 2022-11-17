@@ -45,15 +45,15 @@
                 class="txt-margin"
                 *ngIf="addRemoteDataEntryButton"
                 formControlName="rdeName"
-                name="remotedataname"
-                id="remotedataname"
-                [hasError]="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors"
+                name="remoteDataName"
+                id="remoteDataName"
+                [hasError]="addRemoteDataEntryButton && theForm.controls.rdeName.errors"
                 maxlength="35"
                 ngDefaultControl
               ></cm-text>
-              <span *ngIf="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors" class="text-invalid">
-                {{validationError(theForm.get('rdeName'), 'Name')}}
-             </span>
+              <span *ngIf="addRemoteDataEntryButton && theForm.controls.rdeName.errors" class="text-invalid">
+                {{ validationError(theForm.get('rdeName'), 'Name') }}
+              </span>
               <cm-dictionary
                 *ngIf="!addRemoteDataEntryButton"
                 dictionary="FocusCriteriaDefn"

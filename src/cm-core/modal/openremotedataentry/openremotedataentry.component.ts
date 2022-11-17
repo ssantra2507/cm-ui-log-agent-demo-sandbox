@@ -35,8 +35,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   closeFormRef: BsModalRef;
   /** User Remote Permissions */
   userRemotePermissions: string = '';
-  /**  remotedataname: Used to input parameter  */
-  remotedataname: string = '';
+  /**  remoteDataName: Used to input parameter  */
+  remoteDataName: string = '';
   /**  Facility: Used as a search parameter  */
   remote: DictTerm = null;
   /** Boolean going to form */
@@ -174,7 +174,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   public addRemoteData(): void {
     this.theForm.get('rdeSearch').setValue('');
     this.addRemoteDataEntryButton = true;
-    this.remotedataname = '';
+    this.remoteDataName = '';
   }
 
   /**Save the data */
