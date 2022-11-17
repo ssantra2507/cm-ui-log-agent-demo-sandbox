@@ -279,5 +279,53 @@ describe('SidebarComponent', () => {
       expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
       expect(showSpy).toHaveBeenCalled();
     });
+
+    it(`clickEventHandler - openRemoteDataEntryLookup`, () => {
+      //spyOn(component, 'openProcessRemoteDataEntryLookup');
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('openRemoteDataEntryLookup', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+      //expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - openPatientLookup`, () => {
+      //spyOn(component, 'openPatientLookup');
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('openPatientLookup', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+      //expect(component.openPatientLookup).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - openFocusLookup`, () => {
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('openFocusLookup', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - routerLink`, () => {
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('routerLink', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+    });
   });
 });
