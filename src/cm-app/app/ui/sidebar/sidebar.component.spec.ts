@@ -1,24 +1,25 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { async, ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { SidebarComponent } from './sidebar.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { ModalModule } from 'ngx-bootstrap/modal';
 import { FormsModule } from '@angular/forms';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
-import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import * as testData from '../../test-data/variables';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Directive } from '@angular/core';
 import { ToastrModule } from 'ngx-toastr';
+import { HttpClientModule } from '@angular/common/http';
 import {
   CoreService as ApiCoreService,
   AuthService as ApiAuthService,
   HomeService as ApiHomeService,
   MidasFunctions,
 } from 'projects/cm-midas-api';
+import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -41,6 +42,7 @@ describe('SidebarComponent', () => {
         ModalModule.forRoot(),
         TooltipModule.forRoot(),
         FormsModule,
+        HttpClientModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -90,22 +92,6 @@ describe('SidebarComponent', () => {
     expect(component.RemindersEnabled()).toBeTruthy();
     localStorage.setItem('ShowReminderNotes', '');
     expect(component.RemindersEnabled()).toBeTruthy();
-    localStorage.setItem('ShowReminderNotes', oldReminders);
-  });
-
-  it('Side Bar Enabled', () => {
-    const oldFavorites = localStorage.getItem('ShowFavorites');
-    const oldReminders = localStorage.getItem('ShowReminderNotes');
-    localStorage.setItem('ShowFavorites', 'Y');
-    localStorage.setItem('ShowReminderNotes', 'Y');
-    expect(component.SideBarEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', 'Y');
-    localStorage.setItem('ShowReminderNotes', 'N');
-    expect(component.SideBarEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', 'N');
-    localStorage.setItem('ShowReminderNotes', 'Y');
-    expect(component.SideBarEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', oldFavorites);
     localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
@@ -168,19 +154,6 @@ describe('SidebarComponent', () => {
     });
   });
 
-  describe(`sidebarTogglerChange`, () => {
-    it(`should should emit`, () => {
-      // Arrange
-      const emitSpy = spyOn(component.sidebarTogglerClicked, 'emit').and.callThrough();
-
-      // Act
-      component.sidebarTogglerChange();
-
-      // Assert
-      expect(emitSpy).toHaveBeenCalled();
-    });
-  });
-
   describe(`getFunctionItemSubFields`, () => {
     it(`should get function item sub fields`, () => {
       // Arrange
@@ -199,6 +172,7 @@ describe('SidebarComponent', () => {
   });
 
   describe(`getRNState`, () => {
+    let modalService: BsModalService;
     it(`should get RN state`, () => {
       // Arrange
       spyOn(component, 'getReminderNotes').and.returnValue({
@@ -267,5 +241,35 @@ describe('SidebarComponent', () => {
       // Assert
       expect(component.getRNState()).toEqual(false);
     });
+
+    xit('call openProcessRemoteDataEntryLookup method', fakeAsync(() => {
+      spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      const showSpy = spyOn(modalService, 'show').and.returnValue(null);
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          icon: 'test',
+          cancelbuttontext: 'test',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+      //component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
+      // Act
+      component.openProcessRemoteDataEntryLookup(args, event, null);
+      // Assert
+      expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+      expect(showSpy).toHaveBeenCalled();
+    }));
   });
 });
