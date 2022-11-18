@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
+import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
@@ -376,6 +377,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.router.navigateByUrl(args.ActionArgs[0]);
         break;
       }
+      case 'openUserFieldDefinitionLookup': {
+        this.openUserFieldDefinitionLookup(args);
+        break;
+      }
     }
   }
 
@@ -392,6 +397,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       'patient-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+  }
+
+  /** opens the process User Field Definition lookup modal
+  * @param args - An array of any arguments to pass to the method to execute
+  */
+  openUserFieldDefinitionLookup(args: UICMFunction) {
+    const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
+     { functioncode: args.FunctionCode },
+     'UserFieldDefinition-lookup-modal'
+   );
+    this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
+    return false;
   }
 
   /** opens the process focus study lookup modal
