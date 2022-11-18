@@ -42,6 +42,7 @@ describe('UserFieldsDefinitionComponent', () => {
       component.ngOnInit();
       // Assert
       expect(focusServiceSpy).toHaveBeenCalled();
+      expect(component.userFieldItems).toBeDefined();
     });
   });
 });

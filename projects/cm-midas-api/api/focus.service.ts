@@ -398,7 +398,7 @@ export class FocusService {
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (productCode !== undefined && productCode !== null) {
-            queryParameters = queryParameters.set('productCode', <any>productCode);
+            queryParameters = queryParameters.set('productCode', <string>productCode);
         }
 
         let headers = this.defaultHeaders;
