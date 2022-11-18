@@ -162,12 +162,14 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.addRemoteDataEntryButton = false;
             this.theForm.get('rdeName').setValue('');
+            this.theForm.markAsPristine();
           }
         }
       });
     } else if (this.addRemoteDataEntryButton || !this.theForm.get('rdeName').dirty) {
       this.addRemoteDataEntryButton = false;
       this.theForm.get('rdeName').setValue('');
+      this.theForm.markAsPristine();
     }
   }
   /**Add new data */
