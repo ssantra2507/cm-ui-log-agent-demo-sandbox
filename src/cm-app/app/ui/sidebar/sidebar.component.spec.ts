@@ -34,7 +34,6 @@ describe('SidebarComponent', () => {
   let reminderNoteService: RemindernoteService;
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
-  let helpService: ApiHelpService;
   let modalService: BsModalService;
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -281,8 +280,8 @@ describe('SidebarComponent', () => {
     });
 
     it(`clickEventHandler - openRemoteDataEntryLookup`, () => {
-      //spyOn(component, 'openProcessRemoteDataEntryLookup');
-      spyOn(component, 'clickEventHandler');
+      spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
+      spyOn(component, 'clickEventHandler').and.callThrough();
 
       let event = jasmine.createSpyObj('e', ['preventDefault']);
       var args: CMFunction = {
@@ -290,7 +289,7 @@ describe('SidebarComponent', () => {
       };
       component.clickEventHandler('openRemoteDataEntryLookup', event, args);
       expect(component.clickEventHandler).toHaveBeenCalled();
-      //expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+      expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
     });
 
     it(`clickEventHandler - openPatientLookup`, () => {
