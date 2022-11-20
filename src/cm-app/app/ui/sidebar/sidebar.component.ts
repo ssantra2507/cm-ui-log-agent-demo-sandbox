@@ -1,9 +1,11 @@
+/* eslint-disable no-debugger */
 import { AfterContentInit, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, FunctionListItem, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
+import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
@@ -30,7 +32,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   @Output() sidebarTogglerClicked = new EventEmitter<boolean>();
 
   /** Handle for modal panel */
-  private bsModalRef: BsModalRef;
+  public bsModalRef: BsModalRef;
 
   /** Handle for modal panel subscriber */
   private finishedSubscriber: Subscription;
@@ -353,6 +355,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
     const focusForm = args.Focus ? args.Focus : null;
     switch (method) {
+      case 'openRemoteDataEntryLookup': {
+        this.openProcessRemoteDataEntryLookup(args, event, focusForm);
+        break;
+      }
       case 'openPatientLookup': {
         this.openPatientLookup(args, event, focusForm);
         break;
@@ -420,6 +426,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       'patient-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(ProcesslookupComponent, modalOptions);
+    return false;
+  }
+
+  /** opens the RDE definition
+   * @param args - An array of any arguments to pass to the method to execute
+   */
+  openProcessRemoteDataEntryLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
+      {
+        cmFunction,
+        remote,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
     return false;
   }
 }

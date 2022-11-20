@@ -84,7 +84,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * filterparam - filter dictionary value based on risk
    */
   public dynamicValueChange(): void {
-    switch (this.cmFunction.FunctionCode) {
+    switch (this.cmFunction?.FunctionCode) {
       case MidasFunctions.RDEDR: {
         this.title = constantRDE.riskRDE;
         this.filterparam = constantRDE.FocusDefnRisk;
@@ -162,12 +162,14 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.addRemoteDataEntryButton = false;
             this.theForm.get('rdeName').setValue('');
+            this.theForm.markAsPristine();
           }
         }
       });
     } else if (this.addRemoteDataEntryButton || !this.theForm.get('rdeName').dirty) {
       this.addRemoteDataEntryButton = false;
       this.theForm.get('rdeName').setValue('');
+      this.theForm.markAsPristine();
     }
   }
   /**Add new data */
