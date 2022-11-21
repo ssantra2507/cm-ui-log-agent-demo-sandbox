@@ -43,6 +43,10 @@
   max-width: 60px;
 }
 
+@media (min-width: 768px) and (hover: none) {
+  :host ::ng-deep {.btn-light:hover {     color: #0047ba; border: 1px solid #0047ba; }}
+}
+
 .btn-width {
   width: 112px;
 }
