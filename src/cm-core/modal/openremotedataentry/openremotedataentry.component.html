@@ -74,7 +74,8 @@
           <div class="align-self-start ml-3">
             <button
               type="button"
-              tooltip="Add"
+              [tooltip]="addRemoteDataEntryButton ? '' : 'Add'"
+              [adaptivePosition]="false"
               [disabled]="addRemoteDataEntryButton"
               (click)="addRemoteData()"
               class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
