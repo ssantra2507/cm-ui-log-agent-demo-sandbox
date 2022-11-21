@@ -43,6 +43,10 @@
   max-width: 60px;
 }
 
+@media (min-width: 768px) and (hover: none) {
+  .btn-light:hover {     color: $conduentblue; border: 1px solid $conduentblue; }
+}
+
 .btn-width {
   width: 112px;
 }
