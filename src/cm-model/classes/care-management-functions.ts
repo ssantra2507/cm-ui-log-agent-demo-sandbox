@@ -681,7 +681,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDR,
-      DisplayName: 'Risk Remote Data Entry Definition',
+      DisplayName: 'Risk',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -689,7 +689,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Pat Rel Remote Data Entry Definition',
+      DisplayName: 'Patient Relation',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -697,7 +697,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
-      DisplayName: 'Employee Health Remote Data Entry Definition',
+      DisplayName: 'Employee Health',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -1242,6 +1242,30 @@ export class CareManagementFunctions {
       this.applyFunctionProperty(cmFunction);
     }
 
+    return result;
+  }
+
+  /** Navigation Sub Menu for Application Header Form Designer Dropdown's submenu RDE */
+  public getFormDesignerNavigationSubMenu(): CMFunction[] {
+    let result = [
+      {
+        FunctionCode: MidasFunctions.RDEDR,
+        DisplayName: 'Risk',
+        DisplayCode: 'RDEDR',
+      },
+      {
+      DisplayCode: 'RDEDP',
+      FunctionCode: MidasFunctions.RDEDP,
+      DisplayName: 'Patient Relation',
+      },
+      {
+        FunctionCode: MidasFunctions.RDEEHE,
+        DisplayName: 'Employee Health',
+        DisplayCode: 'RDEEHE'
+      }]
+    for (let cmFunction of result) {
+      this.applyFunctionProperty(cmFunction);
+    }
     return result;
   }
 
