@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, NgModel, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -11,6 +12,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from '../../classes/utilities';
+
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a focus study.  This will allow bringing up module forms.
@@ -24,6 +26,8 @@ import { Utilities } from '../../classes/utilities';
  * remotedataentrylookupComponent serves as the main class for the Remote Lookup Component.
  */
 export class RemoteDataentryLookupComponent extends CleanUpComponent implements OnInit {
+  /** viewChild for hiding tooltip for touch device manually*/
+  @ViewChild('rdedAdd', { static: false }) public tooltip: TooltipDirective;
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** RDE lookup Entry Form */
@@ -67,7 +71,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   ) {
     super();
   }
-
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
@@ -175,8 +178,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /**Add new data */
   public addRemoteData(): void {
     this.theForm.get('rdeSearch').setValue('');
-    this.addRemoteDataEntryButton = true;
     this.remoteDataName = '';
+    this.addRemoteDataEntryButton = true;
+    this.tooltip.hide();
   }
 
   /**Save the data */
