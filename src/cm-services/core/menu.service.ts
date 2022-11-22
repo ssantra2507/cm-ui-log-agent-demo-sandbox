@@ -27,6 +27,8 @@ export class MenuService {
   /** Stored Header Menu Items List */
   private storedHeaderMenuItems: MenuItem[];
 
+  private formDesignerRDESubMenuArray: CMFunction[] = []
+
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
    * @param modalService Modal Service for the Patient Lookup
@@ -101,43 +103,6 @@ export class MenuService {
         ],
       });
       if (this.lookupArray.length > 0) {
-        this.lookupArray.push({
-          DisplayCode: '',
-          FunctionCode: 'RDED',
-          DisplayName: 'Remote Data Entry Definition',
-          SubMenus: [
-            {
-              FunctionCode: 'RDEDP',
-              DisplayName: 'Pat Rel Remote Data Entry Definition',
-              ClickAction: 'openRemoteDataEntryLookup',
-              LookupOptions: {
-                FormLevel: 'Encounter',
-                ReadOnly: true,
-                LookupTitle: 'Pat Rel Remote Data Entry Definition',
-              },
-            },
-            {
-              FunctionCode: 'RDEDR',
-              DisplayName: 'Risk Remote Data Entry Definition',
-              ClickAction: 'openRemoteDataEntryLookup',
-              LookupOptions: {
-                LookupTitle: 'Risk Remote Data Entry Definition',
-                FormLevel: 'Encounter',
-                ReadOnly: true,
-              },
-            },
-            {
-              FunctionCode: 'RDEEHE',
-              DisplayName: 'Employee Health Remote Data Entry Definition',
-              ClickAction: 'openRemoteDataEntryLookup',
-              LookupOptions: {
-                LookupTitle: 'Risk Remote Data Entry Definition',
-                FormLevel: 'Encounter',
-                ReadOnly: true,
-              },
-            }
-          ],
-        });
         menuItems.push({
           label: 'Lookup',
           icon: isIPadScreen ? 'fa fa-search' : '',
@@ -163,7 +128,10 @@ export class MenuService {
           },
           {
             label: 'Remote Data Entry Definition',
-            styleClass: 'p-submenu-dropdown-item',
+            styleClass: 'p-submenu-dropdown-item align-sub-menu-left',
+            items: this.formDesignerRDESubMenuArray.map(item=>{
+              return this.buildMenuItem(item, true, isIPadScreen)
+            })
           }
         ]
       });
@@ -190,6 +158,8 @@ export class MenuService {
     this.entryArray = this.cmFunctions.getEntryNavigationMenu();
     // LookupArray
     this.lookupArray = this.cmFunctions.getLookupNavigationMenu();
+    // RDE form designer
+    this.formDesignerRDESubMenuArray = this.cmFunctions.getFormDesignerNavigationSubMenu();
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
