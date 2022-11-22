@@ -9,7 +9,6 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
-import { of } from 'rxjs';
 
 describe('UserFieldsDefinitionComponent', () => {
   let component: UserFieldsDefinitionComponent;
@@ -43,25 +42,7 @@ describe('UserFieldsDefinitionComponent', () => {
       component.ngOnInit();
       // Assert
       expect(focusServiceSpy).toHaveBeenCalled();
-    });
-
-    it('should return user field definition list', () => {
-      // Arrange
-      const userFieldItemsMock = {
-        "UserFieldItems": [
-          {
-            "Name": "RISK MANAGEMENT USER FIELDS",
-            "OID": 102,
-            "StandardFileNumber": 19011
-          }]
-        }
-        spyOn(userFieldDefinitionService, 'getUserFieldDefinitionList').and.returnValue(of(userFieldItemsMock));
-      // Act
-      component.ngOnInit();
-      // Assert
       expect(component.userFieldItems).toBeDefined();
-      expect(component.userFieldItems).toEqual(userFieldItemsMock.UserFieldItems)
-      ;
     });
   });
 });
