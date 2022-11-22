@@ -45,25 +45,28 @@
                 class="txt-margin"
                 *ngIf="addRemoteDataEntryButton"
                 formControlName="rdeName"
-                name="remotedataname"
-                id="remotedataname"
-                [hasError]="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors"
+                ngDefaultControl
+                name="remoteDataName"
+                id="remoteDataName"
+                [hasError]="addRemoteDataEntryButton && theForm.controls.rdeName.errors"
                 maxlength="35"
                 ngDefaultControl
               ></cm-text>
-              <span *ngIf="addRemoteDataEntryButton &&  theForm.controls.rdeName.errors" class="text-invalid">
-                {{validationError(theForm.get('rdeName'), 'Name')}}
-             </span>
+              <span *ngIf="addRemoteDataEntryButton && theForm.controls.rdeName.errors" class="text-invalid">
+                {{ validationError(theForm.get('rdeName'), 'Name') }}
+              </span>
               <cm-dictionary
                 *ngIf="!addRemoteDataEntryButton"
                 dictionary="FocusCriteriaDefn"
                 [(ngModel)]="remote"
                 formControlName="rdeSearch"
+                ngDefaultControl
                 name="remote"
                 id="remote"
                 filter="{{ filterparam }}"
                 [filterParameter]="userRemotePermissions"
                 fieldLabelText="{{ title }}"
+                lookuptitle="Remote Data Entry"
                 autofocus="autofocus"
               ></cm-dictionary>
             </div>
@@ -71,8 +74,11 @@
           <div class="align-self-start ml-3">
             <button
               type="button"
-              tooltip="Add"
+              [tooltip]="'Add'"
+              [adaptivePosition]="false"
               [disabled]="addRemoteDataEntryButton"
+              #rdedAdd="bs-tooltip"
+              tooltipFadeDuration="1500"
               (click)="addRemoteData()"
               class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
             >
