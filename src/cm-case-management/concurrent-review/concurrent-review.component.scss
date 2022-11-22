@@ -1,13 +1,28 @@
 @import 'src/cm-app/variables.scss';
 
-.form-section-nonmodal-expanded {
-  height: calc(100vh - 435px);
-}
-
 .below-tabs-row:before {
   content: '';
   width: 85vw;
   height: 0.5px;
   background: $mediumgrey;
   margin: auto;
+}
+
+.status-section {
+  display: flex;
+  align-content: center;
+  align-items: center;
+}
+
+.status-margin {
+  margin: 5px 5px 0 0;
+  position: relative;
+}
+
+.status-label {
+  padding-right: 10px;
+}
+
+.status-data-field {
+  width: 200px;
 }
