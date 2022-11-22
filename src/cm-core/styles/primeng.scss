@@ -955,10 +955,6 @@ body .p-menubar .p-menubar-root-list > .p-menu-separator {
 body .p-menubar .p-submenu-list {
   padding: 0;
   background-color: #2d4460;
-  border: 1px solid #c8c8c8;
-  -webkit-box-shadow: 0 0px 6px 0 rgba(0, 0, 0, 0.16);
-  -moz-box-shadow: 0 0px 6px 0 rgba(0, 0, 0, 0.16);
-  box-shadow: 0 0px 6px 0 rgba(0, 0, 0, 0.16);
   top: 40px;
 }
 
@@ -977,10 +973,6 @@ body .p-menubar .p-submenu-list .p-menu-separator {
 
 body .p-menubar .p-menuitem {
   margin: 0;
-}
-
-.p-submenu-list {
-  border-radius: 6px;
 }
 
 @media (min-width: 576px) {
@@ -1309,22 +1301,22 @@ p-table {
   margin-top: 1px;
   margin-left: 5px;
 }
-.account-border-circle .p-element >ul.p-submenu-list {
-  top:48px !important;
+.account-border-circle .p-element > ul.p-submenu-list {
+  top: 48px !important;
   right: 6px;
 }
-.no-content .p-element >ul.p-submenu-list {
+.no-content .p-element > ul.p-submenu-list {
   top: 41px !important;
 }
 .right-container .sub-right-align .p-menubar-root-list .p-submenu-list {
   background-color: #ffffff !important;
 }
 .right-container .sub-right-align .p-menubar-root-list .p-submenu-list .p-menuitem-text {
-  color: #292E35 !important;
+  color: #292e35 !important;
 }
 .right-container .sub-right-align .p-menubar-root-list .p-submenu-list .p-menuitem-link:hover {
-  background-color: #DDF9EB !important;
+  background-color: #ddf9eb !important;
 }
 .right-container .sub-right-align .p-menubar-root-list .p-submenu-list .p-menuitem-link:hover .p-menuitem-text {
-  color: #292E35 !important;
+  color: #292e35 !important;
 }
