@@ -65,6 +65,7 @@
             [parentArray]="this.theModel.OtherWitnesses"
             displayField="OtherWitness"
             maxlength="50"
+            (changed)="onUIControlValueChange('OtherWitnesses', $event)"
           ></cm-multitext>
         </div>
       </div>

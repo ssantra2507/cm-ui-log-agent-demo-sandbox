@@ -957,6 +957,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                     if (fa?.get(appVar)) {
                       this.subscribeAppVar(fa?.get(appVar), appVar, respAppVar?.ColumnPropertyName);
                     }
+                  } else if (!theForm.get(appVar) && appVar === 'Outcome') {
+                    // checking if no control and appvar === outcome, then accessing the control and passing them as parameters to the below method
+                    this.subscribeAppVar(theForm.get('Outcomes'), 'Outcomes', respAppVar?.ColumnPropertyName);
                   }
                 });
               }
@@ -994,7 +997,20 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (Array.isArray(val) && (control as FormArray)?.controls) {
             //formArray
             // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-            this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
+            const formRuleControlValue = [...val.map((i) => i[appVarColumnPropertyName])];
+            //checking the value.. if value is undefined then below method is trigger else calling  this.appVarOnChange()
+            //checking if appVarPropertyName === Outcomes then triggering this.appVarOnChange() method and passing the appVarPropertyName as Outcome
+            if (formRuleControlValue[0] === undefined) {
+              appVarColumnPropertyName = appVarPropertyName;
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
+            } else if (appVarPropertyName === 'Outcomes') {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], 'Outcome');
+            } else {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
+            }
           } else {
             //formControl
             this.appVarOnChange(val, appVarPropertyName);
