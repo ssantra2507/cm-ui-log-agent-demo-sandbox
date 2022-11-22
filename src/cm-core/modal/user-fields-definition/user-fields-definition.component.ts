@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
+import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
 
 @Component({
@@ -16,11 +18,25 @@ export class UserFieldsDefinitionComponent implements OnInit {
    * @param UserFieldDefinitionService
    */
 
-  constructor(private userFieldDefinitionService: UserFieldDefinitionService) {}
+  constructor(
+    private userFieldDefinitionService: UserFieldDefinitionService,
+    public modalRef: BsModalRef,
+    public helpService: HelpService) {}
 
   ngOnInit(): void {
     this.userFieldDefinitionService
       .getUserFieldDefinitionList()
       .subscribe((response) => (this.userFieldItems = response.UserFieldItems));
   }
+
+  /**  close - closes the modal  */
+  close() {
+    this.modalRef.hide();
+  }
+
+  /** Loads Help Documentation
+  */
+  public loadHelpDocument() {
+   this.helpService.loadHelpDocument('', '', 'CareMgmt');
+ }
 }
