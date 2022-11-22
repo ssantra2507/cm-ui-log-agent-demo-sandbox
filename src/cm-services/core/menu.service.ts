@@ -128,7 +128,7 @@ export class MenuService {
           },
           {
             label: 'Remote Data Entry Definition',
-            styleClass: 'p-submenu-dropdown-item',
+            styleClass: 'p-submenu-dropdown-item align-sub-menu-left',
             items: this.formDesignerRDESubMenuArray.map(item=>{
               return this.buildMenuItem(item, true, isIPadScreen)
             })
