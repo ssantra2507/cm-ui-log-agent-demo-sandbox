@@ -9,6 +9,7 @@
         type="button"
         class="text-conduentblue border-0 form-icon-modal"
         aria-label="Help"
+        (click)="loadHelpDocument()"
       >
         <i class="fa fa-question-circle fa-md"></i>
       </button>
@@ -16,6 +17,7 @@
         type="button"
         class="text-conduentblue border-0 form-icon-modal pr-1"
         aria-label="Close"
+        (click)="close()"
       >
         <i class="fa fa-times fa-md"></i>
       </button>
@@ -33,6 +35,7 @@
   <div class="button-section lower-btn-section text-center">
     <button #btnOK type="submit" class="btn btn-primary btn-rounded mx-2 px-5">OK</button>
     &nbsp;&nbsp;&nbsp;
-    <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5">Close</button>
+    <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()"
+    >Close</button>
   </div>
 </div>

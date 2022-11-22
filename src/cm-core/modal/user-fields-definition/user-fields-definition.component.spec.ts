@@ -1,5 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UserFieldsDefinitionComponent } from './user-fields-definition.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { RouterTestingModule } from '@angular/router/testing';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
+import { PositioningService } from 'ngx-bootstrap/positioning';
+import { ToastrModule } from 'ngx-toastr';
+
 import { FocusService } from 'projects/cm-midas-api';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import {
@@ -7,6 +15,7 @@ import {
   AuthService as ApiAuthService,
   HomeService as ApiHomeService,
   FocusService as ApiFocusService,
+  HelpService as ApiHelpService
 } from 'projects/cm-midas-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
 
@@ -14,12 +23,37 @@ describe('UserFieldsDefinitionComponent', () => {
   let component: UserFieldsDefinitionComponent;
   let fixture: ComponentFixture<UserFieldsDefinitionComponent>;
   let userFieldDefinitionService: UserFieldDefinitionService;
+  let helpService: HelpService;
+  let modalRef: BsModalRef;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [
+        HttpClientTestingModule,
+        RouterTestingModule,
+        NgIdleKeepaliveModule.forRoot(),
+        ToastrModule.forRoot({
+          positionClass: 'toast-bottom-center',
+          preventDuplicates: true,
+          timeOut: 4000,
+          closeButton: true,
+          tapToDismiss: true,
+        })
+      ],
       declarations: [UserFieldsDefinitionComponent],
-      providers: [FocusService, ApiHomeService, ApiCoreService, ApiAuthService, ApiFocusService],
+      providers: [
+        FocusService, 
+        ApiHomeService, 
+        ApiCoreService, 
+        ApiAuthService, 
+        ApiFocusService, 
+        HelpService, 
+        BsModalRef,
+        PositioningService,
+        BsModalService,
+        ApiHelpService,
+        ComponentLoaderFactory
+      ]
     });
     userFieldDefinitionService = TestBed.inject(UserFieldDefinitionService);
   });
@@ -27,6 +61,7 @@ describe('UserFieldsDefinitionComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(UserFieldsDefinitionComponent);
     component = fixture.componentInstance;
+    helpService = TestBed.get(HelpService);
     fixture.detectChanges();
   });
 
@@ -43,6 +78,29 @@ describe('UserFieldsDefinitionComponent', () => {
       // Assert
       expect(focusServiceSpy).toHaveBeenCalled();
       expect(component.userFieldItems).toBeDefined();
+    });
+  });
+
+  describe(`loadHelpDocument`, () => {
+    it(`should load help document`, () => {
+      // Arrange
+      const helpSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
+      // Act
+      component.loadHelpDocument();
+      // Assert
+      expect(helpSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe(`close`, () => {
+    it(`should close modal`, () => {
+      // Arrange
+      component.modalRef = new BsModalRef();
+      const closeSpy = spyOn(component.modalRef, 'hide').and.callThrough();
+      // Act
+      component.close();
+      // Assert
+      expect(closeSpy).toHaveBeenCalled();
     });
   });
 });
