@@ -689,7 +689,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Patient Relation',
+      DisplayName: 'Patient Relations',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -1256,7 +1256,7 @@ export class CareManagementFunctions {
       {
       DisplayCode: 'RDEDP',
       FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Patient Relation',
+      DisplayName: 'Patient Relations',
       },
       {
         FunctionCode: MidasFunctions.RDEEHE,
