@@ -66,6 +66,9 @@ export class HCMConcurrentReviewComponent
   /** Container for the series user fields form */
   seriesExtScreenData: UserFormForm = {};
 
+  /** Next Review Date uses an HTML placeholder attribute to display validation text */
+  nextReviewDatePlaceholder = 'Next Review Date';
+
   // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
   @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
   @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
@@ -244,8 +247,10 @@ export class HCMConcurrentReviewComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', [Validators.required, this.customValidators.validateTime()]],
+      TimeOfReview: ['', this.customValidators.validateTime()],
       CareDate: ['', this.customValidators.dateSyntaxValidator()],
+      LevelOfCare: [this.emptyDictEntry],
+      ReviewCategory: [this.emptyDictEntry],
       ReviewedBy: ['', this.customValidators.dictionaryRequiredValidator()],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
@@ -290,8 +295,8 @@ export class HCMConcurrentReviewComponent
       // Payers Tab
       Payers: this.fb.array([]),
       // Non-tabbed fields
-      PendingReason: [''], // Needs to be required if Completed field is set to "Pending"
-      Completed: ['', this.customValidators.dictionaryRequiredValidator()],
+      PendingReason: [''],
+      Completed: ['', Validators.required],
       DateOfNextReview: [
         '',
         [
@@ -399,12 +404,22 @@ export class HCMConcurrentReviewComponent
     const pendingReasonField = this.theForm?.get('PendingReason');
     const dateOfNextReviewField = this.theForm?.get('DateOfNextReview');
 
-    // A complete status means we no longer need a pending reason, and
-    // a pending status means we don't set a next review date yet.
+    // A complete status means we clear the pending reason, and
+    // A pending status means we clear the next review date
     if (completedStatus === 'Complete') {
       pendingReasonField?.setValue('');
     } else if (completedStatus === 'Pending') {
       dateOfNextReviewField?.setValue('');
+    }
+  }
+
+  /** Handles updating Next Review Date Field to remove invalid date allowing 'placeholder' to display validation error. */
+  onNextReviewDateChange(): void {
+    if (this.hasError(this.theForm?.get('DateOfNextReview'))) {
+      this.theForm?.get('DateOfNextReview').setValue(null);
+      this.nextReviewDatePlaceholder = 'Must Be Future Date';
+    } else {
+      this.nextReviewDatePlaceholder = 'Next Review Date';
     }
   }
 
