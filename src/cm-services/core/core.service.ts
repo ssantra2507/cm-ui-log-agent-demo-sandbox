@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import _remove from 'lodash/remove';
 import {
   CoreService as ApiCoreService,
@@ -226,7 +226,7 @@ export class CoreService {
    * @param extScreenData User From data
    * @returns Extended Screen Data
    */
-  public buildExtScreenData(theForm: FormGroup, theModel: UserFieldsModel, extScreenData: UserFormForm): UserFormForm {
+  public buildExtScreenData(theForm: UntypedFormGroup, theModel: UserFieldsModel, extScreenData: UserFormForm): UserFormForm {
     this.theModel = theModel;
 
     if (extScreenData?.RootField?.Fields) {
@@ -258,7 +258,7 @@ export class CoreService {
   private buildData(
     fields: string[],
     data: UserFormFieldData[],
-    theForm: FormGroup,
+    theForm: UntypedFormGroup,
     fieldTypes: UserFormField[],
     theModel: UserFieldsModel
   ): void {
@@ -302,7 +302,7 @@ export class CoreService {
   private buildGridData(
     array: unknown[],
     data: UserFormFieldData[],
-    theForm: FormGroup,
+    theForm: UntypedFormGroup,
     fieldTypes: UserFormField[],
     parentID: string,
     theModel: UserFieldsModel = null
@@ -342,7 +342,7 @@ export class CoreService {
   private buildMultiSelectData(
     array: unknown[],
     data: UserFormFieldData[],
-    theForm: FormGroup,
+    theForm: UntypedFormGroup,
     fieldTypes: UserFormField[],
     fieldID: string
   ): void {
@@ -744,7 +744,7 @@ export class CoreService {
    * @param form - a FormGroup object
    * @returns array of invalid control Field IDs
    */
-  public getInvalidControlNames(form: FormGroup): string[] {
+  public getInvalidControlNames(form: UntypedFormGroup): string[] {
     const invalid: string[] = [];
     this.findInvalidControls(form, invalid);
     return invalid;
@@ -755,11 +755,11 @@ export class CoreService {
    * @param form - a FormGroup or FormArray object
    * @param invalidControls - array of invalid controls keys.
    */
-  private findInvalidControls(form: FormGroup | FormArray, invalidControls: string[]): void {
+  private findInvalidControls(form: UntypedFormGroup | UntypedFormArray, invalidControls: string[]): void {
     Object.keys(form.controls).forEach((key: string) => {
       const abstractControl = form.controls[key];
 
-      if (abstractControl instanceof FormGroup || abstractControl instanceof FormArray) {
+      if (abstractControl instanceof UntypedFormGroup || abstractControl instanceof UntypedFormArray) {
         this.findInvalidControls(abstractControl, invalidControls);
       } else if (abstractControl.invalid) {
         invalidControls.push(key);

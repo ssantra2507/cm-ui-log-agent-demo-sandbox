@@ -1,7 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
@@ -12,7 +12,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 describe('OutcomesComponent', () => {
   let component: OutcomesComponent;
   let fixture: ComponentFixture<OutcomesComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -26,7 +26,7 @@ describe('OutcomesComponent', () => {
         TooltipModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: FormBuilder, useValue: formBuilder }, BsModalService],
+      providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }, BsModalService],
     }).compileComponents();
   }));
 
@@ -42,7 +42,7 @@ describe('OutcomesComponent', () => {
       location: ['', Validators.required],
       eventtype: ['', Validators.required],
       enteredby: ['', Validators.required],
-      eventparameters: new FormArray([]),
+      eventparameters: new UntypedFormArray([]),
       infosource: '',
       time: '',
       shift: '',
@@ -60,7 +60,7 @@ describe('OutcomesComponent', () => {
       outcome: '',
       outcomesTreatment: '',
       outcomesComment: '',
-      Outcomes: new FormArray([]),
+      Outcomes: new UntypedFormArray([]),
       Treatment: '',
       Comment: '',
       Interventions: null,
@@ -75,7 +75,7 @@ describe('OutcomesComponent', () => {
 
   it('should return true setOutcomesgridlength met', () => {
     // Arrange
-    const ref: FormArray = component.theForm.get('Interventions') as FormArray;
+    const ref: UntypedFormArray = component.theForm.get('Interventions') as UntypedFormArray;
     component.isOutcomesTabBtnClicked = true;
     component.intialNumofRows = ref.length;
 

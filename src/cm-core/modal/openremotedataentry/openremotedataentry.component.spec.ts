@@ -6,7 +6,7 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import * as testData from 'src/cm-app/app/test-data/variables';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -21,7 +21,7 @@ import {
   EncounterService as ApiEncounterService,
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormControl, Validators } from '@angular/forms';
+import { UntypedFormControl, Validators } from '@angular/forms';
 import { of } from 'rxjs/internal/observable/of';
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
@@ -30,7 +30,7 @@ describe('RemotedataentrylookupComponent', () => {
   let modalService: BsModalService;
   let fixture: ComponentFixture<RemoteDataentryLookupComponent>;
   let coreService: CoreService;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
   let helpService: HelpService;
 
@@ -55,7 +55,7 @@ describe('RemotedataentrylookupComponent', () => {
         FormsModule,
       ],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         BsModalRef,
         HelpService,
@@ -196,7 +196,7 @@ describe('RemotedataentrylookupComponent', () => {
 
     it(`should return empty string - valid field`, () => {
       // Arrange
-      const myField = new FormControl('', [Validators.required, Validators.maxLength(30)]);
+      const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
       myField.setValue('123');
       myField.updateValueAndValidity();
 
@@ -210,7 +210,7 @@ describe('RemotedataentrylookupComponent', () => {
 
     it('call validationError method', () => {
       spyOn(component, 'validationError').and.callThrough();
-      const myField = new FormControl('', [
+      const myField = new UntypedFormControl('', [
         Validators.required,
         customValidators.noWhitespaceValidator(),
         customValidators.noInvalidCacheCharacters(),

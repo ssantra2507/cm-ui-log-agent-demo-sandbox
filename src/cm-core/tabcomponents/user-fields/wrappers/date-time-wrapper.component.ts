@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { FieldWrapper } from '@ngx-formly/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
@@ -161,7 +161,7 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, On
     setTimeout(() => {
       this.formTimeID = `dt-${this.field.key}-time`;
       this.formDateID = `dt-${this.field.key}-date`;
-      const formParent = this.field.formControl.parent as FormGroup;
+      const formParent = this.field.formControl.parent as UntypedFormGroup;
       this.timeFC = formParent && formParent.get(this.formTimeID);
       this.dateFC = formParent && formParent.get(this.formDateID);
       this.isInGroup = field.data.inGroup;

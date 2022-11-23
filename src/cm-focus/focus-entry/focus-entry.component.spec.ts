@@ -1,7 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { EventEmitter } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -130,7 +130,7 @@ class MockSpinnerService extends NgxSpinnerService {
 
 describe('FocusEntryComponent', () => {
   let component: FocusEntryComponent;
-  let fb: FormBuilder;
+  let fb: UntypedFormBuilder;
   let modalService: BsModalService;
   let spinnerService: NgxSpinnerService;
   let helpService: HelpService;
@@ -208,7 +208,7 @@ describe('FocusEntryComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusEntryComponent);
     component = fixture.componentInstance;
-    fb = TestBed.inject(FormBuilder);
+    fb = TestBed.inject(UntypedFormBuilder);
     modalService = TestBed.inject(BsModalService);
     spinnerService = TestBed.inject(NgxSpinnerService);
     helpService = TestBed.inject(HelpService);
@@ -222,9 +222,9 @@ describe('FocusEntryComponent', () => {
     fixture.detectChanges();
 
     component.theForm = fb.group({
-      focusDate: new FormControl(),
-      focusID: new FormControl(),
-      completed: new FormControl(),
+      focusDate: new UntypedFormControl(),
+      focusID: new UntypedFormControl(),
+      completed: new UntypedFormControl(),
       Files: fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
     component.child = new UserFieldsComponent(null, null, null, null, null, null, null);
@@ -413,7 +413,7 @@ describe('FocusEntryComponent', () => {
 
     it(`has no errors - Should return false`, () => {
       // Arrange
-      const myField = new FormControl();
+      const myField = new UntypedFormControl();
       myField.setErrors(null);
 
       // Act
@@ -425,7 +425,7 @@ describe('FocusEntryComponent', () => {
 
     it(`is valid - Should return false`, () => {
       // Arrange
-      const myField = new FormControl();
+      const myField = new UntypedFormControl();
       myField.setValidators(null);
 
       // Act
@@ -437,7 +437,7 @@ describe('FocusEntryComponent', () => {
 
     it(`has no errors, empty validator array - Should return false`, () => {
       // Arrange
-      const myField = new FormControl('', []);
+      const myField = new UntypedFormControl('', []);
 
       // Act
       const returnValue = component.hasError(myField);
@@ -448,7 +448,7 @@ describe('FocusEntryComponent', () => {
 
     it(`has more than one error - Should return true`, () => {
       // Arrange
-      const myField = new FormControl('', [Validators.maxLength(1), Validators.minLength(5)]);
+      const myField = new UntypedFormControl('', [Validators.maxLength(1), Validators.minLength(5)]);
       myField.setValue('99');
       myField.updateValueAndValidity();
 
@@ -461,7 +461,7 @@ describe('FocusEntryComponent', () => {
 
     it(`has one error and submittedInvalid - Should return true`, () => {
       // Arrange
-      const myField = new FormControl('');
+      const myField = new UntypedFormControl('');
       myField.setErrors({ testError: true });
       component.submittedInvalid = true;
 
@@ -474,7 +474,7 @@ describe('FocusEntryComponent', () => {
 
     it(`does not have required or conditionally required errors but some other single error - Should return true`, () => {
       // Arrange
-      const myField = new FormControl('');
+      const myField = new UntypedFormControl('');
       myField.setErrors({ testError: true });
 
       // Act
@@ -499,7 +499,7 @@ describe('FocusEntryComponent', () => {
 
     it(`should return empty string - valid field`, () => {
       // Arrange
-      const myField = new FormControl('', [Validators.required, Validators.maxLength(30)]);
+      const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
       myField.setValue('123');
       myField.updateValueAndValidity();
 
@@ -513,7 +513,7 @@ describe('FocusEntryComponent', () => {
     it(`should return "<fieldLabel> is required" - field is empty and submittedInvalid is true`, () => {
       // Arrange
       component.submittedInvalid = true;
-      const myField = new FormControl('', [Validators.required, Validators.maxLength(30)]);
+      const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
       //myField.setValue(null);
       myField.updateValueAndValidity();
 
@@ -527,7 +527,7 @@ describe('FocusEntryComponent', () => {
     it(`should return empty string - field is empty and submittedInvalid is false`, () => {
       // Arrange
       component.submittedInvalid = false;
-      const myField = new FormControl('', [Validators.required, Validators.maxLength(30)]);
+      const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
       //myField.setValue(null);
       myField.updateValueAndValidity();
 
@@ -541,7 +541,7 @@ describe('FocusEntryComponent', () => {
     it(`should return "Exceeds max length."`, () => {
       // Arrange
       component.submittedInvalid = false;
-      const myField = new FormControl('', [Validators.required, Validators.maxLength(30)]);
+      const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
       myField.setValue('0123456789012345678901234567890123456789');
       myField.updateValueAndValidity();
 
