@@ -1396,11 +1396,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected assignArrayTemplate(propertyName: keyof T & string, propertyTemplate, nestedTemplate = false): void {
     if (this.theData) {
       if (!this.theData[propertyName]) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
         this.theData[propertyName as string] = [];
       }
 
       const formArray = this.theForm.get(propertyName) as UntypedFormArray;
-
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
       for (let i = 0; i < this.theData[propertyName as string].length + 1; i++) {
         if (nestedTemplate) {
           //for nested template the 2nd level array template is pass by refrence, thus clone object is used
