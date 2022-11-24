@@ -47,6 +47,7 @@
                 formControlName="rdeName"
                 name="remoteDataName"
                 id="remoteDataName"
+                ngDefaultControl
                 [hasError]="addRemoteDataEntryButton && theForm.controls.rdeName.errors"
                 maxlength="35"
                 ngDefaultControl
@@ -60,7 +61,9 @@
                 formControlName="rdeSearch"
                 name="remote"
                 id="remote"
+                ngDefaultControl
                 (changed)="goNext($event)"
+                lookuptitle="Form Designer"
                 filter="{{ filterparam }}"
                 [filterParameter]="userRemotePermissions"
                 fieldLabelText="{{ title }}"
