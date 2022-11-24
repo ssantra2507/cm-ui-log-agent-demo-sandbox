@@ -40,6 +40,8 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   constantRDE = constantRDE;
   /** isEdit to check the for is edit mode or create mode */
   isEdit : boolean;
+  /** isEsd is used to check form type is user definition */
+  isEsd : boolean = false;
   /** Constructor for current instance.
   * @param authenticationService is the authentication service
   * @param patientService is the patient service
@@ -115,8 +117,11 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
     });
     this.assignFormValue();
     this.subSink.sink = this.router.events.subscribe((event) => {
-      this.getFormdetails(event);
+      this.getFormDetails(event);
     });
+    if(this.functionCode === 'ESD'){
+      this.isEsd = true;
+    }
   }
 /** for saving form details */
 
@@ -159,8 +164,8 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
         }
       });
   }
-  /** getFormdetails will check the url changes and call data */
-  public getFormdetails(event?): void {
+  /** getFormDetails will check the url changes and call data */
+  public getFormDetails(event?): void {
     this.name = '';
     if (event instanceof NavigationEnd) {
       this.assignFormValue();
@@ -228,12 +233,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
         this.patientOID = storedData.patientOID;
         this.episodeOID = storedData.episodeOID;
         this.AccessLogID = storedData.accessLogID;
-        this.formOID = storedData.formOID
-        let desc = '';
-        if (this.patient?.Info?.Name) {
-          desc += this.patient.Info.Name.replace(',', ', ');
-        }
-        this.updateMyFooter({ description: desc });
+        this.formOID = storedData.formOID;
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           if (this.theData) {
@@ -330,7 +330,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
       patientOID: this.patientOID,
       episodeOID: this.episodeOID,
       formOID: this.formOID,
-      rdeName: this.name,
+      formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
     };

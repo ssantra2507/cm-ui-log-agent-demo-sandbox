@@ -24,7 +24,7 @@ import { ApiModule as MidasApiModule, Configuration } from 'projects/cm-midas-ap
 import { FavoritelookupComponent } from 'src/cm-app/app/ui/sidebar/favoritelookup/favoritelookup.component';
 import { GlobalErrorHandler, rollbarFactory, RollbarService } from 'src/cm-core/classes/errorhandler';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { cmFormDefinitionModule } from 'src/cm-formdefinition/cm-formdefinition.module';
+import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CmRdeModule } from 'src/cm-rde/cm-rde.module';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';

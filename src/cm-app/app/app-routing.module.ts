@@ -36,7 +36,7 @@ const routes: Routes = [
   },
   {
     path: 'formdefinition',
-    loadChildren: () => import('src/cm-formdefinition/cm-formdefinition.module').then((m) => m.cmFormDefinitionModule),
+    loadChildren: () => import('src/cm-form-definition/cm-form-definition.module').then((m) => m.cmFormDefinitionModule),
     canActivate: [AuthenticationGuard],
   },
   {

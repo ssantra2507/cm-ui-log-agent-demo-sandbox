@@ -6,6 +6,6 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   patientOID: number;
   episodeOID: number;
   formOID: number;
-  rdeName: string;
+  formName: string;
   encounterOID: number;
 }
