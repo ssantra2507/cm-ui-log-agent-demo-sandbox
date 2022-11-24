@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, NgModel, Validators } from '@angular/forms';
+import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
@@ -149,7 +149,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
-   protected getDefaultRdeLookupForm(): FormGroup {
+  protected getDefaultRdeLookupForm(): FormGroup {
     return this.fb.group({
       rdeName: new FormControl('', [
         Validators.required,
