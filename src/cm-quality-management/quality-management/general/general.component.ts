@@ -11,7 +11,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -78,7 +78,7 @@ export class GeneralComponent
   /** Calling parent component method createQmReview from child */
   @Output() updateEventObj = new EventEmitter();
   /** form group variable which points to the currently selected form group (Referral form object) */
-  public currentFormGroup: FormGroup = null;
+  public currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
   public hasValue = hasValue;
   /** disableControl being imported from utilities and made a local function */
@@ -144,7 +144,7 @@ export class GeneralComponent
   constructor(
     protected modalService: BsModalService,
     private qmEventService: QMService,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private router: Router,
     private route: ActivatedRoute,
     private coreService: CoreService,
@@ -192,7 +192,7 @@ export class GeneralComponent
   public setEventGridCurrentRow(eventGridIndex: number): void {
     this.currentRow = eventGridIndex;
     const fa = this.getControls(this.theForm, 'Events');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     this.manageDisabledDGridControls();
     this.eventGridTemplate = {
       DateOfEvent: ['', [this.customValidators.dateSyntaxValidator(), this.customValidators.qmConditionallyRequired()]],
@@ -206,7 +206,7 @@ export class GeneralComponent
     };
   }
 
-  public addRow(gridIndex: number, item: FormGroup): void {
+  public addRow(gridIndex: number, item: UntypedFormGroup): void {
     this.currentRow = gridIndex;
     const eventGrid = {
       DateOfEvent: ['', [this.customValidators.dateSyntaxValidator(), this.customValidators.conditionallyRequired()]],
@@ -226,21 +226,21 @@ export class GeneralComponent
    */
   public manageDisabledDGridControls(): void {
     const dgridActive: boolean = hasValue(this.currentFormGroup);
-    const ref: FormArray = this.currentFormGroup.get('Physicians') as FormArray;
+    const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
     for (let i = 0; i < ref.length; i++) {
-      const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as FormGroup;
-      this.disableControl(physicianValue.get('Physician') as FormControl, dgridActive);
-      this.disableControl(physicianValue.get('PhysType') as FormControl, dgridActive);
-      this.disableControl(physicianValue.get('ServiceCommittee') as FormControl, dgridActive);
-      this.disableControl(physicianValue.get('QMDisposition') as FormControl, dgridActive);
-      this.disableControl(physicianValue.get('ExpectedDate') as FormControl, dgridActive);
-      this.disableControl(physicianValue.get('Template') as FormControl, dgridActive);
+      const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
+      this.disableControl(physicianValue.get('Physician') as UntypedFormControl, dgridActive);
+      this.disableControl(physicianValue.get('PhysType') as UntypedFormControl, dgridActive);
+      this.disableControl(physicianValue.get('ServiceCommittee') as UntypedFormControl, dgridActive);
+      this.disableControl(physicianValue.get('QMDisposition') as UntypedFormControl, dgridActive);
+      this.disableControl(physicianValue.get('ExpectedDate') as UntypedFormControl, dgridActive);
+      this.disableControl(physicianValue.get('Template') as UntypedFormControl, dgridActive);
     }
   }
 
   /** Validate Error Fields for Events grid */
   public validateErrorFields(): void {
-    const ref: FormArray = this.theForm.get('Events') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Events') as UntypedFormArray;
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
       // process one row at a time; exit after a single invalid item if dates, if other then build invalid characters.
@@ -266,14 +266,14 @@ export class GeneralComponent
   }
 
   /** error Check for Events Grid Data */
-  public errorCheck(item?: FormGroup, itemTemplate?): void {
+  public errorCheck(item?: UntypedFormGroup, itemTemplate?): void {
     if (item) {
       item.get('DateOfEvent').updateValueAndValidity();
       item.get('Event').updateValueAndValidity();
       if (item.get('DateOfEvent').value === '' && item.get('Event').value.OID === 0) {
-        const ref: FormArray = this.currentFormGroup.get('Physicians') as FormArray;
+        const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
         for (let i = 0; i < ref.length; i++) {
-          const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as FormGroup;
+          const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
           // Adding this special check not to trigger conditionally required validators
           // in case of Physician rows data being removed manually
           if (
@@ -299,7 +299,7 @@ export class GeneralComponent
   }
 
   /** method for checking service committee and qmDisposion feild values */
-  public templateFlagStatus(index: number, eventItem: FormGroup): boolean {
+  public templateFlagStatus(index: number, eventItem: UntypedFormGroup): boolean {
     const eventsArr = ['DateOfEvent', 'Event', 'Outcome', 'QMReviewer', 'Significance'];
     let eventArrHasData = [];
     if (eventItem) {
@@ -314,7 +314,7 @@ export class GeneralComponent
       const hasData = eventArrHasData.some((item) => !!item && item !== '');
 
       if (hasData) {
-        const fa = this.getControls(this.currentFormGroup, 'Physicians')[index] as FormGroup;
+        const fa = this.getControls(this.currentFormGroup, 'Physicians')[index] as UntypedFormGroup;
         const serviceCommitteeName = fa?.get('ServiceCommittee')?.value?.Name;
         const qmDispositionName = fa?.get('QMDisposition')?.value?.Name;
         if (Object.keys(this.eventsObj).length && this.eventsObj && this.eventsObj[this.currentRow]) {
@@ -333,12 +333,12 @@ export class GeneralComponent
   }
   /* Method to check if the Provider grid row has any values and display/hide red asterisk *
    on the Conditionally Rrequired Field ServiceCommitte Field */
-  public providerGridHasValues(index: number, eventItem: FormGroup): boolean {
+  public providerGridHasValues(index: number, eventItem: UntypedFormGroup): boolean {
     let physiciansDataExists: boolean = false;
     const physiciansArr = ['Physician', 'PhysType', 'ServiceCommittee', 'QMDisposition', 'ExpectedDate', 'Template'];
     let physiciansArrHasData = [];
     if (eventItem) {
-      const fa = this.getControls(eventItem, 'Physicians')[index] as FormGroup;
+      const fa = this.getControls(eventItem, 'Physicians')[index] as UntypedFormGroup;
       if (fa) {
         physiciansArr.forEach((key) => {
           if (key === 'ExpectedDate') {
@@ -355,7 +355,7 @@ export class GeneralComponent
 
   /* Method to check if the Event grid row has any values and display/hide red asterisk *
    on Conditionally Required Fields (DateOfEvent,Event)*/
-  public eventGridHasValues(index: number, eventItem: FormGroup): boolean {
+  public eventGridHasValues(index: number, eventItem: UntypedFormGroup): boolean {
     let eventsDataExists: boolean = false;
     const eventsArr = ['DateOfEvent', 'Event', 'Outcome', 'QMReviewer', 'Significance', 'Files'];
     let eventArrHasData = [];
@@ -367,7 +367,7 @@ export class GeneralComponent
           eventArrHasData.push(eventItem.get(key)?.value?.Name);
         }
         if (key === 'Files') {
-          const filesArr = eventItem.get('Files') as FormArray;
+          const filesArr = eventItem.get('Files') as UntypedFormArray;
           if (filesArr) {
             // Check if there are any files. we don't need to spin through all the file list.
             eventArrHasData.push(filesArr?.value[0]?.File?.Name);
@@ -382,7 +382,7 @@ export class GeneralComponent
   /** get Row Detail Label will set the label for the dependent grid. */
   public getRowDetailLabel(): string {
     const fa = this.getControls(this.theForm, 'Events');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     const eventField = currentFormGroup.get('Event');
     if (eventField) {
       if (eventField.value) {
@@ -396,11 +396,11 @@ export class GeneralComponent
 
   /** validate errors for dependent fields */
   public attributeErrorCheck(): void {
-    const ref: FormArray = this.currentFormGroup.get('Physicians') as FormArray;
+    const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
 
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
-      const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as FormGroup;
+      const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
       // doing this additional check not  to trigger conditionally required Validators (inline)
       // in case of Physician rows data being removed manually
       if (
@@ -469,7 +469,7 @@ export class GeneralComponent
    * showFileNumber - returns the number of files attached and also does an error check to update validation message
    * @param item Control used for file count
    */
-  public showFileNumber(item: FormGroup): string | number {
+  public showFileNumber(item: UntypedFormGroup): string | number {
     const fileNumber = this.CountFiles(item);
     return fileNumber >= 10 ? '9+' : fileNumber;
   }
@@ -483,7 +483,7 @@ export class GeneralComponent
   }
 
   /** Method for Checking review status Y or N Based on qmDisposion dictionary selected value  */
-  public setReviewStatus(physicianGroupIndex: number, physiciansGroup: FormGroup): void {
+  public setReviewStatus(physicianGroupIndex: number, physiciansGroup: UntypedFormGroup): void {
     this.updateEventObj.emit();
     setTimeout(() => {
       const qmDispositionOID = physiciansGroup?.get('QMDisposition')?.value?.OID;
@@ -501,7 +501,7 @@ export class GeneralComponent
   /** Method for auto populating the Default Significance value,which is mapped in outcomes dictionary for a selected outcome */
   public getDefaultSignificance(): void {
     const fa = this.getControls(this.theForm, 'Events');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     const outcomeField = currentFormGroup?.get('Outcome');
     const significanceField = currentFormGroup?.get('Significance');
     if (outcomeField?.value) {
@@ -516,7 +516,7 @@ export class GeneralComponent
   }
 
   /** changes the procedure name value to the abbreviated procedure name to match .net */
-  public procedureChanged(form: FormGroup): void {
+  public procedureChanged(form: UntypedFormGroup): void {
     if (form.get('SurgicalProcedure')?.value?.OID) {
       const procedure: DictTerm = form.get('SurgicalProcedure')?.value;
       if (!procedure.Name?.startsWith(procedure.Code)) {
@@ -528,7 +528,7 @@ export class GeneralComponent
   }
 
   /** surgical procedure name value to the name to match .net */
-  public surgicalProcedureChanged(form: FormGroup): void {
+  public surgicalProcedureChanged(form: UntypedFormGroup): void {
     if (form.get('SurgicalProcedure')?.value.OID) {
       const surgicalProcedure: DictTerm = form.get('SurgicalProcedure')?.value;
       let valueName = '';
@@ -571,7 +571,7 @@ export class GeneralComponent
    * */
 
   private validateServiceCommitteeChanges(childi: number): void {
-    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as FormGroup;
+    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const newServiceCommitteeField = physiciansGroup?.get('ServiceCommittee');
     const oldServiceCommitteeField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.ServiceCommittee;
     const qmDispositionOID = physiciansGroup.get('QMDisposition')?.value?.OID;
@@ -651,7 +651,7 @@ export class GeneralComponent
    * @param childi row number of the Provider Attribution grid
    * */
   private validatePhysicianChanges(childi: number): void {
-    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as FormGroup;
+    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const physician = physiciansGroup?.get('Physician');
 
     if (this.IsDefaultPhysServiceAllowed) {
@@ -684,7 +684,7 @@ export class GeneralComponent
    * @returns Observable<unknown>
    */
   private showPhysicianChangeModalAndSetValue(res: DictItem, childi: number): Observable<unknown> {
-    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as FormGroup;
+    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const physician = physiciansGroup?.get('Physician');
     const serviceComField = physiciansGroup?.get('ServiceCommittee');
     const qmDispostionField = physiciansGroup?.get('QMDisposition');
@@ -763,7 +763,7 @@ export class GeneralComponent
    * @param childi row number of the Provider Attribution grid
    * */
   private validateQMDispositionChanges(childi: number): void {
-    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as FormGroup;
+    const physiciansGroup = this.getControls(this.currentFormGroup, 'Physicians')[childi] as UntypedFormGroup;
     const newQMDispositionField = physiciansGroup?.get('QMDisposition');
     const oldQMDispositionField = this.theModel?.Events[this.currentRow]?.Physicians[childi]?.QMDisposition;
     const newServiceCommitteeField = physiciansGroup?.get('ServiceCommittee');
@@ -842,7 +842,7 @@ export class GeneralComponent
    * @param item is the form field being checked.
    */
   private deleteItem(index: number, item: AbstractControl, eventGridTemplate: QualityManagementEvent): void {
-    const fa = item?.parent as FormArray;
+    const fa = item?.parent as UntypedFormArray;
     if (fa?.length === 1) {
       return;
     } else if (this.canDeleteItem(index, item)) {
@@ -866,9 +866,9 @@ export class GeneralComponent
         finishedSubscriber.unsubscribe();
 
         if (this.messageRef?.content?.formsaved && this.messageRef?.content?.value === 'OK') {
-          const ref: FormArray = this.currentFormGroup.get('Physicians') as FormArray;
+          const ref: UntypedFormArray = this.currentFormGroup.get('Physicians') as UntypedFormArray;
           for (let i = 0; i < ref.length - 1; i++) {
-            const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as FormGroup;
+            const physicianValue = this.getControls(this.currentFormGroup, 'Physicians')[i] as UntypedFormGroup;
             physicianValue.get('Physician').setValue({ OID: '', Code: '', Name: '' });
             physicianValue.get('PhysType').setValue({ OID: '', Code: '', Name: '' });
             physicianValue.get('ServiceCommittee').setValue({ OID: '', Code: '', Name: '' });
@@ -904,11 +904,11 @@ export class GeneralComponent
     itemTemplate: QualityManagementEvent,
     gridName: string
   ): void {
-    const pasteItem = this.clipboard[itemName] as FormControl;
+    const pasteItem = this.clipboard[itemName] as UntypedFormControl;
     if (pasteItem) {
-      const fb = new FormBuilder();
-      const physiciansArr = item.get('Physicians') as FormArray;
-      const filesArr = item.get('Files') as FormArray;
+      const fb = new UntypedFormBuilder();
+      const physiciansArr = item.get('Physicians') as UntypedFormArray;
+      const filesArr = item.get('Files') as UntypedFormArray;
       while (physiciansArr?.length) {
         physiciansArr.removeAt(0);
       }

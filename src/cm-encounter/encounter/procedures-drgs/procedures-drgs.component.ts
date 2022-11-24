@@ -9,7 +9,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import * as moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -90,7 +90,7 @@ export class ProceduresDrgsComponent
   }
 
   /** get Row Detail Label will set the label for the dependent grid. */
-  getRowDetailLabel(item: FormGroup) {
+  getRowDetailLabel(item: UntypedFormGroup) {
     const proc = item.get('Procedure');
     if (proc) {
       if (proc.value) {
@@ -147,7 +147,7 @@ export class ProceduresDrgsComponent
 
   /** setting procedure grid lengh for viewmore and viewless button */
   private setProcedureGridlength(): void {
-    const procs = this.theForm.get('Procedures') as FormArray;
+    const procs = this.theForm.get('Procedures') as UntypedFormArray;
     this.procedureGridLength = procs.length;
     if (this.isProceduresTabBtnClicked && this.procedureGridLength === this.defaultNoOfRows) {
       this.isProceduresTabBtnClicked = false;
@@ -169,7 +169,7 @@ export class ProceduresDrgsComponent
   /** get the CPT Modifier Field Data */
   private getCptModifierFieldData(): string {
     const fa = this.getControls(this.theForm, 'Procedures');
-    const fg = fa[this.currentRow] as FormGroup;
+    const fg = fa[this.currentRow] as UntypedFormGroup;
     return fg.get('CPTModifierDetails').value[0].CPTModifier.Name as string;
   }
 }

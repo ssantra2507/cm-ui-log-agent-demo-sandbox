@@ -1,5 +1,5 @@
 import { CMValidators } from './validators';
-import { FormControl, FormBuilder } from '@angular/forms';
+import { UntypedFormControl, UntypedFormBuilder } from '@angular/forms';
 
 describe('Validators', () => {
   it('should create an instance', () => {
@@ -9,9 +9,9 @@ describe('Validators', () => {
   it('should return null (no validation error) when control is undefined', () => {
     // Arrange
     const cmv = new CMValidators();
-    const fb = new FormBuilder();
+    const fb = new UntypedFormBuilder();
     const testForm = fb.group({
-      focusDate: new FormControl(),
+      focusDate: new UntypedFormControl(),
     });
     testForm.get('focusDate').setValidators(cmv.dateSyntaxValidator());
 
@@ -27,9 +27,9 @@ describe('Validators', () => {
     it(`should validate SSN`, () => {
       // Arrange
       const cmv = new CMValidators();
-      const fb = new FormBuilder();
+      const fb = new UntypedFormBuilder();
       const testForm = fb.group({
-        sSN: new FormControl(),
+        sSN: new UntypedFormControl(),
       });
       testForm.get('sSN').setValidators(cmv.ssnValidator());
 
@@ -45,9 +45,9 @@ describe('Validators', () => {
     it(`should validate SSN abc`, () => {
       // Arrange
       const cmv = new CMValidators();
-      const fb = new FormBuilder();
+      const fb = new UntypedFormBuilder();
       const testForm = fb.group({
-        sSN: new FormControl(),
+        sSN: new UntypedFormControl(),
       });
       testForm.get('sSN').setValidators(cmv.ssnValidator());
 
@@ -64,9 +64,9 @@ describe('Validators', () => {
     it(`should validate SSN 123456789`, () => {
       // Arrange
       const cmv = new CMValidators();
-      const fb = new FormBuilder();
+      const fb = new UntypedFormBuilder();
       const testForm = fb.group({
-        sSN: new FormControl(),
+        sSN: new UntypedFormControl(),
       });
       testForm.get('sSN').setValidators(cmv.ssnValidator());
 
@@ -83,9 +83,9 @@ describe('Validators', () => {
     it(`should validate SSN 123-45-6789`, () => {
       // Arrange
       const cmv = new CMValidators();
-      const fb = new FormBuilder();
+      const fb = new UntypedFormBuilder();
       const testForm = fb.group({
-        sSN: new FormControl(),
+        sSN: new UntypedFormControl(),
       });
       testForm.get('sSN').setValidators(cmv.ssnValidator());
 
@@ -102,9 +102,9 @@ describe('Validators', () => {
     it(`should validate SSN 123 45 6789`, () => {
       // Arrange
       const cmv = new CMValidators();
-      const fb = new FormBuilder();
+      const fb = new UntypedFormBuilder();
       const testForm = fb.group({
-        sSN: new FormControl(),
+        sSN: new UntypedFormControl(),
       });
       testForm.get('sSN').setValidators(cmv.ssnValidator());
 
