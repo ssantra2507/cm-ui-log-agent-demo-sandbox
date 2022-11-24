@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { AbstractControl, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, NgModel, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, NgModel, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
@@ -149,14 +149,14 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
-  protected getDefaultRdeLookupForm(): UntypedFormGroup {
+   protected getDefaultRdeLookupForm(): FormGroup {
     return this.fb.group({
-      rdeName: new UntypedFormControl('', [
+      rdeName: new FormControl('', [
         Validators.required,
         this.customValidators.noInvalidCacheCharacters(),
         this.customValidators.noWhitespaceValidator(),
       ]),
-      rdeSearch: new UntypedFormControl('', {
+      rdeSearch: new FormControl('', {
         // this onblur doesn't seem to be working correctly, it is always firing on change.
         updateOn: 'blur',
       }),
