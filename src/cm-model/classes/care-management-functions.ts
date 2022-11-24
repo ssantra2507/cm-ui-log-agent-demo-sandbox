@@ -1249,20 +1249,38 @@ export class CareManagementFunctions {
   public getFormDesignerNavigationSubMenu(): CMFunction[] {
     let result = [
       {
-        FunctionCode: MidasFunctions.RDEDR,
-        DisplayName: 'Risk',
+        FunctionCode: MidasFunctions.FD,
+        DisplayName: 'Focus Definition',
+        DisplayCode: 'RDEDP',
+      },
+      {
+        DisplayCode: 'ESD',
+        FunctionCode: MidasFunctions.ESD,
+        DisplayName: 'User Fields Definition',
+      },
+      {
         DisplayCode: 'RDEDR',
+        FunctionCode: MidasFunctions.RDEDR,
+        DisplayName: 'Remote Data Entry Definition',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.RDEDR,
+            DisplayName: 'Risk',
+            DisplayCode: 'RDEDR',
+          },
+          {
+            DisplayCode: 'RDEDP',
+            FunctionCode: MidasFunctions.RDEDP,
+            DisplayName: 'Patient Relation',
+          },
+          {
+            FunctionCode: MidasFunctions.RDEEHE,
+            DisplayName: 'Employee Health',
+            DisplayCode: 'RDEEHE',
+          },
+        ],
       },
-      {
-      DisplayCode: 'RDEDP',
-      FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Patient Relation',
-      },
-      {
-        FunctionCode: MidasFunctions.RDEEHE,
-        DisplayName: 'Employee Health',
-        DisplayCode: 'RDEEHE'
-      }]
+    ];
     for (let cmFunction of result) {
       this.applyFunctionProperty(cmFunction);
     }
