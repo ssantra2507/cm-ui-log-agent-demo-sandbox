@@ -124,7 +124,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
    */
-   public saveForm(): void {  
+   public saveForm(): void {
     //adudit log
     if(this.isEdit){
       this.theData ={
@@ -132,7 +132,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
         Name : this.theForm.value.name
       }
     this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    this.AccessLogSaved = true;  
+    this.AccessLogSaved = true;
   }
     else{
       this.theData ={

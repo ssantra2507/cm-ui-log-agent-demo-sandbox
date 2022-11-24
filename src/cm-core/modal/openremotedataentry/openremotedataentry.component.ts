@@ -13,9 +13,9 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { Router } from '@angular/router';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { Utilities } from '../../classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { Utilities } from '../../classes/utilities';
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a focus study.  This will allow bringing up module forms.
