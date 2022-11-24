@@ -1,5 +1,5 @@
 import { Component, DoCheck, Input, OnDestroy, OnInit } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
@@ -41,7 +41,7 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   @Input() reviewSeries: Array<QualityMgmtReviewReview>;
 
   /** Selected Form Group */
-  public currentFormGroup: FormGroup = null;
+  public currentFormGroup: UntypedFormGroup = null;
   /** Error message for invalid interview data */
   public eventGridErrorMessage = '';
   /** object containing modal panel */
@@ -73,7 +73,7 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   ngOnInit(): void {
     this.setCurrentRow(0);
     const fa = this.getControls(this.theForm, 'ReviewSeries');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
   }
 
   /** Detech the Changes */
@@ -95,7 +95,7 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   }
 
   /** error Check for Events Grid Data */
-  public errorCheck(item?: FormGroup): void {
+  public errorCheck(item?: UntypedFormGroup): void {
     if (item) {
       item.updateValueAndValidity();
       item.get('RoutingDisposition').updateValueAndValidity();
@@ -109,8 +109,8 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   /** Validate Error Fields for Review Series grid */
   public validateErrorFields(): void {
     let refmsg = '';
-    const revSeries: FormArray = this.theForm.get('ReviewSeries') as FormArray;
-    const routeDisp: FormArray = revSeries.controls[this.currentRow].get('RoutingDispositions') as FormArray;
+    const revSeries: UntypedFormArray = this.theForm.get('ReviewSeries') as UntypedFormArray;
+    const routeDisp: UntypedFormArray = revSeries.controls[this.currentRow].get('RoutingDispositions') as UntypedFormArray;
     this.routingDisLength = routeDisp.length - 1;
     for (let i = 0; i < routeDisp.length; i++) {
       const routingDispositionHasError = routeDisp.controls[i]
@@ -148,7 +148,7 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
     this.eventGridErrorMessage = refmsg;
   }
 
-  public setDefaultServiceCommittee(item: FormGroup): void {
+  public setDefaultServiceCommittee(item: UntypedFormGroup): void {
     if (item.get('RoutingDisposition').value?.OID) {
       item.get('ServiceCommitteeReferral').setValue(this.theForm.get('ServiceCommittee').value);
     }
@@ -166,7 +166,7 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
   }
 
   /** triggers when ever template is added and will check if Routing is present */
-  public addedTemplate(item: FormGroup): void {
+  public addedTemplate(item: UntypedFormGroup): void {
     const routeDispHasValue = hasValue(item.get('RoutingDisposition'));
     const templateHasValue = hasValue(item.get('Template'));
     if (!routeDispHasValue && templateHasValue) {
@@ -190,13 +190,13 @@ export class ProcessComentsComponent extends MidasTabComponent<QREvent> implemen
    * showFileNumber - returns the number of files attached and also does an error check to update validation message
    * @param item Control used for file count
    */
-  public showFileNumber(item: FormGroup): string | number {
+  public showFileNumber(item: UntypedFormGroup): string | number {
     const fileNumber = this.CountFiles(item);
     return fileNumber >= 10 ? '9+' : fileNumber;
   }
   /** Validating date for the reviews */
   public dateValidation(): void {
-    const revSeries: FormArray = this.theForm?.get('ReviewSeries') as FormArray;
+    const revSeries: UntypedFormArray = this.theForm?.get('ReviewSeries') as UntypedFormArray;
     let refmsg = '';
 
     if (this.hasError(revSeries?.controls[this.currentRow]?.get('DateOfReview'))) {

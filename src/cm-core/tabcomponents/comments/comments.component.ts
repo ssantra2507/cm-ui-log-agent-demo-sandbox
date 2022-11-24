@@ -1,5 +1,5 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { FormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
 
@@ -13,7 +13,7 @@ import { Utilities } from '../../classes/utilities';
 /** comments component is the class used to manage the components tab on theForm */
 export class CommentsComponent implements OnInit {
   /** theForm is the form object for the Form */
-  @Input() theForm: FormGroup;
+  @Input() theForm: UntypedFormGroup;
   /** Flag that indicates whether secure comments may be modified */
   @Input() secureOverride: boolean;
   /** Flag that indicates whether Abstracts are secure */

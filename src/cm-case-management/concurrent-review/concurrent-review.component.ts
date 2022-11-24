@@ -7,7 +7,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -86,7 +86,7 @@ export class HCMConcurrentReviewComponent
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: FormBuilder,
+    fb: UntypedFormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -236,7 +236,7 @@ export class HCMConcurrentReviewComponent
     this.clearEmpty(this.theData.Payers);
   }
 
-  protected getReactiveForm(): FormGroup {
+  protected getReactiveForm(): UntypedFormGroup {
     return this.fb.group({
       // General Tab
       DateOfReview: [
@@ -454,7 +454,7 @@ export class HCMConcurrentReviewComponent
   // TODO: This should probably mostly be refactored with the method in the superclass...
   // Overriding for now, because this needs to handle both user fields.
   /** ngAfterViewInit - Last initialization lifecycle method. Sets the status of the form */
-  ngAfterViewInit(theForm?: FormGroup, theData?: HCMConcurrentReview) {
+  ngAfterViewInit(theForm?: UntypedFormGroup, theData?: HCMConcurrentReview) {
     //used setInterval as ViewChild was returing null for some cases
     if (this.submittedInvalid && this.rulesService) {
       const childInterval = setInterval(() => {
