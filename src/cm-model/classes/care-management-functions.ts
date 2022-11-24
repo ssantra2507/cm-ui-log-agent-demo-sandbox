@@ -290,6 +290,90 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+  public static RdeDefinitionRisk: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDEDR,
+    IDView: 'RDEDRI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition/entry',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 11,
+    GlobalReference: ['MIDRSKE, MIDRSK'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
+  public static RdeDefinitionPat: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDEDP,
+    IDView: 'RDEDPI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition/entry',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 36,
+    GlobalReference: ['	MIDCRE, MIDCR'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
+  public static RdeDefinitionEmployee: CMModuleFunction = {
+    IDEdit: MidasFunctions.RDEEHE,
+    IDView: 'RDEEHEI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition/entry',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 40,
+    GlobalReference: ['MIDEMPE, MIDEMP'],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
   public static QualityManagement: CMModuleFunction = {
     IDEdit: MidasFunctions.QAE,
     IDView: MidasFunctions.QAI,

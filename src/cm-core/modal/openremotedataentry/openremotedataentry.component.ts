@@ -2,17 +2,20 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, NgModel, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { AuthenticationService } from 'src/cm-services/public-api';
+import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { Navigation } from 'src/cm-core/classes/navigation';
+import { Router } from '@angular/router';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { Utilities } from '../../classes/utilities';
-
+import { TooltipDirective } from 'ngx-bootstrap/tooltip';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a focus study.  This will allow bringing up module forms.
@@ -41,10 +44,14 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   userRemotePermissions: string = '';
   /**  remoteDataName: Used to input parameter  */
   remoteDataName: string = '';
+  /** nv - navigation Variable for navigating to other features */
+  nv: Navigation;
   /**  Facility: Used as a search parameter  */
   remote: DictTerm = null;
   /** Boolean going to form */
   addRemoteDataEntryButton = false;
+  /** Parameters to pass though navigation */
+  navParams = {};
   cmFunction: CMFunction;
   /** filterparam - filter dictionary value based on risk  */
   filterparam: string = '';
@@ -55,10 +62,12 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param authservice - authentication service - needs to be public for unit tests.
    * @param toastr - Toaster Service
+   * @param router - Router
    * @param modalService - Modal Service
    * @param helpService is the instance of Help Service
    * @param fb is the form builder
    * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param rdeDefinitionService service file for call api service
    */
   constructor(
     public modalRef: BsModalRef,
@@ -67,10 +76,26 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     protected modalService: BsModalService,
     protected helpService: HelpService,
     protected fb: FormBuilder,
-    protected customValidators: CMValidators
+    private router: Router,
+    protected customValidators: CMValidators,
+    private openitemsService: OpenitemsService,
+    private lockingService: LockingService,
+    private encounterService: EncounterService,
+    private storageService: SessionStorageService,
+    private rdeDefinitionService: FormDefinitionService
   ) {
     super();
+    this.nv = new Navigation(
+      this.toastr,
+      this.router,
+      this.authservice,
+      this.modalService,
+      this.openitemsService,
+      this.lockingService,
+      this.encounterService
+    );
   }
+
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
@@ -165,28 +190,77 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.addRemoteDataEntryButton = false;
             this.theForm.get('rdeName').setValue('');
-            this.theForm.markAsPristine();
           }
         }
       });
     } else if (this.addRemoteDataEntryButton || !this.theForm.get('rdeName').dirty) {
       this.addRemoteDataEntryButton = false;
       this.theForm.get('rdeName').setValue('');
-      this.theForm.markAsPristine();
     }
   }
   /**Add new data */
   public addRemoteData(): void {
     this.theForm.get('rdeSearch').setValue('');
-    this.remoteDataName = '';
     this.addRemoteDataEntryButton = true;
     this.tooltip.hide();
+    this.remoteDataName = '';
   }
 
   /**Save the data */
   public saveRemoteDataEntry(): void {
-    this.toastr.success(constantRDE.SucessSave, '', { positionClass: 'toast-top-center' });
-    this.modalRef.hide();
+    this.storageService.setItem('name', this.theForm.value.rdeName ? this.theForm.value.rdeName : '');
+    this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(responce => {
+      if (responce.IsDuplicate) {
+        this.duplicatevaluemodel(this.theForm.value.rdeName);
+      } else {
+        this.modalRef.hide();
+        this.nv.navigate(
+          this.cmFunction?.FunctionCode,
+          0,
+          0,
+          0,
+          '',
+          this.messageRef,
+          this.modalRef,
+          this.navParams,
+          0
+        );
+      }
+    })
+  }
+
+  /** Go next */
+  public goNext(event): void {
+    this.remote = event
+    const formId = parseInt(event.OID)
+    if (this.remote.OID !== 0) {
+      this.modalRef.hide();
+      this.nv.navigate(
+        this.cmFunction.FunctionCode,
+        0,
+        0,
+        0,
+        '',
+        this.messageRef,
+        this.modalRef,
+        this.navParams,
+        formId
+      );
+    }
+  }
+
+  public duplicatevaluemodel(name): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        message: name + constantRDE.DuplicateMessage,
+        icon: MessageIcon.warning,
+        cancelbuttontext: 'Ok',
+        responseButtons: [
+        ],
+      },
+      'message-dialog'
+    );
+    this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
   }
 
   /** Loads Help Documentation */

@@ -3,9 +3,11 @@ export class constantRDE {
   static riskRDE = 'Risk Remote Data Entry Definition';
   static employeeHealthRDE = 'Employee Health Remote Data Entry Definition';
   static patrelRDE = 'Pat Rel Remote Data Entry Definition';
+  static UserFieldDefinition = 'User Field Definition';
   static FocusDefnRisk = 'FocusDefnRisk';
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';
   static FocusDefnPatRelations = 'FocusDefnPatRelations';
+  static DuplicateMessage = ' is an existing Remote Data Entry name. Use another name.';
   static Name = 'Name';
   static Validcharacter = 'Enter the valid character.';
   static SucessSave = 'Successfully saved.';

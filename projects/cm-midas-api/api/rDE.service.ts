@@ -17,6 +17,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { FocusCriteriaDefnCheckName } from '../model/focusCriteriaDefnCheckName';
 import { RDEFormInfo } from '../model/rDEFormInfo';
 import { RDEParameters } from '../model/rDEParameters';
 import { UIUXSaveReturnValues } from '../model/uIUXSaveReturnValues';
@@ -317,6 +318,54 @@ export class RDEService {
         return this.httpClient.request<string>('post',`${this.basePath}/api/RDE/filelinks/set`,
             {
                 body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param formName 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public userFormDefnCheckName(formName: string, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnCheckName>;
+    public userFormDefnCheckName(formName: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnCheckName>>;
+    public userFormDefnCheckName(formName: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnCheckName>>;
+    public userFormDefnCheckName(formName: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (formName === null || formName === undefined) {
+            throw new Error('Required parameter formName was null or undefined when calling userFormDefnCheckName.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusCriteriaDefnCheckName>('get',`${this.basePath}/api/RDE/form/UserFormCheckName/${encodeURIComponent(String(formName))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

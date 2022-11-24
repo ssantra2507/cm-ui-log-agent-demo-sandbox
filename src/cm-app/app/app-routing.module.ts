@@ -35,6 +35,11 @@ const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'formdefinition',
+    loadChildren: () => import('src/cm-formdefinition/cm-formdefinition.module').then((m) => m.cmFormDefinitionModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'home',
     component: HomeComponent,
     canActivate: [AuthenticationGuard],
