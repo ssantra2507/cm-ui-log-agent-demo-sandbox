@@ -5,7 +5,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import * as testData from '../../test-data/variables';
@@ -65,7 +65,7 @@ describe('SidebarComponent', () => {
         ApiAuthService,
         ApiHomeService,
         ApiHelpService,
-        FormBuilder,
+        UntypedFormBuilder,
         CMValidators,
       ],
     }).compileComponents();

@@ -6,7 +6,7 @@ import {
   FormGroupDirective,
   ReactiveFormsModule,
   FormControlDirective,
-  FormArray,
+  UntypedFormArray,
 } from '@angular/forms';
 import { DictionaryMultRComponent } from './dictionarymultr.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -66,7 +66,7 @@ xdescribe('DictionaryMultRComponent', () => {
 
   it('blur - Typeahead value matches no dictionary entry', () => {
     /* Testing case where typeahead value matches no dictionary entry */
-    const fa = component.controlForm.form.get(component.fgName) as FormArray;
+    const fa = component.controlForm.form.get(component.fgName) as UntypedFormArray;
     const item = fa.controls[1];
 
     item.setValue({ Parameter: '', ParameterName: 'thisIsATestThatMatchesNothing' });
@@ -84,7 +84,7 @@ xdescribe('DictionaryMultRComponent', () => {
 
   it('blur - Typeahead value matches one dictionary entry', () => {
     /* Testing case where typeahead value matches one dictionary entry */
-    const fa = component.controlForm.form.get(component.fgName) as FormArray;
+    const fa = component.controlForm.form.get(component.fgName) as UntypedFormArray;
     const item = fa.controls[1];
 
     item.setValue({ Parameter: '', ParameterName: 'accid' });
@@ -104,7 +104,7 @@ xdescribe('DictionaryMultRComponent', () => {
 
   it('blur - Typeahead value matches more than one dictionary entry', () => {
     /* Testing case where typeahead value matches more than one dictionary entry */
-    const fa = component.controlForm.form.get(component.fgName) as FormArray;
+    const fa = component.controlForm.form.get(component.fgName) as UntypedFormArray;
     const item = fa.controls[1];
 
     item.setValue({ Parameter: '', ParameterName: 'ade' });

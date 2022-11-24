@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -38,7 +38,7 @@ export class ObservationComponent extends ModuleComponent<Observation, Observati
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: FormBuilder,
+    fb: UntypedFormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -139,7 +139,7 @@ export class ObservationComponent extends ModuleComponent<Observation, Observati
     };
   }
 
-  protected getReactiveForm(): FormGroup {
+  protected getReactiveForm(): UntypedFormGroup {
     return this.fb.group({
       EncounterOID: [''],
       PatientOID: [''],

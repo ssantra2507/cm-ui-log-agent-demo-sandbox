@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ChangeDetectorRef, Directive, NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormArray, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
@@ -44,7 +44,7 @@ describe('GeneralComponent', () => {
   let component: GeneralComponent;
   let cd: ChangeDetectorRef;
   let fixture: ComponentFixture<GeneralComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -69,7 +69,7 @@ describe('GeneralComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         ChangeDetectorRef,
@@ -116,7 +116,7 @@ describe('GeneralComponent', () => {
       Location: ['', Validators.required],
       Type: ['', Validators.required],
       EnteredBy: ['', Validators.required],
-      RiskParameters: new FormArray([]),
+      RiskParameters: new UntypedFormArray([]),
       riskParameterName: '',
       InfoSource: '',
       Time: '',

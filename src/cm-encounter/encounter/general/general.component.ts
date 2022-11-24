@@ -9,7 +9,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -117,7 +117,7 @@ export class EncounterGeneralComponent
     protected modalService: BsModalService,
     protected patientService: PatientService,
     protected rulesService: RulesService,
-    private fb: FormBuilder
+    private fb: UntypedFormBuilder
   ) {
     super(modalService);
   }
@@ -162,7 +162,7 @@ export class EncounterGeneralComponent
   /** change the encounter types from being inside of individual array items to being in one array for the dictionary filter */
   encounterTypesToDictionaryFilter() {
     const ects: DictTerm[] = [];
-    const fa: FormArray = this.theForm.get('EncounterIDNumbers') as FormArray;
+    const fa: UntypedFormArray = this.theForm.get('EncounterIDNumbers') as UntypedFormArray;
     for (let i = 0; i < fa.controls.length - 1; i++) {
       if (hasValue(fa.controls[i].get('EncounterIDType'))) {
         ects.push(fa.controls[i].get('EncounterIDType').value);
@@ -188,11 +188,11 @@ export class EncounterGeneralComponent
         return null;
       }
 
-      let fa: FormArray = null;
+      let fa: UntypedFormArray = null;
       if (this.theForm.get('GeneralTab')) {
-        fa = this.theForm.get('GeneralTab').get('Providers') as FormArray;
+        fa = this.theForm.get('GeneralTab').get('Providers') as UntypedFormArray;
       } else {
-        fa = this.theForm.get('Providers') as FormArray;
+        fa = this.theForm.get('Providers') as UntypedFormArray;
       }
 
       if (!control.value.OID) {
@@ -204,7 +204,7 @@ export class EncounterGeneralComponent
         // console.log('PTI: evaluating' + JSON.stringify(control.value));
         let cnt = 0;
         for (let i = 0; i < fa.length; i++) {
-          const cont: FormControl = fa.controls[i].get('ProviderType') as FormControl;
+          const cont: UntypedFormControl = fa.controls[i].get('ProviderType') as UntypedFormControl;
           if (cont.value.OID.toString() === control.value.OID.toString()) {
             cnt++;
           }
@@ -243,7 +243,7 @@ export class EncounterGeneralComponent
   /** error Check for PatientID Data
    * @param item FormGroup - The actual formgroup to check for errors
    */
-  errorCheck(item: FormGroup) {
+  errorCheck(item: UntypedFormGroup) {
     if (item.get('EncounterIDType').value && item.get('EncounterIDType').value.Code === 'SSN') {
       item
         .get('EncounterIDNumber')
@@ -253,7 +253,7 @@ export class EncounterGeneralComponent
     }
 
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('EncounterIDNumbers') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('EncounterIDNumbers') as UntypedFormArray;
     this.encounterIdNumGridLength = ref.length;
     if (this.isGeneralTabBtnClicked && this.encounterIdNumGridLength === this.intialNumofRows) {
       this.isGeneralTabBtnClicked = false;
@@ -294,7 +294,7 @@ export class EncounterGeneralComponent
    * @param item FormGroup - item of EncounterIDNumbers control
    * @return boolean - Whether or not the patient ID is valid
    */
-  public isInvalidPatientID(item: FormGroup): boolean {
+  public isInvalidPatientID(item: UntypedFormGroup): boolean {
     if (this.encounterIdValidation?.length === 0) {
       return false;
     }
@@ -320,7 +320,7 @@ export class EncounterGeneralComponent
 
   /** setting providers grid length */
   public setProvidersGridLength(): void {
-    const thePTypes: FormArray = this.theForm.get('Providers') as FormArray;
+    const thePTypes: UntypedFormArray = this.theForm.get('Providers') as UntypedFormArray;
     this.providersGridLength = thePTypes.length;
     if (this.isProvidersTabBtnClicked && this.providersGridLength === this.intialNumofRows) {
       this.isProvidersTabBtnClicked = false;

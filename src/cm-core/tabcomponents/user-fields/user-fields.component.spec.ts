@@ -4,7 +4,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { UserFieldsComponent } from './user-fields.component';
 import { CMValidators } from '../../classes/validators';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { FormBuilder } from '@angular/forms';
+import { UntypedFormBuilder } from '@angular/forms';
 import { CoreService } from 'src/cm-services/public-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -42,7 +42,7 @@ describe('UserFieldsComponent', () => {
       providers: [
         CMValidators,
         AuthenticationService,
-        FormBuilder,
+        UntypedFormBuilder,
         CoreService,
         RulesService,
         BsModalService,
