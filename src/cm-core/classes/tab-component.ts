@@ -31,7 +31,7 @@ import { CleanUpComponent } from './clean-up-component';
 })
 export abstract class MidasTabComponent<T> extends CleanUpComponent implements OnInit, AfterViewInit, OnDestroy {
   /** theForm is the responsive form group for the Form */
-  @Input() theForm: FormGroup;
+  @Input() theForm: FormGroup = new FormGroup({});
   /** theModel is the overall data model for the form */
   @Input() theModel: T;
   /** Used to determine inquiry mode. */
@@ -122,7 +122,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   /** Determines if the grid is in invalid state (no check for error, only state) */
   public isGridInvalid(fieldName: string): boolean {
     const field = this.theForm.get(fieldName);
-    return field.invalid;
+    return field?.invalid;
   }
 
   /** Get CSS classes for grid div wrapper */

@@ -35,10 +35,10 @@ export class EpisodeselectComponent implements OnInit {
   /** formResult is the result of the saved form, it is either an episode JSON object, null if not closed,
    * false if closed without saving or 'NEW' if a new event is chosen.
    */
-  formResult: EpisodeLUResultsEpisode | string = null;
+  formResult: EpisodeLUResultsEpisode | any = null;
 
   /** Non-Patient object passed into the episode lookup. */
-  nonpatient: string = null;
+  nonpatient: any = null;
 
   /** flag for determining which form type user is on. */
   toggleformsflag: boolean;

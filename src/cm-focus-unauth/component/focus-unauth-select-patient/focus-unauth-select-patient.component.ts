@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Table } from 'primeng/table';
 import { fieldMarkupText, Utilities } from 'src/cm-core/classes/utilities';
@@ -57,7 +57,8 @@ export class FocusUnauthSelectPatientComponent extends CleanUpComponent implemen
     private fb: FormBuilder,
     protected customValidators: CMValidators,
     private patientService: PatientService,
-    public rdeService: RdeService
+    public rdeService: RdeService,
+    private cdRef: ChangeDetectorRef
   ) {
     super();
   }
@@ -95,6 +96,7 @@ export class FocusUnauthSelectPatientComponent extends CleanUpComponent implemen
     this.subSink.sink = this.focusForm.controls.searchBy.valueChanges.subscribe(() => {
       this.toggleLookup();
     });
+    this.cdRef.detectChanges();
   }
 
   /** Toggle Lookup Type */

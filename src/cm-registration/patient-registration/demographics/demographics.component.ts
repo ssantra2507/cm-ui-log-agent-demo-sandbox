@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges, Output, EventEmitter } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, Output, EventEmitter, ChangeDetectorRef } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -79,7 +79,8 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
     public utils: Utilities,
     private registrationService: RegistrationService,
     protected modalService: BsModalService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    private cdRef: ChangeDetectorRef
   ) {
     super(modalService, uiControlComponentService);
   }
@@ -87,7 +88,9 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
   /**
    * Initialization Function
    */
-  ngOnInit() {}
+  ngOnInit() {
+    this.cdRef.detectChanges();
+  }
 
   /**
    * on changes

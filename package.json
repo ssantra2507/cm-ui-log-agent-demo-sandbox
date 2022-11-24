@@ -61,7 +61,7 @@
     "linq-to-typescript": "^9.0.0",
     "lodash": "^4.17.21",
     "moment": "^2.29.1",
-    "ngx-bootstrap": "^5.6.2",
+    "ngx-bootstrap": "^8.0.0",
     "ngx-clipboard": "^12.3.0",
     "ngx-device-detector": "^3.0.0",
     "ngx-formly-tabs": "^5.1.0",

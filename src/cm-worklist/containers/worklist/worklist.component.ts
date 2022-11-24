@@ -2141,7 +2141,7 @@ export class WorklistComponent
    * @param modalOptions - The options to configure the modal display
    * @returns BsModalRef or null
    */
-  showModalForComponent<T>(component: T, modalOptions: ModalOptions): BsModalRef {
+  showModalForComponent<T>(component: T | any, modalOptions: ModalOptions): BsModalRef {
     let modalReference: BsModalRef = null;
     if (!this.modalLoading) {
       modalReference = this.modalService.show(component, modalOptions);

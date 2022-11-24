@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -68,7 +68,8 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
     protected customValidators: CMValidators,
     private patientService: PatientService,
     public rdeService: RdeService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private cdRef: ChangeDetectorRef
   ) {
     super();
   }
@@ -106,6 +107,7 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
     this.subSink.sink = this.focusForm.controls.searchBy.valueChanges.subscribe(() => {
       this.toggleLookup();
     });
+    this.cdRef.detectChanges();
   }
 
   /** Toggle Lookup Type */
