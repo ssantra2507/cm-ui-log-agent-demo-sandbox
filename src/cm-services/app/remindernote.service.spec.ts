@@ -1,7 +1,7 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA, EventEmitter, Directive } from '@angular/core';
 import { async, TestBed } from '@angular/core/testing';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -20,7 +20,7 @@ import {
 } from 'projects/cm-midas-api';
 import { ReminderNote } from 'src/cm-model/public-api';
 
-const formBuilder: FormBuilder = new FormBuilder();
+const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -60,7 +60,7 @@ describe('RemindernoteService', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         BsModalRef,
         {

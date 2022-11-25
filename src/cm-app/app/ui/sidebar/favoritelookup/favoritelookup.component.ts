@@ -254,7 +254,7 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
       return false;
     }
     // If there is a primary favorite and no items in the favorites list, add should be enabled.
-    if (this.favoriteHasValue(this.primaryFavorite) && this.selectedFavorites === []) {
+    if (this.favoriteHasValue(this.primaryFavorite) && this.selectedFavorites.length === 0) {
       return true;
     }
     // selectKey calculation mirrors code in this.getItemKey

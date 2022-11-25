@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
-import { FormArray, FormBuilder, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -29,9 +29,8 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { EncounterModel } from '../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../classes/encounter-model';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
@@ -217,7 +216,7 @@ export class DischargeComponent
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: FormBuilder,
+    protected fb: UntypedFormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -449,19 +448,19 @@ export class DischargeComponent
     this.encounterModel.setEncounter(this.theData);
 
     // TODO: prepare arrays to have the same number of items in them as the data does before patch Value
-    const diagnoses = this.theForm.get('GeneralTab').get('Diagnoses') as FormArray;
+    const diagnoses = this.theForm.get('GeneralTab').get('Diagnoses') as UntypedFormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Diagnoses?.length; i++) {
       diagnoses.push(this.fb.group(_cloneDeep(this.formObject).Diagnoses));
     }
 
-    const apc = this.theForm.get('GeneralTab').get('APC') as FormArray;
+    const apc = this.theForm.get('GeneralTab').get('APC') as UntypedFormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.APC?.length; i++) {
       apc.push(this.fb.group(_cloneDeep(this.formObject).APC));
     }
 
-    const procedures = this.theForm.get('ProceduresTab').get('Procedures') as FormArray;
+    const procedures = this.theForm.get('ProceduresTab').get('Procedures') as UntypedFormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Procedures?.length; i++) {
       procedures.push(
@@ -472,13 +471,13 @@ export class DischargeComponent
       );
     }
 
-    const consultants = this.theForm.get('ProceduresTab').get('Consultants') as FormArray;
+    const consultants = this.theForm.get('ProceduresTab').get('Consultants') as UntypedFormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.Consultants?.length; i++) {
       consultants.push(this.fb.group(_cloneDeep(this.formObject).Consultants));
     }
 
-    const costCenters = this.theForm.get('ChangesTab').get('CostCenters') as FormArray;
+    const costCenters = this.theForm.get('ChangesTab').get('CostCenters') as UntypedFormArray;
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < this.theData?.CostCenters?.length; i++) {
       costCenters.push(this.fb.group(_cloneDeep(this.formObject).CostCenters));
@@ -714,9 +713,9 @@ export class DischargeComponent
   resetFormArrays() {
     this.resettingForm = true;
     setTimeout(() => {
-      const generalTab: FormGroup = this.theForm.get('GeneralTab') as FormGroup;
-      const proceduresTab: FormGroup = this.theForm.get('ProceduresTab') as FormGroup;
-      const changesTab: FormGroup = this.theForm.get('ChangesTab') as FormGroup;
+      const generalTab: UntypedFormGroup = this.theForm.get('GeneralTab') as UntypedFormGroup;
+      const proceduresTab: UntypedFormGroup = this.theForm.get('ProceduresTab') as UntypedFormGroup;
+      const changesTab: UntypedFormGroup = this.theForm.get('ChangesTab') as UntypedFormGroup;
       if (generalTab) {
         generalTab.setControl('Diagnoses', this.getFormArrayGroup('Diagnoses', _cloneDeep(this.formObject)));
         generalTab.setControl('APC', this.getFormArrayGroup('APC', _cloneDeep(this.formObject)));
@@ -772,7 +771,7 @@ export class DischargeComponent
   }
 
   /** getDefaultForm returns back the default form definition */
-  getDefaultForm(): FormGroup {
+  getDefaultForm(): UntypedFormGroup {
     return this.fb.group({
       GeneralTab: this.fb.group({
         ..._cloneDeep(this.formObject).GeneralTab,

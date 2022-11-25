@@ -15,6 +15,7 @@
           [parentArray]="theModel.Complaints"
           [disabled]="isInquiry"
           maxlength="75"
+          (changed)="onUIControlValueChange('Complaints', $event)"
         ></cm-multitext>
       </div>
     </div>

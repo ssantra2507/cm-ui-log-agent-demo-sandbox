@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { AbstractControl, AsyncValidatorFn, FormArray, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
+import { AbstractControl, AsyncValidatorFn, UntypedFormArray, UntypedFormControl, UntypedFormGroup, ValidationErrors } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
 import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
@@ -113,8 +113,8 @@ export class CMValidators {
    * @param otherDate is the form control to compare to.
    * @return a JSON object with the validation error or null
    */
-  notBeforeOtherDateValidatorFC(otherDate: FormControl, otherDateLabel?: string) {
-    return (control: AbstractControl): { dateBeforeEvent: string | FormControl } | null => {
+  notBeforeOtherDateValidatorFC(otherDate: UntypedFormControl, otherDateLabel?: string) {
+    return (control: AbstractControl): { dateBeforeEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
         const date = new Date(control.value);
@@ -147,8 +147,8 @@ export class CMValidators {
    * @param otherDate is the form control to compare to.
    * @return a JSON object with the validation error or null
    */
-  notAfterOtherDateValidatorFC(otherDate: FormControl, otherDateLabel?: string) {
-    return (control: AbstractControl): { dateAfterEvent: string | FormControl } | null => {
+  notAfterOtherDateValidatorFC(otherDate: UntypedFormControl, otherDateLabel?: string) {
+    return (control: AbstractControl): { dateAfterEvent: string | UntypedFormControl } | null => {
       if (control.parent && control.value) {
         const eventDate: Date = new Date(otherDate.value);
         const date = new Date(control.value);
@@ -519,7 +519,7 @@ export class CMValidators {
           if (!hasValue(control)) {
             if (fields) {
               // check the field values
-              const fg: FormGroup = control.parent as FormGroup;
+              const fg: UntypedFormGroup = control.parent as UntypedFormGroup;
               // eslint-disable-next-line @typescript-eslint/prefer-for-of
               for (let i = 0; i < fields.length; i++) {
                 if (fg.get(fields[i])) {
@@ -631,6 +631,12 @@ export class CMValidators {
         }
       }
       return message.length > 0 ? { invalidCacheCharacters: message } : null;
+    };
+  }
+  public noWhitespaceValidator() {
+    return (control: AbstractControl): { whitespace: boolean } | null => {
+      const isWhitespace = control.value !== '' && (control.value || '').trim().length === 0;
+      return isWhitespace ? { whitespace: true } : null;
     };
   }
 
@@ -978,9 +984,9 @@ export class CMValidators {
    */
   gridFieldRequired(field: string, fieldDisplayName?: string) {
     return (control: AbstractControl): { gridFieldRequired: boolean; fieldDisplayName: string } | null => {
-      const fgArray: FormArray = control as FormArray;
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
       for (let i = 0; i < fgArray.length; i++) {
-        const fg: FormGroup = fgArray.controls[i] as FormGroup;
+        const fg: UntypedFormGroup = fgArray.controls[i] as UntypedFormGroup;
         const fControl = fg.get(field);
         if (fControl) {
           if (hasValue(fControl)) {
@@ -998,7 +1004,7 @@ export class CMValidators {
    */
   gridFieldAllRequired(field: string) {
     return (control: AbstractControl): { gridFieldAllRequired: boolean } | null => {
-      const fgArray: FormArray = control as FormArray;
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
       for (let i = 0; i < fgArray.length; i++) {
         if (fgArray.length === 1 || i < fgArray.length - 1) {
           // if (!hasValue(fgArray.controls[i].get(field))) {
@@ -1020,7 +1026,7 @@ export class CMValidators {
    */
   gridFieldConditionallyRequired(field: string, label: string = '', fields: string[] = null) {
     return (control: AbstractControl): { conditionallyRequired: string } | null => {
-      const fgArray: FormArray = control as FormArray;
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
       for (let i = 0; i < fgArray.length; i++) {
         if (hasValue(fgArray.controls[i])) {
           if (!hasValue(fgArray.controls[i].get(field))) {
@@ -1057,7 +1063,7 @@ export class CMValidators {
    */
   conditionalGridFieldValueRequired(field: string, value: string, isDictionary: boolean) {
     return (control: AbstractControl): { conditionalGridFieldValueRequired: boolean } | null => {
-      const fgArray: FormArray = control as FormArray;
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
       if (!fgArray || (fgArray && fgArray.length === 0) || !hasValue(fgArray)) {
         return null;
       }
@@ -1086,7 +1092,7 @@ export class CMValidators {
    */
   noGridFieldValueDuplicate(field: string, value: string, isDictionary: boolean) {
     return (control: AbstractControl): { noGridFieldValueDuplicate: boolean; value: string } | null => {
-      const fgArray: FormArray = control as FormArray;
+      const fgArray: UntypedFormArray = control as UntypedFormArray;
       if (!fgArray || (fgArray && fgArray.length === 0) || !hasValue(fgArray)) {
         return null;
       }
@@ -1360,8 +1366,8 @@ export class CMValidators {
         return null;
       }
       if (control.parent) {
-        const fg: FormGroup = control.parent as FormGroup;
-        const fa: FormArray = fg.parent as FormArray;
+        const fg: UntypedFormGroup = control.parent as UntypedFormGroup;
+        const fa: UntypedFormArray = fg.parent as UntypedFormArray;
         if (fa) {
           for (let i = 0; i < fa.length; i++) {
             if (fa.controls[i].get('PatientIDType').value && control.value) {

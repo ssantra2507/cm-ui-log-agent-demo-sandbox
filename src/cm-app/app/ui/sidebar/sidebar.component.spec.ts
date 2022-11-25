@@ -3,22 +3,25 @@ import { SidebarComponent } from './sidebar.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { ModalModule } from 'ngx-bootstrap/modal';
-import { FormsModule } from '@angular/forms';
+import { UntypedFormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
-import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import * as testData from '../../test-data/variables';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Directive } from '@angular/core';
 import { ToastrModule } from 'ngx-toastr';
+import { HttpClientModule } from '@angular/common/http';
 import {
   CoreService as ApiCoreService,
   AuthService as ApiAuthService,
   HomeService as ApiHomeService,
+  HelpService as ApiHelpService,
   MidasFunctions,
 } from 'projects/cm-midas-api';
+import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -31,9 +34,10 @@ describe('SidebarComponent', () => {
   let reminderNoteService: RemindernoteService;
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
-  beforeEach(async() => {
-    await TestBed.configureTestingModule({
-      declarations: [SidebarComponent],
+  let modalService: BsModalService;
+  beforeEach(async(() => {
+    TestBed.configureTestingModule({
+      declarations: [SidebarComponent, RemoteDataentryLookupComponent],
       imports: [
         RouterTestingModule,
         HttpClientTestingModule,
@@ -41,6 +45,8 @@ describe('SidebarComponent', () => {
         ModalModule.forRoot(),
         TooltipModule.forRoot(),
         FormsModule,
+        ReactiveFormsModule,
+        HttpClientModule,
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
           preventDuplicates: true,
@@ -58,6 +64,9 @@ describe('SidebarComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiHomeService,
+        ApiHelpService,
+        UntypedFormBuilder,
+        CMValidators,
       ],
     }).compileComponents();
   });
@@ -168,19 +177,6 @@ describe('SidebarComponent', () => {
     });
   });
 
-  // describe(`sidebarTogglerChange`, () => {
-  //   it(`should should emit`, () => {
-  //     // Arrange
-  //     const emitSpy = spyOn(component.sidebarTogglerClicked, 'emit').and.callThrough();
-
-  //     // Act
-  //     // component.sidebarTogglerChange();
-
-  //     // Assert
-  //     expect(emitSpy).toHaveBeenCalled();
-  //   });
-  // });
-
   describe(`getFunctionItemSubFields`, () => {
     it(`should get function item sub fields`, () => {
       // Arrange
@@ -266,6 +262,84 @@ describe('SidebarComponent', () => {
 
       // Assert
       expect(component.getRNState()).toEqual(false);
+    });
+
+    it('call openProcessRemoteDataEntryLookup method', () => {
+      spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          icon: 'test',
+          cancelbuttontext: 'test',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+      // Act
+      component.openProcessRemoteDataEntryLookup(args, event, null);
+      component.bsModalRef = modalService.show(RemoteDataentryLookupComponent, modalOptions);
+      // Assert
+      expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+      expect(showSpy).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - openRemoteDataEntryLookup`, () => {
+      spyOn(component, 'openProcessRemoteDataEntryLookup').and.callThrough();
+      spyOn(component, 'clickEventHandler').and.callThrough();
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('openRemoteDataEntryLookup', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+      expect(component.openProcessRemoteDataEntryLookup).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - openPatientLookup`, () => {
+      //spyOn(component, 'openPatientLookup');
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('openPatientLookup', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+      //expect(component.openPatientLookup).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - openFocusLookup`, () => {
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('openFocusLookup', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
+    });
+
+    it(`clickEventHandler - routerLink`, () => {
+      spyOn(component, 'clickEventHandler');
+
+      let event = jasmine.createSpyObj('e', ['preventDefault']);
+      var args: CMFunction = {
+        FunctionCode: MidasFunctions.RDEEHE,
+      };
+      component.clickEventHandler('routerLink', event, args);
+      expect(component.clickEventHandler).toHaveBeenCalled();
     });
   });
 });

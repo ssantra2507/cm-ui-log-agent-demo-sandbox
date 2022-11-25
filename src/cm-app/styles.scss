@@ -728,6 +728,12 @@ input:active {
   border: 2px solid $conduentblue;
 }
 
+.user-list {
+  overflow-x: auto;
+  height: 390px;
+  padding: 5px;
+}
+
 /* Helper class to override default opacity to full. */
 .opaque {
   opacity: 1;

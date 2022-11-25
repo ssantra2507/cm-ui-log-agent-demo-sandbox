@@ -1,7 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { RGHomeComponent } from './home.component';
-import { ReactiveFormsModule, FormArray, Validators, FormBuilder, FormsModule } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormArray, Validators, UntypedFormBuilder, FormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
@@ -26,7 +26,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 describe('RGHomeComponent', () => {
   let component: RGHomeComponent;
   let fixture: ComponentFixture<RGHomeComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async() => {
@@ -50,7 +50,7 @@ describe('RGHomeComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         ApiCoreService,
         ApiAuthService,
@@ -71,7 +71,7 @@ describe('RGHomeComponent', () => {
       /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
-      PatientIDNumbers: new FormArray([]),
+      PatientIDNumbers: new UntypedFormArray([]),
       DOB: [
         '',
         [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
@@ -91,10 +91,10 @@ describe('RGHomeComponent', () => {
       Language: '',
       Citizenship: '',
       Religion: '',
-      Races: new FormArray([]),
+      Races: new UntypedFormArray([]),
       /** PhysiciansDirectives Tab */
-      Physicians: new FormArray([]),
-      AdvanceDirective: new FormArray([]),
+      Physicians: new UntypedFormArray([]),
+      AdvanceDirective: new UntypedFormArray([]),
       /** Home Tab */
       Address1: '',
       Address2: '',
@@ -119,9 +119,9 @@ describe('RGHomeComponent', () => {
       Occupation: '',
       VocationalEffort: '',
       /** Contacts Tab */
-      Contacts: new FormArray([]),
+      Contacts: new UntypedFormArray([]),
       /** Insurance Tab */
-      Payer: new FormArray([]),
+      Payer: new UntypedFormArray([]),
     });
 
     fixture.detectChanges();

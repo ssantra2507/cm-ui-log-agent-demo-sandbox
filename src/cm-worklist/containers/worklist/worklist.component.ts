@@ -969,7 +969,7 @@ export class WorklistComponent
       : this.worklists[index].EpisodeOID;
     const dbAccessReference = this.cmFunctions.getFunctionFromFunctionCode(pRule).GlobalReference;
     //Manually set ruleTriggerTargetFile for HCM Worklists
-    // Note: This may need to be expanded upon for additional standardized worklist names for other HCM modules, once implemented, if applicable.
+    // Note: This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
     const ruleTriggerTargetFile = this.worklistService.isHCM(this.activeRulesObject[this.worklists[index]?.RuleOID])
       ? 'MIDUR'
       : this.activeRulesObject[this.worklists[index]?.RuleOID]?.TargetFile || '';
@@ -1539,19 +1539,14 @@ export class WorklistComponent
         returnValue += ' noAccess';
         this.tooltip = 'Cannot Open. Only available on desktop app.';
       } else if (
-        // If not an HCM Worklist, check securities given default function code
-        !this.worklistService.isHCM(this.activeRulesObject[this.worklists[index].RuleOID])
+        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          this.getDefaultFunctionCode(this.worklists[index].RuleOID),
+          true,
+          true
+        )
       ) {
-        if (
-          !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-            this.activeRulesObject[this.worklists[index].RuleOID]?.DefaultFunction?.Code,
-            true,
-            true
-          )
-        ) {
-          returnValue += ' noAccess';
-          this.tooltip = 'No security to access this item';
-        }
+        returnValue += ' noAccess';
+        this.tooltip = 'No security to access this item';
       }
     } else {
       this.tooltip = '';
@@ -2066,20 +2061,19 @@ export class WorklistComponent
     this.reviewDateErrorText = texts.split('|');
   }
 
-  /** disableControl will disable an input control (e.g. select or custom control) if the user does not have access to the rule functions for that row (for non HCM Worklists).
+  /** disableControl will disable an input control (e.g. select or custom control) if the user does not have access to the rule functions for that row.
    * @param index : number - The index of the row of the worklist grid
    * @returns boolean - true if the control should be disabled
    */
   disableControl(index: number): boolean {
     return (
       !this.worklistRuleAvailable(this.worklists[index].RuleOID) ||
-      (!this.worklistService.isHCM(this.activeRulesObject[this.worklists[index].RuleOID]) &&
-        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-          this.activeRulesObject[this.worklists[index].RuleOID]?.DefaultFunction?.Code,
-          true,
-          true,
-          false
-        ))
+      !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        this.getDefaultFunctionCode(this.worklists[index].RuleOID),
+        true,
+        true,
+        false
+      )
     );
   }
 
@@ -2262,6 +2256,20 @@ export class WorklistComponent
       return false;
     }
     return false;
+  }
+
+  /** getDefaultFunctionCode returns worklist's default function code, if applicable.
+   *  Note: HCM Worklists have hard-coded access functions per module.
+   *        This may need to be expanded upon for additional standardized worklist names when other HCM Modules are implemented.
+   * @param oid - Object ID of Rule as found within 'activeRulesObject[]' array
+   * @returns string - MidasFunctions value
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  getDefaultFunctionCode(oid: number): any {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.worklistService.isHCM(this.activeRulesObject[oid])
+      ? MidasFunctions.URE
+      : this.activeRulesObject[oid]?.DefaultFunction?.Code;
   }
 
   /** closeForm is called when closing the worklist from the pill. */

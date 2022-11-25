@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder } from '@angular/forms';
+import { UntypedFormBuilder } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -35,7 +35,7 @@ export class RdeLoginComponent extends LoginComponent implements OnInit {
    * @param sanitizer is the DOM Sanitizer service
    */
   constructor(
-    public fb: FormBuilder,
+    public fb: UntypedFormBuilder,
     public authenticationService: AuthenticationService,
     public route: ActivatedRoute,
     public router: Router,
