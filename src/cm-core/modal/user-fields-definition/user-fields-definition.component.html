@@ -17,8 +17,8 @@
   </div>
   <label>Select one:</label>
   <div _ngcontent-min-c257="" class="user-list">
-    <p-listbox [options]="userFieldItems" [optionLabel]="'Name'" [optionValue]="'OID'" [(ngModel)]="selectedUFD"
-      name="userDefList" [multiple]="false" [showToggleAll]="false" [metaKeySelection]="false" styleClass="cm-listbox">
+    <p-listbox [options]="userFieldItems" [optionLabel]="'Name'" [optionValue]="'OID'" [(ngModel)]="selectedUFD" 
+      name="userDefList" [multiple]="false" [showToggleAll]="false" [metaKeySelection]="false">
       <ng-template let-userFieldItem let-i="index" pTemplate="item">
         <p class="clickable">{{ userFieldItem?.Name }}</p>
       </ng-template>
