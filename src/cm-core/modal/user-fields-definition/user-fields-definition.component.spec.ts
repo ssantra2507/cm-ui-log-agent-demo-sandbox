@@ -40,7 +40,7 @@ describe('UserFieldsDefinitionComponent', () => {
           timeOut: 4000,
           closeButton: true,
           tapToDismiss: true,
-        }),
+        })
       ],
       declarations: [UserFieldsDefinitionComponent],
       providers: [
