@@ -194,7 +194,7 @@ describe('SidebarComponent', () => {
     });
   });
 
-  describe(`getRNState`, () => {
+  xdescribe(`getRNState`, () => {
     it(`should get RN state`, () => {
       // Arrange
       spyOn(component, 'getReminderNotes').and.returnValue({

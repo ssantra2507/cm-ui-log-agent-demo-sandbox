@@ -11,6 +11,7 @@ import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
 import { AuthService as ApiAuthService, CoreService as ApiCoreService, EncounterService, FocusService, HelpService, PatientService, ReportsService } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('MenuService', () => {
   beforeEach(() =>
@@ -42,7 +43,8 @@ describe('MenuService', () => {
         FocusService,
         EncounterService,
         HelpService,
-        ReportsService
+        ReportsService,
+        Utilities
       ],
     })
   );
