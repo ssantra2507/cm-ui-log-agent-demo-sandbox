@@ -8,7 +8,7 @@ import {
   OnInit,
   SimpleChanges,
 } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -291,7 +291,7 @@ export class EncounterComponent
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
-    protected fb: FormBuilder,
+    protected fb: UntypedFormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -526,7 +526,7 @@ export class EncounterComponent
     this.resetFormArrays();
 
     // make enough placeholders for the Files!
-    const files = this.theForm.get('Files') as FormArray;
+    const files = this.theForm.get('Files') as UntypedFormArray;
     if (this.encounter.Files) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter.Files.length; i++) {
@@ -539,7 +539,7 @@ export class EncounterComponent
     }
 
     // make enough placeholders for the Diagnoses!
-    const diag = this.theForm.get('DiagnosesTab').get('Diagnoses') as FormArray;
+    const diag = this.theForm.get('DiagnosesTab').get('Diagnoses') as UntypedFormArray;
     if (this.encounter.Diagnoses) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter.Diagnoses.length; i++) {
@@ -556,7 +556,7 @@ export class EncounterComponent
     }
 
     // make enough placeholders for the APC!
-    const apc = this.theForm.get('ProceduresDRGsTab').get('APC') as FormArray;
+    const apc = this.theForm.get('ProceduresDRGsTab').get('APC') as UntypedFormArray;
     if (this.encounter.APC) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter.APC.length; i++) {
@@ -575,7 +575,7 @@ export class EncounterComponent
 
     // make enough placeholders for the Procedures!
     // TODO: make sure whether or not we need to do this for the child CPTModifierDetails as well!
-    const procs = this.theForm.get('ProceduresDRGsTab').get('Procedures') as FormArray;
+    const procs = this.theForm.get('ProceduresDRGsTab').get('Procedures') as UntypedFormArray;
     if (this.encounter.Procedures) {
       for (let i = 0; i < this.encounter.Procedures.length; i++) {
         procs.push(
@@ -599,7 +599,7 @@ export class EncounterComponent
         );
 
         if (this.encounter.Procedures[i].CPTModifierDetails) {
-          const facptmd: FormArray = procs.controls[i].get('CPTModifierDetails') as FormArray;
+          const facptmd: UntypedFormArray = procs.controls[i].get('CPTModifierDetails') as UntypedFormArray;
           for (let j = 1; j < this.encounter.Procedures[i].CPTModifierDetails.length; j++) {
             facptmd.push(this.fb.group({ CPTModifier: this.emptyDictEntry }));
           }
@@ -608,7 +608,7 @@ export class EncounterComponent
     }
 
     // make enough placeholders for the EncounterIDNumbers!
-    const eid = this.theForm.get('GeneralTab').get('EncounterIDNumbers') as FormArray;
+    const eid = this.theForm.get('GeneralTab').get('EncounterIDNumbers') as UntypedFormArray;
     if (this.encounter.EncounterIDNumbers) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter.EncounterIDNumbers.length; i++) {
@@ -622,7 +622,7 @@ export class EncounterComponent
     }
 
     // make enough placeholders for the Providers!
-    const provs = this.theForm.get('GeneralTab').get('Providers') as FormArray;
+    const provs = this.theForm.get('GeneralTab').get('Providers') as UntypedFormArray;
     if (this.encounter.Providers) {
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.encounter.Providers.length; i++) {
@@ -923,10 +923,10 @@ export class EncounterComponent
 
   /** resetFormArrays - Resets all arrays inside encounter form when the page is refreshed. */
   resetFormArrays() {
-    const generalTab: FormGroup = this.theForm.get('GeneralTab') as FormGroup;
-    const otherTab: FormGroup = this.theForm.get('OtherTab') as FormGroup;
-    const diagnosisTab: FormGroup = this.theForm.get('DiagnosesTab') as FormGroup;
-    const proceduresDRGsTab: FormGroup = this.theForm.get('ProceduresDRGsTab') as FormGroup;
+    const generalTab: UntypedFormGroup = this.theForm.get('GeneralTab') as UntypedFormGroup;
+    const otherTab: UntypedFormGroup = this.theForm.get('OtherTab') as UntypedFormGroup;
+    const diagnosisTab: UntypedFormGroup = this.theForm.get('DiagnosesTab') as UntypedFormGroup;
+    const proceduresDRGsTab: UntypedFormGroup = this.theForm.get('ProceduresDRGsTab') as UntypedFormGroup;
     generalTab.setControl(
       'EncounterIDNumbers',
       this.getFormArrayGroup(
@@ -1126,7 +1126,7 @@ export class EncounterComponent
   }
 
   /** getDefaultForm returns back the default form definition */
-  protected getDefaultForm(): FormGroup {
+  protected getDefaultForm(): UntypedFormGroup {
     const theForm = this.fb.group({
       GeneralTab: this.fb.group({
         ..._cloneDeep(this.formObject).GeneralTab,
@@ -1184,7 +1184,7 @@ export class EncounterComponent
       .setValidators([
         this.customValidators.dateSyntaxValidator(),
         this.customValidators.notBeforeOtherDateValidatorFC(
-          theForm.get('GeneralTab').get('StartDate') as FormControl,
+          theForm.get('GeneralTab').get('StartDate') as UntypedFormControl,
           'Start Date'
         ),
       ]);
@@ -1198,7 +1198,7 @@ export class EncounterComponent
         this.customValidators.dateSyntaxValidator(),
         this.customValidators.noFutureDateValidator(),
         this.customValidators.notAfterOtherDateValidatorFC(
-          theForm.get('ProceduresDRGsTab').get('DateOfFollowUp') as FormControl,
+          theForm.get('ProceduresDRGsTab').get('DateOfFollowUp') as UntypedFormControl,
           'Follow-up Date'
         ),
       ]);
@@ -1344,8 +1344,8 @@ export class EncounterComponent
         return null;
       }
 
-      let fa: FormArray = null;
-      fa = this.theForm.get('GeneralTab').get('Providers') as FormArray;
+      let fa: UntypedFormArray = null;
+      fa = this.theForm.get('GeneralTab').get('Providers') as UntypedFormArray;
 
       if (!control.value.OID) {
         // console.log('PTI: no value');
@@ -1356,7 +1356,7 @@ export class EncounterComponent
         // console.log('PTI: evaluating' + JSON.stringify(control.value));
         let cnt = 0;
         for (let i = 0; i < fa.length; i++) {
-          const cont: FormControl = fa.controls[i].get('ProviderType') as FormControl;
+          const cont: UntypedFormControl = fa.controls[i].get('ProviderType') as UntypedFormControl;
           if (cont.value.OID.toString() === control.value.OID.toString()) {
             cnt++;
           }
@@ -1397,14 +1397,14 @@ export class EncounterComponent
       return false;
     }
     // console.log('Validating Provider Types');
-    const thePTypes: FormArray = this.theForm.get('GeneralTab').get('Providers') as FormArray;
+    const thePTypes: UntypedFormArray = this.theForm.get('GeneralTab').get('Providers') as UntypedFormArray;
     if (!thePTypes) {
       // console.log('No Provider Types to Validate.');
       return false;
     }
 
     for (let i = 0; i < thePTypes.length; i++) {
-      const cont: FormControl = thePTypes.controls[i].get('ProviderType') as FormControl;
+      const cont: UntypedFormControl = thePTypes.controls[i].get('ProviderType') as UntypedFormControl;
       if (cont.hasError('invalid')) {
         return true;
       }
@@ -1422,7 +1422,7 @@ export class EncounterComponent
     // Check to see if procedures tab contains any empty rows with dependent data.
     // Empty rows with dependent data must happen after form validation but before save because we will perform delete for user.
 
-    const fa = this.theForm.get('ProceduresDRGsTab').get('Procedures') as FormArray;
+    const fa = this.theForm.get('ProceduresDRGsTab').get('Procedures') as UntypedFormArray;
     // Assume there is data in the parent row.
     const rowsToDelete = [];
     for (let i = 0; i < fa.length; i++) {
@@ -1451,7 +1451,7 @@ export class EncounterComponent
           for (const row of rowsToDelete) {
             fa.removeAt(row);
           }
-          const tab: FormGroup = this.theForm.get('ProceduresDRGsTab') as FormGroup;
+          const tab: UntypedFormGroup = this.theForm.get('ProceduresDRGsTab') as UntypedFormGroup;
           tab.setControl('Procedures', fa);
           this.buildData();
           this.canFinishSave.ProceduresCleared = true;

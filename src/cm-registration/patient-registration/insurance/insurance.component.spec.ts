@@ -3,10 +3,10 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
   FormsModule,
   ReactiveFormsModule,
   Validators,
@@ -35,7 +35,7 @@ import { RGInsuranceComponent } from './insurance.component';
 xdescribe('RGInsuranceComponent', () => {
   let component: RGInsuranceComponent;
   let fixture: ComponentFixture<RGInsuranceComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -59,7 +59,7 @@ xdescribe('RGInsuranceComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         Utilities,
@@ -79,7 +79,7 @@ xdescribe('RGInsuranceComponent', () => {
       /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
-      PatientIDNumbers: new FormArray([]),
+      PatientIDNumbers: new UntypedFormArray([]),
       DOB: [
         '',
         [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
@@ -99,10 +99,10 @@ xdescribe('RGInsuranceComponent', () => {
       Language: '',
       Citizenship: '',
       Religion: '',
-      Races: new FormArray([]),
+      Races: new UntypedFormArray([]),
       /** PhysiciansDirectives Tab */
-      Physicians: new FormArray([]),
-      AdvanceDirective: new FormArray([]),
+      Physicians: new UntypedFormArray([]),
+      AdvanceDirective: new UntypedFormArray([]),
       /** Home Tab */
       Address1: '',
       Address2: '',
@@ -127,11 +127,11 @@ xdescribe('RGInsuranceComponent', () => {
       Occupation: '',
       VocationalEffort: '',
       /** Contacts Tab */
-      Contacts: new FormArray([]),
+      Contacts: new UntypedFormArray([]),
       /** Insurance Tab */
       Payer: formBuilder.array([
         formBuilder.group({
-          ReimbursementType: new FormControl('ReimbursementType'),
+          ReimbursementType: new UntypedFormControl('ReimbursementType'),
           Payer: { OID: 0, Code: '', Name: '' },
         }),
       ]),
@@ -188,14 +188,14 @@ xdescribe('RGInsuranceComponent', () => {
   describe(`manageDisabledDGridControls`, () => {
     it(`should manage the dependent grid disabled state`, () => {
       // Arrange
-      component.currentFormGroup = new FormGroup({
-        ReimbursementType: new FormControl('ReimbursementType'),
-        CoverageOption: new FormControl(''),
-        PolicyNumber: new FormControl(''),
-        Subscriber: new FormControl(''),
-        SubscribersSSN: new FormControl(''),
-        RelationshipOfSubscriber: new FormControl(''),
-        Payer: new FormGroup({ OID: new FormControl(0) }),
+      component.currentFormGroup = new UntypedFormGroup({
+        ReimbursementType: new UntypedFormControl('ReimbursementType'),
+        CoverageOption: new UntypedFormControl(''),
+        PolicyNumber: new UntypedFormControl(''),
+        Subscriber: new UntypedFormControl(''),
+        SubscribersSSN: new UntypedFormControl(''),
+        RelationshipOfSubscriber: new UntypedFormControl(''),
+        Payer: new UntypedFormGroup({ OID: new UntypedFormControl(0) }),
       });
 
       component.isInquiry = false;
@@ -212,7 +212,7 @@ xdescribe('RGInsuranceComponent', () => {
   describe(`errorCheck`, () => {
     it(`should check for errors`, () => {
       // Arrange
-      const item = new FormGroup({ Payer: new FormArray([]), Status: new FormControl('') });
+      const item = new UntypedFormGroup({ Payer: new UntypedFormArray([]), Status: new UntypedFormControl('') });
       spyOn(component, 'updateFilteredList').and.callFake(() => null);
       const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
 
@@ -228,7 +228,7 @@ xdescribe('RGInsuranceComponent', () => {
     it(`should check For Valid Date`, () => {
       // Arrange
       const errorCheckSpy = spyOn(component, 'errorCheck').and.callFake(() => null);
-      const item = new FormGroup({ DateOfTermination: new FormControl(''), DateEffective: new FormControl('') });
+      const item = new UntypedFormGroup({ DateOfTermination: new UntypedFormControl(''), DateEffective: new UntypedFormControl('') });
 
       // Act
       component.checkForValidDate(item);
@@ -241,7 +241,7 @@ xdescribe('RGInsuranceComponent', () => {
   describe(`ShowPayerInfo`, () => {
     it('should return true when insurancegridlength met', () => {
       // Arrange
-      const ref: FormArray = component.theForm.get('Payer') as FormArray;
+      const ref: UntypedFormArray = component.theForm.get('Payer') as UntypedFormArray;
       component.isInsuranceTabBtnClicked = true;
       component.intialNumofRows = ref.length;
 
@@ -270,14 +270,14 @@ xdescribe('RGInsuranceComponent', () => {
 
     it('getReimbursementFieldData return value', () => {
       // Arrange
-      component.theForm = new FormGroup({
-        ReimbursementType: new FormControl('Department'),
-        CoverageOption: new FormControl(''),
-        PolicyNumber: new FormControl(''),
-        Subscriber: new FormControl(''),
-        SubscribersSSN: new FormControl(''),
-        RelationshipOfSubscriber: new FormControl(''),
-        Payer: new FormGroup({ OID: new FormControl(0) }),
+      component.theForm = new UntypedFormGroup({
+        ReimbursementType: new UntypedFormControl('Department'),
+        CoverageOption: new UntypedFormControl(''),
+        PolicyNumber: new UntypedFormControl(''),
+        Subscriber: new UntypedFormControl(''),
+        SubscribersSSN: new UntypedFormControl(''),
+        RelationshipOfSubscriber: new UntypedFormControl(''),
+        Payer: new UntypedFormGroup({ OID: new UntypedFormControl(0) }),
       });
 
       component.setCurrentRow(0);
@@ -292,14 +292,14 @@ xdescribe('RGInsuranceComponent', () => {
     it('getReimbursementFieldData return null', () => {
       // Arrange
       // Arrange
-      component.theForm = new FormGroup({
-        ReimbursementType: new FormControl(''),
-        CoverageOption: new FormControl(''),
-        PolicyNumber: new FormControl(''),
-        Subscriber: new FormControl(''),
-        SubscribersSSN: new FormControl(''),
-        RelationshipOfSubscriber: new FormControl(''),
-        Payer: new FormGroup({ OID: new FormControl(0) }),
+      component.theForm = new UntypedFormGroup({
+        ReimbursementType: new UntypedFormControl(''),
+        CoverageOption: new UntypedFormControl(''),
+        PolicyNumber: new UntypedFormControl(''),
+        Subscriber: new UntypedFormControl(''),
+        SubscribersSSN: new UntypedFormControl(''),
+        RelationshipOfSubscriber: new UntypedFormControl(''),
+        Payer: new UntypedFormGroup({ OID: new UntypedFormControl(0) }),
       });
 
       // Act

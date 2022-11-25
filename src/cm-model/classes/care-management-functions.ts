@@ -19,7 +19,12 @@ export class PatientLookupOptions {
 
 export class CMFunction {
   FunctionCode: MidasFunctions;
-  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'openRemoteDataEntryLookup' | 'openUserFieldDefinitionLookup' | 'routerLink';
+  ClickAction?:
+    | 'openPatientLookup'
+    | 'openFocusLookup'
+    | 'openRemoteDataEntryLookup'
+    | 'openUserFieldDefinitionLookup'
+    | 'routerLink';
   ActionArgs?: string[];
   DisplayCode?: string;
   DisplayName?: string;
@@ -689,7 +694,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Patient Relation',
+      DisplayName: 'Patient Relations',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,

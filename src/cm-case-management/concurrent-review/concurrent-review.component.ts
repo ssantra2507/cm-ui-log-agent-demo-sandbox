@@ -7,7 +7,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -66,6 +66,9 @@ export class HCMConcurrentReviewComponent
   /** Container for the series user fields form */
   seriesExtScreenData: UserFormForm = {};
 
+  /** Next Review Date uses an HTML placeholder attribute to display validation text */
+  nextReviewDatePlaceholder = 'Next Review Date';
+
   // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
   @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
   @ViewChild('seriesUserFieldsTab') seriesChild: UserFieldsComponent;
@@ -83,7 +86,7 @@ export class HCMConcurrentReviewComponent
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
-    fb: FormBuilder,
+    fb: UntypedFormBuilder,
     router: Router,
     route: ActivatedRoute,
     toastr: ToastrService,
@@ -233,7 +236,7 @@ export class HCMConcurrentReviewComponent
     this.clearEmpty(this.theData.Payers);
   }
 
-  protected getReactiveForm(): FormGroup {
+  protected getReactiveForm(): UntypedFormGroup {
     return this.fb.group({
       // General Tab
       DateOfReview: [
@@ -244,8 +247,10 @@ export class HCMConcurrentReviewComponent
           Validators.required,
         ],
       ],
-      TimeOfReview: ['', [Validators.required, this.customValidators.validateTime()]],
+      TimeOfReview: ['', this.customValidators.validateTime()],
       CareDate: ['', this.customValidators.dateSyntaxValidator()],
+      LevelOfCare: [this.emptyDictEntry],
+      ReviewCategory: [this.emptyDictEntry],
       ReviewedBy: ['', this.customValidators.dictionaryRequiredValidator()],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
@@ -290,8 +295,8 @@ export class HCMConcurrentReviewComponent
       // Payers Tab
       Payers: this.fb.array([]),
       // Non-tabbed fields
-      PendingReason: [''], // Needs to be required if Completed field is set to "Pending"
-      Completed: ['', this.customValidators.dictionaryRequiredValidator()],
+      PendingReason: [''],
+      Completed: ['', Validators.required],
       DateOfNextReview: [
         '',
         [
@@ -399,12 +404,22 @@ export class HCMConcurrentReviewComponent
     const pendingReasonField = this.theForm?.get('PendingReason');
     const dateOfNextReviewField = this.theForm?.get('DateOfNextReview');
 
-    // A complete status means we no longer need a pending reason, and
-    // a pending status means we don't set a next review date yet.
+    // A complete status means we clear the pending reason, and
+    // A pending status means we clear the next review date
     if (completedStatus === 'Complete') {
       pendingReasonField?.setValue('');
     } else if (completedStatus === 'Pending') {
       dateOfNextReviewField?.setValue('');
+    }
+  }
+
+  /** Handles updating Next Review Date Field to remove invalid date allowing 'placeholder' to display validation error. */
+  onNextReviewDateChange(): void {
+    if (this.hasError(this.theForm?.get('DateOfNextReview'))) {
+      this.theForm?.get('DateOfNextReview').setValue(null);
+      this.nextReviewDatePlaceholder = 'Must Be Future Date';
+    } else {
+      this.nextReviewDatePlaceholder = 'Next Review Date';
     }
   }
 
@@ -439,7 +454,7 @@ export class HCMConcurrentReviewComponent
   // TODO: This should probably mostly be refactored with the method in the superclass...
   // Overriding for now, because this needs to handle both user fields.
   /** ngAfterViewInit - Last initialization lifecycle method. Sets the status of the form */
-  ngAfterViewInit(theForm?: FormGroup, theData?: HCMConcurrentReview) {
+  ngAfterViewInit(theForm?: UntypedFormGroup, theData?: HCMConcurrentReview) {
     //used setInterval as ViewChild was returing null for some cases
     if (this.submittedInvalid && this.rulesService) {
       const childInterval = setInterval(() => {

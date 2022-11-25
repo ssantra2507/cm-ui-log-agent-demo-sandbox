@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { UntypedFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { RuleOnLoadBehavior, RuleOperator } from 'projects/cm-midas-api';
 import { FieldRulesService } from './field-rules.service';
@@ -11,12 +11,12 @@ describe('FieldRulesService', () => {
 
   let service: FieldRulesService;
   let modalService: BsModalService;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
   beforeEach(() =>
     TestBed.configureTestingModule({
       imports: [ModalModule.forRoot(), ReactiveFormsModule],
-      providers: [BsModalService, { provide: FormBuilder, useValue: formBuilder }],
+      providers: [BsModalService, { provide: UntypedFormBuilder, useValue: formBuilder }],
     })
   );
 

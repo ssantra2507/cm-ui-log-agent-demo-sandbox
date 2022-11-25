@@ -34,165 +34,129 @@
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
             <div class="fs-xl font-weight-bold form-header">HCM Concurrent Review</div>
-            <div>
-              <tabset type="pills" justified="true" #formTabs>
-                <tab
-                  heading="General"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+
+            <tabset type="pills" justified="true" #formTabs>
+              <tab
+                heading="General"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
                 >
-                  <div
-                    class="container-fluid"
-                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                    style="overflow-x: auto"
-                  >
-                    <cm-concurrent-review-general
-                      [theForm]="this.theForm"
-                      [submittedInvalid]="submittedInvalid"
-                      [theModel]="this.theData"
-                      [isInquiry]="isInquiryMode"
-                    ></cm-concurrent-review-general>
-                  </div>
-                </tab>
-                <tab
-                  heading="Payers"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('Payers') ? 'midastab' : 'midastab-invalid'"
-                >
-                  <div
-                    class="container-fluid"
-                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                    style="overflow-x: auto"
-                  >
-                    <cm-concurrent-review-payers
-                      [theForm]="this.theForm"
-                      [submittedInvalid]="submittedInvalid"
-                      [theModel]="this.theData"
-                      isInquiry="true"
-                      [payersDataDict]="payersDataDict"
-                      [payerStatusDataDict]="payerStatusDataDict"
-                      [payersTemplate]="payersTemplate"
-                      [moreOrLessButtonStateFlags]="moreOrLessButtonStateFlags"
-                      [patientOID]="this.patientOID"
-                    ></cm-concurrent-review-payers>
-                  </div>
-                </tab>
-                <tab
-                  heading="Referral"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('Referral') ? 'midastab' : 'midastab-invalid'"
-                >
-                  <div
-                    class="container-fluid"
-                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                    style="overflow-x: auto"
-                  >
-                    <cm-concurrent-review-referral
-                      [theForm]="this.theForm"
-                      [submittedInvalid]="submittedInvalid"
-                      [theModel]="this.theData"
-                      [isInquiry]="isInquiryMode"
-                      [secureComments]="this.secureCommentsPA"
-                      [secureOverride]="this.secureOverride"
-                    ></cm-concurrent-review-referral>
-                  </div>
-                </tab>
-                <tab
-                  heading="Comments"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
-                >
-                  <div
-                    class="container-fluid"
-                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                    style="overflow-x: auto"
-                  >
-                    <cm-tab-comments
-                      *ngIf="!isLoading"
-                      [secureOverride]="this.secureOverride"
-                      [secureAbstract]="this.secureCommentsReviewer"
-                      [isInquiryMode]="isInquiryMode"
-                      commentField="ReviewerComments"
-                      [theForm]="theForm"
-                    ></cm-tab-comments>
-                  </div>
-                </tab>
-                <tab
-                  heading="Episode User Fields"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
-                >
-                  <div
-                    class="container-fluid"
-                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                    style="overflow-x: auto"
-                  >
-                    <cm-tab-user-fields
-                      *ngIf="episodeExtScreenData?.RootField"
-                      [formRawData]="episodeExtScreenData"
-                      [isInquiry]="isInquiryMode"
-                      #episodeUserFieldsTab
-                    ></cm-tab-user-fields>
-                  </div>
-                </tab>
-                <tab
-                  heading="Series User Fields"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
-                >
-                  <div
-                    class="container-fluid"
-                    [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                    style="overflow-x: auto"
-                  >
-                    <cm-tab-user-fields
-                      *ngIf="seriesExtScreenData?.RootField"
-                      [formRawData]="seriesExtScreenData"
-                      [isInquiry]="isInquiryMode"
-                      #seriesUserFieldsTab
-                    ></cm-tab-user-fields>
-                  </div>
-                </tab>
-              </tabset>
-            </div>
-            <div class="row below-tabs-row pt-3 pl-4 pr-4 pb-4">
-              <div class="col-lg-12 col-md-12 col-sm-12 row form-row status-labels">
-                <div class="col-lg-5 col-md-6 col-sm-3"><label>Pending Reason</label></div>
-                <div class="col-lg-3 col-md-3 col-sm-3"><label class="required">Status</label></div>
-                <div class="col-lg-3 col-md-3 col-sm-3"><label>Next Review</label></div>
-              </div>
-              <div class="col-lg-12 col-md-12 col-sm-12 row form-row status-field-row">
-                <div class="col-lg-5 col-md-6 col-sm-6 form-icon-wrapper">
-                  <cm-text
-                    formControlName="PendingReason"
-                    [disabled]="this.theForm?.get('Completed').value === 'Complete'"
-                  ></cm-text>
+                  <cm-concurrent-review-general
+                    [theForm]="this.theForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="this.theData"
+                    [isInquiry]="isInquiryMode"
+                  ></cm-concurrent-review-general>
                 </div>
-                <div class="col-lg-3 col-md-3 col-sm-3 form-icon-wrapper">
-                  <select
-                    class="form-icon-field form-control pt-0 pr-0"
-                    formControlName="Completed"
-                    (change)="onCompletedStatusChange()"
-                    [ngClass]="hasError(theForm?.get('Completed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                  >
-                    <option value="Complete">Complete</option>
-                    <option value="Pending">Pending</option>
-                  </select>
+              </tab>
+              <tab
+                heading="Payers"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('Payers') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-concurrent-review-payers
+                    [theForm]="this.theForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="this.theData"
+                    isInquiry="true"
+                    [payersDataDict]="payersDataDict"
+                    [payerStatusDataDict]="payerStatusDataDict"
+                    [payersTemplate]="payersTemplate"
+                    [moreOrLessButtonStateFlags]="moreOrLessButtonStateFlags"
+                    [patientOID]="this.patientOID"
+                  ></cm-concurrent-review-payers>
                 </div>
-                <div class="col-lg-3 col-md-3 col-sm-3 form-icon-wrapper">
-                  <cm-date
-                    formControlName="DateOfNextReview"
-                    [disabled]="this.theForm?.get('Completed').value === 'Pending'"
-                    [cmclass]="
-                      hasError(theForm?.get('DateOfNextReview')) ? 'form-icon-field-invalid' : 'form-icon-field'
-                    "
-                  ></cm-date>
+              </tab>
+              <tab
+                heading="Referral"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('Referral') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-concurrent-review-referral
+                    [theForm]="this.theForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [theModel]="this.theData"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="this.secureCommentsPA"
+                    [secureOverride]="this.secureOverride"
+                  ></cm-concurrent-review-referral>
                 </div>
-              </div>
-            </div>
+              </tab>
+              <tab
+                heading="Comments"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-tab-comments
+                    *ngIf="!isLoading"
+                    [secureOverride]="this.secureOverride"
+                    [secureAbstract]="this.secureCommentsReviewer"
+                    [isInquiryMode]="isInquiryMode"
+                    commentField="ReviewerComments"
+                    [theForm]="theForm"
+                  ></cm-tab-comments>
+                </div>
+              </tab>
+              <tab
+                heading="Episode User Fields"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-tab-user-fields
+                    *ngIf="episodeExtScreenData?.RootField"
+                    [formRawData]="episodeExtScreenData"
+                    [isInquiry]="isInquiryMode"
+                    #episodeUserFieldsTab
+                  ></cm-tab-user-fields>
+                </div>
+              </tab>
+              <tab
+                heading="Series User Fields"
+                (selectTab)="onTabSelect($event)"
+                [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                  style="overflow-x: auto"
+                >
+                  <cm-tab-user-fields
+                    *ngIf="seriesExtScreenData?.RootField"
+                    [formRawData]="seriesExtScreenData"
+                    [isInquiry]="isInquiryMode"
+                    #seriesUserFieldsTab
+                  ></cm-tab-user-fields>
+                </div>
+              </tab>
+            </tabset>
           </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
         </div>
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
@@ -227,6 +191,41 @@
           >
             Close
           </button>
+        </div>
+
+        <div class="button-section lower-btn-section">
+          <section class="status-section float-right">
+            <div class="status-label">
+              <label class="required">Status</label>
+            </div>
+            <div class="status-margin left-padding form-icon-wrapper">
+              <select
+                class="form-icon-field form-control pt-0 pr-0"
+                formControlName="Completed"
+                (change)="onCompletedStatusChange()"
+                [ngClass]="hasError(theForm?.get('Completed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              >
+                <option value="Complete">Complete</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </div>
+            <div
+              *ngIf="this.theForm?.get('Completed').value === 'Pending'"
+              class="status-margin status-data-field left-padding form-icon-wrapper"
+            >
+              <cm-text formControlName="PendingReason" placeholder="Enter Reason Review is Pending"></cm-text>
+            </div>
+            <div
+              *ngIf="this.theForm?.get('Completed').value === 'Complete'"
+              class="status-margin status-data-field left-padding form-icon-wrapper"
+            >
+              <cm-date
+                formControlName="DateOfNextReview"
+                [placeholder]="this.nextReviewDatePlaceholder"
+                (changed)="onNextReviewDateChange()"
+              ></cm-date>
+            </div>
+          </section>
         </div>
       </div>
     </div>

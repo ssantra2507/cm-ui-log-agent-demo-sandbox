@@ -326,7 +326,7 @@ export class MenuService {
   /** opens the process User Field Definition lookup modal
    * @param args - An array of any arguments to pass to the method to execute
    */
-  openUserFieldDefinitionLookup(args: UICMFunction) {
+  public openUserFieldDefinitionLookup(args: UICMFunction) {
     const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
       { functioncode: args.FunctionCode },
       'UserFieldDefinition-lookup-modal'
