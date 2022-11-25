@@ -1,7 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { AccessLogService } from 'src/cm-services/public-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
 
 @Component({
@@ -13,6 +15,9 @@ export class UserFieldsDefinitionComponent implements OnInit {
   title = 'User Fields Definition';
   functioncode: MidasFunctions;
   public userFieldItems: UserFieldItem[] = [];
+  accessLog: AccessLog = GetDefaultAccessLog();
+  /** accessLogID returned by auditlog */
+  accessLogID: number;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -21,7 +26,9 @@ export class UserFieldsDefinitionComponent implements OnInit {
   constructor(
     private userFieldDefinitionService: UserFieldDefinitionService,
     public modalRef: BsModalRef,
-    public helpService: HelpService) {}
+    public helpService: HelpService,
+    private accessLogService: AccessLogService
+  ) {}
 
   ngOnInit(): void {
     this.userFieldDefinitionService
@@ -29,14 +36,32 @@ export class UserFieldsDefinitionComponent implements OnInit {
       .subscribe((response) => (this.userFieldItems = response.UserFieldItems));
   }
 
+  /** accessLogAdd - adds an entry to the audit trails
+   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog - accesslog to work with
+   */
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog) {
+    accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    accessLog.GenericID = '0';
+    accessLog.FunctionCode = 'ESD';
+    this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+      this.accessLogID = response;
+    });
+  }
+
   /**  close - closes the modal  */
   close() {
     this.modalRef.hide();
+    this.accessLog.Action = AccessLogAction.None;
+    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
   }
 
-  /** Loads Help Documentation
-  */
+  /** Loads Help Documentation */
   public loadHelpDocument() {
-   this.helpService.loadHelpDocument('', '', 'CareMgmt');
- }
+    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+  }
+
+  submitUFD() {
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog);
+  }
 }
