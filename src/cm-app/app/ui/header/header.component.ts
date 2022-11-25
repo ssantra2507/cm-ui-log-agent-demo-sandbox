@@ -378,7 +378,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.authenticationService.getAuthType().subscribe((authType) => {
         console.log('authType', authType);
         if (authType === MidasAuthType.CMU) {
-          this.menuItemsRight[3].items?.splice(1, 0, {
+          this.menuItemsRight[3]?.items?.splice(1, 0, {
             label: 'Change Password',
             command: () => {
               this.authenticationService.getPasswordInfo().subscribe((response) => {
