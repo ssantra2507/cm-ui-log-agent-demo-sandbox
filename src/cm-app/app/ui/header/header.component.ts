@@ -351,6 +351,10 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           styleClass: 'p-menuitem-showdrop text-center account-border-circle',
           items: [
             {
+              label: this.authenticationService.getUser().Name,
+              styleClass: 'account-user-name',
+            },
+            {
               label: 'Settings',
               command: () => {
                 this.openSettings();
@@ -372,8 +376,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
       ];
       this.authenticationService.getAuthType().subscribe((authType) => {
+        console.log('authType', authType);
         if (authType === MidasAuthType.CMU) {
-          this.menuItemsRight[1].items?.unshift({
+          this.menuItemsRight[3].items?.splice(1, 0, {
             label: 'Change Password',
             command: () => {
               this.authenticationService.getPasswordInfo().subscribe((response) => {
@@ -383,7 +388,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           });
         }
       });
-      // }
     } else {
       // No menu items for RDE / Focus (Unauthenticated)
       this.menuItemsRight = [];
@@ -490,7 +494,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * @returns path for base assets folder
    */
-  public getpath(){
+  public getpath() {
     return Utilities.getbasepath() + 'assets/symplr_Logo_RGB_White.svg';
   }
 }
