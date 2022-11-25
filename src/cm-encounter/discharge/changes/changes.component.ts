@@ -10,7 +10,7 @@ import {
   EventEmitter,
   SimpleChanges,
 } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -70,14 +70,14 @@ export class DischargeChangesComponent
       setTimeout(() => {
         if (this.theForm?.get('CostCenters')) {
           const fa = this.getControls(this.theForm, 'CostCenters');
-          const item = fa[0] as FormGroup;
+          const item = fa[0] as UntypedFormGroup;
           this.errorCheck(item, this.chargesTemplate);
         }
       }, 10);
     }
     if (changes?.submittedInvalid) {
       const fa = this.getControls(this.theForm, 'CostCenters');
-      const item = fa[0] as FormGroup;
+      const item = fa[0] as UntypedFormGroup;
       this.errorCheck(item, this.chargesTemplate);
     }
   }
@@ -92,12 +92,12 @@ export class DischargeChangesComponent
   }
 
   /** error Check for Diagnosis Data */
-  errorCheck(item: FormGroup, itemTemplate) {
+  errorCheck(item: UntypedFormGroup, itemTemplate) {
     item.updateValueAndValidity();
     item.get('CostCenter').updateValueAndValidity();
 
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('CostCenters') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('CostCenters') as UntypedFormArray;
     this.changesGridLength = ref.length;
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
@@ -117,7 +117,7 @@ export class DischargeChangesComponent
 
   /** setting changes grid length for view more less button */
   public setChangesGridLength(): void {
-    const ref: FormArray = this.theForm.get('CostCenters') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('CostCenters') as UntypedFormArray;
     this.changesGridLength = ref.length;
     if (this.isChangesTabBtnClicked && this.changesGridLength === this.intialNumofRows) {
       this.isChangesTabBtnClicked = false;

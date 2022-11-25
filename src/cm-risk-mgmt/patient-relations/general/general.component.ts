@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
-import { AbstractControl, FormArray, FormBuilder, FormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { tap } from 'rxjs/operators';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -70,7 +70,7 @@ export class PatientRelationsGeneralComponent
   constructor(
     protected modalService: BsModalService,
     private patientRelationsService: PatientRelationsService,
-    private fb: FormBuilder,
+    private fb: UntypedFormBuilder,
     private patientservice: PatientService,
     protected uiControlComponentService: UIControlComponentService
   ) {
@@ -164,14 +164,14 @@ export class PatientRelationsGeneralComponent
    * @param item is the form group being checked
    * @param itemTemplate the item template used to create a new item
    */
-  errorCheck(item?: FormGroup, itemTemplate?) {
+  errorCheck(item?: UntypedFormGroup, itemTemplate?) {
     if (item) {
       this.fillLastItem(item, itemTemplate);
       item.get('Type').updateValueAndValidity();
     }
 
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('Types') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Types') as UntypedFormArray;
     this.eventTypeGridLength = ref.length;
     if (this.isGeneralTabBtnClicked && this.eventTypeGridLength === this.intialNumofRows) {
       this.isGeneralTabBtnClicked = false;
@@ -217,7 +217,7 @@ export class PatientRelationsGeneralComponent
    * @return - boolean - Whether or not the event type is valid.
    */
   isEventTypeValid(i: number) {
-    const fArray: FormArray = this.theForm.get('Types') as FormArray;
+    const fArray: UntypedFormArray = this.theForm.get('Types') as UntypedFormArray;
     if (fArray.length === 1 || i < fArray.length - 1) {
       if (!hasValue(fArray.controls[i].get('Type'))) {
         return false;

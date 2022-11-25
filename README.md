@@ -32,7 +32,10 @@ Caution: Please make sure you have the Extensions Eslint anor Prettier Installed
 
 Modify [distribution.development.js](src\cm-app\distribution.development.js) to point to the correct WebAPI URL
 For ex: To connect to WebAPI URL on DEV Server, map the window.\_distEnv.apiUrl like below
-window.\_distEnv.apiUrl = 'https://webdev4/MidasWeb/PROVCMDIDB3/DEV11-1/WebAPI';
+
+<!-- window.\_distEnv.apiUrl = 'https://webdev4/MidasWeb/PROVCMDIDB3/DEV11-1/WebAPI'; -->
+
+window.\_distEnv.apiUrl = 'https://d97mdhidbcm02.midasnet.local/MidasWeb/D97MDHIDBCM02.MIDASNET.LOCAL/DEV11-1/WebAPI';
 If you are testing the API changes from local host, then WebAPI URL should point to localhost:5001 and make sure swagger API is running on your local machine
 window.\_distEnv.apiUrl = 'https://localhost:5001';
 

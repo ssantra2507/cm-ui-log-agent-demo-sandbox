@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormArray, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
@@ -23,7 +23,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 describe('ReferralsComponent', () => {
   let component: ReferralsComponent;
   let fixture: ComponentFixture<ReferralsComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
@@ -54,7 +54,7 @@ describe('ReferralsComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         BsModalRef,
@@ -82,8 +82,8 @@ describe('ReferralsComponent', () => {
       RefFromDepartment: { OID: 0, Name: '', Code: '' },
       RefFromEmployee: { OID: 0, Name: '', Code: '' },
       RefToEmployee: { OID: 0, Name: '', Code: '' },
-      Actions: new FormArray([]),
-      Files: new FormArray([]),
+      Actions: new UntypedFormArray([]),
+      Files: new UntypedFormArray([]),
     });
 
     component.theForm = formBuilder.group({
@@ -97,7 +97,7 @@ describe('ReferralsComponent', () => {
       Location: ['', Validators.required],
       Type: ['', Validators.required],
       EnteredBy: ['', Validators.required],
-      RiskParameters: new FormArray([]),
+      RiskParameters: new UntypedFormArray([]),
       InfoSource: ['', Validators.required],
       Time: '',
       Shift: '',
@@ -113,19 +113,19 @@ describe('ReferralsComponent', () => {
       Liability: false,
       potentialliability: false,
       DateClosed: '',
-      PhysicianWitnesses: new FormArray([]),
-      EmployeeWitnesses: new FormArray([]),
-      OtherWitnesses: new FormArray([]),
-      Employees: new FormArray([]),
-      Departments: new FormArray([]),
-      AttributionPhysicians: new FormArray([]),
+      PhysicianWitnesses: new UntypedFormArray([]),
+      EmployeeWitnesses: new UntypedFormArray([]),
+      OtherWitnesses: new UntypedFormArray([]),
+      Employees: new UntypedFormArray([]),
+      Departments: new UntypedFormArray([]),
+      AttributionPhysicians: new UntypedFormArray([]),
       outcome: '',
       outcomesTreatment: '',
       outcomesComment: '',
       Comment: '',
-      Outcomes: new FormArray([]),
+      Outcomes: new UntypedFormArray([]),
       Treatment: '',
-      Referrals: new FormArray([referral]),
+      Referrals: new UntypedFormArray([referral]),
       Abstract: '',
     });
     component = fixture.componentInstance;

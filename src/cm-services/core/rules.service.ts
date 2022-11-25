@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { FormlyFieldConfig, FormlyTemplateOptions } from '@ngx-formly/core';
 import _each from 'lodash/each';
 import _find from 'lodash/find';
@@ -38,7 +38,7 @@ export interface ContextInterface {
   /** rule control fields */
   ruleControlFields?: Map<string, number[]>;
   /** User Fields form group */
-  theForm?: FormGroup;
+  theForm?: UntypedFormGroup;
   /** User Fields model */
   theModel?: UserFieldsModel;
   /** formRawData is the form data from parent component */
@@ -140,7 +140,7 @@ export class RulesService {
   private gridCurentRowIndex: number = -1;
 
   /** Grid Type Form Group */
-  private gridRows: FormGroup[] = null;
+  private gridRows: UntypedFormGroup[] = null;
 
   /** Using to verify the onloading */
   private isLoading = false;
@@ -613,7 +613,7 @@ export class RulesService {
       for (let field of fields) {
         if (field.Type === 'Grid') {
           if (!onlyCurrentGridRow || this.gridName === field.FieldID) {
-            this.gridRows = (this.context.theForm.get(field.FieldID) as FormArray)?.controls as FormGroup[]; //}
+            this.gridRows = (this.context.theForm.get(field.FieldID) as UntypedFormArray)?.controls as UntypedFormGroup[]; //}
             if (this.gridRows) {
               for (let fieldIndex = 0; fieldIndex < this.gridRows.length; fieldIndex++) {
                 if (!onlyCurrentGridRow || fieldIndex === this.gridCurentRowIndex) {
@@ -1556,9 +1556,9 @@ export class RulesService {
       gridId = this.context.userFields.get(fieldId)?.MemberOf;
     }
     if (gridId && this.context.userFields.get(gridId).Type === BaseFieldTypes.Grid) {
-      let fa = this.context.theForm.get(gridId) as FormArray;
-      fa?.controls.forEach((fg: FormGroup, _i) => {
-        let gridRows = (this.context.theForm.get(gridId) as FormArray)?.controls as FormGroup[];
+      let fa = this.context.theForm.get(gridId) as UntypedFormArray;
+      fa?.controls.forEach((fg: UntypedFormGroup, _i) => {
+        let gridRows = (this.context.theForm.get(gridId) as UntypedFormArray)?.controls as UntypedFormGroup[];
         switch (action) {
           case RuleAction.Enable:
             this.context.theModel.isDisabled.set(fieldId, !conditionMet);
@@ -1799,7 +1799,7 @@ export class RulesService {
 
   /** Delete items from control on action */
   private deleteElementItems(abstractControl: AbstractControl, fieldId: string): void {
-    if (abstractControl instanceof FormArray) {
+    if (abstractControl instanceof UntypedFormArray) {
       // curretly we have only two controls which are formarray
       if (this.context.userFields.get(fieldId)?.Type === BaseFieldTypes.Grid && abstractControl?.length > 0) {
         //in case of grid removed the last line also as last row control can have values
@@ -1818,7 +1818,7 @@ export class RulesService {
           }
         }
       }
-    } else if (!(abstractControl instanceof FormArray)) {
+    } else if (!(abstractControl instanceof UntypedFormArray)) {
       abstractControl.setValue(null);
     }
   }
@@ -1848,7 +1848,7 @@ export class RulesService {
       this.gridRows = null;
     } else {
       if (!this.gridRows && gridID?.length > 0) {
-        this.gridRows = (this.context.theForm.get(gridID) as FormArray)?.controls as FormGroup[];
+        this.gridRows = (this.context.theForm.get(gridID) as UntypedFormArray)?.controls as UntypedFormGroup[];
       }
     }
   }
@@ -1932,7 +1932,7 @@ export class RulesService {
           if (action.DictionaryTerm) {
             switch (this.context.userFields.get(fieldID)?.Type) {
               case BaseFieldTypes.SelectMultipleFromLookup: {
-                if (conditionMet && fieldForm instanceof FormArray && fieldForm.length >= 1) {
+                if (conditionMet && fieldForm instanceof UntypedFormArray && fieldForm.length >= 1) {
                   if (
                     fieldForm.value.findIndex((value) => +value[fieldID]?.OID === +action.DictionaryTerm?.OID) !== -1
                   ) {
@@ -1945,14 +1945,14 @@ export class RulesService {
                 let val = {};
                 val[fieldID] = action.DictionaryTerm;
                 val[`${fieldID}Name`] = action.DictionaryTerm.Name;
-                let fg: FormGroup = new FormGroup({});
-                fg.addControl(fieldID, new FormControl(val[fieldID]));
-                fg.addControl(`${fieldID}Name`, new FormControl(val[`${fieldID}Name`]));
-                if (fieldForm instanceof FormArray && fieldForm.length > 1) {
+                let fg: UntypedFormGroup = new UntypedFormGroup({});
+                fg.addControl(fieldID, new UntypedFormControl(val[fieldID]));
+                fg.addControl(`${fieldID}Name`, new UntypedFormControl(val[`${fieldID}Name`]));
+                if (fieldForm instanceof UntypedFormArray && fieldForm.length > 1) {
                   fieldForm.insert(fieldForm.length - 1, fg);
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
                 } else {
-                  (fieldForm as FormArray).insert(0, fg);
+                  (fieldForm as UntypedFormArray).insert(0, fg);
                   this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
                 }
                 break;
@@ -2312,7 +2312,7 @@ export class RulesService {
    */
   private getFormControl(fieldId: string, index?: number): AbstractControl {
     if (this.isMemberOfGrid(fieldId)) {
-      return (this.context?.theForm?.get(this.context?.userFields?.get(fieldId)?.MemberOf) as FormArray)?.controls[
+      return (this.context?.theForm?.get(this.context?.userFields?.get(fieldId)?.MemberOf) as UntypedFormArray)?.controls[
         index
       ]?.get(fieldId);
     } else {
@@ -2340,7 +2340,7 @@ export class RulesService {
    */
   private isGridLastEmptyRowField(fieldId: string, index: number): boolean {
     if (this.isMemberOfGrid(fieldId)) {
-      let gridField = this.context?.theForm?.get(this.context.userFields.get(fieldId)?.MemberOf) as FormArray;
+      let gridField = this.context?.theForm?.get(this.context.userFields.get(fieldId)?.MemberOf) as UntypedFormArray;
       //check if it's last row and has no value
       if (gridField?.length > 0 && gridField.length - 1 === index && !hasValue(gridField.at(index).value)) {
         return true;

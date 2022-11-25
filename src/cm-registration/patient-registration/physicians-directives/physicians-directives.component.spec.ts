@@ -3,10 +3,10 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
   FormsModule,
   ReactiveFormsModule,
   Validators,
@@ -25,10 +25,10 @@ import { TimeComponent } from 'src/cm-core/controls/time/time.component';
 import { RGPhysiciansDirectivesComponent } from './physicians-directives.component';
 
 describe('RGPhysiciansDirectivesComponent', () => {
-  let fb: FormBuilder;
+  let fb: UntypedFormBuilder;
   let component: RGPhysiciansDirectivesComponent;
   let fixture: ComponentFixture<RGPhysiciansDirectivesComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async(() => {
@@ -51,20 +51,20 @@ describe('RGPhysiciansDirectivesComponent', () => {
         TypeaheadModule.forRoot(),
       ],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [{ provide: FormBuilder, useValue: formBuilder }, BsModalService, DatePipe],
+      providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }, BsModalService, DatePipe],
     }).compileComponents();
   }));
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RGPhysiciansDirectivesComponent);
     component = fixture.componentInstance;
-    fb = TestBed.get(FormBuilder);
+    fb = TestBed.get(UntypedFormBuilder);
     component.theModel = {};
     component.theForm = formBuilder.group({
       /** Demographic Tab */
       Name: ['', Validators.required],
       UNVID: ['', Validators.required],
-      PatientIDNumber: new FormArray([]),
+      PatientIDNumber: new UntypedFormArray([]),
       DOB: [
         '',
         [Validators.required, , customValidators.noFutureDateValidator(), customValidators.dateSyntaxValidator()],
@@ -84,10 +84,10 @@ describe('RGPhysiciansDirectivesComponent', () => {
       Language: '',
       Citizenship: '',
       Religion: '',
-      Races: new FormArray([]),
+      Races: new UntypedFormArray([]),
       /** PhysiciansDirectives Tab */
-      Physicians: new FormArray([]),
-      AdvanceDirective: new FormArray([]),
+      Physicians: new UntypedFormArray([]),
+      AdvanceDirective: new UntypedFormArray([]),
       /** Home Tab */
       Address1: '',
       Address2: '',
@@ -112,9 +112,9 @@ describe('RGPhysiciansDirectivesComponent', () => {
       Occupation: '',
       VocationalEffort: '',
       /** Contacts Tab */
-      Contacts: new FormArray([]),
+      Contacts: new UntypedFormArray([]),
       /** Insurance Tab */
-      Payer: new FormArray([]),
+      Payer: new UntypedFormArray([]),
     });
 
     fixture.detectChanges();
@@ -127,10 +127,10 @@ describe('RGPhysiciansDirectivesComponent', () => {
   describe(`advanceDirectiveErrorCheck`, () => {
     it(`should do error Check for Physicians/Adcance directive Data`, () => {
       // Arrange
-      const item = new FormGroup({
-        AdvanceDirective: new FormControl({ OID: 0, Name: '', Code: '' }),
-        DocumentLocation: new FormControl(''),
-        Designee: new FormControl(''),
+      const item = new UntypedFormGroup({
+        AdvanceDirective: new UntypedFormControl({ OID: 0, Name: '', Code: '' }),
+        DocumentLocation: new UntypedFormControl(''),
+        Designee: new UntypedFormControl(''),
       });
       const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
 
@@ -147,8 +147,8 @@ describe('RGPhysiciansDirectivesComponent', () => {
       // Arrange
       component.functionCode = 'AUR';
       const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
-      const item = new FormGroup({
-        Physicians: new FormControl({ OID: 0, Name: '', Code: '' }),
+      const item = new UntypedFormGroup({
+        Physicians: new UntypedFormControl({ OID: 0, Name: '', Code: '' }),
       });
 
       // Act
@@ -164,9 +164,9 @@ describe('RGPhysiciansDirectivesComponent', () => {
       // Arrange
       const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
       const getSpy = spyOn(component.theForm, 'get').and.callThrough();
-      const item = new FormGroup({
-        firstName: new FormControl(''),
-        lastName: new FormControl(''),
+      const item = new UntypedFormGroup({
+        firstName: new UntypedFormControl(''),
+        lastName: new UntypedFormControl(''),
       });
 
       // Act
@@ -249,7 +249,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
 
   it('should isPhysiciansTabBtnClicked return false when intialNumOfRows not zero and isPhysiciansTabBtnClicked is true', () => {
     // Arrange
-    const ref: FormArray = component.theForm.get('Physicians') as FormArray;
+    const ref: UntypedFormArray = component.theForm.get('Physicians') as UntypedFormArray;
     component.isPhysiciansTabBtnClicked = true;
     component.intialNumofRows = ref.length;
 
@@ -262,7 +262,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
 
   it('should isDirectivesTabBtnClicked return false when intialNumOfRows not zero and isDirectivesTabBtnClicked is true', () => {
     // Arrange
-    const ref: FormArray = component.theForm.get('AdvanceDirective') as FormArray;
+    const ref: UntypedFormArray = component.theForm.get('AdvanceDirective') as UntypedFormArray;
     component.isDirectivesTabBtnClicked = true;
     component.intialNumofRows = ref.length;
 

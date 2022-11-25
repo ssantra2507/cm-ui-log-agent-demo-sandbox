@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, ChangeDetectorRef, Input } from '@a
 import { InfectionControl } from 'projects/cm-midas-api';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
-import { FormGroup } from '@angular/forms';
+import { UntypedFormGroup } from '@angular/forms';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
 @Component({
@@ -28,7 +28,7 @@ export class GeneralComponent extends MidasTabPushComponent<InfectionControl> {
     this.initialNumOfRows.set('PredispTreatment', 3);
   }
 
-  public calculatePredispTreatmentFields(item: FormGroup): void {
+  public calculatePredispTreatmentFields(item: UntypedFormGroup): void {
     let startDateValue = item.get('DateTreatmentStarts').value;
     let endDateValue = item.get('DateTreatmentStops').value;
 

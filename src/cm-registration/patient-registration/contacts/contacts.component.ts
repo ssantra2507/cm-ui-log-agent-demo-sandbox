@@ -11,7 +11,7 @@ import {
   Output,
   EventEmitter,
 } from '@angular/core';
-import { FormGroup, FormArray, FormControl } from '@angular/forms';
+import { UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -73,7 +73,7 @@ export class RGContactsComponent
   };
 
   /** form group variable which points to the currently selected form group (Contacts form object) */
-  currentFormGroup: FormGroup = null;
+  currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
   hasValue = hasValue;
   /** utils set of shared, commonly used functions */
@@ -136,12 +136,12 @@ export class RGContactsComponent
     if (this.currentFormGroup) {
       const dgridActive: boolean = this.hasValue(this.currentFormGroup) && !this.isInquiry;
 
-      this.disableControl(this.currentFormGroup.get('ContactAddress1') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('ContactAddress2') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('ContactCity') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('ContactState') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('ContactZIP') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('ContactType') as FormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ContactAddress1') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ContactAddress2') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ContactCity') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ContactState') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ContactZIP') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('ContactType') as UntypedFormControl, dgridActive);
     }
   }
 
@@ -150,7 +150,7 @@ export class RGContactsComponent
     let rowlabel = '';
 
     const fa = this.getControls(this.theForm, 'Contacts');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
 
     if (currentFormGroup) {
       const thedept = currentFormGroup.get('ContactName');
@@ -175,12 +175,12 @@ export class RGContactsComponent
   setCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Contacts');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     this.manageDisabledDGridControls();
   }
 
   /** error Check for PatientID Data */
-  errorCheck(item: FormGroup, itemTemplate) {
+  errorCheck(item: UntypedFormGroup, itemTemplate) {
     item.updateValueAndValidity();
     item.get('ContactName').updateValueAndValidity();
     item.get('ContactHomePhoneNumber').updateValueAndValidity();
@@ -188,7 +188,7 @@ export class RGContactsComponent
 
     this.manageDisabledDGridControls();
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('Contacts') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Contacts') as UntypedFormArray;
     this.contactGridLength = ref.length;
     let refmsg = '';
     const invalidCacheCharacters = 'invalidCacheCharacters';
@@ -219,13 +219,13 @@ export class RGContactsComponent
 
   /** checks if zip code is valid */
   checkForValidZip() {
-    const ref: FormArray = this.theForm.get('Contacts') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Contacts') as UntypedFormArray;
     this.invalidZip = ref.controls[this.currentRow].get('ContactZIP').invalid;
   }
 
   /** setting contacts grid length for view more less button */
   public setContactsTabGridLength(): void {
-    const ref: FormArray = this.theForm.get('Contacts') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Contacts') as UntypedFormArray;
     this.contactGridLength = ref.length;
     if (this.isContactsTabBtnClicked && this.contactGridLength === this.intialNumofRows) {
       this.isContactsTabBtnClicked = false;
@@ -258,7 +258,7 @@ export class RGContactsComponent
   /** get the address one Field Data */
   public getAddressOneFieldData(): string {
     const fa = this.getControls(this.theForm, 'Contacts');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     return currentFormGroup.get('ContactAddress1').value as string;
   }
 }
