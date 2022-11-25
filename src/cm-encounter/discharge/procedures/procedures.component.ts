@@ -10,7 +10,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import _cloneDeep from 'lodash/cloneDeep';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -18,9 +18,8 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictTerm, EncounterProceduresCPTModifiers } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
-import { EncounterModel } from '../../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge procedures */
 @Component({
@@ -52,7 +51,7 @@ export class DischargeProceduresComponent
   /** display view more button for procedure grid using Length */
   public procedureGridLength: number;
   /** form group variable which points to the currently selected form group (Procedure form object) */
-  currentFormGroup: FormGroup = null;
+  currentFormGroup: UntypedFormGroup = null;
   /** Procedure Error Message for the main grid validation */
   procedureErrorMessage = null;
   /** subscription for changes to any referral, used to manage enabled and disabled state for form fields in the dependent grid */
@@ -99,7 +98,7 @@ export class DischargeProceduresComponent
   }
 
   /** get Row Detail Label will set the label for the dependent grid. */
-  getRowDetailLabel(item: FormGroup) {
+  getRowDetailLabel(item: UntypedFormGroup) {
     const proc = item.get('Procedure');
     const prov = item.get('ProcedureProvider');
     const date = item.get('DateOfProcedure');
@@ -139,7 +138,7 @@ export class DischargeProceduresComponent
   ngOnChanges(changes: SimpleChanges) {
     if (changes?.submittedInvalid) {
       const fa = this.getControls(this.theForm, 'Procedures');
-      const item = fa[0] as FormGroup;
+      const item = fa[0] as UntypedFormGroup;
       this.errorCheck(item, this.procedureTemplate);
     }
     if (changes?.isInquiry) {
@@ -161,7 +160,7 @@ export class DischargeProceduresComponent
   setCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Procedures');
-    this.currentFormGroup = fa[index] as FormGroup;
+    this.currentFormGroup = fa[index] as UntypedFormGroup;
     this.manageDisabledDGridControls();
     if (!this.isInquiry) {
       this.setCPTModifierArray();
@@ -170,7 +169,7 @@ export class DischargeProceduresComponent
 
   /** set CPT Modifier array */
   private setCPTModifierArray(): void {
-    const fa = this.theForm.get('Procedures') as FormArray;
+    const fa = this.theForm.get('Procedures') as UntypedFormArray;
     this.theModel.Procedures = fa.value;
   }
 
@@ -179,10 +178,10 @@ export class DischargeProceduresComponent
     super.ngOnInit();
   }
 
-  public localPasteItem(index: number, item: FormGroup, itemName: string, itemTemplate): void {
-    const fc = this.clipboard[itemName] as FormControl;
+  public localPasteItem(index: number, item: UntypedFormGroup, itemName: string, itemTemplate): void {
+    const fc = this.clipboard[itemName] as UntypedFormControl;
 
-    const fb = new FormBuilder();
+    const fb = new UntypedFormBuilder();
 
     let details = _cloneDeep(fc.value).CPTModifierDetails as Array<EncounterProceduresCPTModifiers>;
 
@@ -191,12 +190,12 @@ export class DischargeProceduresComponent
       CPTModifierDetails: fb.array([]),
     });
 
-    (item.controls.CPTModifierDetails as FormArray).clear();
+    (item.controls.CPTModifierDetails as UntypedFormArray).clear();
 
     item.patchValue(pasteItem.value);
 
     for (let detail of details) {
-      (item.controls.CPTModifierDetails as FormArray).push(fb.group(detail));
+      (item.controls.CPTModifierDetails as UntypedFormArray).push(fb.group(detail));
     }
 
     this.fillLastItem(item, itemTemplate);
@@ -211,24 +210,24 @@ export class DischargeProceduresComponent
     if (this.currentFormGroup) {
       const dgridActive: boolean = this.hasValue(this.currentFormGroup) && !this.isInquiry;
 
-      this.disableControl(this.currentFormGroup.get('AnesthesiaRisk') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('AnesthesiaType') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('Anesthesiologist') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('SurgicalClass') as FormControl, dgridActive);
-      this.disableControl(this.currentFormGroup.get('CPTModifierDetails') as FormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('AnesthesiaRisk') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('AnesthesiaType') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('Anesthesiologist') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('SurgicalClass') as UntypedFormControl, dgridActive);
+      this.disableControl(this.currentFormGroup.get('CPTModifierDetails') as UntypedFormControl, dgridActive);
     }
   }
   public clearErrorMsg(): void {
     this.procedureErrorMessage = '';
   }
   /** error Check for Diagnosis Data */
-  errorCheck(item: FormGroup, itemTemplate) {
+  errorCheck(item: UntypedFormGroup, itemTemplate) {
     item.updateValueAndValidity();
     item.get('Procedure').updateValueAndValidity();
     this.manageDisabledDGridControls();
 
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('Procedures') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Procedures') as UntypedFormArray;
     this.procedureGridLength = ref.length;
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
@@ -268,7 +267,7 @@ export class DischargeProceduresComponent
 
   /** setting Procedures grid length for view more less button */
   public setProceduresBtnClicked(): void {
-    const ref: FormArray = this.theForm.get('Procedures') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Procedures') as UntypedFormArray;
     this.procedureGridLength = ref.length;
     if (this.isProceduresTabBtnClicked && this.procedureGridLength === this.intialNumofRows) {
       this.isProceduresTabBtnClicked = false;

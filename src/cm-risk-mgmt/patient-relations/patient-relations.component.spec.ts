@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { async, ComponentFixture, fakeAsync, TestBed } from '@angular/core/testing';
-import { FormArray, FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { async, fakeAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { UntypedFormArray, UntypedFormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -50,7 +50,7 @@ xdescribe('PatientRelationsComponent', () => {
   let patientService: PatientService;
   let riskEventService: RiskEventService;
   let patientRelationsService: PatientRelationsService;
-  let fb: FormBuilder;
+  let fb: UntypedFormBuilder;
   let router: Router;
   let dictionaryService: DictionaryService;
   let toastr: ToastrService;
@@ -119,7 +119,7 @@ xdescribe('PatientRelationsComponent', () => {
     patientService = TestBed.get(PatientService);
     riskEventService = TestBed.get(RiskEventService);
     patientRelationsService = TestBed.get(PatientRelationsService);
-    fb = TestBed.get(FormBuilder);
+    fb = TestBed.get(UntypedFormBuilder);
     router = TestBed.get(Router);
     dictionaryService = TestBed.get(DictionaryService);
     toastr = TestBed.get(ToastrService);
@@ -623,7 +623,7 @@ xdescribe('PatientRelationsComponent', () => {
       component.resetFormArrays();
 
       // Assert
-      const faRef = component.patientRelationsForm.get('Referrals') as FormArray;
+      const faRef = component.patientRelationsForm.get('Referrals') as UntypedFormArray;
       expect(faRef.length).toEqual(1);
     });
   });

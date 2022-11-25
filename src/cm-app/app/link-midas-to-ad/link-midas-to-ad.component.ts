@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
+import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -47,7 +47,7 @@ export class LinkMidasToADComponent extends CleanUpComponent implements OnInit, 
   constructor(
     public linkmidasRef: BsModalRef,
     private authenticationService: AuthenticationService,
-    private fb: FormBuilder
+    private fb: UntypedFormBuilder
   ) {
     super();
   }

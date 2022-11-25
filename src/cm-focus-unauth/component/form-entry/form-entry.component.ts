@@ -11,9 +11,9 @@ import {
 import {
   AbstractControl,
   AsyncValidatorFn,
-  FormBuilder,
-  FormControl,
-  FormGroup,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
   ValidationErrors,
   Validators,
 } from '@angular/forms';
@@ -53,7 +53,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   /** View child to bring user fields back to this form on save  */
   @ViewChild(UserFieldsComponent) child: UserFieldsComponent;
   /** Focus Entry Form */
-  theForm: FormGroup = this.getDefaultFocusEntryForm();
+  theForm: UntypedFormGroup = this.getDefaultFocusEntryForm();
   /** Focus Data object */
   theData: UserFormForm;
   /** Encounter OID */
@@ -143,7 +143,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     private focusService: FocusService,
     protected toastr: ToastrService,
     public modalService: BsModalService,
-    protected fb: FormBuilder,
+    protected fb: UntypedFormBuilder,
     protected customValidators: CMValidators,
     protected helpService: HelpService,
     private rulesService: RulesService,
@@ -297,8 +297,8 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
    */
   getDefaultFocusEntryForm() {
     return this.fb.group({
-      focusDate: new FormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
-      focusID: new FormControl('', {
+      focusDate: new UntypedFormControl('', [this.customValidators.dateSyntaxValidator(), Validators.required]),
+      focusID: new UntypedFormControl('', {
         validators: [Validators.required, Validators.maxLength(30), this.customValidators.noInvalidCacheCharacters()],
         asyncValidators: [this.validateNoDuplicateFocusID().bind(this)],
         // this onblur doesn't seem to be working correctly, it is always firing on change.

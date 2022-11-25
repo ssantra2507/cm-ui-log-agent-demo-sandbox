@@ -11,17 +11,16 @@ import {
   Output,
   ViewChild,
 } from '@angular/core';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Subscription } from 'rxjs';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { disableControl, hasValue, Utilities } from '../../classes/utilities';
-
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** component declarator for the referrals tab
  * the Change Detection Default strategy is required in order to make sure that the AttachFiles icon is getting updated.
@@ -114,7 +113,7 @@ export class ReferralsComponent
     Files: [[{ File: { OID: 0, Code: '', Name: '' } }]],
   };
   /** form group variable which points to the currently selected form group (Referral form object) */
-  currentFormGroup: FormGroup = null;
+  currentFormGroup: UntypedFormGroup = null;
   /** subscription for changes to any referral, used to manage enabled and disabled state for form fields in the dependent grid */
   changesSub: Subscription;
   /** Length of the Referrals grid  */
@@ -170,12 +169,12 @@ export class ReferralsComponent
   manageDisabledDGridControls() {
     const dgridActive: boolean = this.hasValue(this.currentFormGroup) && !this.isInquiry;
 
-    this.disableControl(this.currentFormGroup.get('Reason') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('Comments') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('DateResponseExpected') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('DateResponseReceived') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('Disposition') as FormControl, dgridActive);
-    this.disableControl(this.currentFormGroup.get('Actions') as FormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('Reason') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('Comments') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('DateResponseExpected') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('DateResponseReceived') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('Disposition') as UntypedFormControl, dgridActive);
+    this.disableControl(this.currentFormGroup.get('Actions') as UntypedFormControl, dgridActive);
   }
 
   /** gets the row detail label which is dependant on the values of the relevant form fields in the selected row. */
@@ -183,7 +182,7 @@ export class ReferralsComponent
     let rowlabel = '';
 
     const fa = this.getControls(this.theForm, 'Referrals');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
 
     if (currentFormGroup) {
       const thedate = currentFormGroup.get('DateReferred');
@@ -216,7 +215,7 @@ export class ReferralsComponent
   setCurrentRow(index) {
     this.currentRow = index;
     const fa = this.getControls(this.theForm, 'Referrals');
-    this.currentFormGroup = fa[this.currentRow] as FormGroup;
+    this.currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     this.manageDisabledDGridControls();
     if (!this.isInquiry && !this.disableReferralsForm) {
       this.setActionsArray();
@@ -225,15 +224,15 @@ export class ReferralsComponent
 
   /** set actions array */
   setActionsArray() {
-    const fa = this.theForm.get('Referrals') as FormArray;
+    const fa = this.theForm.get('Referrals') as UntypedFormArray;
     const referrals = fa.value;
     this.theModel.Referrals = referrals;
   }
 
   /** error Check for Referral Data */
-  errorCheck(item: FormGroup, itemTemplate) {
+  errorCheck(item: UntypedFormGroup, itemTemplate) {
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('Referrals') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Referrals') as UntypedFormArray;
     this.referralsGridLength = ref.length;
     if (this.isReferralsTabBtnClicked && this.referralsGridLength === this.intialNumofRows) {
       this.isReferralsTabBtnClicked = false;
@@ -268,10 +267,10 @@ export class ReferralsComponent
    * @return boolean - Determines whether or not there is a duplicate. Returns true if so.
    */
   DuplicateActionValidationError(index: number): boolean {
-    const referralsArray = this.theForm.get('Referrals') as FormArray;
+    const referralsArray = this.theForm.get('Referrals') as UntypedFormArray;
     const arrayKey = 'Actions';
     if (referralsArray?.controls[index]) {
-      const referralEntry = referralsArray.controls[index] as FormGroup;
+      const referralEntry = referralsArray.controls[index] as UntypedFormGroup;
       if (referralEntry.controls[arrayKey]) {
         if (referralEntry.controls[arrayKey].hasError('duplicates')) {
           return true;
@@ -299,7 +298,7 @@ export class ReferralsComponent
   /** get the Reason Field Data */
   private getReasonFieldData(): string {
     const fa = this.getControls(this.theForm, 'Referrals');
-    const currentFormGroup = fa[this.currentRow] as FormGroup;
+    const currentFormGroup = fa[this.currentRow] as UntypedFormGroup;
     return currentFormGroup.get('Reason').value as string;
   }
 }

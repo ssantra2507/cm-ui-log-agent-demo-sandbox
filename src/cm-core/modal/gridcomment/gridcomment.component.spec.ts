@@ -7,7 +7,7 @@ import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ModalModule } from 'ngx-bootstrap/modal';
 import { GridCommentComponent } from './gridcomment.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { FormControl } from '@angular/forms';
+import { UntypedFormControl } from '@angular/forms';
 import { ToastrModule } from 'ngx-toastr';
 import {
   CoreService as ApiCoreService,
@@ -47,7 +47,7 @@ describe('GridCommentComponent', () => {
     fixture = TestBed.createComponent(GridCommentComponent);
     component = fixture.componentInstance;
     modalRef = TestBed.inject(BsModalRef);
-    component.formControl = new FormControl();
+    component.formControl = new UntypedFormControl();
     component.field = { id: 1 };
     component.fieldData = {};
     component.modalRef = new BsModalRef();

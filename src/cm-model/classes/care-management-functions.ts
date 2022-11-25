@@ -19,7 +19,7 @@ export class PatientLookupOptions {
 
 export class CMFunction {
   FunctionCode: MidasFunctions;
-  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'routerLink' |'openUserFieldDefinitionLookup';
+  ClickAction?: 'openPatientLookup' | 'openFocusLookup' | 'openRemoteDataEntryLookup' | 'openUserFieldDefinitionLookup' | 'routerLink';
   ActionArgs?: string[];
   DisplayCode?: string;
   DisplayName?: string;
@@ -680,6 +680,30 @@ export class CareManagementFunctions {
       },
     },
     {
+      FunctionCode: MidasFunctions.RDEDR,
+      DisplayName: 'Risk',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.RDEDP,
+      DisplayName: 'Patient Relations',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      FunctionCode: MidasFunctions.RDEEHE,
+      DisplayName: 'Employee Health',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Patient Explorer',
       FunctionCode: MidasFunctions.NAV,
       ClickAction: 'openPatientLookup',
@@ -1218,6 +1242,30 @@ export class CareManagementFunctions {
       this.applyFunctionProperty(cmFunction);
     }
 
+    return result;
+  }
+
+  /** Navigation Sub Menu for Application Header Form Designer Dropdown's submenu RDE */
+  public getFormDesignerNavigationSubMenu(): CMFunction[] {
+    let result = [
+      {
+        FunctionCode: MidasFunctions.RDEDR,
+        DisplayName: 'Risk',
+        DisplayCode: 'RDEDR',
+      },
+      {
+      DisplayCode: 'RDEDP',
+      FunctionCode: MidasFunctions.RDEDP,
+      DisplayName: 'Patient Relations',
+      },
+      {
+        FunctionCode: MidasFunctions.RDEEHE,
+        DisplayName: 'Employee Health',
+        DisplayCode: 'RDEEHE'
+      }]
+    for (let cmFunction of result) {
+      this.applyFunctionProperty(cmFunction);
+    }
     return result;
   }
 

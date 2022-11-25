@@ -11,7 +11,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import * as moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupResults } from 'projects/cm-midas-api';
@@ -19,9 +19,8 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { EncounterModel } from '../../classes/encounter-model';
-
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge general */
 @Component({
@@ -100,14 +99,14 @@ export class DischargeGeneralComponent
       setTimeout(() => {
         if (this.theForm && this.theForm.get('Diagnoses')) {
           const fa = this.getControls(this.theForm, 'Diagnoses');
-          const item = fa[0] as FormGroup;
+          const item = fa[0] as UntypedFormGroup;
           this.errorCheck(item, this.diagnosesTemplate);
         }
       }, 10);
     }
     if (changes && changes.submittedInvalid) {
       const fa = this.getControls(this.theForm, 'Diagnoses');
-      const item = fa[0] as FormGroup;
+      const item = fa[0] as UntypedFormGroup;
       this.errorCheck(item, this.diagnosesTemplate);
     }
     if (changes && changes.APC) {
@@ -116,14 +115,14 @@ export class DischargeGeneralComponent
   }
 
   /** error Check for Diagnosis Data */
-  errorCheck(item: FormGroup, itemTemplate) {
+  errorCheck(item: UntypedFormGroup, itemTemplate) {
     if (item.get('Dx') && item.get('Dx').value && item.get('Dx').value.OID === 0) {
       item.get('DxPrincipal').setValue('');
     }
     item.updateValueAndValidity();
     item.get('Dx').updateValueAndValidity();
     // This needs to change to investigate the entire array.
-    const ref: FormArray = this.theForm.get('Diagnoses') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Diagnoses') as UntypedFormArray;
     this.diagnosesGridLength = ref.length;
     let refmsg = '';
     for (let i = 0; i < ref.length; i++) {
@@ -178,7 +177,7 @@ export class DischargeGeneralComponent
 
   /** setting Diagnoses grid length for view more less button */
   public setDiagnosesBtnClicked(): void {
-    const ref: FormArray = this.theForm.get('Diagnoses') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Diagnoses') as UntypedFormArray;
     this.diagnosesGridLength = ref.length;
     if (this.isGeneralTabBtnClicked && this.diagnosesGridLength === this.intialNumofRows) {
       this.isGeneralTabBtnClicked = false;

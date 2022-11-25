@@ -1,7 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DischargeSeverityComponent } from './severity.component';
-import { FormBuilder, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { UntypedFormBuilder, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { DictionaryLocalComponent } from 'src/cm-core/controls/dictionarylocal/dictionarylocal.component';
@@ -32,7 +32,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 describe('DischargeSeverityComponent', () => {
   let component: DischargeSeverityComponent;
   let fixture: ComponentFixture<DischargeSeverityComponent>;
-  const formBuilder: FormBuilder = new FormBuilder();
+  const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
   beforeEach(async() => {
@@ -65,7 +65,7 @@ describe('DischargeSeverityComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        { provide: FormBuilder, useValue: formBuilder },
+        { provide: UntypedFormBuilder, useValue: formBuilder },
         BsModalService,
         DatePipe,
         ApiRegistrationService,

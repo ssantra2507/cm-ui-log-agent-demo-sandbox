@@ -6,7 +6,7 @@ import { FocusUnauthTimeoutComponent } from '../focus-unauth-timeout/focus-unaut
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormControl, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormControl, Validators } from '@angular/forms';
 import { ToastrModule } from 'ngx-toastr';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
@@ -118,7 +118,7 @@ class MockAuthenticationService extends AuthenticationService {
 
 describe('FocusEntryComponent', () => {
   let component: FormEntryComponent;
-  let fb: FormBuilder;
+  let fb: UntypedFormBuilder;
   let modalService: BsModalService;
   let helpService: HelpService;
   let patientService: PatientService;
@@ -183,7 +183,7 @@ describe('FocusEntryComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FormEntryComponent);
     component = fixture.componentInstance;
-    fb = TestBed.get(FormBuilder);
+    fb = TestBed.get(UntypedFormBuilder);
     modalService = TestBed.get(BsModalService);
     helpService = TestBed.get(HelpService);
     coreService = TestBed.get(CoreService);
@@ -192,9 +192,9 @@ describe('FocusEntryComponent', () => {
     customValidators = TestBed.get(CMValidators);
     fixture.detectChanges();
     component.theForm = fb.group({
-      focusDate: new FormControl(),
-      focusID: new FormControl(),
-      completed: new FormControl(),
+      focusDate: new UntypedFormControl(),
+      focusID: new UntypedFormControl(),
+      completed: new UntypedFormControl(),
       Files: fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
     component.theData = theData;

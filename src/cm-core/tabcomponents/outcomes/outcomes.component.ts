@@ -1,13 +1,12 @@
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core';
-import { FormArray, FormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { MidasTabComponent } from '../../classes/tab-component';
 import { hasValue } from '../../classes/utilities';
-
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** component declarator for the Outcomes Tab on the Risk Event form */
 @Component({
@@ -68,7 +67,7 @@ export class OutcomesComponent
     if (changes?.submittedInvalid) {
       const fa = this.getControls(this.theForm, 'Interventions');
       if (fa) {
-        const item = fa[0] as FormGroup;
+        const item = fa[0] as UntypedFormGroup;
         this.errorCheckInterventions(item, this.interventionTemplate);
       }
     }
@@ -89,13 +88,13 @@ export class OutcomesComponent
   }
 
   /** error Check for Intervention Data */
-  errorCheckInterventions(item: FormGroup, itemTemplate) {
+  errorCheckInterventions(item: UntypedFormGroup, itemTemplate) {
     item.updateValueAndValidity();
     item.get('Intervention').updateValueAndValidity();
     item.get('InterventionDate').updateValueAndValidity();
 
     // This needs to change to investigate the entire array.
-    const int: FormArray = this.theForm.get('Interventions') as FormArray;
+    const int: UntypedFormArray = this.theForm.get('Interventions') as UntypedFormArray;
     let msg = '';
     for (let i = 0; i < int.length; i++) {
       // process one row at a time; exit after a single invalid item if dates, if other then build invalid characters.
@@ -123,7 +122,7 @@ export class OutcomesComponent
 
   /** Setting gridlength for viewmore and viewless */
   public setOutcomesGridLength(): void {
-    const ref: FormArray = this.theForm.get('Interventions') as FormArray;
+    const ref: UntypedFormArray = this.theForm.get('Interventions') as UntypedFormArray;
     this.outcomesTypeGridLength = ref.length;
     if (this.isOutcomesTabBtnClicked && this.outcomesTypeGridLength === this.intialNumofRows) {
       this.isOutcomesTabBtnClicked = false;
