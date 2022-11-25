@@ -28,7 +28,11 @@
   </p-menubar>
   <p-menubar *ngIf="this.authenticationService.isAppModeCM()" [model]="menuItemsCenter"></p-menubar>
   <div class="right-container">
-    <p-menubar [model]="menuItemsRight" class="sub-item-menu" [styleClass]="subRightAlignCss">
+    <p-menubar
+      [model]="menuItemsRight"
+      [ngClass]="authenticationService.getSideBarState() ? 'sub-item-menu side-bar-star-green' : 'sub-item-menu'"
+      [styleClass]="subRightAlignCss"
+    >
       <span
         *ngIf="!this.authenticationService.isAppModeCM()"
         class="nav-item float-left"
