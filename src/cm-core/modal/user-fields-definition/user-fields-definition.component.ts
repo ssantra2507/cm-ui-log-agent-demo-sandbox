@@ -57,12 +57,12 @@ export class UserFieldsDefinitionComponent implements OnInit {
     this.userFieldDefinitionService
       .getUserFieldDefinitionList()
       .subscribe((response) => {this.userFieldItems = response.UserFieldItems
-        .sort((a, b) => a.Name.localeCompare(b.Name));
+        .sort((secondUserFieldItem, firstUserFieldItems) => secondUserFieldItem.Name.localeCompare(firstUserFieldItems.Name));
       this.selectedUFD = this.userFieldItems[0].OID;
       });
   }
 
-  submitUFD() {
+  public submitUFD() {
     if (!this.selectedUFD) {
       this.toastr.error('Please select a User Field Definition');
     } else {

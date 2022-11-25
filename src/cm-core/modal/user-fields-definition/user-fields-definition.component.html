@@ -6,7 +6,7 @@
     </div>
     <div class="col-2 modal-header text-right">
       <button type="button" class="text-conduentblue border-0 form-icon-modal" aria-label="Help"
-        (click)="loadHelpDocument()">
+        tooltip="Help" (click)="loadHelpDocument()">
         <i class="fa fa-question-circle fa-md"></i>
       </button>
       <button type="button" class="text-conduentblue border-0 form-icon-modal pr-1" aria-label="Close"
@@ -15,7 +15,7 @@
       </button>
     </div>
   </div>
-  <label>Select one</label>
+  <label>Select one:</label>
   <div _ngcontent-min-c257="" class="user-list">
     <p-listbox [options]="userFieldItems" [optionLabel]="'Name'" [optionValue]="'OID'" [(ngModel)]="selectedUFD"
       name="userDefList" [multiple]="false" [showToggleAll]="false" [metaKeySelection]="false" styleClass="cm-listbox">
