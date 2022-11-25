@@ -123,14 +123,6 @@ describe('UserFieldsDefinitionComponent', () => {
       // Assert
       expect(closeSpy).toHaveBeenCalled();
     });
-    it(`should load access log details for close`, () => {
-      //Arrange
-      const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
-      //Act
-      component.close();
-      //Assert
-      expect(accessLogAddSpy).toHaveBeenCalled();
-    });
   });
 
   describe(`accessLogAdd`, () => {

@@ -29,6 +29,9 @@ export class UserFieldsDefinitionComponent implements OnInit {
   messageRef: BsModalRef;
   nv: Navigation;
   cmFunction: CMFunction;
+  patientOID = 0;
+  encounterOID = 0;
+  episodeOID = 0;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -72,8 +75,17 @@ export class UserFieldsDefinitionComponent implements OnInit {
     if (!this.selectedUFD) {
       this.toastr.error('Please select a User Field Definition');
     } else {
-      this.router.navigate(['/user-field-definition', 'ESD', this.selectedUFD]);
-      this.nv.navigate('ESD', 0, 0, 0, '', this.messageRef, this.modalRef, this.navParams, this.selectedUFD);
+      this.nv.navigate(
+        this.functioncode,
+        this.patientOID,
+        this.encounterOID,
+        this.episodeOID,
+        '',
+        this.messageRef,
+        this.modalRef,
+        this.navParams,
+        this.selectedUFD
+      );
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
       this.close();
     }
@@ -86,7 +98,7 @@ export class UserFieldsDefinitionComponent implements OnInit {
   accessLogAdd(action: AccessLogAction, accessLog: AccessLog) {
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
-    accessLog.FunctionCode = 'ESD';
+    accessLog.FunctionCode = this.functioncode;
     this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
       this.accessLogID = response;
     });
@@ -95,8 +107,6 @@ export class UserFieldsDefinitionComponent implements OnInit {
   /**  close - closes the modal  */
   close() {
     this.modalRef.hide();
-    this.accessLog.Action = AccessLogAction.None;
-    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
     this.closeAllToasts();
   }
 
