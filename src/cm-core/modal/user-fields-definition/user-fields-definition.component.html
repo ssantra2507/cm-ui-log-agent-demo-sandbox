@@ -5,35 +5,30 @@
       <div class="fs-xxl">{{ title }}</div>
     </div>
     <div class="col-2 modal-header text-right">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
-        aria-label="Help"
-        (click)="loadHelpDocument()"
-      >
+      <button type="button" class="text-conduentblue border-0 form-icon-modal" aria-label="Help"
+        tooltip="Help" (click)="loadHelpDocument()">
         <i class="fa fa-question-circle fa-md"></i>
       </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
-        aria-label="Close"
-        (click)="close()"
-      >
+      <button type="button" class="text-conduentblue border-0 form-icon-modal pr-1" aria-label="Close"
+        (click)="close()">
         <i class="fa fa-times fa-md"></i>
       </button>
     </div>
   </div>
-  <label>Select one</label>
-  <div _ngcontent-min-c257="" class="border border-rounded border-mediumgrey user-list">
-    <div *ngFor="let userFieldItem of userFieldItems">
-      <p class="clickable">{{ userFieldItem.Name }}</p>
-    </div>
+  <label>Select one:</label>
+  <div _ngcontent-min-c257="" class="user-list">
+    <p-listbox [options]="userFieldItems" [optionLabel]="'Name'" [optionValue]="'OID'" [(ngModel)]="selectedUFD" 
+      name="userDefList" [multiple]="false" [showToggleAll]="false" [metaKeySelection]="false">
+      <ng-template let-userFieldItem let-i="index" pTemplate="item">
+        <p class="clickable">{{ userFieldItem?.Name }}</p>
+      </ng-template>
+    </p-listbox>
   </div>
 </div>
 <div class="row ml-1"></div>
 <div class="col text-center">
   <div class="button-section lower-btn-section text-center">
-    <button #btnOK type="submit" (click)="submitUFD()"  class="btn btn-primary btn-rounded mx-2 px-5">OK</button>
+    <button #btnOK type="submit" (click)="submitUFD()" class="btn btn-primary btn-rounded mx-2 px-5">OK</button>
     &nbsp;&nbsp;&nbsp;
     <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">Close</button>
   </div>

@@ -1,10 +1,16 @@
 import { Component, OnInit } from '@angular/core';
-import { BsModalRef } from 'ngx-bootstrap/modal';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
+import { Router } from '@angular/router';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { ToastrService } from 'ngx-toastr';
+import { Navigation } from 'src/cm-core/classes/navigation';
+import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import { FormBuilder } from '@angular/forms';
+import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
@@ -18,6 +24,11 @@ export class UserFieldsDefinitionComponent implements OnInit {
   accessLog: AccessLog = GetDefaultAccessLog();
   /** accessLogID returned by auditlog */
   accessLogID: number;
+  selectedUFD: number;
+  navParams = {};
+  messageRef: BsModalRef;
+  nv: Navigation;
+  cmFunction: CMFunction;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -25,15 +36,47 @@ export class UserFieldsDefinitionComponent implements OnInit {
 
   constructor(
     private userFieldDefinitionService: UserFieldDefinitionService,
+    protected toastr: ToastrService,
+    protected router: Router,
     public modalRef: BsModalRef,
     public helpService: HelpService,
+    public authservice: AuthenticationService,
+    protected modalService: BsModalService,
+    protected fb: FormBuilder,
+    private openitemsService: OpenitemsService,
+    private lockingService: LockingService,
+    private encounterService: EncounterService,
     private accessLogService: AccessLogService
-  ) {}
+  ) {
+    this.nv = new Navigation(
+      this.toastr,
+      this.router,
+      this.authservice,
+      this.modalService,
+      this.openitemsService,
+      this.lockingService,
+      this.encounterService
+    );
+  }
 
   ngOnInit(): void {
-    this.userFieldDefinitionService
-      .getUserFieldDefinitionList()
-      .subscribe((response) => (this.userFieldItems = response.UserFieldItems));
+    this.userFieldDefinitionService.getUserFieldDefinitionList().subscribe((response) => {
+      this.userFieldItems = response.UserFieldItems.sort((secondUserFieldItem, firstUserFieldItems) =>
+        secondUserFieldItem.Name.localeCompare(firstUserFieldItems.Name)
+      );
+      this.selectedUFD = this.userFieldItems[0].OID;
+    });
+  }
+
+  public submitUFD() {
+    if (!this.selectedUFD) {
+      this.toastr.error('Please select a User Field Definition');
+    } else {
+      this.router.navigate(['/user-field-definition', 'ESD', this.selectedUFD]);
+      this.nv.navigate('ESD', 0, 0, 0, '', this.messageRef, this.modalRef, this.navParams, this.selectedUFD);
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog);
+      this.close();
+    }
   }
 
   /** accessLogAdd - adds an entry to the audit trails
@@ -54,14 +97,18 @@ export class UserFieldsDefinitionComponent implements OnInit {
     this.modalRef.hide();
     this.accessLog.Action = AccessLogAction.None;
     this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+    this.closeAllToasts();
+  }
+
+  /** Close All Toast messages */
+  private closeAllToasts(): void {
+    this.toastr.toasts.forEach((message) => {
+      this.toastr.clear(message.toastId);
+    });
   }
 
   /** Loads Help Documentation */
   public loadHelpDocument() {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
-  }
-
-  submitUFD() {
-    this.accessLogAdd(AccessLogAction.Access, this.accessLog);
   }
 }
