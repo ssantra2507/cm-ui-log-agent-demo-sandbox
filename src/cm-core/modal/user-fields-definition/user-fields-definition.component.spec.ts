@@ -17,7 +17,7 @@ import {
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { AccessLogService } from 'src/cm-services/public-api';
 
 describe('UserFieldsDefinitionComponent', () => {
@@ -40,7 +40,7 @@ describe('UserFieldsDefinitionComponent', () => {
           timeOut: 4000,
           closeButton: true,
           tapToDismiss: true,
-        })
+        }),
       ],
       declarations: [UserFieldsDefinitionComponent],
       providers: [
