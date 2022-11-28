@@ -18,6 +18,19 @@
           <div class="col-md-12">
             <div class="button-section float-right ipad-button-section">
               <cm-field-rules-icon></cm-field-rules-icon>
+              <span class="anchor">
+                <button
+                  class="btn btn-primary btn-circle btn-circle-xs m-1"
+                  (click)="AttachFiles()"
+                  tooltip="Attachments"
+                  type="button"
+                >
+                  <i class="fa fa-paperclip"></i>
+                </button>
+                <span class="counter" [hidden]="CountFiles() === 0"
+                  >{{ CountFiles() >= 10 ? '9+' : CountFiles() }}
+                </span>
+              </span>
               <button
                 class="btn btn-primary btn-circle btn-circle-xs m-1"
                 tooltip="Help"
@@ -213,7 +226,11 @@
               *ngIf="this.theForm?.get('Completed').value === 'Pending'"
               class="status-margin status-data-field left-padding form-icon-wrapper"
             >
-              <cm-text formControlName="PendingReason" placeholder="Enter Reason Review is Pending"></cm-text>
+              <cm-text
+                formControlName="PendingReason"
+                placeholder="Enter Reason Review is Pending"
+                [cmclass]="hasError(theForm?.get('PendingReason')) ? 'form-icon-field-invalid' : ''"
+              ></cm-text>
             </div>
             <div
               *ngIf="this.theForm?.get('Completed').value === 'Complete'"
