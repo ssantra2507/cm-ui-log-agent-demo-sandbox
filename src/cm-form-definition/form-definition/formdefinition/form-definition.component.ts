@@ -162,7 +162,9 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
-      });
+      },
+      (err) => this.handleError(err, 'Something went wrong, please try after sometime.')
+      );
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
