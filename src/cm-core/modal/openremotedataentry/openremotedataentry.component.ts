@@ -125,7 +125,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
    */
-  accessLogAdd(action: AccessLogAction, accessLog: AccessLog,  functionCode: MidasFunctions, theData, newRegName?: string) {
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions, theData) {
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.EncounterOID = theData.OID;
@@ -275,9 +275,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     if (this.remote.OID !== 0) {
       const theData = {
         OID: formId,
-        Name: event.Name
-      }
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog,this.cmFunction?.FunctionCode,theData);
+        Name: event.Name,
+      };
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode, theData);
       this.modalRef.hide();
       this.nv.navigate(
         this.cmFunction.FunctionCode,
