@@ -9,7 +9,7 @@ import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
-import { BaseFieldTypes, CoreService, FocusDefnCriteriaOrigin, FocusDefnType, FocusService, HelpService, PatientService, RDEService, UserFormForm } from 'projects/cm-midas-api';
+import { BaseFieldTypes, CoreService, FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusDefnType, FocusService, HelpService, PatientService, RDEService, UserFormForm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -26,6 +26,7 @@ import {
   FocusService as ApiFocusService
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
+import { observable, Observable, of, throwError } from 'rxjs';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -104,6 +105,7 @@ describe('FormDefinitionComponent', () => {
   let formDefinitionService: FormDefinitionService;
   let fb: UntypedFormBuilder;
   let focusService: FocusService;
+  let focusCriteriaDefn: FocusCriteriaDefn
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -153,6 +155,7 @@ describe('FormDefinitionComponent', () => {
     fb = TestBed.inject(UntypedFormBuilder);
     modalService = TestBed.inject(BsModalService);
     spinner = TestBed.inject(NgxSpinnerService);
+    formDefinitionService = TestBed.inject(FormDefinitionService);
     helpService = TestBed.inject(HelpService);
     openItemsService = TestBed.inject(OpenitemsService);
     patientService = TestBed.inject(PatientService);
@@ -238,6 +241,7 @@ describe('FormDefinitionComponent', () => {
           isDirty: false,
         };
       });
+
       const assignFieldsSpy = spyOn(component, 'assignFields').and.callFake(() => null);
       const finishLoadingSpy = spyOn(component, 'finishLoading').and.callFake(() => null);
       spyOn(component, 'getOrInitializePill').and.callFake(() => true);
@@ -291,4 +295,78 @@ describe('FormDefinitionComponent', () => {
       expect(removeItemSpy).toHaveBeenCalled();
     });
   })
+
+  describe(`saveForm`, () => {
+
+    it(`Should be called when isEDit value is true`, () => {
+
+      component.isEdit = true;
+
+      const accessLog = {};
+
+      const data = {
+
+        OID: 123,
+
+        Name: 'xyz',
+
+      };
+
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component.saveForm();
+
+      expect(accessLogAddSpy).toHaveBeenCalled();
+
+    });
+
+    it(`Should be called when isEDit value is false`, () => {
+
+      component.isEdit = false;
+
+      const accessLog = {};
+
+      const data = {
+
+        Name: 'xyz',
+
+      };
+
+      const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
+
+      component.saveForm();
+
+      expect(accessLogAddSpy).toHaveBeenCalled();
+
+    });
+
+  });
+
+  describe(`getFormValue`, () => {
+    it(`Should be called getFormValue`, () => {
+
+      component.formOID = 123;
+      const myObservable = of(true);
+      const meckres: FocusCriteriaDefn = { Name: 'Tset' }
+      const getFormValueAddSpy = spyOn(formDefinitionService, 'getRdeUserFormData').and.callFake(() => of(meckres));
+      component.getFormValue(component.formOID);
+
+      expect(getFormValueAddSpy).toBeTruthy();
+
+    });
+    it(`Should be called getFormValue errorcheck`, () => {
+
+      component.formOID = 123;
+      fixture.detectChanges();
+
+      const getFormValueAddSpy = spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(throwError({ status: 404 }));
+
+      component.getFormValue(component.formOID);
+
+
+      expect(getFormValueAddSpy).toHaveBeenCalled();
+
+    });
+  })
+
 });
