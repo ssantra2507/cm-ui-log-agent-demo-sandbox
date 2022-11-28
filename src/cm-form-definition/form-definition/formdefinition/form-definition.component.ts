@@ -177,7 +177,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   }
 
   /** assignFormValue assign form value based on save and edit  */
-  private assignFormValue(): void {
+  public assignFormValue(): void {
     this.name = this.storageService.getItemAsValue('name');
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
@@ -203,7 +203,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
  * @param parameters - JSON object of parameters from URL.
  */
-  initializePageTracking(parameters) {
+  public initializePageTracking(parameters): void {
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -279,7 +279,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
    * @returns Definition name based on midas function code
    */
 
-  private getDefinitionName(functionCode: string): string {
+  public getDefinitionName(functionCode: string): string {
     let definitionName = '';
     switch (functionCode) {
       case MidasFunctions.RDEDR: {
@@ -306,7 +306,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   }
 
   /** finishLoading closes the spinner and sets the loading boolean to false. */
-  finishLoading() {
+  public finishLoading(): void {
     if (this.child) {
       this.subSink.sink = this.child.loaded.subscribe((loaded) => {
         // If the child is loaded, set the appropriate dirty status
