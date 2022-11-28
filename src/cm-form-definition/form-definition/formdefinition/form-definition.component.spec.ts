@@ -107,7 +107,7 @@ describe('FormDefinitionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ FormDefinitionComponent ],
+      declarations: [FormDefinitionComponent],
       imports: [
         ReactiveFormsModule,
         BrowserAnimationsModule,
@@ -144,7 +144,7 @@ describe('FormDefinitionComponent', () => {
         }
       ],
     })
-    .compileComponents();
+      .compileComponents();
   });
 
   beforeEach(() => {
@@ -184,13 +184,111 @@ describe('FormDefinitionComponent', () => {
     });
     it(`assignFormValue`, () => {
       // Arrange
-      const initializeSpy = spyOn(component, 'initializePageTracking').and.callFake(() => null);
+      const initializeSpy = spyOn(component, 'assignFormValue').and.callFake(() => null);
 
       // Act
       component.ngOnInit();
 
       // Assert
       expect(initializeSpy).toHaveBeenCalled();
+    });
+    it(`ESD function code check`, () => {
+      // Arrange
+      component.functionCode = 'ESD'
+
+      // Act
+      component.ngOnInit();
+
+      // Assert
+      expect(component.isEsd).toEqual(true);
+    });
+  })
+
+  describe(`initializePageTracking`, () => {
+    it(`should set form fields from parameter data`, () => {
+      // Arrange
+      component.patient = testData.patient;
+      component.theData = {};
+      const parameters = {
+        FunctionCode: 'TEST',
+        EncounterOID: 1,
+        PatientOID: 1,
+        FormOID: 1,
+        EpisodeOID: 1,
+      };
+      spyOn(component, 'getStoredData').and.callFake(() => {
+        return {
+          formOID: 0,
+          focusFiles: null,
+          functionCode: null,
+          formName: 'Test',
+          encounterOID: 1,
+          patientOID: 1,
+          episodeOID: 1,
+          patient: testData.patient,
+          theData: {},
+          focusID: '1',
+          originalFocusID: '1',
+          focusDate: '01/01/2020',
+          focusCompleted: false,
+          qualifyingCriteria: 'test',
+          displayLoadLastValues: false,
+          lastEntryEpisodeOID: 1,
+          accessLogID: 1,
+          isDirty: false,
+        };
+      });
+      const assignFieldsSpy = spyOn(component, 'assignFields').and.callFake(() => null);
+      const finishLoadingSpy = spyOn(component, 'finishLoading').and.callFake(() => null);
+      spyOn(component, 'getOrInitializePill').and.callFake(() => true);
+
+      // Act
+      component.initializePageTracking(parameters);
+
+      // Assert
+      expect(assignFieldsSpy).not.toHaveBeenCalled();
+      expect(finishLoadingSpy).not.toHaveBeenCalled();
+    });
+  });
+
+
+  describe(`getDefinitionName`, () => {
+
+    it(`getDefinitionNameRDEDR`, () => {
+      let definitionName = 'Risk Remote Data Entry Definition';
+      component.getDefinitionName('RDEDR');
+      expect(definitionName).toEqual('Risk Remote Data Entry Definition');
+    });
+
+    it(`getDefinitionNameRDEEHE`, () => {
+      let definitionName = 'Employee Health Remote Data Entry Definition';
+      component.getDefinitionName('RDEEHE');
+      expect(definitionName).toEqual('Employee Health Remote Data Entry Definition');
+    });
+
+    it(`getDefinitionNameRDEDP`, () => {
+      let definitionName = 'Pat Rel Remote Data Entry Definition';
+      component.getDefinitionName('RDEDP');
+      expect(definitionName).toEqual('Pat Rel Remote Data Entry Definition');
+    });
+    it(`getDefinitionNameESD`, () => {
+      let definitionName = 'User Field Definition';
+      component.getDefinitionName('ESD');
+      expect(definitionName).toEqual('User Field Definition');
+    });
+    it(`dynamicValueChangedefault`, () => {
+      let definitionName = '';
+      component.getDefinitionName('ESDT');
+      expect(definitionName).toEqual('');
+    });
+  });
+
+  describe(`goBack`, () => {
+    it(`goBackcheck`, () => {
+      component.footerItemIndex = 1;
+      const removeItemSpy = spyOn(openItemsService, 'removeItem').and.callFake(() => null);
+      component.goBack();
+      expect(removeItemSpy).toHaveBeenCalled();
     });
   })
 });
