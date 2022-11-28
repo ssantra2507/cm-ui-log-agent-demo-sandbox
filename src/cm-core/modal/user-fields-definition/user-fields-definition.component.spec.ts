@@ -159,15 +159,4 @@ describe('UserFieldsDefinitionComponent', () => {
       expect(component.accessLogID).toEqual(1);
     });
   });
-
-  describe('ngOndestory', () => {
-    it('should call ondestory', () => {
-      // Arrange
-      const spy = spyOn(Subscription.prototype, 'unsubscribe');
-      // Act
-      component.ngOnDestroy();
-      // Assert
-      expect(spy).toHaveBeenCalledTimes(1);
-    });
-  });
 });

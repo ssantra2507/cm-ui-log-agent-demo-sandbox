@@ -1,6 +1,7 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
@@ -11,14 +12,13 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],
 })
-export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
+export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit {
   title = 'User Fields Definition';
   functioncode: MidasFunctions;
   public userFieldItems: UserFieldItem[] = [];
@@ -33,7 +33,6 @@ export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
   patientOID = 0;
   encounterOID = 0;
   episodeOID = 0;
-  subscription: Subscription;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -53,6 +52,7 @@ export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
     private encounterService: EncounterService,
     private accessLogService: AccessLogService
   ) {
+    super();
     this.nv = new Navigation(
       this.toastr,
       this.router,
@@ -65,7 +65,7 @@ export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.userFieldDefinitionService.getUserFieldDefinitionList().subscribe((response) => {
+    this.subSink.sink = this.userFieldDefinitionService.getUserFieldDefinitionList().subscribe((response) => {
       this.userFieldItems = response.UserFieldItems.sort((secondUserFieldItem, firstUserFieldItems) =>
         secondUserFieldItem.Name.localeCompare(firstUserFieldItems.Name)
       );
@@ -101,7 +101,7 @@ export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.FunctionCode = this.functioncode;
-    this.subscription = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
       this.accessLogID = response;
     });
   }
@@ -122,9 +122,5 @@ export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
   /** Loads Help Documentation */
   public loadHelpDocument() {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
-  }
-
-  ngOnDestroy() {
-    this.subscription.unsubscribe();
   }
 }
