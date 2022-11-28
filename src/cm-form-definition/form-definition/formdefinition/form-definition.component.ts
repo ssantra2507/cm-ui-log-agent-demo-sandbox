@@ -343,12 +343,5 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   protected getTabReferences(): { ByField; ByTab?} {
     return null;
   }
-  /** Destroy current instance */
-  ngOnDestroy() {
-    // Unsubscribe to any subscriptions when leaving the page.
-    this.unsubscribeHandler();
-    this.subSink.unsubscribe();
-  }
-
   protected cleanUpForm(): void { }
 }
