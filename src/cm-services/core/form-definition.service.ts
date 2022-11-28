@@ -17,7 +17,7 @@ export class FormDefinitionService {
   */
 
  /**
- * isRdeFormExist this methode is used to check Duplication 
+ * isRdeFormExist this methode is used to check Duplication
  * @param formName  form  name
  * @returns  object with isduplicate key
  */
