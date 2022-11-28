@@ -572,7 +572,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     );
     const detailMessageRef = this.modalService.show(DetailMessageComponent, modalOptions);
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-      if (detailMessageRef.content) {
+      if (detailMessageRef.content.formclosed) {
         finishedSubscriber.unsubscribe();
       }
     });

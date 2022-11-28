@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
@@ -33,8 +33,7 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
     private riskEventService: RiskEventService,
     private patientservice: PatientService,
     protected modalService: BsModalService,
-    protected uiControlComponentService: UIControlComponentService,
-    private cdRef: ChangeDetectorRef
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(modalService, uiControlComponentService);
   }
@@ -60,7 +59,6 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
     });
 
     this.disableFacilityFieldFn();
-    this.cdRef.detectChanges();
   }
 
   /** disableFacilityFieldFn - disable facility field   */

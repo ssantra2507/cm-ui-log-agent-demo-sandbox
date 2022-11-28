@@ -13,6 +13,7 @@ export class IosFixesDirective implements OnDestroy {
       (/iPad|iPhone|iPod/.test(navigator.platform) ||
         (navigator?.platform === 'MacIntel' && navigator?.maxTouchPoints > 1));
     if (isIos && bsDatepicker) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       this.subscription = bsDatepicker.onShown.subscribe((event: any) => {
         const dayHoverHandler = event.dayHoverHandler;
         const hoverWrapper = (hoverEvent) => {

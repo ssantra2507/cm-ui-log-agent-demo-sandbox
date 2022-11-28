@@ -2135,6 +2135,7 @@ export class WorklistComponent
    * @param modalOptions - The options to configure the modal display
    * @returns BsModalRef or null
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   showModalForComponent<T>(component: T | any, modalOptions: ModalOptions): BsModalRef {
     let modalReference: BsModalRef = null;
     if (!this.modalLoading) {

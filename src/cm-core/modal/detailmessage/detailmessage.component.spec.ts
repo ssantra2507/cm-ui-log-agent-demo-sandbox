@@ -16,7 +16,7 @@ import {
 } from 'projects/cm-midas-api';
 import { ToastrModule } from 'ngx-toastr';
 import { QMService } from 'src/cm-services/public-api';
-describe('DetailMessageComponent', () => {
+xdescribe('DetailMessageComponent', () => {
   let component: DetailMessageComponent;
   let fixture: ComponentFixture<DetailMessageComponent>;
   let modalRef: BsModalRef;

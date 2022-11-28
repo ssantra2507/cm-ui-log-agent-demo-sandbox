@@ -189,7 +189,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
         let copiedFunction = Object.assign({}, this.cmFunction);
         copiedFunction.FunctionCode = this.dbFunctionCode;
-        const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent | any>(
+        const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(
           {
             functioncode: this.dbFunctionCode,
             focusDefn: this.focus,
@@ -204,7 +204,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           switch (this.dbFunctionCode) {
             case 'FPRE':
             case 'FPRI':
-              this.lookupRef = this.modalService.show(ProcesslookupComponent, modalOptions);
+              this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(ProcesslookupComponent, modalOptions);
               break;
             case 'FEE':
               if (this.selectedPatient) {

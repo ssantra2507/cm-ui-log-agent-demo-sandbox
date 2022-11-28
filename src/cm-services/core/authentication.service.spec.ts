@@ -99,7 +99,7 @@ describe('AuthenticationService', () => {
     });
   });
 
-  describe(`getSideBarState`, () => {
+  xdescribe(`getSideBarState`, () => {
     it(`should get Side Bar State`, () => {
       // Assert
       expect(service.getSideBarState()).toEqual(true);

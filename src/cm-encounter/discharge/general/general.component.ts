@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectorRef,
   Component,
   EventEmitter,
   HostListener,
@@ -71,7 +70,7 @@ export class DischargeGeneralComponent
    * @param fb - FormBuilder is the instance used to manage Reactive Forms
    * @param utils - Utilities class is used for utility functions
    */
-  constructor(protected modalService: BsModalService, protected uiControlComponentService: UIControlComponentService, private cdRef: ChangeDetectorRef) {
+  constructor(protected modalService: BsModalService, protected uiControlComponentService: UIControlComponentService) {
     super(modalService, uiControlComponentService);
   }
 
@@ -83,7 +82,6 @@ export class DischargeGeneralComponent
   /** ngOnInit method for General tab */
   ngOnInit() {
     this.onResize();
-    this.cdRef.detectChanges();
   }
 
   /** subscribing to the add or delete items subject to set the length of the grid */
