@@ -183,8 +183,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
       );
       this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
-        if (this.closeFormRef.content.formclosed) {
-          if (this.closeFormRef.content.value === 'Save') {
+        if (this.closeFormRef?.content?.formclosed) {
+          if (this.closeFormRef?.content?.value === 'Save') {
             /** Save / Discard not yet completed , need to integrate on uocoming sprint */
             this.saveRemoteDataEntry();
           } else if (this.closeFormRef.content.value === 'Discard') {

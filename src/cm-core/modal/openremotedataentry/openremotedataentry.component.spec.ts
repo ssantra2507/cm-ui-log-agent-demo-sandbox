@@ -132,8 +132,7 @@ describe('RemotedataentrylookupComponent', () => {
     });
     it(`should close modaltrue`, fakeAsync(() => {
 
-      component.addRemoteDataEntryButton = false;
-      component.theForm.controls['rdeName'].markAsDirty();
+      component.addRemoteDataEntryButton = true;
       component.theForm.controls['rdeName'].setValue('');
 
 
@@ -142,7 +141,7 @@ describe('RemotedataentrylookupComponent', () => {
       component.addRemoteDataEntryButton = false;
       // Assert
       expect(component.addRemoteDataEntryButton).toEqual(false);
-      flush();
+      //expect(hideSpy).toHaveBeenCalled();
 
     }));
     it(`should close modalfalse`, fakeAsync(() => {

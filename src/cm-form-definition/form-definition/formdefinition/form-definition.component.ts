@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -25,7 +25,7 @@ import { AccessLogService, AuthenticationService, closePillEventData, CoreServic
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit {
+export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit,OnDestroy {
   /**Name : for storing formName */
   name: string;
   /** Focus Entry Form */
@@ -131,20 +131,20 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
    */
    public saveForm(): void {
     //adudit log
-    if(this.isEdit){
-      this.theData ={
-        OID : this.formOID,
-        Name : this.theForm.value.name
-      }
-    this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    this.AccessLogSaved = true;
-  }
-    else{
-      this.theData ={
-        Name : this.name
-      }
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-    }
+  //   if(this.isEdit){
+  //     this.theData ={
+  //       OID : this.formOID,
+  //       Name : this.theForm.value.name
+  //     }
+  //   this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+  //   this.AccessLogSaved = true;
+  // }
+  //   else{
+  //     this.theData ={
+  //       Name : this.name
+  //     }
+  //     this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+  //   }
   }
 
   /** Go Back */
@@ -339,6 +339,12 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   protected getTabReferences(): { ByField; ByTab?} {
     return null;
   }
+    /** Destroy current instance */
+    ngOnDestroy() {
+      // Unsubscribe to any subscriptions when leaving the page.
+      this.unsubscribeHandler();
+      this.subSink.unsubscribe();
+    }
 
   protected cleanUpForm(): void { }
 }
