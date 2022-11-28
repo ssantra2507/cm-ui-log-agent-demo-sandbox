@@ -19,7 +19,6 @@ import {
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
 import { of, Subscription } from 'rxjs';
 import { AccessLogService } from 'src/cm-services/public-api';
-import { UntypedFormBuilder } from '@angular/forms';
 
 describe('UserFieldsDefinitionComponent', () => {
   let component: UserFieldsDefinitionComponent;
@@ -28,7 +27,7 @@ describe('UserFieldsDefinitionComponent', () => {
   let helpService: HelpService;
   let modalRef: BsModalRef;
   let accessLogService: AccessLogService;
-  let formBuilder: UntypedFormBuilder;
+
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [
