@@ -17,8 +17,9 @@ import {
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
-import { of } from 'rxjs';
+import { of, Subscription } from 'rxjs';
 import { AccessLogService } from 'src/cm-services/public-api';
+import { UntypedFormBuilder } from '@angular/forms';
 
 describe('UserFieldsDefinitionComponent', () => {
   let component: UserFieldsDefinitionComponent;
@@ -27,7 +28,7 @@ describe('UserFieldsDefinitionComponent', () => {
   let helpService: HelpService;
   let modalRef: BsModalRef;
   let accessLogService: AccessLogService;
-
+  let formBuilder: UntypedFormBuilder;
   beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [
@@ -157,6 +158,17 @@ describe('UserFieldsDefinitionComponent', () => {
       component.accessLogAdd(AccessLogAction.Create, accessLog);
       // Assert
       expect(component.accessLogID).toEqual(1);
+    });
+  });
+
+  describe('ngOndestory', () => {
+    it('should call ondestory', () => {
+      // Arrange
+      const spy = spyOn(Subscription.prototype, 'unsubscribe');
+      // Act
+      component.ngOnDestroy();
+      // Assert
+      expect(spy).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
@@ -11,13 +11,14 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],
 })
-export class UserFieldsDefinitionComponent implements OnInit {
+export class UserFieldsDefinitionComponent implements OnInit, OnDestroy {
   title = 'User Fields Definition';
   functioncode: MidasFunctions;
   public userFieldItems: UserFieldItem[] = [];
@@ -32,6 +33,7 @@ export class UserFieldsDefinitionComponent implements OnInit {
   patientOID = 0;
   encounterOID = 0;
   episodeOID = 0;
+  subscription: Subscription;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -99,7 +101,7 @@ export class UserFieldsDefinitionComponent implements OnInit {
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
     accessLog.FunctionCode = this.functioncode;
-    this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+    this.subscription = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
       this.accessLogID = response;
     });
   }
@@ -120,5 +122,9 @@ export class UserFieldsDefinitionComponent implements OnInit {
   /** Loads Help Documentation */
   public loadHelpDocument() {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
+  }
+
+  ngOnDestroy() {
+    this.subscription.unsubscribe();
   }
 }
