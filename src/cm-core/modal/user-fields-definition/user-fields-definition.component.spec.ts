@@ -17,7 +17,7 @@ import {
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
 import { UserFieldDefinitionService } from 'src/cm-services/user-field-definition/user-field-definition.service';
-import { of, Subscription } from 'rxjs';
+import { of } from 'rxjs';
 import { AccessLogService } from 'src/cm-services/public-api';
 
 describe('UserFieldsDefinitionComponent', () => {
