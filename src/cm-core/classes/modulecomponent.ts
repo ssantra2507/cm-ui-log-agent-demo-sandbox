@@ -1004,9 +1004,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               appVarColumnPropertyName = appVarPropertyName;
               // eslint-disable-next-line @typescript-eslint/no-unsafe-return
               this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
-            } else if (appVarPropertyName === 'Outcomes') {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-              this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], 'Outcome');
             } else {
               // eslint-disable-next-line @typescript-eslint/no-unsafe-return
               this.appVarOnChange([...val.map((i) => i[appVarColumnPropertyName])], appVarPropertyName);
@@ -1022,7 +1019,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Setups app var on change watch */
   appVarOnChange(change, appVar) {
-    const appVarID = this.appVarLinkingData[appVar];
+    let appVarID = this.appVarLinkingData[appVar];
+    if (appVarID === undefined && appVar === 'Outcomes' && this.child) {
+      //eslint-disable-next-line @typescript-eslint/dot-notation
+      appVarID = this.appVarLinkingData['Outcome'];
+      this.child.updateAppVarData(appVarID, change);
+    }
     if (appVarID && this.child) {
       this.child.updateAppVarData(appVarID, change);
     }
