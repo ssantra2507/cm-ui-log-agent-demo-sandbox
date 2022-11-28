@@ -19,6 +19,7 @@ import { Observable }                                        from 'rxjs';
 
 import { FileDictTerm } from '../model/fileDictTerm';
 import { FileDictTermArrayUserFormGetParamsTuple } from '../model/fileDictTermArrayUserFormGetParamsTuple';
+import { FocusCriteriaDefn } from '../model/focusCriteriaDefn';
 import { FocusLookupByIDAllTypesResult } from '../model/focusLookupByIDAllTypesResult';
 import { ListOfUserFieldItems } from '../model/listOfUserFieldItems';
 import { MidasPlusProduct } from '../model/midasPlusProduct';
@@ -398,7 +399,7 @@ export class FocusService {
 
         let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (productCode !== undefined && productCode !== null) {
-            queryParameters = queryParameters.set('productCode', <string>productCode);
+            queryParameters = queryParameters.set('productCode', <any>productCode);
         }
 
         let headers = this.defaultHeaders;
@@ -424,6 +425,62 @@ export class FocusService {
         ];
 
         return this.httpClient.request<ListOfUserFieldItems>('get',`${this.basePath}/api/Focus/GetUserFieldDefinitionList`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param focusOID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefinition(focusOID?: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefn>;
+    public getUserFormDefinition(focusOID?: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefn>>;
+    public getUserFormDefinition(focusOID?: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefn>>;
+    public getUserFormDefinition(focusOID?: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (focusOID !== undefined && focusOID !== null) {
+            queryParameters = queryParameters.set('focusOID', <any>focusOID);
+        }
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusCriteriaDefn>('get',`${this.basePath}/api/Focus/GetUserFormDefinition`,
             {
                 params: queryParameters,
                 withCredentials: this.configuration.withCredentials,

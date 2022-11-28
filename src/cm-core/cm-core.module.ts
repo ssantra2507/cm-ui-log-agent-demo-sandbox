@@ -80,6 +80,7 @@ import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
 
+
 /** CORE module used for common application functionality */
 @NgModule({
   declarations: [
@@ -150,6 +151,7 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
     SortableModule.forRoot(),
     TableModule,
     CheckboxModule,
+    ListboxModule,
     RadioButtonModule,
     ListboxModule,
     HttpClientModule,
