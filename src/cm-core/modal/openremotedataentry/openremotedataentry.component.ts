@@ -1,8 +1,8 @@
+import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -15,7 +15,11 @@ import { Router } from '@angular/router';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
+import { AccessLogService } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
+
 /**
  * Focus Lookup component represents the page that comes up from the top level menu and allows the user to search for
  * a focus study.  This will allow bringing up module forms.
@@ -55,9 +59,15 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   cmFunction: CMFunction;
   /** filterparam - filter dictionary value based on risk  */
   filterparam: string = '';
+  /** accessLog used for audit logs */
+  accessLog: AccessLog = GetDefaultAccessLog();
+  /** accessLogID returned by auditlog */
+  accessLogID: number;
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDE;
+  public userFieldItems: UserFieldItem[] = [];
 
+  functioncode: MidasFunctions;
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param authservice - authentication service - needs to be public for unit tests.
@@ -68,6 +78,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param fb is the form builder
    * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
    * @param rdeDefinitionService service file for call api service
+   * @param FormDefinitionService form definition service
+   * @param AccessLogService access log service
    */
   constructor(
     public modalRef: BsModalRef,
@@ -82,7 +94,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     private lockingService: LockingService,
     private encounterService: EncounterService,
     private storageService: SessionStorageService,
-    private rdeDefinitionService: FormDefinitionService
+    private rdeDefinitionService: FormDefinitionService,
+    private formDefinitionService: FormDefinitionService,
+    private accessLogService: AccessLogService
   ) {
     super();
     this.nv = new Navigation(
@@ -105,6 +119,22 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     /* The below line of code is added to the userRemotePermissions which is a FilterParameter to the Remote
        Dictionary FocusCriteriaDefn_27.This will filter out the remote lookups by User Security permissions */
     this.userRemotePermissions = `${this.userRemotePermissions}^${user.OID}`;
+  }
+  /** accessLogAdd - adds an entry to the audit trails
+   *
+   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog - accesslog to work with
+   */
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog) {
+    accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    accessLog.GenericID = '0';
+    accessLog.FunctionCode = this.functioncode;
+    this.accessLogService.addAuditLog(accessLog).subscribe(
+      (response) => {
+        this.accessLogID = response;
+      },
+      (err) => console.log(err)
+    );
   }
 
   /** here we are using common rdelookup component so, based on funtion code assigning title and filterparam
@@ -209,35 +239,39 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /**Save the data */
   public saveRemoteDataEntry(): void {
     this.storageService.setItem('name', this.theForm.value.rdeName ? this.theForm.value.rdeName : '');
-    this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(responce => {
-      if (responce.IsDuplicate) {
-        this.duplicatevaluemodel(this.theForm.value.rdeName);
-      } else {
-        this.modalRef.hide();
-        this.nv.navigate(
-          this.cmFunction?.FunctionCode,
-          0,
-          0,
-          0,
-          '',
-          this.messageRef,
-          this.modalRef,
-          this.navParams,
-          0
-        );
-      }
-    },
+    this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(
+      (responce) => {
+        if (responce.IsDuplicate) {
+          this.duplicatevaluemodel(this.theForm.value.rdeName);
+        } else {
+          this.modalRef.hide();
+          this.nv.navigate(
+            this.cmFunction?.FunctionCode,
+            0,
+            0,
+            0,
+            '',
+            this.messageRef,
+            this.modalRef,
+            this.navParams,
+            0
+          );
+        }
+      },
       () => {
-        this.toastr.warning('Something went wrong, please try after sometime.', '', { positionClass: 'toast-top-center' });
+        this.toastr.warning('Something went wrong, please try after sometime.', '', {
+          positionClass: 'toast-top-center',
+        });
       }
     );
   }
 
   /** Go next */
   public goNext(event): void {
-    this.remote = event
-    const formId = parseInt(event.OID)
+    this.remote = event;
+    const formId = parseInt(event.OID);
     if (this.remote.OID !== 0) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog);
       this.modalRef.hide();
       this.nv.navigate(
         this.cmFunction.FunctionCode,
@@ -259,8 +293,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         message: name + constantRDE.DuplicateMessage,
         icon: MessageIcon.warning,
         cancelbuttontext: 'Ok',
-        responseButtons: [
-        ],
+        responseButtons: [],
       },
       'message-dialog'
     );
