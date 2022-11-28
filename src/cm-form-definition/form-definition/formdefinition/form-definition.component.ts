@@ -25,7 +25,7 @@ import { AccessLogService, AuthenticationService, closePillEventData, CoreServic
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit,OnDestroy {
+export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit {
   /**Name : for storing formName */
   name: string;
   /** Focus Entry Form */
@@ -39,9 +39,9 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   /** isEdit to check the for is edit mode or create mode */
-  isEdit : boolean;
+  isEdit: boolean;
   /** isEsd is used to check form type is user definition */
-  isEsd : boolean = false;
+  isEsd: boolean = false;
   /** Constructor for current instance.
   * @param authenticationService is the authentication service
   * @param patientService is the patient service
@@ -119,32 +119,32 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    if(this.functionCode === 'ESD'){
+    if (this.functionCode === 'ESD') {
       this.isEsd = true;
     }
   }
-/** for saving form details */
+  /** for saving form details */
 
   /** accessLogAdd - adds an entry to the audit trails
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
    */
-   public saveForm(): void {
+  public saveForm(): void {
     //adudit log
-  //   if(this.isEdit){
-  //     this.theData ={
-  //       OID : this.formOID,
-  //       Name : this.theForm.value.name
-  //     }
-  //   this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-  //   this.AccessLogSaved = true;
-  // }
-  //   else{
-  //     this.theData ={
-  //       Name : this.name
-  //     }
-  //     this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-  //   }
+    if (this.isEdit) {
+      this.theData = {
+        OID: this.formOID,
+        Name: this.theForm.value.name
+      }
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      this.AccessLogSaved = true;
+    }
+    else {
+      this.theData = {
+        Name: this.name
+      }
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+    }
   }
 
   /** Go Back */
@@ -162,6 +162,10 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
+      },
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.')
       });
   }
   /** getFormDetails will check the url changes and call data */
@@ -173,7 +177,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   }
 
   /** assignFormValue assign form value based on save and edit  */
-  private assignFormValue(): void {
+  public assignFormValue(): void {
     this.name = this.storageService.getItemAsValue('name');
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
@@ -181,7 +185,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
       this.isEdit = true;
     } else {
       this.theForm.get('name').setValue(this.name);
-     this.isEdit = false;
+      this.isEdit = false;
     }
   }
 
@@ -199,7 +203,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
  * @param parameters - JSON object of parameters from URL.
  */
-  initializePageTracking(parameters) {
+  public initializePageTracking(parameters): void {
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -275,7 +279,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
    * @returns Definition name based on midas function code
    */
 
-  private getDefinitionName(functionCode: string): string {
+  public getDefinitionName(functionCode: string): string {
     let definitionName = '';
     switch (functionCode) {
       case MidasFunctions.RDEDR: {
@@ -302,7 +306,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   }
 
   /** finishLoading closes the spinner and sets the loading boolean to false. */
-  finishLoading() {
+  public finishLoading(): void {
     if (this.child) {
       this.subSink.sink = this.child.loaded.subscribe((loaded) => {
         // If the child is loaded, set the appropriate dirty status
@@ -339,12 +343,12 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   protected getTabReferences(): { ByField; ByTab?} {
     return null;
   }
-    /** Destroy current instance */
-    ngOnDestroy() {
-      // Unsubscribe to any subscriptions when leaving the page.
-      this.unsubscribeHandler();
-      this.subSink.unsubscribe();
-    }
+  /** Destroy current instance */
+  ngOnDestroy() {
+    // Unsubscribe to any subscriptions when leaving the page.
+    this.unsubscribeHandler();
+    this.subSink.unsubscribe();
+  }
 
   protected cleanUpForm(): void { }
 }

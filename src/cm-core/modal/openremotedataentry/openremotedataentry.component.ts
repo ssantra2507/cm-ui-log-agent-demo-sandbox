@@ -226,7 +226,11 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
           0
         );
       }
-    })
+    },
+      () => {
+        this.toastr.warning('Something went wrong, please try after sometime.', '', { positionClass: 'toast-top-center' });
+      }
+    );
   }
 
   /** Go next */
