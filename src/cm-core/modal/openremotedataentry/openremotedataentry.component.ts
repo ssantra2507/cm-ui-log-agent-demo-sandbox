@@ -125,10 +125,12 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
    */
-  accessLogAdd(action: AccessLogAction, accessLog: AccessLog) {
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog,  functionCode: MidasFunctions, theData, newRegName?: string) {
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
-    accessLog.FunctionCode = this.functioncode;
+    accessLog.EncounterOID = theData.OID;
+    accessLog.FunctionCode = functionCode;
+    accessLog.FocusName = theData.Name;
     this.accessLogService.addAuditLog(accessLog).subscribe(
       (response) => {
         this.accessLogID = response;
@@ -271,7 +273,11 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.remote = event;
     const formId = parseInt(event.OID);
     if (this.remote.OID !== 0) {
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog);
+      const theData = {
+        OID: formId,
+        Name: event.Name
+      }
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog,this.cmFunction?.FunctionCode,theData);
       this.modalRef.hide();
       this.nv.navigate(
         this.cmFunction.FunctionCode,
