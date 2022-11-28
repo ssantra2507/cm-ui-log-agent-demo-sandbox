@@ -25,7 +25,7 @@ import { AccessLogService, AuthenticationService, closePillEventData, CoreServic
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit {
+export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit {
   /**Name : for storing formName */
   name: string;
   /** Focus Entry Form */
@@ -39,9 +39,9 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   /** isEdit to check the for is edit mode or create mode */
-  isEdit : boolean;
+  isEdit: boolean;
   /** isEsd is used to check form type is user definition */
-  isEsd : boolean = false;
+  isEsd: boolean = false;
   /** Constructor for current instance.
   * @param authenticationService is the authentication service
   * @param patientService is the patient service
@@ -119,29 +119,29 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    if(this.functionCode === 'ESD'){
+    if (this.functionCode === 'ESD') {
       this.isEsd = true;
     }
   }
-/** for saving form details */
+  /** for saving form details */
 
   /** accessLogAdd - adds an entry to the audit trails
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
    */
-   public saveForm(): void {
+  public saveForm(): void {
     //adudit log
-    if(this.isEdit){
-      this.theData ={
-        OID : this.formOID,
-        Name : this.theForm.value.name
+    if (this.isEdit) {
+      this.theData = {
+        OID: this.formOID,
+        Name: this.theForm.value.name
       }
-    this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    this.AccessLogSaved = true;
-  }
-    else{
-      this.theData ={
-        Name : this.name
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      this.AccessLogSaved = true;
+    }
+    else {
+      this.theData = {
+        Name: this.name
       }
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
     }
@@ -163,8 +163,10 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
           this.spinner.hide();
         }
       },
-      (err) => this.handleError(err, 'Something went wrong, please try after sometime.')
-      );
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.')
+      });
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -183,7 +185,7 @@ export class  FormDefinitionComponent extends ModuleComponent<UserFormForm, Form
       this.isEdit = true;
     } else {
       this.theForm.get('name').setValue(this.name);
-     this.isEdit = false;
+      this.isEdit = false;
     }
   }
 
