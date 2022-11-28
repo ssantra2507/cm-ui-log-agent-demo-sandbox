@@ -74,6 +74,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   }
 
   public submitUFD() {
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     if (!this.selectedUFD) {
       this.toastr.error('Please select a User Field Definition');
     } else {
@@ -88,7 +89,6 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
         this.navParams,
         this.selectedUFD
       );
-      this.accessLogAdd(AccessLogAction.Access, this.accessLog);
       this.close();
     }
   }
