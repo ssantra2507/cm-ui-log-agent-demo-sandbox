@@ -5,7 +5,7 @@
       <div class="fs-xxl">{{ title }}</div>
     </div>
     <div class="col-2 modal-header text-right">
-      <button type="button" class="text-conduentblue border-0 form-icon-modal" aria-label="Help"
+      <button type="button" class="text-conduentblue border-0 form-icon-modal" aria-label="Help" placement="left"
         tooltip="Help" (click)="loadHelpDocument()">
         <i class="fa fa-question-circle fa-md"></i>
       </button>
@@ -17,7 +17,7 @@
   </div>
   <label>Select one:</label>
     <p-listbox [options]="userFieldItems" [optionLabel]="'Name'" [optionValue]="'OID'" [(ngModel)]="selectedUFD" 
-      name="userDefList" [multiple]="false" [showToggleAll]="false" [metaKeySelection]="false">
+      name="userDefList" [multiple]="false" [showToggleAll]="false" [metaKeySelection]="false" styleClass="ufd-listbox">
       <ng-template let-userFieldItem let-i="index" pTemplate="item">
         <p class="clickable">{{ userFieldItem?.Name }}</p>
       </ng-template>
