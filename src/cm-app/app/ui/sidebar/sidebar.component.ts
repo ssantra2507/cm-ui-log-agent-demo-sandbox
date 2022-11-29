@@ -411,7 +411,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   openUserFieldDefinitionLookup(args: UICMFunction) {
     const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
      { functioncode: args.FunctionCode },
-     'UserFieldDefinition-lookup-modal'
+     'userFieldDefinition-lookup-modal'
    );
     this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
     return false;

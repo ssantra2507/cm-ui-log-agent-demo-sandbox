@@ -1305,6 +1305,10 @@ p-table {
   top: 48px !important;
   right: 6px;
 }
+
+.account-border-circle > a > span.p-menuitem-text {
+  background-color: #25384e;
+}
 .no-content .p-element > ul.p-submenu-list {
   top: 41px !important;
 }
@@ -1321,9 +1325,9 @@ p-table {
   color: #292e35 !important;
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait){
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .align-sub-menu-left {
-    p-menubarsub ul.p-submenu-list{
+    p-menubarsub ul.p-submenu-list {
       left: unset !important;
       right: 100% !important;
     }

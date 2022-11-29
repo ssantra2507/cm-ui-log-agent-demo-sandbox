@@ -153,6 +153,7 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
     CheckboxModule,
     ListboxModule,
     RadioButtonModule,
+    ListboxModule,
     HttpClientModule,
     TooltipModule.forRoot(),
     TimepickerModule.forRoot(),

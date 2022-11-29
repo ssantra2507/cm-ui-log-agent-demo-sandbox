@@ -234,4 +234,15 @@ a.app-title:hover {
     right: 10px !important;
     width: fit-content;
   }
+  ::ng-deep body .account-border-circle > a > span.p-menuitem-text {
+    background-color: #25384e;
+  }
+}
+::ng-deep body .side-bar-star-green .pi-star {
+  color: $activeLink !important;
+}
+
+::ng-deep body .account-user-name > a > span.p-menuitem-text {
+  font-weight: 700 !important;
+  margin-left: -5px !important;
 }
