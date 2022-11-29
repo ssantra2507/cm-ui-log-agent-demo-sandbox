@@ -107,7 +107,10 @@ export class Utilities {
   /**
    * Returning first error from grid row validation
    */
-  public static gridValidationError(field: UntypedFormGroup | UntypedFormArray, submittedInvalid?: boolean): string | boolean {
+  public static gridValidationError(
+    field: UntypedFormGroup | UntypedFormArray,
+    submittedInvalid?: boolean
+  ): string | boolean {
     let controls: AbstractControl[] = [];
     Utilities.collectInvalidControls(field, controls);
 
@@ -124,7 +127,10 @@ export class Utilities {
     }
   }
 
-  private static collectInvalidControls(form: UntypedFormGroup | UntypedFormArray, invalidControls: AbstractControl[]): void {
+  private static collectInvalidControls(
+    form: UntypedFormGroup | UntypedFormArray,
+    invalidControls: AbstractControl[]
+  ): void {
     Object.keys(form.controls).forEach((key: string) => {
       const abstractControl = form.controls[key];
 
@@ -231,6 +237,10 @@ export class Utilities {
 
     if (field.hasError('dateBeforeBirth')) {
       return 'Cannot be before Birth Date';
+    }
+
+    if (field.hasError('dateAfterEncounterEnd')) {
+      return 'Cannot be after Encounter End Date';
     }
 
     if (field.hasError('invalidTime')) {
@@ -498,10 +508,11 @@ export class Utilities {
       .padStart(2, '0')}`;
     return hoursMinutesOnly
       ? totalHours
-      : `${momentStartDT <= momentEndDT
-        ? Math.floor(moment.duration(diff).asDays())
-        : Math.floor(moment.duration(diff).asDays()) * -1
-      } Days ${remainingTime}`;
+      : `${
+          momentStartDT <= momentEndDT
+            ? Math.floor(moment.duration(diff).asDays())
+            : Math.floor(moment.duration(diff).asDays()) * -1
+        } Days ${remainingTime}`;
   }
 
   /**
