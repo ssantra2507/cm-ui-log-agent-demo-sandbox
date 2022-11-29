@@ -250,7 +250,13 @@ export class HCMConcurrentReviewComponent
         ],
       ],
       TimeOfReview: ['', this.customValidators.validateTime()],
-      CareDate: ['', this.customValidators.dateSyntaxValidator()],
+      CareDate: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.isAfterEncounterEndDate(this.patientService),
+        ],
+      ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
       ReviewedBy: ['', [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
