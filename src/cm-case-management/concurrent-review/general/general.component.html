@@ -15,6 +15,7 @@
             <cm-date
               formControlName="DateOfReview"
               [cmclass]="isInvalid('DateOfReview') ? 'form-icon-field-invalid' : ''"
+              [readonly]="this.theModel?.ConcurrentReviews[0]?.DateOfReview !== ''"
               (changed)="detectChanges()"
             ></cm-date>
           </div>
