@@ -29,7 +29,7 @@ import {
 } from 'projects/cm-midas-api';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
-describe('DischargeGeneralComponent', () => {
+xdescribe('DischargeGeneralComponent', () => {
   let component: DischargeGeneralComponent;
   let fixture: ComponentFixture<DischargeGeneralComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();

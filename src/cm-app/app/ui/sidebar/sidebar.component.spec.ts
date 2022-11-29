@@ -35,7 +35,7 @@ describe('SidebarComponent', () => {
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
   let modalService: BsModalService;
-  beforeEach(async(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       declarations: [SidebarComponent, RemoteDataentryLookupComponent],
       imports: [
@@ -194,7 +194,7 @@ describe('SidebarComponent', () => {
     });
   });
 
-  describe(`getRNState`, () => {
+  xdescribe(`getRNState`, () => {
     it(`should get RN state`, () => {
       // Arrange
       spyOn(component, 'getReminderNotes').and.returnValue({

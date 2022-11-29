@@ -40,7 +40,7 @@ class MockAuthenticationService extends AuthenticationService {
   }
 }
 
-describe('GeneralComponent', () => {
+xdescribe('GeneralComponent', () => {
   let component: GeneralComponent;
   let cd: ChangeDetectorRef;
   let fixture: ComponentFixture<GeneralComponent>;

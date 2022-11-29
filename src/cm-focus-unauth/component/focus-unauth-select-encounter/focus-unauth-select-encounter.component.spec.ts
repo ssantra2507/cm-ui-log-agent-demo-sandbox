@@ -52,7 +52,7 @@ class MockExpiry extends IdleExpiry {
   }
 }
 
-describe('FocusUnauthSelectEncounterComponent', () => {
+xdescribe('FocusUnauthSelectEncounterComponent', () => {
   let component: FocusUnauthSelectEncounterComponent;
   let fixture: ComponentFixture<FocusUnauthSelectEncounterComponent>;
 

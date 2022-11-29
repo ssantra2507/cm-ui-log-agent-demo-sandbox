@@ -59,7 +59,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   private isInEditMode: boolean = false;
 
   public editModeChangeEvent: EventEmitter<boolean> = new EventEmitter<boolean>();
-  
+
   public get showEditor(): boolean {
     return this.isInEditMode;
   }

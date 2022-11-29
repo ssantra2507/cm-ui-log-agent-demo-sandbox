@@ -24,7 +24,7 @@ import {
 } from 'projects/cm-midas-api';
 import { RGDemographicsComponent } from './demographics.component';
 
-describe('RGDemographicsComponent', () => {
+xdescribe('RGDemographicsComponent', () => {
   let component: RGDemographicsComponent;
   let fixture: ComponentFixture<RGDemographicsComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();

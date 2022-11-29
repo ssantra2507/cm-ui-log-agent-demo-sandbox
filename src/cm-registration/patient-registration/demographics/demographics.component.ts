@@ -79,7 +79,7 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
     public utils: Utilities,
     private registrationService: RegistrationService,
     protected modalService: BsModalService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
   ) {
     super(modalService, uiControlComponentService);
   }
@@ -87,7 +87,8 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
   /**
    * Initialization Function
    */
-  ngOnInit() {}
+  ngOnInit() {
+  }
 
   /**
    * on changes
