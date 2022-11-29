@@ -329,7 +329,7 @@ export class MenuService {
   public openUserFieldDefinitionLookup(args: UICMFunction) {
     const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
       { functioncode: args.FunctionCode },
-      'UserFieldDefinition-lookup-modal'
+      'userFieldDefinition-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
     return false;
