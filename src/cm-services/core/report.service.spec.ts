@@ -27,46 +27,46 @@ describe('ReportService', () => {
     expect(service).toBeTruthy();
   });
 
-  // describe(`getStandardReports`, () => {
-  //   it(`should get Standard Reports`, () => {
-  //     // Arrange
-  //     const getReportsListSpy = spyOn(apiHomeService, 'getReportsList').and.callThrough();
-  //     spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
+  xdescribe(`getStandardReports`, () => {
+    it(`should get Standard Reports`, () => {
+      // Arrange
+      const getReportsListSpy = spyOn(apiHomeService, 'getReportsList').and.callThrough();
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
 
-  //     // Act
-  //     service.getStandardReports('REG');
+      // Act
+      // service.getStandardReports('REG');
 
-  //     // Assert
-  //     expect(getReportsListSpy).toHaveBeenCalled();
-  //   });
-  // });
+      // Assert
+      expect(getReportsListSpy).toHaveBeenCalled();
+    });
+  });
 
-  // describe(`getStandardReportDetail`, () => {
-  //   it(`should get Standard Report Detail`, () => {
-  //     // Arrange
-  //     const getStandardReportSpy = spyOn(apiHomeService, 'getStandardReport').and.callThrough();
-  //     spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
+  xdescribe(`getStandardReportDetail`, () => {
+    it(`should get Standard Report Detail`, () => {
+      // Arrange
+      const getStandardReportSpy = spyOn(apiHomeService, 'getStandardReport').and.callThrough();
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
 
-  //     // Act
-  //     // service.getStandardReportDetail(1, 1);
+      // Act
+      // service.getStandardReportDetail(1, 1);
 
-  //     // Assert
-  //     expect(getStandardReportSpy).toHaveBeenCalled();
-  //   });
-  // });
+      // Assert
+      expect(getStandardReportSpy).toHaveBeenCalled();
+    });
+  });
 
-  // describe(`getUserReports`, () => {
-  //   it(`should get User Reports`, () => {
-  //     // Arrange
-  //     const getUserProccessingReportsSpy = spyOn(apiHomeService, 'getUserProccessingReports').and.callThrough();
-  //     spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
+  xdescribe(`getUserReports`, () => {
+    it(`should get User Reports`, () => {
+      // Arrange
+      const getUserProccessingReportsSpy = spyOn(apiHomeService, 'getUserProccessingReports').and.callThrough();
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ SessionID: '123' }));
 
-  //     // Act
-  //     // service.getUserReports();
+      // Act
+      // service.getUserReports();
 
-  //     // Assert
-  //     expect(getUserProccessingReportsSpy).toHaveBeenCalled();
-  //   });
-  // });
+      // Assert
+      expect(getUserProccessingReportsSpy).toHaveBeenCalled();
+    });
+  });
   
 });

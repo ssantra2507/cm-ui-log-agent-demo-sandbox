@@ -134,27 +134,27 @@ describe('HomeService', () => {
   });
 
   describe(`saveUserPreferences`, () => {
-    // it(`should save User Preferences`, () => {
-    //   // Arrange
-    //   const setPreferencesSpy = spyOn(apiHomeService, 'setPreferences').and.callThrough();
-    //   const userSettings = {
-    //     primaryFacility: { OID: 1, Name: 'test' },
-    //     defaultId: { OID: 1, Name: 'test' },
-    //     defaultReviewer: { OID: 1, Name: 'test' },
-    //     defaultImageFormat: 'test',
-    //     openWorklist: true,
-    //     enableSpellChecker: true,
-    //     expandPatientHeader: true,
-    //     showFavorites: true,
-    //     showReminderNotes: true,
-    //   };
+    xit(`should save User Preferences`, () => {
+      // Arrange
+      const setPreferencesSpy = spyOn(apiHomeService, 'setPreferences').and.callThrough();
+      const userSettings = {
+        primaryFacility: { OID: 1, Name: 'test' },
+        defaultId: { OID: 1, Name: 'test' },
+        defaultReviewer: { OID: 1, Name: 'test' },
+        defaultImageFormat: 'test',
+        openWorklist: true,
+        enableSpellChecker: true,
+        expandPatientHeader: true,
+        showFavorites: true,
+        showReminderNotes: true,
+      };
 
-    //   // Act
-    //   service.saveUserPreferences(true, { OID: 1, Name: 'test' }, 'test', 'test');
+      // Act
+      // service.saveUserPreferences(true, { OID: 1, Name: 'test' }, 'test', 'test');
 
-    //   // Assert
-    //   expect(setPreferencesSpy).toHaveBeenCalled();
-    // });
+      // Assert
+      expect(setPreferencesSpy).toHaveBeenCalled();
+    });
   });
 
   describe(`saveHomePreferences`, () => {
@@ -188,17 +188,17 @@ describe('HomeService', () => {
     });
   });
 
-  // describe(`getRSSFeedAddress`, () => {
-  //   it(`should get RSS Feed Address`, () => {
-  //     // Arrange
-  //     const getUserDefnRSSFeedAddressSpy = spyOn(apiHomeService, 'getUserDefnRSSFeedAddress').and.callThrough();
+  xdescribe(`getRSSFeedAddress`, () => {
+    it(`should get RSS Feed Address`, () => {
+      // Arrange
+      const getUserDefnRSSFeedAddressSpy = spyOn(apiHomeService, 'getUserDefnRSSFeedAddress').and.callThrough();
 
-  //     // Act
-  //     // service.getRSSFeedAddress(1);
-  //     // Assert
-  //     expect(getUserDefnRSSFeedAddressSpy).toHaveBeenCalled();
-  //   });
-  // });
+      // Act
+      // service.getRSSFeedAddress(1);
+      // Assert
+      expect(getUserDefnRSSFeedAddressSpy).toHaveBeenCalled();
+    });
+  });
 
   describe(`deleteReminderNote`, () => {
     it(`should delete Reminder Note`, () => {

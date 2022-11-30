@@ -333,7 +333,7 @@ xdescribe('PatientRelationsComponent', () => {
     });
   });
 
-  describe(`assignFields`, () => {
+  xdescribe(`assignFields`, () => {
     it(`should assign fields`, () => {
       // Arrange
       // const setInquiryModeSpy = spyOn(component, 'setInquiryMode').and.callFake(() => null);
