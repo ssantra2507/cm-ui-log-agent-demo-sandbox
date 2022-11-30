@@ -12,17 +12,22 @@ import * as testData from 'src/cm-app/app/test-data/variables';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Utilities } from '../../classes/utilities';
 import { RemoteDataentryLookupComponent } from './openremotedataentry.component';
-import { CoreService } from 'projects/cm-midas-api';
+import { CoreService, EncounterService, FocusService, RDEService } from 'projects/cm-midas-api';
 import {
   CoreService as ApiCoreService,
   AuthService as ApiAuthService,
   HelpService as ApiHelpService,
   PatientService as ApiPatientService,
   EncounterService as ApiEncounterService,
+  FocusService as ApiFocusService
 } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UntypedFormControl, Validators } from '@angular/forms';
 import { of } from 'rxjs/internal/observable/of';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { LockingService, OpenitemsService } from 'src/cm-services/public-api';
+import { MessageComponent } from '../message/message.component';
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
@@ -30,6 +35,12 @@ describe('RemotedataentrylookupComponent', () => {
   let modalService: BsModalService;
   let fixture: ComponentFixture<RemoteDataentryLookupComponent>;
   let coreService: CoreService;
+  let FocusService: FocusService;
+  let rdeDefinitionService: FormDefinitionService;
+  let storageService: SessionStorageService;
+  let encounterService: EncounterService;
+  let lockingService: LockingService;
+  let openitemsService: OpenitemsService;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
   let helpService: HelpService;
@@ -66,6 +77,10 @@ describe('RemotedataentrylookupComponent', () => {
         ApiHelpService,
         ApiEncounterService,
         Utilities,
+        FormDefinitionService,
+        SessionStorageService,
+        RDEService,
+        ApiFocusService
       ],
     }).compileComponents();
   }));
@@ -79,6 +94,7 @@ describe('RemotedataentrylookupComponent', () => {
     modalRef = TestBed.inject(BsModalRef);
     toastr = TestBed.inject(ToastrService);
     modalService = TestBed.inject(BsModalService);
+    rdeDefinitionService = TestBed.inject(FormDefinitionService);
     coreService = TestBed.inject(CoreService);
     helpService = TestBed.get(HelpService);
     (component.theForm = formBuilder.group({
@@ -128,6 +144,36 @@ describe('RemotedataentrylookupComponent', () => {
       //expect(hideSpy).toHaveBeenCalled();
 
     }));
+    it(`should close modalfalse`, fakeAsync(() => {
+      spyOn(component, 'close').and.callThrough()
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].markAsDirty();
+
+      const showSpy = spyOn(modalService, 'show').and.callThrough();
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          icon: 'test',
+          cancelbuttontext: 'test',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+      // Act
+      component.closeFormRef = modalService.show(MessageComponent, modalOptions);
+      component.close();
+      // Assert
+      expect(component.close).toHaveBeenCalled();
+      expect(showSpy).toHaveBeenCalled();
+      flush();
+    }));
+
   });
 
   describe(`dynamicValueChange`, () => {
@@ -167,18 +213,49 @@ describe('RemotedataentrylookupComponent', () => {
     });
 
     it(`should call saveRemoteDataEntry`, () => {
+      component.theForm.value.rdeName = 'Test'
+      // Arrange
+      const goToFormSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.callFake(() =>
+        of({
+          IsDuplicate: true
+        })
+      );
+      component.saveRemoteDataEntry();
+      // Assert
+      expect(goToFormSpy).toHaveBeenCalled();
+
+    });
+    it(`should call saveRemoteDataEntry false`, () => {
+      component.theForm.value.rdeName = 'Test'
       // Arrange
       const toastSpy = spyOn(toastr, 'success').and.callThrough();
       const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      // Arrange
+      const goToFormSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.callFake(() =>
+        of({
+          IsDuplicate: false
+        })
+      );
       component.saveRemoteDataEntry();
       // Assert
-      expect(toastSpy).toHaveBeenCalledWith(
-        'Successfully saved.',
-        '',
-        {
-          positionClass: 'toast-top-center',
-        }
-      );
+      expect(hideSpy).toHaveBeenCalled();
+      expect(goToFormSpy).toHaveBeenCalled();
+
+    });
+    it(`should call goNext`, () => {
+      const event = {
+        OID: 345,
+        Name: 'Test',
+        Code: ''
+      }
+      component.remote = event;
+
+      // Arrange
+      const toastSpy = spyOn(toastr, 'success').and.callThrough();
+      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+      // Arrange
+      component.goNext(event);
+      // Assert
       expect(hideSpy).toHaveBeenCalled();
 
     });

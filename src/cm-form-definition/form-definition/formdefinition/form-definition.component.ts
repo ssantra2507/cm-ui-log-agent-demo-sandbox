@@ -343,6 +343,5 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   protected getTabReferences(): { ByField; ByTab?} {
     return null;
   }
-
   protected cleanUpForm(): void { }
 }
