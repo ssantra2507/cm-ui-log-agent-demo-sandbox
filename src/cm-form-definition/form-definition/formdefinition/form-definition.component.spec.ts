@@ -2,8 +2,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { ActivatedRoute, Router } from '@angular/router';
-import { RouterTestingModule } from '@angular/router/testing';
+import { ActivatedRoute, ActivatedRouteSnapshot, ActivationEnd, NavigationEnd, Router, RouterEvent } from '@angular/router';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -26,7 +25,8 @@ import {
   FocusService as ApiFocusService
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { observable, Observable, of, throwError } from 'rxjs';
+import { observable, Observable, of, ReplaySubject, Subject, throwError } from 'rxjs';
+import { RouterTestingModule } from '@angular/router/testing';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -92,7 +92,6 @@ describe('FormDefinitionComponent', () => {
   let coreService: CoreService;
   let patientService: PatientService;
   let router: Router;
-  let route: ActivatedRoute;
   let helpService: HelpService;
   let openItemsService: OpenitemsService;
   let customValidators: CMValidators;
@@ -106,6 +105,11 @@ describe('FormDefinitionComponent', () => {
   let fb: UntypedFormBuilder;
   let focusService: FocusService;
   let focusCriteriaDefn: FocusCriteriaDefn
+  // const routerMock = {
+  //     navigate: jasmine.createSpy('navigate'),
+  //     events: eventSubject.asObservable(),
+  //     url: 'test/url'
+  // };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -114,7 +118,6 @@ describe('FormDefinitionComponent', () => {
         ReactiveFormsModule,
         BrowserAnimationsModule,
         HttpClientTestingModule,
-        RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -126,6 +129,7 @@ describe('FormDefinitionComponent', () => {
         TooltipModule.forRoot(),
         ModalModule.forRoot(),
         FormsModule,
+        RouterTestingModule
       ],
       providers: [
         BsModalService,
@@ -140,6 +144,7 @@ describe('FormDefinitionComponent', () => {
         ApiEncounterService,
         ApiFocusService,
         RDEService,
+
         {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
@@ -154,6 +159,7 @@ describe('FormDefinitionComponent', () => {
     component = fixture.componentInstance;
     fb = TestBed.inject(UntypedFormBuilder);
     modalService = TestBed.inject(BsModalService);
+    router = TestBed.inject(Router);
     spinner = TestBed.inject(NgxSpinnerService);
     formDefinitionService = TestBed.inject(FormDefinitionService);
     helpService = TestBed.inject(HelpService);
@@ -368,5 +374,19 @@ describe('FormDefinitionComponent', () => {
 
     });
   })
+
+
+  it(`Should be called getFormDetails`, () => {
+    const events = router.events as Subject<any>;;
+    const eventvalue = events.next(new NavigationEnd(1, "", ""));
+    const getFormValueAddSpy = spyOn(component, 'assignFormValue').and.callFake(() => null);
+
+    component.getFormDetails(eventvalue);
+
+
+    expect(getFormValueAddSpy).toBeTruthy();
+
+  });
+
 
 });
