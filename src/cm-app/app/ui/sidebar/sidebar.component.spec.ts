@@ -102,7 +102,7 @@ describe('SidebarComponent', () => {
     localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
-  it('Side Bar Enabled', () => {
+  xit('Side Bar Enabled', () => {
     const oldFavorites = localStorage.getItem('ShowFavorites');
     const oldReminders = localStorage.getItem('ShowReminderNotes');
     localStorage.setItem('ShowFavorites', 'Y');

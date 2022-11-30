@@ -24,42 +24,42 @@ describe('SessionStorageService', () => {
       service.removeItem(key);
     });
 
-    // it('should set item of boolean in session storage', () => {
-    //   const key = 'booleanType';
-    //   const value = true;
-    //   service.setItem<boolean>(key, value);
-    //   expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
-    //   service.removeItem(key);
-    // });
+    it('should set item of boolean in session storage', () => {
+      const key = 'booleanType';
+      const value = true;
+      service.setItem<boolean>(key, value);
+      expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
+      service.removeItem(key);
+    });
 
-    // it('should set item of number type in session storage', () => {
-    //   const key = 'numberType';
-    //   const value = 2;
-    //   service.setItem<number>(key, value);
-    //   expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
-    //   service.removeItem(key);
-    // });
+    it('should set item of number type in session storage', () => {
+      const key = 'numberType';
+      const value = 2;
+      service.setItem<number>(key, value);
+      expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
+      service.removeItem(key);
+    });
 
-    // it('should set item of object type in session storage', () => {
-    //   const key = 'booleanType';
-    //   type objectType = { name: string; id: number };
-    //   const value: objectType = { name: 'test', id: 1 };
-    //   service.setItem<objectType>(key, value);
-    //   expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
-    //   service.removeItem(key);
-    // });
+    it('should set item of object type in session storage', () => {
+      const key = 'booleanType';
+      type objectType = { name: string; id: number };
+      const value: objectType = { name: 'test', id: 1 };
+      service.setItem<objectType>(key, value);
+      expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
+      service.removeItem(key);
+    });
 
-    // it('should set item of array type in session storage', () => {
-    //   const key = 'arrayType';
-    //   type objectType = { name: string; id: number };
-    //   const value: objectType[] = [
-    //     { name: 'test1', id: 1 },
-    //     { name: 'test2', id: 2 },
-    //   ];
-    //   service.setItem<objectType[]>(key, value);
-    //   expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
-    //   service.removeItem(key);
-    // });
+    it('should set item of array type in session storage', () => {
+      const key = 'arrayType';
+      type objectType = { name: string; id: number };
+      const value: objectType[] = [
+        { name: 'test1', id: 1 },
+        { name: 'test2', id: 2 },
+      ];
+      service.setItem<objectType[]>(key, value);
+      expect(sessionStorage.getItem(key)).toBe(JSON.stringify(value));
+      service.removeItem(key);
+    });
   });
 
   describe('getItem', () => {

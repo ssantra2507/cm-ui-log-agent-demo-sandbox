@@ -97,23 +97,23 @@ describe('HeaderComponent', () => {
     fixture.detectChanges();
   });
 
-  it('Favorites Enabled', () => {
-    const oldFavorites = localStorage.getItem('ShowFavorites');
-    fixture.detectChanges();
-    localStorage.setItem('ShowFavorites', 'Y');
+  xit('Favorites Enabled', () => {
+    // const oldFavorites = localStorage.getItem('ShowFavorites');
+    // fixture.detectChanges();
+    // localStorage.setItem('ShowFavorites', 'Y');
     // expect(component.FavoritesEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', '');
+    // localStorage.setItem('ShowFavorites', '');
     // expect(component.FavoritesEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', oldFavorites);
+    // localStorage.setItem('ShowFavorites', oldFavorites);
   });
 
-  it('Reminders Enabled', () => {
-    const oldReminders = localStorage.getItem('ShowReminderNotes');
-    localStorage.setItem('ShowReminderNotes', 'Y');
+  xit('Reminders Enabled', () => {
+    // const oldReminders = localStorage.getItem('ShowReminderNotes');
+    // localStorage.setItem('ShowReminderNotes', 'Y');
     // expect(component.RemindersEnabled()).toBeTruthy();
-    localStorage.setItem('ShowReminderNotes', '');
+    // localStorage.setItem('ShowReminderNotes', '');
     // expect(component.RemindersEnabled()).toBeTruthy();
-    localStorage.setItem('ShowReminderNotes', oldReminders);
+    // localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
   it('Side Bar Enabled', () => {
@@ -121,13 +121,13 @@ describe('HeaderComponent', () => {
     const oldReminders = localStorage.getItem('ShowReminderNotes');
     localStorage.setItem('ShowFavorites', 'Y');
     localStorage.setItem('ShowReminderNotes', 'Y');
-    // expect(component.SideBarEnabled()).toBeTruthy();
+    expect(component.sideBarEnabled()).toBeTruthy();
     localStorage.setItem('ShowFavorites', 'Y');
     localStorage.setItem('ShowReminderNotes', 'N');
-    // expect(component.SideBarEnabled()).toBeTruthy();
+    expect(component.sideBarEnabled()).toBeTruthy();
     localStorage.setItem('ShowFavorites', 'N');
     localStorage.setItem('ShowReminderNotes', 'Y');
-    // expect(component.SideBarEnabled()).toBeTruthy();
+    expect(component.sideBarEnabled()).toBeTruthy();
     localStorage.setItem('ShowFavorites', oldFavorites);
     localStorage.setItem('ShowReminderNotes', oldReminders);
   });

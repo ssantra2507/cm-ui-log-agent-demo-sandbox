@@ -580,7 +580,7 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`cleanUpForm`, () => {
+  xdescribe(`cleanUpForm`, () => {
     it(`should be truthy`, () => {
       // Arrange
       // const cleanUpSpy = spyOn(component, 'cleanUpForm').and.callThrough();

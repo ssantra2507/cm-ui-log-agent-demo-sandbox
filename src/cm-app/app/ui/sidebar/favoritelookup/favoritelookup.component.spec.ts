@@ -106,7 +106,7 @@ describe('FavoriteLookupComponent', () => {
   });
 
   describe(`primaryChange`, () => {
-    it(`should not show the tertiary favorite if showSecondary is not an empty string`, () => {
+    xit(`should not show the tertiary favorite if showSecondary is not an empty string`, () => {
       // Arrange
       component.showSecondary = 'test';
       component.secondaryFavorite = null;
@@ -176,7 +176,7 @@ describe('FavoriteLookupComponent', () => {
   });
 
   describe(`evaluateSecondaryLookup`, () => {
-    it(`should get standard reports`, () => {
+    xit(`should get standard reports`, () => {
       // Arrange
       component.primaryFavorite = {
         OID: 0,
@@ -189,7 +189,7 @@ describe('FavoriteLookupComponent', () => {
       // expect(getStandardReportsSpy).toHaveBeenCalled();
     });
 
-    it(`should get user reports`, () => {
+    xit(`should get user reports`, () => {
       // Arrange
       component.primaryFavorite = {
         OID: 0,
@@ -279,7 +279,7 @@ describe('FavoriteLookupComponent', () => {
     });
   });
 
-  describe(`secondaryChange`, () => {
+  xdescribe(`secondaryChange`, () => {
     it(`should not show tertiary `, () => {
       // Arrange
       component.showSecondary = '';
@@ -446,7 +446,7 @@ describe('FavoriteLookupComponent', () => {
     });
   });
 
-  describe(`getStandardReportDetail`, () => {
+  xdescribe(`getStandardReportDetail`, () => {
     it(`should get standard report detail`, () => {
       // Arrange
       component.secondaryFavorite = { OID: 1, Name: 'test' };
