@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, HCMConcurrentReview, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { HCMService } from 'src/cm-services/hcm/hcm.service';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'cm-concurrent-review-general',
@@ -12,7 +13,7 @@ import { HCMService } from 'src/cm-services/hcm/hcm.service';
   styleUrls: ['./general.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<HCMConcurrentReview> {
+export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<HCMConcurrentReview> implements OnInit {
   /** the model containing all of the data being stored */
   @Input() theModel: HCMConcurrentReview;
   /** the form containing all of the inputs */
@@ -23,16 +24,22 @@ export class HCMConcurrentReviewGeneralComponent extends MidasTabPushComponent<H
   @Input() functionCode: MidasFunctions;
   /** Used to determine inquiry mode. */
   @Input() isInquiry: boolean;
+  /** Episode OID */
+  episodeOID: number;
 
   constructor(
     modalService: BsModalService,
     cdRef: ChangeDetectorRef,
     protected hcmService: HCMService,
-    private toastr: ToastrService
+    private toastr: ToastrService,
+    protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
   }
 
+  ngOnInit(): void {
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+  }
   /**
    * When you change a DRG option in the list, we need to retrieve its
    * values for Length of Stay from the cache server to display in
