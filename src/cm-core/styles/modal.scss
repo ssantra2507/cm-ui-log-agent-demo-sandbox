@@ -136,6 +136,7 @@
   @extend .large-modal-content;
   min-width: min(450px, 95vw);
   min-height: min(365px, 92vh);
+  height: auto !important;
 }
 
 .select-focus-modal .modal-content {
