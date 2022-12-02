@@ -1,16 +1,14 @@
- <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
 
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div
-    class="d-flex flex-column main-content-pt-header-collapsed"
-  >
+  <div class="d-flex flex-column main-content-pt-header-collapsed">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
       <div class="container-fluid form-top-bar">
         <div class="row">
           <div class="col-md-12">
             <div class="button-section float-right ipad-button-section">
-              <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" >
+              <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help">
                 <i class="fa fa-question"></i>
               </button>
             </div>
@@ -25,27 +23,98 @@
             <div class="row pt-3 mx-3 focus-header row-align">
               <div class="col-7 col-md-8">
                 <div class="row">
-                  <div class="col-1 focus-label  mt-1">{{ constantRDE.Name }} &nbsp;</div>
+                  <div class="col-1 focus-label mt-1">{{ constantRDE.Name }} &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
                     <cm-text
                       name="name"
                       ngDefaultControl
                       formControlName="name"
                       maxlength="30"
-                      [disabled] = "isEsd"
+                      [disabled]="isEsd"
                     ></cm-text>
                   </div>
                 </div>
               </div>
             </div>
             <div class="container-fluid focus-container">
-                <div
-                  class="container-fluid pt-3 container-width"
-                  style="overflow-x: auto"
+              <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
+                <p-table
+                  [value]="definitionGridData"
+                  [columns]="columns"
+                  [(selection)]="selectedDefinition"
+                  selectionMode="single"
                 >
+                  <ng-template pTemplate="header" let-columns>
+                    <tr>
+                      <th *ngFor="let col of columns" pResizableColumn>
+                        {{ col }}
+                      </th>
+                    </tr>
+                  </ng-template>
+                  <ng-template pTemplate="body" let-definitionGridData>
+                    <tr [pSelectableRow]="definitionGridData">
+                      <td>{{ definitionGridData.Criteria }}</td>
+                      <td>{{ definitionGridData.ResponseValidation['Name'] }}</td>
+                      <td>
+                        <input type="checkbox" *ngIf="definitionGridData.Active === true" checked />
+                        <input type="checkbox" *ngIf="definitionGridData.Active === false" />
+                      </td>
+                      <td>
+                        <input type="checkbox" *ngIf="definitionGridData.Mandatory === true" checked />
+                        <input type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
+                      </td>
+                      <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
+                      <td></td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+                <br />
+                2nd tab
 
+                <br />
+                <p-table
+                  [value]="ruleGridData"
+                  [columns]="ruleColumns"
+                  [(selection)]="selectedRuleGrid"
+                  selectionMode="single"
+                >
+                  <ng-template pTemplate="header" let-columns>
+                    <tr>
+                      <th *ngFor="let col of columns" pResizableColumn>
+                        {{ col }}
+                      </th>
+                    </tr>
+                  </ng-template>
+                  <ng-template pTemplate="body" let-ruleGridData>
+                    <tr [pSelectableRow]="ruleGridData">
+                      <td>{{ ruleGridData.EventType }}</td>
+                      <td>{{ ruleGridData.Name }}</td>
+                      <td>
+                        <input type="checkbox" *ngIf="ruleGridData.Active === true" checked />
+                        <input type="checkbox" *ngIf="ruleGridData.Active === false" />
+                      </td>
+                      <td>
+                        <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === true" checked />
+                        <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === false" />
+                      </td>
+                    </tr>
+                  </ng-template>
+                </p-table>
+                <br />
+                3rd tab
+
+                <br />
+                <div class="col-7">
+                  <div class="row">
+                    <div class="col-3 focus-label mt-1">Default Prompt Width &nbsp;</div>
+                    <div class="col-4 form-icon-wrapper px-1">
+                      <!-- <cm-text ngDefaultControl maxlength="30">{{ deafultPromptWidth }}</cm-text> -->
+                      <input type="text" />
+                    </div>
+                  </div>
                 </div>
               </div>
+            </div>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
         </div>
@@ -53,26 +122,14 @@
     </div>
   </div>
 </form>
-  <!-- bottom bar (save) -->
-  <div class="container-fluid lower-button-bar">
-    <div class="row">
-      <div class="col-md-12 lower-btn-row form-lower-button-row">
-        <div class="button-section float-right lower-btn-section">
-          <button
-            type="button"
-            class="btn btn-primary lower-btn btn-rounded"
-            (click) = saveForm();
-          >
-            Save
-          </button>
-          <button
-            type="button"
-            class="btn btn-light lower-btn btn-rounded"
-            (click) = goBack();
-          >
-            Cancel
-          </button>
-        </div>
+<!-- bottom bar (save) -->
+<div class="container-fluid lower-button-bar">
+  <div class="row">
+    <div class="col-md-12 lower-btn-row form-lower-button-row">
+      <div class="button-section float-right lower-btn-section">
+        <button type="button" class="btn btn-primary lower-btn btn-rounded" (click)="saveForm()">Save</button>
+        <button type="button" class="btn btn-light lower-btn btn-rounded" (click)="goBack()">Cancel</button>
       </div>
     </div>
   </div>
+</div>

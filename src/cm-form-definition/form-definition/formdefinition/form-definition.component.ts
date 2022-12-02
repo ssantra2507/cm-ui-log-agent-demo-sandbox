@@ -17,7 +17,15 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { AccessLogService, AuthenticationService, closePillEventData, CoreService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import {
+  AccessLogService,
+  AuthenticationService,
+  closePillEventData,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -25,7 +33,10 @@ import { AccessLogService, AuthenticationService, closePillEventData, CoreServic
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit {
+export class FormDefinitionComponent
+  extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity>
+  implements OnInit
+{
   /**Name : for storing formName */
   name: string;
   /** Focus Entry Form */
@@ -40,29 +51,36 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   constantRDE = constantRDE;
   /** isEdit to check the for is edit mode or create mode */
   isEdit: boolean;
+  definitionGridData;
+  selectedDefinition;
+  columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
+  ruleGridData;
+  selectedRuleGrid;
+  ruleColumns = ['Apply Rule', 'Rule Name', 'Active ', 'Apply Always'];
+  deafultPromptWidth: number;
   /** isEsd is used to check form type is user definition */
   isEsd: boolean = false;
   /** Constructor for current instance.
-  * @param authenticationService is the authentication service
-  * @param patientService is the patient service
-  * @param fb is the form builder
-  * @param router is the Router
-  * @param route is the activated route
-  * @param toastr is the service that provides toastr popup alerts
-  * @param modalService is the service that manages modal windows
-  * @param openItemsService is the Open Items service
-  * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
-  * @param lockingService is the locking service - required for inheritance purposes only
-  * @param cd is the change detector reference - required for inheritance purposes only
-  * @param coreService is the Core Service
-  * @param accesslogService is the accesslog service used for audit logs
-  * @param spinner is the service that provides the ngx spinner used to indicate loading to the user
-  * @param focusService is the service that provides focus related http calls and operations
-  * @param helpService is the instance of Help Service.
-  * @param rulesService is the instance of the rules service
-  * @param fieldRulesService is the instance of FieldRulesService
-  * @param utils is the common utility class
-  */
+   * @param authenticationService is the authentication service
+   * @param patientService is the patient service
+   * @param fb is the form builder
+   * @param router is the Router
+   * @param route is the activated route
+   * @param toastr is the service that provides toastr popup alerts
+   * @param modalService is the service that manages modal windows
+   * @param openItemsService is the Open Items service
+   * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param lockingService is the locking service - required for inheritance purposes only
+   * @param cd is the change detector reference - required for inheritance purposes only
+   * @param coreService is the Core Service
+   * @param accesslogService is the accesslog service used for audit logs
+   * @param spinner is the service that provides the ngx spinner used to indicate loading to the user
+   * @param focusService is the service that provides focus related http calls and operations
+   * @param helpService is the instance of Help Service.
+   * @param rulesService is the instance of the rules service
+   * @param fieldRulesService is the instance of FieldRulesService
+   * @param utils is the common utility class
+   */
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
@@ -83,7 +101,8 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     public utils: Utilities,
     protected loaderService: LoaderService,
     private storageService: SessionStorageService,
-    private formDefinitionService: FormDefinitionService,) {
+    private formDefinitionService: FormDefinitionService
+  ) {
     super(
       authenticationService,
       patientService,
@@ -101,8 +120,8 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
       fieldRulesService,
       loaderService,
       null,
-      spinner);
-
+      spinner
+    );
   }
 
   ngOnInit(): void {
@@ -134,15 +153,14 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     if (this.isEdit) {
       this.theData = {
         OID: this.formOID,
-        Name: this.theForm.value.name
-      }
+        Name: this.theForm.value.name,
+      };
       this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
       this.AccessLogSaved = true;
-    }
-    else {
+    } else {
       this.theData = {
-        Name: this.name
-      }
+        Name: this.name,
+      };
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
     }
   }
@@ -159,14 +177,22 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response) => {
         if (response) {
+          console.log('123', response);
+          this.definitionGridData = response.Criteria;
+          this.selectedDefinition = this.definitionGridData[0];
+          this.ruleGridData = response.Rules;
+          this.selectedRuleGrid = this.ruleGridData[0];
+          console.log('this.defini', this.definitionGridData);
+          this.deafultPromptWidth = response.PromptColumnWidth;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
       },
       (err) => {
         this.spinner.hide();
-        this.handleError(err, 'Something went wrong, please try after sometime.')
-      });
+        this.handleError(err, 'Something went wrong, please try after sometime.');
+      }
+    );
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -189,7 +215,6 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     }
   }
 
-
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
@@ -201,8 +226,8 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   }
 
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
- * @param parameters - JSON object of parameters from URL.
- */
+   * @param parameters - JSON object of parameters from URL.
+   */
   public initializePageTracking(parameters): void {
     const componentKey =
       parameters.FunctionCode +
@@ -217,7 +242,6 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
 
     const route = '/formdefinition/entry/' + componentKey.split('|').join('/');
     const pillParams = {
-
       Name: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
 
       Description: '',
@@ -225,7 +249,6 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
       Route: route,
 
       componentKey,
-
     };
     const fromStorage = this.getOrInitializePill(pillParams);
 
@@ -340,8 +363,8 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     };
   }
 
-  protected getTabReferences(): { ByField; ByTab?} {
+  protected getTabReferences(): { ByField; ByTab? } {
     return null;
   }
-  protected cleanUpForm(): void { }
+  protected cleanUpForm(): void {}
 }
