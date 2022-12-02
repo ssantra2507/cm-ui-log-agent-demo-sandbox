@@ -2,11 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { DictTerm, RDEParameters } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastrService } from 'ngx-toastr';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from '../message/message.component';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 @Component({
   selector: 'cm-app-openremotedataentryparameter',
@@ -33,8 +36,14 @@ export class RdeParameterLookupComponent implements OnInit {
   /** rdeParameters model to store parameter Data*/
   rdeParameters: RDEParameters = {};
 
+  /** Determines whether save button is Enable */
+  public saveClicked = true;
+
   /**isFieldDisable is check field droapdown is disable or not */
   isFieldDisable: boolean = false;
+
+  /** constantRDE - constant file for constant values */
+  constantRDE = constantRDE;
 
   /**
    * @param helpService is the instance of Help Service
@@ -42,6 +51,7 @@ export class RdeParameterLookupComponent implements OnInit {
    * @param FormDefinitionService form definition service
    * @param toastr - Toaster Service
    * @param fb is the form builder
+   * @param modalService - Modal Service
    * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
    */
   constructor(protected helpService: HelpService,
@@ -49,6 +59,7 @@ export class RdeParameterLookupComponent implements OnInit {
     private rdeParameterService: FormDefinitionService,
     protected fb: FormBuilder,
     protected customValidators: CMValidators,
+    protected modalService: BsModalService,
     private toastr: ToastrService,) { }
 
   ngOnInit(): void {
@@ -60,39 +71,41 @@ export class RdeParameterLookupComponent implements OnInit {
 
   /**  close - closes the modal  */
   public close(): void {
-    this.modalRef.hide();
-    // if (!this.addRemoteDataEntryButton) {
-    //   this.modalRef.hide();
-    // } else if (this.addRemoteDataEntryButton === true && this.theForm.get('rdeName').dirty) {
-    //   const modalOptions = Utilities.getModalOptions<MessageComponent>(
-    //     {
-    //       title: constantRDE.UnsavedChanges,
-    //       message: constantRDE.CloseMessage,
-    //       icon: MessageIcon.warning,
-    //       cancelbuttontext: 'Cancel',
-    //       responseButtons: [
-    //         { text: 'Save Changes', value: 'Save' },
-    //         { text: 'Discard Changes', value: 'Discard' },
-    //       ],
-    //     },
-    //     'message-dialog'
-    //   );
-    // //   this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
-    //   this.subSink.sink = this.modalService.onHidden.subscribe(() => {
-    //     if (this.closeFormRef?.content?.formclosed) {
-    //       if (this.closeFormRef?.content?.value === 'Save') {
-    //         /** Save / Discard not yet completed , need to integrate on uocoming sprint */
-    //         this.saveRemoteDataEntry();
-    //       } else if (this.closeFormRef.content.value === 'Discard') {
-    //         this.addRemoteDataEntryButton = false;
-    //         this.theForm.get('rdeName').setValue('');
-    //       }
-    //     }
-    //   });
-    // } else if (this.addRemoteDataEntryButton || !this.theForm.get('rdeName').dirty) {
-    //   this.addRemoteDataEntryButton = false;
-    //   this.theForm.get('rdeName').setValue('');
-    // }
+    // this.modalRef.hide();
+    if (!this.saveClicked) {
+      this.modalRef.hide();
+    } else if (this.saveClicked === true) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: constantRDE.UnsavedChanges,
+          message: constantRDE.CloseMessage,
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'Cancel',
+          responseButtons: [
+            { text: 'Save Changes', value: 'Save' },
+            { text: 'Discard Changes', value: 'Discard' },
+          ],
+        },
+        'message-dialog'
+      );
+      this.modalRef.hide();
+      this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
+      // this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+      if (this.closeFormRef?.content?.formclosed) {
+        if (this.closeFormRef?.content?.value === 'Save') {
+          /** Save / Discard not yet completed , need to integrate on uocoming sprint */
+          this.saveRemoteDataEntry();
+          this.modalRef.hide();
+        } else if (this.closeFormRef.content.value === 'Discard') {
+          this.saveClicked = false;
+          this.modalRef.hide();
+        }
+      }
+      // });
+    } else if (this.saveClicked) {
+      this.saveClicked = false;
+      this.modalRef.hide();
+    }
   }
 
   /**
