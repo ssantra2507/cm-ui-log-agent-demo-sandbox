@@ -345,18 +345,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
   }
 
-  private checkFooterTabsItem(selectedMenuItem) {
-    let isNewTabItem = true;
-    const footerTabItems = this.openitemsService.getItemList();
-    if (footerTabItems && footerTabItems.length > 0) {
-      const isTabItemAdded = footerTabItems.filter((tabItem) => {
-        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode;
-      });
-      isNewTabItem = isTabItemAdded.length === 0;
-    }
-    return isNewTabItem;
-  }
-
   /** clickEventHandler manages the methods executed by click events
    * @param method - The name of the method to execute
    * @param event - The event from the UI
@@ -367,7 +355,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
       this.sidebarTogglerClicked.emit(false);
     }
-    isNewTabItem = this.checkFooterTabsItem(args);
+    isNewTabItem = this.menuService.checkFooterTabsItem(args);
     if (isNewTabItem) {
       const focusForm = args.Focus ? args.Focus : null;
       switch (method) {

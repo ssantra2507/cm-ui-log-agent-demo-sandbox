@@ -195,7 +195,7 @@ export class MenuService {
    * @param selectedMenuItem
    * @returns Boolean
    */
-  private checkFooterTabsItem(selectedMenuItem) {
+  public checkFooterTabsItem(selectedMenuItem) {
     let isNewTabItem = true;
     const footerTabItems = this.openitemsService.getItemList();
     if (footerTabItems && footerTabItems.length > 0) {
