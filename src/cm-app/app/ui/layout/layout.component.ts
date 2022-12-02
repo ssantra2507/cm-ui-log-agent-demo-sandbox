@@ -57,7 +57,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       }
     }, 10);
 
-    this.subSink.sink = this.rdeService.notifyFormHeader.subscribe((selectedForm) => {
+    this.rdeService.notifyFormHeader.subscribe((selectedForm) => {
       this.showRdeFormHeader = selectedForm;
       if (selectedForm) {
         this.authenticationService.setSideBarState(false, false);
@@ -73,6 +73,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
 
   /** used to unsubscribe listeners */
   ngOnDestroy() {
+    this.rdeService.notifyFormHeader.unsubscribe();
     super.ngOnDestroy();
   }
 
