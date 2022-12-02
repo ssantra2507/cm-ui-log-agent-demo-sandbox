@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
@@ -15,7 +16,7 @@ import { AuthenticationService, PatientService } from 'src/cm-services/public-ap
 /** layout component is the main container which manages the website's layout.  It contains
  * a header, footer, sidebar, and a main window.
  */
-export class LayoutComponent implements OnInit, OnDestroy {
+export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** we'll use this flag to show/hide the rde form grey header */
   showRdeFormHeader = false;
 
@@ -37,7 +38,9 @@ export class LayoutComponent implements OnInit, OnDestroy {
     public rdeService: RdeService,
     private commonProperties: CommonPropertiesService,
     private router: Router
-  ) {}
+  ) {
+    super();
+  }
 
   /** ngOnInit checks for the body width and sets the open or closed status for the sidebar */
   ngOnInit() {
@@ -54,25 +57,23 @@ export class LayoutComponent implements OnInit, OnDestroy {
       }
     }, 10);
 
-    this.rdeService.notifyFormHeader.subscribe((selectedForm) => {
+    this.subSink.sink = this.rdeService.notifyFormHeader.subscribe((selectedForm) => {
       this.showRdeFormHeader = selectedForm;
       if (selectedForm) {
         this.authenticationService.setSideBarState(false, false);
       }
     });
 
-    const routerEventSub = this.router.events.subscribe((e) => {
+    this.subSink.sink = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) {
         this.hidePatientHeader = e.url.includes('/formdefinition/');
       }
     });
-    this.subs.push(routerEventSub);
   }
 
   /** used to unsubscribe listeners */
   ngOnDestroy() {
-    this.rdeService.notifyFormHeader.unsubscribe();
-    this.subs.forEach((sub) => sub.unsubscribe());
+    super.ngOnDestroy();
   }
 
   /** resize form is a dummy call, but causes the DOM to be updated when called. */
