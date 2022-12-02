@@ -6,6 +6,7 @@
 
 .form-icon-wrapper {
   position: relative;
+  width: 100%;
 }
 
 .bottom-search-btn {
@@ -99,4 +100,14 @@
 
 .dependent-grid-label {
   font-weight: bold;
+}
+
+.wrapper-search_add {
+  display: flex;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.add-focus_definition-btn {
+  margin-top: 4px;
 }
