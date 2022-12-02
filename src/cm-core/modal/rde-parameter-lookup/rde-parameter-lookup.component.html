@@ -31,7 +31,7 @@
   <div class="layout-tabset">
     <tabset *ngIf="this.isReady" type="pills" justified="true">
       <tab id="CriteriaTab" heading="Parameters" [customClass]="'midastab'">
-        <div id="CriteriaTab" style="min-height: 330px">
+        <div id="CriteriaTab" style="min-height: 340px">
           <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
             <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box">
               <span class="dependent-grid-label px-2" [innerText]="'Enabled RDE Selections'"></span>
@@ -116,15 +116,17 @@
     </tabset>
   </div>
 
-  <div class="col text-center">
-    <button
-      class="btn btn-primary btn-rounded m-2 btn-width"
-      [disabled]="saveClicked"
-      [disabled]="!theForm.valid"
-      (click)="saveRemoteDataEntry()"
-    >
-      Save
-    </button>
-    <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
+  <div class="btn-footer">
+    <div class="col text-center">
+      <button
+        class="btn btn-primary btn-rounded m-2 btn-width"
+        [disabled]="saveClicked"
+        [disabled]="!theForm.valid"
+        (click)="saveRemoteDataEntry()"
+      >
+        Save
+      </button>
+      <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
+    </div>
   </div>
 </div>
