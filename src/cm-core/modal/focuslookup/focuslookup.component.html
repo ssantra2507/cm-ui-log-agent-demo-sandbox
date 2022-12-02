@@ -57,14 +57,14 @@
             ></cm-dictionary>
           </div>
           <div
-            class="add-focus_definition-btn"
+            class="add-focus_definition-btn align-self-start ml-3"
             *ngIf="cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD'"
           >
             <button
               type="button"
               [tooltip]="'Add'"
               [adaptivePosition]="false"
-              #rdedAdd="bs-tooltip"
+              #fdAdd="bs-tooltip"
               tooltipFadeDuration="1500"
               class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
             >
