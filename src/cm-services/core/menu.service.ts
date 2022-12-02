@@ -122,7 +122,7 @@ export class MenuService {
       menuItems.push({
         label: 'Form Designer',
         icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-        styleClass: 'p-menuitem-showdrop text-center',
+        styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
         items: this.formDesignerRDESubMenuArray.map((item) => {
           return this.buildMenuItem(item, true, isIPadScreen);
         }),
