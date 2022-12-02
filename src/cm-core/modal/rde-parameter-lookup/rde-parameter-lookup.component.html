@@ -1,130 +1,130 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col-3 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">Remote Data Entry Parameters</div>
-      <!-- <div class="fs-l">{{ existingReport.Name }}</div> -->
-    </div>
-    <div class="col-3 modal-header text-right">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
-        aria-label="Help"
-        tooltip="Help"
-        placement="left"
-        (click)="loadHelpDocument()"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+<div>
+  <div class="container-fluid form-section text-wrap">
+    <div class="row">
+      <div class="col-3 modal-header"></div>
+      <div class="col modal-header flex-grow-1" appDraggable>
+        <div class="fs-xxl">Remote Data Entry Parameters</div>
+        <!-- <div class="fs-l">{{ existingReport.Name }}</div> -->
+      </div>
+      <div class="col-3 modal-header text-right">
+        <button
+          type="button"
+          class="text-conduentblue border-0 form-icon-modal"
+          aria-label="Help"
+          tooltip="Help"
+          placement="left"
+          (click)="loadHelpDocument()"
+        >
+          <i class="fa fa-question-circle fa-md"></i>
+        </button>
+        <button
+          type="button"
+          class="text-conduentblue border-0 form-icon-modal pr-1"
+          aria-label="Close"
+          (click)="close()"
+        >
+          <i class="fa fa-times fa-md"></i>
+        </button>
+      </div>
     </div>
   </div>
-</div>
-<tabset *ngIf="this.isReady" type="pills" justified="true" style="">
-  <tab id="CriteriaTab" heading="Parameters" [customClass]="'midastab'">
-    <div id="CriteriaTab" style="min-height: 340px">
-      <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
-        <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box">
-          <span class="dependent-grid-label px-2" [innerText]="'Enabled RDE Selections'"></span>
-          <div class="col p-1 align-self-end">
-            <div class="font-weight-bold">
-              <div class="form-row">
-                <div class="col-md-4 left-padding">
-                  <label class="checkboxinput pl-0 pr-1">
-                    <input
-                      class="form-check-input"
-                      type="checkbox"
-                      name="chEmployeeHealth"
-                      id="chkLiability"
-                      value="Liability"
-                      formControlName="Liability"
-                      [attr.disabled]="isInquiry"
-                    />
-                    <span class="checkbox"></span>
-                  </label>
-                  <label>Risk</label>
-                </div>
+  <div class="layout-tabset">
+    <tabset *ngIf="this.isReady" type="pills" justified="true">
+      <tab id="CriteriaTab" heading="Parameters" [customClass]="'midastab'">
+        <div id="CriteriaTab" style="min-height: 330px">
+          <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
+            <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box">
+              <span class="dependent-grid-label px-2" [innerText]="'Enabled RDE Selections'"></span>
+              <div class="col p-1 align-self-end">
+                <div class="font-weight-bold">
+                  <div class="form-row">
+                    <div class="col-md-4 left-padding">
+                      <label class="checkboxinput pl-0 pr-2">
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          name="chEmployeeHealth"
+                          id="chkLiability"
+                          value="Liability"
+                          formControlName="Liability"
+                          [attr.disabled]="isInquiry"
+                        />
+                        <span class="checkbox"></span>
+                      </label>
+                      <label>Risk</label>
+                    </div>
 
-                <div class="col-md-4 left-padding">
-                  <label class="checkboxinput pl-0 pr-1">
-                    <input class="form-check-input" type="checkbox" name="chPatientRelations" />
-                    <span class="checkbox"></span>
-                  </label>
-                  <label>Patient Relations</label>
-                </div>
-                <div class="col-md-4 left-padding">
-                  <label class="checkboxinput pl-0 pr-1">
-                    <input class="form-check-input" type="checkbox" name="chEmployeeHealth" />
-                    <span class="checkbox"></span>
-                  </label>
-                  <label>Employee Health</label>
+                    <div class="col-md-4 left-padding">
+                      <label class="checkboxinput pl-0 pr-2">
+                        <input class="form-check-input" type="checkbox" name="chPatientRelations" />
+                        <span class="checkbox"></span>
+                      </label>
+                      <label>Patient Relations</label>
+                    </div>
+                    <div class="col-md-4 left-padding">
+                      <label class="checkboxinput pl-0 pr-2">
+                        <input class="form-check-input" type="checkbox" name="chEmployeeHealth" />
+                        <span class="checkbox"></span>
+                      </label>
+                      <label>Employee Health</label>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  </tab>
-  <tab id="IndicatorTab" heading="Field Help" [customClass]="'midastab'">
-    <div id="IndicatorTab"></div>
-    <div class="form-row">
-      <div class="col-sm-6 col-lg-6">
-        <div class="form-row dict-control-row">
-          <div
-            class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold"
-            style="padding-left: 20px; margin-top: 8px"
-          >
-            Facility Lookup Style :
+      </tab>
+      <tab id="IndicatorTab" heading="Field Help" [customClass]="'midastab'">
+        <div id="IndicatorTab"></div>
+        <div class="form-row">
+          <div class="col-sm-6 col-lg-6 pl-0">
+            <div class="form-row pl-0">
+              <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold mt-2 pl-0">
+                Facility Lookup Style :
+              </div>
+              <div class="col-lg-8 col-md-12 p-0">
+                <select class="form-icon-field form-control dict-control pl-0" id="ddlSelector">
+                  <option [value]="Facility">Facility</option>
+                  <option [value]="EventDt">Event Date</option>
+                  <option [value]="AffectedInv">Affected Individual</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div class="col-lg-8 col-md-12 p-0">
-            <select class="form-icon-field form-control dict-control" id="ddlSelector">
-              <option [value]="Facility">Facility</option>
-              <option [value]="EventDt">Event Date</option>
-              <option [value]="AffectedInv">Affected Individual</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-6">
-        <div class="form-row dict-control-row">
-          <div
-            class="col-lg-2 col-md-12 pb-sm-2 align-self-center font-weight-bold"
-            style="margin-top: 8px; padding-left: 25px"
-          >
-            Field:
-          </div>
-          <div class="col-lg-8 col-md-12 p-0">
-            <select class="form-icon-field form-control dict-control" id="ddlSelector">
-              <option [value]="Drdpselect">Drop Down Select</option>
-              <option [value]="Dictlookup">DictonaryLookup Lookup</option>
-            </select>
+          <div class="col-sm-6 col-lg-6">
+            <div class="form-row">
+              <div class="col-lg-2 col-md-12 pb-sm-2 mt-2 align-self-center font-weight-bold">Field :</div>
+              <div class="col-lg-8 col-md-12 p-0">
+                <select class="form-icon-field form-control dict-control" id="ddlSelector">
+                  <option [value]="Drdpselect">Drop Down Select</option>
+                  <option [value]="Dictlookup">DictonaryLookup Lookup</option>
+                </select>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
-    <div>
-      <!-- <textarea class="" formControlName="NewComment"></textarea> -->
-      <div style="margin: 15px">
-        <textarea rows="25" class="border border-rounded border-mediumgrey bg-white mt-2 aboutInfo">
-        aboutInfo
-      </textarea
-        >
-      </div>
-    </div>
-  </tab>
-</tabset>
+        <div>
+          <label>Help Text :</label>
+          <textarea
+            rows="15"
+            class="form-control w-100 border border-rounded border-mediumgrey bg-white mt-2 aboutInfo"
+          >
+          </textarea>
+        </div>
+      </tab>
+    </tabset>
+  </div>
 
-<div class="btn-footer">
   <div class="col text-center">
-    <button class="btn btn-primary btn-rounded m-2 btn-width" (click)="saveRemoteDataEntry()">Save</button>
+    <button
+      class="btn btn-primary btn-rounded m-2 btn-width"
+      [disabled]="saveClicked"
+      [disabled]="!theForm.valid"
+      (click)="saveRemoteDataEntry()"
+    >
+      Save
+    </button>
     <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
   </div>
 </div>
