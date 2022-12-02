@@ -11,6 +11,7 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
+import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -42,7 +43,8 @@ export class MenuService {
   constructor(
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
-    protected toastr: ToastrService
+    protected toastr: ToastrService,
+    private openitemsService: OpenitemsService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -188,6 +190,23 @@ export class MenuService {
     }
   }
 
+  /**
+   * Fucntion to check teh selected menu was is already added in footer tab or not
+   * @param selectedMenuItem
+   * @returns Boolean
+   */
+  private checkFooterTabsItem(selectedMenuItem) {
+    let isNewTabItem = true;
+    const footerTabItems = this.openitemsService.getItemList();
+    if (footerTabItems && footerTabItems.length > 0) {
+      const isTabItemAdded = footerTabItems.filter((tabItem) => {
+        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode;
+      });
+      isNewTabItem = isTabItemAdded.length === 0;
+    }
+    return isNewTabItem;
+  }
+
   /** buildMenuItem builds a PrimeNG MenuItem from a Care Management Functions entry or lookup navigation menu
    * @param item object with {DisplayName: string,  routerLink: string, ClickAction: string, ActionArgs: [string]}
    * @param submenu - boolean - True if the menu item is a submenu
@@ -204,7 +223,7 @@ export class MenuService {
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this[item.ClickAction]) {
+            if (this[item.ClickAction] && this.checkFooterTabsItem(item)) {
               this[item.ClickAction](item, event);
             } else {
               this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
