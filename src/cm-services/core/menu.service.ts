@@ -12,6 +12,7 @@ import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.compon
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
 import { AuthenticationService } from './authentication.service';
+import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -315,6 +316,22 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+  }
+
+  public openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event): void {
+    if (event?.originalEvent) {
+      event.originalEvent.preventDefault();
+    } else {
+      event.preventDefault();
+    }
+
+    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
+      {
+        cmFunction,
+      },
+      'patient-lookup-modal'
+    );
+    this.modalService.show(RdeParameterLookupComponent, modalOptions);
   }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
