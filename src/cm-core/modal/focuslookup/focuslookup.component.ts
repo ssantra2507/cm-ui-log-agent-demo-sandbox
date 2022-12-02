@@ -177,7 +177,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
   /** Go next */
   goNext() {
-    if (this.cmFunction?.FunctionCode === 'FD' && this.cmFunction?.DisplayName === 'Focus Definition') {
+    if (this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition') {
       return false;
     } else {
       if (this.focus.OID !== 0) {
