@@ -42,6 +42,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   isEdit: boolean;
   /** isEsd is used to check form type is user definition */
   isEsd: boolean = false;
+  isRDE: boolean = false;
   /** Constructor for current instance.
   * @param authenticationService is the authentication service
   * @param patientService is the patient service
@@ -108,6 +109,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
+    console.log(this.route.snapshot.paramMap.get('FunctionCode'));
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
@@ -159,6 +161,7 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response) => {
         if (response) {
+          console.log(response);
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
@@ -188,7 +191,6 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
       this.isEdit = false;
     }
   }
-
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
@@ -283,14 +285,17 @@ export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormD
     let definitionName = '';
     switch (functionCode) {
       case MidasFunctions.RDEDR: {
+        this.isRDE = true;
         definitionName = constantRDE.riskRDE;
         break;
       }
       case MidasFunctions.RDEEHE: {
+        this.isRDE = true;
         definitionName = constantRDE.employeeHealthRDE;
         break;
       }
       case MidasFunctions.RDEDP: {
+        this.isRDE = true;
         definitionName = constantRDE.patrelRDE;
         break;
       }
