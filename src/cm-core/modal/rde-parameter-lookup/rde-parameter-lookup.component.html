@@ -1,4 +1,12 @@
-<div class="container-fluid form-section text-wrap">
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+<div class="container-fluid form-section text-wrap header-margin">
   <div class="row">
     <div class="col-3 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
@@ -26,7 +34,7 @@
       </button>
     </div>
   </div>
-</div>
+</div> 
 <tabset *ngIf="this.isReady" type="pills" justified="true" style="">
   <tab id="CriteriaTab" heading="Parameters" [customClass]="'midastab'">
     <div id="CriteriaTab" style="min-height: 340px">
@@ -44,8 +52,7 @@
                       name="chEmployeeHealth"
                       id="chkLiability"
                       value="Liability"
-                      formControlName="Liability"
-                      [attr.disabled]="isInquiry"
+                      formControlName="riskCheckBox"
                     />
                     <span class="checkbox"></span>
                   </label>
@@ -54,14 +61,20 @@
 
                 <div class="col-md-4 left-padding">
                   <label class="checkboxinput pl-0 pr-1">
-                    <input class="form-check-input" type="checkbox" name="chPatientRelations" />
+                    <input class="form-check-input" 
+                    type="checkbox" 
+                    name="chPatientRelations" 
+                    formControlName="patientCheckBox"/>
                     <span class="checkbox"></span>
                   </label>
                   <label>Patient Relations</label>
                 </div>
                 <div class="col-md-4 left-padding">
                   <label class="checkboxinput pl-0 pr-1">
-                    <input class="form-check-input" type="checkbox" name="chEmployeeHealth" />
+                    <input class="form-check-input" 
+                    type="checkbox" 
+                    name="chEmployeeHealth" 
+                    formControlName="employeeCheckBox"/>
                     <span class="checkbox"></span>
                   </label>
                   <label>Employee Health</label>
@@ -85,15 +98,16 @@
             Facility Lookup Style :
           </div>
           <div class="col-lg-8 col-md-12 p-0">
-            <select class="form-icon-field form-control dict-control" id="ddlSelector">
-              <option [value]="Facility">Facility</option>
-              <option [value]="EventDt">Event Date</option>
-              <option [value]="AffectedInv">Affected Individual</option>
+            <select class="form-icon-field form-control dict-control"  
+            formControlName="facility" (change)="facilityChange(theForm.value.facility)">
+              <option [value]="'Facility'">Facility</option>
+              <option [value]="'EventDt'">Event Date</option>
+              <option [value]="'AffectedInv'">Affected Individual</option>
             </select>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6">
+      <div class="col-sm-6 col-lg-6" *ngIf = "!isFieldDisable">
         <div class="form-row dict-control-row">
           <div
             class="col-lg-2 col-md-12 pb-sm-2 align-self-center font-weight-bold"
@@ -102,9 +116,9 @@
             Field:
           </div>
           <div class="col-lg-8 col-md-12 p-0">
-            <select class="form-icon-field form-control dict-control" id="ddlSelector">
-              <option [value]="Drdpselect">Drop Down Select</option>
-              <option [value]="Dictlookup">DictonaryLookup Lookup</option>
+            <select class="form-icon-field form-control dict-control" id="ddlSelector" formControlName="field">
+              <option [value]="true" >Drop Down Select</option>
+              <option [value]="false">DictonaryLookup Lookup</option>
             </select>
           </div>
         </div>
@@ -113,8 +127,9 @@
     <div>
       <!-- <textarea class="" formControlName="NewComment"></textarea> -->
       <div style="margin: 15px">
-        <textarea rows="25" class="border border-rounded border-mediumgrey bg-white mt-2 aboutInfo">
-        aboutInfo
+        <textarea rows="25" class="border border-rounded border-mediumgrey bg-white mt-2 aboutInfo"
+        formControlName="textArea">
+
       </textarea
         >
       </div>
@@ -124,7 +139,9 @@
 
 <div class="btn-footer">
   <div class="col text-center">
-    <button class="btn btn-primary btn-rounded m-2 btn-width" (click)="saveRemoteDataEntry()">Save</button>
+    <button class="btn btn-primary btn-rounded m-2 btn-width" (click)="saveRemoteDataEntry()"
+    [disabled]="!theForm.dirty">Save</button>
     <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
   </div>
 </div>
+</form>

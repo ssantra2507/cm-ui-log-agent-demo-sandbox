@@ -20,6 +20,12 @@
   border-radius: 50%;
   display: inline-block;
 }
+.lookup-height{
+  min-height: min(680px, 93vh);
+}
+.header-margin{
+  margin-bottom: 2vh;
+}
 
 .paging-bar-sm {
   background-color: #f5f5f7;
