@@ -4,19 +4,20 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 
 @Component({
   selector: 'cm-app-openremotedataentryparameter',
   templateUrl: './rde-parameter-lookup.component.html',
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
-export class RdeParameterLookupComponent implements OnInit {
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit {
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
   /** object containing message panel */
@@ -60,7 +61,9 @@ export class RdeParameterLookupComponent implements OnInit {
     protected fb: FormBuilder,
     protected customValidators: CMValidators,
     protected modalService: BsModalService,
-    private toastr: ToastrService,) { }
+    private toastr: ToastrService,) {
+    super();
+  }
 
   ngOnInit(): void {
     this.getRdePaarameter();
@@ -71,10 +74,9 @@ export class RdeParameterLookupComponent implements OnInit {
 
   /**  close - closes the modal  */
   public close(): void {
-    // this.modalRef.hide();
-    if (!this.saveClicked) {
+    if (!this.theForm.dirty) {
       this.modalRef.hide();
-    } else if (this.saveClicked === true) {
+    } else if (this.theForm.dirty) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: constantRDE.UnsavedChanges,
@@ -88,24 +90,30 @@ export class RdeParameterLookupComponent implements OnInit {
         },
         'message-dialog'
       );
-      this.modalRef.hide();
       this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
-      // this.subSink.sink = this.modalService.onHidden.subscribe(() => {
-      if (this.closeFormRef?.content?.formclosed) {
-        if (this.closeFormRef?.content?.value === 'Save') {
-          /** Save / Discard not yet completed , need to integrate on uocoming sprint */
-          this.saveRemoteDataEntry();
-          this.modalRef.hide();
-        } else if (this.closeFormRef.content.value === 'Discard') {
-          this.saveClicked = false;
-          this.modalRef.hide();
+      this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+        if (this.closeFormRef?.content?.formclosed) {
+          if (this.closeFormRef?.content?.value === 'Save') {
+            this.modalRef.hide();
+            this.saveRemoteDataEntryParameter();
+          } else if (this.closeFormRef.content.value === 'Discard') {
+            this.saveClicked = false;
+            this.modalRef.hide();
+          }
         }
-      }
-      // });
-    } else if (this.saveClicked) {
-      this.saveClicked = false;
-      this.modalRef.hide();
+      });
     }
+  }
+
+  /** validationError returns the error message for the field in error
+ * order of the validation will be important in some use cases.
+ * Date order: Syntax/Future/BeforeEvent/AfterEvent
+ *
+ * @param field field with error
+ * @param fieldLabel field label
+ */
+  public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
   }
 
   /**
@@ -113,7 +121,7 @@ export class RdeParameterLookupComponent implements OnInit {
    * passing formId = 0 as argument
    */
   public getRdePaarameter(): void {
-    this.rdeParameterService.getFormOptions(0).subscribe((formOptions: RDEParameters) => {
+    this.subSink.sink = this.rdeParameterService.getFormOptions(0).subscribe((formOptions: RDEParameters) => {
       if (formOptions) {
         this.rdeParameters = formOptions;
         this.onAssignedField(this.rdeParameters);
@@ -127,7 +135,7 @@ export class RdeParameterLookupComponent implements OnInit {
     )
   }
 
-  /** getDefaultFocusEntryForm - Returns the default form, so it can be moved out of the variable declarations above
+  /** getDefaultRdeLookupForm - Returns the default form, so it can be moved out of the variable declarations above
  * @return Returns the default form
  */
   protected getDefaultRdeLookupForm(): FormGroup {
@@ -144,7 +152,11 @@ export class RdeParameterLookupComponent implements OnInit {
     });
   }
 
-  onAssignedField(rdeParameters) {
+  /**
+   * onAssignedField assign parameter value to form
+   * @param rdeParameters have contain all the parameter value
+   */
+  public onAssignedField(rdeParameters): void {
     this.theForm.get('riskCheckBox').setValue(rdeParameters.RDERiskScreen);
     this.theForm.get('patientCheckBox').setValue(rdeParameters.RDEPatrelScreen);
     this.theForm.get('employeeCheckBox').setValue(rdeParameters.RDEEmployeeScreen);
@@ -152,7 +164,11 @@ export class RdeParameterLookupComponent implements OnInit {
     this.theForm.controls['field'].setValue(rdeParameters.FacilityIsDictionary);
   }
 
-  facilityChange(event) {
+  /**
+   * facilityChange - it will check facility change and assign help text value
+   * @param event have contain current selected facility value
+   */
+  public facilityChange(event): void {
     switch (event) {
       case 'Facility': {
         this.theForm.get('textArea').setValue(this.rdeParameters.FacilityHelpText);
@@ -181,5 +197,29 @@ export class RdeParameterLookupComponent implements OnInit {
   }
 
   /**Save the data */
-  public saveRemoteDataEntry(): void { }
+  public saveRemoteDataEntryParameter(): void {
+    this.rdeParameters.FacilityIsDictionary = this.theForm.value.field;
+    this.rdeParameters.RDEEmployeeScreen = this.theForm.value.employeeCheckBox;
+    this.rdeParameters.RDEPatrelScreen = this.theForm.value.patientCheckBox;
+    this.rdeParameters.RDERiskScreen = this.theForm.value.riskCheckBox;
+    switch (this.theForm.value.facility) {
+      case 'Facility': {
+        this.rdeParameters.FacilityHelpText = this.theForm.value.textArea ? this.theForm.value.textArea : '';
+        break;
+      }
+      case 'EventDt': {
+        this.rdeParameters.EventDateHelpText = this.theForm.value.textArea ? this.theForm.value.textArea : '';
+        break;
+      }
+      case 'AffectedInv': {
+        this.rdeParameters.OccurredOnHelpText = this.theForm.value.textArea ? this.theForm.value.textArea : '';
+        break;
+      }
+      default: {
+        this.rdeParameters.FacilityHelpText = '';
+        this.rdeParameters.EventDateHelpText = '';
+        this.rdeParameters.OccurredOnHelpText = '';
+      }
+    }
+  }
 }
