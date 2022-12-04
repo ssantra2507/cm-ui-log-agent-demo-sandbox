@@ -823,7 +823,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEP,
-      DisplayName: 'Remote Data Entry Parameters',
+      DisplayName: 'RDE Parameters',
       ClickAction: 'openRemoteDataEntryParameterLookup',
       LookupOptions: {
         ReadOnly: true,
