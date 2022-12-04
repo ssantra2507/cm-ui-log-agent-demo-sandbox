@@ -55,22 +55,21 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param modalService - Modal Service
    * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
    */
-  constructor(protected helpService: HelpService,
+  constructor(
+    protected helpService: HelpService,
     public modalRef: BsModalRef,
     private rdeParameterService: FormDefinitionService,
     protected fb: FormBuilder,
     protected customValidators: CMValidators,
     protected modalService: BsModalService,
-    private toastr: ToastrService,) {
+    private toastr: ToastrService
+  ) {
     super();
   }
 
   ngOnInit(): void {
     this.getRdePaarameter();
-
   }
-
-
 
   /**  close - closes the modal  */
   public close(): void {
@@ -106,12 +105,12 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   }
 
   /** validationError returns the error message for the field in error
- * order of the validation will be important in some use cases.
- * Date order: Syntax/Future/BeforeEvent/AfterEvent
- *
- * @param field field with error
- * @param fieldLabel field label
- */
+   * order of the validation will be important in some use cases.
+   * Date order: Syntax/Future/BeforeEvent/AfterEvent
+   *
+   * @param field field with error
+   * @param fieldLabel field label
+   */
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
     return Utilities.validationError(field, fieldLabel);
   }
@@ -121,23 +120,24 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * passing formId = 0 as argument
    */
   public getRdePaarameter(): void {
-    this.subSink.sink = this.rdeParameterService.getFormOptions(0).subscribe((formOptions: RDEParameters) => {
-      if (formOptions) {
-        this.rdeParameters = formOptions;
-        this.onAssignedField(this.rdeParameters);
-      }
-    },
+    this.subSink.sink = this.rdeParameterService.getFormOptions(0).subscribe(
+      (formOptions: RDEParameters) => {
+        if (formOptions) {
+          this.rdeParameters = formOptions;
+          this.onAssignedField(this.rdeParameters);
+        }
+      },
       () => {
         this.toastr.warning('Something went wrong, please try after sometime.', '', {
           positionClass: 'toast-top-center',
         });
       }
-    )
+    );
   }
 
   /** getDefaultRdeLookupForm - Returns the default form, so it can be moved out of the variable declarations above
- * @return Returns the default form
- */
+   * @return Returns the default form
+   */
   protected getDefaultRdeLookupForm(): FormGroup {
     return this.fb.group({
       riskCheckBox: new FormControl(''),
@@ -161,7 +161,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     this.theForm.get('patientCheckBox').setValue(rdeParameters.RDEPatrelScreen);
     this.theForm.get('employeeCheckBox').setValue(rdeParameters.RDEEmployeeScreen);
     this.theForm.get('textArea').setValue(rdeParameters.FacilityHelpText);
-    this.theForm.controls['field'].setValue(rdeParameters.FacilityIsDictionary);
+    this.theForm.get('field').setValue(rdeParameters.FacilityIsDictionary);
   }
 
   /**
