@@ -20,11 +20,18 @@
           aria-label="Help"
           tooltip="Help"
           placement="left"
+          placement="left"
           (click)="loadHelpDocument()"
         >
           <i class="fa fa-question-circle fa-md"></i>
         </button>
-        <button type="button" class="text-conduentblue border-0 form-icon-modal pr-1" tooltip="Close" (click)="close()">
+        <button
+          type="button"
+          class="text-conduentblue border-0 form-icon-modal pr-1"
+          placement="left"
+          tooltip="Close"
+          (click)="close()"
+        >
           <i class="fa fa-times fa-md"></i>
         </button>
       </div>
