@@ -38,81 +38,12 @@
             </div>
             <div class="container-fluid focus-container">
               <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-                <p-table
-                  [value]="definitionGridData"
-                  [columns]="columns"
-                  [(selection)]="selectedDefinition"
-                  selectionMode="single"
-                >
-                  <ng-template pTemplate="header" let-columns>
-                    <tr>
-                      <th *ngFor="let col of columns" pResizableColumn>
-                        {{ col }}
-                      </th>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-definitionGridData>
-                    <tr [pSelectableRow]="definitionGridData">
-                      <td>{{ definitionGridData.Criteria }}</td>
-                      <td>{{ definitionGridData.ResponseValidation['Name'] }}</td>
-                      <td>
-                        <input type="checkbox" *ngIf="definitionGridData.Active === true" checked />
-                        <input type="checkbox" *ngIf="definitionGridData.Active === false" />
-                      </td>
-                      <td>
-                        <input type="checkbox" *ngIf="definitionGridData.Mandatory === true" checked />
-                        <input type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
-                      </td>
-                      <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
-                      <td></td>
-                    </tr>
-                  </ng-template>
-                </p-table>
-                <br />
-                2nd tab
-
-                <br />
-                <p-table
-                  [value]="ruleGridData"
-                  [columns]="ruleColumns"
-                  [(selection)]="selectedRuleGrid"
-                  selectionMode="single"
-                >
-                  <ng-template pTemplate="header" let-columns>
-                    <tr>
-                      <th *ngFor="let col of columns" pResizableColumn>
-                        {{ col }}
-                      </th>
-                    </tr>
-                  </ng-template>
-                  <ng-template pTemplate="body" let-ruleGridData>
-                    <tr [pSelectableRow]="ruleGridData">
-                      <td>{{ ruleGridData.EventType }}</td>
-                      <td>{{ ruleGridData.Name }}</td>
-                      <td>
-                        <input type="checkbox" *ngIf="ruleGridData.Active === true" checked />
-                        <input type="checkbox" *ngIf="ruleGridData.Active === false" />
-                      </td>
-                      <td>
-                        <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === true" checked />
-                        <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === false" />
-                      </td>
-                    </tr>
-                  </ng-template>
-                </p-table>
-                <br />
-                3rd tab
-
-                <br />
-                <div class="col-7">
-                  <div class="row">
-                    <div class="col-3 focus-label mt-1">Default Prompt Width &nbsp;</div>
-                    <div class="col-4 form-icon-wrapper px-1">
-                      <!-- <cm-text ngDefaultControl maxlength="30">{{ deafultPromptWidth }}</cm-text> -->
-                      <input type="text" />
-                    </div>
-                  </div>
-                </div>
+                <cm-app-fields-tab
+                  *ngIf="fieldsTabData !== undefined"
+                  [fieldsTabData]="fieldsTabData"
+                ></cm-app-fields-tab>
+                <cm-app-rules-tab *ngIf="rulesTabData !== undefined" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+               <cm-app-forms-tab *ngIf="defaultPromptWidth !== undefined" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
               </div>
             </div>
           </div>

@@ -51,13 +51,9 @@ export class FormDefinitionComponent
   constantRDE = constantRDE;
   /** isEdit to check the for is edit mode or create mode */
   isEdit: boolean;
-  definitionGridData;
-  selectedDefinition;
-  columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
-  ruleGridData;
-  selectedRuleGrid;
-  ruleColumns = ['Apply Rule', 'Rule Name', 'Active ', 'Apply Always'];
-  deafultPromptWidth: number;
+  defaultPromptWidth: number;
+  fieldsTabData;
+  rulesTabData;
   /** isEsd is used to check form type is user definition */
   isEsd: boolean = false;
   /** Constructor for current instance.
@@ -177,13 +173,14 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response) => {
         if (response) {
-          console.log('123', response);
-          this.definitionGridData = response.Criteria;
-          this.selectedDefinition = this.definitionGridData[0];
-          this.ruleGridData = response.Rules;
-          this.selectedRuleGrid = this.ruleGridData[0];
-          console.log('this.defini', this.definitionGridData);
-          this.deafultPromptWidth = response.PromptColumnWidth;
+          this.fieldsTabData = response.Criteria;
+          // console.log('123', response);
+          // this.definitionGridData = response.Criteria;
+          // this.selectedDefinition = this.definitionGridData[0];
+          this.rulesTabData = response.Rules;
+          // this.selectedRuleGrid = this.ruleGridData[0];
+          // console.log('this.defini', this.definitionGridData);
+          this.defaultPromptWidth = response.PromptColumnWidth;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
