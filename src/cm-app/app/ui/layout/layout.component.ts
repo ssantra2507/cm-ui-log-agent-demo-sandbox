@@ -1,7 +1,10 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
-import { RdeService } from 'src/cm-services/core/rde.service';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
+import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 
 /** component selector for the layout component */
 @Component({
@@ -13,9 +16,15 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 /** layout component is the main container which manages the website's layout.  It contains
  * a header, footer, sidebar, and a main window.
  */
-export class LayoutComponent implements OnInit, OnDestroy {
+export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** we'll use this flag to show/hide the rde form grey header */
   showRdeFormHeader = false;
+
+  /** flag used to hide patient header for page with no patient data requirements */
+  hidePatientHeader = false;
+
+  /** array of subscriptions */
+  subs: Subscription[] = [];
 
   /** constructor for the layout component
    * @param authenticationService is the authentication service used for user information and authentication
@@ -27,8 +36,11 @@ export class LayoutComponent implements OnInit, OnDestroy {
     public authenticationService: AuthenticationService,
     private patientService: PatientService,
     public rdeService: RdeService,
-    private commonProperties: CommonPropertiesService
-  ) {}
+    private commonProperties: CommonPropertiesService,
+    private router: Router
+  ) {
+    super();
+  }
 
   /** ngOnInit checks for the body width and sets the open or closed status for the sidebar */
   ngOnInit() {
@@ -51,11 +63,18 @@ export class LayoutComponent implements OnInit, OnDestroy {
         this.authenticationService.setSideBarState(false, false);
       }
     });
+
+    this.subSink.sink = this.router.events.subscribe((e) => {
+      if (e instanceof NavigationEnd) {
+        this.hidePatientHeader = e.url.includes('/formdefinition/');
+      }
+    });
   }
 
   /** used to unsubscribe listeners */
   ngOnDestroy() {
     this.rdeService.notifyFormHeader.unsubscribe();
+    super.ngOnDestroy();
   }
 
   /** resize form is a dummy call, but causes the DOM to be updated when called. */
