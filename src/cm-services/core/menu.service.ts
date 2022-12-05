@@ -142,6 +142,7 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.entryArray);
     this.traverseCMFunctionForAccess(this.lookupArray);
+    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray)
   }
 
   /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
