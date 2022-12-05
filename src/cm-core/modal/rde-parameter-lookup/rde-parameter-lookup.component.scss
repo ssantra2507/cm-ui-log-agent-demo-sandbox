@@ -88,6 +88,11 @@
   min-width: 374px;
   width: 100%;
 }
+.textarea-alignment{
+  max-height: 350px;
+  overflow: auto;
+  margin-top: -10px;
+}
 
 .dependent-grid-label {
   font-weight: bold;
