@@ -20,7 +20,9 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="fs-xl font-weight-bold form-header">Infection Control</div>
+            <div class="fs-xl font-weight-bold form-header">
+              {{ isEsd ? 'User Field Definition' : isRDE ? 'Remote Data Entry' : '' }}
+            </div>
             <div class="row pt-3 row-align">
               <div class="col-7 col-md-8">
                 <div class="row">
@@ -62,7 +64,11 @@
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
             style="overflow-x: auto"
           >
-            {{ tab }} data
+            <div [ngSwitch]="tab">
+              <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
+              <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+              <cm-app-forms-tab *ngSwitchCase="'Form'" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
+            </div>
           </div>
         </tab>
       </tabset>
@@ -78,7 +84,12 @@
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
             style="overflow-x: auto"
           >
-            {{ tab }} data
+            <div [ngSwitch]="tab">
+              <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
+              <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+              <cm-app-forms-tab *ngSwitchCase="'Form'" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
+              <div *ngSwitchDefault>{{ tab }} data</div>
+            </div>
           </div>
         </tab>
       </tabset>

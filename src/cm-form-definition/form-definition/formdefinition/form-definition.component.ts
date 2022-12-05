@@ -55,6 +55,9 @@ export class FormDefinitionComponent
   tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
   /** isEdit to check the for is edit mode or create mode */
   isEdit: boolean;
+  defaultPromptWidth: number;
+  fieldsTabData;
+  rulesTabData;
   /** isEsd is used to check form type is user definition */
   isEsd: boolean = false;
   isRDE: boolean = false;
@@ -176,6 +179,9 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response) => {
         if (response) {
+          this.fieldsTabData = response.Criteria;
+          this.rulesTabData = response.Rules;
+          this.defaultPromptWidth = response.PromptColumnWidth;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
