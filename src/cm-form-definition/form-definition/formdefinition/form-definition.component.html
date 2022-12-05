@@ -1,7 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
 
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="d-flex flex-column">
+  <div class="d-flex flex-column main-content-pt-header-collapsed">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
       <div class="container-fluid form-top-bar">
@@ -23,21 +23,18 @@
             <div class="row pt-3 mx-3 focus-header row-align">
               <div class="col-7 col-md-8">
                 <div class="row">
-                  <div class="col-1 focus-label mt-1">{{ constantRDE.Name }} &nbsp;</div>
-                  <div class="col-4 form-icon-wrapper px-1">
-                    <cm-text
-                      name="name"
-                      ngDefaultControl
-                      formControlName="name"
-                      maxlength="30"
-                      [disabled]="isEsd"
-                    ></cm-text>
+                  <div class="col-1 focus-label  mt-1">{{ constantRDE.Name }} &nbsp;</div>
+                  <div class="col-10 col-lg-7 form-icon-wrapper px-1">
+                    <cm-text name="name" ngDefaultControl formControlName="name" maxlength="30" [disabled]="isEsd">
+                    </cm-text>
                   </div>
                 </div>
               </div>
             </div>
             <div class="container-fluid focus-container">
-              <div class="container-fluid pt-3" style="overflow-x: auto"></div>
+              <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
+
+              </div>
             </div>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -47,78 +44,49 @@
   </div>
 </form>
 
-<div
-  #mainform
-  class="container-fluid no-padding alloybody form-background patient-relations-form ipad-container-padding"
->
+<div #mainform
+  class="container-fluid no-padding alloybody form-background patient-relations-form ipad-container-padding">
   <div class="row h-100">
     <div class="col d-sm-none d-xs-none d-md-flex"></div>
     <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
       <tabset type="pills" justified="true" #formTabs>
-        <tab
-          heading="Fields"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-        >
-          <div
-            class="container-fluid"
+        <tab heading="Fields" (selectTab)="onTabSelect($event)"
+          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+          <div class="container-fluid"
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
+            style="overflow-x: auto">
             Fields data
           </div>
         </tab>
-        <tab
-          heading="Rules"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-        >
-          <div
-            class="container-fluid"
+        <tab heading="Rules" (selectTab)="onTabSelect($event)"
+          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+          <div class="container-fluid"
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
+            style="overflow-x: auto">
             Rules data
           </div>
         </tab>
-        <tab
-          *ngIf="isRDE"
-          heading="Description"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-        >
-          <div
-            class="container-fluid"
+        <tab *ngIf="isRDE" heading="Description" (selectTab)="onTabSelect($event)"
+          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+          <div class="container-fluid"
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
+            style="overflow-x: auto">
             Description data
           </div>
         </tab>
-        <tab
-          heading="Form"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-        >
-          <div
-            class="container-fluid"
+        <tab heading="Form" (selectTab)="onTabSelect($event)"
+          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+          <div class="container-fluid"
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
+            style="overflow-x: auto">
             Forms data
           </div>
         </tab>
-        <tab
-          *ngIf="isRDE"
-          heading="Save options"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-        >
-          <div
-            class="container-fluid"
+        <tab *ngIf="isRDE" heading="Save options" (selectTab)="onTabSelect($event)"
+          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+          <div class="container-fluid"
             [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
+            style="overflow-x: auto">
             Save options data
           </div>
         </tab>

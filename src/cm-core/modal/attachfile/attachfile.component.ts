@@ -12,7 +12,6 @@ import { FileAttachment } from 'src/cm-model/core';
 import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { WebViewerComponent } from 'src/cm-app/app/webviewer/webviewer.component';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
 
 /** Attach file component. */
@@ -284,30 +283,13 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
   }
   /** Preview the File in the Browser with out downloading to Users Downloads Folder
    * Depending on the File Extension types, this will open the files.
-   * PdfTron web viewer (Client Side only version used here) for MS office Extensions,Pdfs
    * HTML5 Audio/Video Controls for Media Files,
    * Image controls for Image Files
    * a plain Anchor tag with href as Blob for any default file formats which will be downloaded
-   * The reason we didn't use PDfTron web viewer for Media files or images is Media files can be opened using HTML5 tags
-   * with out the need for PdfTron WebViewer Plugins for Audio and Video files.
-   * Also, for Image files, PdfWebViewer ClientOnly version supports only Jpg, png files.
-   * We have another option of using PDfTron WebViewerServer version which requires a WebServer Setup using either DOcker,
-   * or Stand Alone exe or a Custom Web Server. This will add some infrastucture maintenance. For now we are using only Client version
-   * and will explore WebViewer Server later
    * @param index : Index is the index of Selected file in the Attachments list
    */
   private previewFile(index: number) {
     switch (this.getFileExtension(index)) {
-      case 'docx':
-      case 'doc':
-      case 'pptx':
-      case 'ppt':
-      case 'xlsx':
-      case 'xls':
-      case 'pdf':
-      case 'tiff':
-        this.openPDFWebViewer(index);
-        break;
       case 'mp3':
       case 'wav':
       case 'ogg':
@@ -351,19 +333,6 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     return this.fileExtension;
   }
 
-  /** Opens MS Office Extensions and Pdf files using PDFTron WebViewer
-   *@param index is the index of the Selected File from the Attachments list
-   */
-  public openPDFWebViewer(index: number): void {
-    const modalOptions = Utilities.getModalOptions<WebViewerComponent>(
-      {
-        fileOID: this?.Files[index]?.OID,
-        extension: this.fileExtension,
-      },
-      'patient-lookup-modal'
-    );
-    this.modalService.show(WebViewerComponent, modalOptions);
-  }
   /** Delete uploaded file
    *  @param index is the sequence number of the file to be deleted
    */
