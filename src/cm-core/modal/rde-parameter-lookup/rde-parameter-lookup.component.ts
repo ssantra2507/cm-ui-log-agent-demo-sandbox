@@ -43,6 +43,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   /**isFieldDisable is check field droapdown is disable or not */
   isFieldDisable: boolean = false;
 
+  /**To hold previously selected item */
+  previousField: string;
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDE;
 
@@ -139,6 +141,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @return Returns the default form
    */
   protected getDefaultRdeLookupForm(): FormGroup {
+    this.previousField = 'Facility';
     return this.fb.group({
       riskCheckBox: new FormControl(''),
       patientCheckBox: new FormControl(''),
@@ -169,18 +172,22 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param event have contain current selected facility value
    */
   public facilityChange(event): void {
+    this.setHelpTextProperty(this.theForm?.get('textArea')?.value, this.previousField);
     switch (event) {
       case 'Facility': {
+        this.previousField = 'Facility';
         this.theForm?.get('textArea')?.setValue(this.rdeParameters.FacilityHelpText);
         this.isFieldDisable = false;
         break;
       }
       case 'EventDt': {
+        this.previousField = 'EventDt';
         this.theForm?.get('textArea')?.setValue(this.rdeParameters.EventDateHelpText);
         this.isFieldDisable = true;
         break;
       }
       case 'AffectedInv': {
+        this.previousField = 'AffectedInv';
         this.theForm?.get('textArea')?.setValue(this.rdeParameters.OccurredOnHelpText);
         this.isFieldDisable = true;
         break;
@@ -190,7 +197,30 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       }
     }
   }
-
+  /**
+   * This method will update latest values to the rdePrameter object based on the selection
+   * @param helpText : Updated value from the text area
+   */
+  private setHelpTextProperty(helpText: string, previousField: string): void {
+    this.previousField = previousField;
+    switch (previousField) {
+      case 'Facility': {
+        this.rdeParameters.FacilityHelpText = helpText;
+        break;
+      }
+      case 'EventDt': {
+        this.rdeParameters.EventDateHelpText = helpText;
+        break;
+      }
+      case 'AffectedInv': {
+        this.rdeParameters.OccurredOnHelpText = helpText;
+        break;
+      }
+      default: {
+        this.rdeParameters.FacilityHelpText = helpText;
+      }
+    }
+  }
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
@@ -202,24 +232,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     this.rdeParameters.RDEEmployeeScreen = this.theForm.value.employeeCheckBox;
     this.rdeParameters.RDEPatrelScreen = this.theForm.value.patientCheckBox;
     this.rdeParameters.RDERiskScreen = this.theForm.value.riskCheckBox;
-    switch (this.theForm.value.facility) {
-      case 'Facility': {
-        this.rdeParameters.FacilityHelpText = this.theForm.value.textArea ? this.theForm.value.textArea : '';
-        break;
-      }
-      case 'EventDt': {
-        this.rdeParameters.EventDateHelpText = this.theForm.value.textArea ? this.theForm.value.textArea : '';
-        break;
-      }
-      case 'AffectedInv': {
-        this.rdeParameters.OccurredOnHelpText = this.theForm.value.textArea ? this.theForm.value.textArea : '';
-        break;
-      }
-      default: {
-        this.rdeParameters.FacilityHelpText = '';
-        this.rdeParameters.EventDateHelpText = '';
-        this.rdeParameters.OccurredOnHelpText = '';
-      }
-    }
+    this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility); //Updating redeparameters object helper text properties
+    console.log(this.rdeParameters);
   }
 }
