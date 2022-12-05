@@ -20,10 +20,10 @@
   border-radius: 50%;
   display: inline-block;
 }
-.lookup-height{
+.lookup-height {
   min-height: min(680px, 93vh);
 }
-.header-margin{
+.header-margin {
   margin-bottom: 2vh;
 }
 
@@ -76,7 +76,7 @@
 }
 
 .id-not-found {
-  color: #c92500;
+  color: $error;
 }
 
 .id-not-found-row {
@@ -88,9 +88,6 @@
   min-width: 374px;
   width: 100%;
 }
-.btn-footer{
-position: relative;
-}
 
 .dependent-grid-label {
   font-weight: bold;
@@ -98,6 +95,6 @@ position: relative;
 .layout-tabset {
   margin: 15px;
 }
-.parameter-id-box{
+.parameter-id-box {
   width: 100%;
 }
