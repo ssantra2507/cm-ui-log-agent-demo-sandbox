@@ -132,10 +132,13 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
+      ? (this.title = `${this.cmFunction?.DisplayName}`)
+      : this.cmFunction?.LookupOptions?.ReadOnly && this.cmFunction?.FunctionCode !== MidasFunctions.FD
+      ? (this.title = 'Focus Lookup')
+      : (this.title = 'Focus Entry Lookup');
 
-    if (this.cmFunction?.LookupOptions?.ReadOnly) {
-      this.title = 'Focus Lookup';
-    }
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
     } else {
