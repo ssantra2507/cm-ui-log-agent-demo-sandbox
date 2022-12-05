@@ -11,8 +11,8 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
-import { AuthenticationService } from './authentication.service';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
+import { AuthenticationService } from './authentication.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
 

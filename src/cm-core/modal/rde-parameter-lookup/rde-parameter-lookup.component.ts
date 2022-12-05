@@ -1,16 +1,16 @@
 import { Component, OnInit } from '@angular/core';
-import { DictTerm, RDEParameters } from 'projects/cm-midas-api';
-import { CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { HelpService } from 'src/cm-help/service/help.service';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
-import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastrService } from 'ngx-toastr';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DictTerm, RDEParameters } from '../../../../projects/cm-midas-api';
+import { CMFunction } from '../../../cm-model/classes/care-management-functions';
+import { constantRDE } from '../../classes/constant';
+import { HelpService } from '../../../cm-help/service/help.service';
+import { FormDefinitionService } from '../../../cm-services/core/form-definition.service';
+import { CMValidators } from '../../classes/validators';
+import { Utilities } from '../../classes/utilities';
 import { MessageComponent, MessageIcon } from '../message/message.component';
-import { constantRDE } from 'src/cm-core/classes/constant';
-import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { CleanUpComponent } from '../../classes/clean-up-component';
 
 @Component({
   selector: 'cm-app-openremotedataentryparameter',
@@ -29,7 +29,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   /** closeFormRef model object */
   closeFormRef: BsModalRef;
   /**  remote: Used as a search parameter  */
-  remote: DictTerm = null;
+  remote: DictTerm;
 
   /** RDE parameter lookup Entry Form */
   theForm = this.getDefaultRdeLookupForm();
@@ -120,7 +120,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * passing formId = 0 as argument
    */
   public getRdePaarameter(): void {
-    this.subSink.sink = this.rdeParameterService.getFormOptions(0).subscribe(
+    this.subSink.sink = this.rdeParameterService?.getFormOptions(0).subscribe(
       (formOptions: RDEParameters) => {
         if (formOptions) {
           this.rdeParameters = formOptions;
@@ -157,11 +157,11 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param rdeParameters have contain all the parameter value
    */
   public onAssignedField(rdeParameters): void {
-    this.theForm.get('riskCheckBox').setValue(rdeParameters.RDERiskScreen);
-    this.theForm.get('patientCheckBox').setValue(rdeParameters.RDEPatrelScreen);
-    this.theForm.get('employeeCheckBox').setValue(rdeParameters.RDEEmployeeScreen);
-    this.theForm.get('textArea').setValue(rdeParameters.FacilityHelpText);
-    this.theForm.get('field').setValue(rdeParameters.FacilityIsDictionary);
+    this.theForm?.get('riskCheckBox')?.setValue(rdeParameters.RDERiskScreen);
+    this.theForm?.get('patientCheckBox')?.setValue(rdeParameters.RDEPatrelScreen);
+    this.theForm?.get('employeeCheckBox')?.setValue(rdeParameters.RDEEmployeeScreen);
+    this.theForm?.get('textArea')?.setValue(rdeParameters.FacilityHelpText);
+    this.theForm?.get('field')?.setValue(rdeParameters.FacilityIsDictionary);
   }
 
   /**
@@ -171,22 +171,22 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   public facilityChange(event): void {
     switch (event) {
       case 'Facility': {
-        this.theForm.get('textArea').setValue(this.rdeParameters.FacilityHelpText);
+        this.theForm?.get('textArea')?.setValue(this.rdeParameters.FacilityHelpText);
         this.isFieldDisable = false;
         break;
       }
       case 'EventDt': {
-        this.theForm.get('textArea').setValue(this.rdeParameters.EventDateHelpText);
+        this.theForm?.get('textArea')?.setValue(this.rdeParameters.EventDateHelpText);
         this.isFieldDisable = true;
         break;
       }
       case 'AffectedInv': {
-        this.theForm.get('textArea').setValue(this.rdeParameters.OccurredOnHelpText);
+        this.theForm?.get('textArea')?.setValue(this.rdeParameters.OccurredOnHelpText);
         this.isFieldDisable = true;
         break;
       }
       default: {
-        this.theForm.get('textArea').setValue('');
+        this.theForm?.get('textArea')?.setValue('');
       }
     }
   }
