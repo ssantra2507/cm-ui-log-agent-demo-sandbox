@@ -42,4 +42,12 @@ export class FormDefinitionService {
   public getFormOptions(formOID: number): Observable<RDEParameters> {
     return this.rdeDefinitionService.getFormOptions(formOID);
   }
+
+  /**  Service to set parameter value to backend
+* @param rdeParameter - rde parameter model
+* @returns observable (number)
+*/
+  public setRdeParameter(rdeParameter: RDEParameters): Observable<number> {
+    return this.rdeDefinitionService.saveParameters(rdeParameter);
+  }
 }

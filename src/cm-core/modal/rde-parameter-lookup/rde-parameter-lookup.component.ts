@@ -172,6 +172,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param event have contain current selected facility value
    */
   public facilityChange(event): void {
+    this.theForm.controls.facility.markAsPristine();
     this.setHelpTextProperty(this.theForm?.get('textArea')?.value, this.previousField);
     switch (event) {
       case 'Facility': {
@@ -233,6 +234,16 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     this.rdeParameters.RDEPatrelScreen = this.theForm.value.patientCheckBox;
     this.rdeParameters.RDERiskScreen = this.theForm.value.riskCheckBox;
     this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility); //Updating redeparameters object helper text properties
-    console.log(this.rdeParameters);
+    this.subSink.sink = this.rdeParameterService?.setRdeParameter(this.rdeParameters).subscribe(response => {
+      if (response) {
+        this.modalRef.hide();
+      }
+    },
+      err => {
+        this.toastr.warning('Something went wrong, please try after sometime.', '', {
+          positionClass: 'toast-top-center',
+        });
+      }
+    )
   }
 }
