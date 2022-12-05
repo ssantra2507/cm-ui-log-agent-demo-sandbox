@@ -200,7 +200,7 @@ export class MenuService {
     const footerTabItems = this.openitemsService.getItemList();
     if (footerTabItems && footerTabItems.length > 0) {
       const isTabItemAdded = footerTabItems.filter((tabItem) => {
-        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode;
+        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode && !tabItem.isHidden;
       });
       isNewTabItem = isTabItemAdded.length === 0;
     }
