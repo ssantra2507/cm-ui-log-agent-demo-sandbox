@@ -1,11 +1,5 @@
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="ipad-form-mb"
->
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+  class="ipad-form-mb">
   <div class="container-fluid form-section text-wrap header-margin">
     <div class="row">
       <div class="col-3 modal-header"></div>
@@ -14,14 +8,8 @@
         <!-- <div class="fs-l">{{ existingReport.Name }}</div> -->
       </div>
       <div class="col-3 modal-header text-right">
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal"
-          aria-label="Help"
-          tooltip="Help"
-          placement="left"
-          (click)="loadHelpDocument()"
-        >
+        <button type="button" class="text-conduentblue border-0 form-icon-modal" aria-label="Help" tooltip="Help"
+          placement="left" (click)="loadHelpDocument()">
           <i class="fa fa-question-circle fa-md"></i>
         </button>
         <button type="button" class="text-conduentblue border-0 form-icon-modal pr-1" tooltip="Close" (click)="close()">
@@ -42,14 +30,8 @@
                   <div class="form-row">
                     <div class="col-md-4 left-padding">
                       <label class="checkboxinput pl-0 pr-1 float-left">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          name="chEmployeeHealth"
-                          id="chkLiability"
-                          value="Liability"
-                          formControlName="riskCheckBox"
-                        />
+                        <input class="form-check-input" type="checkbox" name="chEmployeeHealth" id="chkLiability"
+                          value="Liability" formControlName="riskCheckBox" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">Risk</label>
@@ -57,24 +39,16 @@
 
                     <div class="col-md-4 left-padding">
                       <label class="checkboxinput pl-0 pr-1 float-left">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          name="chPatientRelations"
-                          formControlName="patientCheckBox"
-                        />
+                        <input class="form-check-input" type="checkbox" name="chPatientRelations"
+                          formControlName="patientCheckBox" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">Patient Relations</label>
                     </div>
                     <div class="col-md-4 left-padding">
                       <label class="checkboxinput pl-0 pr-1 float-left">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          name="chEmployeeHealth"
-                          formControlName="employeeCheckBox"
-                        />
+                        <input class="form-check-input" type="checkbox" name="chEmployeeHealth"
+                          formControlName="employeeCheckBox" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">Employee Health</label>
@@ -92,12 +66,8 @@
             <div class="form-row pl-0">
               <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold mt-2 pl-0">Field :</div>
               <div class="col-lg-8 col-md-12 p-0">
-                <select
-                  class="form-icon-field form-control dict-control pl-0 p-0"
-                  id="ddlSelector"
-                  formControlName="facility"
-                  (change)="facilityChange(theForm.value.facility)"
-                >
+                <select class="form-icon-field form-control dict-control pl-0 p-0" id="ddlSelector"
+                  formControlName="facility" (change)="facilityChange(theForm.value.facility)">
                   <option [value]="'Facility'">Facility</option>
                   <option [value]="'EventDt'">Event Date</option>
                   <option [value]="'AffectedInv'">Affected Individual</option>
@@ -125,12 +95,10 @@
             <div class="col-sm-12 col-lg-12 pl-0">
               <div class="form-row pl-0">
                 <div class="col-lg-12 col-md-12 p-0">
-                  <textarea
-                    rows="24"
+                  <textarea rows="24"
                     class="border border-rounded border-mediumgrey bg-white mt-2 aboutInfo parameter-id-box"
                     formControlName="textArea"
-                    [ngClass]="theForm.controls.textArea.errors ? 'form-icon-field-invalid' : ''"
-                  >
+                    [ngClass]="theForm.controls.textArea.errors ? 'form-icon-field-invalid' : ''">
                   </textarea>
                 </div>
               </div>
@@ -151,11 +119,8 @@
   </div>
   <div class="btn-footer">
     <div class="col text-center">
-      <button
-        class="btn btn-primary btn-rounded m-2 btn-width"
-        (click)="saveRemoteDataEntryParameter()"
-        [disabled]="!theForm.dirty"
-      >
+      <button class="btn btn-primary btn-rounded m-2 btn-width" (click)="saveRemoteDataEntryParameter()"
+        [disabled]="!theForm.dirty || theForm.status =='INVALID'">
         Save
       </button>
       <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
