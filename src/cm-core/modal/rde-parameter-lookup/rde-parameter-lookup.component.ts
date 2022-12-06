@@ -141,7 +141,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @return Returns the default form
    */
   protected getDefaultRdeLookupForm(): FormGroup {
-    this.previousField = 'Facility';
+    this.previousField = 'Facility'; //Default selected option value need to set here
     return this.fb.group({
       riskCheckBox: new FormControl(''),
       patientCheckBox: new FormControl(''),
