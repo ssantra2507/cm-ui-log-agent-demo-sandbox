@@ -63,6 +63,7 @@ export class FormDefinitionComponent
   isRDE: boolean = false;
 
   description: string;
+
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -130,7 +131,6 @@ export class FormDefinitionComponent
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
-    console.log(this.route.snapshot.paramMap.get('FunctionCode'));
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),

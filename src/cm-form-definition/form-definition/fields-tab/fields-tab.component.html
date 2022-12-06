@@ -3,8 +3,16 @@
     <p-table [value]="fieldsTabData" [columns]="columns" [(selection)]="selectedFields" selectionMode="single">
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" pResizableColumn>
-            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? '' : 'normalField'"> {{ col }}</span>
+          <th *ngFor="let col of columns; let i = index" pResizableColumn>
+            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? '' : 'normalField'">{{ col }}</span>
+            <ng-template #popTemplate>
+              <div [innerHtml]="functionCode === 'ESD' ? ESDToolTips[i] : RDEToolTips[i]"></div>
+            </ng-template>
+            <div
+              class="btn btn-primary btn-circle btn-circle-xxs ml-1 fa fa-info text-white"
+              [tooltip]="popTemplate"
+              placement="bottom"
+            ></div>
           </th>
         </tr>
       </ng-template>
