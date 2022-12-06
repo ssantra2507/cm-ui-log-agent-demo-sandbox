@@ -100,7 +100,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
             this.modalRef.hide();
-            this.saveRemoteDataEntryParameter();
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
             this.modalRef.hide();
@@ -235,24 +234,4 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
 
-  /**Save the data */
-  public saveRemoteDataEntryParameter(): void {
-    this.rdeParameters.FacilityIsDictionary = this.theForm.value.field;
-    this.rdeParameters.RDEEmployeeScreen = this.theForm.value.employeeCheckBox;
-    this.rdeParameters.RDEPatrelScreen = this.theForm.value.patientCheckBox;
-    this.rdeParameters.RDERiskScreen = this.theForm.value.riskCheckBox;
-    this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility); //Updating redeparameters object helper text properties
-    this.subSink.sink = this.rdeParameterService?.setRdeParameter(this.rdeParameters).subscribe(
-      (response) => {
-        if (response) {
-          this.modalRef.hide();
-        }
-      },
-      () => {
-        this.toastr.warning('Something went wrong, please try after sometime.', '', {
-          positionClass: 'toast-top-center',
-        });
-      }
-    );
-  }
 }
