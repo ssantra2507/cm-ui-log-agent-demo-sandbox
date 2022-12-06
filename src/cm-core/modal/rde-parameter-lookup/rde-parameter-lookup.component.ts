@@ -196,6 +196,10 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       }
     }
   }
+
+  public trackById(index: number, facility: any): string {
+    return facility.id;
+  }
   /**
    * This method will update latest values to the rdePrameter object based on the selection
    * @param helpText : Updated value from the text area
