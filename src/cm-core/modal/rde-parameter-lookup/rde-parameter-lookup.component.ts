@@ -4,7 +4,7 @@ import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/f
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, RDEParameters } from '../../../../projects/cm-midas-api';
 import { CMFunction } from '../../../cm-model/classes/care-management-functions';
-import { constantRDE } from '../../classes/constant';
+import { constantRDE, constantRDEParameter } from '../../classes/constant';
 import { HelpService } from '../../../cm-help/service/help.service';
 import { FormDefinitionService } from '../../../cm-services/core/form-definition.service';
 import { CMValidators } from '../../classes/validators';
@@ -22,8 +22,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   cmFunction: CMFunction;
   /** object containing message panel */
   messageRef: BsModalRef;
-
-  isReady: boolean = true;
   /** the title of the form */
   title: string = '';
   /** closeFormRef model object */
@@ -46,7 +44,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   /**To hold previously selected item */
   previousField: string;
   /** constantRDE - constant file for constant values */
-  constantRDE = constantRDE;
+  constantRDE = constantRDEParameter;
 
   /**
    * @param helpService is the instance of Help Service
