@@ -1,20 +1,20 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 @Component({
   selector: 'cm-app-description-tab',
   templateUrl: './description-tab.component.html',
   styleUrls: ['./description-tab.component.scss']
 })
-export class DescriptionTabComponent implements OnInit {
+export class DescriptionTabComponent implements OnInit, OnChanges  {
   @Input() description: string;
   theForm = this.getDefaultFormDefinition();
   constructor(
     protected fb: FormBuilder) {
   }
   ngOnInit(): void {
-    console.log('inside DescriptionTabComponent')
-    console.log(this.description)
-    if(this.description !== undefined){
+  }
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.description && this.description) {
       this.theForm.get('Description').setValue(this.description);
     }
   }

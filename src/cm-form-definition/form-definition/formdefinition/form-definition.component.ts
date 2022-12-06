@@ -61,6 +61,8 @@ export class FormDefinitionComponent
   /** isEsd is used to check form type is user definition */
   isEsd: boolean = false;
   isRDE: boolean = false;
+
+  description: string;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -181,6 +183,7 @@ export class FormDefinitionComponent
         if (response) {
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
+          this.description = response.QualifyingCriteria;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
