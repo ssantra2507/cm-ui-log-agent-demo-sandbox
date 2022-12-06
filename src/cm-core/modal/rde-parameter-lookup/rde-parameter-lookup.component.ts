@@ -12,11 +12,17 @@ import { Utilities } from '../../classes/utilities';
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { CleanUpComponent } from '../../classes/clean-up-component';
 
+/**fieldObject model for tracking object by id */
+interface fieldObject {
+  id?: string;
+  name?: string;
+}
 @Component({
   selector: 'cm-app-openremotedataentryparameter',
   templateUrl: './rde-parameter-lookup.component.html',
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
+
 export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit {
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
@@ -197,7 +203,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     }
   }
 
-  public trackById(index: number, facility: any): string {
+  public trackById(index: number, facility: fieldObject): string {
     return facility.id;
   }
   /**
