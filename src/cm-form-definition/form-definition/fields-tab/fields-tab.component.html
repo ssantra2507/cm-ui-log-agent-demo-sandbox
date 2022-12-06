@@ -3,11 +3,8 @@
     <p-table [value]="fieldsTabData" [columns]="columns" [(selection)]="selectedFields" selectionMode="single">
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" pResizableColumn style="cursor: pointer">
-            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? 'requiredField' : 'normalField'">
-              {{ col }}</span
-            >
-            <span *ngIf="col === 'Field Name'" pTooltip="this is a tooltip!"></span>
+          <th *ngFor="let col of columns" pResizableColumn>
+            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? '' : 'normalField'"> {{ col }}</span>
           </th>
         </tr>
       </ng-template>
