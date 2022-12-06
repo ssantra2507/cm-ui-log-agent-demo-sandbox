@@ -352,7 +352,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * @param args - An array of any arguments to pass to the method to execute
    */
   public clickEventHandler(method: string, event, args: UICMFunction): void {
-  let isNewTabItem: boolean = true;
+    let isNewTabItem: boolean = true;
     if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
       this.sidebarTogglerClicked.emit(false);
     }
@@ -364,9 +364,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.openProcessRemoteDataEntryLookup(args, event, focusForm);
           break;
         }
-		      case 'openRemoteDataEntryParameterLookup': {
-        this.openRemoteDataEntryParameterLookup(args, event, focusForm);
-        break;
+        case 'openRemoteDataEntryParameterLookup': {
+          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
+          break;
         }
         case 'openPatientLookup': {
           this.openPatientLookup(args, event, focusForm);
@@ -388,7 +388,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           }
           break;
         }
-		case 'routerLink': {
+        case 'routerLink': {
           this.router.navigateByUrl(args.ActionArgs[0]);
           break;
         }
@@ -398,7 +398,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         }
       }
     }
-  
   }
 
   /** opens the patient lookup modal
@@ -456,19 +455,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return false;
   }
 
-   /** opens the RDE Parameter
+  /** opens the RDE Parameter
    * @param args - An array of any arguments to pass to the method to execute
    */
-    openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
-      event.preventDefault();
-      const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
-        {
-          cmFunction,
-          remote,
-        },
-        'patient-lookup-modal'
-      );
-      this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
-      return false;
-    }
+  openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
+      {
+        cmFunction,
+        remote,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
+    return false;
+  }
 }
