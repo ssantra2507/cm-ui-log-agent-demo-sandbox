@@ -23,27 +23,27 @@ export class constantRDEParameter {
   static fieldValue = [
     {
       id: 'false',
-      name: 'Drop Down Select'
+      name: 'Drop Down Select',
     },
     {
       id: 'true',
-      name: "Dictonary Lookup"
-    }
+      name: 'Dictonary Lookup',
+    },
   ];
 
   static facility = [
     {
       id: 'Facility',
-      name: 'Facility'
+      name: 'Facility',
     },
     {
       id: 'EventDt',
-      name: "Event Date"
+      name: 'Event Date',
     },
     {
       id: 'AffectedInv',
-      name: "Affected Individual"
-    }
+      name: 'Affected Individual',
+    },
   ];
 
   static rdeParameter = 'Remote Data Entry Parameters';
@@ -55,5 +55,5 @@ export class constantRDEParameter {
   static empHealth = 'Employee Health';
   static helpText = 'Help Text :';
   static facilityLookup = 'Facility Lookup Style :';
-  static field = 'Field :'
+  static field = 'Field :';
 }
