@@ -253,6 +253,10 @@ div > .required-grid-control::before {
   height: 100%;
 }
 
+.ufd-listbox .p-listbox-list-wrapper {
+  height:75vh;
+}
+
 .rde-listbox {
   width: 100%;
   border: 1.5px solid #a6a6a6 !important;

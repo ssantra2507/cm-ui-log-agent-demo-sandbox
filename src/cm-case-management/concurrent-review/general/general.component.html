@@ -15,6 +15,7 @@
             <cm-date
               formControlName="DateOfReview"
               [cmclass]="isInvalid('DateOfReview') ? 'form-icon-field-invalid' : ''"
+              [readonly]="this.episodeOID"
               (changed)="detectChanges()"
             ></cm-date>
           </div>
@@ -224,7 +225,18 @@
             <div class="form-row left-padding">
               <div class="col-lg-3 col-md-12"><label>HCM Diagnosis</label></div>
               <div class="col-lg-9 col-md-12 form-icon-wrapper">
-                <cm-text formControlName="HCMDiagnosis"></cm-text>
+                <cm-text
+                  formControlName="HCMDiagnosis"
+                  [cmclass]="isInvalid('HCMDiagnosis') ? 'form-icon-field-invalid' : ''"
+                ></cm-text>
+              </div>
+            </div>
+            <div class="row validation-row">
+              <div class="col-lg-3 col-md-12"></div>
+              <div class="col-lg-9 col-md-12 ml-auto">
+                <span *ngIf="isInvalid('HCMDiagnosis')" class="text-invalid pl-md-2 pl-lg-0">
+                  {{ validationError(theForm.get('HCMDiagnosis'), 'HCM Diagnosis') }}
+                </span>
               </div>
             </div>
           </div>
@@ -234,7 +246,18 @@
             <div class="form-row left-padding">
               <div class="col-lg-3 col-md-12"><label>HCM Procedure</label></div>
               <div class="col-lg-9 col-md-12 form-icon-wrapper">
-                <cm-text formControlName="HCMProcedure"></cm-text>
+                <cm-text
+                  formControlName="HCMProcedure"
+                  [cmclass]="isInvalid('HCMProcedure') ? 'form-icon-field-invalid' : ''"
+                ></cm-text>
+              </div>
+            </div>
+            <div class="row validation-row">
+              <div class="col-lg-3 col-md-12"></div>
+              <div class="col-lg-9 col-md-12 ml-auto">
+                <span *ngIf="isInvalid('HCMProcedure')" class="text-invalid pl-md-2 pl-lg-0">
+                  {{ validationError(theForm.get('HCMProcedure'), 'HCM Procedure') }}
+                </span>
               </div>
             </div>
           </div>

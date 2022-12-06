@@ -1,6 +1,14 @@
-import { AfterViewInit, ChangeDetectorRef, Component, forwardRef, HostBinding, Input, OnDestroy, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  forwardRef,
+  HostBinding,
+  Input,
+  OnDestroy,
+  ViewChild,
+} from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import * as $ from 'jquery';
 import { getLocale, updateLocale } from 'ngx-bootstrap/chronos';
 import { BsDatepickerConfig, BsDatepickerDirective } from 'ngx-bootstrap/datepicker';
 import { DeviceDetectorService } from 'ngx-device-detector';
@@ -102,7 +110,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
         if (this.onChangeFn) {
           this.onChangeFn(val);
           if (!this.isFocused) {
-            this.cdRef.detectChanges()
+            this.cdRef.detectChanges();
           }
         }
         if (this.onTouchedFn) {
@@ -271,6 +279,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   }
   /** onCalendarButtonClick - sets the bsValue to push through onto the calendar */
   public onCalendarButtonClick(): void {
+    this.isOpen = !this.isOpen;
     const inputVal = this.inp.nativeElement.value;
     this.setDatepickerPlacement();
 
@@ -295,14 +304,6 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
       this.bsValue = '';
       this.value = '';
     }
-
-    $(() => {
-      if (this.readonly || this.disabled) {
-        this.isOpen = false;
-      } else {
-        this.isOpen = !this.isOpen;
-      }
-    });
   }
 
   /**

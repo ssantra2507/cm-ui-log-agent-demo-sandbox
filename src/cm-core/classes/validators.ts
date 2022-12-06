@@ -1,5 +1,12 @@
 import { Injectable } from '@angular/core';
-import { AbstractControl, AsyncValidatorFn, UntypedFormArray, UntypedFormControl, UntypedFormGroup, ValidationErrors } from '@angular/forms';
+import {
+  AbstractControl,
+  AsyncValidatorFn,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+  ValidationErrors,
+} from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core/public_api';
 import * as moment from 'moment';
 import { UIUXHasFacility } from 'projects/cm-midas-api';
@@ -159,7 +166,7 @@ export class CMValidators {
     };
   }
 
-  /** isAfterBirthDate Validator that checks to see if referenced field is after otherdate text value provided.
+  /** isBeforeBirthDate Validator that checks to see if referenced field is after otherdate text value provided.
    *  Requires access to form at runtime so cannot be refactored into generic validation library.
    * @param patientService is the patient Service to use to reference the DOB.
    * @return a JSON object with the validation error or null
@@ -169,9 +176,28 @@ export class CMValidators {
       if (control.parent && control.value) {
         const pt = patientService.getPatient();
         if (pt) {
-          const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
+          const birthDate: Date = new Date(pt.Info.DOB);
           const date = new Date(control.value);
           return date < birthDate ? { dateBeforeBirth: true } : null;
+        }
+      }
+      return null;
+    };
+  }
+
+  /** isAfterEncounterEndDate Validator that checks to see if referenced field is after otherdate text value provided.
+   *  Requires access to form at runtime so cannot be refactored into generic validation library.
+   * @param patientService is the patient Service to use to reference the Encounter End Date.
+   * @return a JSON object with the validation error or null
+   */
+  isAfterEncounterEndDate(patientService: PatientService) {
+    return (control: AbstractControl): { dateAfterEncounterEnd: boolean } | null => {
+      if (control.parent && control.value) {
+        const pt = patientService.getPatient();
+        if (pt) {
+          const encEndDate: Date = new Date(pt.Info.EncEndDate);
+          const date = new Date(control.value);
+          return date > encEndDate ? { dateAfterEncounterEnd: true } : null;
         }
       }
       return null;

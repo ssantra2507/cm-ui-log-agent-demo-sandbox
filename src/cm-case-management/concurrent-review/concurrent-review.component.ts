@@ -40,6 +40,7 @@ import {
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { from } from 'linq-to-typescript';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 
 @Component({
   selector: 'cm-concurrent-review',
@@ -238,6 +239,7 @@ export class HCMConcurrentReviewComponent
 
   protected getReactiveForm(): UntypedFormGroup {
     return this.fb.group({
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
       // General Tab
       DateOfReview: [
         '',
@@ -248,10 +250,16 @@ export class HCMConcurrentReviewComponent
         ],
       ],
       TimeOfReview: ['', this.customValidators.validateTime()],
-      CareDate: ['', this.customValidators.dateSyntaxValidator()],
+      CareDate: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator(),
+          this.customValidators.isAfterEncounterEndDate(this.patientService),
+        ],
+      ],
       LevelOfCare: [this.emptyDictEntry],
       ReviewCategory: [this.emptyDictEntry],
-      ReviewedBy: ['', this.customValidators.dictionaryRequiredValidator()],
+      ReviewedBy: ['', [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
       ReviewLocation: [this.emptyDictEntry],
       SeverityOfIllness: this.fb.array(
         [
@@ -266,8 +274,8 @@ export class HCMConcurrentReviewComponent
       Priority: [''],
       DiagnosticCategory: [this.emptyDictEntry],
       Reasons: this.fb.array([]),
-      HCMDiagnosis: [''],
-      HCMProcedure: [''],
+      HCMDiagnosis: ['', this.customValidators.noInvalidCacheCharacters()],
+      HCMProcedure: ['', this.customValidators.noInvalidCacheCharacters()],
       DRGHCM: [this.emptyDictEntry],
       LOSGeometric: [''],
       LOS: [''],
@@ -295,7 +303,7 @@ export class HCMConcurrentReviewComponent
       // Payers Tab
       Payers: this.fb.array([]),
       // Non-tabbed fields
-      PendingReason: [''],
+      PendingReason: ['', this.customValidators.noInvalidCacheCharacters()],
       Completed: ['', Validators.required],
       DateOfNextReview: [
         '',
@@ -510,5 +518,20 @@ export class HCMConcurrentReviewComponent
     const seriesUserFieldRulesPassed = await this.episodeChild?.processOnSaveRules();
 
     return !(this.child && (!this.child.theForm?.valid || !episodeUserFieldRulesPassed || !seriesUserFieldRulesPassed));
+  }
+
+  /** Count the number of files at the type-level
+   * @param item is the item which contains the Files form array to be counted.
+   * @returns the number of files
+   */
+  public CountFiles(): number {
+    const f = new Filefunctions();
+    return this.theForm ? f.CountFiles(this.theForm) : 0;
+  }
+
+  /** Handle click on paperclip-button (Attach File) */
+  public AttachFiles(): void {
+    const f = new Filefunctions();
+    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'HCM Concurrent Review', this.modalService);
   }
 }

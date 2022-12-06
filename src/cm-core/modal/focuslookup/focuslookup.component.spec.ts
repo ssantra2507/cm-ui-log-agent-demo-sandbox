@@ -24,6 +24,7 @@ import {
   FocusDefnType,
 } from 'projects/cm-midas-api';
 import { Utilities } from '../../classes/utilities';
+import { By } from '@angular/platform-browser';
 
 class FocuslookupComponentExtended extends FocuslookupComponent {
   // Wrapping the protected property in a public accessor
@@ -517,6 +518,19 @@ xdescribe('FocuslookupComponent', () => {
       // Assert
       expect(component.getFunctionCode(FocusDefnType.Encounter, 'ANGFE')).toEqual('FEE');
       expect(component.getFunctionCode(FocusDefnType.Patient, 'ANGFE')).toEqual('FPE');
+    });
+  });
+  describe('shown plus icon add button where functiond id === FD', () => {
+    it('rendering add button condtionally', () => {
+      expect(fixture.debugElement.query(By.css('.add-focus_definition-btn')).nativeElement).toBeFalsy();
+      let cmFuntionVal = {} as any;
+      cmFuntionVal.FunctionCode = 'FD';
+      cmFuntionVal.DisplayName = 'Focus Definition';
+      fixture.detectChanges();
+      fixture.whenStable().then(() => {
+        expect(component.cmFunction.FunctionCode).toBe(cmFuntionVal.FunctionCode);
+        expect(fixture.debugElement.query(By.css('.add-focus_definition-btn')).nativeElement).toBeTruthy();
+      });
     });
   });
 });

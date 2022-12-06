@@ -132,10 +132,13 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition'
+      ? (this.title = `${this.cmFunction?.DisplayName}`)
+      : this.cmFunction?.LookupOptions?.ReadOnly && this.cmFunction?.FunctionCode !== MidasFunctions.FD
+      ? (this.title = 'Focus Lookup')
+      : (this.title = 'Focus Entry Lookup');
 
-    if (this.cmFunction?.LookupOptions?.ReadOnly) {
-      this.title = 'Focus Lookup';
-    }
     if (this.uiFunctionCode === 'WKLST') {
       this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
     } else {
@@ -177,28 +180,31 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
 
   /** Go next */
   goNext() {
-    if (this.focus.OID !== 0) {
-      this.modalRef.hide();
+    if (this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition') {
+      return false;
+    } else {
+      if (this.focus.OID !== 0) {
+        this.modalRef.hide();
 
-      const getParams = {
-        BasicInfoOnly: true,
-        FormOID: this.focus.OID,
-      };
+        const getParams = {
+          BasicInfoOnly: true,
+          FormOID: this.focus.OID,
+        };
 
-      this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
-        this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
-        let copiedFunction = Object.assign({}, this.cmFunction);
-        copiedFunction.FunctionCode = this.dbFunctionCode;
-        const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(
-          {
-            functioncode: this.dbFunctionCode,
-            focusDefn: this.focus,
-            focusType: response.Type as FunctionLevel,
-            enteringPatientOID: this.selectedPatient?.OID,
-            cmFunction: copiedFunction,
-          },
-          this.dbFunctionCode !== 'FEE' ? 'patient-lookup-modal' : 'encounter-lookup-modal'
-        );
+        this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
+          this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
+          let copiedFunction = Object.assign({}, this.cmFunction);
+          copiedFunction.FunctionCode = this.dbFunctionCode;
+          const modalOptions = Utilities.getModalOptions<PatientlookupComponent | ProcesslookupComponent>(
+            {
+              functioncode: this.dbFunctionCode,
+              focusDefn: this.focus,
+              focusType: response.Type as FunctionLevel,
+              enteringPatientOID: this.selectedPatient?.OID,
+              cmFunction: copiedFunction,
+            },
+            this.dbFunctionCode !== 'FEE' ? 'patient-lookup-modal' : 'encounter-lookup-modal'
+          );
 
         if (!this.lookupRef) {
           switch (this.dbFunctionCode) {
@@ -215,34 +221,15 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
                       focusDefn: this.focus,
                       focusType: response.Type as FunctionLevel,
                     },
-                    this.selectedPatient,
-                    this.selectedEncounter
+                    this.selectedPatient
                   );
                 } else {
-                  // Need to go into patient lookup to establish encounter
                   this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
                 }
-              } else {
-                this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
-              }
-              break;
-            case 'FPE':
-            case 'FCI':
-              if (this.selectedPatient) {
-                this.openFocusForm(
-                  {
-                    functioncode: this.dbFunctionCode,
-                    focusDefn: this.focus,
-                    focusType: response.Type as FunctionLevel,
-                  },
-                  this.selectedPatient
-                );
-              } else {
-                this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
-              }
+            }
           }
-        }
-      });
+        }});
+      }
     }
   }
 

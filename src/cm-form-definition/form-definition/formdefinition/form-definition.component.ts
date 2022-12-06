@@ -1,0 +1,347 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
+import { Subscription } from 'rxjs/internal/Subscription';
+import { constantRDE } from 'src/cm-core/classes/constant';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FormDefinitionStorageEntity } from 'src/cm-model/form-definition';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AccessLogService, AuthenticationService, closePillEventData, CoreService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+
+@Component({
+  selector: 'cm-app-formdefinition',
+  templateUrl: './form-definition.component.html',
+  styleUrls: ['./form-definition.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FormDefinitionComponent extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity> implements OnInit {
+  /**Name : for storing formName */
+  name: string;
+  /** Focus Entry Form */
+  theForm = this.getDefaultFormDefinition();
+  /** submitForm Subscription */
+  submitFormSubscription: Subscription;
+  /** cancelForm Subscription */
+  cancelFormSubscription: Subscription;
+  //FormOID - form OID */
+  formOID: number = 0;
+  /**   constantRDE  for constants */
+  constantRDE = constantRDE;
+  /** isEdit to check the for is edit mode or create mode */
+  isEdit: boolean;
+  /** isEsd is used to check form type is user definition */
+  isEsd: boolean = false;
+  /** Constructor for current instance.
+  * @param authenticationService is the authentication service
+  * @param patientService is the patient service
+  * @param fb is the form builder
+  * @param router is the Router
+  * @param route is the activated route
+  * @param toastr is the service that provides toastr popup alerts
+  * @param modalService is the service that manages modal windows
+  * @param openItemsService is the Open Items service
+  * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+  * @param lockingService is the locking service - required for inheritance purposes only
+  * @param cd is the change detector reference - required for inheritance purposes only
+  * @param coreService is the Core Service
+  * @param accesslogService is the accesslog service used for audit logs
+  * @param spinner is the service that provides the ngx spinner used to indicate loading to the user
+  * @param focusService is the service that provides focus related http calls and operations
+  * @param helpService is the instance of Help Service.
+  * @param rulesService is the instance of the rules service
+  * @param fieldRulesService is the instance of FieldRulesService
+  * @param utils is the common utility class
+  */
+  constructor(
+    protected authenticationService: AuthenticationService,
+    public patientService: PatientService,
+    protected fb: FormBuilder,
+    protected router: Router,
+    protected route: ActivatedRoute,
+    protected toastr: ToastrService,
+    protected modalService: BsModalService,
+    protected openItemsService: OpenitemsService,
+    protected customValidators: CMValidators,
+    protected lockingService: LockingService,
+    protected cd: ChangeDetectorRef,
+    protected coreService: CoreService,
+    protected accesslogService: AccessLogService,
+    protected spinner: NgxSpinnerService,
+    protected rulesService: RulesService,
+    protected fieldRulesService: FieldRulesService,
+    public utils: Utilities,
+    protected loaderService: LoaderService,
+    private storageService: SessionStorageService,
+    private formDefinitionService: FormDefinitionService,) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      null,
+      spinner);
+
+  }
+
+  ngOnInit(): void {
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.rulesService.setValidationDisplayStatus(false);
+    this.initializePageTracking({
+      FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
+      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+      FormOID: this.route.snapshot.paramMap.get('FormOID'),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+    });
+    this.assignFormValue();
+    this.subSink.sink = this.router.events.subscribe((event) => {
+      this.getFormDetails(event);
+    });
+    if (this.functionCode === 'ESD') {
+      this.isEsd = true;
+    }
+  }
+  /** for saving form details */
+
+  /** accessLogAdd - adds an entry to the audit trails
+   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog - accesslog to work with
+   */
+  public saveForm(): void {
+    //adudit log
+    if (this.isEdit) {
+      this.theData = {
+        OID: this.formOID,
+        Name: this.theForm.value.name
+      }
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      this.AccessLogSaved = true;
+    }
+    else {
+      this.theData = {
+        Name: this.name
+      }
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+    }
+  }
+
+  /** Go Back */
+  public goBack(): void {
+    this.openItemsService.removeItem(this.footerItemIndex);
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /** get form value from backend  */
+  public getFormValue(FormOID): void {
+    this.spinner.show();
+    this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
+      (response) => {
+        if (response) {
+          this.theForm.get('name').setValue(response.Name);
+          this.spinner.hide();
+        }
+      },
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.')
+      });
+  }
+  /** getFormDetails will check the url changes and call data */
+  public getFormDetails(event?): void {
+    this.name = '';
+    if (event instanceof NavigationEnd) {
+      this.assignFormValue();
+    }
+  }
+
+  /** assignFormValue assign form value based on save and edit  */
+  public assignFormValue(): void {
+    this.name = this.storageService.getItemAsValue('name');
+    this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
+    if (this.formOID !== 0) {
+      this.getFormValue(this.formOID);
+      this.isEdit = true;
+    } else {
+      this.theForm.get('name').setValue(this.name);
+      this.isEdit = false;
+    }
+  }
+
+
+  /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
+   * @return Returns the default form
+   */
+  protected getDefaultFormDefinition(): FormGroup {
+    return this.fb.group({
+      name: new FormControl(''),
+      completed: new FormControl(false),
+    });
+  }
+
+  /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
+ * @param parameters - JSON object of parameters from URL.
+ */
+  public initializePageTracking(parameters): void {
+    const componentKey =
+      parameters.FunctionCode +
+      '|' +
+      parameters.PatientOID +
+      '|' +
+      parameters.EncounterOID +
+      '|' +
+      parameters.FormOID +
+      '|' +
+      parameters.EpisodeOID;
+
+    const route = '/formdefinition/entry/' + componentKey.split('|').join('/');
+    const pillParams = {
+
+      Name: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
+
+      Description: '',
+
+      Route: route,
+
+      componentKey,
+
+    };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.functionCode = storedData.functionCode;
+        this.encounterOID = storedData.encounterOID;
+        this.patientOID = storedData.patientOID;
+        this.episodeOID = storedData.episodeOID;
+        this.AccessLogID = storedData.accessLogID;
+        this.formOID = storedData.formOID;
+        this.isDirty = storedData.isDirty;
+        setTimeout(() => {
+          if (this.theData) {
+            this.assignFields(fromStorage);
+            this.finishLoading();
+          }
+        }, 10); // JT 20200313 allow isLoading to propogate down.
+      }
+    } else {
+      this.functionCode = parameters.FunctionCode;
+      this.encounterOID = Number(parameters.EncounterOID);
+      this.patientOID = Number(parameters.PatientOID);
+      this.formOID = Number(parameters.FormOID);
+      this.episodeOID = Number(parameters.EpisodeOID);
+    }
+    this.updateMyFooter({
+      componentKey:
+        this.functionCode +
+        '|' +
+        this.patientOID +
+        '|' +
+        this.encounterOID +
+        '|' +
+        this.formOID +
+        '|' +
+        this.episodeOID,
+    });
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.openItemsService.removeItem(this.footerItemIndex);
+        this.router.navigate([this.getReturnRoute()]);
+      }
+    });
+  }
+
+  /*
+   * This method is used to return midas function code
+   * @param functionCode : MidasFunctioncode
+   * @returns Definition name based on midas function code
+   */
+
+  public getDefinitionName(functionCode: string): string {
+    let definitionName = '';
+    switch (functionCode) {
+      case MidasFunctions.RDEDR: {
+        definitionName = constantRDE.riskRDE;
+        break;
+      }
+      case MidasFunctions.RDEEHE: {
+        definitionName = constantRDE.employeeHealthRDE;
+        break;
+      }
+      case MidasFunctions.RDEDP: {
+        definitionName = constantRDE.patrelRDE;
+        break;
+      }
+      case MidasFunctions.ESD: {
+        definitionName = constantRDE.UserFieldDefinition;
+        break;
+      }
+      default: {
+        definitionName = '';
+      }
+    }
+    return definitionName;
+  }
+
+  /** finishLoading closes the spinner and sets the loading boolean to false. */
+  public finishLoading(): void {
+    if (this.child) {
+      this.subSink.sink = this.child.loaded.subscribe((loaded) => {
+        // If the child is loaded, set the appropriate dirty status
+        if (loaded) {
+          // Set the dirty status of child form
+          if (this.openItemsService.getItemProp(this.footerItemIndex, 'isDirty') as boolean) {
+            this.child.theForm.markAsDirty();
+          } else {
+            this.child.theForm.markAsPristine();
+          }
+        }
+        // Hide the spinner
+        this.spinner.hide();
+      });
+    } else {
+      this.spinner.hide();
+    }
+  }
+
+  protected getDataToStore(): FormDefinitionStorageEntity {
+    this.updateModelFromForm();
+    return {
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      formOID: this.formOID,
+      formName: this.name,
+      accessLogID: this.AccessLogID,
+      isDirty: this.theForm.dirty,
+    };
+  }
+
+  protected getTabReferences(): { ByField; ByTab?} {
+    return null;
+  }
+  protected cleanUpForm(): void { }
+}

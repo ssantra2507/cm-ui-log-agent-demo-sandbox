@@ -8,7 +8,16 @@ import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ToastrModule } from 'ngx-toastr';
 import { AuthenticationService, CoreService } from 'src/cm-services/public-api';
-import { AuthService as ApiAuthService, CoreService as ApiCoreService, EncounterService, FocusService, HelpService, PatientService, ReportsService } from 'projects/cm-midas-api';
+import {
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  EncounterService,
+  FocusService,
+  FunctionListItem,
+  HelpService,
+  PatientService,
+  ReportsService,
+} from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -71,15 +80,15 @@ describe('MenuService', () => {
     const service: MenuService = TestBed.inject(MenuService);
     const reportLookupSpy = spyOn(service, 'openReportsLookup').and.callThrough();
     const eventMock = {
-      "originalEvent": {
-          "isTrusted": true,
-          "preventDefault": () => true
+      originalEvent: {
+        isTrusted: true,
+        preventDefault: () => true,
       },
-      "item": {
-          "label": "Manage Reports",
-          "styleClass": "p-submenu-dropdown-item"
-      }
-  }
+      item: {
+        label: 'Manage Reports',
+        styleClass: 'p-submenu-dropdown-item',
+      },
+    };
     service.openReportsLookup(eventMock, false);
     expect(reportLookupSpy).toHaveBeenCalled();
   });
@@ -88,61 +97,76 @@ describe('MenuService', () => {
     const service: MenuService = TestBed.inject(MenuService);
     const openPatientLookupSpy = spyOn(service, 'openPatientLookup').and.callThrough();
     const functionMock: CMFunction = {
-      "FunctionCode": "DC",
-      "DisplayName": "Discharge",
-      "ClickAction": "openPatientLookup",
-      "LookupOptions": {
-          "FormLevel": "Encounter",
-          "HideEventNumberField": true,
-          "ShowFacilitySearch": true,
-          "LookupTitle": "Discharge Entry"
+      FunctionCode: 'DC',
+      DisplayName: 'Discharge',
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+        LookupTitle: 'Discharge Entry',
       },
-      "DisplayCode": "DC"
-  }
+      DisplayCode: 'DC',
+    };
     const eventMock = {
-      "originalEvent": {
-          "isTrusted": true,
-          "preventDefault": () => true
+      originalEvent: {
+        isTrusted: true,
+        preventDefault: () => true,
       },
-      "item": {
-          "label": "Discharge",
-          "icon": "",
-          "styleClass": "p-submenu-dropdown-item",
-          "badge": "openPatientLookup",
-          "title": null
-      }
-    }
+      item: {
+        label: 'Discharge',
+        icon: '',
+        styleClass: 'p-submenu-dropdown-item',
+        badge: 'openPatientLookup',
+        title: null,
+      },
+    };
     service.openPatientLookup(functionMock, eventMock);
     expect(openPatientLookupSpy).toHaveBeenCalled();
   });
 
   xit('should open focus lookup', () => {
-      const service: MenuService = TestBed.inject(MenuService);
-      const openFocusLookupSpy = spyOn(service, 'openFocusLookup').and.callThrough();
-      const cmfunctionMock: CMFunction = {
-        "FunctionCode": "ANGFE",
-        "DisplayCode": "FS",
-        "DisplayName": "Focus Study",
-        "ClickAction": "openFocusLookup",
-        "LookupOptions": {
-            "LookupTitle": "Focus Study"
-        }
-    }
+    const service: MenuService = TestBed.inject(MenuService);
+    const openFocusLookupSpy = spyOn(service, 'openFocusLookup').and.callThrough();
+    const cmfunctionMock: CMFunction = {
+      FunctionCode: 'ANGFE',
+      DisplayCode: 'FS',
+      DisplayName: 'Focus Study',
+      ClickAction: 'openFocusLookup',
+      LookupOptions: {
+        LookupTitle: 'Focus Study',
+      },
+    };
 
     const eventMock = {
-      "originalEvent": {
-          "isTrusted": true,
-          "preventDefault": () => true
+      originalEvent: {
+        isTrusted: true,
+        preventDefault: () => true,
       },
-      "item": {
-          "label": "Focus Study",
-          "icon": "menu-item-circle-FS",
-          "styleClass": "p-submenu-dropdown-item",
-          "badge": "openFocusLookup",
-          "title": null
-      }
-  }
-      service.openFocusLookup(cmfunctionMock, eventMock);
-      expect(openFocusLookupSpy).toHaveBeenCalled();
+      item: {
+        label: 'Focus Study',
+        icon: 'menu-item-circle-FS',
+        styleClass: 'p-submenu-dropdown-item',
+        badge: 'openFocusLookup',
+        title: null,
+      },
+    };
+    service.openFocusLookup(cmfunctionMock, eventMock);
+    expect(openFocusLookupSpy).toHaveBeenCalled();
+  });
+
+  it('should open user defined lookup', () => {
+    type UICMFunction = FunctionListItem & CMFunction;
+    const service: MenuService = TestBed.inject(MenuService);
+    const openUserFieldDefinitionLookup = spyOn(service, 'openUserFieldDefinitionLookup').and.callThrough();
+    const mockArgs: UICMFunction = {
+      ClickAction: 'openUserFieldDefinitionLookup',
+      DisplayCode: 'ESD',
+      DisplayName: 'User Fields Definition',
+      FunctionCode: 'ESD',
+      LookupOptions: { LookupTitle: 'User Fields Definition' },
+    };
+    service.openUserFieldDefinitionLookup(mockArgs);
+    expect(openUserFieldDefinitionLookup).toHaveBeenCalled();
   });
 });

@@ -17,6 +17,7 @@ import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { FormlyTabsModule } from 'ngx-formly-tabs';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CheckboxModule } from 'primeng/checkbox';
+import { ListboxModule } from 'primeng/listbox';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TableModule } from 'primeng/table';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
@@ -78,6 +79,7 @@ import { RemoveCharsPipe } from './pipes/remove-chars.pipe';
 import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
+
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -149,7 +151,9 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
     SortableModule.forRoot(),
     TableModule,
     CheckboxModule,
+    ListboxModule,
     RadioButtonModule,
+    ListboxModule,
     HttpClientModule,
     TooltipModule.forRoot(),
     TimepickerModule.forRoot(),

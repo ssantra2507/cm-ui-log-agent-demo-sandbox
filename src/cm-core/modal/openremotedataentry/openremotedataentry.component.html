@@ -45,9 +45,9 @@
                 class="txt-margin"
                 *ngIf="addRemoteDataEntryButton"
                 formControlName="rdeName"
-                ngDefaultControl
                 name="remoteDataName"
                 id="remoteDataName"
+                ngDefaultControl
                 [hasError]="addRemoteDataEntryButton && theForm.controls.rdeName.errors"
                 maxlength="35"
                 ngDefaultControl
@@ -58,15 +58,15 @@
               <cm-dictionary
                 *ngIf="!addRemoteDataEntryButton"
                 dictionary="FocusCriteriaDefn"
-                [(ngModel)]="remote"
                 formControlName="rdeSearch"
-                ngDefaultControl
                 name="remote"
                 id="remote"
+                ngDefaultControl
+                (changed)="goNext($event)"
+                lookuptitle="Form Designer"
                 filter="{{ filterparam }}"
                 [filterParameter]="userRemotePermissions"
                 fieldLabelText="{{ title }}"
-                lookuptitle="Remote Data Entry"
                 autofocus="autofocus"
               ></cm-dictionary>
             </div>
@@ -76,9 +76,9 @@
               type="button"
               [tooltip]="'Add'"
               [adaptivePosition]="false"
-              [disabled]="addRemoteDataEntryButton"
               #rdedAdd="bs-tooltip"
               tooltipFadeDuration="1500"
+              [disabled]="addRemoteDataEntryButton"
               (click)="addRemoteData()"
               class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
             >

@@ -201,8 +201,8 @@ export class Navigation {
           this.close();
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
         } else {
-          const lockTitle = this.lockingService.getFocusLockedTitle(initResponse.LockMessage);
-          if (initResponse.EpisodeOID === 0) {
+          const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
+          if (initResponse?.EpisodeOID === 0) {
             // This is a new episode. Read only access is not allowed. Should only happen for process at this point.
             const lockMessage = this.lockingService.getFocusLockedMessage(initResponse?.LockMessage);
             this.openMessage(lockTitle, lockMessage, MessageIcon.warning, 'Close', [], 'btn-primary');

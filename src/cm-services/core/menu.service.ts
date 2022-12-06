@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import * as JQuery from 'jquery';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MenuItem } from 'primeng/api';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -9,7 +9,12 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
+import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
+import { FunctionListItem } from 'projects/cm-midas-api';
+import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
+
+type UICMFunction = FunctionListItem & CMFunction;
 
 /** MenuService provides the menuitems for the menus */
 @Injectable({
@@ -27,7 +32,9 @@ export class MenuService {
   /** Stored Header Menu Items List */
   private storedHeaderMenuItems: MenuItem[];
 
-  private formDesignerRDESubMenuArray: CMFunction[] = []
+  private formDesignerRDESubMenuArray: CMFunction[] = [];
+
+  private bsModalRef: BsModalRef;
 
   /** Constructor for MenuService Class
    * @param authenticationService AuthenticationService
@@ -36,7 +43,8 @@ export class MenuService {
   constructor(
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
-    protected toastr: ToastrService
+    protected toastr: ToastrService,
+    private openitemsService: OpenitemsService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -116,27 +124,13 @@ export class MenuService {
       menuItems.push({
         label: 'Form Designer',
         icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-        styleClass: 'p-menuitem-showdrop text-center',
-        items: [
-          {
-            label: 'Focus Definition',
-            styleClass: 'p-submenu-dropdown-item',
-          },
-          {
-            label: 'User Fields Definition',
-            styleClass: 'p-submenu-dropdown-item',
-          },
-          {
-            label: 'Remote Data Entry Definition',
-            styleClass: 'p-submenu-dropdown-item align-sub-menu-left',
-            items: this.formDesignerRDESubMenuArray.map(item=>{
-              return this.buildMenuItem(item, true, isIPadScreen)
-            })
-          }
-        ]
+        styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
+        items: this.formDesignerRDESubMenuArray.map((item) => {
+          return this.buildMenuItem(item, true, isIPadScreen);
+        }),
       });
-      this.storedHeaderMenuItems = menuItems;
     }
+    this.storedHeaderMenuItems = menuItems;
     return menuItems;
   }
 
@@ -148,6 +142,7 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.entryArray);
     this.traverseCMFunctionForAccess(this.lookupArray);
+    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray)
   }
 
   /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
@@ -196,6 +191,23 @@ export class MenuService {
     }
   }
 
+  /**
+   * Fucntion to check teh selected menu was is already added in footer tab or not
+   * @param selectedMenuItem
+   * @returns Boolean
+   */
+  public checkFooterTabsItem(selectedMenuItem) {
+    let isNewTabItem = true;
+    const footerTabItems = this.openitemsService.getItemList();
+    if (footerTabItems && footerTabItems.length > 0) {
+      const isTabItemAdded = footerTabItems.filter((tabItem) => {
+        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode && !tabItem.isHidden;
+      });
+      isNewTabItem = isTabItemAdded.length === 0;
+    }
+    return isNewTabItem;
+  }
+
   /** buildMenuItem builds a PrimeNG MenuItem from a Care Management Functions entry or lookup navigation menu
    * @param item object with {DisplayName: string,  routerLink: string, ClickAction: string, ActionArgs: [string]}
    * @param submenu - boolean - True if the menu item is a submenu
@@ -207,20 +219,22 @@ export class MenuService {
       styleClass: 'p-submenu-dropdown-item',
       items: item.SubMenus
         ? item.SubMenus.map((subItem) => {
-          return this.buildMenuItem(subItem, true, isIPadScreen);
-        })
+            return this.buildMenuItem(subItem, true, isIPadScreen);
+          })
         : undefined,
       command: item.ClickAction
         ? (event) => {
-          if (this[item.ClickAction]) {
-            this[item.ClickAction](item, event);
-          } else {
-            this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+            if (this.checkFooterTabsItem(item)) {
+              if (this[item.ClickAction]) {
+                this[item.ClickAction](item, event);
+              } else {
+                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+              }
+            }
           }
-        }
         : isIPadScreen
-          ? undefined
-          : (event) => {
+        ? undefined
+        : (event) => {
             this.defaultSubMenuAction(event);
           },
       badge: item.ClickAction,
@@ -310,7 +324,6 @@ export class MenuService {
   }
 
   public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
-
     if (event?.originalEvent) {
       event.originalEvent.preventDefault();
     } else {
@@ -330,5 +343,17 @@ export class MenuService {
     this.entryArray = null;
     this.lookupArray = null;
     this.storedHeaderMenuItems = null;
+  }
+
+  /** opens the process User Field Definition lookup modal
+   * @param args - An array of any arguments to pass to the method to execute
+   */
+  public openUserFieldDefinitionLookup(args: UICMFunction) {
+    const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
+      { functioncode: args.FunctionCode },
+      'userFieldDefinition-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
+    return false;
   }
 }
