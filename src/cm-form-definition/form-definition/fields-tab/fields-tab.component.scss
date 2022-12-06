@@ -1,6 +1,7 @@
-.requiredField {
-  font-style: italic;
-}
 .normalField {
-  font-style: normal;
+  font-weight: lighter;
+}
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
+  padding: 5px !important;
+  font-size: 12px !important;
 }
