@@ -1,0 +1,23 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { FieldsTabComponent } from './fields-tab.component';
+
+describe('FieldsTabComponent', () => {
+  let component: FieldsTabComponent;
+  let fixture: ComponentFixture<FieldsTabComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [ FieldsTabComponent ]
+    })
+    .compileComponents();
+
+    fixture = TestBed.createComponent(FieldsTabComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});

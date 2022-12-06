@@ -1,0 +1,32 @@
+<div class="container-fluid focus-container">
+  <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
+    <p-table [value]="fieldsTabData" [columns]="columns" [(selection)]="selectedFields" selectionMode="single">
+      <ng-template pTemplate="header" let-columns>
+        <tr>
+          <th *ngFor="let col of columns" pResizableColumn style="cursor: pointer">
+            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? 'requiredField' : 'normalField'">
+              {{ col }}</span
+            >
+            <span *ngIf="col === 'Field Name'" pTooltip="this is a tooltip!"></span>
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-definitionGridData>
+        <tr [pSelectableRow]="definitionGridData">
+          <td>{{ definitionGridData.Criteria }}</td>
+          <td>{{ definitionGridData.ResponseValidation['Name'] }}</td>
+          <td>
+            <input type="checkbox" *ngIf="definitionGridData.Active === true" checked />
+            <input type="checkbox" *ngIf="definitionGridData.Active === false" />
+          </td>
+          <td>
+            <input type="checkbox" *ngIf="definitionGridData.Mandatory === true" checked />
+            <input type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
+          </td>
+          <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
+          <td></td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>
