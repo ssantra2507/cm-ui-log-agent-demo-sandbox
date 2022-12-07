@@ -14,6 +14,22 @@
   min-height: 100%;
 }
 
+.tri-state-checkboxRemainder {
+  position: absolute;
+  border: 1px $mediumgrey solid;
+  border-radius: 2px;
+  height: 18px;
+  width: 18px;
+  margin-top: 10px;
+  margin-left: 4px;
+  padding: 0px;
+  background-color: white;
+}
+.tri-state-checkboxRemainder:focus {
+  border: 1px solid $conduentblue;
+  box-shadow: 3px 3px 2px #aaafb9;
+}
+
 /** when only one item in side bar **/
 .sidebar-area-full {
   overflow-y: auto;
@@ -155,7 +171,7 @@
 }
 
 .pad-rnhead {
-  padding-left: 24px;
+  padding-left: 30px;
 }
 
 .check-box-item {
