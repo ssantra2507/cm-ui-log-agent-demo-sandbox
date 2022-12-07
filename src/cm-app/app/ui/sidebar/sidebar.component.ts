@@ -15,7 +15,7 @@ import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
-import { AuthenticationService, FavoritesService } from 'src/cm-services/public-api';
+import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/cm-services/public-api';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -74,7 +74,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private router: Router,
     private reminderNoteService: RemindernoteService,
     public menuService: MenuService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    private openitemsService: OpenitemsService
   ) {}
 
   /** Initialize current instance */
@@ -351,46 +352,50 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * @param args - An array of any arguments to pass to the method to execute
    */
   public clickEventHandler(method: string, event, args: UICMFunction): void {
+    let isNewTabItem: boolean = true;
     if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
       this.sidebarTogglerClicked.emit(false);
     }
-    const focusForm = args.Focus ? args.Focus : null;
-    switch (method) {
-      case 'openRemoteDataEntryLookup': {
-        this.openProcessRemoteDataEntryLookup(args, event, focusForm);
-        break;
-      }
-      case 'openRemoteDataEntryParameterLookup': {
-        this.openRemoteDataEntryParameterLookup(args, event, focusForm);
-        break;
-      }
-      case 'openPatientLookup': {
-        this.openPatientLookup(args, event, focusForm);
-        break;
-      }
-      case 'openFocusLookup': {
-        // Focus Study outlined in favorite
-        if (focusForm) {
-          if (args.FunctionCode === 'FPRE' || args.FunctionCode === 'FPRI') {
-            // Process Focus Study
-            this.openProcessFocusLookup(args);
-          } else {
-            // Patient or Encounter Focus Study
-            this.openPatientLookup(args, event, focusForm);
-          }
-        } else {
-          // No Focus Study outlined in favorite
-          this.menuService.openFocusLookup(args, event);
+    isNewTabItem = this.menuService.checkFooterTabsItem(args);
+    if (isNewTabItem) {
+      const focusForm = args.Focus ? args.Focus : null;
+      switch (method) {
+        case 'openRemoteDataEntryLookup': {
+          this.openProcessRemoteDataEntryLookup(args, event, focusForm);
+          break;
         }
-        break;
-      }
-      case 'routerLink': {
-        this.router.navigateByUrl(args.ActionArgs[0]);
-        break;
-      }
-      case 'openUserFieldDefinitionLookup': {
-        this.openUserFieldDefinitionLookup(args);
-        break;
+        case 'openRemoteDataEntryParameterLookup': {
+          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
+          break;
+        }
+        case 'openPatientLookup': {
+          this.openPatientLookup(args, event, focusForm);
+          break;
+        }
+        case 'openFocusLookup': {
+          // Focus Study outlined in favorite
+          if (focusForm) {
+            if (args.FunctionCode === 'FPRE' || args.FunctionCode === 'FPRI') {
+              // Process Focus Study
+              this.openProcessFocusLookup(args);
+            } else {
+              // Patient or Encounter Focus Study
+              this.openPatientLookup(args, event, focusForm);
+            }
+          } else {
+            // No Focus Study outlined in favorite
+            this.menuService.openFocusLookup(args, event);
+          }
+          break;
+        }
+        case 'routerLink': {
+          this.router.navigateByUrl(args.ActionArgs[0]);
+          break;
+        }
+        case 'openUserFieldDefinitionLookup': {
+          this.openUserFieldDefinitionLookup(args);
+          break;
+        }
       }
     }
   }
@@ -411,13 +416,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /** opens the process User Field Definition lookup modal
-  * @param args - An array of any arguments to pass to the method to execute
-  */
+   * @param args - An array of any arguments to pass to the method to execute
+   */
   openUserFieldDefinitionLookup(args: UICMFunction) {
     const modalOptions = Utilities.getModalOptions<UserFieldsDefinitionComponent>(
-     { functioncode: args.FunctionCode },
-     'userFieldDefinition-lookup-modal'
-   );
+      { functioncode: args.FunctionCode },
+      'userFieldDefinition-lookup-modal'
+    );
     this.bsModalRef = this.modalService.show(UserFieldsDefinitionComponent, modalOptions);
     return false;
   }
@@ -450,19 +455,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return false;
   }
 
-   /** opens the RDE Parameter
+  /** opens the RDE Parameter
    * @param args - An array of any arguments to pass to the method to execute
    */
-    openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
-      event.preventDefault();
-      const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
-        {
-          cmFunction,
-          remote,
-        },
-        'patient-lookup-modal'
-      );
-      this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
-      return false;
-    }
+  openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
+      {
+        cmFunction,
+        remote,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
+    return false;
+  }
 }

@@ -12,6 +12,7 @@ import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.compon
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
+import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -43,7 +44,8 @@ export class MenuService {
   constructor(
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
-    protected toastr: ToastrService
+    protected toastr: ToastrService,
+    private openitemsService: OpenitemsService
   ) {
     this.cmFunctions = new CareManagementFunctions();
     this.authenticationService.logoutEvent.subscribe(() => {
@@ -123,7 +125,7 @@ export class MenuService {
       menuItems.push({
         label: 'Form Designer',
         icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-        styleClass: 'p-menuitem-showdrop text-center',
+        styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
         items: this.formDesignerRDESubMenuArray.map((item) => {
           return this.buildMenuItem(item, true, isIPadScreen);
         }),
@@ -141,6 +143,7 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.entryArray);
     this.traverseCMFunctionForAccess(this.lookupArray);
+    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray)
   }
 
   /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
@@ -189,6 +192,23 @@ export class MenuService {
     }
   }
 
+  /**
+   * Fucntion to check teh selected menu was is already added in footer tab or not
+   * @param selectedMenuItem
+   * @returns Boolean
+   */
+  public checkFooterTabsItem(selectedMenuItem) {
+    let isNewTabItem = true;
+    const footerTabItems = this.openitemsService.getItemList();
+    if (footerTabItems && footerTabItems.length > 0) {
+      const isTabItemAdded = footerTabItems.filter((tabItem) => {
+        return tabItem.componentKey.split('|')[0] === selectedMenuItem.FunctionCode && !tabItem.isHidden;
+      });
+      isNewTabItem = isTabItemAdded.length === 0;
+    }
+    return isNewTabItem;
+  }
+
   /** buildMenuItem builds a PrimeNG MenuItem from a Care Management Functions entry or lookup navigation menu
    * @param item object with {DisplayName: string,  routerLink: string, ClickAction: string, ActionArgs: [string]}
    * @param submenu - boolean - True if the menu item is a submenu
@@ -205,10 +225,12 @@ export class MenuService {
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this[item.ClickAction]) {
-              this[item.ClickAction](item, event);
-            } else {
-              this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+            if (this.checkFooterTabsItem(item)) {
+              if (this[item.ClickAction]) {
+                this[item.ClickAction](item, event);
+              } else {
+                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+              }
             }
           }
         : isIPadScreen
