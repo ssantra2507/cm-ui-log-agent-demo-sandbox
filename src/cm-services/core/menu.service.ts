@@ -121,14 +121,16 @@ export class MenuService {
         });
       }
 
-      menuItems.push({
-        label: 'Form Designer',
-        icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-        styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
-        items: this.formDesignerRDESubMenuArray.map((item) => {
-          return this.buildMenuItem(item, true, isIPadScreen);
-        }),
-      });
+      if (this.formDesignerRDESubMenuArray.length > 0) {
+        menuItems.push({
+          label: 'Form Designer',
+          icon: isIPadScreen ? 'fa fa-file-invoice' : '',
+          styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
+          items: this.formDesignerRDESubMenuArray.map((item) => {
+            return this.buildMenuItem(item, true, isIPadScreen);
+          }),
+        });
+      }
     }
     this.storedHeaderMenuItems = menuItems;
     return menuItems;
