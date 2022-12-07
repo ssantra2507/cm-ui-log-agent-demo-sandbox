@@ -1,6 +1,6 @@
 <div class="container-fluid focus-container">
   <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-    <p-table [value]="rulesTabData" [columns]="columns" [(selection)]="selectedRule" selectionMode="single">
+    <p-table [value]="rulesData" [columns]="columns" [(selection)]="selectedRule" selectionMode="single">
       <ng-template pTemplate="header" let-columns>
         <tr>
           <th *ngFor="let col of columns" pResizableColumn>
@@ -21,6 +21,15 @@
             <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === false" />
           </td>
         </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td></td>
+          <td></td>
+          <td><input type="checkbox" /></td>
+          <td><input type="checkbox" /></td>
+        </tr>
+        <br />
       </ng-template>
     </p-table>
   </div>
