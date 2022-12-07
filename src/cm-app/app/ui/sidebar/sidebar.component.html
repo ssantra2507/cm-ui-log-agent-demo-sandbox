@@ -62,8 +62,8 @@
       &nbsp;Reminder Notes
     </div>
     <button
-      [hidden]="true"
-      class="tri-state-checkbox"
+      [hidden]="!editReminderNotes || !areThereReminderNotes()"
+      class="tri-state-checkboxRemainder"
       (click)="toggleRNState()"
       tooltip="Click to select or unselect all."
       [ngClass]="

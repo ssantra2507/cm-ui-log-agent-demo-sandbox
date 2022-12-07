@@ -15,6 +15,8 @@
             class="text-conduentblue border-0 form-icon-modal"
             aria-label="Help"
             (click)="loadHelpDocument()"
+            tooltip="Help"
+            placement="left"
           >
             <i class="fa fa-question-circle fa-md"></i>
           </button>
@@ -69,7 +71,7 @@
           <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold">Search By</div>
           <div class="col-lg-8 col-md-12 p-0">
             <select
-              class="form-icon-field form-control dict-control"
+              class="form-icon-field form-control dict-control p-0"
               id="ddlSelector"
               [(ngModel)]="dictSearchBy"
               (change)="this.searchDictionary()"

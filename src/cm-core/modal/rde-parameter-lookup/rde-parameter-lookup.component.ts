@@ -1,0 +1,237 @@
+import { Component, OnInit } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DictTerm, RDEParameters } from '../../../../projects/cm-midas-api';
+import { CMFunction } from '../../../cm-model/classes/care-management-functions';
+import { constantRDE, constantRDEParameter } from '../../classes/constant';
+import { HelpService } from '../../../cm-help/service/help.service';
+import { FormDefinitionService } from '../../../cm-services/core/form-definition.service';
+import { CMValidators } from '../../classes/validators';
+import { Utilities } from '../../classes/utilities';
+import { MessageComponent, MessageIcon } from '../message/message.component';
+import { CleanUpComponent } from '../../classes/clean-up-component';
+
+/**fieldObject model for tracking object by id */
+interface fieldObject {
+  id?: string;
+  name?: string;
+}
+@Component({
+  selector: 'cm-app-openremotedataentryparameter',
+  templateUrl: './rde-parameter-lookup.component.html',
+  styleUrls: ['./rde-parameter-lookup.component.scss'],
+})
+
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit {
+  /**cmFunction have cantain function object */
+  cmFunction: CMFunction;
+  /** object containing message panel */
+  messageRef: BsModalRef;
+  /** the title of the form */
+  title: string = '';
+  /** closeFormRef model object */
+  closeFormRef: BsModalRef;
+  /**  remote: Used as a search parameter  */
+  remote: DictTerm;
+
+  /** RDE parameter lookup Entry Form */
+  theForm = this.getDefaultRdeLookupForm();
+
+  /** rdeParameters model to store parameter Data*/
+  rdeParameters: RDEParameters = {};
+
+  /** Determines whether save button is Enable */
+  public saveClicked = true;
+
+  /**isFieldDisable is check field droapdown is disable or not */
+  isFieldDisable: boolean = false;
+
+  /**To hold previously selected item */
+  previousField: string;
+  /** constantRDE - constant file for constant values */
+  constantRDE = constantRDEParameter;
+
+  /**
+   * @param helpService is the instance of Help Service
+   * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
+   * @param FormDefinitionService form definition service
+   * @param toastr - Toaster Service
+   * @param fb is the form builder
+   * @param modalService - Modal Service
+   * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   */
+  constructor(
+    protected helpService: HelpService,
+    public modalRef: BsModalRef,
+    private rdeParameterService: FormDefinitionService,
+    protected fb: FormBuilder,
+    protected customValidators: CMValidators,
+    protected modalService: BsModalService,
+    private toastr: ToastrService
+  ) {
+    super();
+  }
+
+  ngOnInit(): void {
+    this.getRdePaarameter();
+  }
+
+  /**  close - closes the modal  */
+  public close(): void {
+    if (!this.theForm.dirty) {
+      this.modalRef.hide();
+    } else if (this.theForm.dirty) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: constantRDE.UnsavedChanges,
+          message: constantRDE.CloseMessage,
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'Cancel',
+          responseButtons: [
+            { text: 'Save Changes', value: 'Save' },
+            { text: 'Discard Changes', value: 'Discard' },
+          ],
+        },
+        'message-dialog'
+      );
+      this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
+      this.subSink.sink = this.modalService.onHidden.subscribe(() => {
+        if (this.closeFormRef?.content?.formclosed) {
+          if (this.closeFormRef?.content?.value === 'Save') {
+            this.modalRef.hide();
+          } else if (this.closeFormRef.content.value === 'Discard') {
+            this.saveClicked = false;
+            this.modalRef.hide();
+          }
+        }
+      });
+    }
+  }
+
+  /** validationError returns the error message for the field in error
+   * order of the validation will be important in some use cases.
+   * Date order: Syntax/Future/BeforeEvent/AfterEvent
+   *
+   * @param field field with error
+   * @param fieldLabel field label
+   */
+  public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
+  }
+
+  /**
+   * getRdePaarameter function is used to get the RDE parameter value from backend
+   * passing formId = 0 as argument
+   */
+  public getRdePaarameter(): void {
+    this.subSink.sink = this.rdeParameterService?.getFormOptions(0).subscribe(
+      (formOptions: RDEParameters) => {
+        if (formOptions) {
+          this.rdeParameters = formOptions;
+          this.onAssignedField(this.rdeParameters);
+        }
+      },
+      () => {
+        this.toastr.warning('Something went wrong, please try after sometime.', '', {
+          positionClass: 'toast-top-center',
+        });
+      }
+    );
+  }
+
+  /** getDefaultRdeLookupForm - Returns the default form, so it can be moved out of the variable declarations above
+   * @return Returns the default form
+   */
+  protected getDefaultRdeLookupForm(): FormGroup {
+    this.previousField = 'Facility'; //Default selected option value need to set here
+    return this.fb.group({
+      riskCheckBox: new FormControl(''),
+      patientCheckBox: new FormControl(''),
+      employeeCheckBox: new FormControl(''),
+      field: new FormControl(''),
+      facility: new FormControl('Facility'),
+      textArea: new FormControl('', [
+        this.customValidators.noInvalidCacheCharacters(),
+        this.customValidators.noWhitespaceValidator(),
+      ]),
+    });
+  }
+
+  /**
+   * onAssignedField assign parameter value to form
+   * @param rdeParameters have contain all the parameter value
+   */
+  public onAssignedField(rdeParameters): void {
+    this.theForm?.get('riskCheckBox')?.setValue(rdeParameters.RDERiskScreen);
+    this.theForm?.get('patientCheckBox')?.setValue(rdeParameters.RDEPatrelScreen);
+    this.theForm?.get('employeeCheckBox')?.setValue(rdeParameters.RDEEmployeeScreen);
+    this.theForm?.get('textArea')?.setValue(rdeParameters.FacilityHelpText);
+    this.theForm?.get('field')?.setValue(rdeParameters.FacilityIsDictionary);
+  }
+
+  /**
+   * facilityChange - it will check facility change and assign help text value
+   * @param event have contain current selected facility value
+   */
+  public facilityChange(event): void {
+    this.theForm.controls.facility.markAsPristine();
+    this.setHelpTextProperty(this.theForm?.get('textArea')?.value, this.previousField);
+    switch (event) {
+      case 'Facility': {
+        this.previousField = 'Facility';
+        this.theForm?.get('textArea')?.setValue(this.rdeParameters.FacilityHelpText);
+        this.isFieldDisable = false;
+        break;
+      }
+      case 'EventDt': {
+        this.previousField = 'EventDt';
+        this.theForm?.get('textArea')?.setValue(this.rdeParameters.EventDateHelpText);
+        this.isFieldDisable = true;
+        break;
+      }
+      case 'AffectedInv': {
+        this.previousField = 'AffectedInv';
+        this.theForm?.get('textArea')?.setValue(this.rdeParameters.OccurredOnHelpText);
+        this.isFieldDisable = true;
+        break;
+      }
+      default: {
+        this.theForm?.get('textArea')?.setValue('');
+      }
+    }
+  }
+
+  public trackById(index: number, facility: fieldObject): string {
+    return facility.id;
+  }
+  /**
+   * This method will update latest values to the rdePrameter object based on the selection
+   * @param helpText : Updated value from the text area
+   */
+  private setHelpTextProperty(helpText: string, previousField: string): void {
+    this.previousField = previousField;
+    switch (previousField) {
+      case 'Facility': {
+        this.rdeParameters.FacilityHelpText = helpText;
+        break;
+      }
+      case 'EventDt': {
+        this.rdeParameters.EventDateHelpText = helpText;
+        break;
+      }
+      case 'AffectedInv': {
+        this.rdeParameters.OccurredOnHelpText = helpText;
+        break;
+      }
+      default: {
+        this.rdeParameters.FacilityHelpText = helpText;
+      }
+    }
+  }
+  /** Loads Help Documentation */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+  }
+
+}

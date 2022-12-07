@@ -8,6 +8,7 @@ import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities'
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
+import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
@@ -363,6 +364,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           this.openProcessRemoteDataEntryLookup(args, event, focusForm);
           break;
         }
+        case 'openRemoteDataEntryParameterLookup': {
+          this.openRemoteDataEntryParameterLookup(args, event, focusForm);
+          break;
+        }
         case 'openPatientLookup': {
           this.openPatientLookup(args, event, focusForm);
           break;
@@ -447,6 +452,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       'patient-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+    return false;
+  }
+
+  /** opens the RDE Parameter
+   * @param args - An array of any arguments to pass to the method to execute
+   */
+  openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event, remote?: DictTerm) {
+    event.preventDefault();
+    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
+      {
+        cmFunction,
+        remote,
+      },
+      'patient-lookup-modal'
+    );
+    this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
     return false;
   }
 }
