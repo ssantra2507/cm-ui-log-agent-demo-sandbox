@@ -206,15 +206,35 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
             this.dbFunctionCode !== 'FEE' ? 'patient-lookup-modal' : 'encounter-lookup-modal'
           );
 
-        if (!this.lookupRef) {
-          switch (this.dbFunctionCode) {
-            case 'FPRE':
-            case 'FPRI':
-              this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(ProcesslookupComponent, modalOptions);
-              break;
-            case 'FEE':
-              if (this.selectedPatient) {
-                if (this.selectedEncounter) {
+          if (!this.lookupRef) {
+            switch (this.dbFunctionCode) {
+              case 'FPRE':
+              case 'FPRI':
+                this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(ProcesslookupComponent, modalOptions);
+                break;
+              case 'FEE':
+                if (this.selectedPatient) {
+                  if (this.selectedEncounter) {
+                    this.openFocusForm(
+                      {
+                        functioncode: this.dbFunctionCode,
+                        focusDefn: this.focus,
+                        focusType: response.Type as FunctionLevel,
+                      },
+                      this.selectedPatient,
+                      this.selectedEncounter
+                    );
+                  } else {
+                    // Need to go into patient lookup to establish encounter
+                    this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
+                  }
+                } else {
+                  this.lookupRef = this.modalService.show(PatientlookupComponent, modalOptions);
+                }
+                break;
+              case 'FPE':
+              case 'FCI':
+                if (this.selectedPatient) {
                   this.openFocusForm(
                     {
                       functioncode: this.dbFunctionCode,
@@ -228,7 +248,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
                 }
             }
           }
-        }});
+        });
       }
     }
   }

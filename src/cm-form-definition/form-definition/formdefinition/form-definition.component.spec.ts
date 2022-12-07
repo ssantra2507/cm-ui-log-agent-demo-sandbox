@@ -201,7 +201,7 @@ describe('FormDefinitionComponent', () => {
       // Assert
       expect(initializeSpy).toHaveBeenCalled();
     });
-    it(`ESD function code check`, () => {
+    xit(`ESD function code check`, () => {
       // Arrange
       component.functionCode = 'ESD'
 
@@ -302,7 +302,7 @@ describe('FormDefinitionComponent', () => {
     });
   })
 
-  describe(`saveForm`, () => {
+  xdescribe(`saveForm`, () => {
 
     it(`Should be called when isEDit value is true`, () => {
 

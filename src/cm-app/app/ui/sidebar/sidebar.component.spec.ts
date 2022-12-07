@@ -35,6 +35,8 @@ describe('SidebarComponent', () => {
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
   let modalService: BsModalService;
+  let storeMock = {};
+  let localStorageSetSpy;
   beforeEach(async () => {
     TestBed.configureTestingModule({
       declarations: [SidebarComponent, RemoteDataentryLookupComponent],
@@ -75,6 +77,9 @@ describe('SidebarComponent', () => {
     fixture = TestBed.createComponent(SidebarComponent);
     component = fixture.componentInstance;
     reminderNoteService = TestBed.inject(RemindernoteService);
+    localStorageSetSpy = spyOn(localStorage, 'setItem').and.callFake((key:string, value: any)=>{
+      storeMock[key]=value;
+    })
     fixture.detectChanges();
   });
 
@@ -85,37 +90,29 @@ describe('SidebarComponent', () => {
   });
 
   it('Favorites Enabled', () => {
-    const oldFavorites = localStorage.getItem('ShowFavorites');
-    localStorage.setItem('ShowFavorites', 'Y');
+    localStorageSetSpy('ShowFavorites', 'Y');
     expect(component.FavoritesEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', '');
+    localStorageSetSpy('ShowFavorites', '');
     expect(component.FavoritesEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', oldFavorites);
   });
 
   it('Reminders Enabled', () => {
-    const oldReminders = localStorage.getItem('ShowReminderNotes');
-    localStorage.setItem('ShowReminderNotes', 'Y');
+    localStorageSetSpy('ShowReminderNotes', 'Y');
     expect(component.RemindersEnabled()).toBeTruthy();
-    localStorage.setItem('ShowReminderNotes', '');
+    localStorageSetSpy('ShowReminderNotes', '');
     expect(component.RemindersEnabled()).toBeTruthy();
-    localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
   xit('Side Bar Enabled', () => {
-    const oldFavorites = localStorage.getItem('ShowFavorites');
-    const oldReminders = localStorage.getItem('ShowReminderNotes');
-    localStorage.setItem('ShowFavorites', 'Y');
-    localStorage.setItem('ShowReminderNotes', 'Y');
+    localStorageSetSpy('ShowFavorites', 'Y');
+    localStorageSetSpy('ShowReminderNotes', 'Y');
     // expect(component.SideBarEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', 'Y');
-    localStorage.setItem('ShowReminderNotes', 'N');
+    localStorageSetSpy('ShowFavorites', 'Y');
+    localStorageSetSpy('ShowReminderNotes', 'N');
     // expect(component.SideBarEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', 'N');
-    localStorage.setItem('ShowReminderNotes', 'Y');
+    localStorageSetSpy('ShowFavorites', 'N');
+    localStorageSetSpy('ShowReminderNotes', 'Y');
     // expect(component.SideBarEnabled()).toBeTruthy();
-    localStorage.setItem('ShowFavorites', oldFavorites);
-    localStorage.setItem('ShowReminderNotes', oldReminders);
   });
 
   it('Has SubFields', () => {
