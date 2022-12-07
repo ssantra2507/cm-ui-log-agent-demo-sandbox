@@ -17,18 +17,6 @@ export class constantRDE {
     '(Mandatory) To select an existing RDE Definition, click the ellipsis button and select the RDE Definition you want to edit.';
 }
 
-export enum UFDTabs {
-  'Fields',
-  'Rules',
-  'Form',
-}
-export enum RDETabs {
-  'Fields',
-  'Rules',
-  'Description',
-  'Form',
-  'Save Options',
-}
 /** constants for RDE Parameter */
 
 export class constantRDEParameter {
