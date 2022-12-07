@@ -281,6 +281,14 @@ div > .required-grid-control::before {
   margin-left: 10px;
 }
 
+.ufd-listbox .p-listbox-list-wrapper {
+  height: 100%;
+}
+
+.ufd-listbox .p-listbox-empty-message {
+  margin-left: 10px;
+}
+
 .cm-listbox .p-chkbox-box {
   border: 0 !important;
   background-color: transparent !important;
