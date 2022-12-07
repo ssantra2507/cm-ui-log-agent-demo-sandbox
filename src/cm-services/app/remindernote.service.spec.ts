@@ -37,8 +37,8 @@ describe('RemindernoteService', () => {
   let homeService: HomeService;
   let openItemsService: OpenitemsService;
   let router: Router;
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [MessageComponent],
       imports: [
         ReactiveFormsModule,
@@ -74,7 +74,7 @@ describe('RemindernoteService', () => {
     })
       .overrideModule(BrowserDynamicTestingModule, { set: { entryComponents: [MessageComponent] } })
       .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     service = TestBed.inject(RemindernoteService);
@@ -255,7 +255,7 @@ describe('RemindernoteService', () => {
     it(`should open message`, () => {
       // Arrange
       const showSpy = spyOn(modalService, 'show').and.returnValue(null);
-      const modalOptions = {
+      const modalOptions: any = {
         initialState: {
           title: 'test',
           message: 'test',

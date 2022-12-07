@@ -8,13 +8,13 @@ describe('FieldRulesIconComponent', () => {
   let fixture: ComponentFixture<FieldRulesIconComponent>;
   let service: FieldRulesService;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [FieldRulesIconComponent],
       imports: [ModalModule.forRoot()],
       providers: [BsModalService],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FieldRulesIconComponent);

@@ -6,12 +6,12 @@ xdescribe('RadioGroupTemplateComponent', () => {
   let component: RadioGroupTemplateComponent;
   let fixture: ComponentFixture<RadioGroupTemplateComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [RadioGroupTemplateComponent],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RadioGroupTemplateComponent);

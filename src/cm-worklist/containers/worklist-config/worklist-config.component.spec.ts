@@ -24,8 +24,8 @@ describe('WorklistConfigComponent', () => {
   let component: WorklistConfigComponent;
   let fixture: ComponentFixture<WorklistConfigComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [WorklistConfigComponent],
       imports: [
         HttpClientTestingModule,
@@ -54,7 +54,7 @@ describe('WorklistConfigComponent', () => {
         ApiWorklistService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     const th = new TestHarness();

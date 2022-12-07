@@ -1770,7 +1770,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openModuleForm(
             episodeModal.content.episoderesult.EncounterOID,
             episodeModal.content.episoderesult.PatientOID || 0,
-            episodeModal.content.formResult.OID,
+            typeof(episodeModal.content.formResult) !== 'string' ? episodeModal.content.formResult?.OID : null,
             nonPatientName,
             episodeModal.content.episoderesult.FunctionCode
           );
@@ -2156,7 +2156,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           episodeModal.content.focusResults.FunctionCode,
           patientOID,
           encounterOID,
-          episodeModal.content.episodeOID,
+          Number(episodeModal.content?.episodeOID),
           this.nonpatientName,
           this.messageRef,
           this.modalRef,

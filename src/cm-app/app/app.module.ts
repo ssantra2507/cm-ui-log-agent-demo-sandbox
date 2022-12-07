@@ -10,7 +10,7 @@ import { GridsterModule } from 'angular-gridster2';
 import { DxReportDesignerModule, DxReportViewerModule } from 'devexpress-reporting-angular';
 import { DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
 import 'focus-within-polyfill';
-import { ModalModule } from 'ngx-bootstrap/modal';
+import { ModalModule,BsModalService } from 'ngx-bootstrap/modal';
 import { SortableModule } from 'ngx-bootstrap/sortable';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -143,6 +143,8 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     { provide: RollbarService, useFactory: rollbarFactory },
     HelpService,
+    BsModalService,
+    HttpClientModule
   ],
   exports: [FavoritelookupComponent],
   bootstrap: [AppComponent],

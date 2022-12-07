@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { async, ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -39,8 +39,8 @@ describe('AboutComponent', () => {
   let deviceDetectService: DeviceDetectorService;
   let sanitizer: DomSanitizer;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [AboutComponent],
       imports: [
         BrowserAnimationsModule,
@@ -66,15 +66,16 @@ describe('AboutComponent', () => {
         ApiHomeService,
         ApiAuthService,
         ApiPatientService,
+        AuthenticationService
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(AboutComponent);
     component = fixture.componentInstance;
     authenticationService = TestBed.inject(AuthenticationService);
-    modalRef = TestBed.get(BsModalRef);
+    modalRef = TestBed.inject(BsModalRef);
     modalService = TestBed.inject(BsModalService);
     coreService = TestBed.inject(CoreService);
     homeService = TestBed.inject(HomeService);
@@ -88,6 +89,26 @@ describe('AboutComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should call on close button clicked', fakeAsync(() => {
+    spyOn(component, 'close');
+  
+    let button = fixture.debugElement.nativeElement.querySelector('button');
+    button.click();
+    tick();
+    expect(component.close).toHaveBeenCalled();
+  
+  }));
+
+  xit('should call ngOnInit getUser from authentication service', fakeAsync(() => {
+  
+  const service = fixture.debugElement.injector.get(AuthenticationService);
+  const spy_getPostDetails = spyOn(service,"getUser").and.callFake(()=>null);
+
+  component.ngOnInit();
+  tick();
+  expect(spy_getPostDetails).toHaveBeenCalled();
+}));
 
   describe(`ngOnInit`, () => {
     it('should call getAboutInfo', () => {
@@ -121,4 +142,6 @@ describe('AboutComponent', () => {
       expect(component.nonPatient).toEqual('NonPatient, Test');
     });
   });
+
+
 });

@@ -3,7 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MenuService } from './menu.service';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ToastrModule } from 'ngx-toastr';
@@ -20,6 +20,7 @@ import {
 } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 describe('MenuService', () => {
   beforeEach(() =>
@@ -35,7 +36,8 @@ describe('MenuService', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
-        ReactiveFormsModule,
+        ModalModule.forRoot(),
+        ReactiveFormsModule
       ],
       providers: [
         BsModalService,
@@ -51,6 +53,7 @@ describe('MenuService', () => {
         EncounterService,
         HelpService,
         ReportsService,
+        Utilities
       ],
     })
   );

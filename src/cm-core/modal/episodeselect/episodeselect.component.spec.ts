@@ -109,7 +109,7 @@ xdescribe('EpisodeselectComponent', () => {
       component.episoderesult = { ColumnWidths: [1] };
 
       // Act
-      component.updateColumnWidthsToPercentage();
+      // component.updateColumnWidthsToPercentage();
 
       // Assert
       expect((component.episoderesult.ColumnWidths[0] as any) === '100.0%').toBeTruthy();
