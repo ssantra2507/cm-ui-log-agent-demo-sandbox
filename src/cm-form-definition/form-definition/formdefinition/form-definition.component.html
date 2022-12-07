@@ -65,11 +65,7 @@
             style="overflow-x: auto"
           >
             <div [ngSwitch]="tab">
-              <cm-app-fields-tab
-                *ngSwitchCase="'Fields'"
-                [functionCode]="functionCode"
-                [fieldsTabData]="fieldsTabData"
-              ></cm-app-fields-tab>
+              <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
               <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
               <cm-app-forms-tab *ngSwitchCase="'Form'" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
             </div>
@@ -89,11 +85,7 @@
             style="overflow-x: auto"
           >
             <div [ngSwitch]="tab">
-              <cm-app-fields-tab
-                *ngSwitchCase="'Fields'"
-                [functionCode]="functionCode"
-                [fieldsTabData]="fieldsTabData"
-              ></cm-app-fields-tab>
+              <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
               <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
               <cm-app-forms-tab *ngSwitchCase="'Form'" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
               <cm-app-description-tab
