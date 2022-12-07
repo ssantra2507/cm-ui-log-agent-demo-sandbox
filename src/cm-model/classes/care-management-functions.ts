@@ -24,6 +24,7 @@ export class CMFunction {
     | 'openFocusLookup'
     | 'openRemoteDataEntryLookup'
     | 'openUserFieldDefinitionLookup'
+    | 'openRemoteDataEntryParameterLookup'
     | 'routerLink';
   ActionArgs?: string[];
   DisplayCode?: string;
@@ -821,6 +822,14 @@ export class CareManagementFunctions {
       },
     },
     {
+      FunctionCode: MidasFunctions.RDEP,
+      DisplayName: 'RDE Parameters',
+      ClickAction: 'openRemoteDataEntryParameterLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Patient Explorer',
       FunctionCode: MidasFunctions.NAV,
       ClickAction: 'openPatientLookup',
@@ -1394,6 +1403,11 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.RDEEHE,
             DisplayName: 'Employee Health',
             DisplayCode: 'RDEEHE',
+          },
+          {
+            FunctionCode: MidasFunctions.RDEP,
+            DisplayName: 'Parameter',
+            DisplayCode: 'RDEP',
           },
         ],
       },

@@ -11,6 +11,7 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
+import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 
@@ -121,14 +122,16 @@ export class MenuService {
         });
       }
 
-      menuItems.push({
-        label: 'Form Designer',
-        icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-        styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
-        items: this.formDesignerRDESubMenuArray.map((item) => {
-          return this.buildMenuItem(item, true, isIPadScreen);
-        }),
-      });
+      if (this.formDesignerRDESubMenuArray.length > 0) {
+        menuItems.push({
+          label: 'Form Designer',
+          icon: isIPadScreen ? 'fa fa-file-invoice' : '',
+          styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
+          items: this.formDesignerRDESubMenuArray.map((item) => {
+            return this.buildMenuItem(item, true, isIPadScreen);
+          }),
+        });
+      }
     }
     this.storedHeaderMenuItems = menuItems;
     return menuItems;
@@ -142,6 +145,7 @@ export class MenuService {
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.entryArray);
     this.traverseCMFunctionForAccess(this.lookupArray);
+    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray)
   }
 
   /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
@@ -223,10 +227,12 @@ export class MenuService {
         : undefined,
       command: item.ClickAction
         ? (event) => {
-            if (this[item.ClickAction] && this.checkFooterTabsItem(item)) {
-              this[item.ClickAction](item, event);
-            } else {
-              this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+            if (this.checkFooterTabsItem(item)) {
+              if (this[item.ClickAction]) {
+                this[item.ClickAction](item, event);
+              } else {
+                this.toastr.success(`${item.ClickAction} is not a valid function.`, 'Warning!');
+              }
             }
           }
         : isIPadScreen
@@ -334,6 +340,22 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+  }
+
+  public openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event): void {
+    if (event?.originalEvent) {
+      event.originalEvent.preventDefault();
+    } else {
+      event.preventDefault();
+    }
+
+    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
+      {
+        cmFunction,
+      },
+      'patient-lookup-modal'
+    );
+    this.modalService.show(RdeParameterLookupComponent, modalOptions);
   }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {

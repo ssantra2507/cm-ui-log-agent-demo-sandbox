@@ -1,7 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
 
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="d-flex flex-column">
+  <div class="d-flex flex-column main-content-pt-header-expanded-without-patient">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- top button bar -->
       <div class="container-fluid form-top-bar">
@@ -16,7 +16,7 @@
         </div>
       </div>
       <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding alloybody risk-background ipad-container-padding">
+      <div #mainform class="container-fluid alloybody risk-background ipad-container-padding">
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
@@ -39,68 +39,70 @@
             </div>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
+
+          <div #mainform class="container-fluid no-padding alloybody form-background patient-relations-form">
+            <div class="row h-100">
+              <div class="col d-sm-none d-xs-none d-md-flex"></div>
+              <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+                <tabset type="pills" justified="true" #formTabs *ngIf="isEsd">
+                  <tab
+                    heading="{{ tab | titlecase }}"
+                    (selectTab)="onTabSelect($event)"
+                    [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+                    *ngFor="let tab of tabsUFD"
+                  >
+                    <div
+                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
+                      style="overflow-x: auto"
+                    >
+                      <div [ngSwitch]="tab">
+                        <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
+                        <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+                        <cm-app-forms-tab
+                          *ngSwitchCase="'Form'"
+                          [defaultPromptWidth]="defaultPromptWidth"
+                        ></cm-app-forms-tab>
+                      </div>
+                    </div>
+                  </tab>
+                </tabset>
+                <tabset type="pills" justified="true" #formTabs *ngIf="isRDE">
+                  <tab
+                    heading="{{ tab | titlecase }}"
+                    (selectTab)="onTabSelect($event)"
+                    [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+                    *ngFor="let tab of tabsRDE"
+                  >
+                    <div
+                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
+                      style="overflow-x: auto"
+                    >
+                      <div [ngSwitch]="tab">
+                        <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
+                        <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+                        <cm-app-forms-tab
+                          *ngSwitchCase="'Form'"
+                          [defaultPromptWidth]="defaultPromptWidth"
+                        ></cm-app-forms-tab>
+                        <cm-app-description-tab
+                          *ngSwitchCase="'Description'"
+                          [description]="description"
+                        ></cm-app-description-tab>
+                        <div *ngSwitchDefault>{{ tab }} data</div>
+                      </div>
+                    </div>
+                  </tab>
+                </tabset>
+              </div>
+              <div class="col d-sm-none d-xs-none d-md-flex"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </form>
 
-<div
-  #mainform
-  class="container-fluid no-padding alloybody form-background patient-relations-form ipad-container-padding"
->
-  <div class="row h-100">
-    <div class="col d-sm-none d-xs-none d-md-flex"></div>
-    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-      <tabset type="pills" justified="true" #formTabs *ngIf="isEsd">
-        <tab
-          heading="{{ tab | titlecase }}"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-          *ngFor="let tab of tabsUFD"
-        >
-          <div
-            class="container-fluid"
-            [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
-            <div [ngSwitch]="tab">
-              <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
-              <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
-              <cm-app-forms-tab *ngSwitchCase="'Form'" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
-            </div>
-          </div>
-        </tab>
-      </tabset>
-      <tabset type="pills" justified="true" #formTabs *ngIf="isRDE">
-        <tab
-          heading="{{ tab | titlecase }}"
-          (selectTab)="onTabSelect($event)"
-          [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
-          *ngFor="let tab of tabsRDE"
-        >
-          <div
-            class="container-fluid"
-            [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-            style="overflow-x: auto"
-          >
-            <div [ngSwitch]="tab">
-              <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
-              <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
-              <cm-app-forms-tab *ngSwitchCase="'Form'" [defaultPromptWidth]="defaultPromptWidth"></cm-app-forms-tab>
-              <cm-app-description-tab
-                *ngSwitchCase="'Description'"
-                [description]="description"
-              ></cm-app-description-tab>
-              <div *ngSwitchDefault>{{ tab }} data</div>
-            </div>
-          </div>
-        </tab>
-      </tabset>
-    </div>
-    <div class="col d-sm-none d-xs-none d-md-flex"></div>
-  </div>
-</div>
 <!-- bottom bar (save) -->
 <div class="container-fluid lower-button-bar">
   <div class="row">

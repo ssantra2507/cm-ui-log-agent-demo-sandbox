@@ -811,6 +811,9 @@ input:active {
 .main-content-pt-header-expanded {
   height: calc(100vh - 215px);
 }
+.main-content-pt-header-expanded-without-patient {
+  height: calc(100vh - 135px);
+}
 
 .main-content-pt-header-collapsed {
   height: calc(100vh - 166px);

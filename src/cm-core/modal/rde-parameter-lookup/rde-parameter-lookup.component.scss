@@ -1,0 +1,45 @@
+@import 'src/cm-app/variables.scss';
+
+.header-margin {
+  margin-bottom: 2vh;
+}
+
+@media (min-width: 768px) and (hover: none) {
+  .btn-light:hover {
+    color: $conduentblue;
+    border: 1px solid $conduentblue;
+  }
+}
+
+.btn-width {
+  width: 112px;
+}
+
+.focus-row {
+  padding-bottom: 30px;
+}
+
+
+.focus-id-box {
+  min-height: 85px;
+  min-width: 374px;
+  width: 100%;
+}
+.textarea-alignment{
+  max-height: 350px;
+  overflow: auto;
+  margin-top: -10px;
+}
+
+.dependent-grid-label {
+  font-weight: bold;
+}
+.layout-tabset {
+  margin: 15px;
+}
+.parameter-id-box {
+  width: 100%;
+}
+.pt-p8 {
+  padding-top: 0.7rem;
+}
