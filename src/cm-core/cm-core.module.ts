@@ -79,6 +79,7 @@ import { RemoveCharsPipe } from './pipes/remove-chars.pipe';
 import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
+import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
 
 
 /** CORE module used for common application functionality */
@@ -140,7 +141,8 @@ import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/us
     RemoveCharsPipe,
     SanitizeHtmlPipe,
     FileViewerComponent,
-    UserFieldsDefinitionComponent
+    UserFieldsDefinitionComponent,
+    RdeParameterLookupComponent
   ],
   imports: [
     CommonModule,

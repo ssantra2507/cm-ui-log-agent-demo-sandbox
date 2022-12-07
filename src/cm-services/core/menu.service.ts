@@ -11,6 +11,7 @@ import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-m
 import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
+import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
 
@@ -339,6 +340,22 @@ export class MenuService {
       'patient-lookup-modal'
     );
     this.modalService.show(RemoteDataentryLookupComponent, modalOptions);
+  }
+
+  public openRemoteDataEntryParameterLookup(cmFunction: CMFunction, event): void {
+    if (event?.originalEvent) {
+      event.originalEvent.preventDefault();
+    } else {
+      event.preventDefault();
+    }
+
+    const modalOptions = Utilities.getModalOptions<RdeParameterLookupComponent>(
+      {
+        cmFunction,
+      },
+      'patient-lookup-modal'
+    );
+    this.modalService.show(RdeParameterLookupComponent, modalOptions);
   }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
