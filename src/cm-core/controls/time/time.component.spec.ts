@@ -8,8 +8,8 @@ describe('TimeComponent', () => {
   let component: TimeComponent;
   let fixture: ComponentFixture<TimeComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [TimeComponent],
       imports: [
         ToastrModule.forRoot({
@@ -23,7 +23,7 @@ describe('TimeComponent', () => {
         TooltipModule.forRoot(),
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(TimeComponent);

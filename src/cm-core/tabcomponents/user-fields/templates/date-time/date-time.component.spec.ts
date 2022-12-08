@@ -5,11 +5,11 @@ xdescribe('DateTimeComponent', () => {
   let component: FormlyDateTimeComponent;
   let fixture: ComponentFixture<FormlyDateTimeComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [FormlyDateTimeComponent],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FormlyDateTimeComponent);

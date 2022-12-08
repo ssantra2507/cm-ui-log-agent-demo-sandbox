@@ -122,7 +122,7 @@ xdescribe('DictionaryComponent', () => {
   it('onSelect', () => {
     const ev = { item: { OID: 23, Name: 'Test', Code: '12' } };
     component.onSelect(ev);
-    component.onSelect({});
+    component.onSelect({ item:{}});
     expect(component).toBeTruthy();
   });
 });
