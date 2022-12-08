@@ -4,7 +4,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
 import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -38,31 +38,31 @@ export class FormDefinitionComponent
   implements OnInit
 {
   /**Name : for storing formName */
-  name: string;
+  public name: string;
   /** Focus Entry Form */
-  theForm = this.getDefaultFormDefinition();
+  public theForm = this.getDefaultFormDefinition();
   /** submitForm Subscription */
-  submitFormSubscription: Subscription;
+  private submitFormSubscription: Subscription;
   /** cancelForm Subscription */
-  cancelFormSubscription: Subscription;
+  private cancelFormSubscription: Subscription;
   //FormOID - form OID */
-  formOID: number = 0;
+  public formOID: number = 0;
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   /**   Tabs for UFD */
-  tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
+  public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for UFD */
-  tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
+  public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
   /** isEdit to check the for is edit mode or create mode */
-  isEdit: boolean;
-  defaultPromptWidth: number;
-  fieldsTabData;
-  rulesTabData;
+  public isEdit: boolean;
+  public defaultPromptWidth: number;
+  public fieldsTabData;
+  public rulesTabData;
   /** isEsd is used to check form type is user definition */
-  isEsd: boolean = false;
-  isRDE: boolean = false;
+  public isEsd: boolean = false;
+  public isRDE: boolean = false;
 
-  description: string;
+  public description: string;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -159,13 +159,12 @@ export class FormDefinitionComponent
         OID: this.formOID,
         Name: this.theForm.value.name,
       };
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+      this.afterSuccessfulSave();
       this.AccessLogSaved = true;
     } else {
       this.theData = {
         Name: this.name,
       };
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
     }
   }
 
@@ -173,13 +172,14 @@ export class FormDefinitionComponent
   public goBack(): void {
     this.openItemsService.removeItem(this.footerItemIndex);
     this.router.navigate([this.getReturnRoute()]);
+    this.unsubscribeHandler();
   }
 
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner.show();
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
-      (response) => {
+      (response: FocusCriteriaDefn) => {
         if (response) {
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
