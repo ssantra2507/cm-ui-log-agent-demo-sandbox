@@ -1,16 +1,12 @@
-<form [formGroup]="theForm" >
-<div class="row mb-lg-2">
+<form [formGroup]="theForm">
+  <div class="row mb-lg-2 mt-1">
     <div class="col-lg-1 col-md-12 control-line-height">
-      <label class="mb-0">Description</label>
+      <label class="mb-0 labelStyle">Description:</label>
     </div>
     <div class="col-lg-11 col-md-12 pr-3">
-      <span class="anchor">      
-        <cm-comment
-        formControlName="Description"
-        id="Description"
-        [value]="description"
-        ></cm-comment>
+      <span class="anchor">
+        <cm-comment formControlName="Description" id="Description" [value]="description"></cm-comment>
       </span>
     </div>
-  </div>    
+  </div>
 </form>
