@@ -31,8 +31,8 @@ describe('RGContactsComponent', () => {
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+   await TestBed.configureTestingModule({
       declarations: [RGContactsComponent, DictionaryComponent, DateComponent, TimeComponent, TextComponent],
       imports: [
         ReactiveFormsModule,
@@ -53,7 +53,7 @@ describe('RGContactsComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
       providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }, BsModalService, DatePipe, Utilities],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RGContactsComponent);

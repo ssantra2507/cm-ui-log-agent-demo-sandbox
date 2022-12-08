@@ -11,6 +11,7 @@ xdescribe('FormlyDateComponent', () => {
     TestBed.configureTestingModule({
       declarations: [FormlyDateComponent],
       schemas: [NO_ERRORS_SCHEMA],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   }));
 

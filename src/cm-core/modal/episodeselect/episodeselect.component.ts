@@ -38,7 +38,7 @@ export class EpisodeselectComponent implements OnInit {
   formResult: EpisodeLUResultsEpisode | string = null;
 
   /** Non-Patient object passed into the episode lookup. */
-  nonpatient: string = null;
+  nonpatient = null;
 
   /** flag for determining which form type user is on. */
   toggleformsflag: boolean;

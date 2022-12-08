@@ -29,6 +29,7 @@ export class DetailMessageComponent extends CleanUpComponent implements OnInit {
   purpose: string;
   /** this represents the OID of surgical procedure */
   public iSurgOID: number;
+  public formclosed = null;
   /** constructor method for the message dialog
    * @param modalRef is the NGX Bootstrap Modal dialog object
    * @param coreService is the core service for the Care Management application

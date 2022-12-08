@@ -10,7 +10,7 @@ import { Keepalive } from '@ng-idle/keepalive';
 import { ListboxModule } from 'primeng/listbox';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { NO_ERRORS_SCHEMA, Directive } from '@angular/core';
+import { NO_ERRORS_SCHEMA, Directive, Injectable } from '@angular/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DatePipe } from '@angular/common';
 import { ToastrModule } from 'ngx-toastr';
@@ -33,12 +33,30 @@ class MockAuthenticationService extends AuthenticationService {
   }
 }
 
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
+
 describe('FocusUnauthSelectPatientComponent', () => {
   let component: FocusUnauthSelectPatientComponent;
   let fixture: ComponentFixture<FocusUnauthSelectPatientComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -65,7 +83,7 @@ describe('FocusUnauthSelectPatientComponent', () => {
         CMValidators,
         DatePipe,
         Idle,
-        IdleExpiry,
+        { provide: IdleExpiry, useClass: MockExpiry },
         ApiPatientService,
         ApiCoreService,
         ApiAuthService,
@@ -75,7 +93,7 @@ describe('FocusUnauthSelectPatientComponent', () => {
         ApiRDEService,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FocusUnauthSelectPatientComponent);
