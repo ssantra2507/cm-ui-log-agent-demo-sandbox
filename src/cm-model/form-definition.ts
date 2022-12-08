@@ -9,3 +9,17 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formName: string;
   encounterOID: number;
 }
+
+export enum UFDTabs {
+  'Fields',
+  'Rules',
+  'Form',
+}
+
+export enum RDETabs {
+  'Fields',
+  'Rules',
+  'Description',
+  'Form',
+  'Save Options',
+}
