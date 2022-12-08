@@ -1,5 +1,5 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -8,13 +8,16 @@ import { TableModule } from 'primeng/table';
 import { TestHarness } from 'src/cm-core/classes/testharness';
 import { BrowserDynamicTestingModule } from '@angular/platform-browser-dynamic/testing';
 import { SpecialinstructionsComponent } from './specialinstructions.component';
+import { HttpClient } from '@angular/common/http';
 
 describe('SpecialinstructionsComponent', () => {
   let component: SpecialinstructionsComponent;
   let fixture: ComponentFixture<SpecialinstructionsComponent>;
+  let httpClient: HttpClient;
+  let httpTestingController: HttpTestingController;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [SpecialinstructionsComponent],
       imports: [
         RouterTestingModule,
@@ -25,11 +28,13 @@ describe('SpecialinstructionsComponent', () => {
       ],
       providers: [BsModalService, BsModalRef],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(SpecialinstructionsComponent);
     component = fixture.componentInstance;
+    httpClient = TestBed.inject(HttpClient);
+    httpTestingController = TestBed.inject(HttpTestingController)
     fixture.detectChanges();
   });
 

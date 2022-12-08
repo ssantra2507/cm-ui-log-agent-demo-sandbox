@@ -6,12 +6,12 @@ describe('UIControlComponent', () => {
   let component: TextComponent; //use text component, as need concreate class with template
   let fixture: ComponentFixture<TextComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [TextComponent],
       imports: [TooltipModule.forRoot()],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(TextComponent);

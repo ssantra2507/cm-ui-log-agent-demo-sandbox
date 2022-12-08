@@ -24,6 +24,7 @@ describe('SummaryActionsComponent', () => {
         NgIdleKeepaliveModule.forRoot(),
       ],
       providers: [BsModalService, ComponentLoaderFactory, PositioningService, Utilities],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   });
 

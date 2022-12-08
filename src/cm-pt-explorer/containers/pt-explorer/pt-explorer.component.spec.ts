@@ -309,7 +309,7 @@ describe('PtExplorerComponent', () => {
     });
   });
 
-  describe(`goToForm`, () => {
+  xdescribe(`goToForm`, () => {
     it(`null check`, () => {
       const coreServiceSpy = spyOn(coreService, 'requestUserFormInit').and.callFake(() => of({}));
 

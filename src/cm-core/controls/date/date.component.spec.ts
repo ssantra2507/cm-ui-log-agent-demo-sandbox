@@ -1,18 +1,22 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { async, ComponentFixture, fakeAsync, flush, TestBed } from '@angular/core/testing';
 import { ToastrModule } from 'ngx-toastr';
 import { DateComponent } from './date.component';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { DatePipe } from '@angular/common';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { BsDatepickerConfig, BsDatepickerDirective } from 'ngx-bootstrap/datepicker';
+import { DeviceDetectorService } from 'ngx-device-detector';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
 describe('DateComponent', () => {
   let component: DateComponent;
   let fixture: ComponentFixture<DateComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [DateComponent],
       imports: [
+        BrowserAnimationsModule,
         BsDatepickerModule.forRoot(),
         ToastrModule.forRoot({
           positionClass: 'toast-bottom-center',
@@ -23,9 +27,9 @@ describe('DateComponent', () => {
         }),
         TooltipModule.forRoot(),
       ],
-      providers: [DatePipe],
+      providers: [DatePipe, BsDatepickerConfig, BsDatepickerDirective, DeviceDetectorService],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(DateComponent);
@@ -102,13 +106,15 @@ describe('DateComponent', () => {
   });
 
   describe('DateComponent - onKeyPress Tests', () => {
-    it('event null test', () => {
+    it('event null test', fakeAsync(() => {
       component.fromCalendar = true;
       component.isOpen = true;
+      fixture.detectChanges();
       component.onKeyPress(null);
       expect(component.fromCalendar).toEqual(false);
       expect(component.isOpen).toEqual(true);
-    });
+      flush();
+    }));
     it('event undefined test', () => {
       component.fromCalendar = true;
       component.isOpen = true;

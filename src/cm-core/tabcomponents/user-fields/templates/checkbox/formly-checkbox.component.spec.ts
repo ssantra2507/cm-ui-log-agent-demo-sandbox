@@ -7,12 +7,12 @@ xdescribe('FormlyCheckboxComponent', () => {
   let component: FormlyCheckboxComponent;
   let fixture: ComponentFixture<FormlyCheckboxComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [FormlyCheckboxComponent],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FormlyCheckboxComponent);

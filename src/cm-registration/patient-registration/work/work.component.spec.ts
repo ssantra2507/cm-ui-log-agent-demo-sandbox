@@ -55,6 +55,7 @@ describe('RGWorkComponent', () => {
         ApiPatientService,
         Utilities,
       ],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
   }));
 

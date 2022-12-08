@@ -24,8 +24,8 @@ describe('MedicalComponent', () => {
   let fixture: ComponentFixture<MedicalComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [MedicalComponent, DictionaryComponent],
       imports: [
         FormsModule,
@@ -55,7 +55,7 @@ describe('MedicalComponent', () => {
         Utilities,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(MedicalComponent);

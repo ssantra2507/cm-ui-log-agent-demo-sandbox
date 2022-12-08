@@ -24,8 +24,11 @@ import {
   FocusService as ApiFocusService,
   FocusDefnType,
 } from 'projects/cm-midas-api';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { BrowserTestingModule } from '@angular/platform-browser/testing';
+import { Injectable } from '@angular/core';
 
-const modalOptions = {
+const modalOptions: any = {
   initialState: {
     title: 'test',
     message: 'test',
@@ -41,14 +44,32 @@ const modalOptions = {
   class: 'message-dialog',
 };
 
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
+
 describe('FormEntryComponent', () => {
   let component: FormEntryComponent;
   let fixture: ComponentFixture<FormEntryComponent>;
   let modalService: BsModalService;
   let modalRef: BsModalRef;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -80,15 +101,18 @@ describe('FormEntryComponent', () => {
         ApiWorklistService,
         ApiRDEService,
         ApiFocusService,
+        { provide: FormEntryComponent, useClass: CleanUpComponent },
+        { provide: IdleExpiry, useClass: MockExpiry },
+        BrowserTestingModule,
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(FormEntryComponent);
     component = fixture.componentInstance;
-    modalService = TestBed.get(BsModalService);
-    modalRef = TestBed.get(BsModalRef);
+    modalService = TestBed.inject(BsModalService);
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 

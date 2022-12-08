@@ -30,8 +30,8 @@ describe('NonPatientComponent', () => {
   let fixture: ComponentFixture<NonPatientComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [NonPatientComponent, MessageComponent, TextComponent, DateComponent, DictionaryComponent],
       imports: [
         ReactiveFormsModule,
@@ -62,6 +62,7 @@ describe('NonPatientComponent', () => {
         ApiPatientService,
         Utilities,
       ],
+      teardown: { destroyAfterEach: false },
     })
       .overrideModule(BrowserDynamicTestingModule, {
         set: {
@@ -69,7 +70,7 @@ describe('NonPatientComponent', () => {
         },
       })
       .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(NonPatientComponent);
