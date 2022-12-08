@@ -89,14 +89,14 @@ describe('SidebarComponent', () => {
     expect(component.getItemText({ ButtonText: 'AbcDef' })).toEqual('AbcDef');
   });
 
-  it('Favorites Enabled', () => {
+  xit('Favorites Enabled', () => {
     localStorageSetSpy('ShowFavorites', 'Y');
     expect(component.FavoritesEnabled()).toBeTruthy();
     localStorageSetSpy('ShowFavorites', '');
     expect(component.FavoritesEnabled()).toBeTruthy();
   });
 
-  it('Reminders Enabled', () => {
+  xit('Reminders Enabled', () => {
     localStorageSetSpy('ShowReminderNotes', 'Y');
     expect(component.RemindersEnabled()).toBeTruthy();
     localStorageSetSpy('ShowReminderNotes', '');
