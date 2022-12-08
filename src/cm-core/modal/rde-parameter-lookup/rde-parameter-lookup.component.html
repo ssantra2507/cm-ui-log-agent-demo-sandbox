@@ -31,7 +31,7 @@
                     <div class="col-md-4 left-padding">
                       <label class="checkboxinput pl-0 pr-1 float-left">
                         <input class="form-check-input" type="checkbox" id="riskCheck" name="chEmployeeHealth"
-                          id="chkLiability" value="Liability" formControlName="riskCheckBox" />
+                          id="chkLiability" value="Liability" formControlName="RDERiskScreen" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">{{ constantRDE.risk }}</label>
@@ -40,7 +40,7 @@
                     <div class="col-md-4 left-padding">
                       <label class="checkboxinput pl-0 pr-1 float-left">
                         <input class="form-check-input" type="checkbox" id="patCheck" name="chPatientRelations"
-                          formControlName="patientCheckBox" />
+                          formControlName="RDEPatrelScreen" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">{{ constantRDE.patRelation }}</label>
@@ -48,7 +48,7 @@
                     <div class="col-md-4 left-padding">
                       <label class="checkboxinput pl-0 pr-1 float-left">
                         <input class="form-check-input" type="checkbox" id="empCheck" name="chEmployeeHealth"
-                          formControlName="employeeCheckBox" />
+                          formControlName="RDEEmployeeScreen" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">{{ constantRDE.empHealth }}</label>
@@ -82,7 +82,7 @@
                 {{ constantRDE.facilityLookup }}
               </div>
               <div class="col-lg-8 col-md-12 p-0">
-                <select class="form-icon-field form-control dict-control p-0" id="ddlSelector" formControlName="field">
+                <select class="form-icon-field form-control dict-control p-0" id="ddlSelector" formControlName="FacilityIsDictionary">
                   <option *ngFor="let field of constantRDE.fieldValue; let i = index; trackBy:trackById"
                     [value]="field.id">{{ field.name }}</option>
                 </select>
