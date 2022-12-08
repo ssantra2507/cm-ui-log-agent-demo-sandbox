@@ -101,9 +101,9 @@ once the form is saved."
       <p class="text-grey"><i>No comments entered</i></p>
     </div>
     <!-- Inquiry Mode Comment -->
-    <div *ngIf="getOldComment().length < 1 && inquire">
+    <div *ngIf="getOldComment().length < 1 && disabled">
       <textarea
-        class="form-control w-100 text-grey"
+        class="form-control w-100"
         [maxlength]="maximumCharacters(-1)"
         formControlName="NewComment"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"
