@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -18,7 +18,7 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],
 })
-export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit {
+export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   title = 'User Fields Definition';
   functioncode: MidasFunctions;
   public userFieldItems: UserFieldItem[] = [];
@@ -33,6 +33,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   patientOID = 0;
   encounterOID = 0;
   episodeOID = 0;
+  encounterTableHeight: number;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -64,6 +65,11 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     );
   }
 
+  @HostListener('window:orientationchange', ['$event'])
+  onOrientationChange() {
+    setTimeout(() => this.lookupTabScrollHeight(), 100);
+}
+
   ngOnInit(): void {
     this.subSink.sink = this.userFieldDefinitionService.getUserFieldDefinitionList().subscribe((response) => {
       this.userFieldItems = response.UserFieldItems.sort((secondUserFieldItem, firstUserFieldItems) =>
@@ -71,6 +77,24 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
       );
       this.selectedUFD = this.userFieldItems[0].OID;
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.lookupTabScrollHeight();
+  }
+
+  public lookupTabScrollHeight(): void {
+    const deviceWidth = window.innerWidth;
+    const deviceHeight = window.innerHeight;
+    if (deviceWidth >= 1200 && deviceWidth < 1500) {
+      this.encounterTableHeight = 474;
+    } else if (deviceWidth > 1500 && deviceWidth < 2000 && deviceHeight > 1000) {
+      this.encounterTableHeight = 230;
+    } else if (deviceWidth <= 840 && deviceHeight <= 1042) {
+      this.encounterTableHeight = 810;
+    } else {
+      this.encounterTableHeight = 535;
+    }
   }
 
   public submitUFD() {

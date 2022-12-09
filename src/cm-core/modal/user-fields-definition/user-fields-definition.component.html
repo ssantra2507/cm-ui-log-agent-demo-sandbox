@@ -27,7 +27,7 @@
   </div>
 </div>
 <label class="row ml-3 mt-2 mb-2 mr-3">Select one:</label>
-<div class="row ml-3 mt-2 mb-2 mr-3 h-100">
+<div class="row ml-3 mt-2 mr-3" [style.Height.px]="encounterTableHeight + 10">
   <p-listbox
     #listbox
     [options]="userFieldItems"
@@ -45,11 +45,11 @@
     </ng-template>
   </p-listbox>
 </div>
-<div class="row cm-popup-position w-100">
+<div class="row btn-footer">
   <div class="col text-center">
     <button #btnOK type="submit" (click)="submitUFD()" class="btn btn-primary btn-rounded m-2 btn-width">
       OK
     </button>
-    <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
+    <button class="btn btn-light m-2 btn-width" (click)="close()">Close</button>
   </div>
 </div>
