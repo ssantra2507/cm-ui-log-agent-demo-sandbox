@@ -53,7 +53,7 @@ export class constantRDEParameter {
   static risk = 'Risk';
   static patRelation = 'Patient Relations';
   static empHealth = 'Employee Health';
-  static helpText = 'Help Text :';
-  static facilityLookup = 'Facility Lookup Style :';
-  static field = 'Field :';
+  static helpText = 'Help Text';
+  static facilityLookup = 'Facility Lookup Style';
+  static field = 'Field';
 }
