@@ -6,3 +6,14 @@
   padding: 5px !important;
   font-size: 12px !important;
 }
+@media screen and (max-width: 960px) {
+  :host ::ng-deep #tblRulesTab .p-datatable-thead > tr > th {
+    display: table-cell !important;
+  }
+  :host ::ng-deep #tblRulesTab .p-datatable-tbody > tr > td {
+    display: table-cell !important;
+    width: 100% !important;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
