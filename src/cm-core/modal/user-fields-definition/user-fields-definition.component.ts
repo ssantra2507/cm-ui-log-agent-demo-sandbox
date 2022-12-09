@@ -12,6 +12,7 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { constantNumber } from 'src/cm-core/classes/constant';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
@@ -86,14 +87,14 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   public lookupTabScrollHeight(): void {
     const deviceWidth = window.innerWidth;
     const deviceHeight = window.innerHeight;
-    if (deviceWidth >= 1200 && deviceWidth < 1500) {
-      this.encounterTableHeight = 474;
-    } else if (deviceWidth > 1500 && deviceWidth < 2000 && deviceHeight > 1000) {
-      this.encounterTableHeight = 230;
-    } else if (deviceWidth <= 840 && deviceHeight <= 1042) {
-      this.encounterTableHeight = 810;
+    if (deviceWidth >= constantNumber.thousandTwoHundred && deviceWidth < constantNumber.thousandFiveHundred) {
+      this.encounterTableHeight = constantNumber.fourSeventyFour;
+    } else if (deviceWidth > constantNumber.thousandFiveHundred && deviceWidth < constantNumber.twoThousand && deviceHeight > constantNumber.thousand) {
+      this.encounterTableHeight = constantNumber.twoThirty;
+    } else if (deviceWidth <= constantNumber.eightForty && deviceHeight <= constantNumber.thousandFortyTwo) {
+      this.encounterTableHeight = constantNumber.eightTen;
     } else {
-      this.encounterTableHeight = 535;
+      this.encounterTableHeight = constantNumber.fiveThirtyFive;
     }
   }
 
