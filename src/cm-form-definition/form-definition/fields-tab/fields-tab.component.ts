@@ -13,6 +13,7 @@ export class FieldsTabComponent
   implements OnInit, OnChanges
 {
   @Input() fieldsTabData;
+  @Input() displayDeactivatedItems;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
   selectedFields;
@@ -25,8 +26,14 @@ export class FieldsTabComponent
   ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.fieldsTabData && this.fieldsTabData) {
-      this.fieldsData = this.fieldsTabData;
+    if (
+      (changes.fieldsTabData || changes.displayDeactivatedItems) &&
+      this.fieldsTabData &&
+      this.displayDeactivatedItems !== undefined
+    ) {
+      this.fieldsData = this.fieldsTabData.filter((x: FocusCriteriaDefnCriteria) =>
+        Boolean(this.displayDeactivatedItems || x.Active)
+      );
       this.selectedFields = this.fieldsData[0];
     }
   }

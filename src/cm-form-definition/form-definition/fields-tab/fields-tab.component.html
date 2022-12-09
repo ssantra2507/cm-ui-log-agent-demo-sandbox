@@ -1,6 +1,6 @@
 <div class="container-fluid focus-container">
   <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-    <p-table [value]="fieldsTabData" [columns]="columns" [(selection)]="selectedFields" selectionMode="single">
+    <p-table [value]="fieldsData" [columns]="columns" [(selection)]="selectedFields" selectionMode="single">
       <ng-template pTemplate="header" let-columns>
         <tr>
           <th *ngFor="let col of columns" pResizableColumn>
