@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { RulesTabComponent } from './rules-tab.component';
 
@@ -8,7 +9,10 @@ describe('RulesTabComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ RulesTabComponent ]
+      declarations: [ RulesTabComponent ],
+      providers: [
+        BsModalService,
+      ]
     })
     .compileComponents();
 
