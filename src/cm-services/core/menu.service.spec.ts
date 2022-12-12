@@ -16,11 +16,13 @@ import {
   FunctionListItem,
   HelpService,
   PatientService,
+  RDEService,
   ReportsService,
 } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('MenuService', () => {
   beforeEach(() =>
@@ -54,6 +56,8 @@ describe('MenuService', () => {
         HelpService,
         ReportsService,
         Utilities,
+        RDEService,
+        CMValidators,
       ],
     })
   );
