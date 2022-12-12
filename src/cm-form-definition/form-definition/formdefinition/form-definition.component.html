@@ -58,12 +58,12 @@
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
-                          [fieldsTabData]="fieldsTabData"
+                          [theModel]="fieldsTabData"
                           [displayDeactivatedItems]="displayDeactivatedItems"
                         ></cm-app-fields-tab>
                         <cm-app-rules-tab
                           *ngSwitchCase="'Rules'"
-                          [rulesTabData]="rulesTabData"
+                          [theModel]="rulesTabData"
                           [displayDeactivatedItems]="displayDeactivatedItems"
                         ></cm-app-rules-tab>
                         <cm-app-forms-tab
@@ -88,12 +88,12 @@
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
-                          [fieldsTabData]="fieldsTabData"
+                          [theModel]="fieldsTabData"
                           [displayDeactivatedItems]="displayDeactivatedItems"
                         ></cm-app-fields-tab>
                         <cm-app-rules-tab
                           *ngSwitchCase="'Rules'"
-                          [rulesTabData]="rulesTabData"
+                          [theModel]="rulesTabData"
                           [displayDeactivatedItems]="displayDeactivatedItems"
                         ></cm-app-rules-tab>
                         <cm-app-forms-tab

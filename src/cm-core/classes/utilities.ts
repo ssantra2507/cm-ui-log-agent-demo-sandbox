@@ -839,6 +839,15 @@ export class Utilities {
       document.body.removeChild(link);
     }
   }
+
+  /** Function to filter and array based on a flag
+   * @param items Array of the data
+   * @param flag Items are filter based on the value of the flag
+   * @param propToCheck If flag is false, this prop is used to filter the array
+   */
+  public static filterArrayWithFlag(items: Array<object>, flag: boolean, propToCheck: string) {
+    return items.filter((x) => flag || x[propToCheck]);
+  }
 }
 
 /**
