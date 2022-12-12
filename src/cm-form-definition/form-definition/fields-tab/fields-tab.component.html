@@ -27,7 +27,7 @@
             <input class="ml-3" type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
           </td>
           <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
-          <td></td>
+          <td *ngIf="!definitionGridData.MemberOf"></td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
