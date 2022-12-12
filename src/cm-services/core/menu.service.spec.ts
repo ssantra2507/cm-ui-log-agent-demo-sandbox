@@ -37,7 +37,7 @@ describe('MenuService', () => {
           tapToDismiss: true,
         }),
         ModalModule.forRoot(),
-        ReactiveFormsModule
+        ReactiveFormsModule,
       ],
       providers: [
         BsModalService,
@@ -53,7 +53,7 @@ describe('MenuService', () => {
         EncounterService,
         HelpService,
         ReportsService,
-        Utilities
+        Utilities,
       ],
     })
   );
@@ -153,6 +153,32 @@ describe('MenuService', () => {
     };
     service.openFocusLookup(cmfunctionMock, eventMock);
     expect(openFocusLookupSpy).toHaveBeenCalled();
+  });
+
+  it('should open open Remote Data Entry Parameter Lookup', () => {
+    const service: MenuService = TestBed.inject(MenuService);
+    const rdeParameterLookup = spyOn(service, 'openRemoteDataEntryParameterLookup').and.callThrough();
+    const functionMock: CMFunction = {
+      FunctionCode: 'RDEP',
+      DisplayName: 'RDE Parameters',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: false,
+      },
+      DisplayCode: 'RDEP',
+    };
+    const eventMock = {
+      originalEvent: {
+        isTrusted: true,
+        preventDefault: () => true,
+      },
+      item: {
+        label: 'RDE Parameters',
+        styleClass: 'p-submenu-dropdown-item',
+      },
+    };
+    service.openRemoteDataEntryParameterLookup(functionMock, eventMock);
+    expect(rdeParameterLookup).toHaveBeenCalled();
   });
 
   it('should open user defined lookup', () => {
