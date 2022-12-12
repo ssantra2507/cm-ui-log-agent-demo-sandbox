@@ -51,10 +51,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsUFD"
                   >
-                    <div
-                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
-                      style="overflow-x: auto"
-                    >
+                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
@@ -81,10 +78,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsRDE"
                   >
-                    <div
-                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
-                      style="overflow-x: auto"
-                    >
+                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
