@@ -27,7 +27,7 @@ export class constantRDEParameter {
     },
     {
       id: 'true',
-      name: 'Dictonary Lookup',
+      name: 'Dictionary Lookup',
     },
   ];
 
