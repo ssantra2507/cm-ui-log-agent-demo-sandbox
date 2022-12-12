@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, HostListener, OnInit } from '@angular/core';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -12,13 +12,14 @@ import { Navigation } from 'src/cm-core/classes/navigation';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { FormBuilder } from '@angular/forms';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
+import { constantNumber } from 'src/cm-core/classes/constant';
 
 @Component({
   selector: 'cm-app-user-fields-definition',
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],
 })
-export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit {
+export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   title = 'User Fields Definition';
   functioncode: MidasFunctions;
   public userFieldItems: UserFieldItem[] = [];
@@ -33,6 +34,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   patientOID = 0;
   encounterOID = 0;
   episodeOID = 0;
+  encounterTableHeight: number;
 
   /** class constructor
    * @param UserFieldDefinitionService
@@ -64,6 +66,11 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     );
   }
 
+  @HostListener('window:orientationchange', ['$event'])
+  onOrientationChange() {
+    setTimeout(() => this.lookupTabScrollHeight(), 100);
+}
+
   ngOnInit(): void {
     this.subSink.sink = this.userFieldDefinitionService.getUserFieldDefinitionList().subscribe((response) => {
       this.userFieldItems = response.UserFieldItems.sort((secondUserFieldItem, firstUserFieldItems) =>
@@ -71,6 +78,24 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
       );
       this.selectedUFD = this.userFieldItems[0].OID;
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.lookupTabScrollHeight();
+  }
+
+  public lookupTabScrollHeight(): void {
+    const deviceWidth = window.innerWidth;
+    const deviceHeight = window.innerHeight;
+    if (deviceWidth >= constantNumber.thousandTwoHundred && deviceWidth < constantNumber.thousandFiveHundred) {
+      this.encounterTableHeight = constantNumber.fourSeventyFour;
+    } else if (deviceWidth > constantNumber.thousandFiveHundred && deviceWidth < constantNumber.twoThousand && deviceHeight > constantNumber.thousand) {
+      this.encounterTableHeight = constantNumber.twoThirty;
+    } else if (deviceWidth <= constantNumber.eightForty && deviceHeight <= constantNumber.thousandFortyTwo) {
+      this.encounterTableHeight = constantNumber.eightTen;
+    } else {
+      this.encounterTableHeight = constantNumber.fiveThirtyFive;
+    }
   }
 
   public submitUFD() {
