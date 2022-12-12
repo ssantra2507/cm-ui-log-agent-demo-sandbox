@@ -63,6 +63,7 @@ export class FormDefinitionComponent
   public isRDE: boolean = false;
 
   public description: string;
+  displayDeactivatedItems: boolean;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -181,6 +182,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
+          this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
