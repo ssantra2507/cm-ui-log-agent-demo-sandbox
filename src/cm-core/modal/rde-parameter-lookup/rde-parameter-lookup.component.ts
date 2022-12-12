@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, RDEParameters } from '../../../../projects/cm-midas-api';
+import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
 import { CMFunction } from '../../../cm-model/classes/care-management-functions';
 import { constantRDE, constantRDEParameter } from '../../classes/constant';
 import { HelpService } from '../../../cm-help/service/help.service';
@@ -11,6 +11,8 @@ import { CMValidators } from '../../classes/validators';
 import { Utilities } from '../../classes/utilities';
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { CleanUpComponent } from '../../classes/clean-up-component';
+import { AccessLogService } from 'src/cm-services/public-api';
+import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 
 /**fieldObject model for tracking object by id */
 interface fieldObject {
@@ -51,6 +53,10 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   previousField: string;
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDEParameter;
+  /** accessLogID returned by auditlog */
+  accessLogID: number;
+  /** accessLog used for audit logs */
+  accessLog: AccessLog = GetDefaultAccessLog();
 
   /**
    * @param helpService is the instance of Help Service
@@ -60,6 +66,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param fb is the form builder
    * @param modalService - Modal Service
    * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param AccessLogService access log service
    */
   constructor(
     protected helpService: HelpService,
@@ -68,7 +75,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     protected fb: FormBuilder,
     protected customValidators: CMValidators,
     protected modalService: BsModalService,
-    private toastr: ToastrService
+    private toastr: ToastrService,
+    private accessLogService: AccessLogService
   ) {
     super();
   }
@@ -100,9 +108,11 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
             this.modalRef.hide();
+            this.saveRemoteDataEntryParameter();
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
             this.modalRef.hide();
+            this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
           }
         }
       });
@@ -197,6 +207,45 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         this.theForm?.get('textArea')?.setValue('');
       }
     }
+  }
+
+    /**Save the data */
+    public saveRemoteDataEntryParameter(): void {
+      this.rdeParameters.FacilityIsDictionary = this.theForm.value.FacilityIsDictionary;
+      this.rdeParameters.RDEEmployeeScreen = this.theForm.value.RDEEmployeeScreen;
+      this.rdeParameters.RDEPatrelScreen = this.theForm.value.RDEPatrelScreen;
+      this.rdeParameters.RDERiskScreen = this.theForm.value.RDERiskScreen;
+      this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility); //Updating redeparameters object helper text properties
+      this.subSink.sink = this.rdeParameterService?.setRdeParameter(this.rdeParameters).subscribe(
+        (response) => {
+          if (response) {
+            this.modalRef.hide();
+            this.accessLogAdd(AccessLogAction.None, this.accessLog, this.cmFunction?.FunctionCode);
+          }
+        },
+        () => {
+          this.toastr.warning('Something went wrong, please try after sometime.', '', {
+            positionClass: 'toast-top-center',
+          });
+        }
+      );
+    }
+
+     /** accessLogAdd - adds an entry to the audit trails
+   *
+   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog - accesslog to work with
+   */
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions) {
+    accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    accessLog.GenericID = '0';
+    accessLog.FunctionCode = functionCode;
+    this.accessLogService.addAuditLog(accessLog).subscribe(
+      (response) => {
+        this.accessLogID = response;
+      },
+      (err) => console.log(err)
+    );
   }
 
   public trackById(index: number, facility: fieldObject): string {
