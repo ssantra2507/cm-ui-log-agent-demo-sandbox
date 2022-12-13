@@ -30,7 +30,7 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
       this.theModel &&
       this.displayDeactivatedItems !== undefined
     ) {
-      this.rulesData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.rulesData = this.theModel;
       this.selectedRule = this.rulesData[0];
     }
   }
