@@ -114,9 +114,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
             this.modalRef.hide();
-            if(this.isSaved !== false){
-            this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
-            }
             this.isSaved = false;
           }
         }
