@@ -46,6 +46,8 @@ export class AccessLogService {
           accessLog = this.getCloseAccessLog(accessLog, OID);
         } else if (AccessLogAction.None === accessLog.Action) {
           accessLog = this.getEmptyCloseAccessLog(accessLog, OID);
+        }else {
+          accessLog = this.getEmptyCloseAccessLog(accessLog, OID);
         }
         break;
       case AccessLogAction.Delete:
