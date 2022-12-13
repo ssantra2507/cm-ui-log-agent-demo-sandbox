@@ -133,9 +133,10 @@
 }
 
 .userFieldDefinition-lookup-modal .modal-content {
-  @extend .large-modal-content;
-  min-width: min(500px, 95vw);
-  min-height: min(600px, 92vh);
+  min-height: min(470px, 92vh);
+  resize: none;
+  min-width: 470px;
+  max-width: 470px !important;
 }
 
 .select-focus-modal .modal-content {
