@@ -1,7 +1,23 @@
 .normalField {
   font-weight: lighter;
 }
+:host ::ng-deep .p-datatable .p-datatable-thead > tr > th {
+  border-right: none !important;
+}
+
 :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
   padding: 5px !important;
   font-size: 12px !important;
+}
+@media screen and (max-width: 960px) {
+  :host ::ng-deep #tblFieldsTab .p-datatable-thead > tr > th {
+    display: table-cell !important;
+    border-right: none !important;
+  }
+  :host ::ng-deep #tblFieldsTab .p-datatable-tbody > tr > td {
+    display: table-cell !important;
+    width: 100% !important;
+    align-items: center;
+    justify-content: space-between;
+  }
 }

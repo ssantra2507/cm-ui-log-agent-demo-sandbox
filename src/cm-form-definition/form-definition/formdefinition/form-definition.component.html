@@ -51,13 +51,18 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsUFD"
                   >
-                    <div
-                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
-                      style="overflow-x: auto"
-                    >
+                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
-                        <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
-                        <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+                        <cm-app-fields-tab
+                          *ngSwitchCase="'Fields'"
+                          [theModel]="fieldsTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-fields-tab>
+                        <cm-app-rules-tab
+                          *ngSwitchCase="'Rules'"
+                          [theModel]="rulesTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-rules-tab>
                         <cm-app-forms-tab
                           *ngSwitchCase="'Form'"
                           [defaultPromptWidth]="defaultPromptWidth"
@@ -73,13 +78,18 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsRDE"
                   >
-                    <div
-                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
-                      style="overflow-x: auto"
-                    >
+                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
-                        <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
-                        <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+                        <cm-app-fields-tab
+                          *ngSwitchCase="'Fields'"
+                          [theModel]="fieldsTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-fields-tab>
+                        <cm-app-rules-tab
+                          *ngSwitchCase="'Rules'"
+                          [theModel]="rulesTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-rules-tab>
                         <cm-app-forms-tab
                           *ngSwitchCase="'Form'"
                           [defaultPromptWidth]="defaultPromptWidth"
