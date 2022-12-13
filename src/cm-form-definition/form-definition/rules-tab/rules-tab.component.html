@@ -13,9 +13,12 @@
     >
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" pResizableColumn>
-            <span *ngIf="col === 'Apply Rule' || col === 'Rule Name'"><span class="required"> * </span>{{ col }}</span>
-            <span *ngIf="col !== 'Apply Rule' && col !== 'Rule Name'">{{ col }}</span>
+          <th
+            [ngClass]="{ 'required-table-header': col === 'Apply Rule' || col === 'Rule Name' }"
+            *ngFor="let col of columns"
+            pResizableColumn
+          >
+            {{ col }}
           </th>
         </tr>
       </ng-template>
