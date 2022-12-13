@@ -1,8 +1,31 @@
 p-listbox {
-    width: 100%;
-    height: 100%;
+  width: 100%;
+  height: 480px;
 }
 
 .btn-width {
-    width: 112px;
+  width: 112px;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1050px) and (orientation: portrait) {
+  p-listbox {
+    height: 780px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1050px) and (orientation: landscape) {
+  p-listbox {
+    height: 540px;
+    background-color: red;
+  }
+}
+
+.cm-listbox .p-highlight {
+  color: #fff !important;
+  background-color: #007ad9 !important;
+}
+
+.cm-listbox .p-listbox-item {
+  border: none !important;
+  padding: 10px !important;
 }

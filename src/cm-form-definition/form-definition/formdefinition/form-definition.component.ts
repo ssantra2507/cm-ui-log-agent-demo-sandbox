@@ -63,6 +63,7 @@ export class FormDefinitionComponent
   public isRDE: boolean = false;
 
   public description: string;
+  public formTitle: string;
   displayDeactivatedItems: boolean;
 
   /** Constructor for current instance.
@@ -311,20 +312,24 @@ export class FormDefinitionComponent
       case MidasFunctions.RDEDR: {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
+        this.formTitle = 'Risk Remote Data Inquiry Definition';
         break;
       }
       case MidasFunctions.RDEEHE: {
         this.isRDE = true;
         definitionName = constantRDE.employeeHealthRDE;
+        this.formTitle = 'Employee Health Remote Data Entry Definition';
         break;
       }
       case MidasFunctions.RDEDP: {
         this.isRDE = true;
         definitionName = constantRDE.patrelRDE;
+        this.formTitle = 'Pat Rel Remote Data Entry Definition';
         break;
       }
       case MidasFunctions.ESD: {
         definitionName = constantRDE.UserFieldDefinition;
+        this.formTitle = 'User Fields Definition';
         break;
       }
       default: {
@@ -354,6 +359,8 @@ export class FormDefinitionComponent
       this.spinner.hide();
     }
   }
+
+  public getTitleText() {}
 
   protected getDataToStore(): FormDefinitionStorageEntity {
     this.updateModelFromForm();
