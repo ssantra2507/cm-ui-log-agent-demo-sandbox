@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
-import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
 import { CMFunction } from '../../../cm-model/classes/care-management-functions';
@@ -25,7 +25,7 @@ interface fieldObject {
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
 
-export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit {
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy{
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
   /** object containing message panel */
@@ -57,6 +57,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   accessLogID: number;
   /** accessLog used for audit logs */
   accessLog: AccessLog = GetDefaultAccessLog();
+  /** isSaved is checked data saved or not*/
+  isSaved : boolean;
 
   /**
    * @param helpService is the instance of Help Service
@@ -112,7 +114,10 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
             this.modalRef.hide();
+            if(this.isSaved !== false){
             this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
+            }
+            this.isSaved = false;
           }
         }
       });
@@ -162,6 +167,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       FacilityIsDictionary: new FormControl(''),
       facility: new FormControl('Facility'),
       textArea: new FormControl('', [
+        Validators.maxLength(250),
         this.customValidators.noInvalidCacheCharacters(),
         this.customValidators.noWhitespaceValidator(),
       ]),
@@ -220,7 +226,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         (response) => {
           if (response) {
             this.modalRef.hide();
-            this.accessLogAdd(AccessLogAction.None, this.accessLog, this.cmFunction?.FunctionCode);
+            this.isSaved = true;
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
           }
         },
         () => {
@@ -279,5 +286,21 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
+   /** closeAccessLog - called from unsubscribeHandler -
+   * adds accesslog when moving from openitem to openitem
+   * @param fromCloseEvent used when browser is being closed
+   */
+    closeAccessLog(fromCloseEvent?: boolean) {
+        if(this.isSaved){
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
+        }else{
+          this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
+        }
+      return;
+    }
+
+    ngOnDestroy(): void {
+     this.closeAccessLog();
+        }
 
 }
