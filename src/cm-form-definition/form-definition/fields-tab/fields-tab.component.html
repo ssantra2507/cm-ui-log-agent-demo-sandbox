@@ -6,6 +6,8 @@
       [columns]="columns"
       [(selection)]="selectedFields"
       selectionMode="single"
+      [scrollable]="true"
+      [scrollHeight]="getTableHeight()"
     >
       <ng-template pTemplate="header" let-columns>
         <tr>
