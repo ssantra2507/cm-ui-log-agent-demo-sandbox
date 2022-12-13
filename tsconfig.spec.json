@@ -1,9 +1,29 @@
+// {
+//   "extends": "./tsconfig.json",
+//   "compilerOptions": {
+//     "outDir": "./out-tsc/spec",
+//     "types": ["jasmine", "node"]
+//   },
+//   "files": ["src/cm-app/test.ts", "src/cm-app/polyfills.ts"],
+//   "include": ["src/**/*.spec.ts", "src/**/*.d.ts"]
+// }
 {
   "extends": "./tsconfig.json",
+
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
+
     "types": ["jasmine", "node"]
   },
-  "files": ["src/cm-app/test.ts", "src/cm-app/polyfills.ts"],
-  "include": ["src/**/*.spec.ts", "src/**/*.d.ts"]
+
+  "files": [
+    "src/cm-app/test.ts",
+    "src/cm-app/polyfills.ts",
+    "src/cm-form-definition/form-definition/description-tab/description-tab.component.spec.ts"
+  ],
+
+  "include": [
+    "src/cm-form-definition/form-definition/description-tab/description-tab.component.spec.ts",
+    "src/**/**/**/**/*.d.ts"
+  ]
 }

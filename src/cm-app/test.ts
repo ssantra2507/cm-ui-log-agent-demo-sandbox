@@ -11,6 +11,7 @@ declare const require: any;
 getTestBed().initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
 // Then we find all the tests.
 /** context defines the context of the test */
-const context = require.context('src', true, /\.spec\.ts$/);
+// const context = require.context('src', true, /\.spec\.ts$/);
+const context = require.context('src', true, /description-tab.component\.spec\.ts$/);
 // And load the modules.
 context.keys().map(context);
