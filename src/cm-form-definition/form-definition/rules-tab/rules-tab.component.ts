@@ -2,7 +2,6 @@ import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, 
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { UserFormDefnRule } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { Table } from 'primeng/table';
 
 @Component({
@@ -30,7 +29,7 @@ export class RulesTabComponent extends MidasTabPushComponent<UserFormDefnRule[]>
       this.theModel &&
       this.displayDeactivatedItems !== undefined
     ) {
-      this.rulesData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.rulesData = this.theModel;
       this.selectedRule = this.rulesData[0];
     }
   }
