@@ -2,7 +2,6 @@ import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, 
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { UserFormDefnRule } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { Table } from 'primeng/table';
 
 @Component({

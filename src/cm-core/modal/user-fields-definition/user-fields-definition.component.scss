@@ -16,7 +16,6 @@ p-listbox {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1050px) and (orientation: landscape) {
   p-listbox {
     height: 540px;
-    background-color: red;
   }
 }
 
@@ -28,4 +27,12 @@ p-listbox {
 .cm-listbox .p-listbox-item {
   border: none !important;
   padding: 10px !important;
+}
+
+.cm-listbox .p-listbox-list {
+  margin-top: 0px;
+}
+
+.cm-listbox {
+  border-radius: 3px;
 }

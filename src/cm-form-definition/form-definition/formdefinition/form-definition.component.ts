@@ -65,6 +65,7 @@ export class FormDefinitionComponent
   public description: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
+  public closeBtnLabel: string = 'Close';
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -312,7 +313,7 @@ export class FormDefinitionComponent
       case MidasFunctions.RDEDR: {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
-        this.formTitle = 'Risk Remote Data Inquiry Definition';
+        this.formTitle = 'Risk Remote Data  Definition';
         break;
       }
       case MidasFunctions.RDEEHE: {
