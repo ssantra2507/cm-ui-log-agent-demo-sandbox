@@ -6,11 +6,19 @@
       [columns]="columns"
       [(selection)]="selectedFields"
       selectionMode="single"
+      [scrollable]="true"
+      [scrollHeight]="getTableHeight()"
+      [columnResizeMode]="'expand'"
+      [resizableColumns]="true"
     >
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" pResizableColumn>
-            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? 'required' : ''">{{ col }}</span>
+          <th
+            [ngClass]="{ 'required-table-header': col === 'Field Name' || col === 'Response Type' }"
+            *ngFor="let col of columns"
+            pResizableColumn
+          >
+            {{ col }}
           </th>
         </tr>
       </ng-template>
