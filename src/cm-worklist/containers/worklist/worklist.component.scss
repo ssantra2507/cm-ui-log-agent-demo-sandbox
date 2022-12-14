@@ -190,6 +190,12 @@ span.worklist-item-text {
 
         .p-datatable-wrapper {
             height: inherit !important;
+
+            .p-datatable-table {
+              .p-datatable-tbody {
+                padding-left: 3px;
+              }
+            }
           }
       }
     }
