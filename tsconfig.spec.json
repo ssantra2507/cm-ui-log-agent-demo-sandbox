@@ -19,11 +19,11 @@
   "files": [
     "src/cm-app/test.ts",
     "src/cm-app/polyfills.ts",
-    "src/cm-form-definition/form-definition/description-tab/description-tab.component.spec.ts"
+    "src/cm-form-definition/form-definition/save-option-tab/save-option-tab.component.spec.ts"
   ],
 
   "include": [
-    "src/cm-form-definition/form-definition/description-tab/description-tab.component.spec.ts",
+    "src/cm-form-definition/form-definition/save-option-tab/save-option-tab.component.spec.ts",
     "src/**/**/**/**/*.d.ts"
   ]
 }

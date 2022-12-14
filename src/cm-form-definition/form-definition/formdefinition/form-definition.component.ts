@@ -63,6 +63,11 @@ export class FormDefinitionComponent
   isRDE: boolean = false;
 
   description: string;
+  rDESaveText: string;
+  rDESaveLinkUrl: string;
+  rDESaveLinkLabel: string;
+  rDESaveLinkPtName: boolean = false;
+  rDESaveButtonDisplay: string;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -184,6 +189,11 @@ export class FormDefinitionComponent
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
+          this.rDESaveText = response.RDESaveText;
+          this.rDESaveLinkUrl = response.RDESaveLinkUrl;
+          this.rDESaveLinkLabel = response.RDESaveLinkLabel;
+          this.rDESaveLinkPtName = response.RDESaveLinkPtName;
+          this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
