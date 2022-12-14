@@ -76,7 +76,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
 
   public submitUFD() {
     this.accessLogAdd(AccessLogAction.Access, this.accessLog);
-    if (!this.selectedUFD) {
+    if (!this.selectedUFD && this.selectedUFD !== 0) {
       this.toastr.error('Please select a User Field Definition');
     } else {
       this.nv.navigate(

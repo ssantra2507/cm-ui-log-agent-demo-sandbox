@@ -313,7 +313,7 @@ export class FormDefinitionComponent
       case MidasFunctions.RDEDR: {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
-        this.formTitle = 'Risk Remote Data  Definition';
+        this.formTitle = 'Risk Remote Data Entry Definition';
         break;
       }
       case MidasFunctions.RDEEHE: {
