@@ -136,6 +136,7 @@
   min-height: min(470px, 92vh);
   min-width: 470px;
   max-width: 470px !important;
+  resize: none;
 }
 
 .select-focus-modal .modal-content {
