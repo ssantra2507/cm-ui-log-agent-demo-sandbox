@@ -32,19 +32,19 @@ export class SaveOptionTabComponent implements OnInit, OnChanges {
     ];
   }
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.rDESaveText && this.rDESaveText) {
+    if (changes.rDESaveText) {
       this.theForm.get('RDESaveText').setValue(this.rDESaveText);
     }
-    if (changes.rDESaveLinkUrl && this.rDESaveLinkUrl) {
+    if (changes.rDESaveLinkUrl) {
       this.theForm.get('RDESaveLinkUrl').setValue(this.rDESaveLinkUrl);
     }
-    if (changes.rDESaveLinkLabel && this.rDESaveLinkLabel) {
+    if (changes.rDESaveLinkLabel) {
       this.theForm.get('RDESaveLinkLabel').setValue(this.rDESaveLinkLabel);
     }
-    if (changes.rDESaveLinkPtName && this.rDESaveLinkPtName) {
+    if (changes.rDESaveLinkPtName) {
       this.theForm.get('RDESaveLinkPtName').setValue(this.rDESaveLinkPtName);
     }
-    if (changes.rDESaveButtonDisplay && this.rDESaveButtonDisplay) {
+    if (changes.rDESaveButtonDisplay) {
       this.theForm.get('RDESaveButtonDisplay').setValue(this.rDESaveButtonDisplay);
     }
   }
