@@ -3,7 +3,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { FieldsTabComponent } from './fields-tab.component';
 
-describe('FieldsTabComponent', () => {
+xdescribe('FieldsTabComponent', () => {
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
 
