@@ -23,3 +23,10 @@ export enum RDETabs {
   'Form',
   'Save Options',
 }
+
+export enum FDTabs {
+  'Fields',
+  'Rules',
+  'Qualifying Criteria',
+  'Form',
+}

@@ -11,7 +11,7 @@ import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormDefinitionStorageEntity, RDETabs, UFDTabs } from 'src/cm-model/form-definition';
+import { FormDefinitionStorageEntity, RDETabs, UFDTabs, FDTabs } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -51,6 +51,8 @@ export class FormDefinitionComponent
   constantRDE = constantRDE;
   /**   Tabs for UFD */
   public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
+  /**   Tabs for FD */
+  public tabsFD: string[] = Object.keys(FDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for UFD */
   public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
   /** isEdit to check the for is edit mode or create mode */
@@ -61,7 +63,9 @@ export class FormDefinitionComponent
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
   public isRDE: boolean = false;
-
+  public isFD: boolean = false;
+  public allowLoadFromLastEntry: boolean = false;
+  public focusRestriction: string;
   public description: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
@@ -148,6 +152,9 @@ export class FormDefinitionComponent
     if (this.functionCode === 'ESD') {
       this.isEsd = true;
     }
+    if (this.functionCode === 'FD') {
+      this.isFD = true;
+    }
   }
   /** for saving form details */
 
@@ -189,6 +196,8 @@ export class FormDefinitionComponent
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
           this.defaultPromptWidth = response.PromptColumnWidth;
+          this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
+          this.focusRestriction = response.FocusRestriction.Name;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
@@ -331,6 +340,11 @@ export class FormDefinitionComponent
       case MidasFunctions.ESD: {
         definitionName = constantRDE.UserFieldDefinition;
         this.formTitle = 'User Fields Definition';
+        break;
+      }
+      case MidasFunctions.FD: {
+        definitionName = constantRDE.FocusDefinition;
+        this.formTitle = 'Focus Definition';
         break;
       }
       default: {

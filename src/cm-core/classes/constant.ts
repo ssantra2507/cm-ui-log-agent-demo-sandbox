@@ -6,6 +6,7 @@ export class constantRDE {
   static UserFieldDefinition = 'User Field Definition';
   static FocusDefnRisk = 'FocusDefnRisk';
   static FocusDefnEmpHealth = 'FocusDefnEmpHealth';
+  static FocusDefinition = 'Focus Definition';
   static FocusDefnPatRelations = 'FocusDefnPatRelations';
   static DuplicateMessage = ' is an existing Remote Data Entry name. Use another name.';
   static Name = 'Name';

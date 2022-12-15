@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
@@ -9,17 +10,30 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 })
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges {
   @Input() defaultPromptWidth;
+  @Input() allowLoadFromLastEntry;
+  @Input() focusRestriction;
   promtWidth: number = 0;
+  isAllowLastEntryData: boolean = false;
+  isFocusDefinition: boolean = false;
+  focusRestrictionData: string;
 
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
+  constructor(
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef,
+    protected route: ActivatedRoute
+  ) {
     super(modalService, cdRef);
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.isFocusDefinition = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.defaultPromptWidth && this.defaultPromptWidth !== undefined) {
       this.promtWidth = this.defaultPromptWidth;
+      this.isAllowLastEntryData = this.allowLoadFromLastEntry;
+      this.focusRestrictionData = this.focusRestriction;
     }
   }
 }

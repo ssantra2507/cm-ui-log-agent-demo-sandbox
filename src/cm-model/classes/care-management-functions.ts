@@ -324,6 +324,34 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
     },
   };
+  public static FocusDefinitionDef: CMModuleFunction = {
+    IDEdit: MidasFunctions.FD,
+    IDView: 'FDI' as MidasFunctions,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/formdefinition/entry',
+    // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
+    MidFMNumber: 0,
+    GlobalReference: [],
+    GetPillKey: (
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + formOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      formOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, formOID, episodeOID];
+    },
+  };
   public static RdeDefinitionRisk: CMModuleFunction = {
     IDEdit: MidasFunctions.RDEDR,
     IDView: 'RDEDRI' as MidasFunctions,
