@@ -251,7 +251,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       (response) => {
         this.accessLogID = response;
       },
-      (err) => console.log(err)
+      /**access log is a backend activity so no need to display error on UI side */
+      (err) => console.error('Error adding access log', err)
     );
   }
 
