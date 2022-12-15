@@ -28,6 +28,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { MessageComponent } from '../message/message.component';
+import { throwError } from 'rxjs';
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
@@ -239,6 +240,19 @@ describe('RemotedataentrylookupComponent', () => {
       // Assert
       expect(hideSpy).toHaveBeenCalled();
       expect(goToFormSpy).toHaveBeenCalled();
+
+    });
+    it(`Should be called getFormValue errorcheck`, () => {
+
+      component.theForm.value.rdeName = 'Test'
+      fixture.detectChanges();
+
+      const getFormValueAddSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(throwError({ status: 404 }));
+
+      component.saveRemoteDataEntry();
+
+
+      expect(getFormValueAddSpy).toHaveBeenCalled();
 
     });
     it(`should call goNext`, () => {
