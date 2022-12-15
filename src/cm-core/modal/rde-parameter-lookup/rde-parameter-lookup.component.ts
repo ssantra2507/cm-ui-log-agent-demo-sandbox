@@ -2,6 +2,8 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { AccessLogService } from 'src/cm-services/public-api';
+import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
 import { CMFunction } from '../../../cm-model/classes/care-management-functions';
 import { constantRDE, constantRDEParameter } from '../../classes/constant';
@@ -11,8 +13,6 @@ import { CMValidators } from '../../classes/validators';
 import { Utilities } from '../../classes/utilities';
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { CleanUpComponent } from '../../classes/clean-up-component';
-import { AccessLogService } from 'src/cm-services/public-api';
-import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 
 /**fieldObject model for tracking object by id */
 interface fieldObject {
@@ -289,9 +289,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   }
    /** closeAccessLog - called from unsubscribeHandler -
    * adds accesslog when moving from openitem to openitem
-   * @param fromCloseEvent used when browser is being closed
    */
-    closeAccessLog(fromCloseEvent?: boolean) {
+    closeAccessLog() {
         if(this.isSaved){
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
         }else{
