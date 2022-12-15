@@ -22,7 +22,8 @@
     "prod-build": "npm install && node ./timestamp.js && ng build --configuration=production && node add-web-config.js",
     "code-analysis": "npx jscpd ./src -o ./coverage/caremanagementcoverage -s",
     "build-stats": "ng build --stats-json && npx webpack-bundle-analyzer dist/caremanagement/stats.json",
-    "ipadserve": "ng serve --port 4000 --disable-host-check"
+    "ipadserve": "ng serve --port 4000 --disable-host-check",
+    "increase-heapmemory": "node --max_old_space_size=4096 ./node_modules/@angular/cli/bin/ng test --watch=false --source-map=false"
   },
   "private": true,
   "dependencies": {
