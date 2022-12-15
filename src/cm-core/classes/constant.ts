@@ -27,7 +27,7 @@ export class constantRDEParameter {
     },
     {
       id: 'true',
-      name: 'Dictonary Lookup',
+      name: 'Dictionary Lookup',
     },
   ];
 
@@ -53,7 +53,20 @@ export class constantRDEParameter {
   static risk = 'Risk';
   static patRelation = 'Patient Relations';
   static empHealth = 'Employee Health';
-  static helpText = 'Help Text :';
-  static facilityLookup = 'Facility Lookup Style :';
-  static field = 'Field :';
+  static helpText = 'Help Text';
+  static facilityLookup = 'Facility Lookup Style';
+  static field = 'Field';
+}
+
+export class constantNumber {
+  static thousandTwoHundred = 1200;
+  static thousandFiveHundred = 1500;
+  static twoThousand = 2000;
+  static thousand = 1000;
+  static thousandFortyTwo = 1042;
+  static fourSeventyFour = 474;
+  static twoThirty = 230;
+  static eightForty = 840;
+  static eightTen = 810;
+  static fiveThirtyFive = 535;
 }

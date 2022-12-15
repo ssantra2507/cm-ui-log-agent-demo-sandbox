@@ -210,7 +210,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
             switch (this.dbFunctionCode) {
               case 'FPRE':
               case 'FPRI':
-                this.lookupRef = this.modalService.show(ProcesslookupComponent, modalOptions);
+                this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(ProcesslookupComponent, modalOptions);
                 break;
               case 'FEE':
                 if (this.selectedPatient) {

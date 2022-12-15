@@ -29,8 +29,8 @@ describe('RGHomeComponent', () => {
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       declarations: [RGHomeComponent, DictionaryComponent, TextComponent],
       imports: [
         ReactiveFormsModule,
@@ -58,8 +58,9 @@ describe('RGHomeComponent', () => {
         ApiPatientService,
         Utilities,
       ],
+      teardown: { destroyAfterEach: false },
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RGHomeComponent);

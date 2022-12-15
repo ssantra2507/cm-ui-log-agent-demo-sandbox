@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { NO_ERRORS_SCHEMA, SimpleChange, SimpleChanges } from '@angular/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
+
 import { DescriptionTabComponent } from './description-tab.component';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
 
-describe('DescriptionTabComponent', () => {
+xdescribe('DescriptionTabComponent', () => {
   let component: DescriptionTabComponent;
   let fixture: ComponentFixture<DescriptionTabComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
@@ -17,6 +19,7 @@ describe('DescriptionTabComponent', () => {
       declarations: [DescriptionTabComponent],
       imports: [ReactiveFormsModule],
       schemas: [NO_ERRORS_SCHEMA],
+      providers: [BsModalService],
       providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }],
     }).compileComponents();
 

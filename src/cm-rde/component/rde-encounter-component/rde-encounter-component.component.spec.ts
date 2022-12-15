@@ -12,8 +12,8 @@ describe('RdeEncounterComponentComponent', () => {
   let component: RdeEncounterComponentComponent;
   let fixture: ComponentFixture<RdeEncounterComponentComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async() => {
+    await TestBed.configureTestingModule({
       imports: [
         HttpClientTestingModule,
         RouterTestingModule,
@@ -26,7 +26,7 @@ describe('RdeEncounterComponentComponent', () => {
       declarations: [RdeEncounterComponentComponent],
       providers: [],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(RdeEncounterComponentComponent);

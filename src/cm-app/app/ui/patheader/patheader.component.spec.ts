@@ -8,7 +8,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { getSamplePatient } from 'src/cm-core/classes/testharness';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, ModalModule,BsModalRef } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import {
   CoreService as ApiCoreService,
@@ -21,10 +21,10 @@ describe('PatHeaderComponent', () => {
   let component: PatHeaderComponent;
   let fixture: ComponentFixture<PatHeaderComponent>;
 
-  beforeEach(async(() => {
+  beforeEach(async() => {
     // mockPatientService = jasmine.createSpyObj(['getPatient', 'isPatientSelected', 'InitializeExpansion']);
 
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       declarations: [PatHeaderComponent],
       imports: [
         HttpClientTestingModule,
@@ -39,6 +39,7 @@ describe('PatHeaderComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
+        ModalModule.forRoot()
       ],
       providers: [
         AuthenticationService,
@@ -48,9 +49,10 @@ describe('PatHeaderComponent', () => {
         ApiAuthService,
         ApiPatientService,
         Utilities,
+        BsModalRef
       ],
     }).compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(PatHeaderComponent);

@@ -25,6 +25,7 @@ import {
 import { QMService } from 'src/cm-services/public-api';
 
 import { QualityReviewComponent } from './quality-review.component';
+import { NgxSpinnerService } from 'ngx-spinner';
 
 describe('QualityReviewComponent', () => {
   let component: QualityReviewComponent;
@@ -46,6 +47,8 @@ describe('QualityReviewComponent', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
+        NgxSpinnerService,
+        FormsModule,ReactiveFormsModule
       ],
       providers: [
         BsModalService,

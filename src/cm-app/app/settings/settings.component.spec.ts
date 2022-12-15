@@ -178,18 +178,18 @@ describe('SettingsComponent', () => {
 
     spyOn(authService, 'getUser').and.callFake(() => midasUser);
 
-    component.userSettings = {
-      primaryFacility: { OID: 0, Name: '', Code: '' },
-      defaultId: { OID: 0, Name: '', Code: '' },
-      defaultReviewer: { OID: 0, Name: '', Code: '' },
-      enableSpellChecker: true,
-      openWorklist: false,
-      defaultImageFormat: '',
-      // TODO: where do we get the other ones? Fake them for now...
-      expandPatientHeader: true,
-      showFavorites: true,
-      showReminderNotes: true,
-    };
+    // component.userSettings = {
+    //   primaryFacility: { OID: 0, Name: '', Code: '' },
+    //   defaultId: { OID: 0, Name: '', Code: '' },
+    //   defaultReviewer: { OID: 0, Name: '', Code: '' },
+    //   enableSpellChecker: true,
+    //   openWorklist: false,
+    //   defaultImageFormat: '',
+    //   // TODO: where do we get the other ones? Fake them for now...
+    //   expandPatientHeader: true,
+    //   showFavorites: true,
+    //   showReminderNotes: true,
+    // };
     component.midasUser = {
       LastLoginDate: '0',
       LastLoginTime: '0',

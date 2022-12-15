@@ -26,6 +26,6 @@ describe('DateSyntaxValidatorDirective', () => {
   });
 
   it('should create component', () => {
-    expect(component).toBeDefined();
+    expect(component).toBeTruthy();
   });
 });

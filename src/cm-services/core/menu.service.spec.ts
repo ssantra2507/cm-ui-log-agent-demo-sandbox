@@ -3,7 +3,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { MenuService } from './menu.service';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ToastrModule } from 'ngx-toastr';
@@ -16,10 +16,13 @@ import {
   FunctionListItem,
   HelpService,
   PatientService,
+  RDEService,
   ReportsService,
 } from 'projects/cm-midas-api';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('MenuService', () => {
   beforeEach(() =>
@@ -35,6 +38,7 @@ describe('MenuService', () => {
           closeButton: true,
           tapToDismiss: true,
         }),
+        ModalModule.forRoot(),
         ReactiveFormsModule,
       ],
       providers: [
@@ -51,6 +55,9 @@ describe('MenuService', () => {
         EncounterService,
         HelpService,
         ReportsService,
+        Utilities,
+        RDEService,
+        CMValidators,
       ],
     })
   );
@@ -150,6 +157,32 @@ describe('MenuService', () => {
     };
     service.openFocusLookup(cmfunctionMock, eventMock);
     expect(openFocusLookupSpy).toHaveBeenCalled();
+  });
+
+  it('should open open Remote Data Entry Parameter Lookup', () => {
+    const service: MenuService = TestBed.inject(MenuService);
+    const rdeParameterLookup = spyOn(service, 'openRemoteDataEntryParameterLookup').and.callThrough();
+    const functionMock: CMFunction = {
+      FunctionCode: 'RDEP',
+      DisplayName: 'RDE Parameters',
+      ClickAction: 'openRemoteDataEntryLookup',
+      LookupOptions: {
+        ReadOnly: false,
+      },
+      DisplayCode: 'RDEP',
+    };
+    const eventMock = {
+      originalEvent: {
+        isTrusted: true,
+        preventDefault: () => true,
+      },
+      item: {
+        label: 'RDE Parameters',
+        styleClass: 'p-submenu-dropdown-item',
+      },
+    };
+    service.openRemoteDataEntryParameterLookup(functionMock, eventMock);
+    expect(rdeParameterLookup).toHaveBeenCalled();
   });
 
   it('should open user defined lookup', () => {

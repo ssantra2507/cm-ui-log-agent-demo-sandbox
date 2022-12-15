@@ -146,10 +146,10 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   protected getDefaultRdeLookupForm(): FormGroup {
     this.previousField = 'Facility'; //Default selected option value need to set here
     return this.fb.group({
-      riskCheckBox: new FormControl(''),
-      patientCheckBox: new FormControl(''),
-      employeeCheckBox: new FormControl(''),
-      field: new FormControl(''),
+      RDERiskScreen: new FormControl(''),
+      RDEPatrelScreen: new FormControl(''),
+      RDEEmployeeScreen: new FormControl(''),
+      FacilityIsDictionary: new FormControl(''),
       facility: new FormControl('Facility'),
       textArea: new FormControl('', [
         this.customValidators.noInvalidCacheCharacters(),
@@ -163,11 +163,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param rdeParameters have contain all the parameter value
    */
   public onAssignedField(rdeParameters): void {
-    this.theForm?.get('riskCheckBox')?.setValue(rdeParameters.RDERiskScreen);
-    this.theForm?.get('patientCheckBox')?.setValue(rdeParameters.RDEPatrelScreen);
-    this.theForm?.get('employeeCheckBox')?.setValue(rdeParameters.RDEEmployeeScreen);
     this.theForm?.get('textArea')?.setValue(rdeParameters.FacilityHelpText);
-    this.theForm?.get('field')?.setValue(rdeParameters.FacilityIsDictionary);
+    this.theForm?.patchValue(rdeParameters);
   }
 
   /**

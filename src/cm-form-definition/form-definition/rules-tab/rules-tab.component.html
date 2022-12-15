@@ -1,10 +1,24 @@
-<div class="container-fluid focus-container">
+<div class="focus-container">
   <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-    <p-table [value]="rulesData" [columns]="columns" [(selection)]="selectedRule" selectionMode="single">
+    <p-table
+      [id]="'tblRulesTab'"
+      [value]="rulesData"
+      [columns]="columns"
+      [(selection)]="selectedRule"
+      selectionMode="single"
+      [scrollable]="true"
+      [scrollHeight]="getTableHeight()"
+      [columnResizeMode]="'expand'"
+      [resizableColumns]="true"
+    >
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" pResizableColumn>
-            <span [ngClass]="col === 'Apply Rule' || col === 'Rule Name' ? '' : 'normalField'"> {{ col }}</span>
+          <th
+            [ngClass]="{ 'required-table-header': col === 'Apply Rule' || col === 'Rule Name' }"
+            *ngFor="let col of columns"
+            pResizableColumn
+          >
+            {{ col }}
           </th>
         </tr>
       </ng-template>
@@ -13,12 +27,12 @@
           <td>{{ ruleGridData.EventType }}</td>
           <td>{{ ruleGridData.Name }}</td>
           <td>
-            <input type="checkbox" *ngIf="ruleGridData.Active === true" checked />
-            <input type="checkbox" *ngIf="ruleGridData.Active === false" />
+            <input class="ml-2" type="checkbox" *ngIf="ruleGridData.Active === true" checked />
+            <input class="ml-2" type="checkbox" *ngIf="ruleGridData.Active === false" />
           </td>
           <td>
-            <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === true" checked />
-            <input type="checkbox" *ngIf="ruleGridData.ApplyAlways === false" />
+            <input class="ml-3" type="checkbox" *ngIf="ruleGridData.ApplyAlways === true" checked />
+            <input class="ml-3" type="checkbox" *ngIf="ruleGridData.ApplyAlways === false" />
           </td>
         </tr>
       </ng-template>
@@ -26,8 +40,8 @@
         <tr>
           <td></td>
           <td></td>
-          <td><input type="checkbox" /></td>
-          <td><input type="checkbox" /></td>
+          <td><input class="ml-2" type="checkbox" /></td>
+          <td><input class="ml-3" type="checkbox" /></td>
         </tr>
         <br />
       </ng-template>

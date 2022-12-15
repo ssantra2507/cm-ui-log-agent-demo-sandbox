@@ -154,7 +154,6 @@ describe('RemotedataentrylookupComponent', () => {
         initialState: {
           title: 'test',
           message: 'test',
-          icon: 'test',
           cancelbuttontext: 'test',
           cancelstyle: 'test',
           responseButtons: [{ text: 'test', value: 'test' }],

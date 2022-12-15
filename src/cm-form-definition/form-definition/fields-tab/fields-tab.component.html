@@ -1,10 +1,24 @@
-<div class="container-fluid focus-container">
+<div class="focus-container">
   <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-    <p-table [value]="fieldsTabData" [columns]="columns" [(selection)]="selectedFields" selectionMode="single">
+    <p-table
+      [id]="'tblFieldsTab'"
+      [value]="fieldsData"
+      [columns]="columns"
+      [(selection)]="selectedFields"
+      selectionMode="single"
+      [scrollable]="true"
+      [scrollHeight]="getTableHeight()"
+      [columnResizeMode]="'expand'"
+      [resizableColumns]="true"
+    >
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns" pResizableColumn>
-            <span [ngClass]="col === 'Field Name' || col === 'Response Type' ? '' : 'normalField'">{{ col }}</span>
+          <th
+            [ngClass]="{ 'required-table-header': col === 'Field Name' || col === 'Response Type' }"
+            *ngFor="let col of columns"
+            pResizableColumn
+          >
+            {{ col }}
           </th>
         </tr>
       </ng-template>
@@ -13,23 +27,23 @@
           <td>{{ definitionGridData.Criteria }}</td>
           <td>{{ definitionGridData.ResponseValidation['Name'] }}</td>
           <td>
-            <input type="checkbox" *ngIf="definitionGridData.Active === true" checked />
-            <input type="checkbox" *ngIf="definitionGridData.Active === false" />
+            <input class="ml-2" type="checkbox" *ngIf="definitionGridData.Active === true" checked />
+            <input class="ml-2" type="checkbox" *ngIf="definitionGridData.Active === false" />
           </td>
           <td>
-            <input type="checkbox" *ngIf="definitionGridData.Mandatory === true" checked />
-            <input type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
+            <input class="ml-3" type="checkbox" *ngIf="definitionGridData.Mandatory === true" checked />
+            <input class="ml-3" type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
           </td>
           <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
-          <td></td>
+          <td *ngIf="!definitionGridData.MemberOf"></td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
           <td></td>
           <td></td>
-          <td><input type="checkbox" /></td>
-          <td><input type="checkbox" /></td>
+          <td><input class="ml-2" type="checkbox" /></td>
+          <td><input class="ml-3" type="checkbox" /></td>
           <td></td>
         </tr>
         <br />

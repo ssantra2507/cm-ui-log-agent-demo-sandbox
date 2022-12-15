@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { AccessLog, AccessLogAction, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -17,6 +17,7 @@ import { CMFunction } from 'src/cm-model/classes/care-management-functions';
   selector: 'cm-app-user-fields-definition',
   templateUrl: './user-fields-definition.component.html',
   styleUrls: ['./user-fields-definition.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class UserFieldsDefinitionComponent extends CleanUpComponent implements OnInit {
   title = 'User Fields Definition';
@@ -75,7 +76,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
 
   public submitUFD() {
     this.accessLogAdd(AccessLogAction.Access, this.accessLog);
-    if (!this.selectedUFD) {
+    if (!this.selectedUFD && this.selectedUFD !== 0) {
       this.toastr.error('Please select a User Field Definition');
     } else {
       this.nv.navigate(

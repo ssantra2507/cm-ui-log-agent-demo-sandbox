@@ -21,13 +21,13 @@
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
             <div class="fs-xl font-weight-bold form-header">
-              {{ isEsd ? 'User Field Definition' : isRDE ? 'Remote Data Entry' : '' }}
+              {{ formTitle }}
             </div>
             <div class="row pt-3 row-align">
               <div class="col-7 col-md-8">
                 <div class="row">
-                  <div class="col-1 mt-1">{{ constantRDE.Name }} &nbsp;</div>
-                  <div class="col-4 form-icon-wrapper px-1">
+                  <div class="col-1 focus-label mt-1">{{ constantRDE.Name }} &nbsp;</div>
+                  <div class="col-10 col-lg-7 form-icon-wrapper px-1">
                     <cm-text name="name" ngDefaultControl formControlName="name" maxlength="30" [disabled]="isEsd">
                     </cm-text>
                   </div>
@@ -51,13 +51,18 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsUFD"
                   >
-                    <div
-                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
-                      style="overflow-x: auto"
-                    >
+                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
-                        <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
-                        <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+                        <cm-app-fields-tab
+                          *ngSwitchCase="'Fields'"
+                          [theModel]="fieldsTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-fields-tab>
+                        <cm-app-rules-tab
+                          *ngSwitchCase="'Rules'"
+                          [theModel]="rulesTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-rules-tab>
                         <cm-app-forms-tab
                           *ngSwitchCase="'Form'"
                           [defaultPromptWidth]="defaultPromptWidth"
@@ -73,13 +78,18 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsRDE"
                   >
-                    <div
-                      class="container-fluid form-section-nonmodal-expanded fields-without-patient"
-                      style="overflow-x: auto"
-                    >
+                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
-                        <cm-app-fields-tab *ngSwitchCase="'Fields'" [fieldsTabData]="fieldsTabData"></cm-app-fields-tab>
-                        <cm-app-rules-tab *ngSwitchCase="'Rules'" [rulesTabData]="rulesTabData"></cm-app-rules-tab>
+                        <cm-app-fields-tab
+                          *ngSwitchCase="'Fields'"
+                          [theModel]="fieldsTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-fields-tab>
+                        <cm-app-rules-tab
+                          *ngSwitchCase="'Rules'"
+                          [theModel]="rulesTabData"
+                          [displayDeactivatedItems]="displayDeactivatedItems"
+                        ></cm-app-rules-tab>
                         <cm-app-forms-tab
                           *ngSwitchCase="'Form'"
                           [defaultPromptWidth]="defaultPromptWidth"
@@ -117,7 +127,9 @@
     <div class="col-md-12 lower-btn-row form-lower-button-row">
       <div class="button-section float-right lower-btn-section">
         <button type="button" class="btn btn-primary lower-btn btn-rounded" (click)="saveForm()">Save</button>
-        <button type="button" class="btn btn-light lower-btn btn-rounded" (click)="goBack()">Cancel</button>
+        <button type="button" class="btn btn-light lower-btn btn-rounded" (click)="goBack()">
+          {{ closeBtnLabel }}
+        </button>
       </div>
     </div>
   </div>
