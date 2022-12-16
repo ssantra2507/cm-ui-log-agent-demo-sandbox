@@ -63,6 +63,11 @@ export class FormDefinitionComponent
   public isRDE: boolean = false;
 
   public description: string;
+  rDESaveText: string;
+  rDESaveLinkUrl: string;
+  rDESaveLinkLabel: string;
+  rDESaveLinkPtName: boolean = false;
+  rDESaveButtonDisplay: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
   public closeBtnLabel: string = 'Close';
@@ -188,6 +193,11 @@ export class FormDefinitionComponent
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
+          this.rDESaveText = response.RDESaveText;
+          this.rDESaveLinkUrl = response.RDESaveLinkUrl;
+          this.rDESaveLinkLabel = response.RDESaveLinkLabel;
+          this.rDESaveLinkPtName = response.RDESaveLinkPtName;
+          this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
