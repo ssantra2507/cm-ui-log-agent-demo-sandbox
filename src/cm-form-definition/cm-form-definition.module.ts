@@ -14,7 +14,10 @@ import { FormDefinitionComponent } from './form-definition/formdefinition/form-d
 import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.component';
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
 import { SubTabsComponent } from './form-definition/sub-tabs/sub-tabs.component';
-import { SubTabsContentComponent } from './form-definition/sub-tabs-content/sub-tabs-content.component';
+import { InstructionsTabComponent } from './form-definition/instructions-tab/instructions-tab.component';
+import { PromptTabComponent } from './form-definition/prompt-tab/prompt-tab.component';
+import { LayoutTabComponent } from './form-definition/layout-tab/layout-tab.component';
+import { DynamicSubTabComponent } from './form-definition/dynamic-sub-tab/dynamic-sub-tab.component';
 
 @NgModule({
   declarations: [
@@ -24,7 +27,10 @@ import { SubTabsContentComponent } from './form-definition/sub-tabs-content/sub-
     RulesTabComponent,
     FormsTabComponent,
     SubTabsComponent,
-    SubTabsContentComponent,
+    InstructionsTabComponent,
+    PromptTabComponent,
+    LayoutTabComponent,
+    DynamicSubTabComponent,
   ],
   imports: [
     CommonModule,

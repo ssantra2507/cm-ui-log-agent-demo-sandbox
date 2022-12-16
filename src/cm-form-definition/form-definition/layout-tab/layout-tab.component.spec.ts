@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SubTabsContentComponent } from './sub-tabs-content.component';
+import { LayoutTabComponent } from './layout-tab.component';
 
-describe('SubTabsContentComponent', () => {
-  let component: SubTabsContentComponent;
-  let fixture: ComponentFixture<SubTabsContentComponent>;
+describe('LayoutTabComponent', () => {
+  let component: LayoutTabComponent;
+  let fixture: ComponentFixture<LayoutTabComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ SubTabsContentComponent ]
+      declarations: [ LayoutTabComponent ]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(SubTabsContentComponent);
+    fixture = TestBed.createComponent(LayoutTabComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

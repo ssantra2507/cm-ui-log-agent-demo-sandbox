@@ -3,47 +3,17 @@
   <div class="container-fluid sub-tabs-size pt-3 pb-3">
     <tabset type="pills" justified="true">
       <tab heading="Instructions">
-        <cm-app-sub-tabs-content></cm-app-sub-tabs-content>
+        <cm-app-instructions-tab></cm-app-instructions-tab>
       </tab>
         <tab heading="Prompt">
-        <table class="w-100">
-            <tr>
-                <td>Prompt:</td>
-                <td><textarea rows="2" class="border w-100 border-rounded border-mediumgrey bg-white mt-2 aboutInfo"></textarea></td>
-            </tr>
-            <tr>
-                <td>Alignment: </td>
-                <td><cm-text></cm-text></td>
-            </tr>
-            <tr>
-                <td>Numbering: </td>
-                <td><cm-text></cm-text></td>
-            </tr>
-            <tr>
-                <td>No Prompt:</td>
-                <td>
-                    <input type="checkbox"/>
-                </td>
-            </tr>
-        </table>
+          <cm-app-prompt-tab></cm-app-prompt-tab>
       </tab>
       <tab heading="Layout" class="wrap-tab">
-        <table class="w-100">
-            <tr>
-                <td>Prompt width:</td>
-                <td><cm-text></cm-text></td>
-                <td>Row: </td>
-                <td><cm-text></cm-text></td>
-            </tr>
-            <tr>
-                <td>Field width:</td>
-                <td><cm-text></cm-text></td>
-                <td>Column: </td>
-                <td><cm-text></cm-text></td>
-            </tr>
-        </table>
+        <cm-app-layout-tab></cm-app-layout-tab>
       </tab>
-      <tab heading="Dynamic">Dynamic content</tab>
+      <tab heading="Dynamic">
+        <cm-app-dynamic-sub-tab></cm-app-dynamic-sub-tab>
+      </tab>
     </tabset>
   </div>
 </div>
