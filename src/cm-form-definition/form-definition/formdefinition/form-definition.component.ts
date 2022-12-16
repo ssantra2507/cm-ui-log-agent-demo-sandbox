@@ -4,7 +4,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
 import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -65,7 +65,7 @@ export class FormDefinitionComponent
   public isRDE: boolean = false;
   public isFD: boolean = false;
   public allowLoadFromLastEntry: boolean = false;
-  public focusRestriction: string;
+  public focusRestriction: DictTerm;
   public description: string;
   rDESaveText: string;
   rDESaveLinkUrl: string;
@@ -207,7 +207,7 @@ export class FormDefinitionComponent
           this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
-          this.focusRestriction = response.FocusRestriction.Name;
+          this.focusRestriction = response.FocusRestriction;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
