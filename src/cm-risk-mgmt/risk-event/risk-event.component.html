@@ -221,6 +221,8 @@
                   *ngIf="extScreenData?.RootField"
                   [formRawData]="extScreenData"
                   [isInquiry]="isInquiryMode || disableUserFieldsForm"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
                 ></cm-tab-user-fields>
               </div>
             </tab>
