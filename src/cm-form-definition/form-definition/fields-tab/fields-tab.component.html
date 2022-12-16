@@ -51,4 +51,23 @@
     </p-table>
   </div>
 </div>
-<cm-app-sub-tabs></cm-app-sub-tabs>
+
+<div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box w-50">
+  <span class="dependent-grid-label px-2" [innerText]="'Details for '"></span>
+  <div class="container-fluid sub-tabs-size pt-3 pb-3">
+    <tabset type="pills" justified="true">
+      <tab heading="Instructions">
+        <cm-app-instructions-tab></cm-app-instructions-tab>
+      </tab>
+      <tab heading="Prompt">
+        <cm-app-prompt-tab></cm-app-prompt-tab>
+      </tab>
+      <tab heading="Layout" class="wrap-tab">
+        <cm-app-layout-tab></cm-app-layout-tab>
+      </tab>
+      <tab heading="Dynamic">
+        <cm-app-dynamic-sub-tab></cm-app-dynamic-sub-tab>
+      </tab>
+    </tabset>
+  </div>
+</div>
