@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule, UntypedFormBuilder } from '@angular/forms';
 import { NO_ERRORS_SCHEMA, SimpleChange, SimpleChanges } from '@angular/core';
-import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { DescriptionTabComponent } from './description-tab.component';
 import { CommentComponent } from 'src/cm-core/controls/comment/comment.component';
+import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
+import { ModalModule } from 'ngx-bootstrap/modal';
 
 xdescribe('DescriptionTabComponent', () => {
   let component: DescriptionTabComponent;
@@ -17,15 +18,10 @@ xdescribe('DescriptionTabComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DescriptionTabComponent],
-      imports: [ReactiveFormsModule],
+      imports: [ReactiveFormsModule, cmFormDefinitionModule, ModalModule.forRoot()],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [BsModalService],
       providers: [{ provide: UntypedFormBuilder, useValue: formBuilder }],
     }).compileComponents();
-
-    fixture = TestBed.createComponent(DescriptionTabComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   beforeEach(() => {
@@ -44,11 +40,11 @@ xdescribe('DescriptionTabComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
-  describe(`ngOnInit`, () => {
-    it(`should Initialize Page Tracking`, () => {
-      component.ngOnInit();
-    });
-  });
+  // describe(`ngOnInit`, () => {
+  //   it(`should Initialize Page Tracking`, () => {
+  //     component.ngOnInit();
+  //   });
+  // });
 
   describe(`ngOnChanges`, () => {
     it(`should handle changes detection`, () => {
@@ -57,11 +53,11 @@ xdescribe('DescriptionTabComponent', () => {
 
       change = new SimpleChange(null, component.description, true);
       changes = { Description: change };
-      fixture.detectChanges();
       // // Act
       component.ngOnChanges(changes);
+      fixture.detectChanges();
 
-      component.theForm.get('Description').setValue(changes);
+      // component.theForm.get('Description').setValue(changes);
       expect(component.theForm.get('Description').value).toEqual(changes);
 
       // component.ngOnChanges({
