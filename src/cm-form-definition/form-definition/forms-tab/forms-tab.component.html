@@ -1,11 +1,37 @@
 <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-  <div class="row pt-3 row-align" layout-align="center center">
+  <div class="row pt-2 row-align" layout-align="center center">
     <div class="col-12">
       <span class="col-6"></span>
       <div class="row col-6">
-        <div class="labelStyle mt-2">Default Prompt Width: &nbsp;</div>
+        <div class="labelStyle mt-2 pr-2">Default Prompt Width: &nbsp;</div>
         <div>
           <cm-text type="text" [value]="promtWidth" readonly="true"> </cm-text>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row pt-2 row-align" layout-align="center center" *ngIf="isFocusDefinition">
+    <div class="col-12">
+      <span class="col-5"></span>
+      <div class="row col-8">
+        <div class="mt-2 pr-4">Focus Restriction:</div>
+        <div class="col-4">
+          <cm-text type="text" [value]="focusRestrictionData" readonly="true"> </cm-text>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row pt-2 row-align" layout-align="center center" *ngIf="isFocusDefinition">
+    <div class="col-12">
+      <span class="col-5"></span>
+      <div class="row col-8">
+        <div class="mt-2 pr-3">
+          Allow Load of Values <br />
+          from Last Entry:
+        </div>
+        <div class="pt-2 pl-3">
+          <input type="checkbox" *ngIf="isAllowLastEntryData" checked />
+          <input type="checkbox" [disabled]="true" *ngIf="!isAllowLastEntryData" />
         </div>
       </div>
     </div>
