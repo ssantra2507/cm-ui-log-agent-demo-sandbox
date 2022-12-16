@@ -112,7 +112,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
-            if(this.theForm.status === 'INVALID'){
+            if(this.theForm?.status === 'INVALID'){
               this.formTabs.tabs[1].active = true;
               this.toastr.error('Problems found', 'Cannot Save Form.', {
                 positionClass: 'toast-bottom-center',
