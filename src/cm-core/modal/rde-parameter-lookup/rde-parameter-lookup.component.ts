@@ -1,7 +1,8 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { TabsetComponent } from 'ngx-formly-tabs';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
@@ -13,7 +14,6 @@ import { CMValidators } from '../../classes/validators';
 import { Utilities } from '../../classes/utilities';
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { CleanUpComponent } from '../../classes/clean-up-component';
-import { TabsetComponent } from 'ngx-formly-tabs';
 
 /**fieldObject model for tracking object by id */
 interface fieldObject {
@@ -26,7 +26,7 @@ interface fieldObject {
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
 
-export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy , AfterViewInit{
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy {
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
   /** object containing message panel */
@@ -133,9 +133,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       });
     }
   }
-  ngAfterViewInit(){
-  
-}
 
   /** validationError returns the error message for the field in error
    * order of the validation will be important in some use cases.
