@@ -154,10 +154,10 @@ export class FormDefinitionComponent
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    if (this.functionCode === 'ESD') {
+    if (this.functionCode === MidasFunctions.ESD) {
       this.isEsd = true;
     }
-    if (this.functionCode === 'FD') {
+    if (this.functionCode === MidasFunctions.FD) {
       this.isFD = true;
     }
   }
