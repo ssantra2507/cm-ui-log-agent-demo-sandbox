@@ -33,7 +33,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     if (changes.defaultPromptWidth && this.defaultPromptWidth !== undefined) {
       this.promtWidth = this.defaultPromptWidth;
       this.isAllowLastEntryData = this.allowLoadFromLastEntry;
-      this.focusRestrictionData = this.focusRestriction.Name;
+      this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
     }
   }
 }
