@@ -42,11 +42,8 @@ export class AccessLogService {
         accessLog = this.getModifyAccessLog(accessLog, OID);
         break;
       case AccessLogAction.Cancel:
-        if (AccessLogAction.Access === accessLog.Action) {
-          accessLog = this.getCloseAccessLog(accessLog, OID);
-        } else if (AccessLogAction.None === accessLog.Action) {
-          accessLog = this.getEmptyCloseAccessLog(accessLog, OID);
-        }
+        // removed existing if else conditon because this condition will not exicuted any scenario
+        accessLog = this.getEmptyCloseAccessLog(accessLog, OID);
         break;
       case AccessLogAction.Delete:
         accessLog = this.getDeleteAccessLog(accessLog, OID);

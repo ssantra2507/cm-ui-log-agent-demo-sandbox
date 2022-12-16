@@ -98,6 +98,14 @@
                           *ngSwitchCase="'Description'"
                           [description]="description"
                         ></cm-app-description-tab>
+                        <cm-app-save-option-tab
+                          *ngSwitchCase="'Save Options'"
+                          [rDESaveText]="rDESaveText"
+                          [rDESaveLinkUrl]="rDESaveLinkUrl"
+                          [rDESaveLinkLabel]="rDESaveLinkLabel"
+                          [rDESaveLinkPtName]="rDESaveLinkPtName"
+                          [rDESaveButtonDisplay]="rDESaveButtonDisplay"
+                        ></cm-app-save-option-tab>
                         <div *ngSwitchDefault>{{ tab }} data</div>
                       </div>
                     </div>

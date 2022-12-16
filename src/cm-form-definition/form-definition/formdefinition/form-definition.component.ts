@@ -67,6 +67,11 @@ export class FormDefinitionComponent
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: string;
   public description: string;
+  rDESaveText: string;
+  rDESaveLinkUrl: string;
+  rDESaveLinkLabel: string;
+  rDESaveLinkPtName: boolean = false;
+  rDESaveButtonDisplay: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
   public closeBtnLabel: string = 'Close';
@@ -195,6 +200,11 @@ export class FormDefinitionComponent
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
+          this.rDESaveText = response.RDESaveText;
+          this.rDESaveLinkUrl = response.RDESaveLinkUrl;
+          this.rDESaveLinkLabel = response.RDESaveLinkLabel;
+          this.rDESaveLinkPtName = response.RDESaveLinkPtName;
+          this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction.Name;
