@@ -1,7 +1,8 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { TabsetComponent } from 'ngx-formly-tabs';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
 import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
@@ -25,7 +26,7 @@ interface fieldObject {
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
 
-export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy{
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy {
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
   /** object containing message panel */
@@ -59,6 +60,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   accessLog: AccessLog = GetDefaultAccessLog();
   /** isSaved is checked data saved or not*/
   isSaved : boolean;
+  /** ViewChild Handler to allow system to programmatically select tabs */
+  @ViewChild('formTabs') formTabs: TabsetComponent;
 
   /**
    * @param helpService is the instance of Help Service
@@ -109,8 +112,15 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
+            if(this.theForm?.status === 'INVALID'){
+              this.formTabs.tabs[1].active = true;
+              this.toastr.error('Problems found', 'Cannot Save Form.', {
+                positionClass: 'toast-bottom-center',
+              });
+            }else{
             this.modalRef.hide();
             this.saveRemoteDataEntryParameter();
+            }
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
             this.modalRef.hide();
