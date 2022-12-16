@@ -144,6 +144,8 @@
                     *ngIf="episodeExtScreenData?.RootField"
                     [formRawData]="episodeExtScreenData"
                     [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="activeTabHeading === 'Episode User Fields'"
                     #episodeUserFieldsTab
                   ></cm-tab-user-fields>
                 </div>
@@ -162,6 +164,8 @@
                     *ngIf="seriesExtScreenData?.RootField"
                     [formRawData]="seriesExtScreenData"
                     [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="activeTabHeading === 'Series User Fields'"
                     #seriesUserFieldsTab
                   ></cm-tab-user-fields>
                 </div>

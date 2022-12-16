@@ -354,8 +354,8 @@ export class FormDefinitionComponent
           }
         }
         // Hide the spinner
-        this.spinner.hide();
       });
+      this.spinner.hide();
     } else {
       this.spinner.hide();
     }
