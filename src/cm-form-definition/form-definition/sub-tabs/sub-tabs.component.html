@@ -1,0 +1,49 @@
+<div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box w-50">
+  <span class="dependent-grid-label px-2" [innerText]="'Details for '"></span>
+  <div class="container-fluid sub-tabs-size pt-3 pb-3">
+    <tabset type="pills" justified="true">
+      <tab heading="Instructions">
+        <cm-app-sub-tabs-content></cm-app-sub-tabs-content>
+      </tab>
+        <tab heading="Prompt">
+        <table class="w-100">
+            <tr>
+                <td>Prompt:</td>
+                <td><textarea rows="2" class="border w-100 border-rounded border-mediumgrey bg-white mt-2 aboutInfo"></textarea></td>
+            </tr>
+            <tr>
+                <td>Alignment: </td>
+                <td><cm-text></cm-text></td>
+            </tr>
+            <tr>
+                <td>Numbering: </td>
+                <td><cm-text></cm-text></td>
+            </tr>
+            <tr>
+                <td>No Prompt:</td>
+                <td>
+                    <input type="checkbox"/>
+                </td>
+            </tr>
+        </table>
+      </tab>
+      <tab heading="Layout" class="wrap-tab">
+        <table class="w-100">
+            <tr>
+                <td>Prompt width:</td>
+                <td><cm-text></cm-text></td>
+                <td>Row: </td>
+                <td><cm-text></cm-text></td>
+            </tr>
+            <tr>
+                <td>Field width:</td>
+                <td><cm-text></cm-text></td>
+                <td>Column: </td>
+                <td><cm-text></cm-text></td>
+            </tr>
+        </table>
+      </tab>
+      <tab heading="Dynamic">Dynamic content</tab>
+    </tabset>
+  </div>
+</div>
