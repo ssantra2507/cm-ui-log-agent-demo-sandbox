@@ -1,12 +1,17 @@
 <form [formGroup]="theForm">
   <div class="container-fluid pt-3 container-width" style="overflow-x: auto">
-    <div class="row mb-lg-2 mt-1">
-      <div class="col-lg-1 col-md-12 control-line-height">
+    <div class="row mb-lg-md-sm-2 mt-1">
+      <div class="col-lg-2 col-md-12 control-line-height">
         <label class="mb-0 labelStyle">Save Message Text:</label>
       </div>
-      <div class="col-lg-11 col-md-12 pr-3">
+      <div class="col-lg-10 col-md-12 pr-3">
         <span class="anchor">
-          <cm-comment formControlName="RDESaveText" id="RDESaveText" [value]="rDESaveText"></cm-comment>
+          <cm-comment
+            formControlName="RDESaveText"
+            id="RDESaveText"
+            tooltip="Save Message Text"
+            [value]="rDESaveText"
+          ></cm-comment>
         </span>
       </div>
 
@@ -16,19 +21,19 @@
             <span class="cm-row-position">Custom Link</span>
           </span>
           <div class="row mb-3 pr-3">
-            <div class="col-1 control-line-height">
+            <div class="col-2 control-line-height">
               <label class="labelStyle">URL:</label>
             </div>
-            <div class="col-11 pr-1 py-1">
+            <div class="col-10 pr-1 py-1">
               <cm-text type="text" [value]="rDESaveLinkUrl" readonly="true"></cm-text>
             </div>
           </div>
 
           <div class="row mb-3 pr-3">
-            <div class="col-1 control-line-height">
+            <div class="col-2 control-line-height">
               <label for="chkRDESaveLinkPtName" class="checkboxlabel labelStyle">Append Pt. Name:</label>
             </div>
-            <div class="col-11 pr-1 py-1">
+            <div class="col-10 pr-1 py-1">
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -44,17 +49,17 @@
           </div>
 
           <div class="row mb-3 pr-3">
-            <div class="col-1 control-line-height">
+            <div class="col-2 control-line-height">
               <label class="labelStyle">Label:</label>
             </div>
-            <div class="col-11 pr-1 py-1">
+            <div class="col-10 pr-1 py-1">
               <cm-text type="text" [value]="rDESaveLinkLabel" readonly="true"></cm-text>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="col-lg-1 col-md-12 control-line-height">
+      <div class="col-lg-2 col-md-12 control-line-height">
         <label class="mb-0 labelStyle">Buttons:</label>
       </div>
       <div class="col-lg-3 col-md-12 pr-3">
