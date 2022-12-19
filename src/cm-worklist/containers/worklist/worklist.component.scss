@@ -192,8 +192,15 @@ span.worklist-item-text {
             height: inherit !important;
 
             .p-datatable-table {
+              .p-datatable-thead tr th:first-child {
+                padding-left: 7px !important;
+              }
               .p-datatable-tbody {
                 padding-left: 3px;
+
+                tr td:first-child {
+                  padding-left: 5px !important;
+                }
               }
             }
           }
