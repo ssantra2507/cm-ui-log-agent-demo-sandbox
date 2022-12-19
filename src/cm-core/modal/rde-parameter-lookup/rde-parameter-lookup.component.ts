@@ -60,8 +60,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   accessLog: AccessLog = GetDefaultAccessLog();
   /** isSaved is checked data saved or not*/
   isSaved : boolean;
-  /**isValid - checking string valid or not  */
-  isValid : boolean = true;
   /** ViewChild Handler to allow system to programmatically select tabs */
   @ViewChild('formTabs') formTabs: TabsetComponent;
 
