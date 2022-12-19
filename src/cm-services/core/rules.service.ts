@@ -613,7 +613,8 @@ export class RulesService {
       for (let field of fields) {
         if (field.Type === 'Grid') {
           if (!onlyCurrentGridRow || this.gridName === field.FieldID) {
-            this.gridRows = (this.context.theForm.get(field.FieldID) as UntypedFormArray)?.controls as UntypedFormGroup[]; //}
+            this.gridRows = (this.context.theForm.get(field.FieldID) as UntypedFormArray)
+              ?.controls as UntypedFormGroup[]; //}
             if (this.gridRows) {
               for (let fieldIndex = 0; fieldIndex < this.gridRows.length; fieldIndex++) {
                 if (!onlyCurrentGridRow || fieldIndex === this.gridCurentRowIndex) {
@@ -1950,10 +1951,10 @@ export class RulesService {
                 fg.addControl(`${fieldID}Name`, new UntypedFormControl(val[`${fieldID}Name`]));
                 if (fieldForm instanceof UntypedFormArray && fieldForm.length > 1) {
                   fieldForm.insert(fieldForm.length - 1, fg);
-                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
+                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 } else {
                   (fieldForm as UntypedFormArray).insert(0, fg);
-                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`,val[fieldID]);
+                  this.uiControlCompService.onUIControlValueChange(`${fieldID}Name`, val[fieldID]);
                 }
                 break;
               }
@@ -2047,7 +2048,7 @@ export class RulesService {
       if (action.Action === 'PreventSave') {
         if (this.onPreventSaveWarnings === '') {
           this.onPreventSaveWarnings = action.Message;
-        } else {
+        } else if (this.onPreventSaveWarnings?.indexOf(action.Message) === -1) {
           this.onPreventSaveWarnings = this.onPreventSaveWarnings + '<br><br>' + action.Message;
         }
       }
@@ -2074,7 +2075,7 @@ export class RulesService {
       if (action.Action === 'Warning') {
         if (this.onActionWarnings === '') {
           this.onActionWarnings = action.Message;
-        } else {
+        } else if (this.onActionWarnings?.indexOf(action.Message) === -1) {
           this.onActionWarnings = this.onActionWarnings + '<br><br>' + action.Message;
         }
       }
@@ -2312,9 +2313,9 @@ export class RulesService {
    */
   private getFormControl(fieldId: string, index?: number): AbstractControl {
     if (this.isMemberOfGrid(fieldId)) {
-      return (this.context?.theForm?.get(this.context?.userFields?.get(fieldId)?.MemberOf) as UntypedFormArray)?.controls[
-        index
-      ]?.get(fieldId);
+      return (
+        this.context?.theForm?.get(this.context?.userFields?.get(fieldId)?.MemberOf) as UntypedFormArray
+      )?.controls[index]?.get(fieldId);
     } else {
       return this.context.theForm?.get(fieldId);
     }
