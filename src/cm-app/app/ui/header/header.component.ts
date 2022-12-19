@@ -348,7 +348,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
         {
           label: this.getUserInitials(this.authenticationService.getUser().Name),
-          styleClass: 'p-menuitem-showdrop text-center account-border-circle',
+          styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
           items: [
             {
               label: this.authenticationService.getUser().Name,
@@ -489,6 +489,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public getUserInitials(nameUser: string) {
     const fullName = nameUser.split(' ');
     const initials = fullName.shift().charAt(0) + fullName.pop().charAt(0);
+    console.log(initials)
     return initials.toUpperCase();
   }
   /**
