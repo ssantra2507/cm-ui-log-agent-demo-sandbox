@@ -53,10 +53,7 @@
   </div>
 </div>
 
-<div
-  class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box w-50"
-  *ngIf="subtabList.length"
->
+<div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box" *ngIf="subtabList.length">
   <span class="dependent-grid-label px-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
   <div class="container-fluid sub-tabs-size pt-3 pb-3">
     <tabset type="pills" justified="true">

@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { FormControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -8,10 +9,21 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
   templateUrl: './instructions-tab.component.html',
   styleUrls: ['./instructions-tab.component.scss'],
 })
-export class InstructionsTabComponent extends MidasTabPushComponent<FocusCriteriaDefnCriteria> implements OnInit {
+export class InstructionsTabComponent
+  extends MidasTabPushComponent<FocusCriteriaDefnCriteria>
+  implements OnInit, OnChanges
+{
   constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.theForm.addControl('instruction', new FormControl(''));
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theModel && this.theModel) {
+      this.addControlerToGroup('instruction', this.theModel.CriteriaInstructions);
+    }
+  }
 }

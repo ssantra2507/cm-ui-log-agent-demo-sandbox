@@ -9,7 +9,15 @@ import {
   QueryList,
   ViewChildren,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+  ValidatorFn,
+} from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import { disableControl, hasValue, isEmpty, updateFormValidity } from 'src/cm-core/classes/utilities';
@@ -250,7 +258,12 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
    * @param arrayName  is the form array name
    * @param itemName  is the name of the control
    */
-  public multiDictChanged(form: UntypedFormGroup, dictionary: DictLookupResults, arrayName: string, itemName: string): void {
+  public multiDictChanged(
+    form: UntypedFormGroup,
+    dictionary: DictLookupResults,
+    arrayName: string,
+    itemName: string
+  ): void {
     const currentFormArray = form.get(arrayName) as UntypedFormArray;
     if (dictionary?.Results && currentFormArray?.value) {
       for (let control of currentFormArray.controls) {
@@ -585,5 +598,14 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   CountFiles(item): number {
     const f = new Filefunctions();
     return f.CountFiles(item);
+  }
+
+  /** Addes a contol if not exists otherwise update value of controler */
+  addControlerToGroup(controlName: string, value, validators: ValidatorFn[] = []) {
+    if (this.theForm.get(controlName)) {
+      this.theForm.get(controlName)?.setValue(value);
+    } else {
+      this.theForm.addControl(controlName, new FormControl(value, validators));
+    }
   }
 }
