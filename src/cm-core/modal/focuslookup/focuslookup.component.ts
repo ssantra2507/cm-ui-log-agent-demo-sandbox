@@ -179,9 +179,21 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
   }
 
   /** Go next */
-  goNext() {
+  goNext(event) {
     if (this.cmFunction?.FunctionCode === MidasFunctions.FD && this.cmFunction?.DisplayName === 'Focus Definition') {
-      return false;
+      const formId = parseInt(event.OID);
+      this.modalRef.hide();
+      this.nv.navigate(
+        this.cmFunction?.FunctionCode,
+        0,
+        0,
+        0,
+        '',
+        this.messageRef,
+        this.modalRef,
+        this.navParams,
+        formId
+      );
     } else {
       if (this.focus.OID !== 0) {
         this.modalRef.hide();
@@ -210,7 +222,10 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
             switch (this.dbFunctionCode) {
               case 'FPRE':
               case 'FPRI':
-                this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(ProcesslookupComponent, modalOptions);
+                this.lookupRef = this.modalService.show<PatientlookupComponent | ProcesslookupComponent>(
+                  ProcesslookupComponent,
+                  modalOptions
+                );
                 break;
               case 'FEE':
                 if (this.selectedPatient) {

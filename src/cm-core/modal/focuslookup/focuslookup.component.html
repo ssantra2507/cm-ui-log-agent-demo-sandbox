@@ -53,7 +53,7 @@
               id="focus"
               filter="FocusLookup"
               [filterParameter]="userFocusPermissions"
-              (changed)="goNext()"
+              (changed)="goNext($event)"
               fieldLabelText="Focus"
               autofocus="autofocus"
             ></cm-dictionary>

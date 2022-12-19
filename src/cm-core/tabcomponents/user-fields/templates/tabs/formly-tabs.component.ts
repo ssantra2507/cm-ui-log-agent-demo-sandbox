@@ -1,13 +1,19 @@
 import { AfterViewInit, Component, ViewChild } from '@angular/core';
 import { FieldType } from '@ngx-formly/core';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 /** Formly tab Component */
 @Component({
   selector: 'formly-tab',
   template: `
     <tabset class="formly-tabs" id="cm-formly-tabs" #userFieldFormTabs type="pills">
-      <tab *ngFor="let f of field.fieldGroup; let index = index" [id]="f.id" [heading]="f.templateOptions.tabTitle">
+      <tab
+        *ngFor="let f of field.fieldGroup; let index = index"
+        [id]="f.id"
+        [heading]="f.templateOptions.tabTitle"
+        (selectTab)="this.onSelectTab(f.id)"
+      >
         <div
           class="tab-body"
           [ngStyle]="
@@ -18,6 +24,7 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
                 }
               : null
           "
+          *ngIf="(formTabs?.tabs)[index]?.active || renderedTabs.includes(f.id)"
         >
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
         </div>
@@ -30,6 +37,8 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
 export class FormlyTabTypeComponent extends FieldType implements AfterViewInit {
   /** Actived step of formly tab type component */
   activedStep = 0;
+  /** Array to hold the rendered tabs */
+  renderedTabs: number[] = [];
   /** View child of formly tab type component */
   @ViewChild('userFieldFormTabs') formTabs: TabsetComponent;
 
@@ -58,6 +67,16 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit {
   private selectTab(tabId: number): void {
     if (this.formTabs?.tabs && this.formTabs.tabs[tabId]) {
       this.formTabs.tabs[tabId].active = true;
+      this.onSelectTab(tabId);
+    }
+  }
+  /** onSelectTab - Adds the selected tab to the Rendered Tabs Array and refresh Keyoti controls
+   *  @param tabId - A number that indicates the index of the tab to select
+   */
+  private onSelectTab(tabId: number) {
+    if (!this.renderedTabs.includes(tabId)) {
+      this.renderedTabs = [tabId, ...this.renderedTabs];
+      Utilities.refreshKeyotiControls();
     }
   }
 }

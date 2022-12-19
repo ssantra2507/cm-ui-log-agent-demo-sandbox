@@ -796,8 +796,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           }
         }
         // Hide the spinner
-        this.spinner.hide();
       });
+      this.spinner.hide();
     } else {
       this.spinner.hide();
     }

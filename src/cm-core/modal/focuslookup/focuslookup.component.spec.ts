@@ -44,7 +44,7 @@ xdescribe('FocuslookupComponent', () => {
   let coreService: CoreService;
   let fixture: ComponentFixture<FocuslookupComponentExtended>;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DictionaryComponent, FocuslookupComponentExtended],
       imports: [
@@ -110,6 +110,7 @@ xdescribe('FocuslookupComponent', () => {
   });
 
   xdescribe(`goNext`, () => {
+    const event = {};
     it(`should go next`, fakeAsync(() => {
       // Arrange
       component.dbFunctionCode = 'FEE';
@@ -127,7 +128,7 @@ xdescribe('FocuslookupComponent', () => {
       );
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
@@ -149,7 +150,7 @@ xdescribe('FocuslookupComponent', () => {
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FEE');
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
@@ -186,7 +187,7 @@ xdescribe('FocuslookupComponent', () => {
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FPRE');
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
@@ -225,7 +226,7 @@ xdescribe('FocuslookupComponent', () => {
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FPRI');
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
@@ -264,7 +265,7 @@ xdescribe('FocuslookupComponent', () => {
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FEE');
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
@@ -292,7 +293,7 @@ xdescribe('FocuslookupComponent', () => {
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FEE');
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
@@ -332,7 +333,7 @@ xdescribe('FocuslookupComponent', () => {
       spyOn(component, 'getFunctionCode').and.callFake(() => 'FEE');
 
       // Act
-      component.goNext();
+      component.goNext(event);
       tick(2000);
 
       // Assert
