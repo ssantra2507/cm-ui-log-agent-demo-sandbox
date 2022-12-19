@@ -159,7 +159,9 @@
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
       <div class="button-section float-right lower-btn-section">
-        <button type="button" class="btn btn-primary lower-btn btn-rounded" (click)="saveForm()">Save</button>
+        <button type="button" class="btn btn-primary lower-btn btn-rounded" (click)="saveForm()" [disabled]="true">
+          Save
+        </button>
         <button type="button" class="btn btn-light lower-btn btn-rounded" (click)="goBack()">
           {{ closeBtnLabel }}
         </button>

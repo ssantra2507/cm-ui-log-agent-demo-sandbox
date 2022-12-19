@@ -1,4 +1,4 @@
-import { SimpleChange, SimpleChanges } from '@angular/core';
+import {  SimpleChanges } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 
@@ -20,6 +20,22 @@ describe('QualifyingCriteriaTabComponent', () => {
   });
 
   it('should create', () => {
+    component.description = 'wjw';
     expect(component).toBeTruthy();
+  });
+
+  describe(`ngOnChanges`, () => {
+    it(`when description has some value and having some changes`, () => {
+      component.description = 'HVGDUYGU\r\n';
+      const changes: SimpleChanges = {
+        description: {
+          currentValue: 'HVGDUYGU\r\n',
+          firstChange: false,
+          previousValue: undefined,
+          isFirstChange: undefined,
+        },
+      };
+      component.ngOnChanges(changes);
+    });
   });
 });
