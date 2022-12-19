@@ -1,68 +1,62 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { EpisodeselectComponent } from './episodeselect.component';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
-import { RouterTestingModule } from '@angular/router/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { HttpClient, HttpHandler } from '@angular/common/http';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ReactiveFormsModule } from '@angular/forms';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
-import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { HelpService } from 'src/cm-help/service/help.service';
-import {
-  CoreService as ApiCoreService,
-  PatientService as ApiPatientService,
-  AuthService as ApiAuthService,
-  EncounterService as ApiEncounterService,
-  HelpService as ApiHelpService,
-} from 'projects/cm-midas-api';
-import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
-import { PositioningService } from 'ngx-bootstrap/positioning';
+import { AuthService, CoreService, FocusService, HelpService, RDEService } from 'projects/cm-midas-api';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { TableModule } from 'primeng/table';
+import { EpisodeselectComponent } from './episodeselect.component';
 
-xdescribe('EpisodeselectComponent', () => {
+describe('EpisodeselectComponent', () => {
   let component: EpisodeselectComponent;
   let modalRef: BsModalRef;
   let fixture: ComponentFixture<EpisodeselectComponent>;
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [EpisodeselectComponent],
       imports: [
-        BrowserAnimationsModule,
-        HttpClientTestingModule,
-        RouterTestingModule,
         NgIdleKeepaliveModule.forRoot(),
-        ToastrModule.forRoot(),
+        HttpClientTestingModule,
+        ToastrModule.forRoot({
+          positionClass: 'toast-bottom-center',
+          preventDuplicates: true,
+          timeOut: 4000,
+          closeButton: true,
+          tapToDismiss: true,
+        }),
+        ReactiveFormsModule,
         TableModule,
       ],
-      schemas: [NO_ERRORS_SCHEMA],
       providers: [
-        BsModalService,
-        BsModalRef,
         HelpService,
-        ApiCoreService,
-        ApiPatientService,
-        ApiAuthService,
-        ApiEncounterService,
-        ApiHelpService,
-        ComponentLoaderFactory,
-        PositioningService,
+        AuthenticationService,
+        AuthService,
+        OpenitemsService,
+        LockingService,
+        CoreService,
+        BsModalService,
+        RDEService,
+        FocusService,
+        CMValidators,
       ],
     }).compileComponents();
-  }));
 
-  beforeEach(() => {
     fixture = TestBed.createComponent(EpisodeselectComponent);
     component = fixture.componentInstance;
     modalRef = TestBed.get(BsModalRef);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`close`, () => {
+  xdescribe(`close`, () => {
     it(`should close the form without saving`, () => {
       // Arrange
       const hideSpy = spyOn(modalRef, 'hide').and.callThrough();
@@ -75,7 +69,7 @@ xdescribe('EpisodeselectComponent', () => {
     });
   });
 
-  describe(`openEpisode`, () => {
+  xdescribe(`openEpisode`, () => {
     it(`should close the form after saving`, () => {
       // Arrange
       component.selectedepisode = { IsSecured: false };
@@ -90,7 +84,7 @@ xdescribe('EpisodeselectComponent', () => {
     });
   });
 
-  describe(`newEpisode`, () => {
+  xdescribe(`newEpisode`, () => {
     it(`should return information that a new episode has been selected`, () => {
       // Arrange
       const hideSpy = spyOn(modalRef, 'hide').and.callThrough();
@@ -103,20 +97,7 @@ xdescribe('EpisodeselectComponent', () => {
     });
   });
 
-  describe(`updateColumnWidthsToPercentage`, () => {
-    it(`should set the column widths to a % instead of a base value`, () => {
-      // Arrange
-      component.episoderesult = { ColumnWidths: [1] };
-
-      // Act
-      // component.updateColumnWidthsToPercentage();
-
-      // Assert
-      expect((component.episoderesult.ColumnWidths[0] as any) === '100.0%').toBeTruthy();
-    });
-  });
-
-  describe(`returnPrivacyStyle`, () => {
+  xdescribe(`returnPrivacyStyle`, () => {
     it(`should set proper styling`, () => {
       // Arrange
       component.allowLookup = true;
@@ -138,7 +119,7 @@ xdescribe('EpisodeselectComponent', () => {
     });
   });
 
-  describe(`returnEpisodeStyle`, () => {
+  xdescribe(`returnEpisodeStyle`, () => {
     it(`should set proper styling`, () => {
       // Assert
       expect(component.returnEpisodeStyle(false, 10)).toContain('episode-table-data');
@@ -147,7 +128,7 @@ xdescribe('EpisodeselectComponent', () => {
     });
   });
 
-  describe(`returnPlacement`, () => {
+  xdescribe(`returnPlacement`, () => {
     it(`should set proper tooltip styling`, () => {
       // Assert
       expect(component.returnPlacement(0)).toEqual('right');
