@@ -24,7 +24,7 @@ export enum RDETabs {
   'Save Options',
 }
 
-export const enum FieldSubTabsUFD {
+export enum FieldSubTabsUFD {
   'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout',
   'CHECKBOX' = 'Instructions|Prompt|Layout',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',

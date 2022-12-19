@@ -4,6 +4,7 @@ import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FieldSubTabsUFD } from 'src/cm-model/form-definition';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -18,8 +19,9 @@ export class FieldsTabComponent
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
   columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
-  selectedFields;
+  selectedField;
   fieldsData;
+  subtabList: string[] = [];
 
   constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
@@ -34,9 +36,17 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
-      this.selectedFields = this.fieldsData[0];
+      this.selectedField = this.fieldsData[0];
+      this.getSubtabList();
     }
   }
+
+  getSubtabList() {
+    this.subtabList = [];
+    this.cdRef.detectChanges();
+    this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
+  }
+
   public getTableHeight(): string {
     return (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 20 + 'px';
   }
