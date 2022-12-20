@@ -11,7 +11,7 @@ export class DescriptionTabComponent implements OnInit, OnChanges {
   constructor(protected fb: FormBuilder) {}
   ngOnInit(): void {}
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.description && this.description) {
+    if (changes?.description && this.description) {
       this.theForm.get('Description').setValue(this.description);
     }
   }
