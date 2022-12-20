@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import * as moment from 'moment';
@@ -41,6 +41,8 @@ import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/
 import { from } from 'linq-to-typescript';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 @Component({
   selector: 'cm-concurrent-review',
@@ -69,6 +71,12 @@ export class HCMConcurrentReviewComponent
 
   /** Next Review Date uses an HTML placeholder attribute to display validation text */
   nextReviewDatePlaceholder = 'Next Review Date';
+
+  /** Future Review Date is tracked on load for (potential) deleting upon save */
+  futureReviewDate: string = '';
+
+  /** deleteWarningRef is the BSModalRef for the popups related to deleting a future review */
+  deleteWarningRef: BsModalRef;
 
   // These are being used in lieu of the usual 'child' property on the super class, because this form has two user forms.
   @ViewChild('episodeUserFieldsTab') episodeChild: UserFieldsComponent;
@@ -183,27 +191,68 @@ export class HCMConcurrentReviewComponent
     const userFieldsValid = await this.isUserFieldsValid();
 
     if (this.theForm.valid && userFieldsValid) {
-      this.hcmApiService
-        .setHCMEntry(this.episodeOID, {
-          Data: this.theData,
-          EpisodeExtendedScreenData: this.episodeExtScreenData,
-          SeriesExtendedScreenData: this.seriesExtScreenData,
-        })
-        .subscribe(
-          (response) => {
-            if (response?.OID !== -1) {
-              this.afterSuccessfulSave();
+      // Prompt to Delete Future Review, if applicable
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Existing Future Review',
+          message: 'The review of ' + this.futureReviewDate + ' will be deleted',
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'Cancel',
+          cancelstyle: 'btn-light',
+          responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+        },
+        'message-dialog'
+      );
+      // Open modal only if a future review date exists and status is set to 'Pending'
+      if (this.futureReviewDate !== '' && this.theForm?.get('Completed')?.value === 'Pending') {
+        this.deleteWarningRef = this.modalService.show(MessageComponent, modalOptions);
+        const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+          if (this.deleteWarningRef.content.formclosed) {
+            finishedSubscriber.unsubscribe();
+            if (this.deleteWarningRef.content.value === 'OK') {
+              this.saveData();
             } else {
-              this.toastr.error('Unable to save the form');
+              //re-enable the save button
+              this.saveClicked = false;
             }
-          },
-          (err) => this.handleError(err, 'Unable to save the form')
-        );
+          }
+        });
+      } else {
+        this.saveData();
+      }
     } else {
       this.processInvalidSave(HCMConcurrentReviewEventTabs);
     }
   }
 
+  // Execute Save
+  saveData() {
+    // Update Status-dependent data prior to saving
+    //  This allows form to reflect previous user-entered data in case save is not executed
+    if (this.theData.ConcurrentReviews[0].Completed === 'Pending') {
+      this.theData.DateOfNextReview = '';
+    }
+    if (this.theData.ConcurrentReviews[0].Completed === 'Complete') {
+      this.theData.ConcurrentReviews[0].PendingReason = '';
+    }
+
+    this.hcmApiService
+      .setHCMEntry(this.episodeOID, {
+        Data: this.theData,
+        EpisodeExtendedScreenData: this.episodeExtScreenData,
+        SeriesExtendedScreenData: this.seriesExtScreenData,
+      })
+      .subscribe(
+        (response) => {
+          if (response?.OID !== -1) {
+            this.afterSuccessfulSave();
+          } else {
+            this.toastr.error('Unable to save the form');
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+  }
   /** Copies data back from the top level of theData to theData.ConcurrentReviews[0] */
   private returnDataToConcurrentReviewsArray() {
     for (let key in this.theData) {
@@ -324,6 +373,9 @@ export class HCMConcurrentReviewComponent
     this.seriesExtScreenData = response.SeriesExtendedScreenData;
     this.episodeExtScreenData = response.EpisodeExtendedScreenData;
 
+    // Set Future Review Date if Date Of Next Review exists on load
+    this.futureReviewDate = this.theData.DateOfNextReview;
+
     // Flatten the concurrent reviews section into main data so the form functions
     this.theData = { ...this.theData, ...this.theData.ConcurrentReviews[0] };
 
@@ -400,25 +452,6 @@ export class HCMConcurrentReviewComponent
     this.payerStatusDataDict = responseLookup
       .where((r) => r.DictNum === DictionaryEnum.PayerStatus)
       .first() as DictLookupAndLookupResults;
-  }
-
-  /** Handles updating form values for the Pending Reason and Next Review Date when the Completed status item is changed */
-  onCompletedStatusChange(): void {
-    const completedStatus = this.theForm?.get('Completed')?.value;
-    if (!completedStatus) {
-      return;
-    }
-
-    const pendingReasonField = this.theForm?.get('PendingReason');
-    const dateOfNextReviewField = this.theForm?.get('DateOfNextReview');
-
-    // A complete status means we clear the pending reason, and
-    // A pending status means we clear the next review date
-    if (completedStatus === 'Complete') {
-      pendingReasonField?.setValue('');
-    } else if (completedStatus === 'Pending') {
-      dateOfNextReviewField?.setValue('');
-    }
   }
 
   /** Handles updating Next Review Date Field to remove invalid date allowing 'placeholder' to display validation error. */
