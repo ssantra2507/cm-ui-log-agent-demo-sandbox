@@ -57,8 +57,8 @@ export class ReportSelectComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit() {
     window.setTimeout(() => {
-      const element = this.listbox.el.nativeElement.getElementsByClassName('p-listbox-filter');
-      element[0].focus();
+      const element = this.listbox?.el?.nativeElement?.getElementsByClassName('p-listbox-filter');
+      element[0]?.focus();
     }, 10);
   }
 

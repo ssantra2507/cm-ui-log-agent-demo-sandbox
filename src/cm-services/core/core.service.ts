@@ -226,7 +226,11 @@ export class CoreService {
    * @param extScreenData User From data
    * @returns Extended Screen Data
    */
-  public buildExtScreenData(theForm: UntypedFormGroup, theModel: UserFieldsModel, extScreenData: UserFormForm): UserFormForm {
+  public buildExtScreenData(
+    theForm: UntypedFormGroup,
+    theModel: UserFieldsModel,
+    extScreenData: UserFormForm
+  ): UserFormForm {
     this.theModel = theModel;
 
     if (extScreenData?.RootField?.Fields) {
@@ -435,7 +439,6 @@ export class CoreService {
           } else {
             if (baseForm.value[row]) {
               theField.DisplayValue = baseForm.value[row]?.label;
-              // theField.DisplayValue = '';
               if (baseForm.value[row].value) {
                 theField.LogicalValue = baseForm.value[row]?.value?.toString();
                 theField.OID = Number(baseForm.value[row]?.value);
@@ -500,8 +503,10 @@ export class CoreService {
             if (!fromMultiSelect) {
               this.buildMultiSelectData(baseForm.value, data, theForm, fieldTypes, fieldID);
             } else {
-              if (baseForm.value[row]) {
-                const baseFormValue: DictTerm = baseForm.controls[row].get(fieldID)?.value;
+              if (baseForm?.value[row]) {
+                const baseFormValue: DictTerm = baseForm?.controls
+                  ? baseForm.controls[row]?.get(fieldID)?.value
+                  : baseForm?.value[row];
                 if (baseFormValue) {
                   newDisplayValue = baseFormValue.Name;
                   newLogicalValue = baseFormValue.OID;

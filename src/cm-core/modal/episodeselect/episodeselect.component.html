@@ -91,12 +91,14 @@
       <tr
         class="patient-table-data-row"
         [pSelectableRow]="episode"
-        [pSelectableRowDisabled]="episode.IsSecured && !allowLookup"
+        [pSelectableRowDisabled]="
+          (episode.IsSecured && !allowLookup) || episodeIsFutureConcurrentReview(episode.Fields)
+        "
       >
         <td
           *ngFor="let col of episoderesult.ColumnHeaders; index as i"
           [ngClass]="returnEpisodeStyle(episode.IsSecured, episoderesult.Episodes.length)"
-          [tooltip]="episode.IsSecured && !allowLookup ? 'No security to open this Event' : ''"
+          [tooltip]="getEpisodeTooltip(episode.IsSecured, episode.Fields)"
           [placement]="returnPlacement(rowIndex)"
           container="body"
           class="encounter-table-data"

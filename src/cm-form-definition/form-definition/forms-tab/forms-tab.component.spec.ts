@@ -9,19 +9,13 @@ describe('FormsTabComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ FormsTabComponent ],
-      providers: [
-        BsModalService
-      ]
-    })
-    .compileComponents();
+      declarations: [FormsTabComponent],
+      providers: [BsModalService],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(FormsTabComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
 });
