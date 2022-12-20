@@ -489,7 +489,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public getUserInitials(nameUser: string) {
     const fullName = nameUser.split(' ');
     const initials = fullName.shift().charAt(0) + fullName.pop().charAt(0);
-    console.log(initials)
     return initials.toUpperCase();
   }
   /**
