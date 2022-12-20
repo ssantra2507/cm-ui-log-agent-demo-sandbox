@@ -227,7 +227,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
 /** assignFieldValue  assign field value to model*/
   public assignFieldValue(control,textArea) : void{
     this.formTabs.tabs[1].active = true;
-    this.theForm.controls['facility'].setValue(control);
+    this.theForm.controls.facility.setValue(control);
     this.theForm?.get('textArea')?.setValue(textArea);
     this.previousField = control;
   }
@@ -238,12 +238,12 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility);
       if(specialChars.test(this.rdeParameters.FacilityHelpText))
       {
-        this.assignFieldValue("Facility",this.rdeParameters.FacilityHelpText)
+        this.assignFieldValue('Facility',this.rdeParameters.FacilityHelpText)
       }else if(specialChars.test(this.rdeParameters.EventDateHelpText))
       {
-        this.assignFieldValue("EventDt",this.rdeParameters.EventDateHelpText)
+        this.assignFieldValue('EventDt',this.rdeParameters.EventDateHelpText)
       }else if(specialChars.test(this.rdeParameters.OccurredOnHelpText)){
-        this.assignFieldValue("AffectedInv",this.rdeParameters.OccurredOnHelpText)
+        this.assignFieldValue('AffectedInv',this.rdeParameters.OccurredOnHelpText)
       }else{
       this.rdeParameters.FacilityIsDictionary = this.theForm.value.FacilityIsDictionary;
       this.rdeParameters.RDEEmployeeScreen = this.theForm.value.RDEEmployeeScreen;
