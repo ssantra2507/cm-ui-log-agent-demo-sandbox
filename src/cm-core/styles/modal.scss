@@ -138,6 +138,13 @@
   max-width: 470px !important;
   resize: none;
 }
+.rde-parameter-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(680px, 92vh);
+  width: 895px;
+  height: 64vh;
+}
 
 .select-focus-modal .modal-content {
   min-height: 420px;

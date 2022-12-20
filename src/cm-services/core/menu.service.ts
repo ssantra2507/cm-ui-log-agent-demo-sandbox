@@ -353,7 +353,7 @@ export class MenuService {
       {
         cmFunction,
       },
-      'patient-lookup-modal'
+      'rde-parameter-lookup-modal'
     );
     this.modalService.show(RdeParameterLookupComponent, modalOptions);
   }
