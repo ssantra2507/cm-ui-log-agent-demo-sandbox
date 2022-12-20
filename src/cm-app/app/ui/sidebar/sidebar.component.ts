@@ -465,7 +465,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         cmFunction,
         remote,
       },
-      'patient-lookup-modal'
+      'rde-parameter-lookup-modal'
     );
     this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
     return false;
