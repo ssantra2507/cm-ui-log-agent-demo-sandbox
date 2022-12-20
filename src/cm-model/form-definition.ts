@@ -56,3 +56,9 @@ export enum FieldSubTabsUFD {
   'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout',
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
 }
+export enum FDTabs {
+  'Fields',
+  'Rules',
+  'Qualifying Criteria',
+  'Form',
+}

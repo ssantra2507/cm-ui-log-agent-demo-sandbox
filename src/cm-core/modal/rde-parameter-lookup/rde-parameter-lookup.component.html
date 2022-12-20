@@ -19,7 +19,7 @@
     </div>
   </div>
   <div class="layout-tabset">
-    <tabset type="pills" justified="true">
+    <tabset type="pills" justified="true" #formTabs>
       <tab id="CriteriaTab" heading="Parameters" [customClass]="'midastab'">
         <div id="CriteriaTab">
           <div class="row mx-2 mt-2 focus-row">
@@ -60,7 +60,7 @@
           </div>
         </div>
       </tab>
-      <tab id="IndicatorTab" heading="Field Help" [customClass]="'midastab'">
+      <tab id="IndicatorTab" heading="Field Help"  [customClass]="theForm.status === 'INVALID' ? 'midastab-invalid': 'midastab' ">
         <div class="form-row mt-4">
           <div class="col-sm-6 col-lg-6 pl-0">
             <div class="form-row pl-0">
@@ -122,7 +122,7 @@
   </div>
   <div class="btn-footer">
     <div class="col text-center">
-      <button class="btn btn-primary btn-rounded m-2 btn-width"
+      <button class="btn btn-primary btn-rounded m-2 btn-width" (click)="saveRemoteDataEntryParameter()"
         [disabled]="!theForm.dirty || theForm.status === 'INVALID'">
         Save
       </button>

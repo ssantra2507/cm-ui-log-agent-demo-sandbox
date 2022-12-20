@@ -231,7 +231,6 @@ a.app-title:hover {
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   ::ng-deep body .account-border-circle .p-element > ul.p-submenu-list {
-    right: 10px !important;
     width: fit-content;
   }
   ::ng-deep body .account-border-circle > a > span.p-menuitem-text {
@@ -245,4 +244,8 @@ a.app-title:hover {
 ::ng-deep body .account-user-name > a > span.p-menuitem-text {
   font-weight: 700 !important;
   margin-left: -5px !important;
+}
+
+::ng-deep .display-account-logo.p-menuitem a .p-menuitem-text {
+  display: inline !important;
 }

@@ -4,14 +4,14 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
 import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormDefinitionStorageEntity, RDETabs, UFDTabs } from 'src/cm-model/form-definition';
+import { FormDefinitionStorageEntity, RDETabs, UFDTabs, FDTabs } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -51,6 +51,8 @@ export class FormDefinitionComponent
   constantRDE = constantRDE;
   /**   Tabs for UFD */
   public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
+  /**   Tabs for FD */
+  public tabsFD: string[] = Object.keys(FDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for UFD */
   public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
   /** isEdit to check the for is edit mode or create mode */
@@ -61,8 +63,15 @@ export class FormDefinitionComponent
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
   public isRDE: boolean = false;
-
+  public isFD: boolean = false;
+  public allowLoadFromLastEntry: boolean = false;
+  public focusRestriction: DictTerm;
   public description: string;
+  rDESaveText: string;
+  rDESaveLinkUrl: string;
+  rDESaveLinkLabel: string;
+  rDESaveLinkPtName: boolean = false;
+  rDESaveButtonDisplay: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
   public closeBtnLabel: string = 'Close';
@@ -145,8 +154,11 @@ export class FormDefinitionComponent
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    if (this.functionCode === 'ESD') {
+    if (this.functionCode === MidasFunctions.ESD) {
       this.isEsd = true;
+    }
+    if (this.functionCode === MidasFunctions.FD) {
+      this.isFD = true;
     }
   }
   /** for saving form details */
@@ -188,7 +200,14 @@ export class FormDefinitionComponent
           this.fieldsTabData = response.Criteria;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
+          this.rDESaveText = response.RDESaveText;
+          this.rDESaveLinkUrl = response.RDESaveLinkUrl;
+          this.rDESaveLinkLabel = response.RDESaveLinkLabel;
+          this.rDESaveLinkPtName = response.RDESaveLinkPtName;
+          this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
+          this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
+          this.focusRestriction = response.FocusRestriction;
           this.theForm.get('name').setValue(response.Name);
           this.spinner.hide();
         }
@@ -333,6 +352,11 @@ export class FormDefinitionComponent
         this.formTitle = 'User Fields Definition';
         break;
       }
+      case MidasFunctions.FD: {
+        definitionName = constantRDE.FocusDefinition;
+        this.formTitle = 'Focus Definition';
+        break;
+      }
       default: {
         definitionName = '';
       }
@@ -354,8 +378,8 @@ export class FormDefinitionComponent
           }
         }
         // Hide the spinner
-        this.spinner.hide();
       });
+      this.spinner.hide();
     } else {
       this.spinner.hide();
     }

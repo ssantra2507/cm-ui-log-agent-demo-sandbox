@@ -6,9 +6,11 @@ import {
   EventEmitter,
   Input,
   NgZone,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
+  SimpleChanges,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { FormlyFieldConfig } from '@ngx-formly/core';
@@ -84,7 +86,7 @@ class GroupFieldData {
 })
 
 /** Export class for User Fields Component */
-export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy, AfterViewInit {
+export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges, OnDestroy, AfterViewInit {
   /** User Fields form group */
   public theForm = new UntypedFormGroup({});
   /** User Fields model */
@@ -98,6 +100,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
   @Input() private loadDelay = 0;
   /** loaded event emitter */
   @Output() public loaded = new EventEmitter<boolean>(false);
+  /** Indicates if the user fields tab is selected */
+  @Input() public tabIsSelected: boolean = false;
+  @Input() public deferRenderUntilSelected: boolean = false;
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
@@ -160,6 +165,12 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     await this.loadFocusStudyWebPath();
     this.finishInit();
   }
+  ngOnChanges(changes: SimpleChanges) {
+    // If the user fields tab is selected, run change detection
+    if (this.deferRenderUntilSelected && changes?.tabIsSelected?.currentValue) {
+      this.cd.markForCheck();
+    }
+  }
 
   private finishInit(): void {
     this.establishContext();
@@ -171,7 +182,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
   }
 
   ngAfterViewInit() {
-    this.cd.detectChanges();
+    if (!this.deferRenderUntilSelected) {
+      this.cd.detectChanges();
+    }
   }
 
   ngOnDestroy(): void {
@@ -530,7 +543,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnDestroy,
     this.loaded.emit(true);
 
     this.fieldRulesService.setUserFieldLoaded(true);
-    this.cd.detectChanges();
+    if (!this.deferRenderUntilSelected) {
+      this.cd.detectChanges();
+    }
   }
 
   /**

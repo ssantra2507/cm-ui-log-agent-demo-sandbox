@@ -1,8 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
-import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, RDEParameters } from '../../../../projects/cm-midas-api';
+import { TabsetComponent } from 'ngx-formly-tabs';
+import { AccessLogService } from 'src/cm-services/public-api';
+import { GetDefaultAccessLog } from 'src/cm-model/accesslog';
+import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, RDEParameters } from '../../../../projects/cm-midas-api';
 import { CMFunction } from '../../../cm-model/classes/care-management-functions';
 import { constantRDE, constantRDEParameter } from '../../classes/constant';
 import { HelpService } from '../../../cm-help/service/help.service';
@@ -23,7 +26,7 @@ interface fieldObject {
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
 
-export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit {
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy {
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
   /** object containing message panel */
@@ -51,6 +54,14 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   previousField: string;
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDEParameter;
+  /** accessLogID returned by auditlog */
+  accessLogID: number;
+  /** accessLog used for audit logs */
+  accessLog: AccessLog = GetDefaultAccessLog();
+  /** isSaved is checked data saved or not*/
+  isSaved : boolean;
+  /** ViewChild Handler to allow system to programmatically select tabs */
+  @ViewChild('formTabs') formTabs: TabsetComponent;
 
   /**
    * @param helpService is the instance of Help Service
@@ -60,6 +71,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
    * @param fb is the form builder
    * @param modalService - Modal Service
    * @param customValidators is the class that contains custom Care Management Validators for reference by the Form Builder
+   * @param AccessLogService access log service
    */
   constructor(
     protected helpService: HelpService,
@@ -68,7 +80,8 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     protected fb: FormBuilder,
     protected customValidators: CMValidators,
     protected modalService: BsModalService,
-    private toastr: ToastrService
+    private toastr: ToastrService,
+    private accessLogService: AccessLogService
   ) {
     super();
   }
@@ -99,10 +112,22 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
+            if(this.theForm?.status === 'INVALID'){
+              this.formTabs.tabs[1].active = true;
+              this.toastr.error('Problems found', 'Cannot Save Form.', {
+                positionClass: 'toast-bottom-center',
+              });
+            }else{
             this.modalRef.hide();
+            this.saveRemoteDataEntryParameter();
+            }
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
             this.modalRef.hide();
+            if (this.isSaved !== false) {
+              this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
+            }
+            this.isSaved = false;
           }
         }
       });
@@ -152,6 +177,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       FacilityIsDictionary: new FormControl(''),
       facility: new FormControl('Facility'),
       textArea: new FormControl('', [
+        Validators.maxLength(250),
         this.customValidators.noInvalidCacheCharacters(),
         this.customValidators.noWhitespaceValidator(),
       ]),
@@ -198,6 +224,66 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       }
     }
   }
+/** assignFieldValue  assign field value to model*/
+  public assignFieldValue(control,textArea) : void{
+    this.formTabs.tabs[1].active = true;
+    this.theForm.controls.facility.setValue(control);
+    this.theForm?.get('textArea')?.setValue(textArea);
+    this.previousField = control;
+  }
+
+    /**Save the data */
+    public saveRemoteDataEntryParameter(): void {
+      const specialChars = /[\^~\\]+/;
+      this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility);
+      if(specialChars.test(this.rdeParameters.FacilityHelpText))
+      {
+        this.assignFieldValue('Facility',this.rdeParameters.FacilityHelpText)
+      }else if(specialChars.test(this.rdeParameters.EventDateHelpText))
+      {
+        this.assignFieldValue('EventDt',this.rdeParameters.EventDateHelpText)
+      }else if(specialChars.test(this.rdeParameters.OccurredOnHelpText)){
+        this.assignFieldValue('AffectedInv',this.rdeParameters.OccurredOnHelpText)
+      }else{
+      this.rdeParameters.FacilityIsDictionary = this.theForm.value.FacilityIsDictionary;
+      this.rdeParameters.RDEEmployeeScreen = this.theForm.value.RDEEmployeeScreen;
+      this.rdeParameters.RDEPatrelScreen = this.theForm.value.RDEPatrelScreen;
+      this.rdeParameters.RDERiskScreen = this.theForm.value.RDERiskScreen;
+      this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility); //Updating redeparameters object helper text properties
+      this.subSink.sink = this.rdeParameterService?.setRdeParameter(this.rdeParameters).subscribe(
+        (response) => {
+          if (response) {
+            this.modalRef.hide();
+            this.isSaved = true;
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
+          }
+        },
+        () => {
+          this.toastr.warning('Something went wrong, please try after sometime.', '', {
+            positionClass: 'toast-top-center',
+          });
+        }
+      );
+      }
+    }
+
+     /** accessLogAdd - adds an entry to the audit trails
+   *
+   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog - accesslog to work with
+   */
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions) {
+    accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    accessLog.GenericID = '0';
+    accessLog.FunctionCode = functionCode;
+    this.accessLogService.addAuditLog(accessLog).subscribe(
+      (response) => {
+        this.accessLogID = response;
+      },
+      /**access log is a backend activity so no need to display error on UI side */
+      (err) => console.error('Error adding access log', err)
+    );
+  }
 
   public trackById(index: number, facility: fieldObject): string {
     return facility.id;
@@ -225,10 +311,26 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         this.rdeParameters.FacilityHelpText = helpText;
       }
     }
+
   }
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
+   /** closeAccessLog - called from unsubscribeHandler -
+   * adds accesslog when moving from openitem to openitem
+   */
+    closeAccessLog() {
+        if(this.isSaved){
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
+        }else{
+          this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode);
+        }
+      return;
+    }
+
+    ngOnDestroy(): void {
+     this.closeAccessLog();
+        }
 
 }
