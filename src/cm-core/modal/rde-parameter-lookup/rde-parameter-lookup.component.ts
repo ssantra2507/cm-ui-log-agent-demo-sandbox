@@ -118,7 +118,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
                 positionClass: 'toast-bottom-center',
               });
             }else{
-            this.modalRef.hide();
             this.saveRemoteDataEntryParameter();
             }
           } else if (this.closeFormRef.content.value === 'Discard') {
