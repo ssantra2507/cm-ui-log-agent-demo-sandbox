@@ -348,7 +348,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
         {
           label: this.getUserInitials(this.authenticationService.getUser().Name),
-          styleClass: 'p-menuitem-showdrop text-center account-border-circle',
+          styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
           items: [
             {
               label: this.authenticationService.getUser().Name,
