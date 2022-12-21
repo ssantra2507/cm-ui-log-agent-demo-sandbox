@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
 @Component({
@@ -16,7 +17,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   isAllowLastEntryData: boolean = false;
   isFocusDefinition: boolean = false;
   focusRestrictionData: string;
-
+  isRDE: boolean = false;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -27,6 +28,17 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
 
   ngOnInit(): void {
     this.isFocusDefinition = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
+    this.isRDE =
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
+        ? true
+        : false;
+    if (this.defaultPromptWidth === undefined) {
+      if (this.isFocusDefinition || this.isRDE) {
+        this.promtWidth = constantRDE.defaultPromptValue;
+      }
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {

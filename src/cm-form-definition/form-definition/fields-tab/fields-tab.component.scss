@@ -1,9 +1,14 @@
 .normalField {
   font-weight: lighter;
 }
+.checkboxinput {
+  padding: 0;
+  margin: 0;
+}
 :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
   padding: 5px !important;
   font-size: 12px !important;
+  width: max-content !important;
 }
 @media screen and (max-width: 960px) {
   :host ::ng-deep #tblFieldsTab .p-datatable-thead > tr > th {
@@ -11,6 +16,7 @@
   }
   :host ::ng-deep #tblFieldsTab .p-datatable-tbody > tr > td {
     display: table-cell !important;
+    width: max-content !important;
     align-items: center;
     justify-content: space-between;
   }

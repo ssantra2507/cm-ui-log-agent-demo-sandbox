@@ -26,12 +26,28 @@
           <td>{{ definitionGridData.Criteria }}</td>
           <td>{{ definitionGridData.ResponseValidation['Name'] }}</td>
           <td>
-            <input class="ml-2" type="checkbox" *ngIf="definitionGridData.Active === true" checked />
-            <input class="ml-2" type="checkbox" *ngIf="definitionGridData.Active === false" />
+            <label class="checkboxinput">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                ng-true-value="true"
+                ng-false-value="false"
+                [checked]="definitionGridData.Active"
+              />
+              <span class="ml-2 checkbox"></span>
+            </label>
           </td>
           <td>
-            <input class="ml-3" type="checkbox" *ngIf="definitionGridData.Mandatory === true" checked />
-            <input class="ml-3" type="checkbox" *ngIf="definitionGridData.Mandatory === false" />
+            <label class="checkboxinput">
+              <input
+                class="ml-3 form-check-input"
+                type="checkbox"
+                ng-true-value="true"
+                ng-false-value="false"
+                [checked]="definitionGridData.Mandatory"
+              />
+              <span class="ml-3 checkbox"></span>
+            </label>
           </td>
           <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
           <td *ngIf="!definitionGridData.MemberOf"></td>
@@ -41,8 +57,18 @@
         <tr>
           <td></td>
           <td></td>
-          <td><input class="ml-2" type="checkbox" /></td>
-          <td><input class="ml-3" type="checkbox" /></td>
+          <td>
+            <label class="checkboxinput">
+              <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
+              <span class="ml-2 checkbox"></span>
+            </label>
+          </td>
+          <td>
+            <label class="checkboxinput">
+              <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
+              <span class="ml-3 checkbox"></span>
+            </label>
+          </td>
           <td></td>
         </tr>
         <br />

@@ -14,6 +14,7 @@ export class constantRDE {
   static SucessSave = 'Successfully saved.';
   static CloseMessage = 'Would you like to save your changes before closing this page?';
   static UnsavedChanges = 'Unsaved Changes';
+  static defaultPromptValue = 120;
   static RdeNameToolTip =
     '(Mandatory) To select an existing RDE Definition, click the ellipsis button and select the RDE Definition you want to edit.';
 }
