@@ -23,7 +23,7 @@
         class="text-conduentblue border-0 form-icon-modal pr-1"
         placement="left"
         tooltip="Close"
-        (click)="close()"
+        (click)="cmFunction?.FunctionCode === 'FD' ? closeAddFocusDefinitionModal() : close()"
       >
         <i class="fa fa-times fa-md"></i>
       </button>
@@ -37,39 +37,46 @@
       <div class="col p-1 align-self-end">
         <div class="row mx-0 mt-2">
           <div class="mx-2 mt-2 font-weight-bold">
-            {{ constantRDE.Name }}
+            {{ labelInfo }}
             <div
               class="btn btn-primary btn-circle btn-circle-xxs ml-1 fa fa-info text-white"
-              tooltip="{{ constantRDE.RdeNameToolTip }}"
+              tooltip="{{ labelInfoToolTip }}"
             ></div>
           </div>
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
               <cm-text
                 class="txt-margin"
-                *ngIf="addRemoteDataEntryButton"
+                *ngIf="addRemoteDataEntryButton || functionCodeFocusDefinition"
                 formControlName="rdeName"
                 name="remoteDataName"
                 id="remoteDataName"
                 ngDefaultControl
-                [hasError]="addRemoteDataEntryButton && theForm.controls.rdeName.errors"
+                [hasError]="
+                  (addRemoteDataEntryButton || functionCodeFocusDefinition) && theForm.controls.rdeName.errors
+                "
                 maxlength="35"
                 ngDefaultControl
+                (input)="cmFunction?.FunctionCode === 'FD' ? cmTextInputVal() : false"
+                (cleared)="cmFunction?.FunctionCode === 'FD' ? cmTextCleared() : false"
               ></cm-text>
-              <span *ngIf="addRemoteDataEntryButton && theForm.controls.rdeName.errors" class="text-invalid">
+              <span
+                *ngIf="(addRemoteDataEntryButton || functionCodeFocusDefinition) && theForm.controls.rdeName.errors"
+                class="text-invalid"
+              >
                 {{ validationError(theForm.get('rdeName'), 'Name') }}
               </span>
               <cm-dictionary
-                *ngIf="!addRemoteDataEntryButton"
+                *ngIf="cmFunction.FunctionCode === 'FD' ? !functionCodeFocusDefinition : !addRemoteDataEntryButton"
                 dictionary="FocusCriteriaDefn"
                 formControlName="rdeSearch"
                 name="remote"
                 id="remote"
                 ngDefaultControl
-                (changed)="goNext($event)"
+                (changed)="cmFunction?.FunctionCode !== 'FD' ? goNext($event) : false"
                 lookuptitle="Form Designer"
                 filter="{{ filterparam }}"
-                [filterParameter]="userRemotePermissions"
+                [filterParameter]="cmFunction?.FunctionCode === 'FD' ? userFocusPermissions : userRemotePermissions"
                 fieldLabelText="{{ title }}"
                 autofocus="autofocus"
               ></cm-dictionary>
@@ -83,24 +90,57 @@
               #rdedAdd="bs-tooltip"
               tooltipFadeDuration="1500"
               [disabled]="addRemoteDataEntryButton"
-              (click)="addRemoteData()"
+              (click)="this.cmFunction.FunctionCode === 'FD' ? addNewFocusDefinitionData() : addRemoteData()"
               class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
+              id="add_newlookup"
+              [hidden]="functionCodeFocusDefinition"
             >
               <i class="fa fa-plus fa-sm info-btn-alignment"></i>
             </button>
+            <div
+              class="typeOfFocusDefinition_style"
+              id="fdTypeSelect"
+              *ngIf="cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition"
+            >
+              <div class="mx-2 mt-2 font-weight-bold">Type:</div>
+              <ng-select
+                id="fdTypeList"
+                class="cm-select"
+                [items]="fdList"
+                [searchable]="no"
+                placeholder="Select Focus Definition Type"
+                bindLabel="type"
+                bindValue="FocusDefnType"
+                formControlName="focusDefnType"
+                (click)="selectFocusDefnType()"
+                [readonly]="disableFocusDefnTypeList"
+              >
+              </ng-select>
+            </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="col text-center">
+    <div
+      class="col text-center"
+      id="lookupactions_btndiv"
+      *ngIf="functionCodeFocusDefinition || cmFunction?.FunctionCode !== 'FD'"
+    >
       <button
+        id="savelookup_btn"
         class="btn btn-primary btn-rounded m-2 btn-width"
         [disabled]="!theForm.valid"
         (click)="saveRemoteDataEntry()"
       >
         Save
       </button>
-      <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
+      <button
+        id="cancellookup_btn"
+        class="btn btn-light m-2 btn-width"
+        (click)="cmFunction?.FunctionCode === 'FD' ? closeAddFocusDefinitionModal() : close()"
+      >
+        Cancel
+      </button>
     </div>
   </form>
 </div>
