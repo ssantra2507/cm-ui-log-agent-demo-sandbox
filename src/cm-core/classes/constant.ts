@@ -71,3 +71,12 @@ export class constantNumber {
   static eightTen = 810;
   static fiveThirtyFive = 535;
 }
+
+export class constantFocusDefinition {
+  static FocusDefinitionToolTip =
+    'To select an existing Focus Definition, click the ellipsis button and select the Focus Definition you want to edit. To add a new Focus Definition, click the Add button and enter a name for the Focus Study. ';
+  static PrimaryLabel = 'Focus';
+  static SecondaryLabel = 'Name';
+  static missedTypewarningmsg =
+    'You must make an entry in the Type field before data can be saved. Any changes made to the data on this form were not saved.';
+}

@@ -758,7 +758,7 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Focus Definition',
       FunctionCode: MidasFunctions.FD,
-      ClickAction: 'openFocusLookup',
+      ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
       },
