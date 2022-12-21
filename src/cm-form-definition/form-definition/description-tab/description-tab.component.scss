@@ -1,3 +1,6 @@
 .labelStyle {
   font-weight: normal;
 }
+::ng-deep .new-comment-non-secure iframe {
+  min-width: 10px !important ;
+}
