@@ -1,14 +1,20 @@
-<table class="w-100">
+<form [formGroup]="theForm" class="mtop-10">
+  <table class="w-100">
     <tr>
-        <td>Prompt width:</td>
-        <td><cm-text></cm-text></td>
-        <td>Row: </td>
-        <td><cm-text></cm-text></td>
+      <td>Prompt width:</td>
+      <td><cm-text formControlName="promptWidth" id="promptWidth"></cm-text></td>
+      <td>Row:</td>
+      <td><cm-text formControlName="layoutRow" id="layoutRow"></cm-text></td>
     </tr>
     <tr>
-        <td>Field width:</td>
-        <td><cm-text></cm-text></td>
-        <td>Column: </td>
-        <td><cm-text></cm-text></td>
+      <td>Field width:</td>
+      <td><cm-text formControlName="fieldWidth" id="fieldWidth"></cm-text></td>
+      <td>Column:</td>
+      <td><cm-text formControlName="layoutColumn" id="layoutColumn"></cm-text></td>
     </tr>
-</table>
+    <tr>
+      <td>Field Height:</td>
+      <td><cm-text formControlName="fieldHeight" id="fieldHeight"></cm-text></td>
+    </tr>
+  </table>
+</form>
