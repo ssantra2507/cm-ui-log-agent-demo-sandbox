@@ -87,7 +87,11 @@
           <cm-app-instructions-tab *ngSwitchCase="'Instructions'" [theModel]="selectedField"></cm-app-instructions-tab>
           <cm-app-prompt-tab *ngSwitchCase="'Prompt'" [theModel]="selectedField"></cm-app-prompt-tab>
           <cm-app-layout-tab *ngSwitchCase="'Layout'" [theModel]="selectedField"></cm-app-layout-tab>
-          <cm-app-dynamic-sub-tab *ngSwitchDefault [theModel]="selectedField"></cm-app-dynamic-sub-tab>
+          <cm-app-dynamic-sub-tab
+            *ngSwitchCase="checkDynamicTab(subtab)"
+            [theModel]="selectedField"
+            [subTab]="subtab"
+          ></cm-app-dynamic-sub-tab>
         </div>
       </tab>
     </tabset>

@@ -25,7 +25,7 @@ export enum RDETabs {
 }
 
 export enum FieldSubTabsUFD {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout',
   'CHECKBOX' = 'Instructions|Prompt|Layout',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -62,3 +62,19 @@ export enum FDTabs {
   'Qualifying Criteria',
   'Form',
 }
+
+export const DynamicSubTabItems = [
+  'Single/Multi-Select',
+  'Radio Group',
+  'Text',
+  'Numeric',
+  'Comments',
+  'Computed',
+  'Categorical',
+  'Elapsed Combo',
+  'Elapsed Days',
+  'Elapsed Time',
+  'Image',
+  'HTML',
+  'Line',
+];

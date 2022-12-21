@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
+import { DropdownModule } from 'primeng/dropdown';
+import { RadioButtonModule } from 'primeng/radiobutton';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
@@ -38,12 +40,15 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     CommonModule,
     cmFormDefinitionRoutingModule,
     ReactiveFormsModule,
+    FormsModule,
+    RadioButtonModule,
     CmCoreModule,
     TableModule,
     CheckboxModule,
     NgxSpinnerModule,
     TabsModule.forRoot(),
     TooltipModule.forRoot(),
+    DropdownModule,
   ],
 })
 export class cmFormDefinitionModule {}

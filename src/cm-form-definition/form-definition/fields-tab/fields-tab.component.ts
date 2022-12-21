@@ -4,7 +4,7 @@ import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FieldSubTabsUFD } from 'src/cm-model/form-definition';
+import { FieldSubTabsUFD, DynamicSubTabItems } from 'src/cm-model/form-definition';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -45,6 +45,10 @@ export class FieldsTabComponent
     this.subtabList = [];
     this.cdRef.detectChanges();
     this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
+  }
+
+  public checkDynamicTab(subTab: string): string {
+    return DynamicSubTabItems.indexOf(subTab) !== -1 ? subTab : '';
   }
 
   public getTableHeight(): string {
