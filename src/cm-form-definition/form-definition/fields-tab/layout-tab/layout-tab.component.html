@@ -1,16 +1,30 @@
 <form [formGroup]="theForm" class="mtop-10">
   <div class="container-fluid">
     <div class="row mt-2">
-      <div class="col-sm-3"><label>Prompt width:</label></div>
-      <div class="col-sm-3"><cm-text></cm-text></div>
-      <div class="col-sm-3"><label>Row:</label></div>
-      <div class="col-sm-3"><cm-text></cm-text></div>
+      <ng-container *ngIf="fieldsToShow.promptWidth">
+        <div class="col-sm-3"><label>Prompt width:</label></div>
+        <div class="col-sm-3"><cm-text formControlName="promptWidth" id="promptWidth"></cm-text></div>
+      </ng-container>
+      <ng-container *ngIf="fieldsToShow.layoutRow">
+        <div class="col-sm-3"><label>Row:</label></div>
+        <div class="col-sm-3"><cm-text formControlName="layoutRow" id="layoutRow"></cm-text></div>
+      </ng-container>
     </div>
     <div class="row mt-2">
-      <div class="col-sm-3"><label>Field width:</label></div>
-      <div class="col-sm-3"><cm-text></cm-text></div>
-      <div class="col-sm-3"><label>Column:</label></div>
-      <div class="col-sm-3"><cm-text></cm-text></div>
+      <ng-container *ngIf="fieldsToShow.fieldWidth">
+        <div class="col-sm-3"><label>Field width:</label></div>
+        <div class="col-sm-3"><cm-text formControlName="fieldWidth" id="fieldWidth"></cm-text></div>
+      </ng-container>
+      <ng-container *ngIf="fieldsToShow.layoutColumn">
+        <div class="col-sm-3"><label>Column:</label></div>
+        <div class="col-sm-3"><cm-text formControlName="layoutColumn" id="layoutColumn"></cm-text></div>
+      </ng-container>
+    </div>
+    <div class="row mt-2">
+      <ng-container *ngIf="fieldsToShow.fieldHeight">
+        <div class="col-sm-3"><label>Field Height:</label></div>
+        <div class="col-sm-3"><cm-text formControlName="fieldHeight" id="fieldHeight"></cm-text></div>
+      </ng-container>
     </div>
   </div>
 </form>

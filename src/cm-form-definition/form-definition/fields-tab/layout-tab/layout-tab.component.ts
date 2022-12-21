@@ -29,6 +29,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
       this.addControlerToGroup('fieldHeight', this.theModel.FieldHeight);
       this.addControlerToGroup('layoutRow', this.theModel.LayoutRow);
       this.addControlerToGroup('layoutColumn', this.theModel.LayoutColumn);
+      this.checkFieldsToShow();
     }
   }
 
@@ -64,16 +65,18 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         'YES/NO/NA/BLANK',
         'YES/NO/UNKNOWN',
         'YES/NO/UNKNOWN/BLANK',
-      ].includes(this.theModel.Criteria)
+      ].includes(this.theModel.ResponseValidation.Name)
     ) {
       this.fieldsToShow = {
-        promptWidth: this.theModel.Criteria === 'SPACE' ? false : true,
+        promptWidth: this.theModel.ResponseValidation.Name === 'SPACE' ? false : true,
         fieldWidth: true,
-        fieldHeight: this.theModel.Criteria === 'SPACE' ? true : false,
+        fieldHeight: this.theModel.ResponseValidation.Name === 'SPACE' ? true : false,
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if (['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'WORD PROCESSING'].includes(this.theModel.Criteria)) {
+    } else if (
+      ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'WORD PROCESSING'].includes(this.theModel.ResponseValidation.Name)
+    ) {
       this.fieldsToShow = {
         promptWidth: true,
         fieldWidth: true,
@@ -81,7 +84,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if (['HTML CODE', 'IMAGE'].includes(this.theModel.Criteria)) {
+    } else if (['HTML CODE', 'IMAGE'].includes(this.theModel.ResponseValidation.Name)) {
       this.fieldsToShow = {
         promptWidth: false,
         fieldWidth: false,
@@ -89,7 +92,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if ('LABEL' === this.theModel.Criteria) {
+    } else if ('LABEL' === this.theModel.ResponseValidation.Name) {
       this.fieldsToShow = {
         promptWidth: true,
         fieldWidth: false,
@@ -106,5 +109,6 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutColumn: false,
       };
     }
+    this.cdRef.detectChanges();
   }
 }
