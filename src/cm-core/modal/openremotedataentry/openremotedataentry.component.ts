@@ -429,9 +429,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
             this.alertUserModal(ModalRequired, modalType);
           }
         } else if (closeFormRef.content.value === 'Discard') {
-          this.theForm.get('rdeName').reset();
           this.theForm.get('rdeName').setValue('');
           this.theForm.get('focusDefnType').setValue(null);
+          this.closeAddFocusDefinitionModal();
         }
       }
     });
