@@ -16,7 +16,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   isAllowLastEntryData: boolean = false;
   isFocusDefinition: boolean = false;
   focusRestrictionData: string;
-
+  isRDE: boolean = false;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -27,11 +27,22 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
 
   ngOnInit(): void {
     this.isFocusDefinition = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
+    this.isRDE =
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
+        ? true
+        : false;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.defaultPromptWidth) {
-      this.promtWidth = this.defaultPromptWidth;
+      if (this.isFocusDefinition || this.isRDE) {
+        this.promtWidth = this.defaultPromptWidth ? this.defaultPromptWidth : 120;
+      } else {
+        this.promtWidth = this.defaultPromptWidth;
+      }
+      this.promtWidth = this.defaultPromptWidth ? this.defaultPromptWidth : 120;
       this.isAllowLastEntryData = this.allowLoadFromLastEntry;
       this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
     }
