@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
 @Component({
@@ -38,7 +39,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.defaultPromptWidth) {
       if (this.isFocusDefinition || this.isRDE) {
-        this.promtWidth = this.defaultPromptWidth ? this.defaultPromptWidth : 120;
+        this.promtWidth = this.defaultPromptWidth ? this.defaultPromptWidth : constantRDE.defaultPromptValue ;
       } else {
         this.promtWidth = this.defaultPromptWidth;
       }
