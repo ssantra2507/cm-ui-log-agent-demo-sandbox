@@ -34,16 +34,16 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
         ? true
         : false;
+    if (this.defaultPromptWidth === undefined) {
+      if (this.isFocusDefinition || this.isRDE) {
+        this.promtWidth = constantRDE.defaultPromptValue;
+      }
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes?.defaultPromptWidth) {
-      if (this.isFocusDefinition || this.isRDE) {
-        this.promtWidth = this.defaultPromptWidth ? this.defaultPromptWidth : constantRDE.defaultPromptValue ;
-      } else {
-        this.promtWidth = this.defaultPromptWidth;
-      }
-      this.promtWidth = this.defaultPromptWidth ? this.defaultPromptWidth : 120;
+    if (changes?.defaultPromptWidth && this.defaultPromptWidth !== undefined) {
+      this.promtWidth = this.defaultPromptWidth;
       this.isAllowLastEntryData = this.allowLoadFromLastEntry;
       this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
     }
