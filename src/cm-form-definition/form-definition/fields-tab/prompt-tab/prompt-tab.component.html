@@ -1,20 +1,39 @@
-<table class="w-100">
+<form [formGroup]="theForm" class="mtop-10">
+  <table class="w-100">
     <tr>
-        <td>Prompt:</td>
-        <td><textarea rows="2" class="border w-100 border-rounded border-mediumgrey bg-white mt-2"></textarea></td>
+      <td>Prompt:</td>
+      <td>
+        <cm-comment
+          [commentRows]="3"
+          [commentsCSS]="'promptCmnt'"
+          formControlName="promptText"
+          id="promptText"
+        ></cm-comment>
+      </td>
     </tr>
     <tr>
-        <td>Alignment: </td>
-        <td><cm-text></cm-text></td>
+      <td>Alignment:</td>
+      <td><cm-text formControlName="promptAlign" id="promptAlign"></cm-text></td>
     </tr>
     <tr>
-        <td>Numbering: </td>
-        <td><cm-text></cm-text></td>
+      <td>Numbering:</td>
+      <td><cm-text formControlName="promptNumber" id="promptNumber"></cm-text></td>
     </tr>
     <tr>
-        <td>No Prompt:</td>
-        <td>
-            <input type="checkbox"/>
-        </td>
+      <td>No Prompt:</td>
+      <td>
+        <label class="checkboxinput">
+          <input
+            formControlName="promptEnabled"
+            class="form-check-input"
+            type="checkbox"
+            id="promptEnabled"
+            ng-true-value="true"
+            ng-false-value="false"
+          />
+          <span class="checkbox"></span>
+        </label>
+      </td>
     </tr>
-</table>
+  </table>
+</form>
