@@ -11,6 +11,7 @@ import {
   PatLUResultsPatient,
 } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import * as moment from 'moment';
 import { fieldMarkupText } from '../../classes/utilities';
 
 /** component declarion for Episode Select Component */
@@ -62,6 +63,8 @@ export class EpisodeselectComponent implements OnInit {
   public encounterLabel: string = '';
   /** Flag to indicate if the Search by QM Number for Quality Review Entry/Inquiry */
   public isSearchyByQMNo: boolean = false;
+  /** Flag to indicate if we are opening a concurrent review */
+  public isConcurrentReviewModule: boolean = false;
 
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('episodes') episodesTableWrapper: Table;
@@ -81,8 +84,12 @@ export class EpisodeselectComponent implements OnInit {
   ngOnInit() {
     // Determine if user should have ability to launch lookup if episode is secured by sub-level securities
     this.allowLookup = this.authenticationService.allowLookupForSecuredEntry(this.episoderesult.FunctionCode);
+    // Determine if we're doing a concurrent review lookup so we can block opening future dates
+    this.isConcurrentReviewModule = [MidasFunctions.URE, MidasFunctions.URI].includes(this.episoderesult.FunctionCode);
     // Select first episode in list that is not secured by sub-level security
-    this.selectedepisode = this.episoderesult.Episodes?.find((e) => !e.IsSecured);
+    this.selectedepisode = this.episoderesult.Episodes?.find(
+      (e) => !e.IsSecured && !this.episodeIsFutureConcurrentReview(e.Fields)
+    );
     // Check if list has both secured and non-secured episodes (for display purposes)
     if (this.selectedepisode && this.episoderesult.Episodes?.find((e) => e.IsSecured)) {
       this.padEpisodeNo = true;
@@ -106,6 +113,7 @@ export class EpisodeselectComponent implements OnInit {
   close() {
     this.modalRef.hide();
   }
+
   /** returns the Header label for Episode Selection screen
    * For Quality Review Entry/Inquiry header should not display 'Add new Event'
    */
@@ -194,11 +202,10 @@ export class EpisodeselectComponent implements OnInit {
     return styleString;
   }
 
-  /**
-   * Return Episode Style
-   *
+  /** Return Episode Style
+   * @param isSecured - Boolean indicating episode is secured by sub-level securities
    * @param numberOfEpisodes - Number of episodes
-   *
+   * @returns string for stylesheet
    */
   returnEpisodeStyle(isSecured: boolean = false, numberOfEpisodes: number): string {
     let styleString = 'episode-table-data tooltip-bottom';
@@ -207,9 +214,7 @@ export class EpisodeselectComponent implements OnInit {
     return styleString;
   }
 
-  /**
-   * returnPlacement
-   *
+  /** returnPlacement
    * @param index
    * @returns Placement for the tooltip
    */
@@ -217,6 +222,42 @@ export class EpisodeselectComponent implements OnInit {
     return index <= 1 ? 'right' : 'top';
   }
 
+  /** getEpisodeTooltip returns tooltip message given applicable access restrictions
+   * @param isSecured - Boolean indicating episode is secured by sub-level securities
+   * @param fields is the array of field data from EpisodeLUResultsEpisode
+   * @returns string for tooltip
+   */
+  getEpisodeTooltip(isSecured: boolean, fields: string[]): string {
+    if (isSecured && !this.allowLookup) {
+      return 'No security to open this Event';
+    }
+    if (this.episodeIsFutureConcurrentReview(fields)) {
+      return 'You may not perform a review with a future review date.';
+    }
+  }
+
+  /** episodeIsFutureConcurrentReview determines whether or not an HCM Concurrent Review episode is for a future Review Date
+   * @param fields is the array of field data from EpisodeLUResultsEpisode
+   * @returns boolean
+   */
+  episodeIsFutureConcurrentReview(fields: string[]): boolean {
+    if (this.isConcurrentReviewModule) {
+      const dateColumnIndex = this.episoderesult?.ColumnHeaders?.findIndex((fieldName) => fieldName === 'Review Date');
+      if (fields) {
+        const episodeDate = fields[dateColumnIndex];
+        if (episodeDate) {
+          // Return true if the episode review date is after current date.
+          return moment(episodeDate).isAfter(moment());
+        }
+      }
+    }
+    return false;
+  }
+
+  /** getTableHeight return height of table given clientHeight
+   * NOTE: This appears to cause issues with generating component via unit testing
+   * @returns string
+   */
   public getTableHeight(): string {
     return (this.episodesTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 20 + 'px';
   }

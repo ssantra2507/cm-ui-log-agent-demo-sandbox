@@ -219,7 +219,6 @@
               <select
                 class="form-icon-field form-control pt-0 pr-0"
                 formControlName="Completed"
-                (change)="onCompletedStatusChange()"
                 [ngClass]="hasError(theForm?.get('Completed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               >
                 <option value="Complete">Complete</option>

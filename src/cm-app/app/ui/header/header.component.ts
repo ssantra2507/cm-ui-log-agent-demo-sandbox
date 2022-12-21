@@ -207,11 +207,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** setMenuItems takes the old entry arrays and puts them into something the MenuBar can understand */
   private setMenuItems(): void {
-    //setting correct css for trucating the submenu
-    if (this.authenticationService?.getUser()?.Name?.length <= 8) {
-      this.subRightAlignCss = 'd-flex flex-row-reverse sub-name-right-align';
-    }
-
     // Center HEADER Menu
     //  Show Active Dashboard in Header Menu
     this.menuItemsCenter = [
@@ -348,7 +343,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
         {
           label: this.getUserInitials(this.authenticationService.getUser().Name),
-          styleClass: 'p-menuitem-showdrop text-center account-border-circle',
+          styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
           items: [
             {
               label: this.authenticationService.getUser().Name,

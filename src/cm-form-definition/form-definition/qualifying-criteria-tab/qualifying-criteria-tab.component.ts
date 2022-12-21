@@ -12,7 +12,7 @@ export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {}
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.description && this.description) {
+    if (changes?.description && this.description) {
       this.theForm.get('qualifyingCriteria').setValue(this.description);
     }
   }

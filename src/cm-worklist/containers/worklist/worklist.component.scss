@@ -178,6 +178,11 @@ span.worklist-item-text {
   padding-left: 4px;
 }
 
+.p-datatable-tbody > tr > td {
+  overflow: visible;
+  width: 250px;
+}
+
 .d-flex.flex-column.worklist-table {
   form {
     height: inherit;
@@ -189,14 +194,21 @@ span.worklist-item-text {
         height: inherit;
 
         .p-datatable-wrapper {
-            height: inherit !important;
+          height: inherit !important;
 
-            .p-datatable-table {
-              .p-datatable-tbody {
-                padding-left: 3px;
+          .p-datatable-table {
+            .p-datatable-thead tr th:first-child {
+              padding-left: 7px !important;
+            }
+            .p-datatable-tbody {
+              padding-left: 3px;
+
+              tr td:first-child {
+                padding-left: 5px !important;
               }
             }
           }
+        }
       }
     }
   }
