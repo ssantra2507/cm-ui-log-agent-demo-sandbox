@@ -317,7 +317,7 @@ describe('RemotedataentrylookupComponent', () => {
       });
     });
     it('addNewFocusDefinitionData is called', () => {
-      component.FunctionCodeFocusDefinition = false;
+      component.functionCodeFocusDefinition = false;
       expect(fixture.debugElement.nativeElement.querySelector('#fdTypeSelect')).toBeFalsy();
       component.theForm = formBuilder.group({
         focusDefnType: new FormControl(null),
@@ -325,7 +325,7 @@ describe('RemotedataentrylookupComponent', () => {
       component.theForm.get('focusDefnType').setValidators(Validators.required);
       component.addNewFocusDefinitionData();
       fixture.whenStable().then(() => {
-        expect(component.FunctionCodeFocusDefinition).toEqual(true);
+        expect(component.functionCodeFocusDefinition).toEqual(true);
         expect(component.labelInfo).toEqual(constantFocusDefinition.SecondaryLabel);
         expect(fixture.debugElement.nativeElement.querySelector('#fdTypeSelect')).toBeTruthy();
         expect(fixture.debugElement.nativeElement.querySelector('#lookupactions_btndiv')).toBeTruthy();
@@ -392,7 +392,7 @@ describe('RemotedataentrylookupComponent', () => {
     });
     it('when closeAddFocusDefinitionModal is called condition 2', () => {
       component.closeAddFocusDefinitionModal();
-      component.theForm.controls['rdeName'].value.trim().length === 0 && component.FunctionCodeFocusDefinition == false;
+      component.theForm.controls['rdeName'].value.trim().length === 0 && component.functionCodeFocusDefinition == false;
       fixture.whenStable().then(() => {
         expect(component.modalRef.hide()).toHaveBeenCalled();
       });
@@ -400,7 +400,7 @@ describe('RemotedataentrylookupComponent', () => {
     it('when closeAddFocusDefinitionModal is called condition 3', () => {
       component.closeAddFocusDefinitionModal();
       fixture.whenStable().then(() => {
-        expect(component.FunctionCodeFocusDefinition).toEqual(false);
+        expect(component.functionCodeFocusDefinition).toEqual(false);
         expect(component.labelInfo).toEqual(constantFocusDefinition.PrimaryLabel);
       });
     });

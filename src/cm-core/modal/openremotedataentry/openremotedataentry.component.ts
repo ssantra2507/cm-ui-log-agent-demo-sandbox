@@ -83,7 +83,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /** FocusType - A string indicating whether this is an encounter or patient focus selection */
   focusType = '';
   // holds either true or flase when cmfunction.FunctionCode == 'FD'
-  FunctionCodeFocusDefinition: boolean = false;
+  functionCodeFocusDefinition: boolean = false;
   //holds the text of label(beside name/focus on ui)
   labelInfoToolTip: string = '';
   // holds the label name of text filed
@@ -396,10 +396,10 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
       };
       const modalType: string = 'message-dialog';
       this.alertUserModal(ModalRequired, modalType);
-    } else if (this.theForm.get('rdeName').value.trim().length === 0 && !this.FunctionCodeFocusDefinition) {
+    } else if (this.theForm.get('rdeName').value.trim().length === 0 && !this.functionCodeFocusDefinition) {
       this.modalRef.hide();
     } else {
-      this.FunctionCodeFocusDefinition = false;
+      this.functionCodeFocusDefinition = false;
       this.labelInfo = constantFocusDefinition.PrimaryLabel;
     }
   }
@@ -476,6 +476,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.getFocusDefinitionType();
     // applying validators.required method to focusDefnType control when cmFunction.functionCode === MidasFunctions.FD
     this.theForm.get('focusDefnType').setValidators(Validators.required);
-    this.FunctionCodeFocusDefinition = true;
+    this.functionCodeFocusDefinition = true;
   }
 }
