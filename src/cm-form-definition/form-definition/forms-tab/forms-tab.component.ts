@@ -30,7 +30,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.defaultPromptWidth && this.defaultPromptWidth !== undefined) {
+    if (changes?.defaultPromptWidth) {
       this.promtWidth = this.defaultPromptWidth;
       this.isAllowLastEntryData = this.allowLoadFromLastEntry;
       this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';

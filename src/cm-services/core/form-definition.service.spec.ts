@@ -52,4 +52,36 @@ describe('RdeDefinitionService', () => {
       expect(getRdeUserFormData).toHaveBeenCalled();
     });
   });
+  describe(`getFormOptions`, () => {
+    it(`getFormOptions data`, () => {
+      // Arrange
+      const getRdeUserFormData = spyOn(rdeService, 'getFormOptions').and.callThrough();
+
+      // Act
+      service.getFormOptions(200);
+
+      // Assert
+      expect(getRdeUserFormData).toHaveBeenCalled();
+    });
+  });
+  describe(`setRdeParameter`, () => {
+    const RDEParameters = { 
+      EventDateHelpText : "abc",
+      FacilityIsDictionary : true,
+      OccurredOnHelpText: "rr",
+      RDERiskScreen: true,
+      RDEPatrelScreen: true,
+      RDEEmployeeScreen: true,
+  }
+    it(`setRdeParameter`, () => {
+      // Arrange
+      const getRdeUserFormData = spyOn(rdeService, 'saveParameters').and.callThrough();
+
+      // Act
+      service.setRdeParameter(RDEParameters);
+
+      // Assert
+      expect(getRdeUserFormData).toHaveBeenCalled();
+    });
+  });
 });

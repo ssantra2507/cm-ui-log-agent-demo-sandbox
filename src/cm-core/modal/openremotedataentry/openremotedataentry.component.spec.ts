@@ -30,6 +30,9 @@ import { LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { By } from '@angular/platform-browser';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
+import { MessageComponent } from '../message/message.component';
+import { throwError } from 'rxjs';
+
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
@@ -247,6 +250,19 @@ describe('RemotedataentrylookupComponent', () => {
       // Assert
       expect(hideSpy).toHaveBeenCalled();
       expect(goToFormSpy).toHaveBeenCalled();
+    });
+    it(`Should be called getFormValue errorcheck`, () => {
+
+      component.theForm.value.rdeName = 'Test'
+      fixture.detectChanges();
+
+      const getFormValueAddSpy = spyOn(rdeDefinitionService, 'isRdeFormExist').and.returnValue(throwError({ status: 404 }));
+
+      component.saveRemoteDataEntry();
+
+
+      expect(getFormValueAddSpy).toHaveBeenCalled();
+
     });
     it(`should call goNext`, () => {
       const event = {
