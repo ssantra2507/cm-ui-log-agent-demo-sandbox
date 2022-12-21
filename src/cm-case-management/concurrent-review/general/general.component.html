@@ -16,7 +16,8 @@
               formControlName="DateOfReview"
               [cmclass]="isInvalid('DateOfReview') ? 'form-icon-field-invalid' : ''"
               [readonly]="this.episodeOID"
-              (changed)="detectChanges()"
+              (changed)="detectChanges(); notBeforeStartDateValidator('Review Date', 'DateOfReview')"
+              #dateOfReview
             ></cm-date>
           </div>
         </div>
@@ -56,6 +57,8 @@
             <cm-date
               formControlName="CareDate"
               [cmclass]="isInvalid('CareDate') ? 'form-icon-field-invalid' : ''"
+              (changed)="notBeforeStartDateValidator('Care Date', 'CareDate')"
+              #careDate
             ></cm-date>
           </div>
         </div>
