@@ -8,14 +8,15 @@ import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { AuthenticationService, EncounterService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
-import { constantRDE } from 'src/cm-core/classes/constant';
+import { constantRDE, constantFocusDefinition } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { Router } from '@angular/router';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-
+import { FocusDefnType } from 'projects/cm-midas-api/model/focusDefnType';
+import { take } from 'rxjs/operators';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
@@ -68,6 +69,26 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   public userFieldItems: UserFieldItem[] = [];
 
   functioncode: MidasFunctions;
+
+  /** variable holds list of focus definition type */
+  public fdList: Array<[]>;
+  /** varaible holds either true or false to diable or enable the list of focus definition type select */
+  disableFocusDefnTypeList: boolean = true;
+  /** User Focus Permissions */
+  userFocusPermissions: string = '';
+  /** UI Function Code (CM Focus combines multiple database Function Codes in new UI) */
+  uiFunctionCode: string;
+  /** isInquiry Determines whether or not the loaded form is in inquiry mode */
+  isInquiry = false;
+  /** FocusType - A string indicating whether this is an encounter or patient focus selection */
+  focusType = '';
+  // holds either true or flase when cmfunction.FunctionCode == 'FD'
+  FunctionCodeFocusDefinition: boolean = false;
+  //holds the text of label(beside name/focus on ui)
+  labelInfoToolTip: string = '';
+  // holds the label name of text filed
+  labelInfo: string = '';
+
   /** class constructor
    * @param modalRef - Modal Object Reference which is the NGX-Bootstrap object for this modal.
    * @param authservice - authentication service - needs to be public for unit tests.
@@ -113,9 +134,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /** ngOnInit - initializes the form   */
   ngOnInit(): void {
     const user = this.authservice.getUser();
-
     /** dynamicValueChange - dynamicaly  change value based on lookup selection */
-    this.dynamicValueChange();
+    this.dynamicValueChange(user);
     /* The below line of code is added to the userRemotePermissions which is a FilterParameter to the Remote
        Dictionary FocusCriteriaDefn_27.This will filter out the remote lookups by User Security permissions */
     this.userRemotePermissions = `${this.userRemotePermissions}^${user.OID}`;
@@ -143,21 +163,35 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    *  title - title of the form
    * filterparam - filter dictionary value based on risk
    */
-  public dynamicValueChange(): void {
+  public dynamicValueChange(user): void {
     switch (this.cmFunction?.FunctionCode) {
       case MidasFunctions.RDEDR: {
         this.title = constantRDE.riskRDE;
         this.filterparam = constantRDE.FocusDefnRisk;
+        this.labelInfo = constantRDE.Name;
+        this.labelInfoToolTip = constantRDE.RdeNameToolTip;
         break;
       }
       case MidasFunctions.RDEEHE: {
         this.title = constantRDE.employeeHealthRDE;
         this.filterparam = constantRDE.FocusDefnEmpHealth;
+        this.labelInfo = constantRDE.Name;
+        this.labelInfoToolTip = constantRDE.RdeNameToolTip;
         break;
       }
       case MidasFunctions.RDEDP: {
         this.title = constantRDE.patrelRDE;
         this.filterparam = constantRDE.FocusDefnPatRelations;
+        this.labelInfo = constantRDE.Name;
+        this.labelInfoToolTip = constantRDE.RdeNameToolTip;
+        break;
+      }
+      case MidasFunctions.FD: {
+        this.title = `${this.cmFunction.DisplayName}`;
+        this.filterparam = 'FocusLookup';
+        this.labelInfoToolTip = constantFocusDefinition.FocusDefinitionToolTip;
+        this.labelInfo = constantFocusDefinition.PrimaryLabel;
+        this.toloadFocusdictUserFocusPermission(user);
         break;
       }
       default: {
@@ -192,6 +226,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         // this onblur doesn't seem to be working correctly, it is always firing on change.
         updateOn: 'blur',
       }),
+      // focusDefnType control holds the value of type of focus either Patient, Encounter or Process
+      focusDefnType: new FormControl<string | null>(null),
     });
   }
 
@@ -309,5 +345,137 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
+  }
+  /** Adding list of focus definition types to a variable to select */
+  private getFocusDefinitionType() {
+    const FDOptions = new Array();
+    FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
+    FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
+    FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
+    this.fdList = [...FDOptions];
+  }
+  /** accessing cm-text element to detect any value is present in input field. such that to enable the select field to choose type of focus definition */
+  cmTextInputVal() {
+    this.cmTextCleared();
+  }
+  cmTextCleared() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.theForm.get('rdeName').value.trim().length > 0
+      ? (this.disableFocusDefnTypeList = false)
+      : ((this.disableFocusDefnTypeList = true),
+        this.theForm.patchValue({
+          focusDefnType: null,
+        }));
+  }
+  selectFocusDefnType() {
+    if (this.theForm.get('rdeName').value.trim().length === 0 && this.disableFocusDefnTypeList === true) {
+      const ModalRequired: Object = {
+        message: 'Enter a Focus Definition name.',
+        icon: MessageIcon.info,
+        cancelbuttontext: 'Ok',
+        responseButtons: [],
+      };
+      const modalType: string = 'message-dialog';
+      this.alertUserModal(ModalRequired, modalType);
+    } else {
+      return false;
+    }
+  }
+
+  closeAddFocusDefinitionModal() {
+    if (this.theForm.get('rdeName').dirty && this.theForm.get('rdeName').value.trim().length > 0) {
+      const ModalRequired: Object = {
+        title: constantRDE.UnsavedChanges,
+        message: constantRDE.CloseMessage,
+        icon: MessageIcon.warning,
+        cancelbuttontext: 'Cancel',
+        responseButtons: [
+          { text: 'Save Changes', value: 'Save' },
+          { text: 'Discard Changes', value: 'Discard' },
+        ],
+      };
+      const modalType: string = 'message-dialog';
+      this.alertUserModal(ModalRequired, modalType);
+    } else if (this.theForm.get('rdeName').value.trim().length === 0 && !this.FunctionCodeFocusDefinition) {
+      this.modalRef.hide();
+    } else {
+      this.FunctionCodeFocusDefinition = false;
+      this.labelInfo = constantFocusDefinition.PrimaryLabel;
+    }
+  }
+
+  alertUserModal(data, modalType: string) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(data, modalType);
+    this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
+    if (data.icon === 'warning' && data.responseButtons.length > 0) {
+      this.executeResposeButtonActions(this.closeFormRef);
+    }
+  }
+  executeResposeButtonActions(closeFormRef) {
+    //take(1) method is used here to capture first iteration and avoid multiple iterations
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (closeFormRef?.content?.formclosed) {
+        if (closeFormRef?.content?.value === 'Save') {
+          if (this.theForm.valid) {
+            this.saveRemoteDataEntry();
+          } else if (!this.theForm.valid) {
+            const ModalRequired: Object = {
+              message: constantFocusDefinition.missedTypewarningmsg,
+              icon: MessageIcon.warning,
+              cancelbuttontext: 'Ok',
+              responseButtons: [],
+            };
+            const modalType: string = 'message-dialog';
+            this.alertUserModal(ModalRequired, modalType);
+          }
+        } else if (closeFormRef.content.value === 'Discard') {
+          this.theForm.get('rdeName').reset();
+          this.theForm.get('rdeName').setValue('');
+          this.theForm.get('focusDefnType').setValue(null);
+        }
+      }
+    });
+  }
+
+  toloadFocusdictUserFocusPermission(user) {
+    if (this.uiFunctionCode === 'WKLST') {
+      this.focusType = this.userFocusPermissions === 'E,' ? 'Encounter ' : 'Patient ';
+    } else {
+      if (!this.cmFunction.LookupOptions?.ReadOnly) {
+        // FEE - Focus Patient
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false)) {
+          this.userFocusPermissions += 'E,';
+        }
+        // FPE - Focus Patient
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPE', true, false)) {
+          this.userFocusPermissions += 'P,';
+        }
+        // FPRE - Focus Process
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRE', true, false)) {
+          this.userFocusPermissions += 'PR,';
+        }
+      } else {
+        this.isInquiry = true;
+        // FCI is code for inquiry for encounter AND patient
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, false, false)) {
+          this.userFocusPermissions += 'E,P,';
+        }
+        // FPRI is the code for inquiry for process
+        if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FPRI', true, false, false)) {
+          this.userFocusPermissions += 'PR,';
+        }
+      }
+    }
+
+    /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
+       Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
+    this.userFocusPermissions = `${this.userFocusPermissions}^${user.OID}`;
+  }
+  addNewFocusDefinitionData() {
+    this.labelInfo = constantFocusDefinition.SecondaryLabel;
+    this.getFocusDefinitionType();
+    // applying validators.required method to focusDefnType control when cmFunction.functionCode === MidasFunctions.FD
+    this.theForm.get('focusDefnType').setValidators(Validators.required);
+    this.FunctionCodeFocusDefinition = true;
   }
 }
