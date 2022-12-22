@@ -66,8 +66,8 @@ export class FormDefinitionComponent
   public isFD: boolean = false;
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: DictTerm;
-  public description: string;
-  rDESaveText: string;
+  public description: string = '';
+  rDESaveText: string = '';
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;
@@ -201,6 +201,10 @@ export class FormDefinitionComponent
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
           this.rDESaveText = response.RDESaveText;
+          console.log('description');
+          console.log(this.description);
+          console.log('rDESaveText');
+          console.log(this.rDESaveText);
           this.rDESaveLinkUrl = response.RDESaveLinkUrl;
           this.rDESaveLinkLabel = response.RDESaveLinkLabel;
           this.rDESaveLinkPtName = response.RDESaveLinkPtName;
