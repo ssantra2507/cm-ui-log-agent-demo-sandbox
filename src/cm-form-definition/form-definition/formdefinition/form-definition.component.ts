@@ -201,10 +201,6 @@ export class FormDefinitionComponent
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
           this.rDESaveText = response.RDESaveText;
-          console.log('description');
-          console.log(this.description);
-          console.log('rDESaveText');
-          console.log(this.rDESaveText);
           this.rDESaveLinkUrl = response.RDESaveLinkUrl;
           this.rDESaveLinkLabel = response.RDESaveLinkLabel;
           this.rDESaveLinkPtName = response.RDESaveLinkPtName;
