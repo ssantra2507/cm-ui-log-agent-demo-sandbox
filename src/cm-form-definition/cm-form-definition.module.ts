@@ -1,15 +1,21 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
+import { DropdownModule } from 'primeng/dropdown';
+import { RadioButtonModule } from 'primeng/radiobutton';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
+import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
 import { FieldsTabComponent } from './form-definition/fields-tab/fields-tab.component';
+import { InstructionsTabComponent } from './form-definition/fields-tab/instructions-tab/instructions-tab.component';
+import { LayoutTabComponent } from './form-definition/fields-tab/layout-tab/layout-tab.component';
+import { PromptTabComponent } from './form-definition/fields-tab/prompt-tab/prompt-tab.component';
 import { FormDefinitionComponent } from './form-definition/formdefinition/form-definition.component';
 import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.component';
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
@@ -23,6 +29,10 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     FieldsTabComponent,
     RulesTabComponent,
     FormsTabComponent,
+    InstructionsTabComponent,
+    PromptTabComponent,
+    LayoutTabComponent,
+    DynamicSubTabComponent,
     QualifyingCriteriaTabComponent,
     SaveOptionTabComponent,
   ],
@@ -30,12 +40,15 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     CommonModule,
     cmFormDefinitionRoutingModule,
     ReactiveFormsModule,
+    FormsModule,
+    RadioButtonModule,
     CmCoreModule,
     TableModule,
     CheckboxModule,
     NgxSpinnerModule,
     TabsModule.forRoot(),
     TooltipModule.forRoot(),
+    DropdownModule,
   ],
 })
 export class cmFormDefinitionModule {}

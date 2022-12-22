@@ -1,0 +1,284 @@
+<div class="container-fluid" [ngSwitch]="subTab">
+  <div class="row" *ngSwitchCase="'Single/Multi-Select'">
+    <div class="row col-sm-12 col-lg-12 mt-3">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex">
+        <form [formGroup]="theForm" class="d-flex width-100">
+          <label class="width-20"> Dictionary: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="dictionary"></cm-text>
+          </div>
+        </form>
+      </div>
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex">
+        <label class="width-20 pl-3"> Terms: </label>
+        <div class="radio-wrapper width-80">
+          <input class="radio-input ml-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
+          <label for="all">All</label>
+
+          <input
+            type="radio"
+            [(ngModel)]="termsModel"
+            class="radio-input ml-3"
+            id="selected"
+            name="terms"
+            value="Selected"
+          />
+          <label for="selected">Selected</label>
+
+          <input class="radio-input ml-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" />
+          <label for="begin">Begin/End</label>
+        </div>
+      </div>
+    </div>
+    <div class="row col-sm-11 col-lg-11 mt-3">
+      <label style="width: 11%"> Display Order:</label>
+      <div class="pl-3 width-80">
+        <p-dropdown [options]="displayOrderOption" optionLabel="name" [(ngModel)]="selectedDisplay"></p-dropdown>
+        <div class="row mt-3 col-sm-6 col-lg-6">
+          <p-table
+            [id]="'tblSingleSelect'"
+            [value]="selectSubCriteria"
+            [columns]="selectColumns"
+            [(selection)]="selectedField"
+            selectionMode="single"
+            [columnResizeMode]="'expand'"
+            [resizableColumns]="true"
+          >
+            <ng-template pTemplate="header" let-columns>
+              <tr>
+                <th *ngFor="let col of columns">
+                  {{ col }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-definitionGridData>
+              <tr [pSelectableRow]="definitionGridData">
+                <td>{{ definitionGridData.SubCriteria?.Name }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-3" *ngSwitchCase="'Radio Group'">
+    <p-table [id]="'tblRadioGroup'" [value]="selectSubCriteria" [columns]="tRadioButtonColumns">
+      <ng-template pTemplate="header" let-columns>
+        <tr>
+          <th *ngFor="let col of columns">
+            {{ col }}
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-definitionGridData>
+        <tr [pSelectableRow]="definitionGridData">
+          <td>{{ definitionGridData.RadioButtonLabel }}</td>
+          <td>{{ definitionGridData.RadioButtonValue }}</td>
+          <td>
+            <input type="checkbox" *ngIf="definitionGridData.RadioButtonActive === true" checked />
+            <input type="checkbox" *ngIf="definitionGridData.RadioButtonActive === false" />
+          </td>
+          <td>
+            <input type="checkbox" *ngIf="definitionGridData.RadioGroupDefault === true" checked />
+            <input type="checkbox" *ngIf="definitionGridData.RadioGroupDefault === false" />
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  <div class="row" *ngSwitchCase="'Text'">
+    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
+      <form [formGroup]="theForm" class="width-100">
+        <div class="row">
+          <label class="width-20"> Text Format: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="dictionary"></cm-text>
+          </div>
+        </div>
+        <div class="row" *ngIf="showDefaultArea">
+          <label class="width-20"> Default Area Code:</label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="areaCode"></cm-text>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="row" *ngSwitchCase="'Numeric'">
+    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
+      <form [formGroup]="theForm" class="width-100">
+        <label class="width-20"> Numeric Format: </label>
+        <div class="pl-3 width-80">
+          <cm-text formControlName="dictionary"></cm-text>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="row" *ngSwitchCase="'Comments'">
+    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
+      <label class="width-20"> Secure: </label>
+      <div class="pl-3 width-80">
+        <input
+          class="form-check-input"
+          type="checkbox"
+          name="chkEnableSpellChecker"
+          id="comments"
+          [(ngModel)]="termsModel"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Computed'">
+    <div class="col-sm-11 col-lg-11 py-0 pl-0 pr-0 d-flex mt-3">
+      <p-table [id]="'tblComputed'" [value]="tComputedDataModel" [columns]="tcomputedColumns">
+        <ng-template pTemplate="header" let-columns>
+          <tr>
+            <th *ngFor="let col of columns">
+              {{ col }}
+            </th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-definitionGridData>
+          <tr [pSelectableRow]="definitionGridData">
+            <td>{{ definitionGridData.ReferenceField.Name }}</td>
+            <td>{{ definitionGridData.Weight }}</td>
+          </tr></ng-template
+        >
+      </p-table>
+    </div>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Line'">
+    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+      <form [formGroup]="theForm" class="width-100">
+        <div class="d-flex">
+          <label class="width-20"> Color: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="lineColor"></cm-text>
+          </div>
+        </div>
+        <div class="d-flex mt-3">
+          <label class="width-20"> Width: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="lineWidth"></cm-text>
+          </div>
+        </div>
+        <div class="d-flex mt-3">
+          <label class="width-20"> Alignmnet: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="lineAlignment"></cm-text>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="row" *ngSwitchCase="'HTML'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="col-sm-11 col-lg-11 py-0 pl-0 pr-0 d-flex mt-3">
+        <label class="width-20"> HTML Code: </label>
+        <div class="pl-3 width-80">
+          <cm-comment id="html" formControlName="fieldHTMLCode"></cm-comment>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Elapsed Days'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+        <div class="d-flex">
+          <label class="width-20"> Start Date: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="startDate"></cm-text>
+          </div>
+        </div>
+        <div class="d-flex mt-3">
+          <label class="width-20"> End Date: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="endDate"></cm-text>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="row" *ngSwitchCase="'Elapsed Combo'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+        <div class="d-flex">
+          <label class="width-20"> Start Combo Date/Time: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="startDateTime"></cm-text>
+          </div>
+        </div>
+        <div class="d-flex">
+          <label class="width-20"> End Combo Date/Time: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="endDateTime"></cm-text>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Elapsed Time'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+        <div class="d-flex">
+          <label class="width-20"> Start Time: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="startTime"></cm-text>
+          </div>
+        </div>
+        <div class="d-flex">
+          <label class="width-20"> End Time: </label>
+          <div class="pl-3 width-80">
+            <cm-text formControlName="endTime"></cm-text>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Categorical'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="col-sm-11 col-lg-11 py-0 pl-0 pr-0 mt-3">
+        <label class="width-20"> Field: </label>
+        <div class="pl-3 width-80">
+          <cm-text formControlName="categoricalField"></cm-text>
+          <div class="mt-3">
+            <p-table [id]="'tblRadioGroup'" [value]="tcategoricalData" [columns]="tcategoricalColumns">
+              <ng-template pTemplate="header" let-columns>
+                <tr>
+                  <th *ngFor="let col of columns">
+                    {{ col }}
+                  </th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-definitionGridData>
+                <tr [pSelectableRow]="definitionGridData">
+                  <td>{{ definitionGridData.LowValue }}</td>
+                  <td>{{ definitionGridData.HiValue }}</td>
+                  <td>{{ definitionGridData.CodedValue }}</td>
+                  <td>{{ definitionGridData.DisplayValue }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Image'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+        <label class="width-20"> File Name: </label>
+        <div class="pl-3 width-80">
+          <cm-text formControlName="imagePath"></cm-text>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

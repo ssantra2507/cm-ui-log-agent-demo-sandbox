@@ -1,0 +1,7 @@
+td {
+    padding: 5px;
+}
+
+:host ::ng-deep cm-text input {
+    min-width: 80px !important
+}

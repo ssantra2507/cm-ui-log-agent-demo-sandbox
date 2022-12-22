@@ -752,6 +752,10 @@ input:active {
   text-align: center;
 }
 
+.wrap-tab {
+  white-space: pre-wrap;
+}
+
 .text-invalid {
   display: inline-block;
   font-size: 11px;
@@ -1327,4 +1331,8 @@ body.sidebar-is-open .reviewer-dictionary {
       width: #{$calculated-size}px;
     }
   }
+}
+
+.mtop-10 {
+  margin-top: 10px;
 }
