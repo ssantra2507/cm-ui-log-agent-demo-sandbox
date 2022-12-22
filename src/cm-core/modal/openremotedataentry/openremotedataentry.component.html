@@ -73,7 +73,7 @@
                 name="remote"
                 id="remote"
                 ngDefaultControl
-                (changed)="cmFunction?.FunctionCode !== 'FD' ? goNext($event) : false"
+                (changed)="goNext($event)"
                 lookuptitle="Form Designer"
                 filter="{{ filterparam }}"
                 [filterParameter]="cmFunction?.FunctionCode === 'FD' ? userFocusPermissions : userRemotePermissions"
