@@ -21,3 +21,13 @@
     justify-content: space-between;
   }
 }
+
+.field-tab-wrapper {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.nav-item {
+  flex-grow: 0.2 !important;
+}

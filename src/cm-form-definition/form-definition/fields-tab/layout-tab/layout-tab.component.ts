@@ -24,11 +24,11 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.theModel && this.theModel) {
-      this.addControlerToGroup('promptWidth', this.theModel.PromptWidth);
-      this.addControlerToGroup('fieldWidth', this.theModel.FieldWidth);
-      this.addControlerToGroup('fieldHeight', this.theModel.FieldHeight);
-      this.addControlerToGroup('layoutRow', this.theModel.LayoutRow);
-      this.addControlerToGroup('layoutColumn', this.theModel.LayoutColumn);
+      this.addControllerToGroup('promptWidth', this.theModel.PromptWidth);
+      this.addControllerToGroup('fieldWidth', this.theModel.FieldWidth);
+      this.addControllerToGroup('fieldHeight', this.theModel.FieldHeight);
+      this.addControllerToGroup('layoutRow', this.theModel.LayoutRow);
+      this.addControllerToGroup('layoutColumn', this.theModel.LayoutColumn);
       this.checkFieldsToShow();
     }
   }
