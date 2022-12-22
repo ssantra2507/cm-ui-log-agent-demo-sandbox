@@ -78,9 +78,9 @@
   </div>
 </div>
 
-<div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box w-50" *ngIf="subtabList.length">
+<div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box w-75" *ngIf="subtabList.length">
   <span class="dependent-grid-label px-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
-  <div class="container-fluid sub-tabs-size pt-3 pb-3">
+  <div class="container-fluid sub-tabs-size pt-3 pb-3 border-height">
     <tabset type="pills" justified="true">
       <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index" [active]="i === 0">
         <div [ngSwitch]="subtab">
