@@ -66,8 +66,8 @@ export class FormDefinitionComponent
   public isFD: boolean = false;
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: DictTerm;
-  public description: string;
-  rDESaveText: string;
+  public description: string = '';
+  rDESaveText: string = '';
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;

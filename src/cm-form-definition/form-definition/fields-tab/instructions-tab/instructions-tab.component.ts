@@ -23,7 +23,7 @@ export class InstructionsTabComponent
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.theModel && this.theModel) {
-      this.addControlerToGroup('instruction', this.theModel.CriteriaInstructions);
+      this.addControllerToGroup('instruction', this.theModel.CriteriaInstructions);
     }
   }
 }

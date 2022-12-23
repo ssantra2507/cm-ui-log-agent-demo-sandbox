@@ -601,7 +601,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   }
 
   /** Addes a contol if not exists otherwise update value of controler */
-  addControlerToGroup(controlName: string, value, validators: ValidatorFn[] = []) {
+  addControllerToGroup(controlName: string, value, validators: ValidatorFn[] = []) {
     if (this.theForm.get(controlName)) {
       this.theForm.get(controlName)?.setValue(value);
     } else {

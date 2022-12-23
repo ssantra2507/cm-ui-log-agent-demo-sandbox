@@ -62,7 +62,7 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
         this.buildLineModel(model);
         break;
       case 'HTML':
-        this.addControlerToGroup('fieldHTMLCode', model.HTMLCode);
+        this.addControllerToGroup('fieldHTMLCode', model.HTMLCode);
         break;
       case 'Elapsed Days':
         this.buildElapsedDayModel(model);
@@ -74,7 +74,7 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
         this.buildElapsedComboModel(model);
         break;
       case 'Image':
-        this.addControlerToGroup('imagePath', model.ImageFile);
+        this.addControllerToGroup('imagePath', model.ImageFile);
         break;
       case 'Categorical':
         this.buildCategorycalModel(model);
@@ -110,9 +110,9 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
   }
 
   private buildLineModel(data): void {
-    this.addControlerToGroup('lineColor', data.LineColor?.Name);
-    this.addControlerToGroup('lineWidth', data.LineWidth?.Name);
-    this.addControlerToGroup('lineAlignment', data.LineAlignment?.Name);
+    this.addControllerToGroup('lineColor', data.LineColor?.Name);
+    this.addControllerToGroup('lineWidth', data.LineWidth?.Name);
+    this.addControllerToGroup('lineAlignment', data.LineAlignment?.Name);
   }
 
   private buildComputedDataModel(model): void {
@@ -122,22 +122,22 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
   }
 
   private buildElapsedDayModel(model): void {
-    this.addControlerToGroup('startDate', model.StartDateField?.Name);
-    this.addControlerToGroup('endDate', model.EndDateField?.Name);
+    this.addControllerToGroup('startDate', model.StartDateField?.Name);
+    this.addControllerToGroup('endDate', model.EndDateField?.Name);
   }
 
   private buildElapsedTimeModel(model): void {
-    this.addControlerToGroup('startTime', model.StartTimeField?.Name);
-    this.addControlerToGroup('endTime', model.EndTimeField?.Name);
+    this.addControllerToGroup('startTime', model.StartTimeField?.Name);
+    this.addControllerToGroup('endTime', model.EndTimeField?.Name);
   }
 
   private buildElapsedComboModel(model): void {
-    this.addControlerToGroup('startDateTime', model.StartCombinedDateTimeField?.Name);
-    this.addControlerToGroup('endDateTime', model.EndCombinedDateTimeField?.Name);
+    this.addControllerToGroup('startDateTime', model.StartCombinedDateTimeField?.Name);
+    this.addControllerToGroup('endDateTime', model.EndCombinedDateTimeField?.Name);
   }
 
   private buildCategorycalModel(model): void {
-    this.addControlerToGroup('categoricalField', model.CategoricalSourceField?.Name);
+    this.addControllerToGroup('categoricalField', model.CategoricalSourceField?.Name);
     this.tcategoricalData = model.CategoricalFields;
   }
 
