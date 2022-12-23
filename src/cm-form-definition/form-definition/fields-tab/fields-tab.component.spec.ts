@@ -235,4 +235,11 @@ describe('FieldsTabComponent', () => {
       component.ngOnChanges(changes);
     });
   });
+
+  describe(`checkDynamicTab`, () => {
+    it(`should handle checkDynamicTab`, () => {
+      const subTab: string = 'test';
+      component.checkDynamicTab(subTab);
+    });
+  });
 });

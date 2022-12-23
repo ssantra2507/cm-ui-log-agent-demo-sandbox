@@ -41,7 +41,11 @@ export class FieldsTabComponent
     }
   }
 
-  getSubtabList() {
+  getSubtabList(event?, unselect = false) {
+    if (unselect && this.selectedField === null) {
+      this.selectedField = event.data;
+    }
+
     this.subtabList = [];
     this.cdRef.detectChanges();
     this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
