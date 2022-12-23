@@ -145,12 +145,12 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
    */
-  accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions, theData) {
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog, functionCode: MidasFunctions, theData?) {
     accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
     accessLog.GenericID = '0';
-    accessLog.EncounterOID = theData.OID;
+    accessLog.EncounterOID = theData?.OID;
     accessLog.FunctionCode = functionCode;
-    accessLog.FocusName = theData.Name;
+    accessLog.FocusName = theData?.Name;
     this.accessLogService.addAuditLog(accessLog).subscribe(
       (response) => {
         this.accessLogID = response;
@@ -192,6 +192,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         this.labelInfoToolTip = constantFocusDefinition.FocusDefinitionToolTip;
         this.labelInfo = constantFocusDefinition.PrimaryLabel;
         this.toloadFocusdictUserFocusPermission(user);
+        // when user accessed the Form Definition screen log it.....
+        this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
         break;
       }
       default: {
@@ -402,6 +404,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
       this.functionCodeFocusDefinition = false;
       this.labelInfo = constantFocusDefinition.PrimaryLabel;
     }
+    // when user accessed Form Definition but user clicks on cancel Button log it...
+    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode);
   }
 
   alertUserModal(data, modalType: string) {
