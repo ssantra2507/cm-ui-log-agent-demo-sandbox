@@ -44,7 +44,7 @@ import { UntypedFormControl, Validators } from '@angular/forms';
 import { of } from 'rxjs/internal/observable/of';
 import { throwError } from 'rxjs';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-describe('OpenremotedataentryparameterComponent', () => {
+fdescribe('OpenremotedataentryparameterComponent', () => {
   let component: RdeParameterLookupComponent;
   let fixture: ComponentFixture<RdeParameterLookupComponent>;
   let helpService: HelpService;
@@ -65,7 +65,15 @@ describe('OpenremotedataentryparameterComponent', () => {
   let FormControl: FormControl;
   let FormGroup: FormGroup;
   let accessLogService: AccessLogService;
-
+  const RDEOptions: RDEParameters = {
+    EventDateHelpText: 'test',
+    FacilityIsDictionary: true,
+    FacilityHelpText: 'testing',
+    OccurredOnHelpText: 'testing',
+    RDERiskScreen: true,
+    RDEPatrelScreen: false,
+    RDEEmployeeScreen: false,
+  };
   beforeEach(async () => {
     TestBed.configureTestingModule({
       declarations: [RdeParameterLookupComponent],
@@ -160,14 +168,13 @@ describe('OpenremotedataentryparameterComponent', () => {
 
       spyOn(component, 'close').and.callThrough();
       Promise.resolve().then(() => {
-        let ran = false;
         setTimeout(() => {
           component.closeFormRef = bsmodalService.show(MessageComponent, modalOptions);
         }, 5000);
       });
       flushMicrotasks();
 
-      //component.closeFormRef.content.value = 'Save';
+      /// console.log(component.rdeParameters);
 
       component.close();
 
@@ -176,6 +183,44 @@ describe('OpenremotedataentryparameterComponent', () => {
       //expect(component.closeFormRef.content.value).toEqual('Save');
     }));
 
+    it(`should close modal Save`, fakeAsync(() => {
+      component.theForm.markAsDirty();
+
+      //const showSpy = spyOn(bsmodalService, 'show').and.callThrough();
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          cancelbuttontext: 'test',
+          value: 'Save',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+
+      // Act
+      fixture.detectChanges();
+
+      spyOn(component, 'close').and.callThrough();
+      Promise.resolve().then(() => {
+        setTimeout(() => {
+          component.closeFormRef = bsmodalService.show(MessageComponent, modalOptions);
+          component.theForm.setErrors({ valid: true });
+        }, 1000);
+      });
+      flushMicrotasks();
+
+      component.close();
+
+      expect(component.close).toHaveBeenCalled();
+      flush();
+      //expect(component.closeFormRef.content.value).toEqual('Save');
+    }));
     it(`should close modal Discard`, fakeAsync(() => {
       component.theForm.markAsDirty();
 
@@ -204,7 +249,7 @@ describe('OpenremotedataentryparameterComponent', () => {
         let ran = false;
         setTimeout(() => {
           component.closeFormRef = bsmodalService.show(MessageComponent, modalOptions);
-        }, 5000);
+        }, 500);
       });
       flushMicrotasks();
 
@@ -282,21 +327,44 @@ describe('OpenremotedataentryparameterComponent', () => {
   });
   describe(`saveRemoteDataEntryParameter and setHelpTextProperty`, () => {
     it(`should load saveRemoteDataEntryParameter`, () => {
+      component.rdeParameters.FacilityHelpText = '~testing';
+      component.saveRemoteDataEntryParameter();
+
+      expect(component.saveRemoteDataEntryParameter).toBeTruthy();
+      //expect(goToForm).toHaveBeenCalled();
+      //expect(accessLogAdd).toHaveBeenCalled();
+    });
+    it(`should load saveRemoteDataEntryParameter`, () => {
+      component.rdeParameters.OccurredOnHelpText = '~testing';
+      component.saveRemoteDataEntryParameter();
+
+      expect(component.saveRemoteDataEntryParameter).toBeTruthy();
+      //expect(goToForm).toHaveBeenCalled();
+      //expect(accessLogAdd).toHaveBeenCalled();
+    });
+    it(`should load saveRemoteDataEntryParameter`, () => {
+      component.rdeParameters.EventDateHelpText = '~testing';
+      component.saveRemoteDataEntryParameter();
+
+      expect(component.saveRemoteDataEntryParameter).toBeTruthy();
+      //expect(goToForm).toHaveBeenCalled();
+      //expect(accessLogAdd).toHaveBeenCalled();
+    });
+    it(`should load saveRemoteDataEntryParameter`, () => {
       const goToFormSpy = spyOn(formdefinitionService, 'setRdeParameter').and.callFake(() => of(1));
       //const accessLogAdd = spyOn(accessLogService, 'addAuditLog').and.callFake(() => of(1));
       component.saveRemoteDataEntryParameter();
       expect(goToFormSpy).toHaveBeenCalled();
       //expect(accessLogAdd).toHaveBeenCalled();
     });
-
-    it(`should load saveRemoteDataEntryParameter Error`, fakeAsync(() => {
+    it(`should load saveRemoteDataEntryParameter Error`, () => {
       const toastSpy = spyOn(toastr, 'warning').and.callThrough();
       const mockCall = spyOn(formdefinitionService, 'setRdeParameter').and.returnValue(throwError({ status: 404 }));
+
       component.saveRemoteDataEntryParameter();
-      fixture.detectChanges();
+
       expect(mockCall).toHaveBeenCalled();
-      flush();
-    }));
+    });
     it(`should load accessLogAdd`, () => {
       const accessdata: AccessLog = {
         Action: 'Create',
