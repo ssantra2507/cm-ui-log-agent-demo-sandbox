@@ -80,4 +80,5 @@ export class constantFocusDefinition {
   static SecondaryLabel = 'Name';
   static missedTypewarningmsg =
     'You must make an entry in the Type field before data can be saved. Any changes made to the data on this form were not saved.';
+  static duplicateFocusDefinitionEntryMsg = 'is an existing Focus name. Use another name.';
 }

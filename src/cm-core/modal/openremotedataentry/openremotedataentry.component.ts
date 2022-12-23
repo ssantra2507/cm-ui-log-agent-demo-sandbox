@@ -334,7 +334,11 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   public duplicatevaluemodel(name): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        message: name + constantRDE.DuplicateMessage,
+        message: `${name} ${
+          this.cmFunction?.FunctionCode === MidasFunctions.FD
+            ? constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+            : constantRDE.DuplicateMessage
+        }`,
         icon: MessageIcon.warning,
         cancelbuttontext: 'Ok',
         responseButtons: [],
