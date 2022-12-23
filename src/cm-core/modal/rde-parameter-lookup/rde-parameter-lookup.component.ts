@@ -25,8 +25,7 @@ interface fieldObject {
   templateUrl: './rde-parameter-lookup.component.html',
   styleUrls: ['./rde-parameter-lookup.component.scss'],
 })
-
-export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit , OnDestroy {
+export class RdeParameterLookupComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /**cmFunction have cantain function object */
   cmFunction: CMFunction;
   /** object containing message panel */
@@ -59,7 +58,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   /** accessLog used for audit logs */
   accessLog: AccessLog = GetDefaultAccessLog();
   /** isSaved is checked data saved or not*/
-  isSaved : boolean;
+  isSaved: boolean;
   /** ViewChild Handler to allow system to programmatically select tabs */
   @ViewChild('formTabs') formTabs: TabsetComponent;
 
@@ -112,13 +111,13 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
-            if(this.theForm?.status === 'INVALID'){
-              this.formTabs.tabs[1].active = true;
+            if (this.theForm?.status === 'INVALID') {
               this.toastr.error('Problems found', 'Cannot Save Form.', {
                 positionClass: 'toast-bottom-center',
               });
-            }else{
-            this.saveRemoteDataEntryParameter();
+              this.formTabs.tabs[1].active = true;
+            } else {
+              this.saveRemoteDataEntryParameter();
             }
           } else if (this.closeFormRef.content.value === 'Discard') {
             this.saveClicked = false;
@@ -223,27 +222,25 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       }
     }
   }
-/** assignFieldValue  assign field value to model*/
-  public assignFieldValue(control,textArea) : void{
+  /** assignFieldValue  assign field value to model*/
+  public assignFieldValue(control, textArea): void {
     this.formTabs.tabs[1].active = true;
     this.theForm.controls.facility.setValue(control);
     this.theForm?.get('textArea')?.setValue(textArea);
     this.previousField = control;
   }
 
-    /**Save the data */
-    public saveRemoteDataEntryParameter(): void {
-      const specialChars = /[\^~\\]+/;
-      this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility);
-      if(specialChars.test(this.rdeParameters.FacilityHelpText))
-      {
-        this.assignFieldValue('Facility',this.rdeParameters.FacilityHelpText)
-      }else if(specialChars.test(this.rdeParameters.EventDateHelpText))
-      {
-        this.assignFieldValue('EventDt',this.rdeParameters.EventDateHelpText)
-      }else if(specialChars.test(this.rdeParameters.OccurredOnHelpText)){
-        this.assignFieldValue('AffectedInv',this.rdeParameters.OccurredOnHelpText)
-      }else{
+  /**Save the data */
+  public saveRemoteDataEntryParameter(): void {
+    const specialChars = /[\^~\\]+/;
+    this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility);
+    if (specialChars.test(this.rdeParameters.FacilityHelpText)) {
+      this.assignFieldValue('Facility', this.rdeParameters.FacilityHelpText);
+    } else if (specialChars.test(this.rdeParameters.EventDateHelpText)) {
+      this.assignFieldValue('EventDt', this.rdeParameters.EventDateHelpText);
+    } else if (specialChars.test(this.rdeParameters.OccurredOnHelpText)) {
+      this.assignFieldValue('AffectedInv', this.rdeParameters.OccurredOnHelpText);
+    } else {
       this.rdeParameters.FacilityIsDictionary = this.theForm.value.FacilityIsDictionary;
       this.rdeParameters.RDEEmployeeScreen = this.theForm.value.RDEEmployeeScreen;
       this.rdeParameters.RDEPatrelScreen = this.theForm.value.RDEPatrelScreen;
@@ -263,10 +260,10 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
           });
         }
       );
-      }
     }
+  }
 
-     /** accessLogAdd - adds an entry to the audit trails
+  /** accessLogAdd - adds an entry to the audit trails
    *
    * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
    * @param accessLog - accesslog to work with
@@ -310,26 +307,24 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         this.rdeParameters.FacilityHelpText = helpText;
       }
     }
-
   }
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
-   /** closeAccessLog - called from unsubscribeHandler -
+  /** closeAccessLog - called from unsubscribeHandler -
    * adds accesslog when moving from openitem to openitem
    */
-    closeAccessLog() {
-        if(this.isSaved){
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
-        }else{
-          this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode);
-        }
-      return;
+  closeAccessLog() {
+    if (this.isSaved) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
+    } else {
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.cmFunction?.FunctionCode);
     }
+    return;
+  }
 
-    ngOnDestroy(): void {
-     this.closeAccessLog();
-        }
-
+  ngOnDestroy(): void {
+    this.closeAccessLog();
+  }
 }
