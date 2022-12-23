@@ -5,3 +5,7 @@ td {
 .checkboxinput {
   padding-left: 0 !important;
 }
+
+:host ::ng-deep cm-text input {
+  min-width: 80px !important
+}
