@@ -9,6 +9,10 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
   styleUrls: ['./prompt-tab.component.scss'],
 })
 export class PromptTabComponent extends MidasTabPushComponent<FocusCriteriaDefnCriteria> implements OnInit, OnChanges {
+  fieldsToShow = {
+    alignment: true
+  };
+
   constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
   }
@@ -17,10 +21,18 @@ export class PromptTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.theModel && this.theModel) {
+      console.log(this.theModel?.ResponseValidation?.Name);
       this.addControllerToGroup('promptText', this.theModel.DataEntryPrompt);
       this.addControllerToGroup('promptAlign', this.theModel.PromptAlignment?.Name);
       this.addControllerToGroup('promptNumber', this.theModel.PromptID);
       this.addControllerToGroup('promptEnabled', this.theModel.PromptIsBlank);
+      this.checkFieldsToShow();
     }
+  }
+
+  checkFieldsToShow() {
+    this.fieldsToShow = {
+      alignment : this.theModel?.ResponseValidation?.Name === 'TAB' ? false : true
+    };
   }
 }

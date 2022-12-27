@@ -12,8 +12,9 @@
       </div>
     </div>
     <div class="row mt-2">
+      <ng-container *ngIf="fieldsToShow.alignment">
       <div class="col-sm-2"><label>Alignment:</label></div>
-      <div class="col-sm-4"><cm-text formControlName="promptAlign" id="promptAlign"></cm-text></div>
+      <div class="col-sm-4"><cm-text formControlName="promptAlign" id="promptAlign"></cm-text></div></ng-container>
       <div class="col-sm-2"><label>Numbering:</label></div>
       <div class="col-sm-4"><cm-text formControlName="promptNumber" id="promptNumber"></cm-text></div>
     </div>
