@@ -30,7 +30,7 @@
         </div>
       </div>
     </div>
-    <div class="row col-sm-11 col-lg-11 mt-3">
+    <div class="row col-sm-11 col-lg-11 mt-3" *ngIf="termsModel !== 'All'">
       <label style="width: 11%"> Display Order:</label>
       <div class="pl-3 width-80">
         <p-dropdown [options]="displayOrderOption" optionLabel="name" [(ngModel)]="selectedDisplay"></p-dropdown>
@@ -65,7 +65,10 @@
     <p-table [id]="'tblRadioGroup'" [value]="selectSubCriteria" [columns]="tRadioButtonColumns">
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns">
+          <th
+            *ngFor="let col of columns"
+            [ngClass]="{ 'required-table-header': col === 'Radio Button Label' || col === 'Value' }"
+          >
             {{ col }}
           </th>
         </tr>
