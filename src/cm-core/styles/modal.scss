@@ -32,6 +32,16 @@
   min-width: 100px;
 }
 
+modal-container .modal-dialog {
+  @media only screen and (orientation: portrait) {
+    height: 92vh;
+  }
+  
+  @media only screen and (orientation: landscape) {
+    height: 90vh;
+  }
+}
+
 .modal-content {
   border-radius: 10px;
   border-bottom-right-radius: 0px;
@@ -143,7 +153,6 @@
   min-width: min(750px, 95vw);
   min-height: min(680px, 92vh);
   width: 895px;
-  height: 64vh;
 }
 
 .select-focus-modal .modal-content {
