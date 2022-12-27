@@ -108,6 +108,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         'message-dialog'
       );
       this.closeFormRef = this.modalService.show(MessageComponent, modalOptions);
+
       this.subSink.sink = this.modalService.onHidden.subscribe(() => {
         if (this.closeFormRef?.content?.formclosed) {
           if (this.closeFormRef?.content?.value === 'Save') {
@@ -115,9 +116,10 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
               this.toastr.error('Problems found', 'Cannot Save Form.', {
                 positionClass: 'toast-bottom-center',
               });
-              // if (this.formTabs?.tabs[1]) {
-              //   this.formTabs.tabs[1].active = true;
-              // }
+
+              if (this.formTabs && this.formTabs.tabs && this.formTabs.tabs.length && this.formTabs.tabs[1]) {
+                this.formTabs.tabs[1].active = true;
+              }
             } else {
               this.saveRemoteDataEntryParameter();
             }
@@ -229,14 +231,15 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     this.theForm.controls.facility.setValue(control);
     this.theForm?.get('textArea')?.setValue(textArea);
     this.previousField = control;
-    //this.formTabs.tabs[1].active = true;
+    if (this.formTabs && this.formTabs.tabs && this.formTabs.tabs.length && this.formTabs.tabs[1]) {
+      this.formTabs.tabs[1].active = true;
+    }
   }
 
   /**Save the data */
   public saveRemoteDataEntryParameter(): void {
-    console.log(this.rdeParameters);
     const specialChars = /[\^~\\]+/;
-
+    this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility);
     if (specialChars.test(this.rdeParameters.FacilityHelpText)) {
       this.assignFieldValue('Facility', this.rdeParameters.FacilityHelpText);
     } else if (specialChars.test(this.rdeParameters.EventDateHelpText)) {
@@ -264,7 +267,6 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
         }
       );
     }
-    this.setHelpTextProperty(this.theForm.value.textArea, this.theForm.value.facility);
   }
 
   /** accessLogAdd - adds an entry to the audit trails
