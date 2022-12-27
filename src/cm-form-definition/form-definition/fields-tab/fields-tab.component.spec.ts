@@ -232,7 +232,109 @@ describe('FieldsTabComponent', () => {
         },
       ];
       component.displayDeactivatedItems = true;
+
       component.ngOnChanges(changes);
+    });
+  });
+
+  describe(`getSubtabList`, () => {
+    it(`should handle getSubtabList`, () => {
+      const unselect: boolean = true;
+      component.selectedField = null;
+      const eventdata: any = {
+        data: {
+          AddValidationResponseType: '',
+          Active: true,
+          AgeRange: '',
+          CategoricalSourceField: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          CategoricalSourceFieldID: '',
+          Criteria: 'AXK 69701',
+          CriteriaCode: 'TB01',
+          CriteriaInstructions: '',
+          DictionaryNumber: 'None',
+          DataEntryPrompt: '',
+          DefaultAreaCode: '',
+          DDFieldIdentifier: '',
+          DDFieldLFN: '',
+          DictionaryEntryCriteria: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictLUFilter: '',
+          DictTermsToUse: 'None',
+          Display: '',
+          DisplayOrder: '1',
+          SubcritDisplayOrder: 'None',
+          StartCombinedFieldID: '',
+          EndCombinedFieldID: '',
+          StartDateFieldID: '',
+          EndDateFieldID: '',
+          StartTimeFieldID: '',
+          EndTimeFieldID: '',
+          FieldHeight: '750',
+          FieldID: 4,
+          FieldValidation: '',
+          FieldWidth: '210',
+          GroupID: '',
+          HideInStandardReports: false,
+          HTMLCode: '',
+          ImageFile: '',
+          LayoutColumn: '',
+          LayoutRow: '',
+          LocationToStore: '',
+          Mandatory: false,
+          MaxFieldLength: '',
+          Module: '',
+          NumericValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PatientExplorerColHeader: '',
+          PatientExplorerDisplayField: false,
+          PromptAlignment: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PromptID: '',
+          PromptIsBlank: false,
+          PromptWidth: '',
+          ProcessFocusLkupColHeader: '',
+          ProcessFocusLookUpField: false,
+          ProviderType: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          Readonly: false,
+          ResponseValidation: {
+            OID: 27,
+            Name: 'TAB',
+            Code: 'TB',
+          },
+          Saved: true,
+          SecureComments: false,
+          Sex: '',
+          SystemField: false,
+          TabName: '',
+          TextValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictionaryNo: 0,
+          DisplayOnGrid: false,
+        },
+      };
+
+      fixture.detectChanges();
+      component.getSubtabList(eventdata, unselect);
     });
   });
 
