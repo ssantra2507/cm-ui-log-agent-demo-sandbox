@@ -1,6 +1,6 @@
 <div class="focus-container pb-4">
   <div class="container-fluid pt-3 container-width field-tab-wrapper pb-3">
-    <div class="field-wrapper pb-3">
+    <div class="field-wrapper fields-border-style px-3 pb-3">
       <p-table
         [id]="'tblFieldsTab'"
         [value]="fieldsData"
@@ -79,11 +79,14 @@
       </p-table>
     </div>
 
-    <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box" *ngIf="subtabList.length">
+    <div
+      class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box sub-tab-width"
+      *ngIf="subtabList.length"
+    >
       <span class="dependent-grid-label px-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
-      <div class="container-fluid sub-tabs-size pt-3 pb-3">
+      <div class="container-fluid sub-tabs-size pt-3 pb-3 border-height">
         <tabset type="pills" justified="true">
-          <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index" [active]="i === 0">
+          <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index">
             <div [ngSwitch]="subtab">
               <cm-app-instructions-tab
                 *ngSwitchCase="'Instructions'"
