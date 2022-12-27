@@ -11,6 +11,7 @@
         [columnResizeMode]="'expand'"
         [resizableColumns]="true"
         (onRowSelect)="getSubtabList()"
+        (onRowUnselect)="getSubtabList($event, true)"
       >
         <ng-template pTemplate="header" let-columns>
           <tr>

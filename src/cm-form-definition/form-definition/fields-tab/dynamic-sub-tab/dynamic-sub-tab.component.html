@@ -30,7 +30,7 @@
         </div>
       </div>
     </div>
-    <div class="row col-sm-11 col-lg-11 mt-3">
+    <div class="row col-sm-11 col-lg-11 mt-3" *ngIf="termsModel !== 'All'">
       <label style="width: 11%"> Display Order:</label>
       <div class="pl-3 width-80">
         <p-dropdown [options]="displayOrderOption" optionLabel="name" [(ngModel)]="selectedDisplay"></p-dropdown>
