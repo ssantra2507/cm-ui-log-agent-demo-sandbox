@@ -256,7 +256,10 @@
 
         <!-- Row Data Section Body (Unfrozen Section) -->
         <tr
-          [ngClass]="[this.getSelectedAreaClass(i, 'data'), currentRow === i ? 'worklist-current-row' : '']"
+          [ngClass]="[
+            this.getSelectedAreaClass(i, 'data'),
+            currentRow === i ? 'worklist-current-row worklist-current-row-header' : ''
+          ]"
           [style.height.px]="36"
           placement="auto"
         >
