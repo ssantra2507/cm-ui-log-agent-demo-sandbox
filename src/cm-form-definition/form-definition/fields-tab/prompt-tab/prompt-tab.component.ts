@@ -21,7 +21,6 @@ export class PromptTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes.theModel && this.theModel) {
-      console.log(this.theModel?.ResponseValidation?.Name);
       this.addControllerToGroup('promptText', this.theModel.DataEntryPrompt);
       this.addControllerToGroup('promptAlign', this.theModel.PromptAlignment?.Name);
       this.addControllerToGroup('promptNumber', this.theModel.PromptID);
