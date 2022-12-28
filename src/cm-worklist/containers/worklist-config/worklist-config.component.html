@@ -256,21 +256,41 @@
     >
       <ng-template pTemplate="header" let-columns>
         <tr class="worklist-table-header-row pt-0 pb-1">
-          <th
-            *ngFor="let col of selectedColumns"
-            class="p-1 pt-0 p-unfrozen-header border-greyback"
-            pResizableColumn
-            [style.width.px]="col.Width"
-            [ngClass]="'worklist-table-header'"
-            style="vertical-align: bottom; cursor: move"
-            name="hd"
-            [style.height.px]="40"
-            [style.display]="col.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'"
-          >
-            <span class="font-weight-normal nowrap">
-              {{ col.Title }}
-            </span>
-          </th>
+          <ng-container *ngFor="let col of selectedColumns">
+            <th
+              *ngIf="col.ColumnType === SmarTrackWorklistColumnType.Patient"
+              class="p-1 pt-0 p-frozen-header"
+              pFrozenColumn
+              [style.width.px]="col.Width"
+              [ngClass]="'worklist-table-header'"
+              name="hd"
+              [style.height.px]="40"
+              [style.display]="
+                col.ColumnType === SmarTrackWorklistColumnType.Patient ? 'flex !important' : 'none !important'
+              "
+            >
+              <span class="font-weight-normal nowrap">
+                {{ col.Title }}
+              </span>
+            </th>
+            <th
+              *ngIf="col.ColumnType !== SmarTrackWorklistColumnType.Patient"
+              class="p-1 pt-0 p-unfrozen-header border-greyback"
+              pResizableColumn
+              [style.width.px]="col.Width"
+              [ngClass]="'worklist-table-header'"
+              style="vertical-align: bottom; cursor: move"
+              name="hd"
+              [style.height.px]="40"
+              [style.display]="
+                col.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'
+              "
+            >
+              <span class="font-weight-normal nowrap">
+                {{ col.Title }}
+              </span>
+            </th>
+          </ng-container>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-columns let-i="rowIndex">
@@ -279,7 +299,9 @@
             *ngFor="let colitem of selectedColumns"
             class="border border-greyback"
             [style.width.px]="colitem.Width"
-            [style.display]="colitem.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'"
+            [style.display]="
+              colitem.ColumnType === SmarTrackWorklistColumnType.None ? 'none !important' : 'flex !important'
+            "
           >
             &nbsp;
           </td>
