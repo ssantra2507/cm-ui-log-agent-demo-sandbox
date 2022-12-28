@@ -45,6 +45,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
     if (
       [
         'CATAGORICAL',
+        'CATEGORICAL',
         'CHECKBOX',
         'COMBINED DATE/TIME',
         'COMPUTED',
