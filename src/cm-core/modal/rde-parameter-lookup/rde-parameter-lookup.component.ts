@@ -117,7 +117,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
                 positionClass: 'toast-bottom-center',
               });
 
-              if (this.formTabs && this.formTabs.tabs && this.formTabs.tabs.length && this.formTabs.tabs[1]) {
+              if (this.formTabs?.tabs?.[1]) {
                 this.formTabs.tabs[1].active = true;
               }
             } else {
@@ -231,7 +231,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     this.theForm.controls.facility.setValue(control);
     this.theForm?.get('textArea')?.setValue(textArea);
     this.previousField = control;
-    if (this.formTabs && this.formTabs.tabs && this.formTabs.tabs.length && this.formTabs.tabs[1]) {
+    if (this.formTabs?.tabs?.[1]) {
       this.formTabs.tabs[1].active = true;
     }
   }
