@@ -315,12 +315,10 @@ describe('RemotedataentrylookupComponent', () => {
     it('onclick of select dropdown but text field is empty', () => {
       //component.theForm.get('rdeName').value.trim().length == 1;
       component.disableFocusDefnTypeList = false;
-      spyOn(component, 'selectFocusDefnType');
-      console.log(component.disableFocusDefnTypeList);
+      spyOn(component, 'selectFocusDefnType');    
       fixture.detectChanges();
       fixture.whenStable().then(() => {
-        console.log(component.disableFocusDefnTypeList);
-        expect(component.selectFocusDefnType).toHaveBeenCalled();
+            expect(component.selectFocusDefnType).toHaveBeenCalled();
       });
     });
 
