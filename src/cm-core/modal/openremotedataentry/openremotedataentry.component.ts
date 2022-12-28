@@ -1,5 +1,5 @@
 import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -33,7 +33,7 @@ import { Utilities } from '../../classes/utilities';
 /**
  * remotedataentrylookupComponent serves as the main class for the Remote Lookup Component.
  */
-export class RemoteDataentryLookupComponent extends CleanUpComponent implements OnInit {
+export class RemoteDataentryLookupComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** viewChild for hiding tooltip for touch device manually*/
   @ViewChild('rdedAdd', { static: false }) public tooltip: TooltipDirective;
   /** the search form element */
@@ -485,5 +485,13 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     // applying validators.required method to focusDefnType control when cmFunction.functionCode === MidasFunctions.FD
     this.theForm.get('focusDefnType').setValidators(Validators.required);
     this.functionCodeFocusDefinition = true;
+  }
+  closeAccessLog() {
+    this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
+
+    return;
+  }
+  ngOnDestroy(): void {
+    this.closeAccessLog();
   }
 }
