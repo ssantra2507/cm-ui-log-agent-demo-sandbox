@@ -77,4 +77,5 @@ export const DynamicSubTabItems = [
   'Image',
   'HTML',
   'Line',
+  'Label',
 ];
