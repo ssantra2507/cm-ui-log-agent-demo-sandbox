@@ -30,8 +30,14 @@ export class PromptTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
   }
 
   checkFieldsToShow() {
-    this.fieldsToShow = {
-      alignment : this.theModel?.ResponseValidation?.Name === 'TAB' ? false : true
-    };
+    if(['TAB', 'GRID'].includes(this.theModel?.ResponseValidation?.Name)){
+      this.fieldsToShow = {
+        alignment : false
+      }
+    } else {
+      this.fieldsToShow = {
+        alignment : true
+      }
+    }
   }
 }
