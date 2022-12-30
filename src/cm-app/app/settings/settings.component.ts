@@ -24,9 +24,9 @@ export class SettingsComponent implements OnInit {
   settingsError = false;
   /** User settings and preferences */
   midasUser: MidasUser;
-  /** local copy of user name for Client Only sebsite */
+  /** local copy of user name for Clients Only website */
   clientUserName = '';
-  /** local copy of password for Client Only website */
+  /** local copy of password for Clients Only website */
   clientPassWord = '';
   /** extra copy of password, used when saving new settings */
   tmpPassword = '';
@@ -157,7 +157,7 @@ export class SettingsComponent implements OnInit {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
   /** encrypt the password string
-   @param data : Client only Web site (COW) password.
+   @param data : Clients only Web site (COW) password.
    This COW password is part of COW User Credentials registration
    */
   private async encryptString(data: string): Promise<string> {
