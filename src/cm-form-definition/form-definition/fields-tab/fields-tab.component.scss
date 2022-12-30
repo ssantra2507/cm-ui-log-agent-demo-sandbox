@@ -6,7 +6,7 @@
   margin: 0;
 }
 :host ::ng-deep .p-datatable .p-datatable-tbody > tr > td {
-  padding: 5px !important;
+  padding: 2px !important;
   font-size: 12px !important;
   width: max-content !important;
 }
@@ -33,15 +33,19 @@
 }
 
 .border-height {
-  height: 200px;
+  height: 150px;
   overflow: auto;
 }
 
 .sub-tab-width {
-  width: 80%;
+  width: 90%;
 }
 .fields-border-style {
   border: solid 1px #aaafb9;
   border-radius: 6px;
   padding: 10px;
+}
+
+label {
+  font-weight: normal;
 }

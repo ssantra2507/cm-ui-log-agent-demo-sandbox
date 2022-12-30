@@ -7,5 +7,9 @@ td {
 }
 
 :host ::ng-deep cm-text input {
-  min-width: 80px !important
+  min-width: 80px !important;
+}
+
+label {
+  font-weight: normal;
 }
