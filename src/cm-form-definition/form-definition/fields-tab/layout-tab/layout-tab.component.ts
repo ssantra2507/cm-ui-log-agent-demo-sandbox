@@ -76,7 +76,9 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutColumn: true,
       };
     } else if (
-      ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'WORD PROCESSING'].includes(this.theModel.ResponseValidation.Name)
+      ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'WORD PROCESSING', 'MULTI-TEXT'].includes(
+        this.theModel.ResponseValidation.Name
+      )
     ) {
       this.fieldsToShow = {
         promptWidth: true,
