@@ -304,12 +304,12 @@
     </form>
   </div>
 
-  <div class="row" *ngSwitchCase="'Image'">
-    <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
-        <label class="width-20"> File Name: </label>
-        <div class="pl-3 width-80">
-          <cm-text formControlName="imagePath"></cm-text>
+  <div *ngSwitchCase="'Image'">
+    <form [formGroup]="theForm" class="mtop-10">
+      <div class="container-fluid">
+        <div class="row mt-2">
+          <div class="col-sm-3"><label>File Name:</label></div>
+          <div class="col-sm-8"><cm-text formControlName="imagePath"></cm-text></div>
         </div>
       </div>
     </form>
