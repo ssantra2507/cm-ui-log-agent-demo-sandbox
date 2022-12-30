@@ -1,6 +1,8 @@
 import { ChangeDetectorRef, SimpleChanges } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
+import { PositioningService } from 'ngx-bootstrap/positioning';
 import * as focusCriteriaDefnCriteriaMock from '../../../../cm-mock/focusCriteriaDefnCriteriaMock';
 
 import { PromptTabComponent } from './prompt-tab.component';
@@ -13,7 +15,7 @@ describe('PromptTabComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [PromptTabComponent],
-      providers: [BsModalService, ChangeDetectorRef],
+      providers: [BsModalService, ChangeDetectorRef, ComponentLoaderFactory, PositioningService],
     }).compileComponents();
   });
 
