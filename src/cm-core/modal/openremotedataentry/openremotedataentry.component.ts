@@ -487,9 +487,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.functionCodeFocusDefinition = true;
   }
   closeAccessLog() {
-    this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.cmFunction?.FunctionCode);
-
-    return;
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
   }
   ngOnDestroy(): void {
     this.closeAccessLog();
