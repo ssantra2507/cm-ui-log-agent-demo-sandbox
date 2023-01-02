@@ -28,9 +28,13 @@ body .p-datatable-thead > tr > th {
   border: 1px solid #dadddc !important;
 }
 
-label {
+.label-style {
   margin-left: 10px;
   font-weight: normal;
+}
+
+.label-width {
+  width: 11%;
 }
 
 :host ::ng-deep .p-datatable .p-datatable-thead {
