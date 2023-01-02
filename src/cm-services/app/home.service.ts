@@ -65,8 +65,8 @@ export class HomeService {
   }
 
   /** Save User Preferences
-   * @param clientUsername is the username for the Client Only website
-   * @param clientPassword is the (encrypted) password for the Client Only website
+   * @param clientUsername is the username for the Clients Only website
+   * @param clientPassword is the (encrypted) password for the Clients Only website
    */
   public saveUserCOWPreferences(clientUsername: string, clientPassword: string): Observable<boolean> {
     const midasUser = this.authenticationService.getUser();
