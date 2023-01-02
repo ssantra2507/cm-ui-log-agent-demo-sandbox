@@ -42,12 +42,12 @@ export enum FieldSubTabsUFD {
   'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
   'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
-  'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
+  'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout|Lookup',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SPACE' = 'Layout',
   'TAB' = 'Prompt|Layout',
-  'TEXT' = 'Text|Instructions|Prompt|Layout',
+  'TEXT' = 'Text|Instructions|Prompt|Layout|Explore',
   'TIME' = 'Instructions|Prompt|Layout',
   'WORD PROCESSING' = 'Instructions|Prompt|Layout',
   'YES/NO' = 'Instructions|Prompt|Layout',
@@ -77,4 +77,6 @@ export const DynamicSubTabItems = [
   'Image',
   'HTML',
   'Line',
+  'Explore',
+  'Lookup'
 ];

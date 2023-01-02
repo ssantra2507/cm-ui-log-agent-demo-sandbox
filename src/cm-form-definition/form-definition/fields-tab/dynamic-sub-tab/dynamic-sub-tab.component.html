@@ -284,4 +284,54 @@
       </div>
     </form>
   </div>
+
+  <div class="row" *ngSwitchCase="'Explore'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="row mt-2">
+        <div class="col-sm-2"><label>Display Field</label></div>
+        <div class="col-sm-10">
+          <label class="checkboxinput">
+            <input
+              formControlName="displayField"
+              class="form-check-input"
+              type="checkbox"
+              id="displayField"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
+            <span class="checkbox"></span>
+          </label>
+        </div>
+      </div>
+      <div class="row mt-2">
+        <div class="col-sm-2"><label>Column Header</label></div>
+        <div class="col-sm-4"><cm-text formControlName="columnHeader" id="columnHeader"></cm-text></div>
+      </div>
+    </form>
+  </div>
+
+  <div class="row" *ngSwitchCase="'Lookup'">
+    <form [formGroup]="theForm" class="width-100">
+      <div class="row mt-2">
+        <div class="col-sm-2"><label>Lookup Field</label></div>
+        <div class="col-sm-10">
+          <label class="checkboxinput">
+            <input
+              formControlName="displayField"
+              class="form-check-input"
+              type="checkbox"
+              id="displayField"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
+            <span class="checkbox"></span>
+          </label>
+        </div>
+      </div>
+      <div class="row mt-2">
+        <div class="col-sm-2"><label>Column Header</label></div>
+        <div class="col-sm-4"><cm-text formControlName="columnHeader" id="columnHeader"></cm-text></div>
+      </div>
+    </form>
+  </div>
 </div>
