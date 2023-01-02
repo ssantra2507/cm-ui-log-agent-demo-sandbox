@@ -6,8 +6,16 @@
   width: 20%;
 }
 
+.width-70 {
+  width: 70%;
+}
+
 .width-80 {
   width: 80%;
+}
+
+.width-10 {
+  width: 10%;
 }
 
 body .p-datatable .p-datatable-thead,
@@ -18,4 +26,28 @@ body .p-datatable-thead > tr > th {
 :host ::ng-deep .p-datatable-thead > tr > th,
 :host ::ng-deep .p-datatable-tbody > tr > td {
   border: 1px solid #dadddc !important;
+}
+
+.label-style {
+  margin-left: 10px;
+  font-weight: normal;
+}
+
+.label-width {
+  width: 11%;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead {
+  position: sticky;
+  top: 0px;
+}
+
+:host ::ng-deep .p-datatable-resizable > .p-datatable-wrapper {
+  border: 1px solid #dadddc !important;
+}
+
+.nav {
+  .nav-item {
+    max-width: 180px;
+  }
 }

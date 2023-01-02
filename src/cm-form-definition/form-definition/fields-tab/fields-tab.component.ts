@@ -77,6 +77,6 @@ export class FieldsTabComponent
   }
 
   public getTableHeight(): string {
-    return (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 270) - 20 + 'px';
+    return (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 40) - 20 + 'vh';
   }
 }

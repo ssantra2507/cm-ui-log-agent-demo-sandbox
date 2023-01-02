@@ -120,7 +120,7 @@
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 320px);
+  height: calc(100vh - 280px);
 }
 
 .form-area {
@@ -134,4 +134,12 @@
 :host ::ng-deep .p-datatable .p-datatable-thead {
   position: sticky;
   top: 0px;
+}
+
+.main-content-pt-header-expanded-without-patient {
+  height: calc(100vh - 135px);
+}
+
+.form-header {
+  padding: 7px;
 }

@@ -150,6 +150,13 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     this.addControllerToGroup('labelColor', model.LabelColor?.Name);
   }
 
+  private buildLabelModel(model): void {
+    this.addControllerToGroup('font', model.Font?.Name);
+    this.addControllerToGroup('fontStyle', model.FontStyle?.Name);
+    this.addControllerToGroup('fontSize', model.FontSize?.Name);
+    this.addControllerToGroup('labelColor', model.LabelColor?.Name);
+  }
+
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
