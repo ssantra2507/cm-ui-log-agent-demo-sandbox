@@ -79,6 +79,9 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
       case 'Categorical':
         this.buildCategorycalModel(model);
         break;
+      case 'Label':
+        this.buildLabelModel(model);
+        break;
     }
   }
 
@@ -139,6 +142,13 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
   private buildCategorycalModel(model): void {
     this.addControllerToGroup('categoricalField', model.CategoricalSourceField?.Name);
     this.tcategoricalData = model.CategoricalFields;
+  }
+
+  private buildLabelModel(model): void {
+    this.addControllerToGroup('font', model.Font?.Name);
+    this.addControllerToGroup('fontStyle', model.FontStyle?.Name);
+    this.addControllerToGroup('fontSize', model.FontSize?.Name);
+    this.addControllerToGroup('labelColor', model.LabelColor?.Name);
   }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
