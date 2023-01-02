@@ -143,12 +143,6 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     this.addControllerToGroup('categoricalField', model.CategoricalSourceField?.Name);
     this.tcategoricalData = model.CategoricalFields;
   }
-  private buildLabelModel(model): void {
-    this.addControllerToGroup('labelFont', model.Font?.Name);
-    this.addControllerToGroup('labelStyle', model.FontStyle?.Name);
-    this.addControllerToGroup('labelSize', model.FontSize?.Name);
-    this.addControllerToGroup('labelColor', model.LabelColor?.Name);
-  }
 
   private buildLabelModel(model): void {
     this.addControllerToGroup('font', model.Font?.Name);
