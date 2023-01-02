@@ -8,7 +8,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   FieldSubTabsUFD,
   DynamicSubTabItems,
-  fieldSubTabsRDE,
+  FieldSubTabsRDE,
 } from 'src/cm-model/form-definition';
 
 @Component({
@@ -65,8 +65,7 @@ export class FieldsTabComponent
     this.subtabList = [];
     this.cdRef.detectChanges();
     if (this.isRDE) {
-      this.subtabList = fieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
-      console.log('subtablist', this.subtabList);
+      this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
     } else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
     }
