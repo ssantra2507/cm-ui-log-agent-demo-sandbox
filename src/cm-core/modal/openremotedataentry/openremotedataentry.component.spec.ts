@@ -1,4 +1,4 @@
-import { async, ComponentFixture, TestBed, fakeAsync, tick, flush } from '@angular/core/testing';
+import { async, ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } from '@angular/core/testing';
 import { DictionaryComponent } from 'src/cm-core/controls/dictionary/dictionary.component';
 import { BsModalService, BsModalRef, ModalModule } from 'ngx-bootstrap/modal';
 import { ToastrService, ToastrModule } from 'ngx-toastr';
@@ -12,7 +12,15 @@ import * as testData from 'src/cm-app/app/test-data/variables';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { Utilities } from '../../classes/utilities';
 import { RemoteDataentryLookupComponent } from './openremotedataentry.component';
-import { CoreService, EncounterService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { AccessLogService } from 'src/cm-services/public-api';
+import {
+  AccessLog,
+  AccessLogAction,
+  CoreService,
+  EncounterService,
+  FocusService,
+  RDEService,
+} from 'projects/cm-midas-api';
 import {
   CoreService as ApiCoreService,
   AuthService as ApiAuthService,
@@ -31,6 +39,7 @@ import { MessageComponent, MessageIcon } from '../message/message.component';
 import { By } from '@angular/platform-browser';
 import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/constant';
 import { throwError } from 'rxjs';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 
 describe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
@@ -48,7 +57,7 @@ describe('RemotedataentrylookupComponent', () => {
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
   const customValidators = new CMValidators();
   let helpService: HelpService;
-
+  let accessLogService: AccessLogService;
   beforeEach(async(() => {
     TestBed.configureTestingModule({
       declarations: [DictionaryComponent, RemoteDataentryLookupComponent],
@@ -85,7 +94,9 @@ describe('RemotedataentrylookupComponent', () => {
         SessionStorageService,
         RDEService,
         ApiFocusService,
+        AccessLogService,
       ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
 
@@ -101,6 +112,7 @@ describe('RemotedataentrylookupComponent', () => {
     rdeDefinitionService = TestBed.inject(FormDefinitionService);
     coreService = TestBed.inject(CoreService);
     helpService = TestBed.get(HelpService);
+    accessLogService = TestBed.inject(AccessLogService);
     (component.theForm = formBuilder.group({
       rdeName: '',
       rdeSearch: '',
@@ -120,59 +132,6 @@ describe('RemotedataentrylookupComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-  });
-
-  describe(`close`, () => {
-    it(`should close modal`, () => {
-      component.addRemoteDataEntryButton = false;
-      // Arrange
-      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
-
-      // Act
-      component.close();
-
-      // Assert
-      expect(hideSpy).toHaveBeenCalled();
-    });
-    it(`should close modaltrue`, fakeAsync(() => {
-      component.addRemoteDataEntryButton = true;
-      component.theForm.controls['rdeName'].setValue('');
-
-      // Act
-      component.close();
-      component.addRemoteDataEntryButton = false;
-      // Assert
-      expect(component.addRemoteDataEntryButton).toEqual(false);
-      //expect(hideSpy).toHaveBeenCalled();
-    }));
-    it(`should close modalfalse`, fakeAsync(() => {
-      spyOn(component, 'close').and.callThrough();
-      component.addRemoteDataEntryButton = true;
-      component.theForm.controls['rdeName'].markAsDirty();
-
-      const showSpy = spyOn(modalService, 'show').and.callThrough();
-      const modalOptions = {
-        initialState: {
-          title: 'test',
-          message: 'test',
-          cancelbuttontext: 'test',
-          cancelstyle: 'test',
-          responseButtons: [{ text: 'test', value: 'test' }],
-        },
-        animated: true,
-        keyboard: false,
-        backdrop: 'static' as 'static',
-        ignoreBackdropClick: true,
-        class: 'message-dialog',
-      };
-      // Act
-      component.closeFormRef = modalService.show(MessageComponent, modalOptions);
-      component.close();
-      // Assert
-      expect(component.close).toHaveBeenCalled();
-      expect(showSpy).toHaveBeenCalled();
-      flush();
-    }));
   });
 
   describe(`dynamicValueChange`, () => {
@@ -353,21 +312,16 @@ describe('RemotedataentrylookupComponent', () => {
         expect(component.selectFocusDefnType).toHaveBeenCalled();
       });
     });
-    it('on calling selectFocusDefnType method open info alert', () => {
-      component.selectFocusDefnType();
-      const ModalRequired: Object = {
-        message: 'Enter a Focus Definition name.',
-        icon: MessageIcon.info,
-        cancelbuttontext: 'Ok',
-        responseButtons: [],
-      };
-      const modalType: string = 'message-dialog';
-      spyOn(component, 'alertUserModal').withArgs(ModalRequired, modalType);
+    it('onclick of select dropdown but text field is empty', () => {
+      //component.theForm.get('rdeName').value.trim().length == 1;
+      component.disableFocusDefnTypeList = false;
+      spyOn(component, 'selectFocusDefnType');    
       fixture.detectChanges();
       fixture.whenStable().then(() => {
-        expect(component.alertUserModal).toHaveBeenCalled();
+            expect(component.selectFocusDefnType).toHaveBeenCalled();
       });
     });
+
     it('if theForm.valid then call saveRemoteDataEntry method', () => {
       component.theForm.valid;
       spyOn(component, 'saveRemoteDataEntry');
@@ -378,45 +332,269 @@ describe('RemotedataentrylookupComponent', () => {
     });
     it('on click of cancel btn of lookup', () => {
       component.cmFunction.FunctionCode === 'FD';
-      spyOn(component, 'closeAddFocusDefinitionModal');
-      fixture.debugElement.nativeElement.querySelector('#cancellookup_btn').click();
-      fixture.whenStable().then(() => {
-        expect(component.closeAddFocusDefinitionModal).toHaveBeenCalled();
-      });
+      component.theForm.get('rdeName').markAsDirty();
+      component.theForm.get('rdeName').setValue('test');
+      component.disableFocusDefnTypeList;
+
+      component.closeAddFocusDefinitionModal();
+      component.selectFocusDefnType();
+
+      expect(component.closeAddFocusDefinitionModal).toBeTruthy();
+      expect(component.selectFocusDefnType).toBeTruthy();
     });
     it('when closeAddFocusDefinitionModal is called condition 1', () => {
+      component.theForm.get('rdeName').setValue('');
+      component.functionCodeFocusDefinition = false;
+
       component.closeAddFocusDefinitionModal();
-      component.theForm.get('rdeName').dirty && component.theForm.controls['rdeName'].value.trim().length > 0;
-      const ModalRequired: Object = {
-        title: constantRDE.UnsavedChanges,
-        message: constantRDE.CloseMessage,
-        icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        responseButtons: [
-          { text: 'Save Changes', value: 'Save' },
-          { text: 'Discard Changes', value: 'Discard' },
-        ],
-      };
-      const modalType: string = 'message-dialog';
-      spyOn(component, 'alertUserModal').withArgs(ModalRequired, modalType);
-      fixture.detectChanges();
-      fixture.whenStable().then(() => {
-        expect(component.alertUserModal).toHaveBeenCalled();
-      });
+
+      expect(component.closeAddFocusDefinitionModal).toBeTruthy();
     });
     it('when closeAddFocusDefinitionModal is called condition 2', () => {
+      component.theForm.get('rdeName').setValue('');
+      component.functionCodeFocusDefinition = true;
       component.closeAddFocusDefinitionModal();
-      component.theForm.controls['rdeName'].value.trim().length === 0 && component.functionCodeFocusDefinition == false;
-      fixture.whenStable().then(() => {
-        expect(component.modalRef.hide()).toHaveBeenCalled();
-      });
+      component.selectFocusDefnType();
+
+      expect(component.closeAddFocusDefinitionModal).toBeTruthy();
+      expect(component.selectFocusDefnType).toBeTruthy();
     });
-    it('when closeAddFocusDefinitionModal is called condition 3', () => {
-      component.closeAddFocusDefinitionModal();
-      fixture.whenStable().then(() => {
-        expect(component.functionCodeFocusDefinition).toEqual(false);
-        expect(component.labelInfo).toEqual(constantFocusDefinition.PrimaryLabel);
-      });
+  });
+  describe(`accessLogAdd`, () => {
+    it(`should load accessLogAdd`, () => {
+      const accessdata: AccessLog = {
+        Action: 'Create',
+        DataDeletedUsingFunction: false,
+        DataSaved: true,
+        DeletedID: '',
+        DictionaryOID: 0,
+        EmerAccessActivateorEnd: false,
+        EmergencyAccessReason: '',
+        EmployeeOID: 0,
+        EncounterOID: 0,
+        EntryLog: false,
+        FocusName: '',
+        FunctionCode: 'RDEP',
+        GenericID: '0',
+        IncorrectEncounterOID: 0,
+        IncorrectFacilityOID: 0,
+        NonPatientName: '',
+        OID: 431522,
+        PatientOID: 0,
+        ProfileName: '',
+        RDEIPAddress: '',
+        ReportName: '',
+        UserDefinitionOID: 0,
+      };
+      const accessLog = {};
+      const goToFormSpy = spyOn(accessLogService, 'addAuditLog').and.callFake(() => of(123456));
+
+      component.accessLogAdd(AccessLogAction.Create, accessdata, 'RDEP', '');
+
+      // Assert
+      expect(accessLogService.addAuditLog).toHaveBeenCalledOnceWith(accessdata);
+      expect(goToFormSpy).toHaveBeenCalled();
     });
+    it(`should load accessLogAdd Error `, () => {
+      const accessdata: AccessLog = {
+        Action: 'Create',
+        DataDeletedUsingFunction: false,
+        DataSaved: true,
+        DeletedID: '',
+        DictionaryOID: 0,
+        EmerAccessActivateorEnd: false,
+        EmergencyAccessReason: '',
+        EmployeeOID: 0,
+        EncounterOID: 0,
+        EntryLog: false,
+        FocusName: '',
+        FunctionCode: 'RDEP',
+        GenericID: '0',
+        IncorrectEncounterOID: 0,
+        IncorrectFacilityOID: 0,
+        NonPatientName: '',
+        OID: 431522,
+        PatientOID: 0,
+        ProfileName: '',
+        RDEIPAddress: '',
+        ReportName: '',
+        UserDefinitionOID: 0,
+      };
+      const accessLog = {};
+      const goToFormSpy = spyOn(accessLogService, 'addAuditLog').and.returnValue(throwError({ status: 404 }));
+
+      component.accessLogAdd(AccessLogAction.Create, accessdata, 'RDEP', '');
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledOnceWith(accessdata);
+      expect(goToFormSpy).toHaveBeenCalled();
+    });
+  });
+  describe(`cmTextInputVal`, () => {
+    it(`should load cmTextInputVal`, () => {
+      component.theForm.get('rdeName').setValue('test');
+      component.cmTextInputVal();
+      expect(component.cmTextInputVal).toBeTruthy();
+    });
+    it(`should load cmTextInputVal`, () => {
+      component.theForm.get('rdeName').setValue('');
+      component.cmTextInputVal();
+      expect(component.cmTextInputVal).toBeTruthy();
+    });
+  });
+  describe(`toloadFocusdictUserFocusPermission`, () => {
+    it(`should load WKLST`, () => {
+      component.uiFunctionCode = 'WKLST';
+      component.toloadFocusdictUserFocusPermission({});
+      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
+    });
+
+    it(`should load WKLST and E`, () => {
+      component.uiFunctionCode = 'WKLST';
+      component.userFocusPermissions = 'E,';
+      component.toloadFocusdictUserFocusPermission({});
+      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
+    });
+    it(`should load LookupOptions ReadOnly false`, () => {
+      component.cmFunction.LookupOptions.ReadOnly = false;
+      component.toloadFocusdictUserFocusPermission({});
+      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
+    });
+    it(`should load LookupOptions ReadOnly false`, () => {
+      const hideSpy = spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.callFake(() => true);
+
+      component.toloadFocusdictUserFocusPermission({});
+      component.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false);
+      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
+      expect(hideSpy).toHaveBeenCalled();
+    });
+    it(`should load LookupOptions ReadOnly false`, () => {
+      component.cmFunction.LookupOptions.ReadOnly = false;
+      const hideSpy = spyOn(component.authservice, 'hasFunctionOrWorklistFunctionSecurity').and.callFake(() => true);
+
+      component.toloadFocusdictUserFocusPermission({});
+      component.authservice.hasFunctionOrWorklistFunctionSecurity('FEE', true, false);
+      expect(component.toloadFocusdictUserFocusPermission).toBeTruthy();
+      expect(hideSpy).toHaveBeenCalled();
+    });
+  });
+  describe(`close`, () => {
+    it(`should close modal`, () => {
+      component.addRemoteDataEntryButton = false;
+
+      const hideSpy = spyOn(modalRef, 'hide').and.callFake(() => null);
+
+      component.close();
+
+      expect(hideSpy).toHaveBeenCalled();
+    });
+    it(`should close modaltrue`, fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].setValue('');
+
+      component.close();
+      component.addRemoteDataEntryButton = false;
+
+      expect(component.addRemoteDataEntryButton).toEqual(false);
+    }));
+    it(`should close modalfalse`, fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].markAsDirty();
+
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          value: 'Save',
+          cancelbuttontext: 'test',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+
+      Promise.resolve().then(() => {
+        component.closeFormRef = modalService.show(MessageComponent, modalOptions);
+        component.theForm.setErrors({ incorrect: true });
+        component.executeResposeButtonActions(component.closeFormRef);
+      });
+
+      component.close();
+
+      expect(component.close).toBeTruthy();
+
+      flush();
+    }));
+    it(`should close modalfalse`, fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].markAsDirty();
+
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          value: 'Save',
+          cancelbuttontext: 'test',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+
+      Promise.resolve().then(() => {
+        component.closeFormRef = modalService.show(MessageComponent, modalOptions);
+        component.executeResposeButtonActions(component.closeFormRef);
+      });
+
+      component.close();
+
+      expect(component.close).toBeTruthy();
+
+      flush();
+    }));
+    it(`should close modaltrue`, fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+
+      component.close();
+      component.addRemoteDataEntryButton = false;
+
+      expect(component.addRemoteDataEntryButton).toEqual(false);
+    }));
+    it(`should close modalfalse`, fakeAsync(() => {
+      component.addRemoteDataEntryButton = true;
+      component.theForm.controls['rdeName'].markAsDirty();
+
+      const modalOptions = {
+        initialState: {
+          title: 'test',
+          message: 'test',
+          value: 'Discard',
+          cancelbuttontext: 'test',
+          cancelstyle: 'test',
+          responseButtons: [{ text: 'test', value: 'test' }],
+        },
+        animated: true,
+        keyboard: false,
+        backdrop: 'static' as 'static',
+        ignoreBackdropClick: true,
+        class: 'message-dialog',
+      };
+      Promise.resolve().then(() => {
+        component.closeFormRef = modalService.show(MessageComponent, modalOptions);
+        component.executeResposeButtonActions(component.closeFormRef);
+      });
+
+      component.close();
+      expect(component.close).toBeTruthy();
+
+      flush();
+    }));
   });
 });

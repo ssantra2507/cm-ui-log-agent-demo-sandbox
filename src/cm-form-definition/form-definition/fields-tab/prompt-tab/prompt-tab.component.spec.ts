@@ -1,6 +1,9 @@
 import { ChangeDetectorRef, SimpleChanges } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
+import { PositioningService } from 'ngx-bootstrap/positioning';
+import * as focusCriteriaDefnCriteriaMock from '../../../../cm-mock/focusCriteriaDefnCriteriaMock';
 
 import { PromptTabComponent } from './prompt-tab.component';
 
@@ -12,7 +15,7 @@ describe('PromptTabComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [PromptTabComponent],
-      providers: [BsModalService, ChangeDetectorRef],
+      providers: [BsModalService, ChangeDetectorRef, ComponentLoaderFactory, PositioningService],
     }).compileComponents();
   });
 
@@ -217,5 +220,38 @@ describe('PromptTabComponent', () => {
       fixture.detectChanges();
       component.ngOnChanges(changes);
     });
+  });
+
+  describe(`checkFieldsToShow`, () => {
+    it(`should hide alignment fields when response type is TAB or GRID`, () => {
+      // Arrange
+      component.theModel = focusCriteriaDefnCriteriaMock.mockTabName;
+      component.theModel = focusCriteriaDefnCriteriaMock.mockGridName;
+
+      // Act
+      component.checkFieldsToShow();
+
+      // Assert
+      expect(component.fieldsToShow).toEqual(
+        (component.fieldsToShow = {
+          alignment : false
+        })
+      );
+    });
+  });
+
+  it(`should show alignment fields when response type is anything else`, () => {
+    // Arrange
+    component.theModel = focusCriteriaDefnCriteriaMock.mockTestName;
+
+    // Act
+    component.checkFieldsToShow();
+
+    // Assert
+    expect(component.fieldsToShow).toEqual(
+      (component.fieldsToShow = {
+        alignment : true
+      })
+    );
   });
 });

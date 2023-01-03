@@ -162,7 +162,7 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     } else if (this.dateFC?.value) {
       tempVal = `${this.dateFC.value}`;
     } else if (this.timeFC?.value) {
-      tempVal = `${this.timeFC.value}`;
+      tempVal = `#${this.timeFC.value}`;
     }
     this.field.formControl.setValue(tempVal);
   }

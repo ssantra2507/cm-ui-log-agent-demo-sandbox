@@ -177,6 +177,7 @@
           [style.height.px]="36"
         >
           <td
+            pFrozenColumn
             *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
             [ngSwitch]="colitem.ColumnType"
             (click)="setCurrentRow(i)"
@@ -218,7 +219,12 @@
               style="cursor: default; position: absolute; top: 0px; right: 0px; min-height: 36px"
             ></span>
           </td>
-          <td *ngFor="let colitem of cols.unfrozen; index as colnumber" (click)="setCurrentRow(i)" class="px-1">
+          <td
+            pFrozenColumn
+            *ngFor="let colitem of cols.unfrozen; index as colnumber"
+            (click)="setCurrentRow(i)"
+            class="px-1"
+          >
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
               class="font-weight-bold fs-xl worklist-section-header worklist-section-header-row-body"
@@ -264,13 +270,12 @@
           placement="auto"
         >
           <td
+            pFrozenColumn
             *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
-            [style.width.px]="colitem.Width"
             [ngSwitch]="colitem.ColumnType"
             (click)="wlRowClick(i, colitem.ColumnType)"
             class="px-1 text-nowrap pointer worklist-section-data-row-header"
             [ngClass]="isLast ? 'frozen-border' : ''"
-            style="overflow: visible"
           >
             <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"><br /><br /></span>
             <span *ngSwitchCase="SmarTrackWorklistColumnType.AdmitStatus">

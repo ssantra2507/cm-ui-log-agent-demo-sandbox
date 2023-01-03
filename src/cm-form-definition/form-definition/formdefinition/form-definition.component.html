@@ -20,10 +20,10 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="fs-xl font-weight-bold form-header">
+            <div class="fs-lg font-weight-bold form-header">
               {{ formTitle }}
             </div>
-            <div class="row pt-3 row-align">
+            <div class="row pt-1 row-align">
               <div class="col-7 col-md-8">
                 <div class="row">
                   <div class="col-1 focus-label mt-1">{{ constantRDE.Name }} &nbsp;</div>
@@ -35,7 +35,7 @@
               </div>
             </div>
             <div class="container-fluid focus-container">
-              <div class="container-fluid pt-3" style="overflow-x: auto"></div>
+              <div class="container-fluid pt-1" style="overflow-x: auto"></div>
             </div>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -51,7 +51,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsUFD"
                   >
-                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
+                    <div class="form-section-nonmodal-expanded" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
@@ -78,7 +78,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsRDE"
                   >
-                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
+                    <div class="form-section-nonmodal-expanded" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
@@ -118,7 +118,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsFD"
                   >
-                    <div class="form-section-nonmodal-expanded fields-without-patient" style="overflow-x: auto">
+                    <div class="form-section-nonmodal-expanded" style="overflow-x: auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"

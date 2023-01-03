@@ -28,9 +28,9 @@ export interface UserSettings {
   showFavorites: boolean;
   /** Flag: Show Reminder Notes */
   showReminderNotes: boolean;
-  /** Client User name (Email address) for Client Only WebSite (COW) */
+  /** Client User name (Email address) for Clients Only WebSite (COW) */
   clientUsername: string;
-  /** Client Password for Client Only WebSite(COW) */
+  /** Client Password for Clients Only WebSite(COW) */
   clientPassword: string;
 }
 

@@ -327,6 +327,12 @@ body {
   color: white;
 }
 
+cm-app-formdefinition {
+  .nav-item {
+    max-width: 180px;
+  }
+}
+
 .nav-link.active {
   color: $activeLink !important;
 }

@@ -64,7 +64,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private urlWithToken = '';
   private subSink = new SubSink();
 
-  /** Variable for Client Only URL */
+  /** Variable for Clients Only URL */
   private clientOnlyURL: string;
   /** Remining time to display in header */
   public timeoutDisplay: string;
@@ -318,7 +318,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
               target: '_blank',
             },
             {
-              label: 'Midas Client Only Website',
+              label: 'Midas Clients Only Website',
               url: this.clientOnlyURL,
               target: '_blank',
             },
@@ -445,7 +445,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.desktopIconService.downloadRegFile();
   }
 
-  /** Create URL for connection to Client Only Website */
+  /** Create URL for connection to Clients Only Website */
   private async loadClientOnlyURL(): Promise<void> {
     if (this.midasUser && !this.authenticationService.isGuestUser()) {
       let systemInfo = await this.homeService.getSystemInfo().toPromise();
