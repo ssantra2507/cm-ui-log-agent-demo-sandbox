@@ -1,10 +1,15 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { FieldSubTabsUFD, DynamicSubTabItems } from 'src/cm-model/form-definition';
+import {
+  FieldSubTabsUFD,
+  DynamicSubTabItems,
+  FieldSubTabsRDE,
+} from 'src/cm-model/form-definition';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -22,12 +27,23 @@ export class FieldsTabComponent
   selectedField;
   fieldsData;
   subtabList: string[] = [];
-
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
+  isRDE: boolean = false;
+  constructor(
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef,
+    protected route: ActivatedRoute
+  ) {
     super(modalService, cdRef);
   }
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.isRDE =
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
+        ? true
+        : false;
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -48,7 +64,11 @@ export class FieldsTabComponent
 
     this.subtabList = [];
     this.cdRef.detectChanges();
-    this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
+    if (this.isRDE) {
+      this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
+    } else {
+      this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
+    }
   }
 
   public checkDynamicTab(subTab: string): string {

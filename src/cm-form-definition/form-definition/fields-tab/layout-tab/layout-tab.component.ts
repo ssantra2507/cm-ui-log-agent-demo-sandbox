@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
+import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 
 @Component({
@@ -44,39 +45,45 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
 
     if (
       [
-        'CATAGORICAL',
-        'CATEGORICAL',
-        'CHECKBOX',
-        'COMBINED DATE/TIME',
-        'COMPUTED',
-        'DATE',
-        'DROP DOWN SINGLE SELECT',
-        'ELAPSED COMBINED DAYS/TIME',
-        'ELAPSED DAYS',
-        'ELAPSED TIME',
-        'GROUP',
-        'NUMERIC',
-        'RADIO GROUP',
-        'SELECT SINGLE',
-        'SPACE',
-        'TEXT',
-        'TIME',
-        'YES/NO',
-        'YES/NO/BLANK',
-        'YES/NO/NA/BLANK',
-        'YES/NO/UNKNOWN',
-        'YES/NO/UNKNOWN/BLANK',
+        constantSubTabs.catagorical,
+        constantSubTabs.categorical,
+        constantSubTabs.checkbox,
+        constantSubTabs.combinedDateTime,
+        constantSubTabs.computed,
+        constantSubTabs.date,
+        constantSubTabs.dropDownSingleSelect,
+        constantSubTabs.elapsedCombinedDaysTime,
+        constantSubTabs.elapsedDays,
+        constantSubTabs.elapsedTime,
+        constantSubTabs.group,
+        constantSubTabs.numeric,
+        constantSubTabs.radioGroup,
+        constantSubTabs.selectSingle,
+        constantSubTabs.space,
+        constantSubTabs.text,
+        constantSubTabs.time,
+        constantSubTabs.yesNo,
+        constantSubTabs.yesNoBlank,
+        constantSubTabs.yesNoNABlank,
+        constantSubTabs.yesNoUnknown,
+        constantSubTabs.yesNoUnknownBlank,
       ].includes(this.theModel.ResponseValidation.Name)
     ) {
       this.fieldsToShow = {
-        promptWidth: this.theModel.ResponseValidation.Name === 'SPACE' ? false : true,
+        promptWidth: this.theModel.ResponseValidation.Name === constantSubTabs.space ? false : true,
         fieldWidth: true,
-        fieldHeight: this.theModel.ResponseValidation.Name === 'SPACE' ? true : false,
+        fieldHeight: this.theModel.ResponseValidation.Name === constantSubTabs.space ? true : false,
         layoutRow: true,
         layoutColumn: true,
       };
     } else if (
-      ['COMMENTS', 'GRID', 'SELECT MULTIPLE', 'WORD PROCESSING'].includes(this.theModel.ResponseValidation.Name)
+      [
+        constantSubTabs.comments,
+        constantSubTabs.grid,
+        constantSubTabs.selectMultiple,
+        constantSubTabs.wordProcessing,
+        constantSubTabs.multiText,
+      ].includes(this.theModel.ResponseValidation.Name)
     ) {
       this.fieldsToShow = {
         promptWidth: true,
@@ -85,7 +92,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if (['HTML CODE', 'IMAGE'].includes(this.theModel.ResponseValidation.Name)) {
+    } else if ([constantSubTabs.htmlCode, constantSubTabs.image].includes(this.theModel.ResponseValidation.Name)) {
       this.fieldsToShow = {
         promptWidth: false,
         fieldWidth: false,
@@ -93,7 +100,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if ('LABEL' === this.theModel.ResponseValidation.Name) {
+    } else if (constantSubTabs.label === this.theModel.ResponseValidation.Name) {
       this.fieldsToShow = {
         promptWidth: true,
         fieldWidth: false,
