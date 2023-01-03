@@ -170,9 +170,9 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
       endDateTime: new FormControl(''),
       imagePath: new FormControl(''),
       categoricalField: new FormControl(),
-      labelFont: new FormControl(''),
-      labelStyle: new FormControl(''),
-      labelSize: new FormControl(''),
+      font: new FormControl(''),
+      fontStyle: new FormControl(''),
+      fontSize: new FormControl(''),
       labelColor: new FormControl(),
     });
   }

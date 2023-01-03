@@ -5,11 +5,7 @@ import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import {
-  FieldSubTabsUFD,
-  DynamicSubTabItems,
-  FieldSubTabsRDE,
-} from 'src/cm-model/form-definition';
+import { FieldSubTabsUFD, DynamicSubTabItems, FieldSubTabsRDE } from 'src/cm-model/form-definition';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -34,9 +30,6 @@ export class FieldsTabComponent
     protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
-  }
-
-  ngOnInit(): void {
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
@@ -44,6 +37,8 @@ export class FieldsTabComponent
         ? true
         : false;
   }
+
+  ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (
