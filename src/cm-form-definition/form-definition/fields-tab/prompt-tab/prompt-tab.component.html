@@ -1,46 +1,37 @@
 <form [formGroup]="theForm" class="mtop-10">
   <div class="container-fluid">
     <div class="row mt-2">
-      <div class="col-sm-11 d-flex">
-        <label class="label-style">Prompt:</label>
-        <div class="col-sm-10">
-          <cm-comment
-            [commentRows]="3"
-            [commentsCSS]="'promptCmnt'"
-            formControlName="promptText"
-            id="promptText"
-          ></cm-comment>
-        </div>
+      <div class="col-sm-2"><label class="label-style">Prompt:</label></div>
+      <div class="col-sm-10">
+        <cm-comment
+          [commentRows]="3"
+          [commentsCSS]="'promptCmnt'"
+          formControlName="promptText"
+          id="promptText"
+        ></cm-comment>
       </div>
     </div>
     <div class="row mt-2">
       <ng-container *ngIf="fieldsToShow.alignment">
-        <div class="col-sm-6 d-flex">
-          <label class="label-style">Alignment:</label>
-          <div class="col-sm-6"><cm-text formControlName="promptAlign" id="promptAlign"></cm-text></div>
-        </div>
-      </ng-container>
-      <div class="col-sm-6 d-flex">
-        <label class="label-style">Numbering:</label>
-        <div class="col-sm-6"><cm-text formControlName="promptNumber" id="promptNumber"></cm-text></div>
-      </div>
+      <div class="col-sm-2"><label class="label-style">Alignment:</label></div>
+      <div class="col-sm-4"><cm-text formControlName="promptAlign" id="promptAlign"></cm-text></div></ng-container>
+      <div class="col-sm-2"><label class="label-style">Numbering:</label></div>
+      <div class="col-sm-4"><cm-text formControlName="promptNumber" id="promptNumber"></cm-text></div>
     </div>
     <div class="row mt-2">
-      <div class="col-sm-2 d-flex">
-        <label class="label-style">No Prompt:</label>
-        <div class="col-sm-2">
-          <label class="checkboxinput label-style">
-            <input
-              formControlName="promptEnabled"
-              class="form-check-input"
-              type="checkbox"
-              id="promptEnabled"
-              ng-true-value="true"
-              ng-false-value="false"
-            />
-            <span class="checkbox"></span>
-          </label>
-        </div>
+      <div class="col-sm-2"><label class="label-style">No Prompt:</label></div>
+      <div class="col-sm-10">
+        <label class="checkboxinput label-style">
+          <input
+            formControlName="promptEnabled"
+            class="form-check-input"
+            type="checkbox"
+            id="promptEnabled"
+            ng-true-value="true"
+            ng-false-value="false"
+          />
+          <span class="checkbox"></span>
+        </label>
       </div>
     </div>
   </div>

@@ -1,8 +1,8 @@
 <form [formGroup]="theForm" class="mtop-10">
   <div class="container-fluid">
-    <div class="row mt-2">
+    <div class="row">
       <ng-container *ngIf="fieldsToShow.promptWidth">
-        <div class="col-lg-6 d-flex">
+        <div class="col-lg-6 d-flex mt-2">
           <label class="col-lg-3 label-style">Prompt Width:</label>
           <div class="col-lg-3"><cm-text formControlName="promptWidth" id="promptWidth"></cm-text></div>
         </div>
@@ -14,7 +14,7 @@
         </div>
       </ng-container>
       <ng-container *ngIf="fieldsToShow.layoutRow">
-        <div class="col-lg-6 d-flex">
+        <div class="col-lg-6 d-flex mt-2">
           <label class="col-lg-3 label-style">Row:</label>
           <div class="col-lg-3"><cm-text formControlName="layoutRow" id="layoutRow"></cm-text></div>
         </div>
