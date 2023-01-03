@@ -58,7 +58,7 @@ export enum FieldSubTabsUFD {
 }
 export enum FieldSubTabsRDE {
   'LINE' = 'Line',
-  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
+  'NUMERIC' = 'Instructions|Prompt|Layout',
   'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
@@ -88,6 +88,7 @@ export enum FieldSubTabsRDE {
   'IMAGE' = 'Image|Layout',
   'LABEL' = 'Label|Prompt|Layout',
   'MULTI-TEXT' = 'Instructions|Prompt|Layout',
+  'SET' = 'Instructions|Prompt|Layout',
 }
 export enum FDTabs {
   'Fields',
