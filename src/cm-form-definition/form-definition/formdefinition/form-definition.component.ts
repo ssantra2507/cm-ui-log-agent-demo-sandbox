@@ -59,6 +59,8 @@ export class FormDefinitionComponent
   public isEdit: boolean;
   public defaultPromptWidth: number;
   public fieldsTabData;
+  /**type will find the form type eg: encounter,patient */
+  public type :string;
   public rulesTabData;
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
@@ -198,6 +200,7 @@ export class FormDefinitionComponent
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           this.fieldsTabData = response.Criteria;
+          this.type = response.Type;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
           this.rDESaveText = response.RDESaveText;
