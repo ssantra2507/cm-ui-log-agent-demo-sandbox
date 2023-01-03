@@ -37,6 +37,8 @@ export class FocusUnauthSelectPatientComponent extends CleanUpComponent implemen
   tableHeader = '';
   /**  Search Results: the JSON object returned from the Patient Search call  */
   results: PatLUResults = {};
+  /**  Patient Column Headers */
+  PatientColumnHeaders: string[] = ['Patient Name', 'Birth Date', 'SSN', 'Universal ID'];
 
   /** validation error */
   public validationError = Utilities.validationError;

@@ -11,22 +11,25 @@
         [scrollable]="true"
         [scrollHeight]="setScrollHeight()"
         [resizableColumns]="true"
+        [columns]="EncounterColumnHeaders"
         [(selection)]="selectedEncounter"
         [selectionMode]="'single'"
         [loading]="loading"
       >
+        <ng-template pTemplate="colgroup" let-columns>
+          <colgroup>
+            <col *ngFor="let col of columns" />
+          </colgroup>
+        </ng-template>
         <ng-template pTemplate="header" let-columns>
           <tr *ngIf="!loading" class="encounter-table-header-row">
-            <th>Patient Name</th>
-            <th>Birth Date</th>
-            <th>Enc. Type</th>
-            <th>Enc. Start Date</th>
-            <th>Dis. Date</th>
-            <th>Location</th>
+            <th *ngFor="let col of EncounterColumnHeaders" pResizableColumn>
+              {{ col }}
+            </th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
-          <tr class="patient-table-data-row" style="border-bottom: steelblue;" [pSelectableRow]="encounter">
+          <tr class="patient-table-data-row" style="border-bottom: steelblue" [pSelectableRow]="encounter">
             <td>
               <span
                 [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
@@ -83,9 +86,7 @@
         <ng-template pTemplate="emptymessage">
           <br />
           <tr>
-            <td [attr.colspan]="6" style="margin-left: 14px !important;">
-              No records found.
-            </td>
+            <td [attr.colspan]="6" style="margin-left: 14px !important">No records found.</td>
           </tr>
           <br />
         </ng-template>
