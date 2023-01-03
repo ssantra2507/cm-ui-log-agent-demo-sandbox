@@ -39,9 +39,6 @@ export class FieldsTabComponent
     protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
-  }
-
-  ngOnInit(): void {
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
@@ -51,6 +48,8 @@ export class FieldsTabComponent
 
   this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true:false;
   }
+  ngOnInit(): void {}
+
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
