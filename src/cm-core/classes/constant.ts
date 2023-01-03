@@ -82,3 +82,35 @@ export class constantFocusDefinition {
     'You must make an entry in the Type field before data can be saved. Any changes made to the data on this form were not saved.';
   static duplicateFocusDefinitionEntryMsg = 'is an existing Focus name. Use another name.';
 }
+export class constantSubTabs {
+  static catagorical = 'CATAGORICAL';
+  static categorical = 'CATEGORICAL';
+  static checkbox = 'CHECKBOX';
+  static combinedDateTime = 'COMBINED DATE/TIME';
+  static computed = 'COMPUTED';
+  static date = 'DATE';
+  static dropDownSingleSelect = 'DROP DOWN SINGLE SELECT';
+  static elapsedCombinedDaysTime = 'ELAPSED COMBINED DAYS/TIME';
+  static elapsedDays = 'ELAPSED DAYS';
+  static elapsedTime = 'ELAPSED TIME';
+  static group = 'GROUP';
+  static numeric = 'NUMERIC';
+  static radioGroup = 'RADIO GROUP';
+  static selectSingle = 'SELECT SINGLE';
+  static space = 'SPACE';
+  static text = 'TEXT';
+  static time = 'TIME';
+  static yesNo = 'YES/NO';
+  static yesNoBlank = 'YES/NO/BLANK';
+  static yesNoNABlank = 'YES/NO/NA/BLANK';
+  static yesNoUnknown = 'YES/NO/UNKNOWN';
+  static yesNoUnknownBlank = 'YES/NO/UNKNOWN/BLANK';
+  static comments = 'COMMENTS';
+  static grid = 'GRID';
+  static selectMultiple = 'SELECT MULTIPLE';
+  static wordProcessing = 'WORD PROCESSING';
+  static multiText = 'MULTI-TEXT';
+  static htmlCode = 'HTML CODE';
+  static image = 'IMAGE';
+  static label = 'LABEL';
+}
