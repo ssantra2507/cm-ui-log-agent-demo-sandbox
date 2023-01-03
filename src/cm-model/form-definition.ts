@@ -156,16 +156,16 @@ export enum FocusSubTabPatient{
 }
 
 export enum FocusSubTabEncounter{
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',    
+  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
-  'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Explorer',		
+  'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Explorer',
   'DATE' = 'Instructions|Prompt|Layout|Explorer',
   'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',		
-  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Explorer',					
-  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Explorer',					
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Explorer',
   'GRID' = 'Prompt|Layout',
   'GROUP' = 'Layout',
   'HTML CODE' = 'HTML|Layout',

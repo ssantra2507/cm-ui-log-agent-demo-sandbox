@@ -83,10 +83,10 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
         this.buildLabelModel(model);
         break;
       case 'Explorer':
-        this.buildExplorerModel(model);
-        break;  
+        this.buildFDModel(model,'displayField','columnHeader');
+        break;
       case 'Lookup':
-        this.buildLookupModel(model);
+        this.buildFDModel(model,'lookupField','columnHeader');
         break;
     }
   }
@@ -156,17 +156,11 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     this.addControllerToGroup('fontSize', model.FontSize?.Name);
     this.addControllerToGroup('labelColor', model.LabelColor?.Name);
   }
-
-  private buildExplorerModel(model): void {
-    debugger
-    this.addControllerToGroup('displayField', model.PatientExplorerDisplayField);
-    this.addControllerToGroup('columnHeader', model.PatientExplorerColHeader);
+  private buildFDModel(model,field,header): void {
+    this.addControllerToGroup(field, model.PatientExplorerDisplayField);
+    this.addControllerToGroup(header, model.PatientExplorerColHeader);
   }
 
-  private buildLookupModel(model): void {
-    this.addControllerToGroup('lookupField', model.ProcessFocusLookUpField);
-    this.addControllerToGroup('columnHeader', model.ProcessFocusLkupColHeader);
-  }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
