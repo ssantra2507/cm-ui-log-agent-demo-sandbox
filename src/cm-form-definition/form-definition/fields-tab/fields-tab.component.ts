@@ -9,6 +9,9 @@ import {
   FieldSubTabsUFD,
   DynamicSubTabItems,
   FieldSubTabsRDE,
+  FocusSubTabProcess,
+  FocusSubTabPatient,
+  FocusSubTabEncounter,
 } from 'src/cm-model/form-definition';
 
 @Component({
@@ -21,6 +24,7 @@ export class FieldsTabComponent
   implements OnInit, OnChanges
 {
   @Input() theModel;
+  @Input() theType;
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
   columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
@@ -28,6 +32,7 @@ export class FieldsTabComponent
   fieldsData;
   subtabList: string[] = [];
   isRDE: boolean = false;
+  isFD : boolean = false;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -43,8 +48,9 @@ export class FieldsTabComponent
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
         ? true
         : false;
-  }
 
+  this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true:false;
+  }
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
@@ -66,7 +72,16 @@ export class FieldsTabComponent
     this.cdRef.detectChanges();
     if (this.isRDE) {
       this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
-    } else {
+    } else if(this.isFD && this.theType === 'Process'){
+      this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
+    }
+    else if(this.isFD && this.theType === 'Patient'){
+      this.subtabList = FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|');
+    }
+    else if(this.isFD && this.theType === 'Encounter'){
+      this.subtabList = FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
+    }
+    else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
     }
   }

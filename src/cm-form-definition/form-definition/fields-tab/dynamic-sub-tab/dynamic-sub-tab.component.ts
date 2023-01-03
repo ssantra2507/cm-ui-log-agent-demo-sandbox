@@ -82,6 +82,12 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
       case 'Label':
         this.buildLabelModel(model);
         break;
+      case 'Explorer':
+        this.buildExplorerModel(model);
+        break;  
+      case 'Lookup':
+        this.buildLookupModel(model);
+        break;
     }
   }
 
@@ -151,6 +157,17 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     this.addControllerToGroup('labelColor', model.LabelColor?.Name);
   }
 
+  private buildExplorerModel(model): void {
+    debugger
+    this.addControllerToGroup('displayField', model.PatientExplorerDisplayField);
+    this.addControllerToGroup('columnHeader', model.PatientExplorerColHeader);
+  }
+
+  private buildLookupModel(model): void {
+    this.addControllerToGroup('lookupField', model.ProcessFocusLookUpField);
+    this.addControllerToGroup('columnHeader', model.ProcessFocusLkupColHeader);
+  }
+
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form
    */
@@ -171,6 +188,7 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
       imagePath: new FormControl(''),
       categoricalField: new FormControl(),
       displayField: new FormControl(),
+      lookupField: new FormControl(),
       columnHeader: new FormControl(),
       labelFont: new FormControl(''),
       labelStyle: new FormControl(''),
