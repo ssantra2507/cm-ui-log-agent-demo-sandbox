@@ -147,7 +147,7 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="col-md-7 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
+                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
                 placement="top"
               >
                 <cm-dictionary
@@ -159,7 +159,7 @@
               </div>
               <div
                 *ngIf="!facilityIsDictionary"
-                class="col-md-7 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
+                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
                 appLongPress
                 #Name="bs-tooltip"
                 [tooltip]="facilityName ? facilityName : ''"
@@ -217,7 +217,7 @@
               </div>
               <div class="col-md-7 padd-left">
                 <div class="row">
-                  <div class="col-md-12">
+                  <div class="col-md-12" style="padding-left: 0px">
                     <label class="radiohidedefault patient-type-label" style="line-height: 15px" for="patientType">
                       <input
                         class="radio-input"
@@ -234,7 +234,7 @@
                   </div>
                 </div>
                 <div class="row">
-                  <div class="col-md-12">
+                  <div class="col-md-12" style="padding-left: 0px">
                     <label
                       class="radiohidedefault mr-3 non-patient-type-label"
                       style="line-height: 15px"
@@ -260,7 +260,7 @@
               <div class="col-md-4 btn-spacing"></div>
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
-                  <div class="col ipad-button-section button-section lower-btn-section d-flex justify-content-center">
+                  <div class="col ipad-button-section button-section lower-btn-section d-flex">
                     <button
                       class="btn btn-primary btn-rounded m-2 ipad-next-button"
                       style="width: auto; min-width: 118px"
@@ -275,7 +275,7 @@
                     </button>
                     <button
                       class="btn btn-light m-2 ipad-cancel-button"
-                      style="width: 112px"
+                      style="width: 112px; min-width: 118px"
                       (click)="cancelFormLookup()"
                     >
                       Cancel
@@ -312,7 +312,7 @@
           <div class="radio-item radio-lg">
             <label
               class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing"
-              style="line-height: 15px"
+              style="line-height: 15px; padding-left: 15px"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
               for="nameSearchType"
             >
@@ -332,7 +332,7 @@
             </label>
             <label
               class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing"
-              style="line-height: 15px"
+              style="line-height: 15px; padding-left: 15px"
               [ngClass]="{ 'radio-disable': blockLookupByNumber }"
               for="numberSearchType"
             >
@@ -431,7 +431,7 @@
       <div class="third-row ipad-buttons-bottom-padd">
         <div class="action-buttons ipad-search-wh">
           <button
-            class="btn btn-primary btn-rounded m-2"
+            class="btn btn-primary btn-rounded my-2 mr-2"
             style="width: 112px"
             (click)="showPatientEncounterLookup()"
             [disabled]="!rdeForm.valid"

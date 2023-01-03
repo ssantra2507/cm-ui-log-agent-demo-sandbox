@@ -77,7 +77,7 @@
         <div>
           <button
             class="btn btn-primary btn-rounded"
-            style="padding-left: 25px; padding-right: 25px;"
+            style="padding-left: 25px; padding-right: 25px"
             (click)="showPatientLookup()"
             [disabled]="!focusForm.valid"
           >
@@ -92,10 +92,10 @@
 
   <div *ngIf="showPatientTable" #patientTable class="form-row">
     <div class="col-1"></div>
-    <div class="col-10" style="padding-top: 20px;">
+    <div class="col-10" style="padding-top: 20px">
       <div
         class="container-fluid border border-rounded border-mediumgrey bg-white"
-        style="padding-left: 0px; padding-right: 0px;"
+        style="padding-left: 0px; padding-right: 0px"
       >
         <div class="row ml-2 mr-2">
           <div class="col">
@@ -105,21 +105,26 @@
               [scrollable]="true"
               scrollHeight="50vh"
               [resizableColumns]="true"
+              [columns]="PatientColumnHeaders"
               (onRowSelect)="setPatient($event)"
               (onRowUnselect)="this.rdeService.removeSelectedPatient()"
               [selectionMode]="'single'"
               #table
             >
+              <ng-template pTemplate="colgroup" let-columns>
+                <colgroup>
+                  <col *ngFor="let col of columns" />
+                </colgroup>
+              </ng-template>
               <ng-template pTemplate="header" let-columns>
                 <tr class="encounter-table-header-row">
-                  <th>Patient Name</th>
-                  <th>Birth Date</th>
-                  <th>SSN</th>
-                  <th>Universal ID</th>
+                  <th *ngFor="let col of PatientColumnHeaders" pResizableColumn>
+                    {{ col }}
+                  </th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-patient let-rowIndex="rowIndex">
-                <tr class="patient-table-data-row" style="border-bottom: steelblue;" [pSelectableRow]="patient">
+                <tr class="patient-table-data-row" style="border-bottom: steelblue" [pSelectableRow]="patient">
                   <td>
                     <span
                       [ngClass]="patient?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
@@ -160,9 +165,7 @@
               <ng-template pTemplate="emptymessage">
                 <br />
                 <tr>
-                  <td [attr.colspan]="6">
-                    No records found.
-                  </td>
+                  <td [attr.colspan]="6">No records found.</td>
                 </tr>
                 <br />
               </ng-template>
