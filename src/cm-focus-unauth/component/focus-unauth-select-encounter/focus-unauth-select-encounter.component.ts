@@ -41,6 +41,15 @@ export class FocusUnauthSelectEncounterComponent extends CleanUpComponent implem
   tableHeader = '';
   /**  Search Results: the JSON object returned from the Patient Search call  */
   results: PatLUResults = {};
+  /**  Encounter Column Headers */
+  EncounterColumnHeaders: string[] = [
+    'Patient Name',
+    'Birth Date',
+    'Encounter Type',
+    'Enc. Start Date',
+    'Discharge Date',
+    'Location',
+  ];
 
   /** validation error */
   public validationError = Utilities.validationError;

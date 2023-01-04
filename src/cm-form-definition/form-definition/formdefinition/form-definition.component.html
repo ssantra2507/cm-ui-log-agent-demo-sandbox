@@ -123,6 +123,7 @@
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
                           [theModel]="fieldsTabData"
+                          [theType]="type"
                           [displayDeactivatedItems]="displayDeactivatedItems"
                         ></cm-app-fields-tab>
                         <cm-app-rules-tab
