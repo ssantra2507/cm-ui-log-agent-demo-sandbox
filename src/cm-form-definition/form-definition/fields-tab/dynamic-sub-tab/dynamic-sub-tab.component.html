@@ -47,8 +47,8 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns">
-                  {{ col }}
+                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                  {{ col.name }}
                 </th>
               </tr>
             </ng-template>
@@ -66,11 +66,8 @@
     <p-table [id]="'tblRadioGroup'" [value]="selectSubCriteria" [columns]="tRadioButtonColumns">
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th
-            *ngFor="let col of columns"
-            [ngClass]="{ 'required-table-header': col === 'Radio Button Label' || col === 'Value' }"
-          >
-            {{ col }}
+          <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+            {{ col.name }}
           </th>
         </tr>
       </ng-template>
@@ -141,7 +138,7 @@
         <ng-template pTemplate="header" let-columns>
           <tr>
             <th *ngFor="let col of columns">
-              {{ col }}
+              {{ col.name }}
             </th>
           </tr>
         </ng-template>
@@ -259,8 +256,8 @@
             <p-table [id]="'tblRadioGroup'" [value]="tcategoricalData" [columns]="tcategoricalColumns">
               <ng-template pTemplate="header" let-columns>
                 <tr>
-                  <th *ngFor="let col of columns">
-                    {{ col }}
+                  <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                    {{ col.name }}
                   </th>
                 </tr>
               </ng-template>

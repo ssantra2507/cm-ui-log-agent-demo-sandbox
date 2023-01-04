@@ -113,3 +113,8 @@ export const DynamicSubTabItems = [
   'Line',
   'Label',
 ];
+
+export interface tDynamicColumn {
+  name: string;
+  required?: boolean;
+}
