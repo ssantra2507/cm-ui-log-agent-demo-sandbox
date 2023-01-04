@@ -33,6 +33,7 @@ export class FieldsTabComponent
   subtabList: string[] = [];
   isRDE: boolean = false;
   isFD : boolean = false;
+  type:string = '';
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -59,10 +60,23 @@ export class FieldsTabComponent
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.selectedField = this.fieldsData[0];
       this.getSubtabList();
+      this.checkValidTab();
+    }
+  }
+
+  checkValidTab(){
+    this.type = '';
+    if(this.selectedField.MemberOf){
+      this.fieldsData.map(value =>{
+       if(value.Criteria === this.selectedField.MemberOf.Name){
+        this.type = value.ResponseValidation.Name;
+       }
+      })
     }
   }
 
   getSubtabList(event?, unselect = false) {
+    this.checkValidTab();
     if (unselect && this.selectedField === null) {
       this.selectedField = event.data;
     }
@@ -73,12 +87,21 @@ export class FieldsTabComponent
       this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
     } else if(this.isFD && this.theType === 'Process'){
       this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
+      if(this.type === 'GRID'){
+        this.subtabList = this.subtabList.filter(element => element !== 'Lookup');
+      }
     }
     else if(this.isFD && this.theType === 'Patient'){
       this.subtabList = FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|');
+      if(this.type === 'GRID'){
+        this.subtabList = this.subtabList.filter(element => element !== 'Explorer');
+      }
     }
     else if(this.isFD && this.theType === 'Encounter'){
       this.subtabList = FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
+      if(this.type === 'GRID'){
+        this.subtabList = this.subtabList.filter(element => element !== 'Explorer');
+      }
     }
     else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
