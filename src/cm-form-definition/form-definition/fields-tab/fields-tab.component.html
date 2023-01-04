@@ -79,14 +79,11 @@
       </p-table>
     </div>
 
-    <div
-      class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width"
-      *ngIf="subtabList.length"
-    >
+    <div class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width">
       <span class="dependent-grid-label px-2 mt-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
       <div class="container-fluid sub-tabs-size pt-1 pb-1 border-height">
-        <tabset type="pills" justified="true">
-          <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index">
+        <tabset type="pills" justified="true" #tabSet>
+          <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index" (selectTab)="onSelect($event)">
             <div [ngSwitch]="subtab">
               <cm-app-instructions-tab
                 *ngSwitchCase="'Instructions'"
