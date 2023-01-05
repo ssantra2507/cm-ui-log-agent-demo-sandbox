@@ -3,6 +3,7 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { tDynamicColumn } from 'src/cm-model/form-definition';
 
 @Component({
   selector: 'cm-app-dynamic-sub-tab',
@@ -15,9 +16,22 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
   /** Focus Entry Form */
   public theForm = this.getDefaultFormDefinition();
   public termsModel;
-  public tRadioButtonColumns = ['Radio Button Label', 'Value', 'Active', 'Group Default'];
-  public tcomputedColumns = ['Field', 'Weight'];
-  public tcategoricalColumns = ['Low Value', 'High Value', 'Coded Value', 'Display Value'];
+  public tRadioButtonColumns: tDynamicColumn[] = [
+    { name: 'Radio Button Label', required: true },
+    { name: 'Value', required: true },
+    { name: 'Active', required: false },
+    { name: 'Group Default', required: false },
+  ];
+  public tcomputedColumns: tDynamicColumn[] = [
+    { name: 'Field', required: false },
+    { name: 'Weight', required: false },
+  ];
+  public tcategoricalColumns: tDynamicColumn[] = [
+    { name: 'Low Value', required: true },
+    { name: 'High Value', required: false },
+    { name: 'Coded Value', required: true },
+    { name: 'Display Value', required: false },
+  ];
   public selectColumns = [];
   public displayOrderOption = [
     { name: 'Default Dictionary', value: 'Default Dictionary' },
@@ -83,10 +97,10 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
         this.buildLabelModel(model);
         break;
       case 'Explorer':
-        this.buildFDModel(model,'displayField','columnHeader');
+        this.buildFDModel(model, 'displayField', 'columnHeader');
         break;
       case 'Lookup':
-        this.buildFDModel(model,'lookupField','columnHeader');
+        this.buildFDModel(model, 'lookupField', 'columnHeader');
         break;
     }
   }
@@ -97,7 +111,7 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
       this.dictionary = data.MidicDictionary?.Name;
       this.theForm.get('dictionary').setValue(this.dictionary);
       this.termsModel = data.DictTermsToUse;
-      this.selectColumns.push('Subcriteria - ' + data.Criteria);
+      this.selectColumns.push({ name: 'Subcriteria - ' + data.Criteria });
       this.selectSubCriteria = data.SubCriteria;
     }
   }
@@ -156,11 +170,10 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     this.addControllerToGroup('fontSize', model.FontSize?.Name);
     this.addControllerToGroup('labelColor', model.LabelColor?.Name);
   }
-  private buildFDModel(model,field,header): void {
+  private buildFDModel(model, field, header): void {
     this.addControllerToGroup(field, model.PatientExplorerDisplayField);
     this.addControllerToGroup(header, model.PatientExplorerColHeader);
   }
-
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
    * @return Returns the default form

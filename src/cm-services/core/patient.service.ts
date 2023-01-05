@@ -87,15 +87,17 @@ export class PatientService {
    * expanded property getter
    */
   public get expanded(): boolean {
-    return this._expanded;
+    return this.nonPatientName === '' ? this._expanded : false;
   }
 
   /**
    * expanded property setter
    */
   public set expanded(value: boolean) {
-    this._expanded = value;
-    this.commonProperties.setExpandHeader(value);
+    if (this.nonPatientName === '') {
+      this._expanded = value;
+      this.commonProperties.setExpandHeader(value);
+    }
   }
 
   /** value accessor method for getting the current patient

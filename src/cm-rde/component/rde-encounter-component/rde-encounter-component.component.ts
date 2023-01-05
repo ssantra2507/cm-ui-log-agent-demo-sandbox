@@ -14,6 +14,15 @@ import { PatientLUResults } from 'src/cm-model/patient';
 export class RdeEncounterComponentComponent implements OnInit {
   /** patient search results with encounters */
   @Input() patientResults: PatLUResults;
+  /**  Encounter Column Headers */
+  EncounterColumnHeaders: string[] = [
+    'Patient Name',
+    'Birth Date',
+    'Enc. Type',
+    'Enc. Start Date',
+    'Dis. Date',
+    'Location',
+  ];
   /**  encounter search results  */
   encounterList: PatientLUResults[];
   /**  The encounter item object selected from the encounter table.  */

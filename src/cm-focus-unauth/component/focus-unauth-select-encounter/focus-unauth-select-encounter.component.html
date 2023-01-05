@@ -82,7 +82,7 @@
         <div>
           <button
             class="btn btn-primary btn-rounded"
-            style="padding-left: 25px; padding-right: 25px;"
+            style="padding-left: 25px; padding-right: 25px"
             (click)="showEncounterLookup()"
             [disabled]="!focusForm.valid"
           >
@@ -97,10 +97,10 @@
 
   <div *ngIf="showEncounterTable" #encounterTable class="form-row">
     <div class="col-1"></div>
-    <div class="col-10" style="padding-top: 20px;">
+    <div class="col-10" style="padding-top: 20px">
       <div
         class="container-fluid border border-rounded border-mediumgrey bg-white"
-        style="padding-left: 0px; padding-right: 0px;"
+        style="padding-left: 0px; padding-right: 0px"
       >
         <div class="row ml-2 mr-2">
           <div class="col">
@@ -110,23 +110,26 @@
               [scrollable]="true"
               scrollHeight="50vh"
               [resizableColumns]="true"
+              [columns]="EncounterColumnHeaders"
               (onRowSelect)="setPatient($event)"
               (onRowUnselect)="this.rdeService.removeSelectedPatient()"
               [selectionMode]="'single'"
               #table
             >
+              <ng-template pTemplate="colgroup" let-columns>
+                <colgroup>
+                  <col *ngFor="let col of columns" />
+                </colgroup>
+              </ng-template>
               <ng-template pTemplate="header" let-columns>
                 <tr class="encounter-table-header-row">
-                  <th>Patient Name</th>
-                  <th>Birth Date</th>
-                  <th>Encounter Type</th>
-                  <th>Enc. Start Date</th>
-                  <th>Discharge Date</th>
-                  <th>Location</th>
+                  <th *ngFor="let col of EncounterColumnHeaders" pResizableColumn>
+                    {{ col }}
+                  </th>
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
-                <tr class="patient-table-data-row" style="border-bottom: steelblue;" [pSelectableRow]="encounter">
+                <tr class="patient-table-data-row" style="border-bottom: steelblue" [pSelectableRow]="encounter">
                   <td>
                     <span
                       [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
@@ -167,9 +170,7 @@
               <ng-template pTemplate="emptymessage">
                 <br />
                 <tr>
-                  <td [attr.colspan]="6">
-                    No records found.
-                  </td>
+                  <td [attr.colspan]="6">No records found.</td>
                 </tr>
                 <br />
               </ng-template>

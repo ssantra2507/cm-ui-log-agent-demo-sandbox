@@ -15,8 +15,14 @@
           <input class="radio-input ml-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
           <label class="label-style" for="all">All</label>
 
-          <input type="radio" [(ngModel)]="termsModel" class="radio-input ml-3" id="selected" name="terms"
-            value="Selected" />
+          <input
+            type="radio"
+            [(ngModel)]="termsModel"
+            class="radio-input ml-3"
+            id="selected"
+            name="terms"
+            value="Selected"
+          />
           <label class="label-style" for="selected">Selected</label>
 
           <input class="radio-input ml-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" />
@@ -29,13 +35,20 @@
       <div class="pl-3 width-80">
         <p-dropdown [options]="displayOrderOption" optionLabel="name" [(ngModel)]="selectedDisplay"></p-dropdown>
         <div class="row mt-3 col-sm-6 col-lg-6">
-          <p-table [id]="'tblSingleSelect'" [value]="selectSubCriteria" [columns]="selectColumns"
-            [(selection)]="selectedField" selectionMode="single" [scrollHeight]="'80px'" [columnResizeMode]="'expand'"
-            [resizableColumns]="true">
+          <p-table
+            [id]="'tblSingleSelect'"
+            [value]="selectSubCriteria"
+            [columns]="selectColumns"
+            [(selection)]="selectedField"
+            selectionMode="single"
+            [scrollHeight]="'80px'"
+            [columnResizeMode]="'expand'"
+            [resizableColumns]="true"
+          >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns">
-                  {{ col }}
+                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                  {{ col.name }}
                 </th>
               </tr>
             </ng-template>
@@ -53,9 +66,8 @@
     <p-table [id]="'tblRadioGroup'" [value]="selectSubCriteria" [columns]="tRadioButtonColumns">
       <ng-template pTemplate="header" let-columns>
         <tr>
-          <th *ngFor="let col of columns"
-            [ngClass]="{ 'required-table-header': col === 'Radio Button Label' || col === 'Value' }">
-            {{ col }}
+          <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+            {{ col.name }}
           </th>
         </tr>
       </ng-template>
@@ -79,8 +91,8 @@
     <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row">
-          <label class="width-20 label-style"> Text Format: </label>
-          <div class="pl-3 width-80">
+          <div class="col-sm-3"><label class="label-style"> Text Format: </label></div>
+          <div class="col-sm-9">
             <cm-text formControlName="dictionary"></cm-text>
           </div>
         </div>
@@ -109,8 +121,13 @@
     <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
       <label class="width-20 label-style"> Secure: </label>
       <div class="pl-3 width-80">
-        <input class="form-check-input" type="checkbox" name="chkEnableSpellChecker" id="comments"
-          [(ngModel)]="termsModel" />
+        <input
+          class="form-check-input"
+          type="checkbox"
+          name="chkEnableSpellChecker"
+          id="comments"
+          [(ngModel)]="termsModel"
+        />
       </div>
     </div>
   </div>
@@ -121,7 +138,7 @@
         <ng-template pTemplate="header" let-columns>
           <tr>
             <th *ngFor="let col of columns">
-              {{ col }}
+              {{ col.name }}
             </th>
           </tr>
         </ng-template>
@@ -269,8 +286,8 @@
             <p-table [id]="'tblRadioGroup'" [value]="tcategoricalData" [columns]="tcategoricalColumns">
               <ng-template pTemplate="header" let-columns>
                 <tr>
-                  <th *ngFor="let col of columns">
-                    {{ col }}
+                  <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                    {{ col.name }}
                   </th>
                 </tr>
               </ng-template>
@@ -306,8 +323,14 @@
         <div class="col-sm-2"><label>Display Field</label></div>
         <div class="col-sm-10">
           <label class="checkboxinput">
-            <input formControlName="displayField" class="form-check-input" type="checkbox" id="displayField"
-              ng-true-value="true" ng-false-value="false" />
+            <input
+              formControlName="displayField"
+              class="form-check-input"
+              type="checkbox"
+              id="displayField"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
             <span class="checkbox"></span>
           </label>
         </div>
@@ -327,8 +350,14 @@
         <div class="col-sm-2"><label>Lookup Field</label></div>
         <div class="col-sm-10">
           <label class="checkboxinput">
-            <input formControlName="lookupField" class="form-check-input" type="checkbox" id="lookupField"
-              ng-true-value="true" ng-false-value="false" />
+            <input
+              formControlName="lookupField"
+              class="form-check-input"
+              type="checkbox"
+              id="lookupField"
+              ng-true-value="true"
+              ng-false-value="false"
+            />
             <span class="checkbox"></span>
           </label>
         </div>

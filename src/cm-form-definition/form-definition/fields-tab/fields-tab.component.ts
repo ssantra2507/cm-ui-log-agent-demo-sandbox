@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
 import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -27,6 +28,7 @@ export class FieldsTabComponent
   @Input() theType;
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
+  @ViewChild('tabSet', { static: false }) tabSet?: TabsetComponent;
   columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
   selectedField;
   fieldsData;
@@ -34,6 +36,7 @@ export class FieldsTabComponent
   isRDE: boolean = false;
   isFD : boolean = false;
   type:string = '';
+  selectedTab = '';
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -47,7 +50,7 @@ export class FieldsTabComponent
         ? true
         : false;
 
-  this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true:false;
+    this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
   }
   ngOnInit(): void {}
 
@@ -85,7 +88,7 @@ export class FieldsTabComponent
     this.cdRef.detectChanges();
     if (this.isRDE) {
       this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
-    } else if(this.isFD && this.theType === 'Process'){
+    } else if (this.isFD && this.theType === 'Process') {
       this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
       if(this.type === 'GRID'){
         this.subtabList = this.subtabList.filter(element => element !== 'Lookup');
@@ -106,6 +109,17 @@ export class FieldsTabComponent
     else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
     }
+
+    this.cdRef.detectChanges();
+    if (this.selectedTab === '') {
+      this.tabSet.tabs[0].active = true;
+    } else {
+      const i = this.tabSet.tabs.findIndex((x) => x.heading === this.selectedTab);
+      this.tabSet.tabs[i === -1 ? 0 : i].active = true;
+      if (i === -1) {
+        this.selectedTab = this.tabSet.tabs[0].heading;
+      }
+    }
   }
 
   public checkDynamicTab(subTab: string): string {
@@ -114,5 +128,9 @@ export class FieldsTabComponent
 
   public getTableHeight(): string {
     return (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 40) - 20 + 'vh';
+  }
+
+  onSelect(data: TabDirective): void {
+    this.selectedTab = data.heading;
   }
 }

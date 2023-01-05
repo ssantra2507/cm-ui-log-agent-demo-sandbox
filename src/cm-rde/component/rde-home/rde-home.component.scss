@@ -57,16 +57,16 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
   text-overflow: ellipsis;
 }
 
-.selected-form-dtl .p-dropdown .p-inputtext{
-  border:none;
+.selected-form-dtl .p-dropdown .p-inputtext {
+  border: none;
 }
 
-.selected-form-dtl .p-dropdown{
-  border-width:1.6px;
+.selected-form-dtl .p-dropdown {
+  border-width: 1.6px;
   border-radius: 3px;
 }
 
-lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datatable-table{
+lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datatable-table {
   width: 100% !important;
 }
 
@@ -202,7 +202,7 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
 }
 .action-buttons {
-  padding-left: 8%;
+  padding-left: 10%;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .justify-content-center {
@@ -478,5 +478,5 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 
 .form-encounter-details .first-row button,
 .form-encounter-details .second-row button {
-    margin-right: 10px;
+  margin-right: 10px;
 }
