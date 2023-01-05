@@ -385,6 +385,18 @@ export class EncounterComponent
     }
   }
 
+  ngAfterViewInit() {
+    this.uiControlComponentService.UIControlValueChanges.subscribe(data=>{
+      if (data[0] === 'Complaints' && !this.isInpatient) {
+          this.theForm.get('DiagnosesTab').patchValue({
+            ...this.theForm.get('DiagnosesTab').value,
+            Complaints: data[1]
+          })
+          this.theForm.markAsDirty()
+        }
+    })
+  }
+
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
     this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
