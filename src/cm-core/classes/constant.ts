@@ -113,4 +113,5 @@ export class constantSubTabs {
   static htmlCode = 'HTML CODE';
   static image = 'IMAGE';
   static label = 'LABEL';
+  static set='SET';
 }

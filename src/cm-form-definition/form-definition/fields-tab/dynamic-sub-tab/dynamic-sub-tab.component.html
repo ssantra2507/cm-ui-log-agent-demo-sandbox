@@ -47,9 +47,15 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                <!-- <th *ngFor="let col of columns">
+                  {{ col.name }}
+                </th> -->
+                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
                   {{ col.name }}
                 </th>
+                <!-- <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                  {{ col.name }}
+                </th> -->
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-definitionGridData>
@@ -182,19 +188,19 @@
         <div class="d-flex">
           <label class="width-20"> Font: </label>
           <div class="pl-3 width-80">
-            <cm-text formControlName="labelFont"></cm-text>
+            <cm-text formControlName="font"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20"> Style: </label>
           <div class="pl-3 width-80">
-            <cm-text formControlName="labelStyle"></cm-text>
+            <cm-text formControlName="fontStyle"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20">Size: </label>
           <div class="pl-3 width-80">
-            <cm-text formControlName="labelSize"></cm-text>
+            <cm-text formControlName="fontSize"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">

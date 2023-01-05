@@ -108,6 +108,14 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
+    } else if (constantSubTabs.set === this.theModel.ResponseValidation.Name) {
+      this.fieldsToShow = {
+        promptWidth: true,
+        fieldWidth: true,
+        fieldHeight: false,
+        layoutRow: true,
+        layoutColumn: true,
+      };
     } else {
       this.fieldsToShow = {
         promptWidth: false,
