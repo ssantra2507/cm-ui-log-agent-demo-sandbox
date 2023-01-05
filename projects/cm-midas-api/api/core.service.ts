@@ -1566,16 +1566,21 @@ export class CoreService {
      * 
      * 
      * @param fileOID 
+     * @param fileExtn 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public previewFile(fileOID: number, observe?: 'body', reportProgress?: boolean): Observable<Blob>;
-    public previewFile(fileOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Blob>>;
-    public previewFile(fileOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Blob>>;
-    public previewFile(fileOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public previewFile(fileOID: number, fileExtn: string, observe?: 'body', reportProgress?: boolean): Observable<Blob>;
+    public previewFile(fileOID: number, fileExtn: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Blob>>;
+    public previewFile(fileOID: number, fileExtn: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Blob>>;
+    public previewFile(fileOID: number, fileExtn: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
         if (fileOID === null || fileOID === undefined) {
             throw new Error('Required parameter fileOID was null or undefined when calling previewFile.');
+        }
+
+        if (fileExtn === null || fileExtn === undefined) {
+            throw new Error('Required parameter fileExtn was null or undefined when calling previewFile.');
         }
 
         let headers = this.defaultHeaders;
@@ -1600,7 +1605,7 @@ export class CoreService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request('get',`${this.basePath}/api/Core/file/open/${encodeURIComponent(String(fileOID))}`,
+        return this.httpClient.request('get',`${this.basePath}/api/Core/file/open/${encodeURIComponent(String(fileOID))}/${encodeURIComponent(String(fileExtn))}`,
             {
                 responseType: "blob",
                 withCredentials: this.configuration.withCredentials,

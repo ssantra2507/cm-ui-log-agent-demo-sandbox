@@ -1,5 +1,5 @@
 import { Component, OnInit, AfterViewInit, Input, ViewChild, ElementRef, OnDestroy } from '@angular/core';
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { FileService } from 'src/cm-services/core/file.service';
@@ -14,13 +14,14 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() public fileExtension: string;
   @ViewChild('fileViewer') fileViewer: ElementRef;
   // Sanitized URL for the BlobURL
-  public previewURL: string | SafeUrl | ArrayBuffer;
+  public previewURL: string | SafeUrl | SafeResourceUrl | ArrayBuffer;
   // Booleans for FileExtn Types
   public imgExtnType: boolean = false;
   public videoExtnType: boolean = false;
   public audioExtnType: boolean = false;
   public miscExtnType: boolean = false;
   public txtExtnType: boolean = false;
+  public docExtnType: boolean = false;
   constructor(
     public modalRef: BsModalRef,
     private fileService: FileService,
@@ -30,7 +31,7 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
   ngOnInit() {
     this.extnType(this.fileExtension);
-    this.openFileViewer(this?.fileOID);
+    this.openFileViewer(this?.fileOID, this.fileExtension);
   }
   public close(): void {
     this.modalRef?.hide();
@@ -40,13 +41,19 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Method to open the file for Preview
    * @param fileOID : OID of the File to be opened or preview
+   * @param fileExtn : FileType Extension: ex: doc, pdf, xlsx,jpeg,bmp etc
    */
-  public openFileViewer(fileOID: number) {
+
+  public openFileViewer(fileOID: number, fileExtn: string) {
     this.previewURL = '';
     this.spinner.show();
-    this.fileService.openFile(fileOID).subscribe((blob) => {
+    this.fileService.openFile(fileOID, fileExtn).subscribe((blob) => {
+      if (this.docExtnType) {
+        this.previewURL = blob;
+      } else {
+        this.previewURL = window.URL.createObjectURL(blob);
+      }
       this.spinner.hide();
-      this.previewURL = this.domSanitizer.bypassSecurityTrustUrl(window.URL.createObjectURL(blob));
     });
   }
   ngOnDestroy() {
@@ -68,7 +75,6 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'jpg':
       case 'jpeg':
       case 'gif':
-      case 'tiff':
       case 'svg':
         this.imgExtnType = true;
         break;
@@ -80,6 +86,19 @@ export class FileViewerComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'mp4':
       case 'webm':
         this.videoExtnType = true;
+        break;
+      case 'docx':
+      case 'doc':
+      case 'xlsx':
+      case 'xls':
+      case 'pptx':
+      case 'ppt':
+      case 'pdf':
+      case 'tiff':
+      case 'txt':
+      case 'rtf':
+      case 'csv':
+        this.docExtnType = true;
         break;
       default:
         this.miscExtnType = true;

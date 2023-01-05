@@ -20,7 +20,6 @@ import { Observable }                                        from 'rxjs';
 import { AddParameters } from '../model/addParameters';
 import { CheckMultiResponseWrapper } from '../model/checkMultiResponseWrapper';
 import { CheckResponseWrapper } from '../model/checkResponseWrapper';
-import { ModelObject } from '../model/modelObject';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -119,10 +118,10 @@ export class RapidSpellAPIService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiRapidSpellAPICheckMultiPost(body?: ModelObject, observe?: 'body', reportProgress?: boolean): Observable<CheckMultiResponseWrapper>;
-    public apiRapidSpellAPICheckMultiPost(body?: ModelObject, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CheckMultiResponseWrapper>>;
-    public apiRapidSpellAPICheckMultiPost(body?: ModelObject, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CheckMultiResponseWrapper>>;
-    public apiRapidSpellAPICheckMultiPost(body?: ModelObject, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public apiRapidSpellAPICheckMultiPost(body?: any, observe?: 'body', reportProgress?: boolean): Observable<CheckMultiResponseWrapper>;
+    public apiRapidSpellAPICheckMultiPost(body?: any, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CheckMultiResponseWrapper>>;
+    public apiRapidSpellAPICheckMultiPost(body?: any, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CheckMultiResponseWrapper>>;
+    public apiRapidSpellAPICheckMultiPost(body?: any, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
@@ -173,10 +172,10 @@ export class RapidSpellAPIService {
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public apiRapidSpellAPICheckPost(body?: ModelObject, observe?: 'body', reportProgress?: boolean): Observable<CheckResponseWrapper>;
-    public apiRapidSpellAPICheckPost(body?: ModelObject, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CheckResponseWrapper>>;
-    public apiRapidSpellAPICheckPost(body?: ModelObject, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CheckResponseWrapper>>;
-    public apiRapidSpellAPICheckPost(body?: ModelObject, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public apiRapidSpellAPICheckPost(body?: any, observe?: 'body', reportProgress?: boolean): Observable<CheckResponseWrapper>;
+    public apiRapidSpellAPICheckPost(body?: any, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<CheckResponseWrapper>>;
+    public apiRapidSpellAPICheckPost(body?: any, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<CheckResponseWrapper>>;
+    public apiRapidSpellAPICheckPost(body?: any, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
