@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import * as focusCriteriaDefnCriteriaMock from '../../../../cm-mock/focusCriteriaDefnCriteriaMock';
+import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
+import { PositioningService } from 'ngx-bootstrap/positioning';
 
 import { DynamicSubTabComponent } from './dynamic-sub-tab.component';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -13,7 +16,7 @@ describe('DynamicSubTabComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DynamicSubTabComponent],
-      providers: [BsModalService, ChangeDetectorRef, FormBuilder],
+      providers: [BsModalService, PositioningService, ChangeDetectorRef, FormBuilder, ComponentLoaderFactory],
     }).compileComponents();
   });
 
@@ -121,6 +124,37 @@ describe('DynamicSubTabComponent', () => {
       };
       component.subTab = 'Text';
       component.ngOnInit();
+    });
+  });
+
+  describe(`buildSelectTypeModel`, () => {
+    it(`should show/hide required fields when response type is Text`, () => {
+      // Arrange
+      const data = focusCriteriaDefnCriteriaMock.mockTestName;
+
+      // Act
+      component.buildSelectTypeModel(data);
+
+      // Assert
+      expect(component.selectedDisplay).toEqual(data.SubcritDisplayOrder);
+      expect(component.dictionary).toEqual(data.MidicDictionary.Name);
+      expect(component.theForm.value.dictionary).toEqual('FOCUS-SUBCRITERIA');
+      expect(component.termsModel).toEqual(data.DictTermsToUse);
+      expect(component.selectColumns).toEqual([ 'Subcriteria - tttt' ]);
+      expect(component.selectSubCriteria).toEqual(data.SubCriteria);
+    });
+  });
+
+  describe(`buildSelectTypeModel`, () => {
+    it(`should show/hide required fields when response type is Text`, () => {
+      // Arrange
+      const data = focusCriteriaDefnCriteriaMock.mockTestName;
+
+      // Act
+      component.buildRadioModel(data);
+
+      // Assert
+      expect(component.selectSubCriteria).toEqual(data.RadioGroups);
     });
   });
 });

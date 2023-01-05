@@ -435,6 +435,11 @@ export const mockTextName =
       Code: '',
     },
     MaxFieldLength: '',
+    MidicDictionary: {
+      OID: 236,
+      Name: 'FOCUS-SUBCRITERIA',
+      Code: ''
+    },
     Module: '',
     NumericValidation: {
       OID: 0,
@@ -458,6 +463,56 @@ export const mockTextName =
       Name: '',
       Code: '',
     },
+    RadioGroups: [
+      {
+          RadioButtonActive: true,
+          RadioButtonID: '1',
+          RadioButtonLabel: 'tell me more about your support system at home',
+          RadioButtonValue: 'A',
+          RadioGroupDefault: false,
+          RadioButtonSavedToDD: 'Y'
+      },
+      {
+          RadioButtonActive: true,
+          RadioButtonID: '2',
+          RadioButtonLabel: 'have you noticed that yo are more short of breath than usual lately ?',
+          RadioButtonValue: 'B',
+          RadioGroupDefault: false,
+          RadioButtonSavedToDD: 'Y'
+      },
+      {
+          RadioButtonActive: true,
+          RadioButtonID: '3',
+          RadioButtonLabel: '" i am goind to arrange for someone to come to your home to wash your cloths',
+          RadioButtonValue: 'C',
+          RadioGroupDefault: false,
+          RadioButtonSavedToDD: 'Y'
+      },
+      {
+          RadioButtonActive: true,
+          RadioButtonID: '4',
+          RadioButtonLabel: 'have you noticed that yo are more short of breath than usual lately ?',
+          RadioButtonValue: 'D',
+          RadioGroupDefault: false,
+          RadioButtonSavedToDD: 'Y'
+      },
+      {
+          RadioButtonActive: true,
+          RadioButtonID: '5',
+          RadioButtonLabel: 'i am going to contact the social worker since you can not afford to purchase the',
+          RadioButtonValue: 'E',
+          RadioGroupDefault: false,
+          RadioButtonSavedToDD: 'Y'
+      },
+      {
+          RadioButtonActive: true,
+          RadioButtonID: '6',
+          RadioButtonLabel: 'Tell me more about your support system at home',
+          RadioButtonValue: 'F',
+          RadioGroupDefault: false,
+          RadioButtonSavedToDD: 'Y'
+      }
+  ],
     Readonly: false,
     ResponseValidation: {
       OID: 4,
@@ -467,6 +522,22 @@ export const mockTextName =
     Saved: true,
     SecureComments: false,
     Sex: '',
+    SubCriteria: [
+      {
+          SubCriteria: {
+              OID: 2933,
+              Name: 'Point of Care',
+              Code: 'POC'
+          }
+      },
+      {
+          SubCriteria: {
+              OID: 2202,
+              Name: 'Laboratory',
+              Code: '2125'
+          }
+      }
+    ],
     SystemField: false,
     TabName: '',
     TextValidation: {
