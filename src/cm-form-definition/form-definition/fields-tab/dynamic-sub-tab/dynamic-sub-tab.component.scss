@@ -54,3 +54,13 @@ body .p-datatable-thead > tr > th {
     max-width: 180px;
   }
 }
+
+@media screen and (max-width: 960px) {
+  :host ::ng-deep #pr_id_4 .p-datatable-thead > tr > th {
+    display: contents !important;
+  }
+
+  .label-width {
+    width: 15%;
+  }
+}
