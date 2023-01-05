@@ -4,3 +4,18 @@
   width: 100%;
   height: 600px;
 }
+:host ::ng-deep pdf-paging-area .paging-left {
+  padding-right: 4px;
+}
+
+:host ::ng-deep pdf-page-number input {
+  margin-top: 6px;
+}
+
+:host ::ng-deep pdf-paging-area .paging-right {
+  padding-left: 4px;
+}
+
+:host ::ng-deep pdf-zoom-dropdown {
+  padding-left: 5px !important;
+}

@@ -122,7 +122,7 @@ Build and Run your WebAPI code.
 
    Note: Swagger code gen will add new models and update controller .ts files. **These files will need to be added to TFS by hand before commiting**.
 
-   Caution: Please install Java Runtime 8 or higher upto 15.0.2 versions only at this point. Higher versions of Java from 16 above are having some issues with Swagger-codegen-cli and will throw exceptions. Once you install Java run time, please make sure you have the Enviornment Variable JAVA_HOME setup to point to jdk version installed
+   Caution: Please install Java Runtime 8 or higher. As of now we are using jdk-17.0.5 and Swagge-codegen-cli-3.0.36.jar Once you install Java run time, please make sure you have the Enviornment Variable JAVA_HOME setup to point to jdk version installed
    Note: Some times you may see some errors like below (if you are using PowerShell Terminal) while executing build.bat file. Just follow the suggestiion and type
    .\build.bat or Alternatively change the Terminal window to Command Prompt, then you will not see any errors and you can use build.bat command
 

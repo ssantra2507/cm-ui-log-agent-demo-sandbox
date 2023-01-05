@@ -22,6 +22,7 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { TableModule } from 'primeng/table';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
+import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer';
 import { Utilities } from './classes/utilities';
 import { CommentComponent } from './controls/comment/comment.component';
 import { DateComponent } from './controls/date/date.component';
@@ -77,10 +78,10 @@ import { CMValidators } from './classes/validators';
 import { IosFixesDirective } from './directives/iosfix-datepicker.directive';
 import { RemoveCharsPipe } from './pipes/remove-chars.pipe';
 import { SanitizeHtmlPipe } from './pipes/safehtml.pipe';
+import { SanitizeUrlPipe } from './pipes/safeUrl.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
 import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
-
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -140,9 +141,10 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
     SelectFromListComponent,
     RemoveCharsPipe,
     SanitizeHtmlPipe,
+    SanitizeUrlPipe,
     FileViewerComponent,
     UserFieldsDefinitionComponent,
-    RdeParameterLookupComponent
+    RdeParameterLookupComponent,
   ],
   imports: [
     CommonModule,
@@ -222,6 +224,7 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
     FormlyTabsModule,
     NgxDatatableModule,
     NgxSpinnerModule,
+    NgxExtendedPdfViewerModule,
   ],
   exports: [
     DictLookupComponent,
@@ -268,4 +271,4 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 /** Core Module Class Declaration */
-export class CmCoreModule { }
+export class CmCoreModule {}

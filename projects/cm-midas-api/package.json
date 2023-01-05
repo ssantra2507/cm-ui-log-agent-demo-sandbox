@@ -1,6 +1,6 @@
 {
   "name": "ng-midasapi",
-  "version": "1.0.0-SNAPSHOT.202209182156",
+  "version": "1.0.0-SNAPSHOT.202301042052",
   "description": "swagger client for ng-midasapi",
   "author": "Swagger Codegen Contributors",
   "keywords": [
@@ -16,7 +16,7 @@
     "@angular/compiler": "^9.0.0",
     "core-js": "^2.4.0",
     "reflect-metadata": "^0.1.3",
-    "rxjs": "^6.5.0"
+    "rxjs": "^6.5.3"
   },
   "devDependencies": {
     "@angular/compiler-cli": "^9.0.0",
@@ -24,11 +24,11 @@
     "@angular/common": "^9.0.0",
     "@angular/compiler": "^9.0.0",
     "@angular/platform-browser": "^9.0.0",
-    "ng-packagr": "^5.4.0",
+    "ng-packagr": "^9.0.1",
     "reflect-metadata": "^0.1.3",
-    "rxjs": "^6.5.0",
-    "tsickle": "^0.35.0",
-    "typescript": ">=3.4.0 <3.6.0",
-    "zone.js": "^0.9.1"
+    "rxjs": "^6.5.3",
+    "tsickle": "^0.38.0",
+    "typescript": ">=3.6.0 <3.8.0",
+    "zone.js": "^0.10.2"
   }
 }

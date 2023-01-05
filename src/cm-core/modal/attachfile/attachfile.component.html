@@ -55,17 +55,17 @@
             class="row p-0 m-0 border-bottom pointer"
             id="UploadRow_{{ i }}"
           >
-            <div class="col-8 align-bottom pl-0 ml-1 pt-2" (click)="selectRow(i)">
+            <div class="col-8 align-bottom pl-0 ml-1 pt-2" style="padding-right: 0px !important" (click)="selectRow(i)">
               <div class="attached-file-name">{{ Files[i].Name }}</div>
             </div>
-            <div [ngClass]="ViewOnly ? 'col-3 pl-5' : 'col-1 pr-2'">
+            <div class="col-1 pr-2">
               <i
                 class="far fa-folder-open text-conduentblue clickable at-icon"
                 (click)="previewFile(i)"
                 tooltip="Open"
               ></i>
             </div>
-            <div [ngClass]="ViewOnly ? 'col-3 pl-5' : 'col-1 pr-2'">
+            <div class="col-1 pr-2">
               <i
                 class="fas fa-download text-conduentblue clickable at-icon"
                 (click)="downloadFile(i)"
