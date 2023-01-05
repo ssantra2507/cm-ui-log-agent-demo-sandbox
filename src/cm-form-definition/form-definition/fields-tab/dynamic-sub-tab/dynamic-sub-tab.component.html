@@ -115,10 +115,11 @@
     <div class="col-sm-6 col-lg-8 py-0 pl-0 pr-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row d-flex">
-          <label class="width-20 label-style"> Numeric Format: </label>
-          <div class="pl-3 width-70">
+          <div class="col-sm-3"><label class="label-style">Numeric Format:</label></div>
+          <div class="col-sm-9">
             <cm-text formControlName="dictionary"></cm-text>
           </div>
+          <label class="width-20 label-style"></label>
         </div>
       </form>
     </div>
