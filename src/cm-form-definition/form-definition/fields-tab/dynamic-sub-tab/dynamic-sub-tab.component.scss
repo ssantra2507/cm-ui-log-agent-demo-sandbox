@@ -34,9 +34,14 @@ body .p-datatable-thead > tr > th {
 .label-style {
   padding: 6px;
   font-weight: normal;
-  word-break: break-all;
-  width: 100%;
-  white-space: normal;
+}
+
+.combo-form {
+  .label-style {
+    word-break: break-all;
+    width: 100%;
+    white-space: normal;
+  }
 }
 
 .label-width {
@@ -56,4 +61,10 @@ body .p-datatable-thead > tr > th {
   .nav-item {
     max-width: 180px;
   }
+}
+
+:host ::ng-deep #pr_id_3 .p-datatable-thead > tr > th,
+:host ::ng-deep #pr_id_3 .p-datatable-tfoot > tr > td,
+:host ::ng-deep #pr_id_3 .p-datatable-tbody > tr > td {
+  display: table-cell !important;
 }
