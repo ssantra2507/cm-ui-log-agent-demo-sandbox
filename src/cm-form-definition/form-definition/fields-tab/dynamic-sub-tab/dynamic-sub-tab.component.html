@@ -236,20 +236,22 @@
       </div>
     </form>
   </div>
-  <div class="row" *ngSwitchCase="'Elapsed Combo'">
+  <div class="row my-3" *ngSwitchCase="'Elapsed Combo'">
     <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-9 col-lg-9 py-0 pl-0 pr-0 mt-3">
-        <div class="d-flex">
-          <label class="width-20 label-style"> Start Combo Date/Time: </label>
-          <div class="pl-3 width-80">
-            <cm-text formControlName="startDateTime"></cm-text>
-          </div>
+      <div class="d-flex">
+        <div class="col-md-4 col-lg-2 pl-0">
+          <label class="label-style"> Start Combo Date/Time: </label>
         </div>
-        <div class="d-flex mt-1">
-          <label class="width-20 label-style"> End Combo Date/Time: </label>
-          <div class="pl-3 width-80">
-            <cm-text formControlName="endDateTime"></cm-text>
-          </div>
+        <div class="col-md-6 pl-0">
+          <cm-text formControlName="startDateTime"></cm-text>
+        </div>
+      </div>
+      <div class="d-flex">
+        <div class="col-md-4 col-lg-2 pl-0">
+          <label class="label-style"> End Combo Date/Time: </label>
+        </div>
+        <div class="col-md-6 pl-0">
+          <cm-text formControlName="endDateTime"></cm-text>
         </div>
       </div>
     </form>
