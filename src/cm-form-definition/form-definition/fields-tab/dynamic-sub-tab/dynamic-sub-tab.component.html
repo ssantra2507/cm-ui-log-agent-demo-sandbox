@@ -76,12 +76,28 @@
           <td>{{ definitionGridData.RadioButtonLabel }}</td>
           <td>{{ definitionGridData.RadioButtonValue }}</td>
           <td>
-            <input type="checkbox" *ngIf="definitionGridData.RadioButtonActive === true" checked />
-            <input type="checkbox" *ngIf="definitionGridData.RadioButtonActive === false" />
+            <label class="checkboxinput">
+              <input
+                class="ml-2 form-check-input"
+                type="checkbox"
+                ng-true-value="true"
+                ng-false-value="false"
+                [checked]="definitionGridData.RadioButtonActive"
+              />
+              <span class="ml-2 checkbox"></span>
+            </label>
           </td>
           <td>
-            <input type="checkbox" *ngIf="definitionGridData.RadioGroupDefault === true" checked />
-            <input type="checkbox" *ngIf="definitionGridData.RadioGroupDefault === false" />
+            <label class="checkboxinput">
+              <input
+                class="ml-4 form-check-input"
+                type="checkbox"
+                ng-true-value="true"
+                ng-false-value="false"
+                [checked]="definitionGridData.RadioGroupDefault"
+              />
+              <span class="ml-4 checkbox"></span>
+            </label>
           </td>
         </tr>
       </ng-template>

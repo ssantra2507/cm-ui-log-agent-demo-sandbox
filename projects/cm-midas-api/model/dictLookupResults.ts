@@ -9,7 +9,6 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { ModelObject } from './modelObject';
 
 export interface DictLookupResults { 
     WorkID?: number;
@@ -21,7 +20,7 @@ export interface DictLookupResults {
     PageItemEnd?: number;
     PreviousExists?: boolean;
     NextExists?: boolean;
-    Results?: ModelObject;
+    Results?: any;
     ColumnHeaders?: Array<string>;
     ColumnWidths?: Array<number>;
     Title?: string;
