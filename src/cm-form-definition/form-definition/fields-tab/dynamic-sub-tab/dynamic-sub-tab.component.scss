@@ -36,6 +36,14 @@ body .p-datatable-thead > tr > th {
   font-weight: normal;
 }
 
+.combo-form {
+  .label-style {
+    word-break: break-all;
+    width: 100%;
+    white-space: normal;
+  }
+}
+
 .label-width {
   width: 11%;
 }
@@ -54,7 +62,21 @@ body .p-datatable-thead > tr > th {
     max-width: 180px;
   }
 }
+
+:host ::ng-deep #pr_id_3 .p-datatable-thead > tr > th,
+:host ::ng-deep #pr_id_3 .p-datatable-tfoot > tr > td,
+:host ::ng-deep #pr_id_3 .p-datatable-tbody > tr > td {
+  display: table-cell !important;
+}
+
+:host ::ng-deep #pr_id_4 .p-datatable-thead > tr > th {
+  display: contents !important;
+}
+
 @media screen and (max-width: 960px) {
+  .label-width {
+    width: 15%;
+   }
   :host ::ng-deep #tblRadioGroup .p-datatable-thead > tr > th {
     display: table-cell !important;
   }
