@@ -47,15 +47,9 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <!-- <th *ngFor="let col of columns">
-                  {{ col.name }}
-                </th> -->
                 <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
                   {{ col.name }}
                 </th>
-                <!-- <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
-                  {{ col.name }}
-                </th> -->
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-definitionGridData>
