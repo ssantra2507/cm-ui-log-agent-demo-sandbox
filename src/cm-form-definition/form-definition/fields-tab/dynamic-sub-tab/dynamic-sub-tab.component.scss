@@ -54,3 +54,14 @@ body .p-datatable-thead > tr > th {
     max-width: 180px;
   }
 }
+@media screen and (max-width: 960px) {
+  :host ::ng-deep #tblRadioGroup .p-datatable-thead > tr > th {
+    display: table-cell !important;
+  }
+  :host ::ng-deep #tblRadioGroup .p-datatable-tbody > tr > td {
+    display: table-cell !important;
+    width: max-content !important;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
