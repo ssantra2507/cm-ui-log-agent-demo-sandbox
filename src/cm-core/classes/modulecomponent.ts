@@ -1181,7 +1181,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
-  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true): void {
+  public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true, isInpatient?: boolean): void {
     // User submitted an invalid form
     this.submittedInvalid = true;
     let invalidUserFieldsControl: AbstractControl;
@@ -1192,6 +1192,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     if (firstInvalidField) {
       firstInvalidTab = this.tabReference.ByField[`${firstInvalidField}`];
+    }
+
+    // Condition check to distinguish if the complaints is from others tab or diagnosis tab in encounter form.
+    if (firstInvalidField === 'Complaints' && isInpatient === false) {
+      firstInvalidTab = 4;
     }
 
     // eslint-disable-next-line @typescript-eslint/dot-notation

@@ -386,7 +386,7 @@ export class EncounterComponent
   }
 
   ngAfterViewInit() {
-    this.uiControlComponentService.UIControlValueChanges.subscribe(data=>{
+    this.uiControlComponentService.UIControlValueChanges.subscribe((data: [string, unknown])=>{
       if (data[0] === 'Complaints' && !this.isInpatient) {
           this.theForm.get('DiagnosesTab').patchValue({
             ...this.theForm.get('DiagnosesTab').value,
@@ -812,7 +812,7 @@ export class EncounterComponent
           this.checkAccountNumberValid(true);
           this.checkProcedures();
         } else {
-          this.processInvalidSave(EncounterTabs);
+          this.processInvalidSave(EncounterTabs, true, this.isInpatient);
         }
       });
   }
