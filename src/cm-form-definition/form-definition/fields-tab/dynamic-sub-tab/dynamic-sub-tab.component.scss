@@ -68,11 +68,12 @@ body .p-datatable-thead > tr > th {
 :host ::ng-deep #pr_id_3 .p-datatable-tbody > tr > td {
   display: table-cell !important;
 }
-@media screen and (max-width: 960px) {
-  :host ::ng-deep #pr_id_4 .p-datatable-thead > tr > th {
-    display: contents !important;
-  }
 
+:host ::ng-deep #pr_id_4 .p-datatable-thead > tr > th {
+  display: contents !important;
+}
+
+@media screen and (max-width: 960px) {
   .label-width {
     width: 15%;
   }
