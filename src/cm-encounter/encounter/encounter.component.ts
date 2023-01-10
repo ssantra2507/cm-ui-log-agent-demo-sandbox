@@ -770,9 +770,16 @@ export class EncounterComponent
       }
     });
   }
-
+  // Updating tabReference to check if the tab should have 'Other' or 'Diagnoses' based on the encounter type.
   protected getTabReferences(): { ByField; ByTab? } {
-    return GetEncounterTabReference();
+    let tabsRef = GetEncounterTabReference().ByField;
+    if (!this.isInpatient) {
+      tabsRef = {
+        ...tabsRef,
+        Complaints: EncounterTabs.Diagnoses
+      }
+    }
+    return {ByField: tabsRef}
   }
 
   /** Save Form */
@@ -812,7 +819,7 @@ export class EncounterComponent
           this.checkAccountNumberValid(true);
           this.checkProcedures();
         } else {
-          this.processInvalidSave(EncounterTabs, true, this.isInpatient);
+          this.processInvalidSave(EncounterTabs);
         }
       });
   }
