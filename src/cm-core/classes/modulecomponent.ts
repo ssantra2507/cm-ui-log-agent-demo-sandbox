@@ -1182,6 +1182,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** processInvalidSave will handle invalid saves including the Event Number Async check. */
   public processInvalidSave(tabsEnum: { [key: number]: string }, displayMessage: boolean = true): void {
+    // Updating tab reference in case it is changed.
+    this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
     let invalidUserFieldsControl: AbstractControl;

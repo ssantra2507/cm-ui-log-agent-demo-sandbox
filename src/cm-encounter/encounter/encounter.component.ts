@@ -385,6 +385,18 @@ export class EncounterComponent
     }
   }
 
+  ngAfterViewInit() {
+    this.uiControlComponentService.UIControlValueChanges.subscribe((data: [string, unknown])=>{
+      if (data[0] === 'Complaints' && !this.isInpatient) {
+          this.theForm.get('DiagnosesTab').patchValue({
+            ...this.theForm.get('DiagnosesTab').value,
+            Complaints: data[1]
+          })
+          this.theForm.markAsDirty()
+        }
+    })
+  }
+
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
     this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
@@ -758,9 +770,16 @@ export class EncounterComponent
       }
     });
   }
-
+  // Updating tabReference to check if the tab should have 'Other' or 'Diagnoses' based on the encounter type.
   protected getTabReferences(): { ByField; ByTab? } {
-    return GetEncounterTabReference();
+    let tabsRef = GetEncounterTabReference().ByField;
+    if (!this.isInpatient) {
+      tabsRef = {
+        ...tabsRef,
+        Complaints: EncounterTabs.Diagnoses
+      }
+    }
+    return {ByField: tabsRef}
   }
 
   /** Save Form */
