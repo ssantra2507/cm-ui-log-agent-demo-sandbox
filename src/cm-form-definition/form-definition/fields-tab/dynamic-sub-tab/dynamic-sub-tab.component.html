@@ -47,7 +47,7 @@
           >
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': col.required }">
+                <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
                   {{ col.name }}
                 </th>
               </tr>
@@ -76,12 +76,28 @@
           <td>{{ definitionGridData.RadioButtonLabel }}</td>
           <td>{{ definitionGridData.RadioButtonValue }}</td>
           <td>
-            <input type="checkbox" *ngIf="definitionGridData.RadioButtonActive === true" checked />
-            <input type="checkbox" *ngIf="definitionGridData.RadioButtonActive === false" />
+            <label class="checkboxinput">
+              <input
+                class="ml-2 form-check-input"
+                type="checkbox"
+                ng-true-value="true"
+                ng-false-value="false"
+                [checked]="definitionGridData.RadioButtonActive"
+              />
+              <span class="ml-2 checkbox"></span>
+            </label>
           </td>
           <td>
-            <input type="checkbox" *ngIf="definitionGridData.RadioGroupDefault === true" checked />
-            <input type="checkbox" *ngIf="definitionGridData.RadioGroupDefault === false" />
+            <label class="checkboxinput">
+              <input
+                class="ml-4 form-check-input"
+                type="checkbox"
+                ng-true-value="true"
+                ng-false-value="false"
+                [checked]="definitionGridData.RadioGroupDefault"
+              />
+              <span class="ml-4 checkbox"></span>
+            </label>
           </td>
         </tr>
       </ng-template>
@@ -109,10 +125,11 @@
     <div class="col-sm-6 col-lg-8 py-0 pl-0 pr-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row d-flex">
-          <label class="width-20 label-style"> Numeric Format: </label>
-          <div class="pl-3 width-70">
+          <div class="col-sm-3"><label class="label-style">Numeric Format:</label></div>
+          <div class="col-sm-9">
             <cm-text formControlName="dictionary"></cm-text>
           </div>
+          <label class="width-20 label-style"></label>
         </div>
       </form>
     </div>
@@ -236,20 +253,22 @@
       </div>
     </form>
   </div>
-  <div class="row" *ngSwitchCase="'Elapsed Combo'">
-    <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-9 col-lg-9 py-0 pl-0 pr-0 mt-3">
-        <div class="d-flex">
-          <label class="width-20 label-style"> Start Combo Date/Time: </label>
-          <div class="pl-3 width-80">
-            <cm-text formControlName="startDateTime"></cm-text>
-          </div>
+  <div class="row my-3" *ngSwitchCase="'Elapsed Combo'">
+    <form [formGroup]="theForm" class="width-100 combo-form">
+      <div class="d-flex">
+        <div class="col-md-4 col-lg-2 pl-0">
+          <label class="label-style"> Start Combo Date/Time: </label>
         </div>
-        <div class="d-flex mt-1">
-          <label class="width-20 label-style"> End Combo Date/Time: </label>
-          <div class="pl-3 width-80">
-            <cm-text formControlName="endDateTime"></cm-text>
-          </div>
+        <div class="col-md-6 pl-0">
+          <cm-text formControlName="startDateTime"></cm-text>
+        </div>
+      </div>
+      <div class="d-flex">
+        <div class="col-md-4 col-lg-2 pl-0">
+          <label class="label-style"> End Combo Date/Time: </label>
+        </div>
+        <div class="col-md-6 pl-0">
+          <cm-text formControlName="endDateTime"></cm-text>
         </div>
       </div>
     </form>

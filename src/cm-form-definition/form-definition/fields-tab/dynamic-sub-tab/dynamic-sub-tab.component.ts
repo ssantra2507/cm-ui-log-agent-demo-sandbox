@@ -105,7 +105,7 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     }
   }
 
-  private buildSelectTypeModel(data): void {
+  buildSelectTypeModel(data): void {
     if (data) {
       this.selectedDisplay = data.SubcritDisplayOrder;
       this.dictionary = data.MidicDictionary?.Name;
@@ -116,7 +116,7 @@ export class DynamicSubTabComponent extends MidasTabPushComponent<FocusCriteriaD
     }
   }
 
-  private buildRadioModel(data): void {
+  buildRadioModel(data): void {
     if (data.RadioGroups) {
       this.selectSubCriteria = data.RadioGroups;
     }

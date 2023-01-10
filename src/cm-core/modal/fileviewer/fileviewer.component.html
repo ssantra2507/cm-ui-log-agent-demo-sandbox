@@ -1,5 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
-<div class="container-fluid form-section" id="fileViewContainer" style="height: 100%;">
+<div class="container-fluid form-section" id="fileViewContainer">
   <div class="row">
     <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
@@ -22,13 +22,13 @@
       <img
         *ngIf="this.imgExtnType"
         oncontextmenu="return false;"
-        [src]="this.previewURL"
+        [src]="this.previewURL | sanitizeUrl"
         style="height: 100%; width: 100%; object-fit: contain;"
       />
       <video
         *ngIf="this.videoExtnType"
         oncontextmenu="return false;"
-        [src]="this.previewURL"
+        [src]="this.previewURL | sanitizeUrl"
         style="height: 100%; width: 100%; object-fit: contain;"
         controls
         controlsList="nodownload"
@@ -36,10 +36,33 @@
       <audio
         *ngIf="this.audioExtnType"
         oncontextmenu="return false;"
-        [src]="this.previewURL"
+        [src]="this.previewURL | sanitizeUrl"
         controls
         controlsList="nodownload"
       ></audio>
+      <ngx-extended-pdf-viewer
+        *ngIf="this.docExtnType"
+        [src]="this.previewURL"
+        [showToolbar]="true"
+        [showSidebarButton]="false"
+        [showFindButton]="true"
+        [showPagingButtons]="true"
+        [showZoomButtons]="true"
+        [zoom]="'100%'"
+        [showPresentationModeButton]="true"
+        [showOpenFileButton]="false"
+        [showPrintButton]="false"
+        [showDownloadButton]="false"
+        [showBookmarkButton]="false"
+        [showSecondaryToolbarButton]="false"
+        [showRotateButton]="true"
+        [showHandToolButton]="false"
+        [showScrollingButton]="false"
+        [showSpreadButton]="false"
+        [showPropertiesButton]="false"
+        [contextMenuAllowed]="false"
+      >
+      </ngx-extended-pdf-viewer>
     </div>
   </div>
 </div>

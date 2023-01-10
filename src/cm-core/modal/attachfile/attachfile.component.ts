@@ -269,8 +269,9 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       .downloadFile(this.Files[index].OID)
       .subscribe((blob) => saveAs(blob, this.Files[index].Name));
   }
+
   /** This Method will open a FileViewer Component to Preview the Media Files, Image File Types */
-  private openMiscFilesViewer(index: number) {
+  private openFileViewer(index: number) {
     const modalOptions = Utilities.getModalOptions<FileViewerComponent>(
       {
         fileOID: this?.Files[index]?.OID,
@@ -281,11 +282,12 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     this.spinner.show();
     this.modalService.show(FileViewerComponent, modalOptions);
   }
+
   /** Preview the File in the Browser with out downloading to Users Downloads Folder
    * Depending on the File Extension types, this will open the files.
    * HTML5 Audio/Video Controls for Media Files,
    * Image controls for Image Files
-   * a plain Anchor tag with href as Blob for any default file formats which will be downloaded
+   * ngx-extended-pdf-viewer for all the doc files. All the Doc files are converted to pdf using LibreOffice JDK file converter service
    * @param index : Index is the index of Selected file in the Attachments list
    */
   private previewFile(index: number) {
@@ -296,12 +298,23 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       case 'mp4':
       case 'webm':
       case 'bmp':
-      case 'gif':
-      case 'svg':
       case 'jpg':
       case 'jpeg':
       case 'png':
-        this.openMiscFilesViewer(index);
+      case 'gif':
+      case 'svg':
+      case 'pdf':
+      case 'xlsx':
+      case 'xls':
+      case 'docx':
+      case 'doc':
+      case 'pptx':
+      case 'ppt':
+      case 'tiff':
+      case 'rtf':
+      case 'txt':
+      case 'csv':
+        this.openFileViewer(index);
         break;
       // For the file types other than above mentioned, a default case as download file with a warning msg to the User. //
       // will revisit later based on the requirement
@@ -310,6 +323,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
         break;
     }
   }
+  /** This method will display a Warning msg to the user wh
   /** This method will display a Warning msg to the user when trying to open files which are not supported for preview */
   public downloadMiscFiles(index) {
     let headerMsg = 'Preview not Available';
