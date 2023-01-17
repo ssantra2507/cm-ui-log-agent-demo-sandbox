@@ -191,8 +191,8 @@
                 </label>
               </div>
               <div
-                class="padd-left form-icon-wrapper event-date-control"
-                [ngClass]="{ 'col-md-5': !isIOSDevice(), 'col-md-10': isIOSDevice() }"
+                class="padd-left form-icon-wrapper"
+                [ngClass]="{ 'col-md-5': !isIOSDevice(), 'col': isIOSDevice() }"
               >
                 <cm-date formControlName="eventDate"></cm-date>
 
@@ -215,7 +215,7 @@
                   Affected Individual
                 </label>
               </div>
-              <div class="col-md-7 padd-left">
+              <div class="col-md-7 move-radio-btns">
                 <div class="row">
                   <div class="col-md-12" style="padding-left: 0px">
                     <label class="radiohidedefault patient-type-label" style="line-height: 15px" for="patientType">
@@ -256,11 +256,11 @@
                 </div>
               </div>
             </div>
-            <div class="form-row">
+            <div class="form-row rmv-padding-left">
               <div class="col-md-4 btn-spacing"></div>
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
-                  <div class="col ipad-button-section button-section lower-btn-section d-flex ml-2">
+                  <div class="col lower-btn-section d-flex rmv-padding-left">
                     <button
                       class="btn btn-primary btn-rounded m-2 ipad-next-button"
                       style="width: auto; min-width: 118px"
