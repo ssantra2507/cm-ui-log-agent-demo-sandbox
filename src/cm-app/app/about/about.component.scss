@@ -92,3 +92,27 @@
   width: 100%;
   resize: none;
 }
+.commentArea {
+  border: 1px solid #aaafb9;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+textarea {
+  background: transparent !important;
+  border: none !important;
+}
+textarea:focus {
+  outline: none !important;
+}
+textarea::-webkit-scrollbar {
+  width: 5px;
+}
+
+textarea::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+textarea::-webkit-scrollbar-thumb {
+  background-blend-mode: #dadddc;
+  border-radius: 0.2em;
+}
