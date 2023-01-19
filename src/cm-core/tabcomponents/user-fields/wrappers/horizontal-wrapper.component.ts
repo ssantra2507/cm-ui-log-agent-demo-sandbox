@@ -20,14 +20,18 @@ import { isIOSDevice } from '../../../classes/utilities';
       </div>
     </ng-template>
     <div
-      class="form-group row horizontal-wrapper clearfix"
+      class="form-group row clearfix"
       [ngStyle]="fieldData?.field?.Column && isRadioOrCheckBoxControl() ? { 'margin-top': '-5px' } : null"
       [ngClass]="
         fieldData?.field?.Column === 0
           ? isSelectControl()
-            ? 'horizontal-wrapper-margin-select-ctrl'
-            : 'horizontal-wrapper-margin'
-          : ''
+            ? (getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper') +
+              ' horizontal-wrapper-margin-select-ctrl'
+            : (getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper') +
+              ' horizontal-wrapper-margin'
+          : getTooltipPlacement() === 'top'
+          ? 'horizontal-wrapper'
+          : 'bhorizontal-wrapper'
       "
     >
       <label
@@ -40,7 +44,6 @@ import { isIOSDevice } from '../../../classes/utilities';
           [class]="rulesService.getHelpTextClass(to)"
           [tooltip]="labelTooltip"
           [placement]="getTooltipPlacement()"
-          [container]="getTooltipPlacement() === 'bottom' ? 'body' : ''"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
           [innerHTML]="to.label"
           class="col-form-label-span"
@@ -111,12 +114,24 @@ import { isIOSDevice } from '../../../classes/utilities';
         margin-left: 6px;
       }
 
+      .bhorizontal-wrapper {
+        padding-left: 10px;
+        margin-bottom: 0px;
+        margin-top: 10px;
+      }
       ::ng-deep .horizontal-wrapper .tooltip {
         will-change: inherit !important;
-        transform: translate3d(0px, -81%, 0px) !important;
-        top: 0% !important;
         display: flex !important;
         flex-direction: row;
+        transform: translate3d(0px, -81%, 0px) !important;
+        top: 0% !important;
+      }
+      ::ng-deep .bhorizontal-wrapper .tooltip {
+        will-change: inherit !important;
+        display: flex !important;
+        flex-direction: row;
+        transform: translate3d(0px, 0px, 0px) !important;
+        top: 60% !important;
       }
     `,
   ],
