@@ -35,7 +35,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   public minDate = new Date('1800-01-02T00:00:00.000Z');
 
   /** bsValue - set the bsValue */
-  public bsValue: string | Date = null;
+  public bsValue: string | Date;
 
   /** showing */
   public isOpen = false;
