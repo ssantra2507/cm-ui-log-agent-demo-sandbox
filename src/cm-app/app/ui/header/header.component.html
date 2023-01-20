@@ -34,7 +34,7 @@
       [styleClass]="subRightAlignCss"
     >
       <span
-        *ngIf="!this.authenticationService.isAppModeCM()"
+        *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async"
         class="nav-item float-left"
         [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
       >

@@ -36,7 +36,7 @@ modal-container .modal-dialog {
   @media only screen and (orientation: portrait) {
     height: 92vh;
   }
-  
+
   @media only screen and (orientation: landscape) {
     height: 90vh;
   }
@@ -239,7 +239,6 @@ modal-container .modal-dialog {
   min-height: 475px;
   width: 600px;
   resize: none;
-  height: 100%;
 }
 
 .grid-comment-modal .modal-content {
