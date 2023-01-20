@@ -124,7 +124,7 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
       (response) => {
         if (response) {
           this.systemDetails = response;
-          this.careMgmtVersion = this.authenticationService.Config.AppVersion ?? '';
+          this.careMgmtVersion = this.systemDetails.DisplayVersion ?? '';
           this.midasPlusURL = this.systemDetails.URLMidasPlus
             ? this.sanitizer.sanitize(SecurityContext.URL, 'https://' + this.systemDetails.URLMidasPlus)
             : '';
@@ -136,34 +136,34 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
             ', Midas Healthcare Analytics Solutions.' +
             '\n' +
             'Midas' +
-            '\u00AE' +
+            '\u2122' +
             ' System ' +
             '\n' +
             'Certain restrictions may apply.';
           this.info += '\n' + '\n';
           this.info +=
-            'Current User:' + '  ' + this.user.Code + ',' + this.user.Name + ',' + 'OID =' + this.user.OID + '\n';
-          this.info += 'SessionID:' + this.authenticationService.getSessionId() + '\n';
-          this.info += 'Cache Server:' + this.systemDetails.ServerName;
+            'Current User: ' + '  ' + this.user.Code + ', ' + this.user.Name + ', ' + 'OID =' + this.user.OID + '\n';
+          this.info += 'SessionID: ' + this.authenticationService.getSessionId() + '\n';
+          this.info += 'Cache Server: ' + this.systemDetails.ServerName.toLowerCase();
           this.info += this.systemDetails.ServerName ? '\n' : '';
-
-          this.info += 'Cache Database:' + this.systemDetails.Namespace;
+          this.info += 'Cache Database: ' + this.systemDetails.Namespace;
           this.info += this.systemDetails.Namespace ? '\n' : '';
-          this.info += 'Cache Version:' + this.systemDetails.CacheVersion;
+          this.info += 'Cache Version: ' + this.systemDetails.CacheVersion;
           this.info += this.systemDetails.CacheVersion ? '\n' : '';
-          this.info += 'Midas Database Version:' + this.systemDetails.DBVersion;
+          this.info += 'Midas Database Version: ' + this.systemDetails.DBVersion;
           this.info += this.systemDetails.DBVersion ? '\n' : '';
-          this.info += 'Keyoti Version:' + this.authenticationService.Config.SpellCheckVersion + '\n';
+          this.info += 'Deployment Patch Level: ' + this.systemDetails.Patchlevel;
+          this.info += this.systemDetails.Patchlevel ? '\n' : '';
+          this.info += 'Keyoti Version: ' + this.authenticationService.Config.SpellCheckVersion + '\n';
           this.info += this.authenticationService.Config.SpellCheckVersion ? '\n' : '';
-
-          this.info += 'System Environment Info:' + '\n';
-          this.info += 'Machine:' + this.machineIP;
+          this.info += 'System Environment Info: ' + '\n';
+          this.info += 'Machine: ' + this.machineIP;
           this.info += this.machineIP ? '\n' : '';
-          this.info += 'User Agent:' + this.deviceDetectService.userAgent + '\n';
-          this.info += 'Browser:' + this.deviceDetectService.browser + '\n';
-          this.info += 'Browser Version:' + this.deviceDetectService.browser_version + '\n';
-          this.info += 'OS:' + this.deviceDetectService.os + '\n';
-          this.info += 'OS Version:' + this.deviceDetectService.os_version + '\n';
+          this.info += 'User Agent: ' + this.deviceDetectService.userAgent + '\n';
+          this.info += 'Browser: ' + this.deviceDetectService.browser + '\n';
+          this.info += 'Browser Version: ' + this.deviceDetectService.browser_version + '\n';
+          this.info += 'OS: ' + this.deviceDetectService.os + '\n';
+          this.info += 'OS Version: ' + this.deviceDetectService.os_version + '\n';
           if (this.deviceDetectService.isDesktop()) {
             this.deviceType = 'Desktop';
           } else if (this.deviceDetectService.isMobile()) {
@@ -171,9 +171,9 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
           } else if (this.deviceDetectService.isTablet()) {
             this.deviceType = 'Tablet';
           }
-          this.info += 'Device Type:' + this.deviceType;
+          this.info += 'Device Type: ' + this.deviceType;
           this.info += this.deviceType ? '\n' : '';
-          this.info += 'Angular Version:' + VERSION.full + '\n';
+          this.info += 'Angular Version: ' + VERSION.full + '\n';
           this.info += VERSION ? '\n' : '';
           this.info = this.getCurrentPatientInfo();
           this.info = this.getOpenPages();
