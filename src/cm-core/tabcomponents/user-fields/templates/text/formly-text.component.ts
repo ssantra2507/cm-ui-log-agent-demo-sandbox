@@ -22,7 +22,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [type]="to.type"
             (onblur)="onChange()"
             (cleared)="onChange()"
-            [maxlength]="gridName.length > 0 ? 60 : ''"
+            [maxlength]="
+              gridName.length > 0 ? 60 : this.fieldData?.field?.MaxLength > 0 ? this.fieldData?.field?.MaxLength : ''
+            "
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
