@@ -58,6 +58,16 @@ export class FeatureAccessGuard implements CanActivate {
         this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, useWorkListPermissions)
       ) {
         return true;
+      }
+      // Need to do this additional check to allow the User to do CopytoQM functionality in RiskEvent when User has permission
+      //for RiskEvent Entry (RE) and Copyto QM(REXQM) but do not have access to QM Entry or QM Inquiry.
+      else if (state?.url?.toLowerCase().startsWith('/qualitymanagement/')) {
+        if (
+          !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, true, true) &&
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity('REXQM', true, true, true)
+        ) {
+          return true;
+        }
       } else {
         const securityURL = this.router.parseUrl(GlobalErrorHandler.ErrorPage);
         securityURL.queryParams = { access: functionCode };
