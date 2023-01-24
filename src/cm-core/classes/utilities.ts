@@ -373,7 +373,17 @@ export class Utilities {
    * @param clientWidth client width of parent input control
    */
   public static typeAheadWidth(clientWidth: number): number {
-    return Math.max((clientWidth ?? 0) - 50, 270);
+    const is_iPad =
+      /iPad|iPhone|iPod/.test(navigator.platform) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (is_iPad) {
+      return clientWidth - 50;
+    } else {
+      return Math.max((clientWidth ?? 0) - 50, 270);
+    }
+    //old-code
+    //return Math.max((clientWidth ?? 0) - 50, 270);
   }
 
   /**
