@@ -3,7 +3,7 @@
   <div class="container-fluid">
     <div class="form-row">
       <div class="col-md-1"></div>
-      <div class="col-md-1">
+      <div class="col-md-2">
         <div><label for="searchBy">Search By</label></div>
         <div>
           <select class="form-control my-auto" formControlName="searchBy">
@@ -81,8 +81,7 @@
         <div><label>&nbsp;</label></div>
         <div>
           <button
-            class="btn btn-primary btn-rounded"
-            style="padding-left: 25px; padding-right: 25px"
+            class="btn btn-primary btn-rounded padding-alignment"
             (click)="showEncounterLookup()"
             [disabled]="!focusForm.valid"
           >
