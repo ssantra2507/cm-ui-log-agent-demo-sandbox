@@ -11,7 +11,7 @@
 
 <ng-container *ngIf="this.rdeService.isReady | async">
   <!-- Timeoout Screen -->
-  <div *ngIf="!this.checkAccess() && this.rdeService.isRdeAccessLoaded" style="padding: 20px">
+  <div *ngIf="!this.checkAccess() && this.rdeService.isRdeAccessLoaded" style="padding: 20px;">
     <lib-cm-rde-timeout></lib-cm-rde-timeout>
   </div>
 
@@ -26,17 +26,17 @@
     class="ipad-form-mb"
   >
     <div class="container-fluid">
-      <div class="row rde-form-title" style="margin-top: 20px">
+      <div class="row rde-form-title" style="margin-top: 20px;">
         <div class="col-md-2"></div>
-        <div class="col-md-6 text-left rde-ipad-title" style="font-size: 16px">
-          <span style="font-weight: bold">
+        <div class="col-md-6 text-left rde-ipad-title" style="font-size: 16px;">
+          <span style="font-weight: bold;">
             {{ formTitle }}
           </span>
           <span *ngIf="this.formTitle === 'Form Selected '" class="rde-ipad-sub-title">
             {{ this.rdeForm.controls.selectedForm.value?.Name }}
           </span>
         </div>
-        <div class="col-md-2 ipad-help-button" style="bottom: 5px">
+        <div class="col-md-2 ipad-help-button" style="bottom: 5px;">
           <button
             type="button"
             class="btn float-right btn-primary btn-circle btn-circle-xs"
@@ -48,27 +48,27 @@
         </div>
       </div>
 
-      <div class="row rde-horizontal-line ipad-rde-horizontal-line" style="padding: 0px">
+      <div class="row rde-horizontal-line ipad-rde-horizontal-line" style="padding: 0px;">
         <div class="col-md-2"></div>
-        <div class="col-md-8" style="bottom: 20px">
-          <hr class="header-border-ipad" style="border: 1px solid gray; border-radius: 5px" />
+        <div class="col-md-8" style="bottom: 20px;">
+          <hr class="header-border-ipad" style="border: 1px solid gray; border-radius: 5px;" />
         </div>
       </div>
 
       <div class="bottom-container" [style.display]="!showPatientLookup ? 'block' : 'none'">
-        <div class="row rde-form-type-select" style="padding: 0px">
+        <div class="row rde-form-type-select" style="padding: 0px;">
           <div class="col-md-2"></div>
           <!-- Single Form Type Display (if applicable) -->
-          <div *ngIf="this.rdeService.singleFormType" class="col-md-7" style="font-size: 16px; padding-bottom: 3px">
+          <div *ngIf="this.rdeService.singleFormType" class="col-md-7" style="font-size: 16px; padding-bottom: 3px;">
             {{ this.rdeService.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
           <div
             *ngIf="!this.rdeService.singleFormType"
             class="col-md-7 text-left radio-group-padd-left"
-            style="padding-left: 3px"
+            style="padding-left: 3px;"
           >
-            <label class="radiohidedefault type-risk-label" style="line-height: 14px" for="typeRisk">
+            <label class="radiohidedefault type-risk-label" style="line-height: 14px;" for="typeRisk">
               <input
                 class="radio-input"
                 type="radio"
@@ -82,7 +82,7 @@
               <span class="radiobuttonlabel radio-padd-left">Risk</span>
             </label>
 
-            <label class="radiohidedefault mr-3 type-pat-rel-label" style="line-height: 14px" for="typePatRel">
+            <label class="radiohidedefault mr-3 type-pat-rel-label" style="line-height: 14px;" for="typePatRel">
               <input
                 class="radio-input"
                 type="radio"
@@ -99,7 +99,7 @@
           <div class="col-md-1"></div>
         </div>
 
-        <div class="row selected-form-dtl" style="padding: 0px">
+        <div class="row selected-form-dtl" style="padding: 0px;">
           <div class="col-md-2"></div>
           <!-- Form Selection -->
           <div *ngIf="this.rdeForm.controls.formType.value" class="col-md-3 text-left list-box-area">
@@ -201,7 +201,7 @@
                 </div>
               </div>
             </div>
-            <div class="form-row form-facility mt-2 ipad-aff-individual-label" style="padding-top: 10px">
+            <div class="form-row form-facility mt-2 ipad-aff-individual-label" style="padding-top: 10px;">
               <div class="col-md-4 mt-2 padd-left label-affected">
                 <label
                   for="entryType"
@@ -214,8 +214,8 @@
               </div>
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
-                  <div class="col-md-12" style="padding-left: 0px">
-                    <label class="radiohidedefault patient-type-label" style="line-height: 15px" for="patientType">
+                  <div class="col-md-12" style="padding-left: 0px;">
+                    <label class="radiohidedefault patient-type-label" style="line-height: 15px;" for="patientType">
                       <input
                         class="radio-input"
                         type="radio"
@@ -231,10 +231,10 @@
                   </div>
                 </div>
                 <div class="row">
-                  <div class="col-md-12" style="padding-left: 0px">
+                  <div class="col-md-12" style="padding-left: 0px;">
                     <label
                       class="radiohidedefault mr-3 non-patient-type-label"
-                      style="line-height: 15px"
+                      style="line-height: 15px;"
                       for="nonpatientType"
                     >
                       <input
@@ -260,7 +260,7 @@
                   <div class="col lower-btn-section d-flex rmv-padding-left">
                     <button
                       class="btn btn-primary btn-rounded m-2 ipad-next-button"
-                      style="width: auto; min-width: 118px"
+                      style="width: auto; min-width: 118px;"
                       [disabled]="
                         rdeForm.controls.Facility.errors ||
                         rdeForm.controls.eventDate.errors ||
@@ -272,7 +272,7 @@
                     </button>
                     <button
                       class="btn btn-light m-2 ipad-cancel-button"
-                      style="width: 112px; min-width: 118px"
+                      style="width: 112px; min-width: 118px;"
                       (click)="cancelFormLookup()"
                     >
                       Cancel
@@ -290,13 +290,13 @@
       <div class="first-row ipad-input-ml">
         <div class="form-item item-facility lg-d">
           <label for="FacilityName" class="search-label padd-top-label">Facility</label>
-          <div class="search-textbox ipad-facility-w col-xl-3">
+          <div class="search-textbox ipad-facility-w col-xl-3 rmv-padding-left">
             <cm-text formControlName="FacilityName" [readonly]="true"></cm-text>
           </div>
         </div>
         <div class="form-item item-edate lg-d mt-10">
           <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
-          <div class="search-textbox ipad-event-w input-width col-xl-3">
+          <div class="search-textbox ipad-event-w input-width col-xl-3 rmv-padding-left">
             <cm-date formControlName="eventDateReadOnly" [readonly]="true"></cm-date>
           </div>
         </div>
@@ -308,8 +308,8 @@
           </div>
           <div class="radio-item radio-lg">
             <label
-              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing"
-              style="line-height: 15px; padding-left: 15px"
+              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing padd-left"
+              style="line-height: 15px; padding-left: 15px;"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
               for="nameSearchType"
             >
@@ -322,14 +322,14 @@
                 label="Name"
                 formControlName="searchType"
                 [attr.disabled]="blockLookupByName ? '' : null"
-                style="width: 0px"
+                style="width: 0px;"
               />
               <div></div>
               <span class="radiobuttonlabel search-label ipad-alignment">Name</span>
             </label>
             <label
-              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing"
-              style="line-height: 15px; padding-left: 15px"
+              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing padd-left"
+              style="line-height: 15px; padding-left: 15px;"
               [ngClass]="{ 'radio-disable': blockLookupByNumber }"
               for="numberSearchType"
             >
@@ -342,7 +342,7 @@
                 label="Number"
                 formControlName="searchType"
                 [attr.disabled]="blockLookupByNumber ? '' : null"
-                style="width: 0px"
+                style="width: 0px;"
               />
               <div></div>
               <span class="radiobuttonlabel search-label ipad-alignment">Number</span>
@@ -360,7 +360,7 @@
               "
               >Last Name</label
             >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
               <cm-text formControlName="LastName"></cm-text>
             </div>
             <div
@@ -383,7 +383,7 @@
               "
               >First Name</label
             >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
               <cm-text formControlName="FirstName"></cm-text>
             </div>
             <div
@@ -429,7 +429,7 @@
         <div class="action-buttons ipad-search-wh">
           <button
             class="btn btn-primary btn-rounded my-2 mr-2"
-            style="width: 112px"
+            style="width: 112px;"
             (click)="showPatientEncounterLookup()"
             [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
           >
@@ -438,7 +438,7 @@
           <button
             *ngIf="!showEncounterTable"
             class="btn btn-light m-2"
-            style="width: 112px"
+            style="width: 112px;"
             (click)="cancelPatientLookup()"
           >
             Back
@@ -449,7 +449,7 @@
         <lib-rde-encounter-component
           #encounterTable
           [patientResults]="patientResults"
-          style="width: 100%"
+          style="width: 100%;"
         ></lib-rde-encounter-component>
         <div class="col-md-2"></div>
         <div class="col-md-7">
@@ -457,13 +457,13 @@
             <div class="col button-section lower-btn-section d-flex justify-content-center ipad-button-align">
               <button
                 class="btn btn-primary btn-rounded m-2"
-                style="width: 112px"
+                style="width: 112px;"
                 [disabled]="this.encounterTable === undefined || this.encounterTable.selectedEncounter === null"
                 (click)="launchForm()"
               >
                 Launch Form
               </button>
-              <button class="btn btn-light m-2" style="width: 112px" (click)="cancelPatientLookup()">Back</button>
+              <button class="btn btn-light m-2" style="width: 112px;" (click)="cancelPatientLookup()">Back</button>
             </div>
           </div>
         </div>
