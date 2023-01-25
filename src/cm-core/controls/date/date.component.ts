@@ -535,7 +535,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
 
   /** on click event for date input element to supress date calender for iPad  */
   public onInputClick(): void {
-    if (!this.deviceService.isTablet()) {
+    if (!this.readonly && !this.deviceService.isTablet()) {
       this.onCalendarButtonClick();
     }
   }
