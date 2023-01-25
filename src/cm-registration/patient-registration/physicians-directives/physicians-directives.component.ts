@@ -126,57 +126,24 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
    * @param item - item
    * @param rowNumber - the row
    */
-  primaryCheck(item: UntypedFormGroup, rowNumber: number) {
+  primaryClick(item: UntypedFormGroup, rowNumber: number) {
     const phys = this.theForm.get('Physicians') as UntypedFormArray;
-    for (let i = 0; i < phys.value.length; i++) {
-      if (i === rowNumber) {
-        phys.controls[i].get('PrimaryPhysicianFlag').setValue(true);
-      } else if (i !== rowNumber && phys.value[i].Physicians.OID !== 0) {
-        phys.controls[i].get('PrimaryPhysicianFlag').setValue(false);
-      } else if (phys.value[i].Physicians.OID === 0) {
-        phys.controls[i].get('PrimaryPhysicianFlag').setValue('');
+    if (this.functionCode !== 'REGI') {
+      for (let i = 0; i < phys.value.length; i++) {
+        // If active (clicked) row and valid physician, toggle flag
+        // Otherwise, reset flag for all other valid physicians and retain null for blank rows
+        if (i === rowNumber && phys.value[i].Physicians.OID !== 0) {
+          if (phys.controls[i].value.PrimaryPhysicianFlag === true) {
+            phys.controls[i].get('PrimaryPhysicianFlag').setValue(false);
+          } else {
+            phys.controls[i].get('PrimaryPhysicianFlag').setValue(true);
+          }
+        } else if (i !== rowNumber && phys.value[i].Physicians.OID !== 0) {
+          phys.controls[i].get('PrimaryPhysicianFlag').setValue(false);
+        } else if (phys.value[i].Physicians.OID === 0) {
+          phys.controls[i].get('PrimaryPhysicianFlag').setValue('');
+        }
       }
-    }
-    // this.errorCheck(item, itemTemplate);
-  }
-
-  /**  primaryClick - toggle selected/deselected state of primary physician
-   * @param event - event
-   * @param item - the form group item
-   * @param rowNumber - the row number
-   * Implemented as JQuery to work on IE and IE Edge
-   */
-  primaryClick(event: Event, item: UntypedFormGroup, rowNumber: number) {
-    const phys = this.theForm.get('Physicians') as UntypedFormArray;
-
-    // handle being the first empty row on a brand new registration
-    if (phys.value[rowNumber].Physicians.OID === 0) {
-      $(() => {
-        const thisNum = '#primaryPhysician' + rowNumber;
-        const thisBox = $(thisNum);
-        thisBox.prop('checked', false);
-        thisBox.prop('disabled', true);
-        thisBox.trigger('blur');
-      });
-    }
-
-    if (!(this.functionCode === 'REGI') && phys.value[rowNumber].Physicians.OID !== 0) {
-      $(() => {
-        const thisNum = '#primaryPhysician' + rowNumber;
-        const thisBox = $(thisNum);
-        if (thisBox.attr('previousValue') === undefined) {
-          thisBox.attr('previousValue', thisBox.prop('checked') === 'true' ? 'false' : 'true');
-        }
-        if (thisBox.attr('previousValue') === 'true') {
-          thisBox.prop('checked', false);
-          thisBox.trigger('blur');
-          phys.controls[rowNumber].get('PrimaryPhysicianFlag').setValue(false);
-        } else {
-          $('input[name=PrimaryPhysicianFlag]').attr('previousValue', 'false');
-        }
-
-        thisBox.attr('previousValue', thisBox.prop('checked'));
-      });
     }
   }
 
@@ -207,7 +174,6 @@ export class RGPhysiciansDirectivesComponent extends MidasTabComponent<PatReg> i
       }
     }
     this.pasteItem(i, item, itemName, physiciansTemplate);
-    this.primaryCheck(item, currentPrimPhysIndex);
   }
 
   /**
