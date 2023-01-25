@@ -160,7 +160,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
     });
   });
 
-  describe(`primaryCheck`, () => {
+  describe(`primaryClick`, () => {
     it(`should description`, () => {
       // Arrange
       const fillLastItemSpy = spyOn(component, 'fillLastItem').and.callFake(() => null);
@@ -171,7 +171,7 @@ describe('RGPhysiciansDirectivesComponent', () => {
       });
 
       // Act
-      component.primaryCheck(item, 0);
+      component.primaryClick(item, 0);
 
       // Assert
       expect(getSpy).toHaveBeenCalled();

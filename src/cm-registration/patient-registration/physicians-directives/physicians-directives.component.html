@@ -1,18 +1,18 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden;">
+  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Physicians -->
     <div class="row top-row">
-      <div class="col-lg-2 col-md-12 pr-0 pl-0" style="padding-left: 10px;">
+      <div class="col-lg-2 col-md-12 pr-0 pl-0" style="padding-left: 10px">
         <label for="physicians">Physicians</label>
       </div>
       <div class="col-lg-10 col-md-12 pl-0 pr-0 bg-whiteback">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-            <div class="form-row border-gray" style="padding: 0px;">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
+            <div class="form-row border-gray" style="padding: 0px">
               <div class="col referral-header px-2">Physician Name</div>
               <div class="col-1 referral-header px-1 pl-2">Primary</div>
-              <div class="col-auto referral-header px-1" style="width: 21px;"></div>
+              <div class="col-auto referral-header px-1" style="width: 21px"></div>
             </div>
           </div>
         </div>
@@ -26,7 +26,7 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'Physicians'); let i = index"
             class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff;"
+            style="background: #ffffff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="PhysiciansGrid{{ i }}"
@@ -44,7 +44,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="errorCheck(item, i, physiciansTemplate); setPhysicianTabGridLength()"
                 container="body"
-                style="width: 100%;"
+                style="width: 100%"
                 fieldLabelText="Physician Name"
               ></cm-dictionary>
             </div>
@@ -60,8 +60,7 @@
                   type="radio"
                   [readonly]="functionCode === 'REGI'"
                   name="PrimaryPhysicianFlag"
-                  (change)="primaryCheck(item, i, physiciansTemplate); setPhysicianTabGridLength()"
-                  (click)="primaryClick($event, item, i)"
+                  (click)="primaryClick(item, i, physiciansTemplate); setPhysicianTabGridLength(); $event.target.blur()"
                   id="primaryPhysician{{ i }}"
                   [value]="true"
                   formControlName="PrimaryPhysicianFlag"
@@ -89,7 +88,7 @@
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px;"
+                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -146,24 +145,24 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: #ffffff;">
+        <div class="row validation-row" style="background: #ffffff">
           <div class="col text-invalid physican-directive-invalid">&nbsp;{{ physiciansErrorMessage }}</div>
         </div>
       </div>
     </div>
     <!-- Advance Directive -->
     <div class="row">
-      <div class="col-lg-2 col-md-12 pr-0 pl-0" style="padding-left: 10px;">
+      <div class="col-lg-2 col-md-12 pr-0 pl-0" style="padding-left: 10px">
         <label for="directives">Directives</label>
       </div>
       <div class="col-lg-10 col-md-12 pl-0 pr-0 bg-whiteback">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-            <div class="form-row border-gray" style="padding: 0px;">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
+            <div class="form-row border-gray" style="padding: 0px">
               <div class="col referral-header pl-2">Advance Directive</div>
               <div class="col-2 referral-header pl-0">Location</div>
               <div class="col-2 referral-header pl-0">Designee</div>
-              <div class="col-auto referral-header px-1" style="width: 21px;"></div>
+              <div class="col-auto referral-header px-1" style="width: 21px"></div>
             </div>
           </div>
         </div>
@@ -177,7 +176,7 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'AdvanceDirective'); let i = index"
             class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff;"
+            style="background: #ffffff"
             [ngClass]="i === currentRow2 ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="DirectivesGrid{{ i }}"
@@ -196,7 +195,7 @@
                 (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
                 container="body"
-                style="width: 100%;"
+                style="width: 100%"
                 fieldLabelText="Advance Directive"
               ></cm-dictionarylocal>
             </div>
@@ -212,7 +211,7 @@
                 [cmclass]="hasError(item.get('DocumentLocation')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
-                style="width: 100%;"
+                style="width: 100%"
               ></cm-text>
             </div>
             <div
@@ -227,7 +226,7 @@
                 (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
                 maxlength="60"
-                style="width: 100%;"
+                style="width: 100%"
               ></cm-text>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
@@ -248,7 +247,7 @@
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px;"
+                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -305,7 +304,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: #ffffff;">
+        <div class="row validation-row" style="background: #ffffff">
           <div class="col text-invalid physican-directive-invalid">&nbsp;{{ advanceDirectiveErrorMessage }}</div>
         </div>
       </div>
