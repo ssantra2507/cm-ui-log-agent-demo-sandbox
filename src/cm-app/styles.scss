@@ -1265,6 +1265,12 @@ body.sidebar-is-open .reviewer-dictionary {
   .item-row {
     min-width: auto;
   }
+  .item-name-column {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-flex;
+  }
 }
 
 .cm-info-icon-padding {
