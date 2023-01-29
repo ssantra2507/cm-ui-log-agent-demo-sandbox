@@ -400,7 +400,7 @@
         <div class="search-input item-search" *ngIf="rdeForm.controls.searchType.value === 'numberSearch'">
           <div class="form-item search-number lg-d mt-10">
             <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
               <cm-text formControlName="IDNumber"></cm-text>
             </div>
             <div
@@ -413,7 +413,7 @@
 
           <div class="form-item search-number lg-d mt-10">
             <label for="IDType" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Type</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
               <cm-dictionary formControlName="IDType" dictionary="IDType" [cmclass]="'form-icon-field'"></cm-dictionary>
             </div>
             <div
