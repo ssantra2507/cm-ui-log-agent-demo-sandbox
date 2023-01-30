@@ -29,7 +29,7 @@
         triggers="hover"
         placement="auto"
         *ngIf="fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)"
-        (click)="fieldRulesService.displayRuleData(field.data ? field.data : this.field)"
+        (click)="fieldRulesService.displayRuleData(field.data ? field.data : this.field); hidetootip()"
         container="body"
       ></i>
     </div>
