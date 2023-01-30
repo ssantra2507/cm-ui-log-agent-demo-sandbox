@@ -1,6 +1,8 @@
 import { Component, HostBinding, Input, OnInit } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
+import { delay } from 'rxjs/operators';
 
 /** component declarator for the field rules icon control */
 @Component({
@@ -12,7 +14,8 @@ export class CommonIconsComponent implements OnInit {
   /** Constructor for current instance
    * @param fieldRulesService is the instance of Field Rules Service
    */
-  constructor(public fieldRulesService: FieldRulesService) {}
+
+  constructor(public fieldRulesService: FieldRulesService, public breakpointObserver: BreakpointObserver) {}
   /** to attribute declaration */
   @HostBinding('attr.to')
   /** to  */
@@ -35,6 +38,20 @@ export class CommonIconsComponent implements OnInit {
     }
   }
 
+  public hidetootip() {
+    this.breakpointObserver
+      .observe(['(max-width: 1024px)'])
+      .pipe(delay(750))
+      .subscribe((state: BreakpointState) => {
+        if (state.matches) {
+          const tooltip = document.querySelector('bs-tooltip-container');
+          const isActive = tooltip?.classList.contains('in');
+          if (isActive) {
+            tooltip.remove();
+          }
+        }
+      });
+  }
   public isRadioButton(): boolean {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return (
