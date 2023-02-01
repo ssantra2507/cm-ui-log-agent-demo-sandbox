@@ -334,7 +334,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
         let year = 0;
         let month = 0;
         let day = 0;
-        if (eventDate) {
+        if (eventDate && this.typedValue?.toLowerCase() === '') {
           if (
             RegExp('^[0-9]{2}[/]{1}[0-9]{2}[/]{1}[0-9]{4}$').test(this.inp.nativeElement.value) ||
             this.inp.nativeElement.value === '' ||
@@ -365,7 +365,6 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
         if (current) {
           const today = new Date();
           let long = 0;
-          this.value = this.inp.nativeElement.value;
           if (current === 't') {
             // t or T is today
             this.value = this.formatDate(event, today);
@@ -507,6 +506,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
    */
   private setPreviousValue() {
     this.value = this.previousValue;
+    this.inp.nativeElement.value = this.value;
   }
 
   /** Make change visible */
