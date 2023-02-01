@@ -365,6 +365,9 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
         if (current) {
           const today = new Date();
           let long = 0;
+          if (this.typedValue?.toLowerCase() === '') {
+            this.value = this.inp.nativeElement.value;
+          }
           if (current === 't') {
             // t or T is today
             this.value = this.formatDate(event, today);
