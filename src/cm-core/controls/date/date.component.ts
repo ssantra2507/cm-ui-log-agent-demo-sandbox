@@ -509,7 +509,9 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
    */
   private setPreviousValue() {
     this.value = this.previousValue;
-    this.inp.nativeElement.value = this.value;
+    if (this.previousValue !== this.inp.nativeElement.value) {
+      this.inp.nativeElement.value = this.previousValue;
+    }
   }
 
   /** Make change visible */
