@@ -1124,20 +1124,6 @@ export class WorklistComponent
               );
             }
           } else if (encounterOID === 0) {
-            this.getEpisodes(
-              pRule,
-              encounterOID,
-              patientOID,
-              userOID,
-              episodeOID,
-              nonPatientID,
-              nonPatientName,
-              focusDefn,
-              addlParams
-            );
-          } else {
-            // No Encounter defined, default back to lookup.
-            // Note: If there is a valid scenario where an Encounter OID is not defined but an Episode OID is, this can be adjusted.
             this.openEncounterLookup(patientOID, pRule);
           }
         } else {
