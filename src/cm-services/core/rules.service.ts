@@ -64,6 +64,20 @@ export interface ExtendedFormlyFieldConfig extends FormlyFieldConfig {
   data?: FieldData;
 }
 
+/**This interface is used to handle addition fields to the formcontrol abstarct  */
+export interface ExtendedFormControl extends UntypedFormGroup {
+  _fields?: [
+    {
+      data?: {
+        field?: {
+          FirstTabElement?: boolean;
+        };
+      };
+    }
+  ];
+}
+/**Ends */
+
 export interface FieldData {
   fieldName?: string;
   fieldType?: string;
@@ -2291,10 +2305,32 @@ export class RulesService {
 
   /** returns the tooltip placement for label of formcontrol, in the formgroup(first level only)*/
   public getTooltipPlacement(fieldId: string): string {
-    return Object.keys(this.context?.theForm?.controls).findIndex((formControlName) => formControlName === fieldId) ===
-      0
-      ? 'bottom'
-      : 'top';
+    /**This section is used to identify the first elemnt inside a tab and assign its tool-tip position to right */
+    let position: string = null;
+    Object.keys(this.context?.theForm?.controls).forEach((formControlName) => {
+      if (formControlName === fieldId) {
+        let formControlData = this.context.theForm.get(formControlName) as ExtendedFormControl;
+        let fieldDatas = formControlData?._fields;
+        if (fieldDatas?.length) {
+          fieldDatas.forEach((fieldData) => {
+            if (fieldData?.data?.field?.FirstTabElement) {
+              position = 'right';
+            }
+          });
+        }
+      }
+    });
+    /**End */
+    if (position !== null) {
+      /**If its a first item inside a element then it return righ as its tooltip placement */
+      return position;
+    } else {
+      return Object.keys(this.context?.theForm?.controls).findIndex(
+        (formControlName) => formControlName === fieldId
+      ) === 0
+        ? 'bottom'
+        : 'top';
+    }
   }
   /**
    * check whether the fieldId is member of grid field

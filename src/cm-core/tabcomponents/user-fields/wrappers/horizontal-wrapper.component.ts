@@ -43,6 +43,7 @@ import { isIOSDevice } from '../../../classes/utilities';
         <div
           [class]="rulesService.getHelpTextClass(to)"
           [tooltip]="labelTooltip"
+          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
           [innerHTML]="to.label"
@@ -80,6 +81,10 @@ import { isIOSDevice } from '../../../classes/utilities';
       .col-form-label-span {
         display: block;
         white-space: normal;
+        width: 98%;
+        max-width: 98%;
+        width: auto;
+        display: inline-block;
       }
       :host(.custom-control-label) {
         color: blue;
