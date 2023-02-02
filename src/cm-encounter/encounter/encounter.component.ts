@@ -8,7 +8,14 @@ import {
   OnInit,
   SimpleChanges,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -386,15 +393,17 @@ export class EncounterComponent
   }
 
   ngAfterViewInit() {
-    this.uiControlComponentService.UIControlValueChanges.subscribe((data: [string, unknown])=>{
-      if (data[0] === 'Complaints' && !this.isInpatient) {
+    this.uiControlComponentService.UIControlValueChanges.subscribe((data: [string, unknown]) => {
+      if (data[0] === 'Complaints') {
+        if (!this.isInpatient) {
           this.theForm.get('DiagnosesTab').patchValue({
             ...this.theForm.get('DiagnosesTab').value,
-            Complaints: data[1]
-          })
-          this.theForm.markAsDirty()
+            Complaints: data[1],
+          });
         }
-    })
+        this.theForm.markAsDirty();
+      }
+    });
   }
 
   /** Get the various flags that indicate whether comments are secured */
@@ -776,10 +785,10 @@ export class EncounterComponent
     if (!this.isInpatient) {
       tabsRef = {
         ...tabsRef,
-        Complaints: EncounterTabs.Diagnoses
-      }
+        Complaints: EncounterTabs.Diagnoses,
+      };
     }
-    return {ByField: tabsRef}
+    return { ByField: tabsRef };
   }
 
   /** Save Form */
