@@ -30,6 +30,12 @@ import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 type gridFieldState = Map<string, { disabled: boolean; mandatory: boolean }>;
 // Type to store grid Row state For ex: <RowIndex,gridFieldState >
 type gridFieldRowState = Map<number, gridFieldState>;
+/** Created a new interface and extend the API - auto genarated interface.
+ *  This new property is used to identify the first elemnt of a tab.
+ */
+interface ExtendedUserFormField extends UserFormField {
+  FirstTabElement?: Boolean;
+}
 // Type  to store the state of  multiple fields inside a grid: For ex: <gridId,gridFieldRowState>
 export type gridFieldsState = Map<string, gridFieldRowState>;
 
@@ -106,7 +112,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /** The form fields, updated by service response */
   public fields: FormlyFieldConfig[][];
   /** flat list of user fields */
-  public userFields = new Map<string, UserFormField>();
+  public userFields = new Map<string, ExtendedUserFormField>();
   /** Field Data is the JSON object that the User Fields can use to render a dynamic form */
   /** Tabs to be consumed by tabs-wrapper component */
   private tabs: TabFieldData[] = [];
@@ -411,7 +417,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    */
   private hasRowColumnSettings(
     userFieldsRowKey: number,
-    userFieldsGroupByColumn: Map<number, UserFormField[]>
+    userFieldsGroupByColumn: Map<number, ExtendedUserFormField[]>
   ): boolean {
     return userFieldsRowKey > 0 && [...userFieldsGroupByColumn.keys()]?.some((key) => key > 0);
   }
@@ -436,7 +442,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param userfields -Array of Userfields
    * @returns a map object Map<row,maxcolumn>
    */
-  private getMaxColumnCountForRows(userfields: UserFormField[]): Map<number, number> {
+  private getMaxColumnCountForRows(userfields: ExtendedUserFormField[]): Map<number, number> {
     return userfields.reduce((columnRow, userField) => {
       //check if the columnRow Map<row,maxcolumn> has the row
       if (columnRow.has(userField.Row)) {
@@ -458,8 +464,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param userFieldsGrouped - Map object which store key:row, value : Map<column,userfiled[]>
    */
   private initUserFieldsGrouped(
-    userfields: UserFormField[],
-    userFieldsGrouped: Map<number, Map<number, UserFormField[]>>
+    userfields: ExtendedUserFormField[],
+    userFieldsGrouped: Map<number, Map<number, ExtendedUserFormField[]>>
   ): void {
     //get the Map object Map<row,maxColumn>
     let maxColumnForEachRow: Map<number, number> = this.getMaxColumnCountForRows(userfields);
@@ -489,8 +495,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param userfields
    * @returns Map<row, Map<column, UserFormField[]>>
    */
-  private groupByRowUserFields(userfields: UserFormField[]): Map<number, Map<number, UserFormField[]>> {
-    let userFieldsGrouped: Map<number, Map<number, UserFormField[]>> = new Map();
+  private groupByRowUserFields(userfields: ExtendedUserFormField[]): Map<number, Map<number, ExtendedUserFormField[]>> {
+    let userFieldsGrouped: Map<number, Map<number, ExtendedUserFormField[]>> = new Map();
     //Intialize the userFieldsGrouped - with row column structure
     this.initUserFieldsGrouped(userfields, userFieldsGrouped);
 
@@ -514,7 +520,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * Sort the user fields based on row and column value
    * @param userfields
    */
-  private sortUserFields(userfields: UserFormField[]): void {
+  private sortUserFields(userfields: ExtendedUserFormField[]): void {
     //move the non zero Row to the end and sort by non zero row
     userfields.sort((field1, field2) => {
       if (field1?.Row === 0) {
@@ -565,7 +571,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param field field to get data
    * @param fieldType field type of the data
    */
-  private getArrayData(field: UserFormField, fieldType: string): ControlDataType[] {
+  private getArrayData(field: ExtendedUserFormField, fieldType: string): ControlDataType[] {
     const tempArray: ControlDataType[] = [];
     const fieldsData = this.formRawData?.Data?.filter((data) => data.FieldID === field.FieldID);
     if (fieldsData) {
@@ -583,7 +589,12 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param inGrid - boolean to identify if field is in grid or not
    * @returns appropriate display value
    */
-  private getData(field: UserFormField, row?: number, fieldType?: string, inGrid: boolean = false): ControlDataType {
+  private getData(
+    field: ExtendedUserFormField,
+    row?: number,
+    fieldType?: string,
+    inGrid: boolean = false
+  ): ControlDataType {
     if (this.formRawData.Data) {
       if (field.Type) {
         fieldType = field.Type;
@@ -685,7 +696,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                   haveRowId++;
                 }
               });
-              let fieldItem: UserFormField = {};
+              let fieldItem: ExtendedUserFormField = {};
               if (haveRowId) {
                 fieldItem = field.Fields.find(
                   (data) => thisFieldData.DisplayValue === data.RadioButtonValue && data.Row === row
@@ -720,7 +731,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param inGrid is check if field is part of a grid
    * @param inGroup is check if field is part of a group
    */
-  private addField(field: UserFormField, inGrid = false, inGroup: boolean): void {
+  private addField(field: ExtendedUserFormField, inGrid = false, inGroup: boolean): void {
     this.userFields.set(field.FieldID, field);
     const newField = this.buildField(field, inGrid, inGroup);
     if (Object.keys(newField).length >= 1) {
@@ -731,7 +742,12 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   }
 
   /**Add the user field configuration to row */
-  private addFieldToCol(field: UserFormField, colFields: FieldsGroupModel, inGrid = false, inGroup: boolean): void {
+  private addFieldToCol(
+    field: ExtendedUserFormField,
+    colFields: FieldsGroupModel,
+    inGrid = false,
+    inGroup: boolean
+  ): void {
     this.userFields.set(field.FieldID, field);
     const newField = this.buildField(field, inGrid, inGroup);
     if (Object.keys(newField).length >= 1) {
@@ -742,7 +758,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   }
 
   /** Build each field */
-  private buildField(field: UserFormField, inGrid: boolean, inGroup: boolean) {
+  private buildField(field: ExtendedUserFormField, inGrid: boolean, inGroup: boolean) {
     let fieldData = {};
     switch (field.Type) {
       case BaseFieldTypes.Group:
@@ -794,7 +810,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   }
 
   /** Parse incoming JSON into Group field */
-  private buildGridFieldGroup(parentField: UserFormField) {
+  private buildGridFieldGroup(parentField: ExtendedUserFormField) {
     const groupFields = parentField.Fields.map((field) => {
       return this.addField(field, false, true);
     });
@@ -970,7 +986,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * Returns help text for the field.
    * @param field Instance of the field.
    */
-  private getInstructions(field: UserFormField): string {
+  private getInstructions(field: ExtendedUserFormField): string {
     return (field && field.HelpText) || '';
   }
 
@@ -1768,7 +1784,12 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
             fieldGroup: [],
             className: 'col',
           };
-          userFieldsInColumn?.forEach((childField) => {
+          userFieldsInColumn?.forEach((childField, index) => {
+            /**This section is used to identify the first element in a tab */
+            if (index === 0) {
+              childField.FirstTabElement = true;
+            }
+            /**End */
             this.userFields.set(childField.FieldID, childField);
 
             if (this.getGroupFieldType(childField.Type) === 'group') {
@@ -2208,7 +2229,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   }
 
   /** Build each field */
-  private buildGridFields(field: UserFormField) {
+  private buildGridFields(field: ExtendedUserFormField) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let fieldData: any = {};
     // this.addField(field)
