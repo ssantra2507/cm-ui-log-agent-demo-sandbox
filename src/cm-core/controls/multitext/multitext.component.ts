@@ -1,5 +1,11 @@
 import { Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, Output, ViewChild } from '@angular/core';
-import { ControlContainer, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, FormGroupDirective } from '@angular/forms';
+import {
+  ControlContainer,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  FormGroupDirective,
+} from '@angular/forms';
 import { hasValue } from '../../classes/utilities';
 
 /** component declarator for the multi text field */
@@ -128,7 +134,6 @@ export class MultitextComponent implements OnChanges {
     if (this.disabled || this.inputDisabled) {
       fa.disable();
     }
-    this.changed.emit(fa.value);
   }
 
   /** Clean one item */
