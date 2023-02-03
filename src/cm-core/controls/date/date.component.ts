@@ -88,7 +88,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   }
   /** getter for has Invalid date */
   public get currentDateError() {
-    return this.currentDateErrorMessage;
+    return (this.currentDateErrorMessage = '');
   }
 
   /** Getter for value
