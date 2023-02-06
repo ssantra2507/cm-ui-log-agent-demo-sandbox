@@ -246,7 +246,8 @@
             (keyup)="closeValidationToast($event)"
             (onblur)="closeValidationToast()"
             fieldLabelText="Facility"
-            (onfocus)="dictionaryDropdownLeftAlignment('-200px')"
+            (onfocus)="isIpadScreen() ? dictionaryDropdownLeftAlignment('0px') : dictionaryDropdownLeftAlignment('-200px')"
+            [detachFromBody]="true"
           ></cm-dictionary>
         </div>
       </div>

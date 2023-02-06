@@ -42,6 +42,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   @ViewChild('typeahead') private typeahead: ElementRef;
 
+  /** controlling if the tooltip container should not be attached to the body.
+   * Used in case, to avoid tooltip conflicts with global styling
+   */
+  @Input() detachFromBody: boolean = false;
+
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') private autoFocus: string = null;
   /** autofocus setter */

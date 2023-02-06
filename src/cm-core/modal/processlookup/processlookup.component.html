@@ -34,7 +34,7 @@
 <!-- Search Control Line -->
 <div #processFocusForm [formGroup]="lookupForm" (keyup)="searchOnEnter($event)">
   <div class="row mx-2 mt-2">
-    <div class="col-md-4 p-1 align-self-end">
+    <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-md-3' : 'col-md-4'">
       <div class="font-weight-bold">Date From</div>
       <div class="form-icon-wrapper mt-2">
         <cm-date
@@ -44,7 +44,7 @@
         ></cm-date>
       </div>
     </div>
-    <div class="col-md-4 p-1 align-self-end">
+    <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-md-3' : 'col-md-4'">
       <div class="font-weight-bold">Date To</div>
       <div class="form-icon-wrapper mt-2">
         <cm-date
@@ -63,7 +63,7 @@
         </select>
       </div>
     </div>
-    <div class="col-2 p-1 align-self-end">
+    <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-4' : 'col-2'">
       <div class="font-weight-bold">Last Updated By</div>
       <div class="form-icon-wrapper mt-2">
         <cm-dictionary
@@ -71,7 +71,8 @@
           filterParameter="UserDefnUsers"
           formControlName="lastUpdatedBy"
           fieldLabelText="Last Updated By"
-          (onfocus)="dictionaryDropdownLeftAlignment('-200px')"
+          (onfocus)="isIpadScreen() ? dictionaryDropdownLeftAlignment('0px') : dictionaryDropdownLeftAlignment('-200px')"
+          [detachFromBody]="true"
         ></cm-dictionary>
       </div>
     </div>

@@ -22,7 +22,7 @@
   [isTextControl]="true"
   [adaptivePosition]="false"
   placement="top"
-  container="body"
+  [container]="detachFromBody ? null : 'body'"
 >
   <input
     type="text"
