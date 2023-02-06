@@ -27,7 +27,7 @@ import {
   OpenitemsService,
 } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { fieldMarkupText, Utilities } from '../../classes/utilities';
+import { fieldMarkupText, MAX_WINDOW_WIDTH_IPAD, Utilities } from '../../classes/utilities';
 import { CMValidators } from '../../classes/validators';
 
 /**
@@ -758,5 +758,9 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
     }
 
     this.paginationTableHeight = clientHeight - this.originalTopPosition - 160;
+  }
+
+  public isIpadScreen(): boolean {
+    return window.innerWidth < MAX_WINDOW_WIDTH_IPAD;
   }
 }

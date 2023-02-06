@@ -39,7 +39,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { DictionaryEnum } from '../../classes/dictionaries';
-import { fieldMarkupText, Utilities } from '../../classes/utilities';
+import { fieldMarkupText, MAX_WINDOW_WIDTH_IPAD, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
 
@@ -2266,5 +2266,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       recentTopPosition -
       footerAdjustment +
       (this.oldIsContainsNameSearch || this.oldIsEntriesWithDataOnlyShown ? 0 : 20);
+  }
+
+  public isIpadScreen(): boolean {
+    return window.innerWidth < MAX_WINDOW_WIDTH_IPAD;
   }
 }
