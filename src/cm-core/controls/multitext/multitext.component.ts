@@ -75,10 +75,13 @@ export class MultitextComponent implements OnChanges {
   private pTemplateItem = {};
   /** Host Binding for template item */
   @HostBinding('attr.templateItem') TemplateItem = null;
+  dictKeyValue: string;
   /** Value for template item */
   @Input() set templateItem(value: {}) {
     this.pTemplateItem = value;
     this.TemplateItem = value;
+    //capturing the key of an object at 0 position
+    this.dictKeyValue = Object.keys(this.templateItem)[0];
   }
 
   /** Get template item */
@@ -121,6 +124,14 @@ export class MultitextComponent implements OnChanges {
     }
     // Load the form array so it has enough positions to patch
     if (this.parentArray) {
+      //checking the parentArray-- if the length of the parentArray is one and it object's key has empty value then making the parentArray to [] to avoid rendering multiple controls because from the bove if condition we already generating one control by default.
+      if (
+        this.parentArray.length > 0 &&
+        this.parentArray.length < 2 &&
+        this.parentArray?.[0]?.[this.dictKeyValue].trim().length === 0
+      ) {
+        this.parentArray.length = 0;
+      }
       // eslint-disable-next-line @typescript-eslint/prefer-for-of
       for (let i = 0; i < this.parentArray.length; i++) {
         fa.push(this.fb.group(this.templateItem));
