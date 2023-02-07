@@ -49,9 +49,8 @@
             </div>
             <div class="container-fluid focus-container">
               <div
-                class="container-fluid mt-3"
+                class="container-fluid mt-3 container-alignment"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-user-fields
                   *ngIf="theData?.RootField"
