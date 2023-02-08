@@ -190,7 +190,9 @@ export class DischargeGeneralComponent
   }
 
   public clearErrorMsg(): void {
-    this.diagnosisErrorMessage = '';
+    if (this.theForm?.get('Diagnoses')?.valid) {
+      this.diagnosisErrorMessage = '';
+    }
   }
 
   /** Detect window width of browser */
