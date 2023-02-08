@@ -1,10 +1,10 @@
 <ng-template #itemTemplate let-item="item" let-index="index" let-query="query">
   <div [style.width.px]="typeAheadWidth(typeahead?.clientWidth)">
     <div class="row item-row">
-      <div class="col-10 col-md-9 item-name-column">
+      <div class="col-10 item-name-column">
         <div class="fs-md item-name-dict" [title]="item.Name" [innerHTML]="getStyledText(item.Name, query)"></div>
       </div>
-      <div class="col-2 col-md-3 item-code">
+      <div class="col-2 item-code">
         <div class="fs-md item-code" [title]="item.Code" [innerHTML]="getStyledText(item.Code, query)"></div>
       </div>
     </div>
