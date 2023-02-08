@@ -101,7 +101,9 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
           if (this.openitemsService.getItemProp(index, 'isDirty') as boolean) {
             closeOK = false;
             // ModuleComponent will act when it detects a "Cancel" action in the service, and then resets it.
-            this.openitemsService.loadAction = 'C';
+            // this.openitemsService.loadAction = 'C';
+            //on click of cross icon of pills when there were unsaved changes, the above line leads to the restrict the particular pill to redirect to that pill and does not show the popup of discard changes.Because in module component its restricting or cancelling the form. so commenting the above line and calling the closePill().
+            this.openitemsService.closePill(index);
             this.pillClick(index);
           } else {
             this.openitemsService.removeLock(index);
