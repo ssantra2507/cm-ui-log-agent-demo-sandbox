@@ -17,7 +17,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-field-name]="fieldID"
             [formControl]="dateFC"
             name="date"
-            (changed)="setParentFC()"
+            (changed)="setParentFC(); markAsDirtyOnChange()"
             (onfocus)="hasFocus('date')"
             (onblur)="hasBlur('date'); onChange()"
             [disabled]="this.to.disabled"
@@ -37,7 +37,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [formControl]="timeFC"
             name="time"
             [value]="time"
-            (changed)="setParentFC()"
+            (changed)="setParentFC(); markAsDirtyOnChange()"
             (onfocus)="hasFocus('time')"
             (onblur)="hasBlur('time'); onChange()"
             [disabled]="this.to.disabled"
@@ -212,5 +212,11 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
       isDisplayValidation = true;
     }
     return isDisplayValidation;
+  }
+
+  markAsDirtyOnChange() {
+    const fa = this.field.formControl;
+    fa.markAsTouched();
+    fa.markAsDirty();
   }
 }
