@@ -88,6 +88,14 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   }
   /** getter for has Invalid date */
   public get currentDateError() {
+    const current = this.value;
+    const parts = current?.split('/');
+    const curredate: string = parts[2];
+    if (curredate < '1800' || this.currentDateErrorMessage !== '') {
+      this.bsValue = '';
+      this.value = '';
+    }
+
     return (this.currentDateErrorMessage = '');
   }
 
