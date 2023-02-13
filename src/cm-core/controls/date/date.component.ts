@@ -91,7 +91,8 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
     const current = this.value;
     const parts = current?.split('/');
     const curredate: string = parts[2];
-    if (curredate < '1800' || this.currentDateErrorMessage !== '') {
+
+    if (curredate < '1800') {
       this.bsValue = '';
       this.value = '';
     }
