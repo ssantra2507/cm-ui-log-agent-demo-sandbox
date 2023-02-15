@@ -7,28 +7,28 @@
           <div class="w-50"><cm-text formControlName="promptWidth" id="promptWidth"></cm-text></div>
         </div>
       </ng-container>
-      <ng-container *ngIf="fieldsToShow.fieldWidth">
-        <div class="col-sm-6 d-flex mt-2">
-          <label class="label-style">Field Width:</label>
-          <div class="w-50"><cm-text formControlName="fieldWidth" id="fieldWidth"></cm-text></div>
-        </div>
-      </ng-container>
       <ng-container *ngIf="fieldsToShow.layoutRow">
         <div class="col-sm-6 d-flex mt-2">
           <label class="label-style">Row:</label>
           <div class="w-50"><cm-text formControlName="layoutRow" id="layoutRow"></cm-text></div>
         </div>
       </ng-container>
-      <ng-container *ngIf="fieldsToShow.fieldHeight">
+      <ng-container *ngIf="fieldsToShow.fieldWidth">
         <div class="col-sm-6 d-flex mt-2">
-          <label class="label-style">Field Height:</label>
-          <div class="w-50"><cm-text formControlName="fieldHeight" id="fieldHeight"></cm-text></div>
+          <label class="label-style">Field Width:</label>
+          <div class="w-50"><cm-text formControlName="fieldWidth" id="fieldWidth"></cm-text></div>
         </div>
       </ng-container>
       <ng-container *ngIf="fieldsToShow.layoutColumn">
         <div class="col-sm-6 d-flex mt-2">
           <label class="label-style">Column:</label>
           <div class="w-50"><cm-text formControlName="layoutColumn" id="layoutColumn"></cm-text></div>
+        </div>
+      </ng-container>
+      <ng-container *ngIf="fieldsToShow.fieldHeight">
+        <div class="col-sm-6 d-flex mt-2">
+          <label class="label-style">Field Height:</label>
+          <div class="w-50"><cm-text formControlName="fieldHeight" id="fieldHeight"></cm-text></div>
         </div>
       </ng-container>
     </div>
