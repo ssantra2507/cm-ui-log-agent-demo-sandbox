@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import * as JQuery from 'jquery';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { MenuItem } from 'primeng/api';
+import { MegaMenuItem, MenuItem } from 'primeng/api';
 import { ToastrService } from 'ngx-toastr';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.component';
@@ -24,16 +24,18 @@ type UICMFunction = FunctionListItem & CMFunction;
 
 /** Export Class for MenuService */
 export class MenuService {
+  /** Care Management Functions class */
+  private cmFunctions: CareManagementFunctions;
+  /** Stored Header Menu Bar Items List */
+  private storedHeaderMenuItems: MenuItem[];
   /** JSON Array for loading the Entry menu and rendering through user security */
   private entryArray: CMFunction[] = [];
   /** JSON Array for loading the Lookup menu and rendering through user security */
   private lookupArray: CMFunction[] = [];
-  /** Care Management Functions class */
-  private cmFunctions: CareManagementFunctions;
-  /** Stored Header Menu Items List */
-  private storedHeaderMenuItems: MenuItem[];
-
+  /** JSON Array for loading the Form Designer menu and rendering through user security */
   private formDesignerRDESubMenuArray: CMFunction[] = [];
+  /** JSON Array for loading the Mega Menu and rendering through user security */
+  private megaMenuArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
 
@@ -53,15 +55,71 @@ export class MenuService {
     });
   }
 
-  /** getMenuItems is the main point of entry
+  /** getMegaMenuItems is the main point of entry for Mega Menu Module
+   * @returns MegaMenuItem[] - An array of menu items within MegaMenuItem wrapper
+   */
+  public getMegaMenuItems(): MegaMenuItem[] {
+    // Initialize MegaMenu Header
+    let megaMenuItems = [] as MegaMenuItem[];
+    megaMenuItems = [
+      {
+        label: 'Function',
+        styleClass: 'p-menuitem-showdrop text-center',
+        items: [],
+      },
+    ];
+
+    // Add MenuItems as needed for MegaMenu structure
+    if (this.megaMenuArray.length > 0) {
+      // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
+      for (const [index, cmFunction] of this.megaMenuArray.entries()) {
+        const columns = new Array<MenuItem>();
+        const rows = new Array<MenuItem>();
+        const i = { items: [] } as MenuItem;
+        // Create Header Row
+        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
+        // Loop cmFunction SubMenus to set remaining row items
+        for (const sub of cmFunction.SubMenus) {
+          i.items.push(this.buildMenuItem(sub, false));
+        }
+        // Push Items into MenuItem[] rows array
+        rows.push(i);
+        // Push MenuItem[] rows array into MenuItem[] columns array
+        columns.push(rows[0]);
+        // Push MenuItem[] columns array into MegaMenuItem[] array
+        //  Some columns allow for two module sections (e.g. QM and CM)
+        //  Use comparisons between coupled modules to determine positioning in column, if applicable
+        if (
+          cmFunction.DisplayName === 'Case Management' &&
+          this.megaMenuArray[index - 1]?.DisplayName === 'Quality Management'
+        ) {
+          megaMenuItems[0].items[index - 1].push(rows[0]);
+        } else if (
+          cmFunction.DisplayName === 'Focus Study' &&
+          this.megaMenuArray[index - 1]?.DisplayName === 'Data Vision'
+        ) {
+          megaMenuItems[0].items[index - 1].push(rows[0]);
+        } else {
+          megaMenuItems[0].items.push(columns);
+        }
+      }
+    }
+    return megaMenuItems;
+  }
+
+  /** getMenuItems is the main point of entry for MenuBar Module
    * @param isHeader - boolean - To determine if this is the header - Affects what event to trigger
    * @returns MenuItem[] - An array of menu items
    */
   public getMenuItems(isIPadScreen: boolean = false): MenuItem[] {
+    // Initialize menu items if not already done so
+    //  This may no longer be needed since called within header component ngOnInit()
     if (this.storedHeaderMenuItems === undefined || this.storedHeaderMenuItems === null) {
       this.securityFilterMenus();
     }
+    // Store menu items to memory
     let menuItems = this.storedHeaderMenuItems;
+    // If Menu has not been loaded prior, build out MenuBar module for use in HTML
     if (!menuItems) {
       menuItems = [] as MenuItem[];
       if (this.entryArray.length > 0) {
@@ -143,15 +201,18 @@ export class MenuService {
   public securityFilterMenus(): void {
     this.loadMenuArrays();
     // Once they're loaded, apply user specific security
+    this.traverseCMFunctionForAccess(this.megaMenuArray);
     this.traverseCMFunctionForAccess(this.entryArray);
     this.traverseCMFunctionForAccess(this.lookupArray);
-    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray)
+    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray);
   }
 
   /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
    * @param isHeader - boolean - Defaults to false - To determine if this is the header - Affects what event to trigger
    */
   private loadMenuArrays(): void {
+    // MegaMenu
+    this.megaMenuArray = this.cmFunctions.getMegaMenuNavigationMenu();
     // EntryArray
     this.entryArray = this.cmFunctions.getEntryNavigationMenu();
     // LookupArray
@@ -359,6 +420,7 @@ export class MenuService {
   }
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
+    this.megaMenuArray = null;
     this.entryArray = null;
     this.lookupArray = null;
     this.storedHeaderMenuItems = null;
