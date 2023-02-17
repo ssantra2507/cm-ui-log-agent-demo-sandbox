@@ -13,7 +13,7 @@ import {
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
-import { MenuItem, PrimeIcons } from 'primeng/api';
+import { MegaMenuItem, MenuItem, PrimeIcons } from 'primeng/api';
 import { MidasAuthType, SecurityDefn } from 'projects/cm-midas-api';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -53,6 +53,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public menuItemsRight: MenuItem[];
   /** array of menuitemsCenter for the menubar  */
   private menuItemsCenter: MenuItem[];
+  /** array of items for the megaMenu */
+  private megaMenuItems: MegaMenuItem[];
   /** Variable for getting initial innerwidth of the window */
   private windowWidth: number;
 
@@ -100,8 +102,12 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     await this.loadClientOnlyURL();
 
+    // Get Menu Structure and Filter based on permissions
     this.menuService.securityFilterMenus();
+    // Set Menus (standard)
     this.setMenuItems();
+    // Set Mega Menu
+    this.megaMenuItems = this.menuService.getMegaMenuItems();
 
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
