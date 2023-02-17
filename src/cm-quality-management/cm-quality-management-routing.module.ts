@@ -3,69 +3,61 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
-import { QualityManagementComponent } from './quality-management/quality-management.component';
-import { QualityReviewComponent } from './quality-review/quality-review.component';
-import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
-import { CriticalCareComponent } from './critical-care/critical-care.component';
-import { SurgeryComponent } from './surgery/surgery.component';
-import { BloodBankComponent } from './blood-bank/blood-bank.component';
-import { NeonatalComponent } from './neonatal/neonatal.component';
-import { ObstetricsComponent } from './obstetrics/obstetrics.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
   {
     path: 'qualitymanagement/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: QualityManagementComponent,
+    loadComponent: () => import('./quality-management/quality-management.component').then(m => m.QualityManagementComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'qualitymanagement/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: QualityManagementComponent,
+    loadComponent: () => import('./quality-management/quality-management.component').then(m => m.QualityManagementComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'qualityreview/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: QualityReviewComponent,
+    loadComponent: () => import('./quality-review/quality-review.component').then(m => m.QualityReviewComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'qualityreview/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: QualityReviewComponent,
+    loadComponent: () => import('./quality-review/quality-review.component').then(m => m.QualityReviewComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'drugtherapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: DrugTherapyComponent,
+    loadComponent: () => import('./drug-therapy/drug-therapy.component').then(m => m.DrugTherapyComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'drugtherapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: DrugTherapyComponent,
+    loadComponent: () => import('./drug-therapy/drug-therapy.component').then(m => m.DrugTherapyComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'criticalcare/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: CriticalCareComponent,
+    loadComponent: () => import('./critical-care/critical-care.component').then(m => m.CriticalCareComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'criticalcare/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: CriticalCareComponent,
+    loadComponent: () => import('./critical-care/critical-care.component').then(m => m.CriticalCareComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -73,28 +65,28 @@ const routes: Routes = [
 
   {
     path: 'surgery/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: SurgeryComponent,
+    loadComponent: () => import('./surgery/surgery.component').then(m => m.SurgeryComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'surgery/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: SurgeryComponent,
+    loadComponent: () => import('./surgery/surgery.component').then(m => m.SurgeryComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'bloodbank/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: BloodBankComponent,
+    loadComponent: () => import('./blood-bank/blood-bank.component').then(m => m.BloodBankComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'bloodbank/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: BloodBankComponent,
+    loadComponent: () => import('./blood-bank/blood-bank.component').then(m => m.BloodBankComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -102,14 +94,14 @@ const routes: Routes = [
 
   {
     path: 'neonatal/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: NeonatalComponent,
+    loadComponent: () => import('./neonatal/neonatal.component').then(m => m.NeonatalComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'neonatal/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: NeonatalComponent,
+    loadComponent: () => import('./neonatal/neonatal.component').then(m => m.NeonatalComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
@@ -117,14 +109,14 @@ const routes: Routes = [
 
   {
     path: 'obstetrics/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
-    component: ObstetricsComponent,
+    loadComponent: () => import('./obstetrics/obstetrics.component').then(m => m.ObstetricsComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'obstetrics/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
-    component: ObstetricsComponent,
+    loadComponent: () => import('./obstetrics/obstetrics.component').then(m => m.ObstetricsComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
