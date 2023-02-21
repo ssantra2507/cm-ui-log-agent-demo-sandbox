@@ -87,7 +87,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   onCommentIconClick() {
     const modalOptions = Utilities.getModalOptions<GridCommentComponent>(
       {
-        title: 'Comments',
+        title: this.field?.data?.fieldName,
         subTitle: '',
         formControl: this.formControl,
         fieldData: this.fieldData,
