@@ -435,6 +435,7 @@
               (longPress)="EncPrivateName.show()"
               (hideTooltip)="EncPrivateName.hide()"
               [isDisabled]="utils.isBsTooltipHidden"
+              [ngClass]="isPrivate('Name') ? 'private-prefix' : ''"
             >
               {{
                 isPrivate('Name') ? ' (Name)' : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
