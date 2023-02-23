@@ -71,8 +71,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public dictBeginsWith: string;
   /** dictionary search by */
   public dictSearchBy = 'Description';
-  /** has rows selected boolean flag */
-  public hasRowsSelected = false;
   /** currentPageView indicates which page of a batch is being viewed */
   private currentPageView: number;
   /** selected data array which is used to indicate what data is selected to return to the host */
@@ -400,8 +398,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public loadBatch(action: 'next' | 'previous' | 'page', batchNumber: number): void {
     // Don't update without a batch number, user could be inputting data
     if (batchNumber && batchNumber !== this.currentPageView) {
-      // Deselect all entries
+      // Deselect all entries and reset selection keys
       this.deselectAll();
+      this.lookupGrid.selectionKeys = {};
       this.subSink.sink = this.dictionaryService
         .getBatch(action, this.paging.WorkID, batchNumber)
         .subscribe((response) => {
@@ -438,7 +437,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
             delete this.lookupGrid.selectionKeys[event.data.OID];
           }
         }
-        this.hasRowsSelected = this.lookupGrid.selection.length !== 0;
         this.selectedRows = this.lookupGrid.selection;
         // Doubleclick works like a click in single selectMode.
         if (event.originalEvent.type === 'dblclick') {
@@ -453,7 +451,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
    */
   public onRowUnselect(): void {
     if (this.selectionMode === 'multiple') {
-      this.hasRowsSelected = this.lookupGrid.selection.length !== 0;
       this.selectedRows = this.lookupGrid.selection;
     }
   }
@@ -502,11 +499,17 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.gridHeight = gh + 'px';
   }
 
-  /** deselectAll - deselects any entries in the lookup grid. Usually used during pagination, only on multiples */
+  /** deselectAll - deselects any entries in the lookup grid. Used primarily during pagination. */
   public deselectAll(): void {
     this.selectedRows = [];
-    this.hasRowsSelected = false;
     this.lookupGrid.selection = null;
+  }
+
+  /** rowsSelected - returns count of rows selected by lookupGrid.selectionKeys object.
+   * @returns number of rows selected on current page
+   */
+  public rowsSelected(): number {
+    return this.lookupGrid?.selectionKeys ? Object.keys(this.lookupGrid?.selectionKeys).length : 0;
   }
 
   /** save - Saves the form */
