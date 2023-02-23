@@ -234,7 +234,7 @@
           <div class="col m-2">
             <button
               class="btn btn-primary float-right btn-rounded pl-4 pr-4"
-              [attr.disabled]="!this.hasRowsSelected ? 'true' : null"
+              [attr.disabled]="!rowsSelected() ? 'true' : null"
               (click)="save()"
             >
               Done
