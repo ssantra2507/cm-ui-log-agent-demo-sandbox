@@ -71,10 +71,13 @@ textarea.h-500 {
 }
 
 .key-position {
-  position: absolute;
+  position: relative;
   top: 5px;
-  right: 12px;
-  color: $alloy-dark-icon-color;
+  right: 25px;
+}
+.new-comment {
+  width: 100%;
+  display: flex;
 }
 
 .greyed-out {
