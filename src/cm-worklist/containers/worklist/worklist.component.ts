@@ -245,13 +245,14 @@ export class WorklistComponent
 
   /**  current scroll position */
   private scrollPosition: number = 0;
+  private scrollPositionleft: number = 0;
 
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
   /** work list scrollable element */
 
   private get scrollElement(): JQuery<HTMLElement> {
-    return JQuery('.p-datatable-unfrozen-view div.p-datatable-scrollable-body');
+    return JQuery('.p-datatable .p-datatable-wrapper');
   }
 
   /** handler to store data on refresh */
@@ -302,13 +303,9 @@ export class WorklistComponent
     super(openItemsService, modalService, router);
   }
   ngAfterViewChecked(): void {
-    const frozenBody: HTMLElement | null = document.querySelector(
-      '.p-datatable-frozen-view .p-datatable-scrollable-body'
-    );
+    const frozenBody: HTMLElement | null = document.querySelector('.p-datatable .p-datatable-wrapper');
 
-    const scrollableArea: HTMLElement | null = document.querySelector(
-      '.p-datatable-unfrozen-view .p-datatable-scrollable-body'
-    );
+    const scrollableArea: HTMLElement | null = document.querySelector('.p-datatable .p-datatable-wrapper');
     if (frozenBody && scrollableArea) {
       if (scrollableArea.clientWidth < scrollableArea.scrollWidth) {
         if (frozenBody.style.maxHeight === scrollableArea.style.maxHeight) {
@@ -385,6 +382,7 @@ export class WorklistComponent
         this.isLoaded = true;
         this.scrollElement.bind('scroll wheel DOMMouseScroll mousewheel keyup', this.onWorkListScroll);
         this.scrollElement.scrollTop(this.scrollPosition);
+        this.scrollElement.scrollLeft(this.scrollPositionleft);
       }
     }, 100);
   }
@@ -403,6 +401,15 @@ export class WorklistComponent
         }
       } else {
         this.scrollPosition = scrollElement.scrollTop;
+      }
+    }
+    if (scrollElement?.scrollLeft >= 0) {
+      if (event?.originalEvent?.deltaY > 0 && scrollElement.scrollLeft === 0) {
+        if (this.scrollElement?.length > 0) {
+          this.scrollPositionleft = this.scrollElement[0].scrollLeft - this.scrollElement[0].clientLeft;
+        }
+      } else {
+        this.scrollPositionleft = scrollElement.scrollLeft;
       }
     }
   };
@@ -792,6 +799,7 @@ export class WorklistComponent
 
         // Reset scroll position for page navigation.
         this.scrollPosition = 0;
+        this.scrollPositionleft = 0;
         this.setWorkListScroll();
       },
       (err) => {
@@ -1925,6 +1933,7 @@ export class WorklistComponent
       this.columnSettings = storedData.columnSetings;
       this.accessLogID = storedData.accessLogID;
       this.scrollPosition = storedData.scrollPosition;
+      this.scrollPositionleft = storedData.scrollPositionleft;
     } else {
       this.openItemsService.setItemRoute(this.footerItemIndex, '/worklist/' + this.footerItemIndex);
     }
@@ -1974,6 +1983,7 @@ export class WorklistComponent
       columnSetings: this.columnSettings,
       accessLogID: this.accessLogID,
       scrollPosition: this.scrollPosition,
+      scrollPositionleft: this.scrollPositionleft,
     };
   }
 

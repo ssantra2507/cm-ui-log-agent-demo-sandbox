@@ -35,6 +35,7 @@ export interface WorklistStorageEntity extends PillEntity {
   rulesInfo: SmarTrackWorklistUIUXRuleInfo[];
   columnSetings: SmarTrackWorklistColumnSettings;
   scrollPosition: number;
+  scrollPositionleft: number;
 }
 
 export type BatchPayload = {
