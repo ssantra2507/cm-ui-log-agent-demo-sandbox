@@ -60,7 +60,7 @@
         <span *ngIf="getOldComment().length > 0" class="textboxlabel">Add Comment<br /></span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
         <div class="anchor">
-          <span [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment">
+          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment">
             <textarea
               #inp
               #textarea
@@ -80,16 +80,16 @@
               (change)="onValueChange()"
               [style.width]="'100%'"
             ></textarea>
-          </span>
-          <span
-            *ngIf="secure"
-            class="key-position"
-            tooltip="Secure Comment.
+            <span
+              *ngIf="secure"
+              class="key-position"
+              tooltip="Secure Comment.
 Comments will not be editable
 once the form is saved."
-            placement="bottom"
-            ><i class="fas fa-key"></i
-          ></span>
+              placement="bottom"
+              ><i class="fas fa-key"></i
+            ></span>
+          </div>
         </div>
         <span *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters')" class="text-invalid pt-1">{{
           ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters']
