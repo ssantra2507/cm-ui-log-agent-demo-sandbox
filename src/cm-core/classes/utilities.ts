@@ -332,7 +332,9 @@ export class Utilities {
     if (field.hasError('invalidWeight')) {
       return 'Invalid Weight';
     }
-
+    if (field.hasError('invalidPhone')) {
+      return 'Enter a valid Phone';
+    }
     return '';
   }
 

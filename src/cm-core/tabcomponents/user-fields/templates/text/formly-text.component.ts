@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
 
@@ -28,6 +29,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
+          <span *ngIf="formControl.status === 'INVALID'" class="text-invalid">
+            {{ validationError(formControl, '', false) }}
+          </span>
         </div>
         <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 pl-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
@@ -40,6 +44,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Export Class for FormlyTextComponent */
 export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
+  /** validation error */
+  public validationError = Utilities.validationError;
+  /** name of grid */
   gridName: string = '';
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
