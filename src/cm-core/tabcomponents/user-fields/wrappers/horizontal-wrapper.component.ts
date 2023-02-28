@@ -164,8 +164,9 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
     map((validationDisplayStatus) => {
       return (
         this.showErrMsgForCommentAndWordProcessing() &&
-        // TextSingle errors are shown during data entry via formly-text component (do not duplicate error on form)
-        this.fieldData.fieldType !== this.baseFieldTypes.TextSingle &&
+        // TextSingle validation errors are shown during data entry via formly-text component with exception of 'field required'
+        (this.fieldData.fieldType !== this.baseFieldTypes.TextSingle ||
+          (this.fieldData.fieldType === this.baseFieldTypes.TextSingle && this.field?.formControl?.errors?.required)) &&
         (validationDisplayStatus ||
           (this.field.formControl.value && this.fieldData.isDisplayValidation && validationDisplayStatus === false))
       );

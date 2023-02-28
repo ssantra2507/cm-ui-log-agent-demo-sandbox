@@ -29,7 +29,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
-          <span *ngIf="formControl.status === 'INVALID'" class="text-invalid">
+          <span
+            *ngIf="formControl.status === 'INVALID'"
+            class="text-invalid"
+            [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
+          >
             {{ validationError(formControl, '', false) }}
           </span>
         </div>
@@ -39,7 +43,17 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
-  styles: [],
+  styles: [
+    `
+      .required {
+        display: none;
+      }
+      .not-required {
+        padding-top: 8px;
+        padding-left: 8px;
+      }
+    `,
+  ],
 })
 
 /** Export Class for FormlyTextComponent */
