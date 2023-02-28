@@ -1081,3 +1081,11 @@ export function isComputedRuleAction(ruleAction: RuleAction) {
     ruleAction === RuleAction.ComputeCategorical
   );
 }
+
+/** checks whether the fieldType uses a formly-text element
+ * @param fieldType - fieldtype
+ * @returns - true if the field type is TextSingle, Numeric, etc.
+ */
+export function isTextField(fieldType: string): boolean {
+  return fieldType === BaseFieldTypes.TextSingle || fieldType === BaseFieldTypes.Numeric;
+}
