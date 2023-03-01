@@ -161,10 +161,10 @@ Inline styles moved to class
   margin-left: auto;
 }
 .app-mode-rde-row {
-  position: relative;
-  padding-top: 6px;
-  padding-bottom: 20px;
+  padding-top: 6px !important;
+  padding-bottom: 20px !important;
 }
+
 .white-space-nw {
   white-space: nowrap;
 }
