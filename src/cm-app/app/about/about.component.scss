@@ -116,3 +116,14 @@ textarea::-webkit-scrollbar-thumb {
   background-blend-mode: #dadddc;
   border-radius: 0.2em;
 }
+
+.min-w-50-px {
+  min-width: 50px;
+}
+
+.dis-inline-block {
+  display: inline-block;
+}
+.w-30-px {
+  width: 30px !important;
+}
