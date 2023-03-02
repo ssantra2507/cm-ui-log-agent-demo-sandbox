@@ -246,7 +246,9 @@
             (keyup)="closeValidationToast($event)"
             (onblur)="closeValidationToast()"
             fieldLabelText="Facility"
-            (onfocus)="isIpadScreen() ? dictionaryDropdownLeftAlignment('0px') : dictionaryDropdownLeftAlignment('-200px')"
+            (onfocus)="
+              isIpadScreen() ? dictionaryDropdownLeftAlignment('0px') : dictionaryDropdownLeftAlignment('-200px')
+            "
             [detachFromBody]="true"
           ></cm-dictionary>
         </div>
@@ -526,7 +528,10 @@
       Select a Patient to View Encounter Data
     </div>
     <div class="m-auto unhappy-text text-center" [hidden]="isNoEncountersMessageShown">
-      No Encounters to show
+      <div *ngIf="isEncounterLoaded" class="m-auto unhappy-text text-center" [ngClass]="getSearchStatusClass()">
+        Data loading, please wait...
+      </div>
+      <div *ngIf="!isEncounterLoaded" class="m-auto unhappy-text text-center">No Encounters to show</div>
       <div *ngIf="newEncounterButtonEnabled()" class="add-encounter-block">
         <p class="mb-1" style="font-size: 12px">Didn't find what you were looking for?</p>
         <button class="btn text-conduentblue font-weight-bold" (click)="openNewEncounter()">Add Encounter...</button>
