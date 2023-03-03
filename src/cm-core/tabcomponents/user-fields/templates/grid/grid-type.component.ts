@@ -98,7 +98,7 @@ enum minWidth {
             let-column="col"
           >
             <div class="grid-mandatory-row">
-              <div *ngIf="!fieldData.isInquiry && col.field.Mandatory">
+              <div *ngIf="!fieldData.isInquiry && col.field?.Mandatory">
                 <span
                   style="color: {{
                     !fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex) ? '' : 'transparent'
@@ -476,7 +476,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     }
     // pad header column width for mandatory field flag (6px), if applicable
     let columnWidth = column?.width > width ? column.width : width;
-    if (header && column?.field.Mandatory) {
+    if (header && column?.field?.Mandatory) {
       columnWidth = columnWidth + 6;
     }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
