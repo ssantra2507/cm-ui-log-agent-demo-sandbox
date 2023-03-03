@@ -249,7 +249,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   private fieldId: string = '';
 
   /** Store grid mandatory fields */
-  private gridMandatoryFields: Map<string, unknown>;
+  private gridMandatoryFields: Map<string, unknown> = new Map();
 
   /** Used to check save button clik  */
   private isSaveButtonClicked = false;
@@ -322,11 +322,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.ruleService.setGridCurentRowIndex(this?.currentRow ? this.currentRow : 0);
 
     //get all the mandatory fields of the grid before the rule processed
-    this.gridMandatoryFields = new Map(
-      Object.entries({ ...this.fieldData.model?.isMandatory }).filter(
-        ([k, v]) => (this.fieldData.gridFields.includes(k) || k === this.fieldId) && v
-      )
-    );
+    this.updateGridMandatoryFieldsMap();
     this.addGridMandatoryFields();
 
     this.ruleService.canCheckGridValidations = true;
@@ -347,6 +343,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.subSink.sink = this.ruleService.validationDisplayStatus$.subscribe((value) => {
       this.isSaveButtonClicked = value;
       if (value) {
+        this.updateGridMandatoryFieldsMap();
+        this.processValidations();
         this.displayGridValidations(0);
       }
     });
@@ -877,7 +875,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @returns boolean
    */
   private checkGridMandatory(): boolean {
-    return this.ruleService?.context?.theModel?.isMandatory.get(this.fieldId) ?? false;
+    return (this.fieldData.model?.isMandatory?.get(this.fieldId) ?? false) as boolean;
   }
 
   /**
@@ -894,5 +892,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       column: this.to.columns[columnIndex]?.name,
       type: gridErrorType,
     };
+  }
+
+  updateGridMandatoryFieldsMap(): void {
+    this.fieldData?.model?.isMandatory?.forEach((v: boolean, k:string) => {
+      if ((this.fieldData?.gridFields?.includes(k) || k === this.fieldId) && v) {
+        this.gridMandatoryFields?.set(k,v)
+      }
+    })
   }
 }
