@@ -1,5 +1,11 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { FieldArrayType, FormlyFieldConfig } from '@ngx-formly/core';
 import { ColumnMode, TableColumn } from '@swimlane/ngx-datatable';
 import { filter } from 'rxjs/operators';
@@ -73,7 +79,7 @@ enum minWidth {
           *ngFor="let col of to.columns"
           [name]="col?.name"
           [prop]="col?.prop"
-          [width]="getColumnWidth(col)"
+          [width]="getColumnWidth(col, true)"
           canAutoResize="false"
         >
           <ng-template let-column="col" ngx-datatable-header-template>
@@ -92,8 +98,13 @@ enum minWidth {
             let-column="col"
           >
             <div class="grid-mandatory-row">
-              <div *ngIf="!fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex)">
-                <span>*</span>
+              <div *ngIf="!fieldData.isInquiry && col.field.Mandatory">
+                <span
+                  style="color: {{
+                    !fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex) ? '' : 'transparent'
+                  }};"
+                  >*</span
+                >
               </div>
               <div
                 class="m-0"
@@ -454,16 +465,22 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** Get Column Width Based on Field Type by checking Angular minimum width outline
    * @param column is the grid column object
+   * @param header boolean for returning adjusted header column width for mandatory columns
    * @return width of column
    */
-  public getColumnWidth(column): number {
+  public getColumnWidth(column, header: boolean = false): number {
     const type = column?.field?.Type;
     let width: minWidth = 150;
     if (type) {
       width = (minWidth as unknown)[type];
     }
+    // pad header column width for mandatory field flag (6px), if applicable
+    let columnWidth = column?.width > width ? column.width : width;
+    if (header && column?.field.Mandatory) {
+      columnWidth = columnWidth + 6;
+    }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return column?.width > width ? column.width : width;
+    return columnWidth;
   }
 
   /** Show Row Action
