@@ -1,5 +1,6 @@
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/public-api';
 
@@ -48,9 +49,12 @@ export class GridCommentComponent implements OnInit {
     public modalService: BsModalService
   ) {}
 
+  public fieldDataTypeProp: BaseFieldTypes = BaseFieldTypes.Comments;
+
   /** ngOnInit method for GridCommentComponent */
   ngOnInit() {
     this.initialValue = this.formControl.value;
+    this.fieldDataTypeProp = this.fieldData?.field?.Type;
   }
 
   /** close - closes the form without saving  */
