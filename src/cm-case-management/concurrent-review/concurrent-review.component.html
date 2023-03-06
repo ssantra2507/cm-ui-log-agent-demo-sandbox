@@ -55,9 +55,8 @@
                 [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
               >
                 <div
-                  class="container-fluid"
+                  class="container-fluid ovr-flw-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                  style="overflow-x: auto"
                 >
                   <cm-concurrent-review-general
                     [theForm]="this.theForm"
@@ -73,9 +72,8 @@
                 [customClass]="isTabValid('Payers') ? 'midastab' : 'midastab-invalid'"
               >
                 <div
-                  class="container-fluid"
+                  class="container-fluid ovr-flw-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                  style="overflow-x: auto"
                 >
                   <cm-concurrent-review-payers
                     [theForm]="this.theForm"
@@ -96,9 +94,8 @@
                 [customClass]="isTabValid('Referral') ? 'midastab' : 'midastab-invalid'"
               >
                 <div
-                  class="container-fluid"
+                  class="container-fluid ovr-flw-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                  style="overflow-x: auto"
                 >
                   <cm-concurrent-review-referral
                     [theForm]="this.theForm"
@@ -116,9 +113,8 @@
                 [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
               >
                 <div
-                  class="container-fluid"
+                  class="container-fluid ovr-flw-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                  style="overflow-x: auto"
                 >
                   <cm-tab-comments
                     *ngIf="!isLoading"
@@ -136,9 +132,8 @@
                 [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
               >
                 <div
-                  class="container-fluid"
+                  class="container-fluid ovr-flw-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                  style="overflow-x: auto"
                 >
                   <cm-tab-user-fields
                     *ngIf="episodeExtScreenData?.RootField"
@@ -156,9 +151,8 @@
                 [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
               >
                 <div
-                  class="container-fluid"
+                  class="container-fluid ovr-flw-x-auto"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                  style="overflow-x: auto"
                 >
                   <cm-tab-user-fields
                     *ngIf="seriesExtScreenData?.RootField"
