@@ -1,9 +1,22 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
 
 .form-header {
   display: flex;
 }
-
+.container-padding {
+  padding-left: 13px;
+  padding-right: 13px;
+}
+.remove-outline {
+  button:focus {
+    outline: none;
+  }
+}
+.br-1 {
+  border-right: 1px solid #627388;
+}
 .focus-name {
   width: 66%;
   padding-top: 10px;
