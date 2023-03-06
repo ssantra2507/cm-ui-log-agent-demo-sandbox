@@ -5,7 +5,7 @@ import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
-import { isIOSDevice } from '../../../classes/utilities';
+import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 
 /** component declarator for the Formly Horizontal Wrapper component */
 @Component({
@@ -164,9 +164,9 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
     map((validationDisplayStatus) => {
       return (
         this.showErrMsgForCommentAndWordProcessing() &&
-        // TextSingle validation errors are shown during data entry via formly-text component with exception of 'field required'
-        (this.fieldData.fieldType !== this.baseFieldTypes.TextSingle ||
-          (this.fieldData.fieldType === this.baseFieldTypes.TextSingle && this.field?.formControl?.errors?.required)) &&
+        // real-time validation errors are shown during data entry via formly-text component with exception of 'field required'
+        (!hasRealTimeValidation(this.fieldData.fieldType) ||
+          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required)) &&
         (validationDisplayStatus ||
           (this.field.formControl.value && this.fieldData.isDisplayValidation && validationDisplayStatus === false))
       );

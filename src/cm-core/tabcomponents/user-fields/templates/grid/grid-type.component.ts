@@ -1,5 +1,11 @@
 import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { FieldArrayType, FormlyFieldConfig } from '@ngx-formly/core';
 import { ColumnMode, TableColumn } from '@swimlane/ngx-datatable';
 import { filter } from 'rxjs/operators';
@@ -73,7 +79,7 @@ enum minWidth {
           *ngFor="let col of to.columns"
           [name]="col?.name"
           [prop]="col?.prop"
-          [width]="getColumnWidth(col)"
+          [width]="getColumnWidth(col, true)"
           canAutoResize="false"
         >
           <ng-template let-column="col" ngx-datatable-header-template>
@@ -92,8 +98,13 @@ enum minWidth {
             let-column="col"
           >
             <div class="grid-mandatory-row">
-              <div *ngIf="!fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex)">
-                <span>*</span>
+              <div *ngIf="!fieldData.isInquiry && col.field?.Mandatory">
+                <span
+                  style="color: {{
+                    !fieldData.isInquiry && isDisplayvalidation && hasRequiredError(col, rowIndex) ? '' : 'transparent'
+                  }};"
+                  >*</span
+                >
               </div>
               <div
                 class="m-0"
@@ -249,7 +260,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   private fieldId: string = '';
 
   /** Store grid mandatory fields */
-  private gridMandatoryFields: Map<string, unknown>;
+  private gridMandatoryFields: Map<string, unknown> = new Map();
 
   /** Used to check save button clik  */
   private isSaveButtonClicked = false;
@@ -322,11 +333,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.ruleService.setGridCurentRowIndex(this?.currentRow ? this.currentRow : 0);
 
     //get all the mandatory fields of the grid before the rule processed
-    this.gridMandatoryFields = new Map(
-      Object.entries({ ...this.fieldData.model?.isMandatory }).filter(
-        ([k, v]) => (this.fieldData.gridFields.includes(k) || k === this.fieldId) && v
-      )
-    );
+    this.updateGridMandatoryFieldsMap();
     this.addGridMandatoryFields();
 
     this.ruleService.canCheckGridValidations = true;
@@ -347,6 +354,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.subSink.sink = this.ruleService.validationDisplayStatus$.subscribe((value) => {
       this.isSaveButtonClicked = value;
       if (value) {
+        this.updateGridMandatoryFieldsMap();
+        this.processValidations();
         this.displayGridValidations(0);
       }
     });
@@ -454,16 +463,22 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** Get Column Width Based on Field Type by checking Angular minimum width outline
    * @param column is the grid column object
+   * @param header boolean for returning adjusted header column width for mandatory columns
    * @return width of column
    */
-  public getColumnWidth(column): number {
+  public getColumnWidth(column, header: boolean = false): number {
     const type = column?.field?.Type;
     let width: minWidth = 150;
     if (type) {
       width = (minWidth as unknown)[type];
     }
+    // pad header column width for mandatory field flag (6px), if applicable
+    let columnWidth = column?.width > width ? column.width : width;
+    if (header && column?.field?.Mandatory) {
+      columnWidth = columnWidth + 6;
+    }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return column?.width > width ? column.width : width;
+    return columnWidth;
   }
 
   /** Show Row Action
@@ -877,7 +892,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @returns boolean
    */
   private checkGridMandatory(): boolean {
-    return this.ruleService?.context?.theModel?.isMandatory.get(this.fieldId) ?? false;
+    return (this.fieldData.model?.isMandatory?.get(this.fieldId) ?? false) as boolean;
   }
 
   /**
@@ -894,5 +909,13 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       column: this.to.columns[columnIndex]?.name,
       type: gridErrorType,
     };
+  }
+
+  updateGridMandatoryFieldsMap(): void {
+    this.fieldData?.model?.isMandatory?.forEach((v: boolean, k:string) => {
+      if ((this.fieldData?.gridFields?.includes(k) || k === this.fieldId) && v) {
+        this.gridMandatoryFields?.set(k,v)
+      }
+    })
   }
 }

@@ -1081,3 +1081,15 @@ export function isComputedRuleAction(ruleAction: RuleAction) {
     ruleAction === RuleAction.ComputeCategorical
   );
 }
+
+/** checks whether the fieldType uses real-time validation responses (not 'On Save')
+ * @param fieldType - fieldtype
+ * @returns - true if the field type should display validations in real-time
+ */
+export function hasRealTimeValidation(fieldType: string): boolean {
+  return (
+    fieldType === BaseFieldTypes.TextSingle ||
+    fieldType === BaseFieldTypes.Numeric ||
+    fieldType === BaseFieldTypes.TimeField
+  );
+}
