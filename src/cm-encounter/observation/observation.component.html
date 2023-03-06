@@ -34,9 +34,8 @@
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-observation-general
                   [theForm]="this.theForm"
@@ -54,9 +53,8 @@
               [customClass]="isTabValid('DischargeDXProcedures') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-observation-dx-procedures
                   [theForm]="this.theForm"
@@ -73,9 +71,8 @@
               [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-comments
                   [theForm]="this.theForm"
@@ -93,9 +90,8 @@
               [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-user-fields
                   *ngIf="extScreenData?.RootField"
