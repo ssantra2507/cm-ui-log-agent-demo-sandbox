@@ -17,6 +17,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
   AuthenticationService,
@@ -55,12 +56,13 @@ export class FormDefinitionComponent
   public tabsFD: string[] = Object.keys(FDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for UFD */
   public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
+  public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
   public defaultPromptWidth: number;
   public fieldsTabData;
   /**type will find the form type eg: encounter,patient */
-  public type :string;
+  public type: string;
   public rulesTabData;
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
