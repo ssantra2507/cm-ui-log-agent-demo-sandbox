@@ -34,9 +34,8 @@
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-critical-care-general
                   [theForm]="this.theForm"
@@ -52,9 +51,8 @@
               [customClass]="isTabValid('Consultants') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-critical-care-consultants
                   [theForm]="this.theForm"
@@ -70,9 +68,8 @@
               [customClass]="isTabValid('Support') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-critical-care-support
                   [theForm]="this.theForm"
@@ -93,9 +90,8 @@
               [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-comments
                   [theForm]="this.theForm"
@@ -113,9 +109,8 @@
               [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-user-fields
                   *ngIf="extScreenData?.RootField"

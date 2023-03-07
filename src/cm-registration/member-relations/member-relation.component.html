@@ -34,9 +34,8 @@
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-member-relations-general
                   [theForm]="this.theForm"
@@ -52,9 +51,8 @@
               [customClass]="isTabValid('Consultants') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-member-relations-attribution
                   [theForm]="this.theForm"
@@ -70,9 +68,8 @@
               [customClass]="isTabValid('DepartmentReferrals') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-department-referrals
                   [theForm]="this.theForm"
@@ -93,9 +90,8 @@
               [customClass]="isTabValid('AgencyReferrals') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-agency-referrals
                   [theForm]="this.theForm"
@@ -116,9 +112,8 @@
               [customClass]="isTabValid('ProviderReferrals') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-provider-referrals
                   [theForm]="this.theForm"
@@ -139,9 +134,8 @@
               [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-comments
                   [theForm]="this.theForm"
@@ -159,9 +153,8 @@
               [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-user-fields
                   *ngIf="extScreenData?.RootField"
