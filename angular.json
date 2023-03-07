@@ -44,6 +44,8 @@
               "src/cm-app/distribution.js",
               "src/cm-app/distribution.development.js",
               "src/cm-app/assets",
+              "src/cm-app/web.config",
+
               {
                 "glob": "**/*",
                 "input": "node_modules/ngx-extended-pdf-viewer/assets/",
