@@ -6,6 +6,7 @@ import { AddReminderComponent } from './addreminder/addreminder.component';
 import { HomeComponent } from './home/home.component';
 import { LoginComponent } from './login/login.component';
 import { CriticalErrorComponent } from './ui/pages/criticalerror/criticalerror.component';
+import { PageNotFoundComponent } from './page-not-found.component';
 
 export const routes: Routes = [
   {
@@ -36,7 +37,8 @@ export const routes: Routes = [
   },
   {
     path: 'formdefinition',
-    loadChildren: () => import('src/cm-form-definition/cm-form-definition.module').then((m) => m.cmFormDefinitionModule),
+    loadChildren: () =>
+      import('src/cm-form-definition/cm-form-definition.module').then((m) => m.cmFormDefinitionModule),
     canActivate: [AuthenticationGuard],
   },
   {
@@ -122,7 +124,9 @@ export const routes: Routes = [
     component: CriticalErrorComponent,
   },
   // Fallback when no prior route is matched
-  { path: '**', redirectTo: '/home', pathMatch: 'full' },
+  { path: '', redirectTo: '/home', pathMatch: 'full' },
+  //Wild Card Route for 404 request
+  { path: '**', pathMatch: 'full', component: PageNotFoundComponent },
 ];
 
 @NgModule({

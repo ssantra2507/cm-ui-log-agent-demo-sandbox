@@ -3,33 +3,31 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
-import { PatientRelationsComponent } from './patient-relations/patient-relations.component';
-import { RiskEventComponent } from './risk-event/risk-event.component';
 
 const routes: Routes = [
   {
     path: 'event/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID/:NonPatientName',
-    component: RiskEventComponent,
+    loadComponent: () => import('./risk-event/risk-event.component').then(m => m.RiskEventComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'event/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID/:NonPatientName/:LockID',
-    component: RiskEventComponent,
+    loadComponent: () => import('./risk-event/risk-event.component').then(m => m.RiskEventComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'patient-relations/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID/:NonPatientName',
-    component: PatientRelationsComponent,
+    loadComponent: () => import('./patient-relations/patient-relations.component').then(m => m.PatientRelationsComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'patient-relations/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID/:NonPatientName/:LockID',
-    component: PatientRelationsComponent,
+    loadComponent: () => import('./patient-relations/patient-relations.component').then(m => m.PatientRelationsComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },

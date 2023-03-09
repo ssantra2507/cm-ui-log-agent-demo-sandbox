@@ -127,10 +127,10 @@ export class HomeService {
         let xslt = await this.getWebContent('assets/RSS.xslt').toPromise();
 
         let tParsed = xsltProcess(xmlParse(data), xmlParse(xslt));
-        tParsed = tParsed.replace(/&amp;/g, '&');
         tParsed = tParsed.replace(/&lt;/g, '<');
         tParsed = tParsed.replace(/<a /g, '<a target="_blank" ');
         tParsed = tParsed.replace(/&gt;/g, '>');
+        tParsed = tParsed.replace(/&amp;/g, '&');
         return this.sanitizer.sanitize(SecurityContext.HTML, tParsed);
       } catch {
         return '<div class="rsswarning">Failed to load News Service.</div><div class="errordetails"></div>';

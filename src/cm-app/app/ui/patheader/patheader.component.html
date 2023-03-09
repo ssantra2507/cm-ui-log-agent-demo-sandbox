@@ -367,13 +367,22 @@
           </div>
         </div>
 
+<<<<<<< HEAD
         <div class="row ps-4 mt-1">
           <div class="col-sm-6">
+=======
+        <div class="row pl-4 mt-1">
+          <div class="col-sm-3">
+>>>>>>> develop
             <div class="row">
-              <div class="col-sm-3">Principal Payer</div>
+              <div class="col-sm-6">Principal Payer</div>
 
               <div
+<<<<<<< HEAD
                 class="col-sm-8 fw-bold patient-header-data ps-1"
+=======
+                class="col-sm-6 font-weight-bold patient-header-data"
+>>>>>>> develop
                 style="padding-left: -5px"
                 appLongPress
                 #EnEncPrincipalPayer="bs-tooltip"
@@ -387,7 +396,11 @@
                 <span
                   [ngClass]="isPrivate('EncPrincipalPayer') ? 'private' : ''"
                   [tooltip]="isPrivate('EncPrincipalPayer') ? 'Private' : ''"
+<<<<<<< HEAD
                   class="ps-1"
+=======
+                  class="pl-0"
+>>>>>>> develop
                   >{{ fieldMarkup('EncPrincipalPayer') }}
                 </span>
               </div>
@@ -395,11 +408,11 @@
           </div>
 
           <div class="col-sm-6">
-            <div class="row ps-2">
+            <div class="row">
               <div class="col-sm-2 ps-2">LOS</div>
 
               <div
-                class="col-sm-10 ps-2 pe-3 fw-bold patient-header-data"
+                class="col-sm-10 font-weight-bold patient-header-data"
                 appLongPress
                 #EnEncLOS="bs-tooltip"
                 [tooltip]="isPrivate('EncLOS') ? 'Private' : ''"
@@ -435,6 +448,7 @@
               (longPress)="EncPrivateName.show()"
               (hideTooltip)="EncPrivateName.hide()"
               [isDisabled]="utils.isBsTooltipHidden"
+              [ngClass]="isPrivate('Name') ? 'private-prefix' : ''"
             >
               {{
                 isPrivate('Name') ? ' (Name)' : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')

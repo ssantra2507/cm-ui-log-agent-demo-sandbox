@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
 
@@ -23,11 +24,22 @@ import { FormlyBaseComponent } from '../formly-base.component';
             (onblur)="onChange()"
             (cleared)="onChange()"
             [maxlength]="
-              gridName.length > 0 ? 60 : this.fieldData?.field?.MaxLength > 0 ? this.fieldData?.field?.MaxLength : ''
+              gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
+                ? 60
+                : this.fieldData?.field?.MaxLength > 0
+                ? this.fieldData?.field?.MaxLength
+                : ''
             "
             [disabled]="to.disabled"
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
+          <span
+            *ngIf="formControl.status === 'INVALID'"
+            class="text-invalid"
+            [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
+          >
+            {{ validationError(formControl, '', false) }}
+          </span>
         </div>
         <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 pl-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
@@ -35,11 +47,24 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
-  styles: [],
+  styles: [
+    `
+      .required {
+        display: none;
+      }
+      .not-required {
+        padding-top: 8px;
+        padding-left: 8px;
+      }
+    `,
+  ],
 })
 
 /** Export Class for FormlyTextComponent */
 export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
+  /** validation error */
+  public validationError = Utilities.validationError;
+  /** name of grid */
   gridName: string = '';
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields

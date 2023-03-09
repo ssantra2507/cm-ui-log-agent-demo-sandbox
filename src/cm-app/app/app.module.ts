@@ -10,7 +10,7 @@ import { GridsterModule } from 'angular-gridster2';
 import { DxReportDesignerModule, DxReportViewerModule } from 'devexpress-reporting-angular';
 import { DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
 import 'focus-within-polyfill';
-import { ModalModule,BsModalService } from 'ngx-bootstrap/modal';
+import { ModalModule, BsModalService } from 'ngx-bootstrap/modal';
 import { SortableModule } from 'ngx-bootstrap/sortable';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -19,6 +19,7 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
 import { ColorPickerModule } from 'primeng/colorpicker';
 import { MenubarModule } from 'primeng/menubar';
+import { MegaMenuModule } from 'primeng/megamenu';
 import { SliderModule } from 'primeng/slider';
 import { ApiModule as MidasApiModule, Configuration } from 'projects/cm-midas-api';
 import { FavoritelookupComponent } from 'src/cm-app/app/ui/sidebar/favoritelookup/favoritelookup.component';
@@ -114,6 +115,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     TooltipModule.forRoot(),
     MidasApiModule,
     MenubarModule,
+    MegaMenuModule,
     NgSelectModule,
     cmFormDefinitionModule,
   ],
@@ -144,7 +146,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     { provide: RollbarService, useFactory: rollbarFactory },
     HelpService,
     BsModalService,
-    HttpClientModule
+    HttpClientModule,
   ],
   exports: [FavoritelookupComponent],
   bootstrap: [AppComponent],

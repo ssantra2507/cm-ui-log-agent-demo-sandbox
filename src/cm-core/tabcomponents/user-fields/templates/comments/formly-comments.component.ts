@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.component';
+import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { FormlyBaseComponent } from '../formly-base.component';
@@ -37,11 +38,14 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
     super();
   }
 
+  public fieldDataTypeProp: BaseFieldTypes = BaseFieldTypes.Comments;
+
   /** Run spellcheck on init */
   ngOnInit(): void {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
 
     if (this.field) {
+      this.fieldDataTypeProp = this.fieldData?.field?.Type;
       this.checkSpelling();
       if (this.fieldData?.isSecureComments) {
         if (this.formControl?.value) {
@@ -87,7 +91,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   onCommentIconClick() {
     const modalOptions = Utilities.getModalOptions<GridCommentComponent>(
       {
-        title: 'Comments',
+        title: this.field?.data?.fieldName ?? 'Comments',
         subTitle: '',
         formControl: this.formControl,
         fieldData: this.fieldData,

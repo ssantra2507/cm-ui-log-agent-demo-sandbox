@@ -3,43 +3,40 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
-import { DischargeComponent } from './discharge/discharge.component';
-import { EncounterComponent } from './encounter/encounter.component';
-import { ObservationComponent } from './observation/observation.component';
 
 /** Encounter module routes */
 const routes: Routes = [
   {
     path: 'encounter/:FunctionCode/:PatientOID/:EncounterOID',
-    component: EncounterComponent,
+    loadComponent: () => import('./encounter/encounter.component').then(m => m.EncounterComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'encounter/:FunctionCode/:PatientOID/:EncounterOID/:EncounterTypeDefaultOID',
-    component: EncounterComponent,
+    loadComponent: () => import('./encounter/encounter.component').then(m => m.EncounterComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'discharge/:FunctionCode/:PatientOID/:EncounterOID',
-    component: DischargeComponent,
+    loadComponent: () => import('./discharge/discharge.component').then(m => m.DischargeComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'observation/:FunctionCode/:PatientOID/:EncounterOID',
-    component: ObservationComponent,
+    loadComponent: () => import('./observation/observation.component').then(m => m.ObservationComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'observation/:FunctionCode/:PatientOID/:EncounterOID/:LockID',
-    component: ObservationComponent,
+    loadComponent: () => import('./observation/observation.component').then(m => m.ObservationComponent),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

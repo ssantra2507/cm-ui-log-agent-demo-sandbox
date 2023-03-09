@@ -71,7 +71,7 @@
     <div *ngIf="saveSuccessData.RDESaveLinkUrl" class="row" style="margin-top: 20px">
       <div class="col text-center">
         <a [href]="saveSuccessData.RDESaveLinkUrl" target="blank" style="font-weight: bold">{{
-          saveSuccessData.RDESaveLinkLabel
+          saveSuccessData.RDESaveLinkLabel ? saveSuccessData.RDESaveLinkLabel : saveSuccessData.RDESaveLinkUrl
         }}</a>
       </div>
     </div>

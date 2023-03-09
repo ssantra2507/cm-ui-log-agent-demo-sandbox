@@ -250,3 +250,106 @@ a.app-title:hover {
 ::ng-deep .display-account-logo.p-menuitem a .p-menuitem-text {
   display: inline !important;
 }
+
+/** Mega Menu Styling */
+
+:host ::ng-deep .p-megamenu {
+  padding-left: 5px;
+  background-color: rgb(39, 68, 99) !important;
+  border: none;
+  display: flex;
+  align-items: center;
+}
+
+:host ::ng-deep .p-megamenu .p-menuitem-text {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+:host ::ng-deep .p-megamenu .p-menuitem-active {
+  border-bottom: 1px solid $activeLink !important;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem {
+  border-bottom: 1px solid rgb(39, 68, 99);
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link {
+  padding: 0.714em 0.857em;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-menuitem-text {
+  color: #ffffff;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-menuitem-text {
+  color: $activeLink !important;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-submenu-icon::before {
+  color: $activeLink !important;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-panel {
+  top: 42px;
+  width: 100vw;
+  left: -268px;
+  padding-top: 25px;
+  padding-bottom: 25px;
+  padding-left: 10px;
+  padding-right: 10px;
+  background-color: #ffffff !important;
+  border: 1px solid lightgray;
+  box-shadow: 2px 2px 5px lightgrey;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-grid div {
+  border-left: 2px solid #c0c7cf;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-grid div:first-child {
+  border-left: none;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-grid [class^='p-megamenu-col-'] {
+  padding: 0px;
+  padding-left: 10px;
+  padding-right: 10px;
+  width: 20%;
+  display: grid;
+  justify-content: space-evenly;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-submenu li:nth-child(2) {
+  padding-top: 0px;
+  padding-left: 0px;
+  text-decoration: none !important;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-submenu li:nth-child(2) .p-menuitem-text {
+  color: #2d4460 !important;
+  font-weight: 700;
+  font-size: 16px;
+  padding-top: 0px;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem:hover {
+  text-decoration: underline;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-submenu li:nth-child(2) .p-menuitem-link {
+  pointer-events: none;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem {
+  padding-bottom: 15px;
+  padding-left: 25px;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem-text {
+  color: #00586c !important;
+  padding-left: 10px;
+}

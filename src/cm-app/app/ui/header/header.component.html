@@ -26,7 +26,12 @@
     </span>
     <span class="divider-vertical"></span>
   </p-menubar>
+
+  <!-- MegaMenu Template -->
+  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuItems"></p-megaMenu>
+  <!-- Menu Bar Items (Center) -->
   <p-menubar *ngIf="this.authenticationService.isAppModeCM()" [model]="menuItemsCenter"></p-menubar>
+  <!-- Menu Bar Items (Right) -->
   <div class="right-container">
     <p-menubar
       [model]="menuItemsRight"

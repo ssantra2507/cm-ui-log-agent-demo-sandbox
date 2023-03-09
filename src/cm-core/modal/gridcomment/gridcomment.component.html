@@ -25,6 +25,7 @@
       [id]="field.id"
       [secure]="fieldData.isSecureComments"
       [commentRows]="10"
+      [fieldDataType]="this.fieldDataTypeProp"
       [commentsCSS]="getCSS(this.formControl.status, this.formControl.dirty, fieldData.isSecureComments)"
       [disabled]="fieldData.isInquiry"
       class="grid-comment"

@@ -7,6 +7,7 @@
         fullheight="false"
         (changed)="checkSpelling(); onChange()"
         [id]="field.id"
+        [fieldDataType]="fieldDataTypeProp"
         [secure]="fieldData.isSecureComments"
         [commentRows]="fieldData.inGrid ? 2 : to.rows"
         [commentsCSS]="getFormlyCommentsCSS(this.rulesService.validationDisplayStatus$ | async)"

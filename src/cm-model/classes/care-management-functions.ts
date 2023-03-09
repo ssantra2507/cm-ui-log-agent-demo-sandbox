@@ -31,6 +31,7 @@ export class CMFunction {
   DisplayName?: string;
   SubMenus?: CMFunction[];
   LookupOptions?: PatientLookupOptions;
+  icon?: string;
 }
 
 export enum FeatureLevel {
@@ -1024,6 +1025,8 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        ShowFacilitySearch: true,
+        HideEventNumberField: true,
       },
     },
     {
@@ -1033,6 +1036,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
+        ShowFacilitySearch: true,
+        HideEventNumberField: true,
       },
     },
     {
@@ -1280,6 +1285,125 @@ export class CareManagementFunctions {
    */
   public getFavoriteListDataForItem(code: MidasFunctions): CMFunction {
     return from(this.functionList).firstOrDefault((f) => f.FunctionCode === code);
+  }
+
+  /** MegaMenu Navigation Menu for Application Header Function Dropdown
+   * @return JSON Array of Navigation Menu with no permissions filters
+   */
+  public getMegaMenuNavigationMenu(): CMFunction[] {
+    let result = [
+      {
+        FunctionCode: MidasFunctions.REG,
+        DisplayName: 'Patient Information',
+        icon: 'si-user',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.REG,
+          },
+          {
+            FunctionCode: MidasFunctions.EE,
+          },
+          {
+            FunctionCode: MidasFunctions.DC,
+          },
+          {
+            FunctionCode: MidasFunctions.AUE,
+          },
+          {
+            FunctionCode: MidasFunctions.MRELE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBSVE,
+          },
+          {
+            FunctionCode: MidasFunctions.NAV,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.QAE,
+        DisplayName: 'Quality Management',
+        icon: 'si-check-circle-2',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.QAE,
+          },
+          {
+            FunctionCode: MidasFunctions.QAR,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.URE,
+        DisplayName: 'Case Management',
+        icon: 'si-briefcase',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.URE,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.RE,
+        DisplayName: 'Risk Management',
+        icon: 'si-command',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.RE,
+          },
+          {
+            FunctionCode: MidasFunctions.PRE,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.DTE,
+        DisplayName: 'Clinical Data Management',
+        icon: 'si-database',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.BE,
+          },
+          {
+            FunctionCode: MidasFunctions.CE,
+          },
+          {
+            FunctionCode: MidasFunctions.DTE,
+          },
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.MICE,
+          },
+          {
+            FunctionCode: MidasFunctions.NNE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBE,
+          },
+          {
+            FunctionCode: MidasFunctions.SE,
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.ANGFE,
+        DisplayName: 'Focus Study',
+        icon: 'si-disc',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.ANGFE,
+          },
+        ],
+      },
+    ];
+
+    for (let cmFunction of result) {
+      this.applyFunctionProperty(cmFunction);
+    }
+
+    return result;
   }
 
   /** Navigation Menu for Application Header Entry Dropdown

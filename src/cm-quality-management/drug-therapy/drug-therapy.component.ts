@@ -144,11 +144,11 @@ export class DrugTherapyComponent extends ModuleComponent<DrugTherapy, DrugThera
         ],
         [this.customValidators.noDuplicateValidator('Reaction')]
       ),
-      BloodLevel: [''],
+      BloodLevel: ['', this.customValidators.noInvalidCacheCharacters()],
       DateAdministered: ['', this.customValidators.dateSyntaxValidator()],
-      Dose: [''],
+      Dose: ['', this.customValidators.noInvalidCacheCharacters()],
       Drug: [this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
-      Duration: [''],
+      Duration: ['', this.customValidators.noInvalidCacheCharacters()],
       EncounterOID: [''],
       Frequency: [this.emptyDictEntry],
       Indication: [this.emptyDictEntry],
@@ -156,7 +156,7 @@ export class DrugTherapyComponent extends ModuleComponent<DrugTherapy, DrugThera
       PatientOID: [''],
       Physician: [this.emptyDictEntry],
       Route: [this.emptyDictEntry],
-      Tracer: [''],
+      Tracer: ['', this.customValidators.noInvalidCacheCharacters()],
       Use: [this.emptyDictEntry],
       Comments: ['', this.customValidators.noInvalidCacheCharacters()],
     });
