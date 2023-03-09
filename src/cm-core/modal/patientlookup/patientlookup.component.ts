@@ -183,6 +183,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   navParams = {};
   /** Boolean opening */
   opening = false;
+  /**Is Encounter data loaded */
+  isEncounterLoaded: boolean = false;
   /** fieldMarkupText function to be local so that template can use it */
   fieldMarkupText = fieldMarkupText;
   /** patient lookup pagination table height */
@@ -762,7 +764,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: this.currentPatient.Info.PatientOID,
       };
-
+      this.isEncounterLoaded = true;
       this.subSink.sink = this.patientservice.lookUp(tPayload).subscribe(
         (response) => {
           this.results = this.cleanPatientResults(response);
@@ -1365,6 +1367,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         });
     } else {
       // Not Registration
+      this.isEncounterLoaded = true;
       this.subSink.sink = this.coreService
         .userHasSecurityForPatient(this.cmFunction.FunctionCode, event.data.OID)
         .subscribe((response) => {
@@ -1391,7 +1394,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       this.resetCurrentEncounters();
     }
-
+    this.isEncounterLoaded = false;
     this.lookupTabScrollHeight();
   }
 
@@ -1404,6 +1407,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
   /** resets current encounters */
   resetCurrentEncounters(): void {
+    this.isEncounterLoaded = false;
     this.currentEncounters = [];
   }
 
@@ -1770,7 +1774,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openModuleForm(
             episodeModal.content.episoderesult.EncounterOID,
             episodeModal.content.episoderesult.PatientOID || 0,
-            typeof(episodeModal.content.formResult) !== 'string' ? episodeModal.content.formResult?.OID : null,
+            typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null,
             nonPatientName,
             episodeModal.content.episoderesult.FunctionCode
           );
