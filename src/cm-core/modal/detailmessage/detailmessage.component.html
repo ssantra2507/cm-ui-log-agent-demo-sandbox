@@ -7,7 +7,7 @@
           {{ title }}
         </div>
       </div>
-      <div class="col-2 modal-header text-right">
+      <div class="col-2 modal-header text-end">
         <button
           type="button"
           class="text-conduentblue border-0 form-icon-modal px-0"
@@ -18,7 +18,7 @@
         </button>
         <button
           type="button"
-          class="text-conduentblue border-0 form-icon-modal pr-1"
+          class="text-conduentblue border-0 form-icon-modal pe-1"
           aria-label="Close"
           (click)="close()"
         >
@@ -27,12 +27,12 @@
       </div>
     </div>
   </div>
-  <div class="form-row px-3 flex-grow-1 message-body">
-    <div class="border border-rounded border-mediumgrey mt-2 ml-1 mr-1 pr-3 pl-3 flex-grow-1 detail-outer-box">
-      <span *ngIf="iSurgOID" class="surgical-comments pl-2 pr-2 cm-feild-position">{{
+  <div class="form-row row px-3 flex-grow-1 message-body">
+    <div class="border border-rounded border-mediumgrey mt-2 ms-1 me-1 pe-3 ps-3 flex-grow-1 detail-outer-box">
+      <span *ngIf="iSurgOID" class="surgical-comments ps-2 pe-2 cm-feild-position">{{
         this.dictionaryEntry?.Name
       }}</span>
-      <span *ngIf="subTitle" class="dependent-grid-label pl-2 pr-2" [innerText]="subTitle"></span>
+      <span *ngIf="subTitle" class="dependent-grid-label ps-2 pe-2" [innerText]="subTitle"></span>
       <div class="detail-message-box">
         {{ detailText }}
       </div>

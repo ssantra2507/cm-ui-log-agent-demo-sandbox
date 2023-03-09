@@ -6,22 +6,22 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
     <div class="row top-row">
-      <div class="col pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
             <div class="grid-header text-center">
               <label for="Components" class="grid-header-label required-grid">Components</label>
             </div>
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0 required-grid">Component</div>
-              <div class="col-2 grid-header-column-title pl-4 pr-2">Order Type</div>
-              <div class="col-2 grid-header-column-title pl-4 pr-2">No.Transfused</div>
-              <div class="col-2 grid-header-column-title pl-4 pr-2">Date</div>
-              <div class="col-2 grid-header-column-title pl-4 pr-2">Time</div>
-              <div class="col-2 md-12 grid-header-column-title pl-4 pr-2">More</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0 required-grid">Component</div>
+              <div class="col-2 grid-header-column-title ps-4 pe-2">Order Type</div>
+              <div class="col-2 grid-header-column-title ps-4 pe-2">No.Transfused</div>
+              <div class="col-2 grid-header-column-title ps-4 pe-2">Date</div>
+              <div class="col-2 grid-header-column-title ps-4 pe-2">Time</div>
+              <div class="col-2 md-12 grid-header-column-title ps-4 pe-2">More</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -32,7 +32,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Components'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === getCurrentRow('Components') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -110,7 +110,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="ComponentsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -179,7 +179,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Components')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Components') ? 'Less' : 'More' }}
@@ -187,15 +187,15 @@
           </div>
         </div>
         <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
-          <span *ngIf="this.isGridInvalid('Components')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Components')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Components')) }}
           </span>
         </div>
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Final Disposition</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -206,23 +206,23 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('FinalDisposition')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('FinalDisposition')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('FinalDisposition'), 'FinalDisposition') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Tracer</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="Tracer" [maxlength]="100"></cm-text>
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Tracer')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('Tracer')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Tracer'), 'Tracer') }}
             </span>
           </div>

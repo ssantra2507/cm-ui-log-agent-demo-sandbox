@@ -6,21 +6,21 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
     <div class="row top-row">
-      <div class="col pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
             <div class="grid-header text-center">
               <label for="AuthorizationServices" class="grid-header-label">Authorization Services</label>
             </div>
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Authorization Service</div>
-              <div class="col grid-header-column-title pl-3 pr-0">Service Type</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Start Date</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">End Date</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Follow-Up Date</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Authorization Service</div>
+              <div class="col grid-header-column-title ps-3 pe-0">Service Type</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Start Date</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">End Date</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Follow-Up Date</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -31,7 +31,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'AuthorizationServices'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === getCurrentRow('AuthorizationServices') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -109,7 +109,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="SupportsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -178,7 +178,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('AuthorizationServices')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('AuthorizationServices') ? 'Less' : 'More' }}
@@ -186,7 +186,7 @@
           </div>
         </div>
         <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
-          <span *ngIf="this.isGridInvalid('AuthorizationServices')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('AuthorizationServices')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('AuthorizationServices')) }}
           </span>
         </div>

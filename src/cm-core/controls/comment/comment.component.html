@@ -13,7 +13,7 @@
             item.get('Header').value
           }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
-            ><i class="fas fa-pencil-alt blue-pencil ml-2"></i></span
+            ><i class="fas fa-pencil-alt blue-pencil ms-2"></i></span
           ><br />
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           <span
@@ -25,7 +25,7 @@
             *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0"
             class="pencil-icon"
             (click)="toggleTextArea(seq)"
-            ><i class="fas fa-pencil-alt blue-pencil ml-2"></i></span
+            ><i class="fas fa-pencil-alt blue-pencil ms-2"></i></span
           ><br />
           <span id="Old_{{ this.id }}_{{ seq }}" style="display: none">
             <textarea

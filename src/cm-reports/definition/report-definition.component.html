@@ -4,7 +4,7 @@
     <div class="col modal-header flex-grow-1" appDraggable>
       <div class="fs-xxl">{{ editMode ? 'Edit' : 'New' }} Report</div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal px-0"
@@ -17,7 +17,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="close()"
       >
@@ -53,7 +53,7 @@
 
 <div class="row m-2 validation-row">
   <div class="col">
-    <span *ngIf="!isReportNameValid()" class="text-invalid pl-md-2 pl-lg-0">
+    <span *ngIf="!isReportNameValid()" class="text-invalid ps-md-2 ps-lg-0">
       {{ this.reportName }} already exists. Enter a different name.</span
     >
   </div>

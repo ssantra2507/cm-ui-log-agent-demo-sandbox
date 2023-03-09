@@ -3,7 +3,7 @@
     <div class="col-12">
       <span class="col-6"></span>
       <div class="row col-6">
-        <div class="labelStyle mt-2 pr-2">Default Prompt Width: &nbsp;</div>
+        <div class="labelStyle mt-2 pe-2">Default Prompt Width: &nbsp;</div>
         <div>
           <cm-text type="text" [value]="promtWidth" readonly="true"> </cm-text>
         </div>
@@ -13,7 +13,7 @@
   <div class="row pt-2 row-align" layout-align="center center" *ngIf="isFocusDefinition">
     <div class="col-12 mt-2">
       <div class="row col-8">
-        <div class="mt-2 pr-4">Focus Restriction:</div>
+        <div class="mt-2 pe-4">Focus Restriction:</div>
         <div class="col-4">
           <cm-text type="text" [value]="focusRestrictionData" readonly="true"> </cm-text>
         </div>
@@ -23,11 +23,11 @@
   <div class="row pt-1 row-align" layout-align="center center" *ngIf="isFocusDefinition">
     <div class="col-12 mt-1">
       <div class="row col-8">
-        <div class="mt-2 pr-3">
+        <div class="mt-2 pe-3">
           Allow Load of Values <br />
           from Last Entry:
         </div>
-        <div class="pl-1 mr-1">
+        <div class="ps-1 me-1">
           <label class="checkboxinput">
             <input class="form-check-input" type="checkbox" *ngIf="isAllowLastEntryData" checked />
             <input class="form-check-input" type="checkbox" *ngIf="!isAllowLastEntryData" />

@@ -15,7 +15,7 @@
         <div class="align-right drop-down-menu">
           <button
             id="menuPortal"
-            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1"
+            class="border-0 border-mediumgrey multi-select-menu ms-0 mt-1"
             type="button"
             data-toggle="dropdown"
             aria-haspopup="true"
@@ -32,6 +32,7 @@
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menuPoral'"
             style="min-width: 50px"
+            [ngStyle]="this.expanded ? {'display': 'block'} : {'display': 'none'}"
           >
             <li
               class="dropdown-item"
@@ -54,14 +55,14 @@
         </div>
         <div class="align-right buttons-menu">
           <div
-            class="btn btn-primary btn-rounded mt-1 mr-2"
+            class="btn btn-primary btn-rounded mt-1 me-2"
             *ngIf="!this.authenticationService.isAppModeRDE()"
             (click)="openRDE()"
           >
             Remote Data Entry
           </div>
           <div
-            class="btn btn-primary btn-rounded mt-1 mr-2"
+            class="btn btn-primary btn-rounded mt-1 me-2"
             *ngIf="this.authenticationService.isAppModeRDE()"
             (click)="openCM()"
           >
@@ -146,7 +147,7 @@
               ></cm-text>
             </div>
           </div>
-          <div class="row">
+          <div class="row align-items-center">
             <div class="col form-icon-wrapper" style="max-width: 300px">
               <cm-password
                 formControlName="password"

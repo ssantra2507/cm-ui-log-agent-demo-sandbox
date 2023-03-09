@@ -6,14 +6,14 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col-sm-6 col-lg-6 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Risk Factor</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Risk Factor</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -24,7 +24,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'RiskFactors'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === getCurrentRow('RiskFactors') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -48,7 +48,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="RiskFactorsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -113,7 +113,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('RiskFactors')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('RiskFactors') ? 'Less' : 'More' }}
@@ -121,17 +121,17 @@
           </div>
         </div>
         <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
-          <span *ngIf="this.isGridInvalid('RiskFactors')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('RiskFactors')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('RiskFactors')) }}
           </span>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col-sm-6 col-lg-6 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Diagnostic</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Diagnostic</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -142,7 +142,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnostics'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === getCurrentRow('Diagnostics') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -166,7 +166,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="DiagnosticsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -235,7 +235,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Diagnostics')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Diagnostics') ? 'Less' : 'More' }}
@@ -243,19 +243,19 @@
           </div>
         </div>
         <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
-          <span *ngIf="this.isGridInvalid('Diagnostics')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Diagnostics')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Diagnostics')) }}
           </span>
         </div>
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col-sm-6 col-lg-6 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Implant</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Implant</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -266,7 +266,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Implants'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === getCurrentRow('Implants') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -290,7 +290,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="ImplantsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -359,7 +359,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Implants')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Implants') ? 'Less' : 'More' }}
@@ -367,13 +367,13 @@
           </div>
         </div>
         <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
-          <span *ngIf="this.isGridInvalid('Implants')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Implants')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Implants')) }}
           </span>
         </div>
       </div>
       <div class="col-sm-2 col-lg-2">
-        <div class="form-row left-padding">
+        <div class="form-row row start-padding">
           <div class="col-lg-9 col-md-12"><label>Readmit &lt; 30</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <label class="checkboxinput">
@@ -394,16 +394,16 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-12 col-lg-12 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col-sm-12 col-lg-12 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Preop Antimicrobial</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Dose</div>
-              <div class="col grid-header-column-title pl-0 pr-0">Route</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Date Given</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Time Given</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Preop Antimicrobial</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Dose</div>
+              <div class="col grid-header-column-title ps-0 pe-0">Route</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Date Given</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Time Given</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -414,7 +414,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'PreopAntimicrobials'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === getCurrentRow('PreopAntimicrobials') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -497,7 +497,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="PreopAntimicrobialsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -566,7 +566,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('PreopAntimicrobials')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('PreopAntimicrobials') ? 'Less' : 'More' }}
@@ -574,15 +574,15 @@
           </div>
         </div>
         <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
-          <span *ngIf="this.isGridInvalid('PreopAntimicrobials')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('PreopAntimicrobials')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('PreopAntimicrobials')) }}
           </span>
         </div>
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-8 col-lg-8 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-8 col-lg-8 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Info Source</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -595,8 +595,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-8 col-lg-8 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-8 col-lg-8 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Tracer</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text
@@ -606,8 +606,8 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Tracer')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('Tracer')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Tracer'), 'Tracer') }}
             </span>
           </div>

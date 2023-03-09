@@ -16,7 +16,7 @@
       <div class="container-fluid form-top-bar">
         <div class="row">
           <div class="col-md-12">
-            <div class="button-section float-right ipad-button-section">
+            <div class="button-section float-end ipad-button-section">
               <cm-field-rules-icon></cm-field-rules-icon>
               <span class="anchor">
                 <button
@@ -46,7 +46,7 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            <div class="fs-xl font-weight-bold form-header">HCM Concurrent Review</div>
+            <div class="fs-xl fw-bold form-header">HCM Concurrent Review</div>
 
             <tabset type="pills" justified="true" #formTabs>
               <tab
@@ -182,7 +182,7 @@
   <div class="container-fluid lower-button-bar">
     <div class="row">
       <div class="col-md-12 lower-btn-row form-lower-button-row">
-        <div class="button-section float-right lower-btn-section">
+        <div class="button-section float-end lower-btn-section">
           <button
             type="button"
             class="btn btn-primary lower-btn btn-rounded"
@@ -211,13 +211,13 @@
         </div>
 
         <div class="button-section lower-btn-section">
-          <section class="status-section float-right">
+          <section class="status-section float-end">
             <div class="status-label">
               <label class="required">Status</label>
             </div>
-            <div class="status-margin left-padding form-icon-wrapper">
+            <div class="status-margin start-padding form-icon-wrapper">
               <select
-                class="form-icon-field form-control pt-0 pr-0"
+                class="form-icon-field form-control pt-0 pe-0"
                 formControlName="Completed"
                 [ngClass]="hasError(theForm?.get('Completed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               >
@@ -227,7 +227,7 @@
             </div>
             <div
               *ngIf="this.theForm?.get('Completed').value === 'Pending'"
-              class="status-margin status-data-field left-padding form-icon-wrapper"
+              class="status-margin status-data-field start-padding form-icon-wrapper"
             >
               <cm-text
                 formControlName="PendingReason"
@@ -237,7 +237,7 @@
             </div>
             <div
               *ngIf="this.theForm?.get('Completed').value === 'Complete'"
-              class="status-margin status-data-field left-padding form-icon-wrapper"
+              class="status-margin status-data-field start-padding form-icon-wrapper"
             >
               <cm-date
                 formControlName="DateOfNextReview"

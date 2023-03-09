@@ -9,10 +9,10 @@
     class="ipad-form-mb"
   >
     <div class="bg-whiteback">
-      <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+      <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
         <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-          <div class="form-row p-0">
-            <div class="col-7 grid-header px-1 py-0 pl-2"><label>Procedure</label></div>
+          <div class="form-row row p-0">
+            <div class="col-7 grid-header px-1 py-0 ps-2"><label>Procedure</label></div>
             <div class="col grid-header px-1 py-0"><label>Provider</label></div>
             <div class="col-auto grid-header px-1 py-0" style="min-width: 20px"></div>
           </div>
@@ -34,13 +34,13 @@
       >
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-          class="form-row p-0 m-0"
+          class="form-row row p-0 m-0"
           [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
           formGroupName="{{ i }}"
           id="ProceduresDrgsGrid{{ i }}"
         >
           <div
-            class="col-7 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 pl-2"
+            class="col-7 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ps-2"
             [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
             <cm-dictionary
@@ -141,7 +141,7 @@
         <div class="btn-view-more-less-container">
           <button
             type="button"
-            class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+            class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
             (click)="toggleViewMoreViewLess()"
           >
             View {{ isProceduresTabBtnClicked ? 'Less' : 'More' }}
@@ -167,10 +167,10 @@
               class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3"
             >
               <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-                <i class="fa fa-caret-down mr-1 cm-twisty-icon-size"></i>
+                <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
               </span>
-              <div class="form-row mb-3">
+              <div class="form-row row mb-3">
                 <div class="col-2 control-line-height">
                   <label>CPT Modifier</label>
                 </div>
@@ -198,7 +198,7 @@
             <div (click)="toggleExpandCollapseBtn()">
               <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon px-2">
                 <span #collapseTitle class="mr-4">
-                  <i class="fa fa-caret-right mr-1 cm-twisty-icon-size"></i>
+                  <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
                   <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
                 </span>
                 <span #firstFieldText>
@@ -211,7 +211,7 @@
       </div>
     </div>
 
-    <div class="form-row mt-2">
+    <div class="form-row row mt-2">
       <div class="col-lg-2 col-md-12"><label>APC</label></div>
       <div
         class="col-lg-10 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame multiline-frame"
@@ -229,15 +229,15 @@
         ></cm-dictionarymultr>
       </div>
     </div>
-    <div class="form-row validation-row">
-      <div class="col-lg-10 ml-auto mb-2">
+    <div class="form-row row validation-row">
+      <div class="col-lg-10 ms-auto mb-2">
         <span *ngIf="isInvalid('APC')" class="text-invalid">Duplicate entries found.</span>
       </div>
     </div>
 
-    <div class="form-row">
+    <div class="form-row row">
       <div class="col-lg-2 col-md-12"><label>Federal DRG</label></div>
-      <div class="col-lg-10 col-md-12 pl-0 pr-0 form-icon-wrapper">
+      <div class="col-lg-10 col-md-12 ps-0 pe-0 form-icon-wrapper">
         <cm-dictionary
           formControlName="DRG"
           dictionary="DRG"
@@ -248,15 +248,15 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="form-row validation-row">
-      <div class="col-lg-10 ml-auto mb-2">
+    <div class="form-row row validation-row">
+      <div class="col-lg-10 ms-auto mb-2">
         <span *ngIf="isInvalid('DRG')" class="text-invalid">{{ validationError(theForm.get('DRG'), 'DRG') }}</span>
       </div>
     </div>
 
-    <div class="form-row">
+    <div class="form-row row">
       <div class="col-lg-2 col-md-12"><label>State DRG</label></div>
-      <div class="col-lg-10 col-md-12 pl-0 pr-0 form-icon-wrapper">
+      <div class="col-lg-10 col-md-12 ps-0 pe-0 form-icon-wrapper">
         <cm-dictionary
           formControlName="StateDRG"
           dictionary="StateDRG"
@@ -264,15 +264,15 @@
         ></cm-dictionary>
       </div>
     </div>
-    <div class="form-row validation-row">
-      <div class="col-lg-10 ml-auto">&nbsp;</div>
+    <div class="form-row row validation-row">
+      <div class="col-lg-10 ms-auto">&nbsp;</div>
     </div>
 
     <div class="row">
       <div class="col-7">
-        <div class="form-row">
-          <div class="col-lg-3 mr-xl-4 mr-lg-3 col-md-12"><label>Charge</label></div>
-          <div class="col-lg-8 col-md-12 pl-1 form-icon-wrapper">
+        <div class="form-row row">
+          <div class="col-lg-3 me-xl-4 me-lg-3 col-md-12"><label>Charge</label></div>
+          <div class="col-lg-8 col-md-12 ps-1 form-icon-wrapper">
             <cm-text
               formControlName="Charge"
               currency="true"
@@ -285,9 +285,9 @@
         </div>
       </div>
       <div class="col-5">
-        <div class="form-row">
-          <div class="col-lg-4 col-md-12 text-md-left text-right text-wrap"><label>Follow-up Date</label></div>
-          <div class="col-lg-8 col-md-12 pr-0 form-icon-wrapper">
+        <div class="form-row row">
+          <div class="col-lg-4 col-md-12 text-md-left text-end text-wrap"><label>Follow-up Date</label></div>
+          <div class="col-lg-8 col-md-12 pe-0 form-icon-wrapper">
             <cm-date
               formControlName="DateOfFollowUp"
               [readonly]="isInquiry"
@@ -296,8 +296,8 @@
             ></cm-date>
           </div>
         </div>
-        <div class="form-row validation-row">
-          <div class="col-lg-8 ml-auto pr-lg-4 pl-md-2">
+        <div class="form-row row validation-row">
+          <div class="col-lg-8 ms-auto pe-lg-4 ps-md-2">
             <span *ngIf="isInvalid('DateOfFollowUp')" class="text-invalid">{{
               validationError(theForm.get('DateOfFollowUp'), 'Start Date')
             }}</span>

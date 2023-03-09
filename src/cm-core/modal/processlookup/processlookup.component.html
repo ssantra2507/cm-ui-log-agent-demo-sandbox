@@ -5,7 +5,7 @@
       <div class="fs-xxl">{{ title }}</div>
       <div *ngIf="this.focusDefn" class="fs-xl modal-subtitle">{{ focusDefn?.Name }}</div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
         <button
           type="button"
@@ -19,7 +19,7 @@
         </button>
         <button
           type="button"
-          class="text-conduentblue border-0 form-icon-modal pr-1"
+          class="text-conduentblue border-0 form-icon-modal pe-1"
           aria-label="Close"
           (click)="close()"
         >
@@ -35,7 +35,7 @@
 <div #processFocusForm [formGroup]="lookupForm" (keyup)="searchOnEnter($event)">
   <div class="row mx-2 mt-2">
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-md-3' : 'col-md-4'">
-      <div class="font-weight-bold">Date From</div>
+      <div class="fw-bold">Date From</div>
       <div class="form-icon-wrapper mt-2">
         <cm-date
           formControlName="dateFrom"
@@ -45,7 +45,7 @@
       </div>
     </div>
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-md-3' : 'col-md-4'">
-      <div class="font-weight-bold">Date To</div>
+      <div class="fw-bold">Date To</div>
       <div class="form-icon-wrapper mt-2">
         <cm-date
           formControlName="dateTo"
@@ -55,7 +55,7 @@
       </div>
     </div>
     <div class="col-2 p-1 align-self-end">
-      <div class="font-weight-bold">Completed</div>
+      <div class="fw-bold">Completed</div>
       <div class="form-icon-wrapper mt-2">
         <select formControlName="completed" class="form-icon-field form-control">
           <option value="Yes">Yes</option>
@@ -64,15 +64,13 @@
       </div>
     </div>
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-4' : 'col-2'">
-      <div class="font-weight-bold">Last Updated By</div>
+      <div class="fw-bold">Last Updated By</div>
       <div class="form-icon-wrapper mt-2">
         <cm-dictionary
           dictionary="UserDefn"
           filterParameter="UserDefnUsers"
           formControlName="lastUpdatedBy"
           fieldLabelText="Last Updated By"
-          (onfocus)="isIpadScreen() ? dictionaryDropdownLeftAlignment('0px') : dictionaryDropdownLeftAlignment('-200px')"
-          [detachFromBody]="true"
         ></cm-dictionary>
       </div>
     </div>
@@ -92,14 +90,14 @@
       style="min-width: 170px; line-height: 25px"
     >
       <button
-        class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right"
+        class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end"
         (click)="focusSearch()"
         [disabled]="!this.lookupForm.valid"
       >
         Search
       </button>
       <span
-        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        class="fs-sm text-conduentblue fw-bold pointer me-2 float-end"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
         >Reset Search</span
@@ -123,11 +121,11 @@
       class="col p-1 pt-0 align-self-end"
       style="min-width: 170px; line-height: 25px"
     >
-      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="focusSearch()">
+      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
       </button>
       <span
-        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        class="fs-sm text-conduentblue fw-bold pointer me-2 float-end"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
         >Reset Search</span
@@ -148,11 +146,11 @@
       class="col p-1 pt-0 align-self-end"
       style="min-width: 170px; line-height: 25px"
     >
-      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="focusSearch()">
+      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
       </button>
       <span
-        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        class="fs-sm text-conduentblue fw-bold pointer me-2 float-end"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
         >Reset Search</span
@@ -166,11 +164,11 @@
   </div>
   <div *ngIf="searchButtonControlRow === 4" class="row mx-2 mt-2">
     <div class="col p-1 pt-0 align-self-end" style="min-width: 170px; line-height: 25px">
-      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="focusSearch()">
+      <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
       </button>
       <span
-        class="fs-sm text-conduentblue font-weight-bold pointer mr-2 float-right"
+        class="fs-sm text-conduentblue fw-bold pointer me-2 float-end"
         [hidden]="!lookupForm.dirty"
         (click)="resetSearch()"
         >Reset Search</span
@@ -193,7 +191,7 @@
         <div class="row p-0 m-0">
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 font-weight-bold px-0 my-auto">
+              <div class="col-4 fw-bold px-0 my-auto">
                 {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
               </div>
               <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -203,7 +201,7 @@
           </div>
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 font-weight-bold p-0 my-auto">
+              <div class="col-4 fw-bold p-0 my-auto">
                 {{ customField.ProcessFocusColumnHeader || customField.Prompt }} To
               </div>
               <div class="col-8 form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -220,7 +218,7 @@
       >
         <ng-container [ngSwitch]="customField.Type">
           <div *ngSwitchCase="'ElapsedDays'" class="row p-0 m-0">
-            <div class="col-4 p-0 mx-0 my-auto font-weight-bold">
+            <div class="col-4 p-0 mx-0 my-auto fw-bold">
               {{ customField.ProcessFocusColumnHeader || customField.Prompt }}
             </div>
             <div class="col-2 form-icon-wrapper px-0 my-auto">
@@ -233,7 +231,7 @@
             <div class="col-2 form-icon-wrapper px-1 my-auto">Days</div>
           </div>
           <div *ngSwitchDefault class="row p-0 m-0">
-            <div class="col-4 font-weight-bold my-auto px-0">
+            <div class="col-4 fw-bold my-auto px-0">
               {{ customField.ProcessFocusColumnHeader || customField.Prompt }}
             </div>
             <div class="col form-icon-wrapper px-0" [ngSwitch]="customField.Type">
@@ -262,7 +260,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 p-0 mx-0 my-auto">
-                <div class="font-weight-bold">
+                <div class="fw-bold">
                   {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
                 </div>
               </div>
@@ -285,7 +283,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 p-0 mx-0 my-auto">
-                <div class="font-weight-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
+                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
               </div>
 
               <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'T1'"></cm-text>
@@ -308,17 +306,17 @@
         <div *ngIf="customField.Type === 'CombinedDateTime'" class="row p-0 m-0">
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 pl-0 pr-1 mx-0 my-auto">
-                <div class="font-weight-bold">
+              <div class="col-4 ps-0 pe-1 mx-0 my-auto">
+                <div class="fw-bold">
                   {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
                 </div>
               </div>
               <div class="col-8 p-0">
                 <div class="row p-0 m-0">
-                  <div class="col-7 p-0 pr-1 m-0">
+                  <div class="col-7 p-0 pe-1 m-0">
                     <cm-date [formControlName]="customFieldName + 'F1'"></cm-date>
                   </div>
-                  <div class="col p-0 pl-1 m-0">
+                  <div class="col p-0 ps-1 m-0">
                     <cm-time [formControlName]="customFieldName + 'F2'" placeholder="00:00"></cm-time>
                   </div>
                 </div>
@@ -327,15 +325,15 @@
           </div>
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
-              <div class="col-4 p-0 pr-1 mx-0 my-auto">
-                <div class="font-weight-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
+              <div class="col-4 p-0 pe-1 mx-0 my-auto">
+                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} To</div>
               </div>
               <div class="col-8 p-0">
                 <div class="row p-0 m-0">
-                  <div class="col-7 p-0 pr-1 m-0">
+                  <div class="col-7 p-0 pe-1 m-0">
                     <cm-date [formControlName]="customFieldName + 'T1'"></cm-date>
                   </div>
-                  <div class="col p-0 pl-1 m-0">
+                  <div class="col p-0 ps-1 m-0">
                     <cm-time [formControlName]="customFieldName + 'T2'" placeholder="00:00"></cm-time>
                   </div>
                 </div>
@@ -346,7 +344,7 @@
       </div>
       <div *ngSwitchDefault class="px-1 pb-1 fs-md" [ngClass]="'col-' + getControlWidth(customField?.Type)">
         <div class="row p-0 m-0">
-          <div class="col-4 p-0 my-auto font-weight-bold">
+          <div class="col-4 p-0 my-auto fw-bold">
             <div style="word-wrap: break-word">
               {{ customField?.ProcessFocusColumnHeader || customField?.Prompt }}
             </div>
@@ -375,7 +373,7 @@
       {{ searchStatusMessage }}
       <div *ngIf="searchStatusMessage === 'No Focus Studies to display.' && newProcessButtonEnabled()" class="mt-5">
         <p class="mb-1" style="font-size: 12px">Didn't find what you were looking for?</p>
-        <button class="btn text-conduentblue font-weight-bold" (click)="openFocus(0)">
+        <button class="btn text-conduentblue fw-bold" (click)="openFocus(0)">
           Add '{{ focusDefn?.Name }}' Focus...
         </button>
       </div>
@@ -390,7 +388,7 @@
       <i class="fa fa-plus"></i>
     </button>
   </div>
-  <div class="row ml-3 mt-1 mb-3 mr-3" [style.Height.px]="paginationTableHeight + 20">
+  <div class="row ms-3 mt-1 mb-3 me-3" [style.Height.px]="paginationTableHeight + 20">
     <p-table
       [hidden]="!results.Episodes"
       [value]="results.Episodes"
@@ -505,7 +503,7 @@
   <div style="min-height: 23px">
     <!-- this div is needed to make sure the space is still honored when no search results are done.-->
     <div class="row paging-bar-sm" [hidden]="!results.Episodes || (!results.NextExists && !results.PreviousExists)">
-      <div class="ml-auto mr-3 float-right">
+      <div class="ml-auto me-3 float-end">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"
@@ -513,7 +511,7 @@
             [disabled]="!results.PreviousExists"
             (click)="loadPreviousFocusForms()"
           >
-            <i class="fa fa-caret-left fa-sm mr-2"></i>Previous
+            <i class="fa fa-caret-left fa-sm me-2"></i>Previous
           </button>
           <button
             type="button"
@@ -521,7 +519,7 @@
             [disabled]="!results.NextExists"
             (click)="loadNextFocusForms()"
           >
-            Next <i class="fa fa-caret-right fa-sm ml-2"></i>
+            Next <i class="fa fa-caret-right fa-sm ms-2"></i>
           </button>
         </div>
       </div>

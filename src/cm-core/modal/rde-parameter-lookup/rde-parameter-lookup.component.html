@@ -6,12 +6,12 @@
       <div class="col modal-header flex-grow-1" appDraggable>
         <div class="fs-xxl"> {{ constantRDE.rdeParameter }}</div>
       </div>
-      <div class="col-3 modal-header text-right">
+      <div class="col-3 modal-header text-end">
         <button type="button" class="text-conduentblue border-0 form-icon-modal" tooltip="Help" placement="left"
           (click)="loadHelpDocument()">
           <i class="fa fa-question-circle fa-md"></i>
         </button>
-        <button type="button" class="text-conduentblue border-0 form-icon-modal pr-1" placement="left" tooltip="Close"
+        <button type="button" class="text-conduentblue border-0 form-icon-modal pe-1" placement="left" tooltip="Close"
           (click)="close()">
           <i class="fa fa-times fa-md"></i>
         </button>
@@ -26,10 +26,10 @@
             <div class="border border-rounded border-mediumgrey bg-white mt-4 mx-1 px-3 focus-id-box">
               <span class="dependent-grid-label px-2" [innerText]="'Enabled RDE Sections'"></span>
               <div class="col p-1 align-self-end">
-                <div class="font-weight-bold">
-                  <div class="form-row">
-                    <div class="col-md-4 left-padding">
-                      <label class="checkboxinput pl-0 pr-1 float-left">
+                <div class="fw-bold">
+                  <div class="form-row row">
+                    <div class="col-md-4 start-padding">
+                      <label class="checkboxinput ps-0 pe-1 float-start">
                         <input class="form-check-input" type="checkbox" id="riskCheck" name="chEmployeeHealth"
                           id="chkLiability" value="Liability" formControlName="RDERiskScreen" />
                         <span class="checkbox"></span>
@@ -37,16 +37,16 @@
                       <label class="pt-p8">{{ constantRDE.risk }}</label>
                     </div>
 
-                    <div class="col-md-4 left-padding">
-                      <label class="checkboxinput pl-0 pr-1 float-left">
+                    <div class="col-md-4 start-padding">
+                      <label class="checkboxinput ps-0 pe-1 float-start">
                         <input class="form-check-input" type="checkbox" id="patCheck" name="chPatientRelations"
                           formControlName="RDEPatrelScreen" />
                         <span class="checkbox"></span>
                       </label>
                       <label class="pt-p8">{{ constantRDE.patRelation }}</label>
                     </div>
-                    <div class="col-md-4 left-padding">
-                      <label class="checkboxinput pl-0 pr-1 float-left">
+                    <div class="col-md-4 start-padding">
+                      <label class="checkboxinput ps-0 pe-1 float-start">
                         <input class="form-check-input" type="checkbox" id="empCheck" name="chEmployeeHealth"
                           formControlName="RDEEmployeeScreen" />
                         <span class="checkbox"></span>
@@ -61,13 +61,13 @@
         </div>
       </tab>
       <tab id="IndicatorTab" heading="Field Help"  [customClass]="theForm.status === 'INVALID' ? 'midastab-invalid': 'midastab' ">
-        <div class="form-row mt-4">
-          <div class="col-sm-6 col-lg-6 pl-0">
-            <div class="form-row pl-0">
-              <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center font-weight-bold mt-2 pl-0">{{ constantRDE.field
+        <div class="form-row row mt-4">
+          <div class="col-sm-6 col-lg-6 ps-0">
+            <div class="form-row row ps-0">
+              <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center fw-bold mt-2 ps-0">{{ constantRDE.field
                 }}</div>
               <div class="col-lg-8 col-md-12 p-0">
-                <select class="form-icon-field form-control dict-control pl-0 p-0" id="ddlSelector"
+                <select class="form-icon-field form-control dict-control ps-0 p-0" id="ddlSelector"
                   formControlName="facility" (change)="facilityChange(theForm.value.facility)">
                   <option *ngFor="let facility of constantRDE.facility; let i = index; trackBy:trackById"
                     [value]="facility.id">{{ facility.name }}
@@ -75,11 +75,11 @@
                 </select>
               </div>
             </div>
-            <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center font-weight-bold mt-2 pl-0"></div>
+            <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center fw-bold mt-2 ps-0"></div>
           </div>
-          <div class="col-sm-6 col-lg-6 pl-0" *ngIf="!isFieldDisable">
-            <div class="form-row">
-              <div class="col-lg-4 col-md-8 pb-sm-2 align-self-center font-weight-bold mt-2 pl-0">
+          <div class="col-sm-6 col-lg-6 ps-0" *ngIf="!isFieldDisable">
+            <div class="form-row row">
+              <div class="col-lg-4 col-md-8 pb-sm-2 align-self-center fw-bold mt-2 ps-0">
                 {{ constantRDE.facilityLookup }}
               </div>
               <div class="col-lg-8 col-md-12 p-0">
@@ -92,11 +92,11 @@
           </div>
         </div>
         <div>
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold mt-2 pl-0">{{ constantRDE.helpText}}
+          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold mt-2 ps-0">{{ constantRDE.helpText}}
           </div>
-          <div class="form-row textarea-alignment" rows="22">
-            <div class="col-sm-12 col-lg-12 pl-0">
-              <div class="form-row pl-0">
+          <div class="form-row row textarea-alignment" rows="22">
+            <div class="col-sm-12 col-lg-12 ps-0">
+              <div class="form-row row ps-0">
                 <div class="col-lg-12 col-md-12 p-0">
                   <textarea rows="20"
                     class="form-control w-100 border border-rounded border-mediumgrey bg-white aboutInfo parameter-id-box"
@@ -106,9 +106,9 @@
                 </div>
               </div>
               <div class="row validation-row">
-                <div class="col-lg-2 col-md-12 pl-2">
-                  <div class="col-lg-12 col-md-12 ml-auto p-0">
-                    <span *ngIf="theForm.controls.textArea.errors" class="text-invalid pl-lg-0">
+                <div class="col-lg-2 col-md-12 ps-2">
+                  <div class="col-lg-12 col-md-12 ms-auto p-0">
+                    <span *ngIf="theForm.controls.textArea.errors" class="text-invalid ps-lg-0">
                       {{ validationError(theForm.get('textArea'), 'Help Text') }}
                     </span>
                   </div>

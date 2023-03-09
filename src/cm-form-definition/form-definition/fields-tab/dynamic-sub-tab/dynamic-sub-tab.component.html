@@ -1,38 +1,38 @@
 <div class="container-fluid" [ngSwitch]="subTab">
   <div class="row" *ngSwitchCase="'Single/Multi-Select'">
     <div class="row col-sm-12 col-lg-12 mt-3">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex">
         <form [formGroup]="theForm" class="d-flex width-100">
           <label class="width-20 label-style"> Dictionary: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="dictionary"></cm-text>
           </div>
         </form>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex">
-        <label class="width-20 pl-3 label-style"> Terms: </label>
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex">
+        <label class="width-20 ps-3 label-style"> Terms: </label>
         <div class="radio-wrapper width-80">
-          <input class="radio-input ml-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
+          <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
           <label class="label-style" for="all">All</label>
 
           <input
             type="radio"
             [(ngModel)]="termsModel"
-            class="radio-input ml-3"
+            class="radio-input ms-3"
             id="selected"
             name="terms"
             value="Selected"
           />
           <label class="label-style" for="selected">Selected</label>
 
-          <input class="radio-input ml-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" />
+          <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="begin" name="terms" value="begin" />
           <label class="label-style" for="begin">Begin/End</label>
         </div>
       </div>
     </div>
     <div class="row col-sm-11 col-lg-11 mt-3" *ngIf="termsModel !== 'All'">
       <label class="label-style label-width"> Display Order:</label>
-      <div class="pl-3 width-80">
+      <div class="ps-3 width-80">
         <p-dropdown [options]="displayOrderOption" optionLabel="name" [(ngModel)]="selectedDisplay"></p-dropdown>
         <div class="row mt-3 col-sm-6 col-lg-6">
           <p-table
@@ -104,7 +104,7 @@
     </p-table>
   </div>
   <div class="row" *ngSwitchCase="'Text'">
-    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
+    <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row">
           <div class="col-sm-3"><label class="label-style"> Text Format: </label></div>
@@ -114,7 +114,7 @@
         </div>
         <div class="row" *ngIf="showDefaultArea">
           <label class="width-20 label-style"> Default Area Code:</label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="areaCode"></cm-text>
           </div>
         </div>
@@ -122,7 +122,7 @@
     </div>
   </div>
   <div class="row" *ngSwitchCase="'Numeric'">
-    <div class="col-sm-6 col-lg-8 py-0 pl-0 pr-0 d-flex mt-3">
+    <div class="col-sm-6 col-lg-8 py-0 ps-0 pe-0 d-flex mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="row d-flex">
           <div class="col-sm-3"><label class="label-style">Numeric Format:</label></div>
@@ -135,9 +135,9 @@
     </div>
   </div>
   <div class="row" *ngSwitchCase="'Comments'">
-    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 d-flex mt-3">
+    <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 d-flex mt-3">
       <label class="width-20 label-style"> Secure: </label>
-      <div class="pl-3 width-80">
+      <div class="ps-3 width-80">
         <input
           class="form-check-input"
           type="checkbox"
@@ -150,7 +150,7 @@
   </div>
 
   <div class="row" *ngSwitchCase="'Computed'">
-    <div class="col-sm-11 col-lg-11 py-0 pl-0 pr-0 d-flex mt-3">
+    <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 d-flex mt-3">
       <p-table [id]="'tblComputed'" [value]="tComputedDataModel" [columns]="tcomputedColumns">
         <ng-template pTemplate="header" let-columns>
           <tr>
@@ -170,23 +170,23 @@
   </div>
 
   <div class="row" *ngSwitchCase="'Line'">
-    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+    <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="d-flex">
           <label class="width-20 label-style"> Color: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="lineColor"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20 label-style"> Width: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="lineWidth"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20 label-style"> Alignmnet: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="lineAlignment"></cm-text>
           </div>
         </div>
@@ -194,29 +194,29 @@
     </div>
   </div>
   <div class="row" *ngSwitchCase="'Label'">
-    <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+    <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
       <form [formGroup]="theForm" class="width-100">
         <div class="d-flex">
           <label class="width-20"> Font: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="font"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20"> Style: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="fontStyle"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20">Size: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="fontSize"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20">Color: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="labelColor"></cm-text>
           </div>
         </div>
@@ -226,9 +226,9 @@
 
   <div class="row" *ngSwitchCase="'HTML'">
     <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-11 col-lg-11 py-0 pl-0 pr-0 d-flex mt-3">
+      <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 d-flex mt-3">
         <label class="width-20 label-style"> HTML Code: </label>
-        <div class="pl-3 width-80">
+        <div class="ps-3 width-80">
           <cm-comment id="html" formControlName="fieldHTMLCode"></cm-comment>
         </div>
       </div>
@@ -237,16 +237,16 @@
 
   <div class="row" *ngSwitchCase="'Elapsed Days'">
     <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
         <div class="d-flex">
           <label class="width-20 label-style"> Start Date: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="startDate"></cm-text>
           </div>
         </div>
         <div class="d-flex mt-3">
           <label class="width-20 label-style"> End Date: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="endDate"></cm-text>
           </div>
         </div>
@@ -256,18 +256,18 @@
   <div class="row my-3" *ngSwitchCase="'Elapsed Combo'">
     <form [formGroup]="theForm" class="width-100 combo-form">
       <div class="d-flex">
-        <div class="col-md-4 col-lg-2 pl-0">
+        <div class="col-md-4 col-lg-2 ps-0">
           <label class="label-style"> Start Combo Date/Time: </label>
         </div>
-        <div class="col-md-6 pl-0">
+        <div class="col-md-6 ps-0">
           <cm-text formControlName="startDateTime"></cm-text>
         </div>
       </div>
       <div class="d-flex">
-        <div class="col-md-4 col-lg-2 pl-0">
+        <div class="col-md-4 col-lg-2 ps-0">
           <label class="label-style"> End Combo Date/Time: </label>
         </div>
-        <div class="col-md-6 pl-0">
+        <div class="col-md-6 ps-0">
           <cm-text formControlName="endDateTime"></cm-text>
         </div>
       </div>
@@ -276,16 +276,16 @@
 
   <div class="row" *ngSwitchCase="'Elapsed Time'">
     <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3">
         <div class="d-flex">
           <label class="width-20 label-style"> Start Time: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="startTime"></cm-text>
           </div>
         </div>
         <div class="d-flex">
           <label class="width-20 label-style"> End Time: </label>
-          <div class="pl-3 width-80">
+          <div class="ps-3 width-80">
             <cm-text formControlName="endTime"></cm-text>
           </div>
         </div>
@@ -295,9 +295,9 @@
 
   <div class="row" *ngSwitchCase="'Categorical'">
     <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-11 col-lg-11 py-0 pl-0 pr-0 mt-3 d-flex">
+      <div class="col-sm-11 col-lg-11 py-0 ps-0 pe-0 mt-3 d-flex">
         <label class="width-10 label-style"> Field: </label>
-        <div class="pl-3 width-80">
+        <div class="ps-3 width-80">
           <div class="width-80">
             <cm-text formControlName="categoricalField"></cm-text>
           </div>
@@ -327,9 +327,9 @@
 
   <div class="row" *ngSwitchCase="'Image'">
     <form [formGroup]="theForm" class="width-100">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0 mt-3 d-flex">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0 mt-3 d-flex">
         <label class="width-20 label-style"> File Name: </label>
-        <div class="pl-3 width-80">
+        <div class="ps-3 width-80">
           <cm-text formControlName="imagePath"></cm-text>
         </div>
       </div>

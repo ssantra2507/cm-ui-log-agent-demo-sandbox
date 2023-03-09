@@ -8,7 +8,7 @@
         {{ Title }}
       </div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal px-0"
@@ -19,7 +19,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="cancel()"
       >
@@ -28,8 +28,8 @@
     </div>
   </div>
 
-  <div class="button-section text-right mt-3" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
-    <button type="submit" class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5" *ngIf="!ViewOnly" (click)="addFile()">
+  <div class="button-section text-end mt-3" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
+    <button type="submit" class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5" *ngIf="!ViewOnly" (click)="addFile()">
       <i class="fas fa-plus"></i> &nbsp; Add
     </button>
     <input
@@ -45,9 +45,9 @@
     <div id="dwtcontrolContainer" style="display: none"></div>
   </div>
 
-  <div class="row mt-3 ml-2 pr-3 d-flex flex-grow-1 display-box" id="DisplayBox">
-    <div class="col-6 left-column ml-0 mr-0 pl-0 pr-0" style="height: 100%">
-      <div class="row font-weight-bold separator-border ml-0 mr-0 pl-1 pt-1 pb-1">Attached files</div>
+  <div class="row mt-3 ms-2 pe-3 d-flex flex-grow-1 display-box" id="DisplayBox">
+    <div class="col-6 left-column ms-0 me-0 ps-0 pe-0" style="height: 100%">
+      <div class="row fw-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1">Attached files</div>
       <div class="row">
         <div class="col">
           <div
@@ -55,17 +55,17 @@
             class="row p-0 m-0 border-bottom pointer"
             id="UploadRow_{{ i }}"
           >
-            <div class="col-8 align-bottom pl-0 ml-1 pt-2" style="padding-right: 0px !important" (click)="selectRow(i)">
+            <div class="col-8 align-bottom ps-0 ms-1 pt-2" style="padding-right: 0px !important" (click)="selectRow(i)">
               <div class="attached-file-name">{{ Files[i].Name }}</div>
             </div>
-            <div class="col-1 pr-2">
+            <div class="col-1 pe-2">
               <i
                 class="far fa-folder-open text-conduentblue clickable at-icon"
                 (click)="previewFile(i)"
                 tooltip="Open"
               ></i>
             </div>
-            <div class="col-1 pr-2">
+            <div class="col-1 pe-2">
               <i
                 class="fas fa-download text-conduentblue clickable at-icon"
                 (click)="downloadFile(i)"
@@ -73,7 +73,7 @@
               >
               </i>
             </div>
-            <div *ngIf="!ViewOnly" class="col-1 pr-2">
+            <div *ngIf="!ViewOnly" class="col-1 pe-2">
               <i
                 class="far fa-trash-alt text-conduentblue clickable at-icon"
                 (click)="deleteFile(i)"
@@ -86,7 +86,7 @@
         </div>
       </div>
     </div>
-    <div class="col-6 right-column fs-lg pl-0 ml-0 d-flex align-items-center" id="PreviewAreaRow" style="height: 100%">
+    <div class="col-6 right-column fs-lg ps-0 ms-0 d-flex align-items-center" id="PreviewAreaRow" style="height: 100%">
       <img [src]="PreviewURL" [hidden]="!PreviewURL" style="height: 100%; width: 100%; object-fit: contain" />
       <div
         class="happy-text text-center"
@@ -111,7 +111,7 @@
       <button
         *ngIf="!ViewOnly"
         type="submit"
-        class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5"
+        class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
         [disabled]="disableOK()"
         (click)="save()"
       >
@@ -121,7 +121,7 @@
         *ngIf="!ViewOnly"
         type="button"
         id="btnCancel"
-        class="btn btn-light btn-rounded mr-2 ml-2 pl-5 pr-5"
+        class="btn btn-light btn-rounded me-2 ms-2 ps-5 pe-5"
         (click)="cancel()"
       >
         Cancel
@@ -130,7 +130,7 @@
         *ngIf="ViewOnly"
         type="button"
         id="btnCancel"
-        class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5"
+        class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
         (click)="cancel()"
       >
         Close

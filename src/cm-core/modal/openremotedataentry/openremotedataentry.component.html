@@ -6,7 +6,7 @@
         {{ title }}
       </div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal"
@@ -20,7 +20,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         placement="left"
         tooltip="Close"
         (click)="cmFunction?.FunctionCode === 'FD' ? closeAddFocusDefinitionModal() : close()"
@@ -36,10 +36,10 @@
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
         <div class="row mx-0 mt-2">
-          <div class="mx-2 mt-2 font-weight-bold">
+          <div class="mx-2 mt-2 fw-bold">
             {{ labelInfo }}
             <div
-              class="btn btn-primary btn-circle btn-circle-xxs ml-1 fa fa-info text-white"
+              class="btn btn-primary btn-circle btn-circle-xxs ms-1 fa fa-info text-white"
               tooltip="{{ labelInfoToolTip }}"
             ></div>
           </div>
@@ -82,7 +82,7 @@
               ></cm-dictionary>
             </div>
           </div>
-          <div class="align-self-start ml-3">
+          <div class="align-self-start ms-3">
             <button
               type="button"
               [tooltip]="'Add'"
@@ -91,7 +91,7 @@
               tooltipFadeDuration="1500"
               [disabled]="addRemoteDataEntryButton"
               (click)="this.cmFunction.FunctionCode === 'FD' ? addNewFocusDefinitionData() : addRemoteData()"
-              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
+              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 me-1 ms-0"
               id="add_newlookup"
               [hidden]="functionCodeFocusDefinition"
             >
@@ -102,7 +102,7 @@
               id="fdTypeSelect"
               *ngIf="cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition"
             >
-              <div class="mx-2 mt-2 font-weight-bold">Type:</div>
+              <div class="mx-2 mt-2 fw-bold">Type:</div>
               <ng-select
                 id="fdTypeList"
                 class="cm-select"

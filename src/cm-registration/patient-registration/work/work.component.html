@@ -3,8 +3,8 @@
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Address 1 / Address 2 -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="addressone">Address 1</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -15,15 +15,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('WorkAddress1'))" class="text-invalid">
               {{ validationError(theForm.get('WorkAddress1'), 'Address 1') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="addresstwo">Address 2</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -34,7 +34,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('WorkAddress2'))" class="text-invalid">
               {{ validationError(theForm.get('WorkAddress2'), 'Address 2') }}
             </span>
@@ -44,8 +44,8 @@
     </div>
     <!-- City / State / Zip -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="city">City</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -56,20 +56,20 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('WorkCity'))" class="text-invalid">
               {{ validationError(theForm.get('WorkCity'), 'City') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <!-- this has 2 fields in it.. -->
           <div class="col-lg-8 col-md-7">
             <div class="row">
-              <div class="col-lg-6 col-md-11 pr-0 pl-3"><label for="WorkState">State</label></div>
-              <div class="col-lg-5 col-md-11 pl-3 pr-0 state-padding form-icon-wrapper">
+              <div class="col-lg-6 col-md-11 pe-0 ps-3"><label for="WorkState">State</label></div>
+              <div class="col-lg-5 col-md-11 ps-3 pe-0 state-padding form-icon-wrapper">
                 <cm-dictionary
                   formControlName="WorkState"
                   dictionary="State"
@@ -99,9 +99,9 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-4 col-md-5 pl-0 ml-auto">
+          <div class="col-lg-4 col-md-5 ps-0 ms-auto">
             <div class="row">
-              <div class="col-lg-8 col-md-12 ml-auto">
+              <div class="col-lg-8 col-md-12 ms-auto">
                 <span *ngIf="invalidZip && hasError(theForm.get('WorkZIP'))" class="text-invalid">
                   {{ validationError(theForm.get('WorkZIP'), 'Zip') }}
                 </span>
@@ -113,8 +113,8 @@
     </div>
     <!-- County / Country -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="WorkCounty">County</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -125,11 +125,11 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto"></div>
+          <div class="col-lg-8 col-md-12 ms-auto"></div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="WorkCountry">Country</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -140,14 +140,14 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto"></div>
+          <div class="col-lg-8 col-md-12 ms-auto"></div>
         </div>
       </div>
     </div>
     <!-- Phone / Email -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="WorkPhoneNumber">Phone</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -158,15 +158,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('WorkPhoneNumber'))" class="text-invalid">
               {{ validationError(theForm.get('WorkPhoneNumber'), 'Phone') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="WorkEmail">Email</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -181,7 +181,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="invalidEmail && hasError(theForm.get('WorkEmail'))" class="text-invalid">
               {{ validationError(theForm.get('WorkEmail'), 'Email') }}
             </span>
@@ -191,8 +191,8 @@
     </div>
     <!-- Organization / Occupation -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="Organization">Organization</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -203,11 +203,11 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto"></div>
+          <div class="col-lg-8 col-md-12 ms-auto"></div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="Occupation">Occupation</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -218,7 +218,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('Occupation'))" class="text-invalid">
               {{ validationError(theForm.get('Occupation'), 'Occupation') }}
             </span>
@@ -228,8 +228,8 @@
     </div>
     <!-- Effort -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="VocationalEffort">Effort</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -240,7 +240,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto"></div>
+          <div class="col-lg-8 col-md-12 ms-auto"></div>
         </div>
       </div>
     </div>

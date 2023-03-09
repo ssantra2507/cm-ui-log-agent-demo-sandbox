@@ -10,8 +10,8 @@
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Name / UNVID -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpName" class="required">Name</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -24,17 +24,17 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('Name'))" class="text-invalid">
               {{ validationError(theForm.get('Name'), 'Name') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpUniversalId" class="required">Universal ID</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper pl-2">
+          <div class="col-lg-8 col-md-12 form-icon-wrapper ps-2">
             <cm-text
               formControlName="UNVID"
               (changed)="universalIDValidationError(theForm.get('UNVID'))"
@@ -43,8 +43,8 @@
             ></cm-text>
           </div>
         </div>
-        <div class="row validation-row pl-3">
-          <div class="col-lg-8 col-md-12 ml-auto pl-2">
+        <div class="row validation-row ps-3">
+          <div class="col-lg-8 col-md-12 ms-auto ps-2">
             <span *ngIf="hasError(theForm.get('UNVID'))" class="text-invalid universal-id-invalid">
               {{ validationError(theForm.get('UNVID'), 'Universal ID') }}
             </span>
@@ -54,16 +54,16 @@
     </div>
     <!-- Patient ID Numbers -->
     <div class="row top-row">
-      <div class="col-lg-2 col-md-12 pr-0 pl-0">
-        <label for="patientIdNumber" class="pl-patient-id-numbers">Patient ID Numbers</label>
+      <div class="col-lg-2 col-md-12 pe-0 ps-0">
+        <label for="patientIdNumber" class="ps-patient-id-numbers">Patient ID Numbers</label>
       </div>
-      <div class="col-lg-10 col-md-12 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1 patient-id-number">
+      <div class="col-lg-10 col-md-12 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1 patient-id-number">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row border-gray" style="padding: 0px">
-              <div class="col referral-header pl-2 pr-0">Type</div>
-              <div class="col-2 referral-header pl-1">ID Number</div>
-              <div class="col referral-header pl-1">Facility</div>
+            <div class="form-row row border-gray" style="padding: 0px">
+              <div class="col referral-header ps-2 pe-0">Type</div>
+              <div class="col-2 referral-header ps-1">ID Number</div>
+              <div class="col referral-header ps-1">Facility</div>
               <div class="col-auto referral-header px-1" style="width: 21px"></div>
             </div>
           </div>
@@ -78,7 +78,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'PatientIDNumbers'); let i = index"
-            class="form-row p-0 pr-2 m-0"
+            class="form-row row p-0 pe-2 m-0"
             style="background: #ffffff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
@@ -128,7 +128,7 @@
               }}</span>
             </div>
             <div
-              class="col pl-1 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col ps-1 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
               [ngClass]="
                 item.get('Facility').enabled && i < this.getControls(theForm, 'PatientIDNumbers').length - 1
                   ? 'conditionally-required-grid'
@@ -152,7 +152,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="PatientIdMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -218,7 +218,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="toggleViewMoreViewLess()"
             >
               View {{ isDemographicsTabBtnClicked ? 'Less' : 'More' }}
@@ -232,8 +232,8 @@
     </div>
     <!-- BirthDate / Marital Status -->
     <div class="row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="birthdate" class="required">Birth Date</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-date
@@ -246,15 +246,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('DOB'))" class="text-invalid">
               {{ validationError(theForm.get('DOB'), 'Birth Date') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpMaritalStatus">Marital Status</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -268,19 +268,19 @@
     </div>
     <!-- Age / Language -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="age">Age</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text formControlName="Age"></cm-text>
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto"></div>
+          <div class="col-lg-8 col-md-12 ms-auto"></div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpLanguage">Language</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -294,8 +294,8 @@
     </div>
     <!-- Sex / Citizenship -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="sex" class="required">Sex</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <select
@@ -315,15 +315,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('Sex'))" class="text-invalid">
               {{ validationError(theForm.get('Sex'), 'Sex') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpCitizenship">Citizenship</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -337,8 +337,8 @@
     </div>
     <!-- Date of Death / Religion -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpDateOfDeath">Date of Death</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-date
@@ -351,15 +351,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('DateOfDeath'))" class="text-invalid">
               {{ validationError(theForm.get('DateOfDeath'), 'Birth Date') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpReligion">Religion</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -373,8 +373,8 @@
     </div>
     <!-- Hispanic / Race -->
     <div class="row top-row">
-      <div class="col-sm-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="hispanic">Hispanic</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <select class="form-icon-field form-control" formControlName="Hispanic">
@@ -384,11 +384,11 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto"></div>
+          <div class="col-lg-8 col-md-12 ms-auto"></div>
         </div>
       </div>
-      <div class="col-sm-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-sm-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpRace">Race</label></div>
           <div
             class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame"
@@ -405,7 +405,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span *ngIf="hasError(theForm.get('Races'))" class="text-invalid">
               {{ validationError(theForm.get('Races'), 'Race') }}
             </span>

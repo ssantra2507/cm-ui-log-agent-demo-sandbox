@@ -2,8 +2,8 @@
   <div class="container-fluid form-section text-wrap">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <div class="row top-row">
-      <div class="col-md-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-md-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12">
             <label for="inpLocation">Location</label>
           </div>
@@ -13,13 +13,13 @@
         </div>
       </div>
 
-      <div class="col-6 pl-0 pr-3 pt-1">
-        <div class="row mr-1">
-          <div class="col-lg-4 col-md-12 pl-md-0 pl-lg-3"><label for="inpPrincipalPayer">Principal Payer</label></div>
-          <div class="col-lg-7 col-md-11 form-icon-wrapper pl-0 pr-0">
+      <div class="col-6 ps-0 pe-3 pt-1">
+        <div class="row me-1">
+          <div class="col-lg-4 col-md-12 ps-md-0 ps-lg-3"><label for="inpPrincipalPayer">Principal Payer</label></div>
+          <div class="col-lg-7 col-md-11 form-icon-wrapper ps-0 pe-0">
             <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-1 pl-2">
+          <div class="col-lg-1 col-md-1 ps-2">
             <button
               type="button"
               class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
@@ -44,8 +44,8 @@
 
     <!-- second row - Room, Secondary Payer -->
     <div class="row pt-2">
-      <div class="col-md-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-md-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpRoom">Room</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -60,13 +60,13 @@
         </div>
       </div>
 
-      <div class="col-6 pl-0 pr-3 pt-1">
-        <div class="row mr-1">
-          <div class="col-lg-4 col-md-12 pl-md-0 pl-lg-3"><label for="inpSecondaryPayer">Secondary Payer</label></div>
-          <div class="col-lg-7 col-md-11 form-icon-wrapper pl-0 pr-0">
+      <div class="col-6 ps-0 pe-3 pt-1">
+        <div class="row me-1">
+          <div class="col-lg-4 col-md-12 ps-md-0 ps-lg-3"><label for="inpSecondaryPayer">Secondary Payer</label></div>
+          <div class="col-lg-7 col-md-11 form-icon-wrapper ps-0 pe-0">
             <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-1 pl-2">
+          <div class="col-lg-1 col-md-1 ps-2">
             <button
               type="button"
               class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
@@ -91,15 +91,15 @@
 
     <!-- third row - Accommodation -->
     <div class="row">
-      <div class="col-md-6 py-0 pl-0 pr-3 pt-2">
-        <div class="form-row">
+      <div class="col-md-6 py-0 ps-0 pe-3 pt-2">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpAccommodation">Accommodation</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="AccommodationType" dictionary="AccommodationType"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="form-row validation-row">
+      <div class="form-row row validation-row">
         <div class="ml-auto col-lg-8 col-md-12">
           <span class="text-invalid"></span>
         </div>
@@ -109,10 +109,10 @@
     <!-- fourth and final row, Complaints -->
     <div class="row">
       <div class="col-sm-12 pt-2">
-        <div class="row mt-2 mr-1 pl-md-2">
-          <div class="col-lg-2 col-md-12 pl-lg-1 pl-md-1"><label for="inpComplaint">Complaint</label></div>
+        <div class="row mt-2 me-1 ps-md-2">
+          <div class="col-lg-2 col-md-12 ps-lg-1 ps-md-1"><label for="inpComplaint">Complaint</label></div>
           <div
-            class="col-lg-10 col-md-12 pl-lg-0 pl-md-2 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+            class="col-lg-10 col-md-12 ps-lg-0 ps-md-2 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
           >
             <cm-multitext
               fgName="Complaints"
@@ -125,8 +125,8 @@
             ></cm-multitext>
           </div>
         </div>
-        <div class="form-row validation-row pl-0">
-          <div class="col-lg-8 offset-lg-2 col-md-12 pl-0">
+        <div class="form-row row validation-row ps-0">
+          <div class="col-lg-8 offset-lg-2 col-md-12 ps-0">
             <span *ngIf="getComplaintError('invalidCacheCharacters')" class="text-invalid">{{
               'Cannot contain ' + this.complaintError
             }}</span>

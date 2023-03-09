@@ -13,7 +13,7 @@
         style="cursor: pointer; font-size: 0.9rem"
       >
         <span> MIDAS </span>
-        <span class="font-weight-bold">
+        <span class="fw-bold">
           {{
             this.authenticationService.isAppModeRDE()
               ? 'REMOTE DATA ENTRY'
@@ -35,7 +35,7 @@
     >
       <span
         *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async"
-        class="nav-item float-left"
+        class="nav-item float-start"
         [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
       >
         <span *ngIf="this.rdeService.rdeAccess" class="timeout fs-lg">{{ this.timeoutDisplay }}</span>

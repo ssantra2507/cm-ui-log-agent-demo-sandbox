@@ -7,23 +7,23 @@
   class="ipad-text-invalid-mb"
 >
   <div
-    class="container-fluid form-section text-wrap mt-2 ml-auto process-comment-section"
+    class="container-fluid form-section text-wrap mt-2 ms-auto process-comment-section"
     style="overflow-x: hidden; width: 100%; margin-bottom: 20px"
   >
     <div class="border qm-border mt-1">
-      <div class="row form-row multiline-table-header pt-0 pb-0 ml-0 mr-0 pl-0 pr-0">
-        <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0" style="padding-top: 0px">
+      <div class="row form-row row multiline-table-header pt-0 pb-0 ms-0 me-0 ps-0 pe-0">
+        <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0" style="padding-top: 0px">
           <div class="border-gray event-header-main">
-            <div class="form-row ml-0 mr-0 p-0 border-dep">
-              <div class="col event-header-dep pl-3 pr-1">Review Type</div>
-              <div class="col event-header-dep pl-2 pr-1">Service/Committee</div>
+            <div class="form-row row ms-0 me-0 p-0 border-dep">
+              <div class="col event-header-dep ps-3 pe-1">Review Type</div>
+              <div class="col event-header-dep ps-2 pe-1">Service/Committee</div>
             </div>
           </div>
         </div>
       </div>
       <div class="qr-row-height-main">
         <ng-container *ngFor="let review of reviewSeries; let i = index">
-          <div *ngIf="review?.ReviewType?.OID" class="form-row ml-0 mr-0">
+          <div *ngIf="review?.ReviewType?.OID" class="form-row row ms-0 me-0">
             <div
               class="col process-grid-row"
               [class.disabled]="isInquiry"
@@ -33,10 +33,10 @@
               (click)="setCurrentRow(i)"
             >
               <div class="row">
-                <div class="col qr-border-right pl-4 pr-0 py-1">
+                <div class="col qr-border-right ps-4 pe-0 py-1">
                   {{ review?.ReviewType?.Name }}
                 </div>
-                <div class="col pl-3 py-1">
+                <div class="col ps-3 py-1">
                   {{ review?.ServiceCommitteeReviewing?.Name }}
                 </div>
               </div>
@@ -46,17 +46,17 @@
       </div>
       <div formArrayName="ReviewSeries">
         <div
-          class="py-0 pr-0 m-0"
+          class="py-0 pe-0 m-0"
           *ngFor="let review of this.getControls(this.theForm, 'ReviewSeries'); let i = index"
           formGroupName="{{ i }}"
         >
           <div *ngIf="i === currentRow">
-            <div class="border border-rounded bg-white border-mediumgrey mt-0 ml-1 mr-1 mb-2 pr-2 pl-2">
+            <div class="border border-rounded bg-white border-mediumgrey mt-0 ms-1 me-1 mb-2 pe-2 ps-2">
               <div class="text-container">
-                <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
+                <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
               </div>
               <div
-                class="container-fluid form-section text-wrap mt-2 ml-auto date-review-file-section"
+                class="container-fluid form-section text-wrap mt-2 ms-auto date-review-file-section"
                 style="overflow-x: hidden; width: 100%"
               >
                 <div class="row" [ngClass]="{ 'mb-2': isInquiry || secureAbstract }">
@@ -67,7 +67,7 @@
                           <div class="col-lg-3 col-md-12 date-of-review-label">
                             <label for="DateOfReview">Date</label>
                           </div>
-                          <div class="col-lg-9 col-md-12 pr-2 date-of-review-control form-icon-wrapper">
+                          <div class="col-lg-9 col-md-12 pe-2 date-of-review-control form-icon-wrapper">
                             <cm-date
                               formControlName="DateOfReview"
                               ngDefaultControl
@@ -88,7 +88,7 @@
                           <div class="col-lg-3 col-md-12 reviewer-label">
                             <label for="PeerReviewer">Reviewer</label>
                           </div>
-                          <div class="col-lg-9 col-md-12 pr-2 reviewer-control form-icon-wrapper">
+                          <div class="col-lg-9 col-md-12 pe-2 reviewer-control form-icon-wrapper">
                             <cm-dictionary
                               formControlName="PeerReviewer"
                               name="peerReviewer"
@@ -108,9 +108,9 @@
                     class="ml-auto col-md-1 align-self-lg-start file-attachment-container"
                     [ngClass]="errorMessage ? 'align-self-md-center' : 'align-self-md-end'"
                   >
-                    <span class="anchor float-right">
+                    <span class="anchor float-end">
                       <button
-                        class="file-attachment border-0 pl-0 btn btn-primary btn-circle btn-circle-xs m-0 p-0"
+                        class="file-attachment border-0 ps-0 btn btn-primary btn-circle btn-circle-xs m-0 p-0"
                         [ngClass]="{
                           disabled: isInquiry && CountFiles(review) === 0,
                           'file-active': isInquiry && CountFiles(review) > 0
@@ -131,7 +131,7 @@
                 </div>
               </div>
               <div class="row">
-                <div class="col-12 pr-3">
+                <div class="col-12 pe-3">
                   <span class="anchor">
                     <!-- this two disabled directive is causing warnings -->
                     <cm-comment
@@ -148,17 +148,17 @@
                 </div>
               </div>
               <div class="routing-grid">
-                <div class="row form-row multiline-table-header pt-2 pb-0 pl-1 pr-1">
+                <div class="row form-row row multiline-table-header pt-2 pb-0 ps-1 pe-1">
                   <div
-                    class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0"
+                    class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0"
                     style="padding-top: 0px"
                   >
-                    <div class="col-lg-12 col-md-12 pl-0 pr-0 border-gray event-header-main">
-                      <div class="form-row ml-0 mr-0 p-0 border-dep">
-                        <div class="col event-header-dep pl-3 pr-1">Routing Date</div>
-                        <div class="col event-header-dep pl-2 pr-1">Routing</div>
-                        <div class="col event-header-dep pl-2 pr-1">Service/Committee</div>
-                        <div class="col event-header-dep pl-2 pr-1">Template</div>
+                    <div class="col-lg-12 col-md-12 ps-0 pe-0 border-gray event-header-main">
+                      <div class="form-row row ms-0 me-0 p-0 border-dep">
+                        <div class="col event-header-dep ps-3 pe-1">Routing Date</div>
+                        <div class="col event-header-dep ps-2 pe-1">Routing</div>
+                        <div class="col event-header-dep ps-2 pe-1">Service/Committee</div>
+                        <div class="col event-header-dep ps-2 pe-1">Template</div>
                       </div>
                     </div>
                   </div>
@@ -166,7 +166,7 @@
                 <div formArrayName="RoutingDispositions">
                   <div class="table-overflow qr-event-table-body">
                     <div
-                      class="form-row pl-2 pr-2 py-0 pr-0 m-0"
+                      class="form-row row ps-2 pe-2 py-0 pe-0 m-0"
                       *ngFor="let item of this.getControls(review, 'RoutingDispositions'); let childi = index"
                       formGroupName="{{ childi }}"
                       [ngClass]="{ 'ipad-grid-mb': routingDisLength === childi }"

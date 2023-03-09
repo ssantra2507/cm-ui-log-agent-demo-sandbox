@@ -6,20 +6,20 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
     <div class="row row-top">
-      <div class="col-sm-6 col-lg-6 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+      <div class="col-sm-6 col-lg-6 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row" style="padding: 0px">
-              <div class="col grid-header-column-title pl-3 pr-0">Agency</div>
+            <div class="form-row row" style="padding: 0px">
+              <div class="col grid-header-column-title ps-3 pe-0">Agency</div>
             </div>
           </div>
         </div>
         <div class="table-overflow" formArrayName="AgencyReferrals">
           <div
             *ngFor="let item of this.getControls(theForm, 'AgencyReferrals'); let i = index"
-            class="form-row p-0 m-0"
+            class="form-row row p-0 m-0"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
             formGroupName="{{ i }}"
             id="AgencyReferralsGrid{{ i }}"
@@ -42,7 +42,7 @@
               ></cm-dictionarylocal>
             </div>
 
-            <div class="col-auto pl-3 pr-2 my-1" style="min-width: 55px">
+            <div class="col-auto ps-3 pe-2 my-1" style="min-width: 55px">
               <button
                 id="agencyReferralMenu{{ i }}"
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
@@ -115,11 +115,11 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-4 col-lg-12 py-0 pl-0 pr-0 pb-4 pt-3">
-        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+      <div class="col-sm-4 col-lg-12 py-0 ps-0 pe-0 pb-4 pt-3">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ms-1 me-1 pe-2 ps-2">
           <div>
-            <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
-            <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
+            <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
               <div formArrayName="AgencyReferrals">
                 <div
                   *ngFor="let item of this.getControls(theForm, 'AgencyReferrals'); let childi = index"
@@ -127,7 +127,7 @@
                   [hidden]="childi !== this.currentRow"
                 >
                   <div #deptReferralDetailsgrid *ngIf="childi === this.currentRow">
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Person</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-text
@@ -141,13 +141,13 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyPerson')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyPerson')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyPerson'), 'Person') }}
                         </span>
                       </div>
                     </div>
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Date</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-date
@@ -159,13 +159,13 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyDateReferred')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyDateReferred')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyDateReferred'), 'Date') }}
                         </span>
                       </div>
                     </div>
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Reason</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-comment
@@ -179,13 +179,13 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyReason')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyReason')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyReason'), Reason') }}
                         </span>
                       </div>
                     </div>
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Resp.Expected</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-date
@@ -196,8 +196,8 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyDateResponseExpected')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyDateResponseExpected')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyDateResponseExpected'), Resp.Expcted') }}
                         </span>
                       </div>
@@ -207,13 +207,13 @@
               </div>
             </div>
             <div class="row validation-row">
-              <div class="col-lg-9 col-md-12 ml-auto">
-                <span *ngIf="hasError(theForm.get('AgencyReferrals'))" class="text-invalid pl-md-2 pl-lg-0">
+              <div class="col-lg-9 col-md-12 ms-auto">
+                <span *ngIf="hasError(theForm.get('AgencyReferrals'))" class="text-invalid ps-md-2 ps-lg-0">
                   {{ validationError(theForm.get('AgencyReferrals'), 'Agency') }}
                 </span>
               </div>
             </div>
-            <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+            <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
               <div formArrayName="AgencyReferrals">
                 <div
                   *ngFor="let item of this.getControls(theForm, 'AgencyReferrals'); let childi = index"
@@ -221,7 +221,7 @@
                   [hidden]="childi !== this.currentRow"
                 >
                   <div #deptReferralDetailsgrid *ngIf="childi === this.currentRow">
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Resp.Received</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-date
@@ -232,13 +232,13 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyDateResponseReceived')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyDateResponseReceived')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyDateResponseReceived'), Resp.Received') }}
                         </span>
                       </div>
                     </div>
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Action</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-text
@@ -252,14 +252,14 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyAction')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyAction')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyAction'), 'Action') }}
                         </span>
                       </div>
                     </div>
 
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Comments</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-comment
@@ -271,13 +271,13 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyComments')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyComments')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyComments'), 'Comments') }}
                         </span>
                       </div>
                     </div>
-                    <div class="form-row left-padding">
+                    <div class="form-row row start-padding">
                       <div class="col-lg-3 col-md-12"><label>Disposition</label></div>
                       <div class="col-lg-9 col-md-12 form-icon-wrapper">
                         <cm-dictionarylocal
@@ -293,8 +293,8 @@
                       </div>
                     </div>
                     <div class="row validation-row">
-                      <div class="col-lg-9 col-md-12 ml-auto">
-                        <span *ngIf="isInvalid('RefAgencyDisposition')" class="text-invalid pl-md-2 pl-lg-0">
+                      <div class="col-lg-9 col-md-12 ms-auto">
+                        <span *ngIf="isInvalid('RefAgencyDisposition')" class="text-invalid ps-md-2 ps-lg-0">
                           {{ validationError(theForm.get('RefAgencyDisposition'), 'Disposition') }}
                         </span>
                       </div>
@@ -304,8 +304,8 @@
               </div>
             </div>
             <div class="row validation-row">
-              <div class="col-lg-9 col-md-12 ml-auto">
-                <span *ngIf="hasError(theForm.get('Agency'))" class="text-invalid pl-md-2 pl-lg-0">
+              <div class="col-lg-9 col-md-12 ms-auto">
+                <span *ngIf="hasError(theForm.get('Agency'))" class="text-invalid ps-md-2 ps-lg-0">
                   {{ validationError(theForm.get('AgencyReferrals'), 'Agency') }}
                 </span>
               </div>

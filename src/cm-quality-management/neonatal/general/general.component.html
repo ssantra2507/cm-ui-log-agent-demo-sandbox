@@ -6,15 +6,15 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="width: 100%">
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ms-1 me-1 pe-2 ps-2">
           <div>
-            <span class="cm-feild-position pl-2 pr-2 event-header-label">Mother</span>
-            <div class="form-row">
-              <div class="col-sm-4 col-lg-6 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+            <span class="cm-feild-position ps-2 pe-2 event-header-label">Mother</span>
+            <div class="form-row row">
+              <div class="col-sm-4 col-lg-6 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label>Name</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -25,7 +25,7 @@
                     ></cm-text>
                   </div>
                   <div class="row validation-row">
-                    <div class="col-lg-9 col-md-12 ml-auto">
+                    <div class="col-lg-9 col-md-12 ms-auto">
                       <span *ngIf="hasError(theForm.get('MomName'))" class="text-invalid validation-msg-truncate">
                         {{ validationError(theForm.get('MomName'), 'Mother's Name') }}
                       </span>
@@ -33,8 +33,8 @@
                   </div>
                 </div>
               </div>
-              <div class="col-sm-4 col-lg-6 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+              <div class="col-sm-4 col-lg-6 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label></label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <button type="button" class="btn text text-decoration-none open-button" [disabled]="true">
@@ -44,9 +44,9 @@
                 </div>
               </div>
             </div>
-            <div class="form-row">
-              <div class="col-sm-4 col-lg-6 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+            <div class="form-row row">
+              <div class="col-sm-4 col-lg-6 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label>Mother ID</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -59,7 +59,7 @@
                     ></cm-text>
                   </div>
                   <div class="row validation-row">
-                    <div class="col-lg-9 col-md-12 ml-auto">
+                    <div class="col-lg-9 col-md-12 ms-auto">
                       <span
                         *ngIf="hasError(theForm.get('MomEncounterId'))"
                         class="text-invalid validation-msg-truncate"
@@ -70,8 +70,8 @@
                   </div>
                 </div>
               </div>
-              <div class="col-sm-4 col-lg-4 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+              <div class="col-sm-4 col-lg-4 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label></label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <button type="button" class="btn text text-decoration-none open-button" [disabled]="true">
@@ -80,8 +80,8 @@
                   </div>
                 </div>
               </div>
-              <div class="col-sm-4 col-lg-2 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+              <div class="col-sm-4 col-lg-2 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label></label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <button type="button" class="btn text text-decoration-none open-button" [disabled]="true">
@@ -94,13 +94,13 @@
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="border border-rounded bg-white border-mediumgrey mt-2 ms-1 me-1 pe-2 ps-2">
           <div>
-            <span class="cm-feild-position pl-2 pr-2 event-header-label">Apgar</span>
-            <div class="form-row">
-              <div class="col-sm-4 col-lg-6 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+            <span class="cm-feild-position ps-2 pe-2 event-header-label">Apgar</span>
+            <div class="form-row row">
+              <div class="col-sm-4 col-lg-6 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label>1 min</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -111,7 +111,7 @@
                     ></cm-text>
                   </div>
                   <div class="row validation-row">
-                    <div class="col-lg-9 col-md-12 ml-auto">
+                    <div class="col-lg-9 col-md-12 ms-auto">
                       <span *ngIf="hasError(theForm.get('Apgar1Min'))" class="text-invalid validation-msg-truncate">
                         {{ validationError(theForm.get('Apgar1Min'), 'Apgar 1Min') }}
                       </span>
@@ -119,8 +119,8 @@
                   </div>
                 </div>
               </div>
-              <div class="col-sm-4 col-lg-6 py-0 pl-0 pr-0 pb-4 pt-3">
-                <div class="form-row left-padding">
+              <div class="col-sm-4 col-lg-6 py-0 ps-0 pe-0 pb-4 pt-3">
+                <div class="form-row row start-padding">
                   <div class="col-lg-4 col-md-12"><label>5 min</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -131,7 +131,7 @@
                     ></cm-text>
                   </div>
                   <div class="row validation-row">
-                    <div class="col-lg-6 col-md-12 ml-auto">
+                    <div class="col-lg-6 col-md-12 ms-auto">
                       <span *ngIf="hasError(theForm.get('Apgar5Min'))" class="text-invalid validation-msg-truncate">
                         {{ validationError(theForm.get('Apgar5Min'), 'Apgar 5 Min') }}
                       </span>
@@ -140,8 +140,8 @@
                 </div>
               </div>
             </div>
-            <div class="col-sm-4 col-lg-6 py-0 pl-0 pr-0 pb-4 pt-3">
-              <div class="form-row left-padding">
+            <div class="col-sm-4 col-lg-6 py-0 ps-0 pe-0 pb-4 pt-3">
+              <div class="form-row row start-padding">
                 <div class="col-lg-4 col-md-12"><label>10 min</label></div>
                 <div class="col-lg-8 col-md-12 form-icon-wrapper">
                   <cm-text
@@ -152,7 +152,7 @@
                   ></cm-text>
                 </div>
                 <div class="row validation-row">
-                  <div class="col-lg-9 col-md-12 ml-auto">
+                  <div class="col-lg-9 col-md-12 ms-auto">
                     <span *ngIf="hasError(theForm.get('Apgar10Min'))" class="text-invalid validation-msg-truncate">
                       {{ validationError(theForm.get('Apgar10Min'), 'Apgar 10 Min') }}
                     </span>
@@ -166,8 +166,8 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Time of Birth</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-time
@@ -179,15 +179,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('TimeOfBirth')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('TimeOfBirth')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('TimeOfBirth'), 'Time Of Birth') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-2 col-md-12"><label>Weight(gms)</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text
@@ -200,8 +200,8 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Weight')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('Weight')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Weight'), 'Weight') }}
             </span>
           </div>
@@ -209,8 +209,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Transfer Hospital</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -221,20 +221,20 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('TransportHospital')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('TransportHospital')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('TransportHospital'), 'Transfer Hospital') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12">
             <label class="checkboxlabel">Circumcision</label>
           </div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <label class="checkboxinput pl-0">
+            <label class="checkboxinput ps-0">
               <input
                 class="form-check-input"
                 type="checkbox"
@@ -251,8 +251,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Congenital Anomalies</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text
@@ -264,21 +264,21 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('CongenitalAnomalies')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('CongenitalAnomalies')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('CongenitalAnomalies'), 'Congenital Anomalies') }}
             </span>
           </div>
         </div>
       </div>
 
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12">
             <label class="checkboxlabel">Phototherapy</label>
           </div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <label class="checkboxinput pl-0">
+            <label class="checkboxinput ps-0">
               <input
                 class="form-check-input"
                 type="checkbox"
@@ -295,8 +295,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Disposition</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -307,21 +307,21 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Disposition')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('Disposition')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Disposition'), 'Disposition') }}
             </span>
           </div>
         </div>
       </div>
 
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12">
             <label class="checkboxlabel">Special Care Nursery</label>
           </div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <label class="checkboxinput pl-0">
+            <label class="checkboxinput ps-0">
               <input
                 class="form-check-input"
                 type="checkbox"
@@ -338,8 +338,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Pediatrician</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -350,15 +350,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Physician')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('Physician')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Physician'), 'Physician') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-2 col-md-12">
             <label class="checkboxlabel">Feeding Method</label>
           </div>
@@ -376,8 +376,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Tracer</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text
@@ -389,8 +389,8 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Tracer')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('Tracer')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Tracer'), 'Tracer') }}
             </span>
           </div>

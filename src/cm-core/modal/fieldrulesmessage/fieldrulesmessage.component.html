@@ -6,7 +6,7 @@
         {{ title }}
       </div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal"
@@ -17,7 +17,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="close()"
       >
@@ -25,8 +25,8 @@
       </button>
     </div>
   </div>
-  <div class="form-row px-3 flex-grow-1 message-body">
-    <div class="border border-rounded border-mediumgrey mt-2 ml-1 mr-1 pr-3 pl-3 flex-grow-1 detail-outer-box">
+  <div class="form-row row px-3 flex-grow-1 message-body">
+    <div class="border border-rounded border-mediumgrey mt-2 ms-1 me-1 pe-3 ps-3 flex-grow-1 detail-outer-box">
       <div class="detail-message-box">
         <div [innerHTML]="data"></div>
       </div>

@@ -1,9 +1,9 @@
 <ng-container>
-  <div [ngClass]="fieldData.inGrid ? 'col pr-2' : fieldData.fieldWidth || 'col'">
+  <div [ngClass]="fieldData.inGrid ? 'col pe-2' : fieldData.fieldWidth || 'col'">
     <div class="row flex-nowrap">
-      <div class="col dictionary-col" [ngClass]="{ 'pr-0 pl-0': fieldData.inGrid }">
+      <div class="col dictionary-col" [ngClass]="{ 'pr-0 ps-0': fieldData.inGrid }">
         <div
-          class="form-icon-wrapper pr-2"
+          class="form-icon-wrapper pe-2"
           [ngClass]="{ 'my-n1': to.multiple, col: fieldData.inGrid, 'pl-0': fieldData.inGrid }"
         >
           <!-- Single Select -->
@@ -39,7 +39,7 @@
             [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
           ></cm-dictionarymultr>
         </div>
-        <div class="pl-3 pt-2" *ngIf="!fieldData.inGrid">
+        <div class="ps-3 pt-2" *ngIf="!fieldData.inGrid">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>

@@ -6,15 +6,15 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto qm-container" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto qm-container" style="overflow-x: hidden; width: 100%">
     <!-- Quality Management Location and Description -->
     <div class="row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12">
             <label for="Location">Location</label>
           </div>
-          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper">
+          <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
             <cm-dictionary
               type="text"
               dictionary="Locations"
@@ -26,17 +26,17 @@
         </div>
         <div class="row validation-row"></div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row right-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row end-padding">
           <div class="col-lg-3 col-md-12"><label for="description">Description</label></div>
-          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper">
+          <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
             <cm-text
               maxlength="75"
               formControlName="Description"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Description')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-text>
-            <div class="pl-1 text-invalid">
+            <div class="ps-1 text-invalid">
               {{ validationErrors(theForm.get('Description'), 'Description', submittedInvalid) }}
             </div>
           </div>
@@ -45,12 +45,12 @@
     </div>
     <!-- Surg. Procedure and Info Source -->
     <div class="row mb-2">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12 text-wrap surg-label">
             <label for="Location">Surg. Procedure</label>
           </div>
-          <div class="col-lg-8 col-md-10 pl-0 form-icon-wrapper surg-field">
+          <div class="col-lg-8 col-md-10 ps-0 form-icon-wrapper surg-field">
             <cm-dictionary
               *ngIf="surgeFlagStatus === procedureDictionary"
               formControlName="SurgicalProcedure"
@@ -67,7 +67,7 @@
               (changed)="surgicalProcedureChanged(theForm)"
             ></cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-2 pl-lg-0 pl-sm-2 form-icon-wrapper info-icon">
+          <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon">
             <button
               type="button"
               [disabled]="!hasValue(theForm.get('SurgicalProcedure'))"
@@ -83,12 +83,12 @@
         </div>
         <div class="row validation-row"></div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row right-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row end-padding">
           <div class="col-lg-3 col-md-12 text-wrap info-label">
             <label for="description">Info Source</label>
           </div>
-          <div class="col-lg-9 col-md-12 pl-0 form-icon-wrapper">
+          <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
             <cm-dictionary
               dictionary="InfoSources"
               formControlName="InfoSource"
@@ -103,17 +103,17 @@
 
     <!-- Quality Management Event Grid -->
     <div class="border qm-border grid-padding-bottom">
-      <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-        <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0" style="padding-top: 0px">
-          <div class="col-lg-12 col-md-12 pl-0 pr-0 border-gray event-header-main">
+      <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
+        <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0" style="padding-top: 0px">
+          <div class="col-lg-12 col-md-12 ps-0 pe-0 border-gray event-header-main">
             <label for="events" class="event-header-label">Events</label>
-            <div class="form-row ml-0 mr-0 p-0 border-dep">
-              <div class="col event-header-dep pl-3 pr-1">Date</div>
-              <div class="col event-header-dep pl-0">Event</div>
+            <div class="form-row row ms-0 me-0 p-0 border-dep">
+              <div class="col event-header-dep ps-3 pe-1">Date</div>
+              <div class="col event-header-dep ps-0">Event</div>
               <div class="col event-header-dep px-0">Outcome</div>
-              <div class="col event-header-dep pl-0">Significance</div>
-              <div class="col event-header-dep pl-0">Reviewer</div>
-              <div class="col-auto event-header-dep pl-0 file-header">Files</div>
+              <div class="col event-header-dep ps-0">Significance</div>
+              <div class="col event-header-dep ps-0">Reviewer</div>
+              <div class="col-auto event-header-dep ps-0 file-header">Files</div>
             </div>
           </div>
         </div>
@@ -121,7 +121,7 @@
       <div formArrayName="Events">
         <div class="table-overflow qm-event-table-body">
           <div
-            class="form-row pl-2 py-0 pr-0 m-0"
+            class="form-row row ps-2 py-0 pe-0 m-0"
             *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index"
             formGroupName="{{ i }}"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
@@ -143,7 +143,7 @@
               ></cm-date>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper pl-2 pr-1 my-1"
+              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 pe-1 my-1"
               [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -215,10 +215,10 @@
                 [readonly]="isInquiry"
               ></cm-dictionary>
             </div>
-            <div class="col-auto pl-3 my-1-action" style="min-width: 55px">
+            <div class="col-auto ps-3 my-1-action" style="min-width: 55px">
               <span class="anchor">
                 <button
-                  class="bg-transparent border-0 pl-0 file-attachment-lh-25"
+                  class="bg-transparent border-0 ps-0 file-attachment-lh-25"
                   (click)="AttachFile(item, bsModalRef, isInquiry, formTitle)"
                   tooltip="Attachments"
                   container="body"
@@ -231,7 +231,7 @@
               </span>
               <button
                 id=""
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -293,15 +293,15 @@
 
         <!-- Quality Management Provider Attributions grid -->
         <div>
-          <div class="border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
+          <div class="border border-rounded bg-white border-mediumgrey mt-2 ms-1 me-1 pe-2 ps-2">
             <div>
-              <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
-              <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+              <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
+              <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
                 <div
-                  class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0"
+                  class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0"
                   style="padding-top: 0px"
                 >
-                  <div class="form-row ml-0 mr-0 p-0 border-dep text-wrap">
+                  <div class="form-row row ms-0 me-0 p-0 border-dep text-wrap">
                     <div class="col event-header px-1">Provider</div>
                     <div
                       class="col event-header px-1"
@@ -363,7 +363,7 @@
                     >
                       Template
                     </div>
-                    <div class="col-auto event-header pr-1" style="min-width: 55px">Review</div>
+                    <div class="col-auto event-header pe-1" style="min-width: 55px">Review</div>
                   </div>
                 </div>
               </div>
@@ -375,7 +375,7 @@
                   <div *ngIf="currentRow === eventIndex" [formGroup]="eventItem">
                     <div formArrayName="Physicians">
                       <div
-                        class="form-row p-0 m-0"
+                        class="form-row row p-0 m-0"
                         *ngFor="let physiciansGroup of this.getControls(eventItem, 'Physicians'); let childi = index"
                         formGroupName="{{ childi }}"
                       >

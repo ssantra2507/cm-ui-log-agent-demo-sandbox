@@ -8,7 +8,7 @@
         {{ title }}
       </div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal"
@@ -19,7 +19,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="close()"
       >
@@ -34,7 +34,7 @@
       <!-- Reviewed By -->
       <div class="row">
         <div class="col">
-          <label class="font-weight-bold fs-md required">Reviewed By</label>
+          <label class="fw-bold fs-md required">Reviewed By</label>
         </div>
       </div>
 
@@ -56,7 +56,7 @@
       <!-- Assigned To -->
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col">
-          <label class="font-weight-bold fs-md">Assigned To</label>
+          <label class="fw-bold fs-md">Assigned To</label>
         </div>
       </div>
 
@@ -76,7 +76,7 @@
       <!-- Review Date -->
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col">
-          <label class="font-weight-bold fs-md required">Review Date</label>
+          <label class="fw-bold fs-md required">Review Date</label>
         </div>
       </div>
 
@@ -91,7 +91,7 @@
           ></cm-date>
         </div>
       </div>
-      <div class="row ml-0 pl-0 mt-0">
+      <div class="row ms-0 ps-0 mt-0">
         <div class="col p-0">
           <span *ngIf="this.reviewDateValidationError()" class="text-invalid"> {{ reviewDateError }} </span>
         </div>
@@ -100,7 +100,7 @@
       <!-- Location -->
       <div class="row mt-3" [hidden]="!isReviewer()">
         <div class="col">
-          <label class="font-weight-bold fs-md">Location</label>
+          <label class="fw-bold fs-md">Location</label>
         </div>
       </div>
 
@@ -117,7 +117,7 @@
       </div>
 
       <div class="row mt-3" [hidden]="!isReviewer()">
-        <div class="col ml-0 p-0">
+        <div class="col ms-0 p-0">
           <label class="checkboxinput">
             <input
               class="form-check-input"
@@ -130,7 +130,7 @@
               ng-false-value="false"
             />
             <span class="checkbox"></span>
-            <span class="checkboxlabel pl-2">Include Completed</span>
+            <span class="checkboxlabel ps-2">Include Completed</span>
           </label>
         </div>
       </div>
@@ -140,7 +140,7 @@
         <!-- Worklists to Include -->
         <div class="row">
           <div class="col">
-            <label class="font-weight-bold fs-md required">Worklists to Include</label>
+            <label class="fw-bold fs-md required">Worklists to Include</label>
           </div>
         </div>
         <p-listbox
@@ -163,7 +163,7 @@
         </p-listbox>
       </ng-container>
       <div *ngSwitchCase="false" class="ml-5 openReviewers">
-        <div *ngIf="this.openItemsNames.length > 0" class="font-weight-bold my-2 fs-lg">Worklists Already Open</div>
+        <div *ngIf="this.openItemsNames.length > 0" class="fw-bold my-2 fs-lg">Worklists Already Open</div>
         <div class="reviewerList">
           <div *ngFor="let reviewer of this.openItemsNames" class="py-1 fs-md">
             {{ reviewer }}

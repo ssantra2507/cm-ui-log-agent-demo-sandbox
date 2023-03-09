@@ -4,7 +4,7 @@
     <div class="col modal-header flex-grow-1" appDraggable>
       <div class="fs-xxl">Select Report</div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal px-0"
@@ -17,7 +17,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="close()"
       >
@@ -31,7 +31,7 @@
 <div [hidden]="!this.readonly" class="row m-2">
   <div class="col">
     <button
-      class="tri-state-checkbox ml-1 mt-0"
+      class="tri-state-checkbox ms-1 mt-0"
       (click)="toggleIncludeSystem()"
       [ngClass]="this.includeSystem ? 'fs-xl fas fa-check-square text-conduentblue border-0' : ''"
     ></button>
@@ -40,7 +40,7 @@
 </div>
 
 <!-- Episode Table -->
-<div class="row ml-3 mt-2 mb-2 mr-3" style="height: 100%">
+<div class="row ms-3 mt-2 mb-2 me-3" style="height: 100%">
   <p-listbox
     #listbox
     [options]="reports"
