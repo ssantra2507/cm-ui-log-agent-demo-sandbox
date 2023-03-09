@@ -6,25 +6,31 @@
       <div class="main-content-row row">
         <div class="h-100" [ngClass]="{ 'rde-layout-width': this.authenticationService.isAppModeRDE() }">
           <!-- content area-->
-          <div [ngClass]="{
+          <div
+            [ngClass]="{
               'content-wrapper': this.authenticationService.isAppModeCM(),
               'content-wrapper-sidebar-open': isAuthenticated() && authenticationService.getSideBarState(),
               'content-wrapper-sidebar-closed': !isAuthenticated() || !authenticationService.getSideBarState(),
               'rde-scroll': !this.authenticationService.isAppModeCM() && this.authenticationService.isUserLoggedIn(),
               'rde-content-wrapper': this.authenticationService.isAppModeRDE()
-            }">
+            }"
+          >
             <app-patheader *ngIf="isPatientSelected() && !hidePatientHeader"></app-patheader>
-            <div *ngIf="showRdeFormHeader" class="main-nav pt-3 pb-3" style="background-color: #dcdcdc">
-              <span class="fs-lg mt-4 pl-4 rdeFormHeaderIpad">{{ this.rdeService.rdeFormHeaderPrefix }} <strong>{{
-                  this.rdeService.rdeFormName }}</strong></span>
+            <div *ngIf="showRdeFormHeader" class="main-nav pt-3 pb-3 bg-color-dcdcdc">
+              <span class="fs-lg mt-4 pl-4 rdeFormHeaderIpad"
+                >{{ this.rdeService.rdeFormHeaderPrefix }} <strong>{{ this.rdeService.rdeFormName }}</strong></span
+              >
             </div>
             <ng-content></ng-content>
           </div>
           <!-- content area end-->
         </div>
         <!-- side bar start-->
-        <div class="sidebar-wrapper h-100" [hidden]="!authenticationService.getSideBarState()"
-          *ngIf="isAuthenticated()">
+        <div
+          class="sidebar-wrapper h-100"
+          [hidden]="!authenticationService.getSideBarState()"
+          *ngIf="isAuthenticated()"
+        >
           <app-sidebar (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-sidebar>
         </div>
         <!-- side bar end-->
