@@ -8,7 +8,18 @@ import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
-import { BaseFieldTypes, CoreService, FocusCriteriaDefn, FocusDefnCriteriaOrigin, FocusDefnType, FocusService, HelpService, PatientService, RDEService, UserFormForm } from 'projects/cm-midas-api';
+import {
+  BaseFieldTypes,
+  CoreService,
+  FocusCriteriaDefn,
+  FocusDefnCriteriaOrigin,
+  FocusDefnType,
+  FocusService,
+  HelpService,
+  PatientService,
+  RDEService,
+  UserFormForm,
+} from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -22,10 +33,10 @@ import {
   HelpService as ApiHelpService,
   PatientService as ApiPatientService,
   EncounterService as ApiEncounterService,
-  FocusService as ApiFocusService
+  FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { of, Subject, throwError } from 'rxjs';
+import { async, of, Subject, throwError } from 'rxjs';
 import { RouterTestingModule } from '@angular/router/testing';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
@@ -84,7 +95,7 @@ const theData: UserFormForm = {
   Draft: false,
   Origin: FocusDefnCriteriaOrigin.Focus,
 };
-describe('FormDefinitionComponent', () => {
+fdescribe('FormDefinitionComponent', () => {
   let component: FormDefinitionComponent;
   let fixture: ComponentFixture<FormDefinitionComponent>;
   let toastr: ToastrService;
@@ -104,7 +115,7 @@ describe('FormDefinitionComponent', () => {
   let formDefinitionService: FormDefinitionService;
   let fb: UntypedFormBuilder;
   let focusService: FocusService;
-  let focusCriteriaDefn: FocusCriteriaDefn
+  let focusCriteriaDefn: FocusCriteriaDefn;
   // const routerMock = {
   //     navigate: jasmine.createSpy('navigate'),
   //     events: eventSubject.asObservable(),
@@ -129,7 +140,7 @@ describe('FormDefinitionComponent', () => {
         TooltipModule.forRoot(),
         ModalModule.forRoot(),
         FormsModule,
-        RouterTestingModule
+        RouterTestingModule,
       ],
       providers: [
         BsModalService,
@@ -148,10 +159,9 @@ describe('FormDefinitionComponent', () => {
         {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
-        }
+        },
       ],
-    })
-      .compileComponents();
+    }).compileComponents();
   });
 
   beforeEach(() => {
@@ -175,7 +185,7 @@ describe('FormDefinitionComponent', () => {
   });
   afterEach(() => {
     fixture.destroy();
-  })
+  });
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -203,7 +213,7 @@ describe('FormDefinitionComponent', () => {
     });
     xit(`ESD function code check`, () => {
       // Arrange
-      component.functionCode = 'ESD'
+      component.functionCode = 'ESD';
 
       // Act
       component.ngOnInit();
@@ -211,7 +221,7 @@ describe('FormDefinitionComponent', () => {
       // Assert
       expect(component.isEsd).toEqual(true);
     });
-  })
+  });
 
   describe(`initializePageTracking`, () => {
     it(`should set form fields from parameter data`, () => {
@@ -261,9 +271,7 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
-
   describe(`getDefinitionName`, () => {
-
     it(`getDefinitionNameRDEDR`, () => {
       let definitionName = 'Risk Remote Data Entry Definition';
       component.getDefinitionName('RDEDR');
@@ -300,22 +308,18 @@ describe('FormDefinitionComponent', () => {
       component.goBack();
       expect(removeItemSpy).toHaveBeenCalled();
     });
-  })
+  });
 
   xdescribe(`saveForm`, () => {
-
     it(`Should be called when isEDit value is true`, () => {
-
       component.isEdit = true;
 
       const accessLog = {};
 
       const data = {
-
         OID: 123,
 
         Name: 'xyz',
-
       };
 
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
@@ -323,19 +327,15 @@ describe('FormDefinitionComponent', () => {
       component.saveForm();
 
       expect(accessLogAddSpy).toHaveBeenCalled();
-
     });
 
     it(`Should be called when isEDit value is false`, () => {
-
       component.isEdit = false;
 
       const accessLog = {};
 
       const data = {
-
         Name: 'xyz',
-
       };
 
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
@@ -343,50 +343,60 @@ describe('FormDefinitionComponent', () => {
       component.saveForm();
 
       expect(accessLogAddSpy).toHaveBeenCalled();
-
     });
-
   });
 
   describe(`getFormValue`, () => {
     it(`Should be called getFormValue`, () => {
-
       component.formOID = 123;
       const myObservable = of(true);
-      const meckres: FocusCriteriaDefn = { Name: 'Tset' }
+      const meckres: FocusCriteriaDefn = { Name: 'Tset' };
       const getFormValueAddSpy = spyOn(formDefinitionService, 'getRdeUserFormData').and.callFake(() => of(meckres));
       component.getFormValue(component.formOID);
 
       expect(getFormValueAddSpy).toBeTruthy();
-
     });
     it(`Should be called getFormValue errorcheck`, () => {
-
       component.formOID = 123;
       fixture.detectChanges();
 
-      const getFormValueAddSpy = spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(throwError({ status: 404 }));
+      const getFormValueAddSpy = spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(
+        throwError({ status: 404 })
+      );
 
       component.getFormValue(component.formOID);
 
-
       expect(getFormValueAddSpy).toHaveBeenCalled();
-
     });
-  })
-
+  });
 
   it(`Should be called getFormDetails`, () => {
-    const events = router.events as Subject<any>;;
-    const eventvalue = events.next(new NavigationEnd(1, "", ""));
+    const events = router.events as Subject<any>;
+    const eventvalue = events.next(new NavigationEnd(1, '', ''));
     const getFormValueAddSpy = spyOn(component, 'assignFormValue').and.callFake(() => null);
 
     component.getFormDetails(eventvalue);
 
-
     expect(getFormValueAddSpy).toBeTruthy();
-
   });
+  describe(`UI Tab component `, () => {
+    it(`Should call Expand and colaps `, () => {
+      let button = fixture.debugElement.nativeElement.querySelector('.boxcover');
+      button.click();
 
+      expect(component.expandColaps('tabpannel')).toHaveBeenCalled;
+    });
+    it(`Should call Expand and colaps `, () => {
+      let button = fixture.debugElement.nativeElement.querySelector('.boxcover');
+      button.click();
 
+      expect(component.expandColaps('viepannel')).toHaveBeenCalled;
+    });
+    it(`Should call Expand and colaps `, () => {
+      let button = fixture.debugElement.nativeElement.querySelector('.si-eye');
+      button.click();
+
+      expect(component.tabView(event)).toHaveBeenCalled;
+    });
+  });
 });

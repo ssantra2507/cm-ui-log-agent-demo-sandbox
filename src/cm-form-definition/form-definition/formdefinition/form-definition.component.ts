@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -17,7 +17,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
+//import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
   AuthenticationService,
@@ -56,7 +56,7 @@ export class FormDefinitionComponent
   public tabsFD: string[] = Object.keys(FDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for UFD */
   public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
-  public formtab: ISymplContextualMenuItem[] = [];
+  //public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
   public defaultPromptWidth: number;
@@ -75,10 +75,18 @@ export class FormDefinitionComponent
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;
+  public tabpannelpannel: boolean = false;
+  public viepannelpannel: boolean = false;
+  public tabstatuses: boolean = false;
   rDESaveButtonDisplay: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
   public closeBtnLabel: string = 'Close';
+
+  // @ViewChild('tabpannel', { read: ElementRef })
+  // tabpannel: ElementRef<HTMLElement>;
+  // @ViewChild('viepannel', { read: ElementRef })
+  // viepannel: ElementRef<HTMLElement>;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -410,4 +418,17 @@ export class FormDefinitionComponent
     return null;
   }
   protected cleanUpForm(): void {}
+  public expandColaps(pannel) {
+    if (pannel === 'tabpannel') {
+      this.tabpannelpannel = !this.tabpannelpannel;
+      this.viepannelpannel = false;
+    } else {
+      this.viepannelpannel = !this.viepannelpannel;
+      this.tabpannelpannel = false;
+    }
+  }
+  public tabView(e) {
+    e.stopPropagation();
+    this.tabstatuses = !this.tabstatuses;
+  }
 }
