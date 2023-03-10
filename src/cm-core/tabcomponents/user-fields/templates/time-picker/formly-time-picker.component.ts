@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { FormlyBaseComponent } from '../formly-base.component';
 
@@ -20,6 +21,13 @@ import { FormlyBaseComponent } from '../formly-base.component';
             "
             (onblur)="onChange()"
           ></cm-time>
+          <span
+            *ngIf="formControl.status === 'INVALID'"
+            class="text-invalid"
+            [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
+          >
+            {{ validationError(formControl, '', false) }}
+          </span>
         </div>
         <div *ngIf="!this.fieldData.inGrid" class="col-3 pt-2 pl-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
@@ -27,9 +35,22 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
-  styles: [],
+  styles: [
+    `
+      .required {
+        display: none;
+      }
+      .not-required {
+        padding-top: 8px;
+        padding-left: 8px;
+      }
+    `,
+  ],
 })
 export class FormlyTimePickerComponent extends FormlyBaseComponent implements OnInit {
+  /** validation error */
+  public validationError = Utilities.validationError;
+  /** name of grid */
   gridName: string = '';
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields

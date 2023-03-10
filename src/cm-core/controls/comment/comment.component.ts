@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { filter } from 'rxjs/operators';
+import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -67,7 +68,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Array of original comment texts */
   public comments: Array<string>;
-
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -214,7 +214,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       if (this._value !== this.initialValue || this.commentForm.dirty) {
         this.onChangeFn(val);
         this.changed.emit(val);
-        if (!this.isFocused){
+        if (!this.isFocused) {
           this.cdRef.detectChanges();
         }
       }
@@ -254,6 +254,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
         this.updateModelOnSpellCorrection(tb);
       });
   }
+
+  @Input()
+  public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
 
   /**
    * update the formcontrol value on spell correction
@@ -561,7 +564,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * @returns: flag that indicates whether the box is visible
    */
   public maximumCharacters(index: number): number {
-    let startAmount = 32500;
+    let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
     let currentLength = 0;
     this.textOverflow = false;
     let username = this.authenticationService.getUser()?.Name ?? 'anonymous';
@@ -574,7 +577,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       }
       // 23456789-1234  56789-123456789-1234
       // - updated by xx mm/dd/yyyy hh:mm PM = 34 characters
-      startAmount -= ref.controls[ii].get('Header').value.length + 34 + username.length;
+      if (this.fieldDataType !== BaseFieldTypes.WordProcessing) {
+        startAmount -= ref.controls[ii].get('Header').value.length + 34 + username.length;
+      }
     }
     if (index !== -1) {
       startAmount -= this.commentForm.get('NewComment')?.value?.length;
@@ -583,7 +588,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     } else {
       currentLength = this.commentForm.get('NewComment')?.value?.length;
     }
-    startAmount -= 33 + username.length;
+    if (this.fieldDataType !== BaseFieldTypes.WordProcessing) {
+      startAmount -= 33 + username.length;
+    }
     this.textOverflow = currentLength >= startAmount;
     return startAmount;
   }

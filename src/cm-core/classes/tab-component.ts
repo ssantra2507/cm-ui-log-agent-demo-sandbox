@@ -303,7 +303,7 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
   /**Default gridName Key- to be used for cases where gridname is not provided  */
   readonly defaultGridName = 'DefaultGridName';
   /** subject to trigger while adding or deleting items */
-  public addOrDeleteItems = new Subject();
+  public addOrDeleteItems = new Subject<void>();
 
   /** clearItem clears an item's value
    * @param item is the form control being cleared

@@ -18,19 +18,11 @@
             ></cm-date>
           </div>
         </div>
-        <div class="row validation-row">
+        <div *ngIf="isInvalid('DateAdministered')" class="row validation-row">
           <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('DateAdministered')" class="text-invalid pl-md-2 pl-lg-0">
+            <span class="text-invalid pl-md-2 pl-lg-0">
               {{ validationError(theForm.get('DateAdministered'), 'Date') }}
             </span>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
-          <div class="col-lg-3 col-md-12"><label>Route</label></div>
-          <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="Route" dictionary="DrugRouteOfAdmin"></cm-dictionary>
           </div>
         </div>
       </div>
@@ -47,9 +39,9 @@
             ></cm-dictionary>
           </div>
         </div>
-        <div class="row validation-row">
+        <div *ngIf="isInvalid('Drug')" class="row validation-row">
           <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('Drug')" class="text-invalid pl-md-2 pl-lg-0">
+            <span class="text-invalid pl-md-2 pl-lg-0">
               {{ validationError(theForm.get('Drug'), 'Drug') }}
             </span>
           </div>
@@ -58,8 +50,29 @@
       <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
         <div class="form-row left-padding">
           <div class="col-lg-3 col-md-12"><label>Dosage</label></div>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Dose"
+              maxlength="10"
+              [cmclass]="isInvalid('Dose') ? 'form-icon-field-invalid' : ''"
+            ></cm-text>
+          </div>
+        </div>
+        <div *ngIf="isInvalid('Dose')" class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('Dose'), 'Dose') }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-3 col-md-12"><label>Route</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="Dose"></cm-text>
+            <cm-dictionary formControlName="Route" dictionary="DrugRouteOfAdmin"></cm-dictionary>
           </div>
         </div>
       </div>
@@ -76,8 +89,19 @@
       <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
         <div class="form-row left-padding">
           <div class="col-lg-3 col-md-12"><label>Duration</label></div>
-          <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="Duration"></cm-text>
+          <div class="col-lg-3 col-md-12 form-icon-wrapper">
+            <cm-text
+              formControlName="Duration"
+              maxlength="10"
+              [cmclass]="isInvalid('Duration') ? 'form-icon-field-invalid' : ''"
+            ></cm-text>
+          </div>
+        </div>
+        <div *ngIf="isInvalid('Duration')" class="row validation-row">
+          <div class="col-lg-9 col-md-12 ml-auto">
+            <span class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('Duration'), 'Duration') }}
+            </span>
           </div>
         </div>
       </div>
@@ -90,54 +114,55 @@
             <cm-dictionary formControlName="Physician" dictionary="Providers"></cm-dictionary>
           </div>
         </div>
-      </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
-          <div class="col-lg-3 col-md-12"><label>Indication</label></div>
-          <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="Indication" dictionary="DrugIndications"></cm-dictionary>
+        <div class="top-row">
+          <div class="form-row left-padding">
+            <div class="col-lg-3 col-md-12"><label>Indication</label></div>
+            <div class="col-lg-9 col-md-12 form-icon-wrapper">
+              <cm-dictionary formControlName="Indication" dictionary="DrugIndications"></cm-dictionary>
+            </div>
+          </div>
+        </div>
+        <div class="top-row">
+          <div class="form-row left-padding">
+            <div class="col-lg-3 col-md-12"><label>Use</label></div>
+            <div class="col-lg-9 col-md-12 form-icon-wrapper">
+              <cm-dictionary formControlName="Use" dictionary="DrugUse"></cm-dictionary>
+            </div>
+          </div>
+        </div>
+        <div class="top-row">
+          <div class="form-row left-padding">
+            <div class="col-lg-3 col-md-12"><label>Blood Level</label></div>
+            <div class="col-lg-3 col-md-12 form-icon-wrapper">
+              <cm-text
+                formControlName="BloodLevel"
+                maxlength="10"
+                [cmclass]="isInvalid('BloodLevel') ? 'form-icon-field-invalid' : ''"
+              ></cm-text>
+            </div>
+            <div class="col-lg-3 col-md-12 mid-label"><label>Justified</label></div>
+            <div class="col-lg-3 col-md-12 form-icon-wrapper">
+              <select class="form-icon-field form-control" formControlName="Justified">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+            </div>
+          </div>
+          <div *ngIf="isInvalid('BloodLevel')" class="row validation-row">
+            <div class="col-lg-9 col-md-12 ml-auto">
+              <span class="text-invalid pl-md-2 pl-lg-0">
+                {{ validationError(theForm.get('BloodLevel'), 'BloodLevel') }}
+              </span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div class="row top-row">
       <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
         <div class="form-row left-padding">
-          <div class="col-lg-3 col-md-12"><label>Use</label></div>
-          <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="Use" dictionary="DrugUse"></cm-dictionary>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
-          <div class="col-lg-3 col-md-12"><label>Blood Level</label></div>
-          <div class="col-lg-3 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="BloodLevel"></cm-text>
-          </div>
-          <div class="col-lg-3 col-md-12" style="text-align: center"><label>Justified</label></div>
-          <div class="col-lg-3 col-md-12 form-icon-wrapper">
-            <select class="form-icon-field form-control" formControlName="Justified">
-              <option value="Yes">Yes</option>
-              <option value="No">No</option>
-            </select>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
-          <div class="col-lg-3 col-md-12"><label>Tracer</label></div>
-          <div class="col-lg-9 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="Tracer"></cm-text>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
-          <div class="col-lg-3 col-md-12"><label>Medication Reaction</label></div>
-          <div class="col-lg-9 col-md-12 form-icon-wrapper">
+          <div class="col-lg-3 col-md-12"><label>Adverse Reaction</label></div>
+          <div
+            class="col-lg-9 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+          >
             <cm-dictionarymultr
               dictionary="MedicationReaction"
               fgName="AdverseReactions"
@@ -148,6 +173,27 @@
               [disabled]="isInquiry"
               (changed)="onUIControlValueChange('AdverseReactions', $event)"
             ></cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row top-row">
+      <div class="col-sm-12 col-lg-12 py-0 pl-0 pr-0">
+        <div class="form-row left-padding">
+          <div class="col-lg-2 col-md-12"><label>Tracer</label></div>
+          <div class="col-lg-6 col-md-12 form-icon-wrapper left-adjust">
+            <cm-text
+              formControlName="Tracer"
+              maxlength="100"
+              [cmclass]="isInvalid('Tracer') ? 'form-icon-field-invalid' : ''"
+            ></cm-text>
+          </div>
+        </div>
+        <div *ngIf="isInvalid('Tracer')" class="row validation-row">
+          <div class="col-lg-10 col-md-12 ml-auto left-adjust">
+            <span class="text-invalid pl-md-2 pl-lg-0">
+              {{ validationError(theForm.get('Tracer'), 'Tracer') }}
+            </span>
           </div>
         </div>
       </div>
