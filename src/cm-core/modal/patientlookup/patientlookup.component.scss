@@ -116,3 +116,39 @@ $dictionary-left: var(--dictionary-left);
 ::ng-deep typeahead-container.dropdown-menu {
   left: $dictionary-left !important;
 }
+.btn-width {
+  width: 115px;
+}
+.line-h-18-px {
+  line-height: 18px;
+}
+
+.line-h-14-px {
+  line-height: 14px;
+}
+.more-div {
+  min-width: 170px;
+  line-height: 25px;
+}
+.min-h-15-px {
+  min-height: 15px;
+}
+
+.non-patient-container {
+  min-height: 350px;
+  padding-bottom: 230px;
+}
+.line-h-5-px {
+  line-height: 5px;
+}
+
+.font-size-12 {
+  font-size: 12px;
+}
+.w-10-px {
+  width: 10px;
+}
+
+.min-h-23-px {
+  min-height: 23px;
+}
