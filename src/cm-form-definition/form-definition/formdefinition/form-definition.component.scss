@@ -33,18 +33,11 @@
 .p-t-5 {
   padding-top: 5px;
 }
-.form-def-view-Pannel .sympl-date-picker .sympl-label {
-  padding: 1px;
-}
 
 .mg-top-16 {
   margin-top: 16px;
 }
-.remove-outline {
-  button:focus {
-    outline: none;
-  }
-}
+
 .br-1 {
   border-right: 1px solid $pannelSeparatelineColor;
 }
@@ -220,7 +213,7 @@
     margin-top: 26px;
   }
   div#form-def-tabpannel,
-  div#form-def-viepannel {
+  div#form-def-viewpannel {
     width: 100%;
   }
 }
