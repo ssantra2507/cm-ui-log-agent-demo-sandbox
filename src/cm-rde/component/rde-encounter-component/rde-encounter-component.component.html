@@ -29,7 +29,7 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-encounter let-rowIndex="rowIndex">
-          <tr class="patient-table-data-row" style="border-bottom: steelblue" [pSelectableRow]="encounter">
+          <tr class="patient-table-data-row tr-custom-border-bottom" [pSelectableRow]="encounter">
             <td>
               <span
                 [ngClass]="encounter?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"
@@ -86,7 +86,7 @@
         <ng-template pTemplate="emptymessage">
           <br />
           <tr>
-            <td [attr.colspan]="6" style="margin-left: 14px !important">No records found.</td>
+            <td [attr.colspan]="6" class="ml-14-px">No records found.</td>
           </tr>
           <br />
         </ng-template>
