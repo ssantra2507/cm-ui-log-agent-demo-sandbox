@@ -74,7 +74,7 @@ export class FormDefinitionComponent
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;
-  public tabPannelStatus: boolean = false;
+  public tabPanelStatus: boolean = false;
   public viewTabData: boolean = false;
   public tabstatus: boolean = false;
   rDESaveButtonDisplay: string;
@@ -412,13 +412,13 @@ export class FormDefinitionComponent
     return null;
   }
   protected cleanUpForm(): void {}
-  public togglePannel(pannel) {
-    if (pannel === 'tabpannel') {
-      this.tabPannelStatus = !this.tabPannelStatus;
+  public togglePanel(panel) {
+    if (panel === 'tabpanel') {
+      this.tabPanelStatus = !this.tabPanelStatus;
       this.viewTabData = false;
     } else {
       this.viewTabData = !this.viewTabData;
-      this.tabPannelStatus = false;
+      this.tabPanelStatus = false;
     }
   }
   public tabView(e) {

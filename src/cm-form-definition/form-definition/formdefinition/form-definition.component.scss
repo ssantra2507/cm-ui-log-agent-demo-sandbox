@@ -39,7 +39,7 @@
 }
 
 .br-1 {
-  border-right: 1px solid $pannelSeparatelineColor;
+  border-right: 1px solid $panelSeparatelineColor;
 }
 .focus-name {
   width: 66%;
@@ -212,8 +212,8 @@
   .si-eye-tab-mr-top-26 {
     margin-top: 26px;
   }
-  div#form-def-tabpannel,
-  div#form-def-viewpannel {
+  div#form-def-tabpanel,
+  div#form-def-viewpanel {
     width: 100%;
   }
 }

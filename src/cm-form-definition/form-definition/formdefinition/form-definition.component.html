@@ -56,16 +56,16 @@
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area sympl-grid px-0">
             <div
-              #tabpannel
-              id="form-def-tabpannel"
+              #tabpanel
+              id="form-def-tabpanel"
               class="bg-white form-area br-1 px-0 p-relative md:sympl-col-12 h-100"
               [ngClass]="{
                 hide: viewTabData === true || tabstatus === true,
-                'lg:sympl-col-12 expanded': tabPannelStatus === true,
-                'lg:sympl-col-6': tabPannelStatus === false
+                'lg:sympl-col-12 expanded': tabPanelStatus === true,
+                'lg:sympl-col-6': tabPanelStatus === false
               }"
             >
-              <div class="boxcover" (click)="togglePannel('tabpannel')">
+              <div class="boxcover" (click)="togglePanel('tabpanel')">
                 <i class="si-maximize-2 expand si-sm hid-tab"></i>
                 <i class="si-minimize-2 collapse si-sm hid-tab"></i>
                 <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
@@ -86,18 +86,18 @@
               </sympl-tabs>
             </div>
             <div
-              #viewpannel
-              id="form-def-viewpannel"
+              #viewpanel
+              id="form-def-viewpanel"
               class="lg:sympl-col-6 md:sympl-col-12 bg-white form-area p-relative p-t-5 h-100"
               [ngClass]="{
-                hide: tabPannelStatus === true,
-                '': tabPannelStatus === false,
+                hide: tabPanelStatus === true,
+                '': tabPanelStatus === false,
                 'lg:sympl-col-12 expanded': viewTabData === true,
                 'lg:sympl-col-6': viewTabData === false,
                 'hid-tab': tabstatus === false
               }"
             >
-              <div class="sympl-grid form-def-view-Pannel">
+              <div class="sympl-grid form-def-view-Panel">
                 <div
                   class="md:sympl-col-3"
                   [ngClass]="{
@@ -121,7 +121,7 @@
                 </div>
                 <div class="lg:sympl-col-2">
                   <div class="boxcover r-15 hid-tab"><i class="si-refresh-ccw si-sm"></i></div>
-                  <div class="boxcover si-eye-tab-mr-top-26" (click)="togglePannel('viewpannel')">
+                  <div class="boxcover si-eye-tab-mr-top-26" (click)="togglePanel('viewpanel')">
                     <i class="si-maximize-2 expand si-sm hid-tab"></i>
                     <i class="si-minimize-2 si-sm collapse hid-tab"></i>
                     <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
