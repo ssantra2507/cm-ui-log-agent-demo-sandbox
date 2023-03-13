@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -17,7 +17,6 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-//import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
   AuthenticationService,
@@ -82,11 +81,6 @@ export class FormDefinitionComponent
   public formTitle: string;
   displayDeactivatedItems: boolean;
   public closeBtnLabel: string = 'Close';
-
-  // @ViewChild('tabpannel', { read: ElementRef })
-  // tabpannel: ElementRef<HTMLElement>;
-  // @ViewChild('viepannel', { read: ElementRef })
-  // viepannel: ElementRef<HTMLElement>;
 
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -418,7 +412,7 @@ export class FormDefinitionComponent
     return null;
   }
   protected cleanUpForm(): void {}
-  public expandColaps(pannel) {
+  public togglePannel(pannel) {
     if (pannel === 'tabpannel') {
       this.tabPannelStatus = !this.tabPannelStatus;
       this.viewTabData = false;
