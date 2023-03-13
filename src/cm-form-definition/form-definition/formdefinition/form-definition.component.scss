@@ -5,10 +5,7 @@
 .form-header {
   display: flex;
 }
-.container-padding {
-  padding-left: 13px;
-  padding-right: 13px;
-}
+
 .bg-alloy {
   background: $alloy-body-background;
 }
@@ -38,10 +35,6 @@
 }
 .form-def-view-Pannel .sympl-date-picker .sympl-label {
   padding: 1px;
-}
-.p-lr-0 {
-  padding-left: 0;
-  padding-right: 0;
 }
 
 .mg-top-16 {
@@ -200,7 +193,7 @@
 .expand {
   display: inline-block;
 }
-.colaps {
+.collapse {
   display: none;
 }
 
@@ -209,7 +202,7 @@
   .expand {
     display: none;
   }
-  .colaps {
+  .collapse {
     display: inline-block;
   }
 }
@@ -225,5 +218,14 @@
   }
   .si-eye-tab-mr-top-26 {
     margin-top: 26px;
+  }
+  div#tabpannel,
+  div#viepannel {
+    width: 100%;
+  }
+  @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
+    .si-eye-tab-mr-top-26 {
+      margin-top: 18px;
+    }
   }
 }
