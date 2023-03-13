@@ -448,6 +448,21 @@ form-icon:active {
   width: unset;
 }
 
+.input-group-custom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.label {
+  margin-bottom: .5rem;
+}
+
+.margin-header {
+  margin: 0 9px;
+}
+
 .input-group > .form-control {
   border: none;
 }

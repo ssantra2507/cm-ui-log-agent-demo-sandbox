@@ -4,7 +4,7 @@
     <div class="row top-row">
       <div class="col-sm-4 col-lg-5 py-0 ps-0 pe-0">
         <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="dischargedate">Discharge Date</label></div>
+          <div class="col-lg-5 col-md-12"><label for="dischargedate">Discharge Date</label></div>
           <div class="ml-auto col-lg-5 col-md-12 ps-0 form-icon-wrapper">
             <cm-date
               formControlName="EndDate"
@@ -124,7 +124,7 @@
             id="DiagnosisGrid{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
@@ -153,7 +153,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col-2 col-sm-3 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col-2 col-sm-3 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-date
@@ -169,7 +169,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionarylocal
@@ -186,7 +186,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 name="PresentOnAdmission"

@@ -231,7 +231,7 @@
                 id="{{ gridNameList.EncounterIDNumbersGrid }}{{ i }}"
               >
                 <div
-                  class="col-7 input-group input-group-multiple form-icon-wrapper px-2 my-1"
+                  class="col-7 input-group-custom input-group-multiple form-icon-wrapper px-2 my-1"
                   [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
                 >
                   <cm-dictionarylocal
@@ -251,7 +251,7 @@
                     fieldLabelText="Type"
                   ></cm-dictionarylocal>
                 </div>
-                <div class="col-4 input-group input-group-multiple form-icon-wrapper my-1">
+                <div class="col-4 input-group-custom input-group-multiple form-icon-wrapper my-1">
                   <cm-text
                     name="EncounterIDNumber"
                     formControlName="EncounterIDNumber"

@@ -34,7 +34,7 @@
   [ngClass]="{ 'justify-content-center': centerButtons, 'pl-4': toggleFormsFlag }"
   *ngIf="!enteringPatientOID"
 >
-  <div *ngIf="showAddToPatientTypeButtons">
+  <div *ngIf="showAddToPatientTypeButtons" class="w-unset">
     <label class="radiolabel" style="line-height: 18px">Add to</label>
     <label class="radiohidedefault" style="line-height: 14px" for="typePatient">
       <input

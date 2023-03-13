@@ -10,7 +10,7 @@
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
             <div class="form-row row p-0 me-0">
               <div class="col grid-header-column-title ps-3 pe-0">Risk Factor</div>
               <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
@@ -31,7 +31,7 @@
             id="RiskFactors{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionarylocal
                 name="Factor"
@@ -128,7 +128,7 @@
       </div>
       <div class="col-sm-6 col-lg-6 ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
             <div class="form-row row p-0 me-0">
               <div class="col grid-header-column-title ps-3 pe-0">Diagnostic</div>
               <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
@@ -149,7 +149,7 @@
             id="Diagnostics{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionarylocal
                 name="Diagnostic"
@@ -252,7 +252,7 @@
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
             <div class="form-row row p-0 me-0">
               <div class="col grid-header-column-title ps-3 pe-0">Implant</div>
               <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
@@ -273,7 +273,7 @@
             id="Implants{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionarylocal
                 name="Implant"
@@ -396,7 +396,7 @@
     <div class="row top-row">
       <div class="col-sm-12 col-lg-12 ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
             <div class="form-row row p-0 me-0">
               <div class="col grid-header-column-title ps-3 pe-0">Preop Antimicrobial</div>
               <div class="col-2 grid-header-column-title ps-0 pe-0">Dose</div>
@@ -421,7 +421,7 @@
             id="PreopAntimicrobials{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -437,7 +437,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-text
                 name="PreopAntimicrobialDose"
@@ -450,7 +450,7 @@
               ></cm-text>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionarylocal
                 name="PreopAntimicrobialRoute"
@@ -467,7 +467,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="PreopAntimicrobialDateGiven"
@@ -481,7 +481,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-time
                 type="text"

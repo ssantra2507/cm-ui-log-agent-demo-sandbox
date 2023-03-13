@@ -56,6 +56,10 @@
   box-shadow: none;
 }
 
+.btn:disabled {
+  border-color: transparent;
+}
+
 .openBtnColor {
   color: #003894;
 }

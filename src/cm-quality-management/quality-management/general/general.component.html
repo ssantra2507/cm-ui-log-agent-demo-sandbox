@@ -104,7 +104,7 @@
     <!-- Quality Management Event Grid -->
     <div class="border qm-border grid-padding-bottom">
       <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-        <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0" style="padding-top: 0px">
+        <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header" style="padding-top: 0px">
           <div class="col-lg-12 col-md-12 ps-0 pe-0 border-gray event-header-main">
             <label for="events" class="event-header-label">Events</label>
             <div class="form-row row ms-0 me-0 p-0 border-dep">
@@ -298,7 +298,7 @@
               <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
               <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
                 <div
-                  class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0"
+                  class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header"
                   style="padding-top: 0px"
                 >
                   <div class="form-row row ms-0 me-0 p-0 border-dep text-wrap">
@@ -380,7 +380,7 @@
                         formGroupName="{{ childi }}"
                       >
                         <div
-                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                         >
                           <!-- can not set min-width on this due to IE rendering issues. -->
                           <cm-dictionary
@@ -409,7 +409,7 @@
                           ></cm-dictionary>
                         </div>
                         <div
-                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                         >
                           <cm-dictionarylocal
                             formControlName="PhysType"
@@ -424,7 +424,7 @@
                           ></cm-dictionarylocal>
                         </div>
                         <div
-                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                           [ngClass]="providerGridHasValues(childi, eventItem) ? 'conditionally-required-grid' : ''"
                         >
                           <cm-dictionarylocal
@@ -451,7 +451,7 @@
                           ></cm-dictionarylocal>
                         </div>
                         <div
-                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                         >
                           <cm-dictionarylocal
                             formControlName="QMDisposition"
@@ -471,7 +471,7 @@
                           ></cm-dictionarylocal>
                         </div>
                         <div
-                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                         >
                           <cm-date
                             id="expectedDate"
@@ -489,7 +489,7 @@
                           ></cm-date>
                         </div>
                         <div
-                          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                         >
                           <cm-dictionarylocal
                             formControlName="Template"
@@ -505,8 +505,8 @@
                             (onfocus)="dictionaryDropdownLeftAlignment('-215px')"
                           ></cm-dictionarylocal>
                         </div>
-                        <div class="border-1 border-rounded border-solid form-icon-wrapper my-1">
-                          <div name="openFlag" style="width: 100%">
+                        <div class="col-auto border-1 border-rounded border-solid form-icon-wrapper my-1">
+                          <div name="openFlag">
                             <button
                               type="button"
                               class="btn text text-decoration-none open-button"
