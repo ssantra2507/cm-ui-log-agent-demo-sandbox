@@ -18,20 +18,20 @@
       </div>
     </div>
 
-    <div style="width: 100%; height: 100%;">
+    <div class="w-100 h-100">
       <img
         *ngIf="this.imgExtnType"
         oncontextmenu="return false;"
         [src]="this.previewURL | sanitizeUrl"
-        style="height: 100%; width: 100%; object-fit: contain;"
+        class="w-100 h-100 obj-fit-contain"
       />
       <video
         *ngIf="this.videoExtnType"
         oncontextmenu="return false;"
         [src]="this.previewURL | sanitizeUrl"
-        style="height: 100%; width: 100%; object-fit: contain;"
         controls
         controlsList="nodownload"
+        class="w-100 h-100 obj-fit-contain"
       ></video>
       <audio
         *ngIf="this.audioExtnType"
