@@ -75,9 +75,9 @@ export class FormDefinitionComponent
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;
-  public tabpannelpannel: boolean = false;
-  public viepannelpannel: boolean = false;
-  public tabstatuses: boolean = false;
+  public tabPannelStatus: boolean = false;
+  public viewTabData: boolean = false;
+  public tabstatus: boolean = false;
   rDESaveButtonDisplay: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
@@ -420,15 +420,15 @@ export class FormDefinitionComponent
   protected cleanUpForm(): void {}
   public expandColaps(pannel) {
     if (pannel === 'tabpannel') {
-      this.tabpannelpannel = !this.tabpannelpannel;
-      this.viepannelpannel = false;
+      this.tabPannelStatus = !this.tabPannelStatus;
+      this.viewTabData = false;
     } else {
-      this.viepannelpannel = !this.viepannelpannel;
-      this.tabpannelpannel = false;
+      this.viewTabData = !this.viewTabData;
+      this.tabPannelStatus = false;
     }
   }
   public tabView(e) {
     e.stopPropagation();
-    this.tabstatuses = !this.tabstatuses;
+    this.tabstatus = !this.tabstatus;
   }
 }

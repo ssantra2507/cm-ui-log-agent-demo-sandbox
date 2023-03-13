@@ -60,9 +60,9 @@
               id="tabpannel"
               class="bg-white form-area br-1 p-lr-0 p-relative md:sympl-col-12 h-100"
               [ngClass]="{
-                hide: viepannelpannel === true || tabstatuses === true,
-                'lg:sympl-col-12 expanted': tabpannelpannel === true,
-                'lg:sympl-col-6': tabpannelpannel === false
+                hide: viewTabData === true || tabstatus === true,
+                'lg:sympl-col-12 expanded': tabPannelStatus === true,
+                'lg:sympl-col-6': tabPannelStatus === false
               }"
             >
               <div class="boxcover" (click)="expandColaps('tabpannel')">
@@ -90,66 +90,38 @@
               id="viepannel"
               class="lg:sympl-col-6 md:sympl-col-12 bg-white form-area p-relative p-t-5 h-100"
               [ngClass]="{
-                hide: tabpannelpannel === true,
-                '': tabpannelpannel === false,
-                'lg:sympl-col-12 expanted': viepannelpannel === true,
-                'lg:sympl-col-6': viepannelpannel === false,
-                'hid-tab': tabstatuses === false
+                hide: tabPannelStatus === true,
+                '': tabPannelStatus === false,
+                'lg:sympl-col-12 expanded': viewTabData === true,
+                'lg:sympl-col-6': viewTabData === false,
+                'hid-tab': tabstatus === false
               }"
             >
-              <div class="sympl-grid view-patient">
+              <div class="sympl-grid form-def-view-Pannel">
                 <div
                   class="md:sympl-col-3"
                   [ngClass]="{
-                    'lg:sympl-col-2 ': viepannelpannel === true,
-                    'lg:sympl-col-3 ': viepannelpannel === false
+                    'lg:sympl-col-2 ': viewTabData === true,
+                    'lg:sympl-col-3 ': viewTabData === false
                   }"
                 >
                   <label class="label-style">Date</label>
-                  <!-- <sympl-datepicker
-                    label="Date"
-                    placeholder="MM/DD/YYYY"
-                    mode="single"
-                    date-format="MM/dd/yyyy"
-                    disabled="false"
-                    read-only="false"
-                    required="false"
-                    input-only="false"
-                    show-clear="false"
-                    show-count="false"
-                    error-message=""
-                  ></sympl-datepicker> -->
+
                   <div><cm-date name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date></div>
                 </div>
                 <div
                   class="md:sympl-col-3"
                   [ngClass]="{
-                    'lg:sympl-col-2 ': viepannelpannel === true,
-                    'lg:sympl-col-3': viepannelpannel === false
+                    'lg:sympl-col-2 ': viewTabData === true,
+                    'lg:sympl-col-3': viewTabData === false
                   }"
                 >
-                  <!-- <sympl-text-field
-                    label="Focus ID"
-                    placeholder="Enter Focus ID"
-                    disabled="false"
-                    read-only="false"
-                    required="false"
-                    value=""
-                    validation-pattern="^[a-z]*$"
-                    mask=""
-                    mask-char=""
-                    unmask="false"
-                    auto-clear="false"
-                    error-message=""
-                    maxchar="0"
-                  >
-                  </sympl-text-field> -->
                   <label class="label-style">Focus ID</label>
                   <div><cm-text [placeholder]="'Enter Focus ID'"></cm-text></div>
                 </div>
                 <div class="lg:sympl-col-2">
                   <div class="boxcover r-15 hid-tab"><i class="si-refresh-ccw si-sm"></i></div>
-                  <div class="boxcover" (click)="expandColaps('viepannel')">
+                  <div class="boxcover si-eye-tab-mr-top-26" (click)="expandColaps('viepannel')">
                     <i class="si-maximize-2 expand si-sm hid-tab"></i>
                     <i class="si-minimize-2 si-sm colaps hid-tab"></i>
                     <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>

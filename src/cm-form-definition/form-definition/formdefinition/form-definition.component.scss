@@ -36,7 +36,7 @@
 .p-t-5 {
   padding-top: 5px;
 }
-.view-patient .sympl-date-picker .sympl-label {
+.form-def-view-Pannel .sympl-date-picker .sympl-label {
   padding: 1px;
 }
 .p-lr-0 {
@@ -204,7 +204,7 @@
   display: none;
 }
 
-.expanted {
+.expanded {
   border-right: none;
   .expand {
     display: none;
@@ -222,5 +222,8 @@
   }
   .br-1 {
     border: none;
+  }
+  .si-eye-tab-mr-top-26 {
+    margin-top: 26px;
   }
 }
