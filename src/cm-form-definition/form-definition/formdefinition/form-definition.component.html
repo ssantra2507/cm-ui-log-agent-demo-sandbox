@@ -65,7 +65,7 @@
                 'lg:sympl-col-6': tabPannelStatus === false
               }"
             >
-              <div class="boxcover" (click)="expandColaps('tabpannel')">
+              <div class="boxcover" (click)="togglePannel('tabpannel')">
                 <i class="si-maximize-2 expand si-sm hid-tab"></i>
                 <i class="si-minimize-2 colaps si-sm hid-tab"></i>
                 <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
@@ -121,7 +121,7 @@
                 </div>
                 <div class="lg:sympl-col-2">
                   <div class="boxcover r-15 hid-tab"><i class="si-refresh-ccw si-sm"></i></div>
-                  <div class="boxcover si-eye-tab-mr-top-26" (click)="expandColaps('viepannel')">
+                  <div class="boxcover si-eye-tab-mr-top-26" (click)="togglePannel('viepannel')">
                     <i class="si-maximize-2 expand si-sm hid-tab"></i>
                     <i class="si-minimize-2 si-sm colaps hid-tab"></i>
                     <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
