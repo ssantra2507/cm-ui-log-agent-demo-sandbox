@@ -1341,13 +1341,15 @@ body.sidebar-is-open .reviewer-dictionary {
     }
   }
 }
-.tabstyle {
-  button:focus {
-    outline: none;
-  }
-  .sympl-tabs-header {
-    padding: 10px 0 20px 0;
-    border-bottom: 1px solid #c0c7cf;
+div#form-def-tabpannel {
+  .tabstyle {
+    button:focus {
+      outline: none;
+    }
+    .sympl-tabs-header {
+      padding: 10px 0 20px 0;
+      border-bottom: 1px solid #c0c7cf;
+    }
   }
 }
 .form-def-view-Pannel {
