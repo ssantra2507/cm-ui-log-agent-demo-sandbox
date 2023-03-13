@@ -1,5 +1,5 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 ovr-flw-x-hidden">
     <!-- Discharge Date / Discharge Time / LOS(Days) -->
     <div class="row top-row">
       <div class="col-sm-4 col-lg-5 py-0 pl-0 pr-0">
@@ -99,26 +99,24 @@
       <div class="col-lg-0 col-md-0"><label for="diagnoses"></label></div>
       <div class="col-lg-12 col-md-12 pt-2 pl-2 pr-2">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row border-gray" style="padding: 0px">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+            <div class="form-row border-gray p-0">
               <div class="col grid-header pl-2">Diagnosis</div>
               <div class="col-2 col-sm-3 grid-header pl-2">Date</div>
               <div class="col-2 grid-header px-2">Status</div>
               <div class="col grid-header px-1">Present On Admission</div>
-              <div class="col-auto grid-header pl-0" style="width: 21px"></div>
+              <div class="col-auto grid-header pl-0 w-21-px"></div>
             </div>
           </div>
         </div>
         <div
-          style="overflow-y: auto; overflow-x: hidden; background-color: none !important"
           [ngClass]="setClasses(isGeneralTabBtnClicked, diagnosesGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
-          class="border-gray bg-whiteback"
+          class="border-gray bg-whiteback ovr-flw-x-hidden g-container-style"
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="DiagnosisGrid{{ i }}"
@@ -148,8 +146,8 @@
                 "
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 container="body"
-                style="width: 100%"
                 fieldLabelText="Diagnosis"
+                class="w-100"
               ></cm-dictionary>
             </div>
             <div
@@ -164,7 +162,7 @@
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 (onfocus)="setCurrentRow(i)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 [currentDateError]="diagnosisErrorMessage"
               ></cm-date>
             </div>
@@ -181,7 +179,7 @@
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 [displayFields]="['Code']"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Status"
               ></cm-dictionarylocal>
             </div>
@@ -196,7 +194,7 @@
                 (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('-63px')"
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Present On Admission"
               ></cm-dictionarylocal>
             </div>
@@ -214,11 +212,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -275,7 +272,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: #ffffff">
+        <div class="row validation-row bg-fff">
           <div class="col pl-2 text-invalid">&nbsp;{{ diagnosisErrorMessage }}</div>
         </div>
       </div>

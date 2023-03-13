@@ -84,8 +84,7 @@
               >
                 <i
                   *ngIf="rowData.ColumnType !== SmarTrackWorklistColumnType.Patient"
-                  class="fa fa-grip-vertical pointer text-lightgrey"
-                  style="font-size: 10px"
+                  class="fa fa-grip-vertical pointer text-lightgrey font-size-10-px"
                   pReorderableRowHandle
                 ></i>
               </td>
@@ -275,11 +274,10 @@
             </th>
             <th
               *ngIf="col.ColumnType !== SmarTrackWorklistColumnType.Patient"
-              class="p-1 pt-0 p-unfrozen-header border-greyback"
+              class="p-1 pt-0 p-unfrozen-header border-greyback th-title-style"
               pResizableColumn
               [style.width.px]="col.Width"
               [ngClass]="'worklist-table-header'"
-              style="vertical-align: bottom; cursor: move"
               name="hd"
               [style.height.px]="40"
               [style.display]="

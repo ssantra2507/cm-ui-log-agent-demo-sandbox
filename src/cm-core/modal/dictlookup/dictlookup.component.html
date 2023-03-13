@@ -1,4 +1,4 @@
-<div #gridWrapper class="p-0 m-0" class="d-flex flex-column" style="height: 100%">
+<div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
   <div class="container-fluid form-section text-wrap">
     <div class="row">
       <div class="col-2 modal-header"></div>
@@ -82,7 +82,7 @@
         </div>
       </div>
     </div>
-    <div #gridWrapper class="d-flex flex-column" style="min-height: 230px">
+    <div #gridWrapper class="d-flex flex-column min-h-230-px">
       <div class="row pb-1 ml-1">
         <div
           class="col-6 dict-multi-label align-self-center pl-0"
@@ -98,7 +98,7 @@
         </div>
       </div>
       <div [hidden]="!isLoaded || !(!rowData || !(rowData.length > 0))">
-        <div class="unhappy-text text-center" style="margin-top: 20%">No results found.</div>
+        <div class="unhappy-text text-center mt-20-per">No results found.</div>
       </div>
       <!-- page-content and style are taken from the p-table documentation -->
       <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content" [ngStyle]="{ height: getScrollHeight() }">
@@ -121,9 +121,8 @@
                 *ngFor="let col of columns"
                 [pSortableColumn]="col.field"
                 [style.width.px]="col.width"
-                style="white-space: nowrap; text-overflow: ellipsis"
                 pResizableColumn
-                class="'dictionary-lookup-header px-2'"
+                class="'dictionary-lookup-header px-2 th-head-text '"
               >
                 {{ col.header }}
               </th>

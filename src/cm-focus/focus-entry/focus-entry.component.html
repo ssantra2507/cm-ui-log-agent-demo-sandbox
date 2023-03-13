@@ -71,7 +71,7 @@
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
             <div class="row pt-3 mx-3 focus-header">
               <div class="col-7 col-md-4 fs-xl font-weight-bold px-0">
-                <div style="word-wrap: break-word">{{ focusName }}</div>
+                <div class="wb-bw">{{ focusName }}</div>
               </div>
               <div class="col-5 col-md-8">
                 <div class="row">
@@ -112,9 +112,8 @@
             </div>
             <div class="container-fluid focus-container">
               <div
-                class="container-fluid pt-3"
+                class="container-fluid pt-3 ovr-flw-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-tab-user-fields
                   *ngIf="theData?.RootField"
