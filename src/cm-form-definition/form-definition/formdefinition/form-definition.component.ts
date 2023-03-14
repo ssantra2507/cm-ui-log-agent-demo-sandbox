@@ -412,14 +412,9 @@ export class FormDefinitionComponent
     return null;
   }
   protected cleanUpForm(): void {}
-  public togglePanel(panel) {
-    if (panel === 'tabpanel') {
-      this.tabPanelStatus = !this.tabPanelStatus;
-      this.viewTabData = false;
-    } else {
-      this.viewTabData = !this.viewTabData;
-      this.tabPanelStatus = false;
-    }
+  public togglePanel(tabpanel, viewpanel) {
+    this.tabPanelStatus = tabpanel;
+    this.viewTabData = viewpanel;
   }
   public tabView(e) {
     e.stopPropagation();

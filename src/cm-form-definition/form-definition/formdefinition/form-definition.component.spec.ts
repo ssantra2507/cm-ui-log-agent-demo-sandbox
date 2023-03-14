@@ -384,13 +384,13 @@ fdescribe('FormDefinitionComponent', () => {
       let button = fixture.debugElement.nativeElement.querySelector('.boxcover');
       button.click();
 
-      expect(component.expandColaps('tabpannel')).toHaveBeenCalled;
+      expect(component.togglePanel(false, true)).toHaveBeenCalled;
     });
     it(`Should call Expand and colaps `, () => {
       let button = fixture.debugElement.nativeElement.querySelector('.boxcover');
       button.click();
 
-      expect(component.expandColaps('viepannel')).toHaveBeenCalled;
+      expect(component.togglePanel(true, false)).toHaveBeenCalled;
     });
     it(`Should call Expand and colaps `, () => {
       let button = fixture.debugElement.nativeElement.querySelector('.si-eye');
