@@ -381,12 +381,11 @@ export class WorklistComponent
       this.scrollElement = this.wlTable?.wrapperViewChild.nativeElement;
       if (scrollElement?.length > 0) {
         clearInterval(checkScrollableElement);
-        this.isLoaded = true;
         const events = 'scroll wheel DOMMouseScroll mousewheel keyup'.split(' ');
         events.forEach((event) =>
           this.wlTable.wrapperViewChild.nativeElement.addEventListener(event, this.onWorkListScroll)
         );
-
+        this.isLoaded = true;
         this.scrollElement?.scrollTo(this.scrollPositionleft, this.scrollPosition);
       }
     }, 100);
@@ -410,7 +409,7 @@ export class WorklistComponent
       }
     }
     if (scrollElement?.scrollLeft >= 0) {
-      if (event?.originalEvent?.deltaY > 0 && scrollElement.scrollLeft === 0) {
+      if (event?.deltaY > 0 && scrollElement.scrollLeft === 0) {
         if (this.scrollElement?.scrollLeft > 0) {
           this.scrollPositionleft = this.scrollElement.scrollLeft - this.scrollElement.clientLeft;
         }
