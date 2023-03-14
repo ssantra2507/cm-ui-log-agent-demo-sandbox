@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   HostListener,
   OnDestroy,
   OnInit,
@@ -251,9 +252,7 @@ export class WorklistComponent
 
   /** work list scrollable element */
 
-  private get scrollElement(): JQuery<HTMLElement> {
-    return JQuery('.p-datatable .p-datatable-wrapper');
-  }
+  private scrollElement;
 
   /** handler to store data on refresh */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -306,6 +305,7 @@ export class WorklistComponent
     const frozenBody: HTMLElement | null = document.querySelector('.p-datatable .p-datatable-wrapper');
 
     const scrollableArea: HTMLElement | null = document.querySelector('.p-datatable .p-datatable-wrapper');
+
     if (frozenBody && scrollableArea) {
       if (scrollableArea.clientWidth < scrollableArea.scrollWidth) {
         if (frozenBody.style.maxHeight === scrollableArea.style.maxHeight) {
@@ -377,12 +377,17 @@ export class WorklistComponent
    */
   private setWorkListScroll(): void {
     const checkScrollableElement = setInterval(() => {
-      if (this.scrollElement?.length > 0) {
+      const scrollElement = this.wlTable?.el.nativeElement.children[0]?.children;
+      this.scrollElement = this.wlTable?.wrapperViewChild.nativeElement;
+      if (scrollElement?.length > 0) {
         clearInterval(checkScrollableElement);
         this.isLoaded = true;
-        this.scrollElement.bind('scroll wheel DOMMouseScroll mousewheel keyup', this.onWorkListScroll);
-        this.scrollElement.scrollTop(this.scrollPosition);
-        this.scrollElement.scrollLeft(this.scrollPositionleft);
+        const events = 'scroll wheel DOMMouseScroll mousewheel keyup'.split(' ');
+        events.forEach((event) =>
+          this.wlTable.wrapperViewChild.nativeElement.addEventListener(event, this.onWorkListScroll)
+        );
+
+        this.scrollElement?.scrollTo(this.scrollPositionleft, this.scrollPosition);
       }
     }, 100);
   }
@@ -392,12 +397,13 @@ export class WorklistComponent
    * @param event
    * @returns
    */
-  private onWorkListScroll = (event): void => {
+  onWorkListScroll = (event): void => {
     let scrollElement = event.target as Element;
+
     if (scrollElement?.scrollTop >= 0) {
-      if (event?.originalEvent?.deltaY > 0 && scrollElement.scrollTop === 0) {
-        if (this.scrollElement?.length > 0) {
-          this.scrollPosition = this.scrollElement[0].scrollHeight - this.scrollElement[0].clientHeight;
+      if (event?.deltaY > 0 && scrollElement.scrollTop === 0) {
+        if (this.scrollElement?.scrollHeight > 0) {
+          this.scrollPosition = this.scrollElement.scrollHeight - this.scrollElement.clientHeight;
         }
       } else {
         this.scrollPosition = scrollElement.scrollTop;
@@ -405,8 +411,8 @@ export class WorklistComponent
     }
     if (scrollElement?.scrollLeft >= 0) {
       if (event?.originalEvent?.deltaY > 0 && scrollElement.scrollLeft === 0) {
-        if (this.scrollElement?.length > 0) {
-          this.scrollPositionleft = this.scrollElement[0].scrollLeft - this.scrollElement[0].clientLeft;
+        if (this.scrollElement?.scrollLeft > 0) {
+          this.scrollPositionleft = this.scrollElement.scrollLeft - this.scrollElement.clientLeft;
         }
       } else {
         this.scrollPositionleft = scrollElement.scrollLeft;
