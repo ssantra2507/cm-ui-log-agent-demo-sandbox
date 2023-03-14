@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 pl-0">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
@@ -24,8 +24,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'RiskFactors'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('RiskFactors') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="RiskFactors{{ i }}"
@@ -40,7 +39,7 @@
                 (onfocus)="setCurrentRow(i, 'RiskFactors')"
                 (changed)="fillLastItem(item, riskFactorsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Factor"
                 [dictdata]="riskFactorsDataDict"
               ></cm-dictionarylocal>
@@ -59,11 +58,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -120,7 +118,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('RiskFactors')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('RiskFactors')) }}
           </span>
@@ -142,8 +140,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnostics'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Diagnostics') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Diagnostics{{ i }}"
@@ -158,7 +155,7 @@
                 (onfocus)="setCurrentRow(i, 'Diagnostics')"
                 (changed)="fillLastItem(item, diagnosticsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Diagnostic"
                 [dictdata]="diagnosticsDataDict"
               ></cm-dictionarylocal>
@@ -177,11 +174,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -242,7 +238,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Diagnostics')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('Diagnostics')) }}
           </span>
@@ -266,8 +262,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Implants'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Implants') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Implants{{ i }}"
@@ -282,7 +277,7 @@
                 (onfocus)="setCurrentRow(i, 'Implants')"
                 (changed)="fillLastItem(item, implantsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Implant"
                 [dictdata]="implantsDataDict"
               ></cm-dictionarylocal>
@@ -301,11 +296,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -366,7 +360,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Implants')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('Implants')) }}
           </span>
@@ -414,8 +408,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'PreopAntimicrobials'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('PreopAntimicrobials') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="PreopAntimicrobials{{ i }}"
@@ -431,7 +424,7 @@
                 (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
                 (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="PreopAntimicrobial"
                 [dictdata]="preopAntimicrobialsDataDict"
               ></cm-dictionarylocal>
@@ -445,7 +438,7 @@
                 [cmclass]="hasError(item.get('PreopAntimicrobialDose')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
                 (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
-                style="width: 100%"
+                class="w-100"
                 [disabled]="isInquiry"
               ></cm-text>
             </div>
@@ -461,7 +454,7 @@
                 (onfocus)="setCurrentRow(i, 'PreopAntimicrobials')"
                 (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="PreopAntimicrobialRoute"
                 [dictdata]="preopAntimicrobialsRouteDataDict"
               ></cm-dictionarylocal>
@@ -476,7 +469,7 @@
                 [cmclass]="
                   hasError(item.get('PreopAntimicrobialDateGiven')) ? 'form-icon-field-invalid' : 'form-icon-field'
                 "
-                style="width: 100%"
+                class="w-100"
                 (changed)="fillLastItem(item, preopAntimicrobialsTemplate)"
               ></cm-date>
             </div>
@@ -508,11 +501,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -573,7 +565,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('PreopAntimicrobials')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('PreopAntimicrobials')) }}
           </span>

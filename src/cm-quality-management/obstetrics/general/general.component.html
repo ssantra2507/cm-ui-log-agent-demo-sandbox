@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
         <div class="form-row left-padding">
@@ -300,8 +300,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Children'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Children{{ i }}"
@@ -309,7 +308,7 @@
             <div
               class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
-              <cm-text name="Name" formControlName="Name" style="width: 100%" readonly="true" disabled="true"></cm-text>
+              <cm-text name="Name" formControlName="Name" class="w-100" readonly="true" disabled="true"></cm-text>
             </div>
             <div
               class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
@@ -320,7 +319,7 @@
                 (onfocus)="setCurrentRow(i)"
                 readonly="true"
                 disabled="true"
-                style="width: 100%"
+                class="w-100"
               ></cm-text>
             </div>
             <div
@@ -329,7 +328,7 @@
               <cm-text
                 name="Birthdate"
                 formControlName="Birthdate"
-                style="width: 100%"
+                class="w-100"
                 readonly="true"
                 disabled="true"
               ></cm-text>
@@ -340,7 +339,7 @@
               <cm-text
                 name="TimeOfBirth"
                 formControlName="TimeOfBirth"
-                style="width: 100%"
+                class="w-100"
                 readonly="true"
                 disabled="true"
               ></cm-text>
@@ -348,13 +347,7 @@
             <div
               class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
-              <cm-text
-                name="Weight"
-                formControlName="Weight"
-                style="width: 100%"
-                readonly="true"
-                disabled="true"
-              ></cm-text>
+              <cm-text name="Weight" formControlName="Weight" class="w-100" readonly="true" disabled="true"></cm-text>
             </div>
             <div
               class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
@@ -383,7 +376,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Children')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('Children')) }}
           </span>

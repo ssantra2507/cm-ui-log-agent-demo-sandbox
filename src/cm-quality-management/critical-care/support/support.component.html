@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
     <div class="row top-row">
       <div class="col pl-0">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
@@ -30,8 +30,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Supports'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Supports') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Supports{{ i }}"
@@ -47,7 +46,7 @@
                 (onfocus)="setCurrentRow(i, 'Supports')"
                 (changed)="fillLastItem(item, supportsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Support"
                 [dictdata]="supportsDataDict"
               ></cm-dictionarylocal>
@@ -61,7 +60,7 @@
                 formControlName="SupportStartDate"
                 (onfocus)="setCurrentRow(i, 'Supports')"
                 [cmclass]="hasError(item.get('SupportStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="calculateSupportFields(item); fillLastItem(item, supportsTemplate)"
               ></cm-date>
             </div>
@@ -73,7 +72,7 @@
                 formControlName="SupportEndDate"
                 (onfocus)="setCurrentRow(i, 'Supports')"
                 [cmclass]="hasError(item.get('SupportEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="calculateSupportFields(item); fillLastItem(item, supportsTemplate)"
               ></cm-date>
             </div>
@@ -83,7 +82,7 @@
               <cm-text
                 name="SupportTotalDays"
                 formControlName="SupportTotalDays"
-                style="width: 100%"
+                class="w-100"
                 readonly="true"
                 disabled="true"
               ></cm-text>
@@ -102,11 +101,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -167,7 +165,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Supports')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('Supports')) }}
           </span>
@@ -197,8 +195,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Monitors'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Monitors{{ i }}"
@@ -214,7 +211,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, monitorsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Monitors"
                 [dictdata]="monitorsDataDict"
               ></cm-dictionarylocal>
@@ -228,7 +225,7 @@
                 formControlName="MonitorStartDate"
                 (onfocus)="setCurrentRow(i)"
                 [cmclass]="hasError(item.get('MonitorStartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="calculateMonitorFields(item); fillLastItem(item, monitorsTemplate)"
               ></cm-date>
             </div>
@@ -240,7 +237,7 @@
                 formControlName="MonitorEndDate"
                 (onfocus)="setCurrentRow(i)"
                 [cmclass]="hasError(item.get('MonitorEndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="calculateMonitorFields(item); fillLastItem(item, monitorsTemplate)"
               ></cm-date>
             </div>
@@ -250,7 +247,7 @@
               <cm-text
                 name="MonitorTotalDays"
                 formControlName="MonitorTotalDays"
-                style="width: 100%"
+                class="w-100"
                 readonly="true"
                 disabled="true"
               ></cm-text>
@@ -269,11 +266,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -331,7 +327,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Monitors')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('Monitors')) }}
           </span>
