@@ -1351,6 +1351,9 @@ body.sidebar-is-open .reviewer-dictionary {
 .over-flow-x-hidden {
   overflow-x: hidden;
 }
+.over-flow-y-auto {
+  overflow-y: auto;
+}
 .cursor-pointer {
   cursor: pointer;
 }
@@ -1368,4 +1371,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 .btn-custom-w-112-px {
   width: 112px !important;
+}
+.min-w-100-percent {
+  min-width: 100%;
 }
