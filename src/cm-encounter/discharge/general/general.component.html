@@ -1,5 +1,5 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 ovr-flw-x-hidden">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
     <!-- Discharge Date / Discharge Time / LOS(Days) -->
     <div class="row top-row">
       <div class="col-sm-4 col-lg-5 py-0 pl-0 pr-0">
@@ -112,7 +112,7 @@
         <div
           [ngClass]="setClasses(isGeneralTabBtnClicked, diagnosesGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
-          class="border-gray bg-whiteback ovr-flw-x-hidden g-container-style"
+          class="border-gray bg-whiteback over-flow-x-hidden g-container-style"
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
