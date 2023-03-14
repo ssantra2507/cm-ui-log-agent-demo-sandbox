@@ -44,7 +44,7 @@
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-encounter-encounter-general
@@ -79,7 +79,7 @@
               "
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-encounter-other
@@ -101,7 +101,7 @@
               "
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-encounter-medical [theForm]="theForm.get('MedicalTab')" *ngIf="!isLoading"></cm-encounter-medical>
@@ -117,7 +117,7 @@
               "
             >
               <div
-                class="container-fluid p-0 ovr-flw-x-auto"
+                class="container-fluid p-0 over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-encounter-history [theData]="encounter" *ngIf="!isLoading"></cm-encounter-history>
@@ -133,7 +133,7 @@
               "
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-encounter-diagnosis
@@ -158,7 +158,7 @@
               "
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-encounter-procedures-drgs
@@ -186,7 +186,7 @@
               "
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-tab-comments
@@ -209,7 +209,7 @@
               "
             >
               <div
-                class="container-fluid ovr-flw-x-auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-tab-user-fields
