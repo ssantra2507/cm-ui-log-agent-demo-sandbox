@@ -5,7 +5,6 @@
 .form-header {
   display: flex;
 }
-
 .bg-alloy {
   background: $alloy-body-background;
 }
@@ -13,11 +12,9 @@
   position: relative;
 }
 .boxcover {
-  border: 1px solid;
   width: 25px;
   height: 25px;
   padding: 3px;
-  margin-top: 15px;
   position: absolute;
   right: 15px;
   display: flex;
@@ -30,91 +27,15 @@
 .boxcover.r-15 {
   right: 55px;
 }
-.p-t-5 {
-  padding-top: 5px;
-}
-
-.mg-top-16 {
-  margin-top: 16px;
-}
-
 .br-1 {
   border-right: 1px solid $panelSeparatelineColor;
 }
-.focus-name {
-  width: 66%;
-  padding-top: 10px;
+.form-area {
+  border-radius: 0px;
 }
-
-.date-and-id {
-  display: flex;
-  width: 34%;
+.form-def-view-Panel {
+  border-bottom: 1px solid #c0c7cf;
 }
-
-.container-width {
-  height: calc(100vh - 293px);
-}
-
-.form-icon-wrapper {
-  position: relative;
-}
-
-.focus-label {
-  font-weight: bold;
-  text-align: right;
-  padding-left: 0px;
-  padding-right: 0px;
-}
-
-.header-field-div {
-  display: flex;
-}
-
-.lower-btn-section {
-  display: flex;
-}
-
-.completed-label {
-  margin: 12px 15px 0 0;
-}
-
-.completed-slider {
-  margin: 17px 8px 0 0;
-  width: 20px;
-}
-
-.completed-section {
-  display: flex;
-  flex-direction: column;
-  align-content: center;
-  align-items: center;
-  // height: 60px;
-}
-
-.completed-margin {
-  margin: 4px 25px 0 0;
-}
-
-.completed-true {
-  color: #00b4a0;
-  font-weight: bold;
-  font-size: 12px;
-}
-
-.completed-false {
-  font-weight: 400;
-  font-size: 12px;
-  color: #000000;
-}
-
-.placeholder-content {
-  min-height: 500px;
-}
-
-.row-align {
-  padding-bottom: 10px;
-}
-
 @media (min-width: 768px) and (hover: none) {
   .btn-primary:hover {
     color: #fff;
@@ -123,62 +44,8 @@
     border: 0;
   }
 }
-
 .focus-header {
   border-bottom: 1px solid #000;
-}
-
-.text-invalid {
-  display: inline;
-}
-
-:host ::ng-deep .ng-select .ng-select-container,
-:host ::ng-deep cm-text input,
-:host ::ng-deep cm-dictionary input,
-:host ::ng-deep cm-dictionarylocal input,
-:host ::ng-deep cm-dictionarymultr input {
-  min-width: 150px;
-}
-
-:host ::ng-deep datatable-body-cell .ng-select .ng-select-container,
-:host ::ng-deep datatable-body-cell cm-text input,
-:host ::ng-deep datatable-body-cell cm-dictionary input,
-:host ::ng-deep datatable-body-cell cm-dictionarylocal input,
-:host ::ng-deep datatable-body-cell cm-dictionarymultr input {
-  min-width: 100px;
-}
-
-.custom-switch .custom-control-label:after {
-  margin-top: 1.5px;
-}
-
-.form-section-nonmodal {
-  height: calc(100vh - 270px);
-}
-
-.form-section-nonmodal-expanded {
-  height: calc(100vh - 280px);
-}
-
-.form-area {
-  border-radius: 0px;
-}
-
-.fields-without-patient {
-  padding-bottom: 3rem;
-}
-
-:host ::ng-deep .p-datatable .p-datatable-thead {
-  position: sticky;
-  top: 0px;
-}
-
-.main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 135px);
-}
-
-.form-header {
-  padding: 7px;
 }
 .hid-dsk {
   display: none;
@@ -189,7 +56,6 @@
 .collapse {
   display: none;
 }
-
 .expanded {
   border-right: none;
   .expand {
@@ -210,7 +76,7 @@
     border: none;
   }
   .si-eye-tab-mr-top-26 {
-    margin-top: 26px;
+    margin-top: 1.625rem;
   }
   div#form-def-tabpanel,
   div#form-def-viewpanel {
@@ -219,6 +85,6 @@
 }
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
   .si-eye-tab-mr-top-26 {
-    margin-top: 18px;
+    margin-top: 1.125rem;
   }
 }
