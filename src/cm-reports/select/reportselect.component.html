@@ -40,7 +40,7 @@
 </div>
 
 <!-- Episode Table -->
-<div class="row ml-3 mt-2 mb-2 mr-3" style="height: 100%">
+<div class="row ml-3 mt-2 mb-2 mr-3 h-100">
   <p-listbox
     #listbox
     [options]="reports"
@@ -54,55 +54,50 @@
         {{ report.Name }}
         <i
           *ngIf="report.IsSystem"
-          class="fa fa-shield-alt fa-md"
+          class="fa fa-shield-alt fa-md float-right"
           container="body"
           tooltip="Distributed / System"
-          style="float: right"
         ></i>
         <i
           *ngIf="!readonly"
-          class="fa fa-trash fa-md"
+          class="fa fa-trash fa-md float-right"
           container="body"
           tooltip="Delete"
-          style="float: right"
           (click)="deleteReport()"
         ></i>
       </div>
     </ng-template>
   </p-listbox>
 </div>
-<div class="row cm-popup-position" style="width: 100%">
+<div class="row cm-popup-position w-100">
   <!-- Manage Reports -->
   <div *ngIf="!readonly" class="col text-center">
-    <button class="btn btn-primary btn-rounded m-2" (click)="reportDefinition()" style="width: 112px">New</button>
+    <button class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px" (click)="reportDefinition()">New</button>
     <button
-      class="btn btn-primary btn-rounded m-2"
+      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
       (click)="reportDefinition(selectedReport)"
       [disabled]="!selectedReport"
-      style="width: 112px"
     >
       Edit
     </button>
-    <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+    <button class="btn btn-light m-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
   </div>
   <!-- Access Reports -->
   <div *ngIf="readonly" class="col text-center">
     <button
-      class="btn btn-primary btn-rounded m-2"
+      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
       (click)="openReportViewer(selectedReport)"
       [disabled]="!selectedReport"
-      style="width: 112px"
     >
       View
     </button>
     <button
-      class="btn btn-primary btn-rounded m-2"
+      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
       (click)="scheduleReport()"
       [disabled]="!selectedReport"
-      style="width: 112px"
     >
       Schedule
     </button>
-    <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+    <button class="btn btn-light m-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
   </div>
 </div>
