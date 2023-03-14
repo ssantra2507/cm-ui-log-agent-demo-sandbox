@@ -35,7 +35,7 @@
               </div>
             </div>
             <div class="container-fluid focus-container">
-              <div class="container-fluid pt-1" style="overflow-x: auto"></div>
+              <div class="container-fluid pt-1 over-flow-x-auto"></div>
             </div>
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
@@ -51,7 +51,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsUFD"
                   >
-                    <div class="form-section-nonmodal-expanded" style="overflow-x: auto">
+                    <div class="form-section-nonmodal-expanded over-flow-x-auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
@@ -78,7 +78,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsRDE"
                   >
-                    <div class="form-section-nonmodal-expanded" style="overflow-x: auto">
+                    <div class="form-section-nonmodal-expanded over-flow-x-auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
@@ -118,7 +118,7 @@
                     [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
                     *ngFor="let tab of tabsFD"
                   >
-                    <div class="form-section-nonmodal-expanded" style="overflow-x: auto">
+                    <div class="form-section-nonmodal-expanded over-flow-x-auto">
                       <div [ngSwitch]="tab">
                         <cm-app-fields-tab
                           *ngSwitchCase="'Fields'"
