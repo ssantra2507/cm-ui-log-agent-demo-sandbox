@@ -55,13 +55,12 @@ export class FormDefinitionComponent
   public tabsFD: string[] = Object.keys(FDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for UFD */
   public tabsRDE: string[] = Object.keys(RDETabs).filter((x) => isNaN(Number(x)));
-  //public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
   public defaultPromptWidth: number;
   public fieldsTabData;
   /**type will find the form type eg: encounter,patient */
-  public type: string;
+  public type :string;
   public rulesTabData;
   /** isEsd is used to check form type is user definition */
   public isEsd: boolean = false;
@@ -74,9 +73,6 @@ export class FormDefinitionComponent
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;
-  public tabPanelStatus: boolean = false;
-  public viewTabData: boolean = false;
-  public tabstatus: boolean = false;
   rDESaveButtonDisplay: string;
   public formTitle: string;
   displayDeactivatedItems: boolean;
@@ -412,17 +408,4 @@ export class FormDefinitionComponent
     return null;
   }
   protected cleanUpForm(): void {}
-  public togglePanel(panel) {
-    if (panel === 'tabpanel') {
-      this.tabPanelStatus = !this.tabPanelStatus;
-      this.viewTabData = false;
-    } else {
-      this.viewTabData = !this.viewTabData;
-      this.tabPanelStatus = false;
-    }
-  }
-  public tabView(e) {
-    e.stopPropagation();
-    this.tabstatus = !this.tabstatus;
-  }
 }

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
+import { NgModule } from '@angular/core';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -9,7 +9,6 @@ import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
@@ -47,12 +46,9 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     TableModule,
     CheckboxModule,
     NgxSpinnerModule,
-    SymplFormBindingModule,
-    SymplBindingModule,
     TabsModule.forRoot(),
     TooltipModule.forRoot(),
     DropdownModule,
   ],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class cmFormDefinitionModule {}
