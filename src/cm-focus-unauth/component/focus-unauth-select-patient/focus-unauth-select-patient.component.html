@@ -76,8 +76,7 @@
         <div><label>&nbsp;</label></div>
         <div>
           <button
-            class="btn btn-primary btn-rounded"
-            style="padding-left: 25px; padding-right: 25px"
+            class="btn btn-primary btn-rounded custom-p-lr-25"
             (click)="showPatientLookup()"
             [disabled]="!focusForm.valid"
           >
@@ -92,11 +91,8 @@
 
   <div *ngIf="showPatientTable" #patientTable class="form-row">
     <div class="col-1"></div>
-    <div class="col-10" style="padding-top: 20px">
-      <div
-        class="container-fluid border border-rounded border-mediumgrey bg-white"
-        style="padding-left: 0px; padding-right: 0px"
-      >
+    <div class="col-10 pt-3">
+      <div class="container-fluid border border-rounded border-mediumgrey bg-white pl-0 pr-0">
         <div class="row ml-2 mr-2">
           <div class="col">
             <span class="dependent-grid-label pl-2 pr-2">{{ this.tableHeader }}</span>
@@ -124,7 +120,7 @@
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-patient let-rowIndex="rowIndex">
-                <tr class="patient-table-data-row" style="border-bottom: steelblue" [pSelectableRow]="patient">
+                <tr class="patient-table-data-row custom-border-bottom" [pSelectableRow]="patient">
                   <td>
                     <span
                       [ngClass]="patient?.Name === '<Blocked>' ? 'private' : 'patient-table-data__patient-name'"

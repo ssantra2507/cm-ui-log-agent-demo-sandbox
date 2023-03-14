@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto over-flow-x-hidden w-100">
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
         <div class="form-row left-padding">
@@ -204,8 +204,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Procedures') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Procedures{{ i }}"
@@ -220,7 +219,7 @@
                 (onfocus)="setCurrentRow(i, 'Procedures')"
                 (changed)="this.getSurgeryNNIS()"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Procedure"
                 [dictdata]="surgProcDataDict"
               ></cm-dictionarylocal>
@@ -244,11 +243,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -309,7 +307,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Procedures')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('Procedures')) }}
           </span>
@@ -338,8 +336,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-            class="form-row p-0 pr-2 m-0"
-            style="background: #ffffff"
+            class="form-row p-0 pr-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Procedure') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Procedure{{ i }}"
@@ -354,7 +351,7 @@
                 (onfocus)="setCurrentRow(i, 'Procedures')"
                 (changed)="this.getSurgeryNNIS()"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Procedures"
                 [dictdata]="surgProcDataDict"
               ></cm-dictionarylocal>
@@ -378,11 +375,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -430,7 +426,7 @@
           </div>
         </div>
 
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('EncounterProcedures')" class="text-invalid pl-2 ml-2">
             {{ this.gridValidationError(theForm.get('EncounterProcedures')) }}
           </span>
