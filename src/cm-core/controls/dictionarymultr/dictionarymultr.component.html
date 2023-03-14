@@ -16,12 +16,6 @@
     <div class="multiline-row" formGroupName="{{ i }}">
       <div class="input-group input-group-multiple form-icon-wrapper">
         <div
-          class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
-          *ngIf="noResult && noResultItem === item"
-        >
-          No results found.
-        </div>
-        <div
           appLongPress
           #Name="bs-tooltip"
           [tooltip]="typeahead.disabled || (item && item.value) ? item.value[this.dictDisplayValue] : ''"
@@ -130,6 +124,12 @@
           </a>
         </div>
       </div>
+      <div
+          class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
+          *ngIf="noResult && noResultItem === item"
+        >
+          No results found.
+        </div>
     </div>
   </div>
 </div>

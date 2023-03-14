@@ -102,7 +102,7 @@
         <div class="row selected-form-dtl" style="padding: 0px;">
           <div class="col-md-2"></div>
           <!-- Form Selection -->
-          <div *ngIf="this.rdeForm.controls.formType.value" class="col-md-3 text-start list-box-area w-auto">
+          <div *ngIf="this.rdeForm.controls.formType.value" class="col-lg-3 text-start list-box-area">
             <p-listbox
               #rdeListbox
               [options]="forms"
@@ -147,7 +147,7 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
+                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown w-auto"
                 placement="top"
               >
                 <cm-dictionary

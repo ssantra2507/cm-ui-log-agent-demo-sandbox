@@ -36,7 +36,7 @@
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
         <div class="row mx-0 mt-2">
-          <div class="mx-2 mt-2 fw-bold">
+          <div class="col-md-2 mx-2 mt-2 fw-bold width-content">
             {{ labelInfo }}
             <div
               class="btn btn-primary btn-circle btn-circle-xxs ms-1 fa fa-info text-white"
@@ -82,7 +82,10 @@
               ></cm-dictionary>
             </div>
           </div>
-          <div class="align-self-start ms-3">
+          <div class="col align-self-start ms-3"
+            [ngClass]="{
+              'width-add-content':cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition,
+              'col-md-2': !(cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition)}">
             <button
               type="button"
               [tooltip]="'Add'"

@@ -64,10 +64,10 @@
         <div class="form-row row mt-4">
           <div class="col-sm-6 col-lg-6 ps-0">
             <div class="form-row row ps-0">
-              <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center fw-bold mt-2 ps-0">{{ constantRDE.field
+              <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center fw-bold mt-2">{{ constantRDE.field
                 }}</div>
-              <div class="col-lg-8 col-md-12 p-0">
-                <select class="form-icon-field form-control dict-control ps-0 p-0" id="ddlSelector"
+              <div class="col-lg-8 col-md-12">
+                <select class="form-icon-field form-select form-control dict-control" id="ddlSelector"
                   formControlName="facility" (change)="facilityChange(theForm.value.facility)">
                   <option *ngFor="let facility of constantRDE.facility; let i = index; trackBy:trackById"
                     [value]="facility.id">{{ facility.name }}
@@ -79,11 +79,11 @@
           </div>
           <div class="col-sm-6 col-lg-6 ps-0" *ngIf="!isFieldDisable">
             <div class="form-row row">
-              <div class="col-lg-4 col-md-8 pb-sm-2 align-self-center fw-bold mt-2 ps-0">
+              <div class="col-lg-4 col-md-8 pb-sm-2 align-self-center fw-bold mt-2">
                 {{ constantRDE.facilityLookup }}
               </div>
-              <div class="col-lg-8 col-md-12 p-0">
-                <select class="form-icon-field form-control dict-control p-0" id="ddlSelector" formControlName="FacilityIsDictionary">
+              <div class="col-lg-8 col-md-12">
+                <select class="form-icon-field form-select form-control dict-control" id="ddlSelector" formControlName="FacilityIsDictionary">
                   <option *ngFor="let field of constantRDE.fieldValue; let i = index; trackBy:trackById"
                     [value]="field.id">{{ field.name }}</option>
                 </select>
@@ -95,7 +95,7 @@
           <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold mt-2 ps-0">{{ constantRDE.helpText}}
           </div>
           <div class="form-row row textarea-alignment" rows="22">
-            <div class="col-sm-12 col-lg-12 ps-0">
+            <div class="col-sm-12 col-lg-12">
               <div class="form-row row ps-0">
                 <div class="col-lg-12 col-md-12 p-0">
                   <textarea rows="20"

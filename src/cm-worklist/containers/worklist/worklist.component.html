@@ -4,7 +4,7 @@
   <div class="alloybody form-header-row row">
     <!-- Top Left Worklist Options -->
     <i
-      class="fa fa-pencil-alt fa-worklist-label alloy-dark-icon ms-1 me-3 clickable my-auto"
+      class="fa fa-pencil-alt fa-worklist-label alloy-dark-icon ms-1 me-3 clickable my-auto w-auto ps-0"
       (click)="openWorklistOptions(false, false, this.isDirty)"
     ></i>
     <div class="col form-group my-auto p-0">
@@ -280,7 +280,7 @@
             <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"><br /><br /></span>
             <span *ngSwitchCase="SmarTrackWorklistColumnType.AdmitStatus">
               <select
-                class="form-control fs-md select-padding status-control"
+                class="form-control form-select fs-md select-padding status-control"
                 id="status{{ i }}"
                 [(ngModel)]="worklist.Status.OID"
                 name="status{{ i }}"
@@ -372,7 +372,7 @@
           >
             <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus" class="text-nowrap">
               <select
-                class="form-control fs-md select-padding status-control"
+                class="form-control form-select fs-md select-padding status-control"
                 id="status{{ i }}"
                 [(ngModel)]="worklist.Status.OID"
                 name="1status{{ i }}"

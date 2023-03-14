@@ -57,7 +57,7 @@
     <div class="col-2 p-1 align-self-end">
       <div class="fw-bold">Completed</div>
       <div class="form-icon-wrapper mt-2">
-        <select formControlName="completed" class="form-icon-field form-control">
+        <select formControlName="completed" class="form-icon-field form-select form-control">
           <option value="Yes">Yes</option>
           <option value="No">No</option>
         </select>
@@ -350,7 +350,7 @@
             </div>
           </div>
           <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType(customField?.Type)">
-            <select *ngSwitchCase="'DDL'" [formControlName]="customFieldName" class="form-icon-field form-control">
+            <select *ngSwitchCase="'DDL'" [formControlName]="customFieldName" class="form-icon-field form-select form-control">
               <option *ngFor="let opt of options" [value]="opt.id">{{ opt.value }}</option>
             </select>
             <cm-dictionary

@@ -1028,10 +1028,9 @@ label {
 
 /** no results style for dropdown for dictionary - BD 2/27/2020 **/
 .dictionary-no-results {
-  position: absolute;
+  position: relative;
   display: block;
   visibility: visible;
-  top: 28px;
   left: 5px;
   height: auto;
   width: 95%;
@@ -1040,10 +1039,9 @@ label {
 
 /** no results style for dropdown for multi select dictionary - BD 2/27/2020 **/
 .dictionary-multi-no-results {
-  position: absolute;
+  position: relative;
   display: block;
   visibility: visible;
-  top: 28px;
   left: 0px;
   height: auto;
   width: 95%;

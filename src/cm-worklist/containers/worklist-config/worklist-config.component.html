@@ -152,7 +152,7 @@
           <div class="col-7">
             <select
               name="SortBy1"
-              class="form-control"
+              class="form-control form-select"
               [(ngModel)]="sort0.SortBy"
               id="sortbyone"
               (change)="validateSorts()"
@@ -165,7 +165,7 @@
           </div>
           <div class="col-5">
             <select
-              class="form-control"
+              class="form-control form-select"
               [(ngModel)]="sort0.SortOrder"
               [hidden]="sort0.SortBy === SmarTrackWorklistColumnType.None"
               (change)="this.touched = true"
@@ -179,7 +179,7 @@
         <div class="row">
           <div class="col-7">
             <select
-              class="form-control"
+              class="form-control form-select"
               [(ngModel)]="sort1.SortBy"
               [disabled]="sort0.SortBy === SmarTrackWorklistColumnType.None"
               (change)="validateSorts()"
@@ -192,7 +192,7 @@
           </div>
           <div class="col-5">
             <select
-              class="form-control"
+              class="form-control form-select"
               [(ngModel)]="sort1.SortOrder"
               [hidden]="sort1.SortBy === SmarTrackWorklistColumnType.None"
               (change)="this.touched = true"
@@ -206,7 +206,7 @@
         <div class="row">
           <div class="col-7">
             <select
-              class="form-control"
+              class="form-control form-select"
               [(ngModel)]="sort2.SortBy"
               [disabled]="sort1.SortBy === SmarTrackWorklistColumnType.None"
               (change)="validateSorts()"
@@ -219,7 +219,7 @@
           </div>
           <div class="col-5">
             <select
-              class="form-control"
+              class="form-control form-select"
               [(ngModel)]="sort2.SortOrder"
               [hidden]="sort2.SortBy === SmarTrackWorklistColumnType.None"
               (change)="this.touched = true"
