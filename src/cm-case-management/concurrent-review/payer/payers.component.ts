@@ -35,7 +35,7 @@ export class HCMConcurrentReviewPayerComponent extends MidasTabPushComponent<HCM
   onClickViewPayerButton() {
     const currentRow = this.getCurrentRow('Payers');
     const payer = this.theForm?.get('Payers')?.value[currentRow]?.Payer;
-
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this.coreService.loadPayerRequirement(this.patientOID, payer?.OID).subscribe((response: any) => {
       if (response !== -1) {
         this.launchPayerDetailsModal(response.Requirements, response.PayerURL, payer?.Name);
