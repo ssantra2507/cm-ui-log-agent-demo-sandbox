@@ -7,12 +7,11 @@
   class="ipad-text-invalid-mb"
 >
   <div
-    class="container-fluid form-section text-wrap mt-2 ml-auto process-comment-section"
-    style="overflow-x: hidden; width: 100%; margin-bottom: 20px"
+    class="container-fluid form-section text-wrap mt-2 ml-auto process-comment-section over-flow-x-hidden w-100 mb-3"
   >
     <div class="border qm-border mt-1">
       <div class="row form-row multiline-table-header pt-0 pb-0 ml-0 mr-0 pl-0 pr-0">
-        <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0" style="padding-top: 0px">
+        <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0 pt-0">
           <div class="border-gray event-header-main">
             <div class="form-row ml-0 mr-0 p-0 border-dep">
               <div class="col event-header-dep pl-3 pr-1">Review Type</div>
@@ -56,8 +55,7 @@
                 <span class="cm-feild-position pl-2 pr-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
               </div>
               <div
-                class="container-fluid form-section text-wrap mt-2 ml-auto date-review-file-section"
-                style="overflow-x: hidden; width: 100%"
+                class="container-fluid form-section text-wrap mt-2 ml-auto date-review-file-section over-flow-x-hidden w-100"
               >
                 <div class="row" [ngClass]="{ 'mb-2': isInquiry || secureAbstract }">
                   <div class="col-md-11">
@@ -95,7 +93,7 @@
                               dictionary="Providers"
                               fieldLabelText="Reviewer"
                               container="body"
-                              style="width: 100%"
+                              class="w-100"
                               (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                               [readonly]="isInquiry"
                             ></cm-dictionary>
@@ -149,10 +147,7 @@
               </div>
               <div class="routing-grid">
                 <div class="row form-row multiline-table-header pt-2 pb-0 pl-1 pr-1">
-                  <div
-                    class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0"
-                    style="padding-top: 0px"
-                  >
+                  <div class="col border border-1 border-solid qm-border border-top-rounded pl-0 pr-0 pt-0">
                     <div class="col-lg-12 col-md-12 pl-0 pr-0 border-gray event-header-main">
                       <div class="form-row ml-0 mr-0 p-0 border-dep">
                         <div class="col event-header-dep pl-3 pr-1">Routing Date</div>
@@ -177,7 +172,7 @@
                         <cm-date
                           formControlName="RoutingDate"
                           id="routingDate"
-                          style="width: 100%"
+                          class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
                           (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
                           [cmclass]="hasError(item?.get('RoutingDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -193,7 +188,7 @@
                           [dictdata]="qmDisposition"
                           fieldLabelText="Routing"
                           container="body"
-                          style="width: 100%"
+                          class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
                           (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                           (changed)="
@@ -218,7 +213,7 @@
                           [dictdata]="serviceCommitte"
                           fieldLabelText="Service/Committee"
                           container="body"
-                          style="width: 100%"
+                          class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
                           (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                           (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
@@ -238,7 +233,7 @@
                           [dictdata]="qmReviewTemplate"
                           fieldLabelText="Template"
                           container="body"
-                          style="width: 100%"
+                          class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
                           (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate); addedTemplate(item)"
                           (onfocus)="dictionaryDropdownLeftAlignment('-144px')"
