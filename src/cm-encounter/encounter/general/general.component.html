@@ -10,7 +10,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden">
+  <div class="container-fluid form-section text-wrap over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <div class="row top-row">
       <div class="col-6 py-0 pl-0 pr-3">
@@ -142,17 +142,13 @@
         </div>
         <div class="row validation-row" [hidden]="!hasValue(theForm.get('Facility'))">
           <div class="col-lg-8 col-md-12 ml-auto">
-            <span
-              *ngIf="hasError(theForm.get('AccountNo'))"
-              class="text-invalid pl-md-2 pl-lg-0"
-              style="display: inline-block"
-              >{{ validationError(theForm.get('AccountNo'), 'Account Number') }}</span
-            >
+            <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid pl-md-2 pl-lg-0 d-inline-block">{{
+              validationError(theForm.get('AccountNo'), 'Account Number')
+            }}</span>
             <button
               *ngIf="accountNumberMessage !== ''"
               type="button"
               class="btn btn-primary btn-circle btn-circle-xxxs ml-1 p-0"
-              style="margin-top: -5px"
               [tooltip]="accountnumbertooltip"
               placement="top"
               [hidden]="!hasValue(theForm.get('AccountNo'))"
@@ -206,7 +202,7 @@
                 <div class="form-row ml-0 mr-0 p-0 border-dep">
                   <div class="col-7 grid-header-dep px-2"><label class="py-0 my-0 pl-3">Type</label></div>
                   <div class="col-4 grid-header-dep"><label class="py-0 my-0">ID Number</label></div>
-                  <div class="col-1 grid-header-dep px-1" style="min-width: 20px"></div>
+                  <div class="col-1 grid-header-dep px-1 min-w-20-px"></div>
                 </div>
               </div>
             </div>
@@ -245,7 +241,7 @@
                     (changed)="fillLastItem(item, encounterIDNumbersTemplate); errorCheck(item)"
                     (cleared)="fillLastItem(item, encounterIDNumbersTemplate); errorCheck(item)"
                     container="body"
-                    style="width: 100%"
+                    class="w-100"
                     [dictionaryFilter]="encounterTypesToDictionaryFilter()"
                     [cmclass]="hasError(item.get('EncounterIDType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                     fieldLabelText="Type"
@@ -266,16 +262,15 @@
                     "
                     container="body"
                     maxlength="20"
-                    style="width: 100%"
+                    class="w-100"
                   ></cm-text>
                 </div>
-                <div class="col-1 my-1" style="min-width: 18px">
+                <div class="col-1 my-1 min-w-20-px">
                   <button
                     id="encounterIDMenu{{ i }}"
-                    class="trash-icon-styling"
+                    class="trash-icon-styling line-h-25-px"
                     type="button"
                     [disabled]="isInquiry"
-                    style="line-height: 25px"
                     (focus)="this.setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)"
                     [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                     (click)="removeItem(i, item, gridNameList.EncounterIDNumbersGrid); errorCheck(item)"
@@ -426,13 +421,12 @@
                     <div class="col grid-header-dep px-2">
                       <label class="py-0 my-0">Provider Name</label>
                     </div>
-                    <div class="col-auto grid-header-dep px-1" style="min-width: 20px"></div>
+                    <div class="col-auto grid-header-dep px-1 min-w-20-px"></div>
                   </div>
                 </div>
               </div>
               <div
-                class="border border-greyback col-lg-12 col-md-12 px-0"
-                style="overflow-y: auto; overflow-x: hidden"
+                class="border border-greyback col-lg-12 col-md-12 px-0 over-flow-x-hidden over-flow-y-auto"
                 [ngClass]="
                   setClasses(
                     isProvidersTabBtnClicked,
@@ -463,7 +457,7 @@
                       (onfocus)="setCurrentRow(i, gridNameList.ProvidersGrid); dictionaryDropdownLeftAlignment('0px')"
                       (changed)="fillLastItem(item, providersTemplate); updateProviders()"
                       container="body"
-                      style="width: 100%"
+                      class="w-100"
                       (cleared)="fillLastItem(item, providersTemplate); updateProviders()"
                       [cmclass]="hasError(item.get('ProviderType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                       fieldLabelText="Provider Type"
@@ -484,18 +478,17 @@
                       (changed)="fillLastItem(item, providersTemplate); updateProviders()"
                       (cleared)="fillLastItem(item, providersTemplate); updateProviders()"
                       container="body"
-                      style="width: 100%"
+                      class="w-100"
                       [cmclass]="hasError(item.get('Provider')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                       fieldLabelText="Provider Name"
                     ></cm-dictionary>
                   </div>
-                  <div class="col-auto px-1 my-1" style="min-width: 20px">
+                  <div class="col-auto px-1 my-1 min-w-20-px">
                     <button
                       id="providerMenu{{ i }}"
-                      class="trash-icon-styling"
+                      class="trash-icon-styling line-h-25-px"
                       type="button"
                       [disabled]="isInquiry"
-                      style="line-height: 25px"
                       (focus)="this.setCurrentRow(i, gridNameList.ProvidersGrid)"
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item, gridNameList.ProvidersGrid); updateProviders()"
