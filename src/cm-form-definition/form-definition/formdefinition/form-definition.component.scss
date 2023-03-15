@@ -1,83 +1,41 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
 
 .form-header {
   display: flex;
 }
-
-.focus-name {
-  width: 66%;
-  padding-top: 10px;
+.bg-alloy {
+  background: $alloy-body-background;
 }
-
-.date-and-id {
-  display: flex;
-  width: 34%;
-}
-
-.container-width {
-  height: calc(100vh - 293px);
-}
-
-.form-icon-wrapper {
+.p-relative {
   position: relative;
 }
-
-.focus-label {
-  font-weight: bold;
-  text-align: right;
-  padding-left: 0px;
-  padding-right: 0px;
-}
-
-.header-field-div {
-  display: flex;
-}
-
-.lower-btn-section {
-  display: flex;
-}
-
-.completed-label {
-  margin: 12px 15px 0 0;
-}
-
-.completed-slider {
-  margin: 17px 8px 0 0;
-  width: 20px;
-}
-
-.completed-section {
+.boxcover {
+  width: 25px;
+  height: 25px;
+  padding: 3px;
+  position: absolute;
+  right: 15px;
   display: flex;
   flex-direction: column;
-  align-content: center;
+  justify-content: center;
   align-items: center;
-  // height: 60px;
+  border: 1px solid $iconBorderColor;
+  border-radius: 4px;
 }
-
-.completed-margin {
-  margin: 4px 25px 0 0;
+.boxcover.r-15 {
+  right: 55px;
 }
-
-.completed-true {
-  color: #00b4a0;
-  font-weight: bold;
-  font-size: 12px;
+.br-1 {
+  border-right: 1px solid $panelSeparatelineColor;
 }
-
-.completed-false {
-  font-weight: 400;
-  font-size: 12px;
-  color: #000000;
+.form-area {
+  border-radius: 0px;
 }
-
-.placeholder-content {
-  min-height: 500px;
+.form-def-view-Panel {
+  border-bottom: 1px solid #c0c7cf;
 }
-
-.row-align {
-  padding-bottom: 10px;
-}
-
 @media (min-width: 768px) and (hover: none) {
   .btn-primary:hover {
     color: #fff;
@@ -86,60 +44,47 @@
     border: 0;
   }
 }
-
 .focus-header {
   border-bottom: 1px solid #000;
 }
-
-.text-invalid {
-  display: inline;
+.hid-dsk {
+  display: none;
 }
-
-:host ::ng-deep .ng-select .ng-select-container,
-:host ::ng-deep cm-text input,
-:host ::ng-deep cm-dictionary input,
-:host ::ng-deep cm-dictionarylocal input,
-:host ::ng-deep cm-dictionarymultr input {
-  min-width: 150px;
+.expand {
+  display: inline-block;
 }
-
-:host ::ng-deep datatable-body-cell .ng-select .ng-select-container,
-:host ::ng-deep datatable-body-cell cm-text input,
-:host ::ng-deep datatable-body-cell cm-dictionary input,
-:host ::ng-deep datatable-body-cell cm-dictionarylocal input,
-:host ::ng-deep datatable-body-cell cm-dictionarymultr input {
-  min-width: 100px;
+.collapse {
+  display: none;
 }
-
-.custom-switch .custom-control-label:after {
-  margin-top: 1.5px;
+.expanded {
+  border-right: none;
+  .expand {
+    display: none;
+  }
+  .collapse {
+    display: inline-block;
+  }
 }
-
-.form-section-nonmodal {
-  height: calc(100vh - 270px);
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .hid-tab {
+    display: none;
+  }
+  .hid-dsk {
+    display: inline-block;
+  }
+  .br-1 {
+    border: none;
+  }
+  .si-eye-tab-mr-top-26 {
+    margin-top: 1.625rem;
+  }
+  div#form-def-tabpanel,
+  div#form-def-viewpanel {
+    width: 100%;
+  }
 }
-
-.form-section-nonmodal-expanded {
-  height: calc(100vh - 280px);
-}
-
-.form-area {
-  border-radius: 0px;
-}
-
-.fields-without-patient {
-  padding-bottom: 3rem;
-}
-
-:host ::ng-deep .p-datatable .p-datatable-thead {
-  position: sticky;
-  top: 0px;
-}
-
-.main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 135px);
-}
-
-.form-header {
-  padding: 7px;
+@media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
+  .si-eye-tab-mr-top-26 {
+    margin-top: 1.125rem;
+  }
 }
