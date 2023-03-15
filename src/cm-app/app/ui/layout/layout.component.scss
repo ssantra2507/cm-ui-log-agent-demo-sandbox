@@ -30,10 +30,6 @@
   height: 100%;
   padding-left: 10px;
   min-height: 100%;
-
-  & .rmv-padding {
-    padding: 0;
-  }
 }
 
 .sidebar-wrapper {
@@ -46,14 +42,10 @@
   height: calc(100vh - 48px);
 }
 .content-wrapper-sidebar-open {
-  // width: calc(100vw - 257px);
   width: inherit;
   min-width: 508px;
 }
 
-// .content-wrapper-sidebar-closed {
-//   width: 101vw;
-// }
 
 @media (min-width: 576px) {
   .content-wrapper {

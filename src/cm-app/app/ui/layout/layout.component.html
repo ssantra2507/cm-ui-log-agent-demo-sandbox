@@ -4,7 +4,7 @@
   <div [ngClass]="{ 'fixed-header-padding': isAuthenticated() }" class="layout-container content-outer">
     <div class="content-outer-inner">
       <div class="main-content-row row">
-        <div class="col h-100 rmv-padding" [ngClass]="{ 'rde-layout-width': this.authenticationService.isAppModeRDE() }">
+        <div class="col h-100 p-0" [ngClass]="{ 'rde-layout-width': this.authenticationService.isAppModeRDE() }">
           <!-- content area-->
           <div [ngClass]="{
               'content-wrapper': this.authenticationService.isAppModeCM(),
