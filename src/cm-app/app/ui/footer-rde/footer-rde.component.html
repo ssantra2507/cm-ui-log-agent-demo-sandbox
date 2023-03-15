@@ -3,7 +3,7 @@
     <div class="appInfo login-bottom col-sm-12 text-center centered">
       <!-- This can be consolidated once RDE is refactored to move buttons into footer -->
       <span>
-        <span class="float-left p-5-px">Version {{ version }} ({{ server }} on {{ namespace }})</span>
+        <span class="float-left p-2">Version {{ version }} ({{ server }} on {{ namespace }})</span>
         <!-- Home  (Focus Unauthenticated) -->
         <span
           class="float-right"
@@ -13,7 +13,7 @@
             !this.rdeService.timeoutExpired
           "
         >
-          <span class="p-5-px">
+          <span class="p-2">
             <button
               class="btn btn-primary btn-rounded rde-bottom-bar-button"
               (click)="this.launchForm()"
@@ -22,7 +22,7 @@
               OK
             </button>
           </span>
-          <span class="p-5-px">
+          <span class="p-2">
             <button class="btn btn-light rde-bottom-bar-button" (click)="this.authenticationService.logout()">
               Cancel
             </button>
@@ -30,7 +30,7 @@
         </span>
         <!-- Form Entry (Focus Unauthenticated) -->
         <span
-          class="float-right align-form-entry"
+          class="float-right align-form-entry d-flex"
           *ngIf="
             this.rdeService.formEntry &&
             this.authenticationService.isAppModeFOCUSRDE() &&
@@ -55,7 +55,7 @@
             </div>
           </span>
 
-          <span class="p-5-px">
+          <span class="p-2">
             <button
               class="btn btn-primary btn-rounded rde-bottom-bar-button"
               (click)="this.saveForm()"
@@ -64,7 +64,7 @@
               Save
             </button>
           </span>
-          <span class="p-5-px">
+          <span class="p-2">
             <button
               class="btn btn-rounded rde-bottom-bar-button"
               [ngClass]="this.rdeService.displayCloseFormModal ? 'btn-light' : 'btn-primary'"
@@ -81,12 +81,12 @@
             this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired
           "
         >
-          <span class="p-5-px">
+          <span class="p-2">
             <button class="btn btn-primary btn-rounded rde-bottom-bar-button" (click)="this.submitForm()">
               Submit
             </button>
           </span>
-          <span class="p-5-px">
+          <span class="p-2">
             <button class="btn btn-light rde-bottom-bar-button" (click)="this.cancelForm()">Cancel</button>
           </span>
         </span>
