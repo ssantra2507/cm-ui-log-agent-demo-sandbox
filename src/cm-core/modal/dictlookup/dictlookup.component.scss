@@ -71,6 +71,10 @@
 
 $dictionary-bottom: var(--dictionary-bottom);
 
+.form-select {
+  height: 30px;
+}
+
 ::ng-deep .footer {
   position: absolute;
   bottom: $dictionary-bottom;

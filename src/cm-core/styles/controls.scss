@@ -1028,7 +1028,7 @@ label {
 
 /** no results style for dropdown for dictionary - BD 2/27/2020 **/
 .dictionary-no-results {
-  position: relative;
+  position: absolute;
   display: block;
   visibility: visible;
   left: 5px;
@@ -1039,7 +1039,7 @@ label {
 
 /** no results style for dropdown for multi select dictionary - BD 2/27/2020 **/
 .dictionary-multi-no-results {
-  position: relative;
+  position: absolute;
   display: block;
   visibility: visible;
   left: 0px;
@@ -1166,4 +1166,13 @@ select {
 
 .w-fit-content {
   width: fit-content;
+}
+
+.col:has(cm-dictionary),
+.col:has(cm-dictionarymultr),
+.col:has(cm-dictionarylocal),
+[class*="col-"]:has(cm-dictionary),
+[class*="col-"]:has(cm-dictionarymultr),
+[class*="col-"]:has(cm-dictionarylocal) {
+  position: relative;
 }
