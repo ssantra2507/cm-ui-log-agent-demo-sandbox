@@ -130,24 +130,12 @@ button.multi-select-menu:focus {
 /*
 Inline styles moved to class
 */
-
-.p-5-px {
-  padding: 5px;
-}
-.pl-1-em {
-  padding-left: 1em;
-}
-
 .lh-25-px {
   line-height: 25px;
-}
-.min-w-50-px {
-  min-width: 50px;
 }
 
 .header-font-style {
   font-size: 18px;
-  font-weight: bold;
 }
 
 .active-dir-font {
@@ -155,14 +143,7 @@ Inline styles moved to class
   color: #f33f33;
 }
 .app-mode-rde {
-  position: relative;
   max-width: 250px;
-  margin-right: auto;
-  margin-left: auto;
-}
-.app-mode-rde-row {
-  padding-top: 6px !important;
-  padding-bottom: 20px !important;
 }
 
 .white-space-nw {

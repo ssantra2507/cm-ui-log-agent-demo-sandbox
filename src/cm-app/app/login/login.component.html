@@ -7,7 +7,7 @@
   spellcheck="false"
 >
   <div class="container-fluid h-100" #loginframe [hidden]="clearscreen">
-    <div class="row p-5-px">
+    <div class="row p-2">
       <div class="col-6" align="left">
         <img src="" class="conduent-logo" />
       </div>
@@ -23,7 +23,7 @@
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="pl-1-em"></i>
+            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="pl-3"></i>
           </button>
           <ul
             class="dropdown-menu p-1 min-w-50-px"
@@ -71,13 +71,13 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center header-font-style">Midas</div>
-        <div class="text-center p-5-px header-font-style">
+        <div class="text-center header-font-style font-weight-bold">Midas</div>
+        <div class="text-center p-2 header-font-style font-weight-bold">
           {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
         </div>
         <div
           *ngIf="this.authenticationService?.Config?.BrandingMarkup"
-          class="text-center p-5-px"
+          class="text-center p-2"
           [innerHtml]="getBrandingMarkup()"
         ></div>
         <div *ngIf="this.isADConfigured()" class="text-center active-dir-font">Active Directory Login</div>
@@ -112,7 +112,7 @@
                 Enter RDE
               </button>
             </div>
-            <div class="row app-mode-rde-row position-relative">
+            <div class="row pt-2 pb-3 position-relative">
               <div class="centered white-space-nw">
                 <i class="fa fa-minus" aria-hidden="true"></i> Or <i class="fa fa-minus" aria-hidden="true"></i>
               </div>
@@ -144,7 +144,7 @@
             <div class="col text-center p-0"><a href="#" class="text-muteblue">Forgot your password?</a></div>
           </div> -->
           <div class="row">
-            <div class="col app-mode-rde">
+            <div class="col app-mode-rde position-relative mr-auto ml-auto">
               <button
                 [disabled]="loginForm.invalid || loggingIn"
                 type="submit"
