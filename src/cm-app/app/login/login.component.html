@@ -80,7 +80,7 @@
           class="text-center p-2"
           [innerHtml]="getBrandingMarkup()"
         ></div>
-        <div *ngIf="this.isADConfigured()" class="text-center active-dir-font">Active Directory Login</div>
+        <div *ngIf="this.isADConfigured()" class="text-center fa-md active-dir-font">Active Directory Login</div>
         <div class="text-center">
           <div *ngIf="!this.anyError()" class="error-message-placeholder">&nbsp;</div>
           <div *ngIf="this.loginError" class="error-message" [ngSwitch]="this.loginStatus">
