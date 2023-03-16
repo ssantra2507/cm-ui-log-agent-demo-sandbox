@@ -71,6 +71,10 @@
           filterParameter="UserDefnUsers"
           formControlName="lastUpdatedBy"
           fieldLabelText="Last Updated By"
+          (onfocus)="
+            isIpadScreen() ? dictionaryDropdownLeftAlignment('0px') : dictionaryDropdownLeftAlignment('-200px')
+          "
+          [detachFromBody]="true"
         ></cm-dictionary>
       </div>
     </div>
@@ -84,11 +88,7 @@
     <ng-container *ngIf="customField2ControlRow === 1">
       <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField2Context"></ng-container>
     </ng-container>
-    <div
-      *ngIf="searchButtonControlRow === 1"
-      class="col p-1 pt-0 align-self-end"
-      style="min-width: 170px; line-height: 25px"
-    >
+    <div *ngIf="searchButtonControlRow === 1" class="col p-1 pt-0 align-self-end search-container-row">
       <button
         class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end"
         (click)="focusSearch()"
@@ -118,8 +118,7 @@
     </ng-container>
     <div
       *ngIf="searchButtonControlRow === 2"
-      class="col p-1 pt-0 align-self-end"
-      style="min-width: 170px; line-height: 25px"
+      class="col p-1 pt-0 align-self-end search-container-row"
     >
       <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
@@ -143,8 +142,7 @@
     </ng-container>
     <div
       *ngIf="searchButtonControlRow === 3"
-      class="col p-1 pt-0 align-self-end"
-      style="min-width: 170px; line-height: 25px"
+      class="col p-1 pt-0 align-self-end search-container-row"
     >
       <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
@@ -163,7 +161,7 @@
     </div>
   </div>
   <div *ngIf="searchButtonControlRow === 4" class="row mx-2 mt-2">
-    <div class="col p-1 pt-0 align-self-end" style="min-width: 170px; line-height: 25px">
+    <div class="col p-1 pt-0 align-self-end search-container-row">
       <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
       </button>
@@ -345,7 +343,7 @@
       <div *ngSwitchDefault class="px-1 pb-1 fs-md" [ngClass]="'col-' + getControlWidth(customField?.Type)">
         <div class="row p-0 m-0">
           <div class="col-4 p-0 my-auto fw-bold">
-            <div style="word-wrap: break-word">
+            <div class="custom-word-wrap-bw">
               {{ customField?.ProcessFocusColumnHeader || customField?.Prompt }}
             </div>
           </div>
@@ -372,7 +370,7 @@
     <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Episodes">
       {{ searchStatusMessage }}
       <div *ngIf="searchStatusMessage === 'No Focus Studies to display.' && newProcessButtonEnabled()" class="mt-5">
-        <p class="mb-1" style="font-size: 12px">Didn't find what you were looking for?</p>
+        <p class="mb-1 custom-font-size">Didn't find what you were looking for?</p>
         <button class="btn text-conduentblue fw-bold" (click)="openFocus(0)">
           Add '{{ focusDefn?.Name }}' Focus...
         </button>
@@ -500,7 +498,7 @@
   </div>
 
   <!-- pagination -->
-  <div style="min-height: 23px">
+  <div class="min-h-23-px">
     <!-- this div is needed to make sure the space is still honored when no search results are done.-->
     <div class="row paging-bar-sm" [hidden]="!results.Episodes || (!results.NextExists && !results.PreviousExists)">
       <div class="ml-auto me-3 float-end">
@@ -529,14 +527,13 @@
   <div #buttonsRow class="row mt-4 mb-3 btn-footer">
     <div class="col button-section lower-btn-section d-flex justify-content-center">
       <button
-        class="btn btn-primary btn-rounded m-1 mt-2"
+        class="btn btn-primary btn-rounded m-1 mt-2 btn-custom-w-112-px"
         (click)="openFocus(); openingFocus = true"
         [disabled]="!selectedFocus || openingFocus"
-        style="width: 112px"
       >
         OK
       </button>
-      <button class="btn btn-light m-1 mt-2" (click)="close()" style="width: 112px">Cancel</button>
+      <button class="btn btn-light m-1 mt-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
     </div>
   </div>
 </div>

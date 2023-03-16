@@ -1,18 +1,17 @@
-<div #fcontainer class="row mt-1" style="overflow-x: hidden">
+<div #fcontainer class="row mt-1 of-x-h">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="min-width: 100%"
-    class="referal-border ipad-form-mb bg-whiteback pb-1"
+    class="referal-border ipad-form-mb bg-whiteback pb-1 min-w-100-per"
   >
     <div class="referral-table-overflow">
       <div class="referral-table-minWidth">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row row" style="padding: 0px">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+            <div class="form-row row p-0">
               <div class="col referral-header ps-2 pe-0">Date</div>
               <div class="col referral-header ps-0">From Department</div>
               <div class="col referral-header ps-0 pe-1">From Employee</div>
@@ -50,7 +49,7 @@
               <cm-date
                 formControlName="DateReferred"
                 id="datereferred"
-                style="width: 100%"
+                class="w-100"
                 (click)="setCurrentRow(i)"
                 [readonly]="isInquiry || disableReferralsForm"
                 [cmclass]="
@@ -73,7 +72,7 @@
                 (click)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, referralTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="From Department"
                 (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionarylocal>
@@ -89,7 +88,7 @@
                 (click)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, referralTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="From Employee"
                 (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionary>
@@ -105,7 +104,7 @@
                 (click)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, referralTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="To Department"
                 (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionarylocal>
@@ -121,7 +120,7 @@
                 (click)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, referralTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="To Employee"
                 (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionary>
@@ -142,10 +141,10 @@
                 (changed)="errorCheck(item, referralTemplate)"
                 (cleared)="errorCheck(item, referralTemplate)"
                 maxlength="60"
-                style="width: 100%"
+                class="w-100"
               ></cm-text>
             </div>
-            <div class="col-auto ps-3 pe-2 my-1" style="min-width: 55px">
+            <div class="col-auto ps-3 pe-2 my-1">
               <span class="anchor">
                 <button
                   class="bg-transparent border-0 ps-0 file-attachment-lh-25"
@@ -183,11 +182,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -256,7 +254,6 @@
       >
         <div
           class="border border-rounded border-mediumgrey bg-white mt-2 ms-1 me-1 pe-3 ps-3"
-          style="min-height: 150px"
           *ngIf="isReferralsDependentFieldExpanded; else collapsed"
         >
           <div #referralDetailsgrid>

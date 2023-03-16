@@ -1,12 +1,11 @@
-<div #fcontainer class="row m-2" style="overflow-x: hidden; overflow-y: hidden">
+<div #fcontainer class="row m-2 over-flow-x-hidden over-flow-y-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="min-width: 100%"
-    class="ipad-form-mb"
+    class="ipad-form-mb min-w-100-percent"
   >
     <div class="bg-whiteback">
       <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
@@ -14,7 +13,7 @@
           <div class="form-row row p-0">
             <div class="col-7 grid-header px-1 py-0 ps-2"><label>Procedure</label></div>
             <div class="col grid-header px-1 py-0"><label>Provider</label></div>
-            <div class="col-auto grid-header px-1 py-0" style="min-width: 20px"></div>
+            <div class="col-auto grid-header px-1 py-0 min-w-20-px"></div>
           </div>
         </div>
       </div>
@@ -52,7 +51,7 @@
               (changed)="fillLastItem(item, procedureTemplate); setProcedureGridlength()"
               [displayFields]="['Code', 'Name']"
               container="body"
-              style="width: 100%"
+              class="w-100"
               [cmclass]="hasError(item.get('Procedure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               fieldLabelText="Procedure"
             ></cm-dictionary>
@@ -68,11 +67,11 @@
               (onfocus)="setCurrentRow(i)"
               (changed)="fillLastItem(item, procedureTemplate)"
               container="body"
-              style="width: 100%"
+              class="w-100"
               fieldLabelText="Provider"
             ></cm-dictionary>
           </div>
-          <div class="col-auto px-1 my-1" style="min-width: 20px">
+          <div class="col-auto px-1 my-1 min-w-20-px">
             <button
               id="procedureMenu{{ i }}"
               class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
@@ -86,11 +85,10 @@
               <i class="fa fa-caret-down"></i>
             </button>
             <ul
-              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+              class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
               container="body"
               aria-labelledby="dropdownMenuButton"
               [attr.aria-labelledby]="'menu' + i"
-              style="min-width: 50px"
             >
               <li class="dropdown-header text-body">Row Actions</li>
               <br />

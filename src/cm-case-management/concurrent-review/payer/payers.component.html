@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto w-100 over-flow-x-hidden">
     <div class="row top-row" formArrayName="Payers">
       <div class="col-lg-12 col-sm-12">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
@@ -24,8 +24,7 @@
         <div class="grid-header-border bg-whiteback table-overflow" [ngClass]="getGridClasses('Payers')">
           <div
             *ngFor="let item of this.getControls(theForm, 'Payers'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Payers') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Payers{{ i }}"
@@ -38,7 +37,7 @@
                 formControlName="Payer"
                 (onfocus)="setCurrentRow(i, 'Payers')"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Payer"
                 [dictdata]="payersDataDict"
                 [readonly]="true"
@@ -73,7 +72,7 @@
                 formControlName="Status"
                 (onfocus)="setCurrentRow(i, 'Payers')"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Status"
                 [dictdata]="payerStatusDataDict"
                 [readonly]="true"
@@ -85,14 +84,14 @@
               <cm-text
                 name="AuthorizationNo"
                 formControlName="AuthorizationNo"
-                style="width: 100%"
+                class="w-100"
                 [readonly]="true"
               ></cm-text>
             </div>
             <div
               class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
-              <cm-text name="PolicyNo" formControlName="PolicyNo" style="width: 100%" [readonly]="true"></cm-text>
+              <cm-text name="PolicyNo" formControlName="PolicyNo" class="w-100" [readonly]="true"></cm-text>
             </div>
           </div>
         </div>

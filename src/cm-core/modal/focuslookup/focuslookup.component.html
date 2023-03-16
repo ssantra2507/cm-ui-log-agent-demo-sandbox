@@ -87,7 +87,7 @@
             <div class="col p-0 align-self-end">
               <div class="form-icon-wrapper mt-2">
                 <cm-text
-                  style="margin-right: 3px"
+                  class="mr-1"
                   #focusidcontrol
                   [(ngModel)]="focusId"
                   name="focusId"
@@ -100,9 +100,8 @@
             </div>
             <div class="col align-self-start">
               <button
-                class="btn btn-primary btn-rounded m-2 go-btn"
+                class="btn btn-primary btn-rounded m-2 go-btn btn-custom-w-112-px"
                 (click)="findFocusForm()"
-                style="width: 112px"
                 [disabled]="!focusId || goingToForm"
               >
                 Go

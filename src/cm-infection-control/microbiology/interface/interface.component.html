@@ -6,14 +6,11 @@
   spellcheck="false"
   class="ipad-form-mb pt-3 pb-3"
 >
-  <div class="container-fluid form-section text-wrap ms-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap ms-auto over-flow-x-hidden w-100">
     <div class="row">
-      <textarea
-        readonly
-        class="border border-rounded border-mediumgrey p-2"
-        style="height: calc(40vh); width: 100%; font-family: monospace"
-        >{{ this.theForm.get('InterfaceTransaction').value }}</textarea
-      >
+      <textarea readonly class="custom-text-area border border-rounded border-mediumgrey p-2 w-100">{{
+        this.theForm.get('InterfaceTransaction').value
+      }}</textarea>
     </div>
   </div>
 </form>

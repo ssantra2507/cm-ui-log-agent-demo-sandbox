@@ -1,22 +1,22 @@
-<div #fcontainer class="row mt-1 bg-whiteback" style="overflow-x: hidden;">
+<div #fcontainer class="row mt-1 bg-whiteback over-flow-x-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="min-width: 100%;"
+    class="min-w-100-percent"
   >
     <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-      <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-        <div class="form-row row" style="padding: 0px;">
+      <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+        <div class="form-row row p-0">
           <div class="col grid-header px-2">Payer</div>
-          <div class="col-auto grid-header px-1" style="width: 40px;"></div>
+          <div class="col-auto grid-header px-1 custom-w-40-px"></div>
           <div class="col-2 grid-header px-2">Status</div>
           <div class="col-2 grid-header px-2">Group ID</div>
           <div class="col-2 grid-header px-1">Eff. Date</div>
           <div class="col-2 grid-header px-1">Term. Date</div>
-          <div class="col-auto grid-header px-1" style="width: 32px;"></div>
+          <div class="col-auto grid-header px-1 custom-w-32-px"></div>
         </div>
       </div>
     </div>
@@ -35,8 +35,7 @@
     >
       <div
         *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index"
-        style="background: #ffffff;"
-        class="form-row row p-0 m-0"
+        class="form-row row p-0 m-0 bg-fff"
         [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
         formGroupName="{{ i }}"
         id="InsuranceGrid{{ i }}"
@@ -57,15 +56,14 @@
             (cleared)="errorCheck(item, payerTemplate)"
             (onfocus)="dictionaryDropdownLeftAlignment('150px')"
             container="body"
-            style="width: 100%;"
+            class="w-100"
             fieldLabelText="Payer"
           ></cm-dictionarylocal>
         </div>
         <div class="col-auto px-1 my-0">
           <button
-            class="btn btn-primary btn-circle btn-circle-xs my-1"
+            class="btn btn-primary btn-circle btn-circle-xs my-1 font-size-12-px"
             [disabled]="!hasValue(item.get('Payer'))"
-            style="font-size: 12px;"
             tooltip="Payer Info"
             container="body"
             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
@@ -92,7 +90,7 @@
             (cleared)="errorCheck(item, payerTemplate); updateFilteredList()"
             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             container="body"
-            style="width: 100%;"
+            class="w-100"
             fieldLabelText="Status"
           ></cm-dictionarylocal>
         </div>
@@ -108,7 +106,7 @@
             (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
             (cleared)="errorCheck(item, payerTemplate)"
             container="body"
-            style="width: 100%;"
+            class="w-100"
             fieldLabelText="Group ID"
           ></cm-dictionarylocal>
         </div>
@@ -118,7 +116,7 @@
           <cm-date
             formControlName="DateEffective"
             id="DateEffective"
-            style="width: 100%;"
+            class="w-100"
             (click)="setCurrentRow(i)"
             [readonly]="isInquiry"
             [cmclass]="hasError(item.get('DateEffective')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -132,7 +130,7 @@
           <cm-date
             formControlName="DateOfTermination"
             id="DateOfTermination"
-            style="width: 100%;"
+            class="w-100"
             (click)="setCurrentRow(i)"
             [readonly]="isInquiry"
             [cmclass]="hasError(item.get('DateOfTermination')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -154,11 +152,10 @@
             <i class="fa fa-caret-down"></i>
           </button>
           <ul
-            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
             container="body"
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menu' + i"
-            style="min-width: 50px;"
           >
             <li class="dropdown-header text-body">Row Actions</li>
             <br />

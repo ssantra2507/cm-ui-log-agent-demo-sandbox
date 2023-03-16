@@ -51,7 +51,7 @@
                 class="col-sm-5 quality-management-label"
                 [ngClass]="{ 'col-lg-6': !isIOSDevice(), 'col-lg-5': isIOSDevice() }"
               >
-                <div class="fs-xl fw-bold form-header" style="padding-top: 5px !important">
+                <div class="fs-xl fw-bold form-header pt-2">
                   Quality Management
                 </div>
               </div>
@@ -79,8 +79,7 @@
                       [readonly]="isInquiryMode"
                     ></cm-date>
                     <div
-                      class="text-invalid invalid-error"
-                      style="padding-top: 2px"
+                      class="text-invalid invalid-error pt-1"
                       *ngIf="hasError(qualityManagementForm.get('DateOfReference'))"
                       appLongPress
                       id="dateOfReferenceError"
@@ -129,8 +128,7 @@
                     ></cm-text>
                     <div
                       *ngIf="hasError(qualityManagementForm.get('QMNo'))"
-                      class="text-invalid invalid-error"
-                      style="padding-top: 2px"
+                      class="text-invalid invalid-error pt-1"
                       id="QMNoError"
                       container="body"
                       placement="top"
@@ -150,8 +148,7 @@
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
-                style="overflow-x: auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-quality-management-general
@@ -185,8 +182,7 @@
               [customClass]="isTabValid('Comments') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
-                style="overflow-x: auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-tab-comments
@@ -206,9 +202,8 @@
               [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
                 *ngIf="extScreenData?.RootField"
               >
                 <cm-tab-user-fields

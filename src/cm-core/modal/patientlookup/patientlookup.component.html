@@ -34,9 +34,9 @@
   [ngClass]="{ 'justify-content-center': centerButtons, 'pl-4': toggleFormsFlag }"
   *ngIf="!enteringPatientOID"
 >
-  <div *ngIf="showAddToPatientTypeButtons" class="w-unset">
-    <label class="radiolabel" style="line-height: 18px">Add to</label>
-    <label class="radiohidedefault" style="line-height: 14px" for="typePatient">
+  <div *ngIf="showAddToPatientTypeButtons">
+    <label class="radiolabel line-h-18-px">Add to</label>
+    <label class="radiohidedefault line-h-14-px" for="typePatient">
       <input
         class="radio-input"
         type="radio"
@@ -50,7 +50,7 @@
       <span class="radiobuttonlabel">Patient</span>
     </label>
 
-    <label class="radiohidedefault me-2" style="line-height: 14px" for="typeNonPatient">
+    <label class="radiohidedefault me-2 line-h-14-px" for="typeNonPatient">
       <input
         class="radio-input"
         type="radio"
@@ -67,16 +67,14 @@
 
   <div id="patientForm" class="w-fit-content" *ngIf="!toggleFormsFlag">
     <button
-      class="btn btn-light m-1 ms-2 fw-normal text-nowrap"
-      style="width: 115px"
+      class="btn btn-light m-1 ms-2 fw-normal text-nowrap btn-width"
       [disabled]="!currentPatient"
       (click)="selectCurrentPatient(false)"
     >
       Current Patient
     </button>
     <button
-      class="btn btn-light m-1 fw-normal text-nowrap p-0"
-      style="width: 115px"
+      class="btn btn-light m-1 fw-normal text-nowrap p-0 btn-width"
       [hidden]="!showButtonCurrentEncounter"
       [disabled]="!hasCurrentEncounter()"
       (click)="selectCurrentPatient(true)"
@@ -84,8 +82,7 @@
       Current Encounter
     </button>
     <button
-      class="btn btn-light m-1 fw-normal text-nowrap"
-      style="width: 115px"
+      class="btn btn-light m-1 fw-normal text-nowrap btn-width"
       [hidden]="isRecentShown"
       [disabled]="!hasRecentResults()"
       (click)="showRecents()"
@@ -93,8 +90,7 @@
       Recent Patients
     </button>
     <button
-      class="btn btn-primary m-1 fw-normal text-nowrap btn-rounded"
-      style="width: 115px"
+      class="btn btn-primary m-1 fw-normal text-nowrap btn-rounded btn-width"
       [hidden]="!isRecentShown"
       (click)="closeRecents()"
     >
@@ -102,8 +98,7 @@
       Close Recent
     </button>
     <button
-      class="btn btn-light m-1 fw-normal text-nowrap"
-      style="width: 115px"
+      class="btn btn-light m-1 fw-normal text-nowrap btn-width"
       [hidden]="!isRecentShown"
       (click)="clearRecents()"
     >
@@ -273,7 +268,7 @@
   </div>
   <div class="row me-2 ms-2 mt-2">
     <div class="col p-1 pt-1 ms-2">
-      <label class="checkboxinput" style="display: inline-flex" [hidden]="!isEntriesWithDataOnlyShown()">
+      <label class="checkboxinput d-inline-flex" [hidden]="!isEntriesWithDataOnlyShown()">
         <input
           class="form-check-input"
           type="checkbox"
@@ -290,10 +285,9 @@
       </label>
     </div>
     <!-- having some issues with right align so playing some interesting margin games.. -->
-    <div class="col-auto p-1 pt-0" style="min-width: 170px; line-height: 25px">
+    <div class="col-auto p-1 pt-0 more-div">
       <span
-        class="fs-sm text-conduentblue fw-bold pointer"
-        style="margin-right: 30px"
+        class="fs-sm text-conduentblue fw-bold pointer mr-2"
         [hidden]="!isMoreShown()"
         (click)="doMore()"
         >More...</span
@@ -315,7 +309,7 @@
   </div>
 </div>
 <!-- End of Search Components -->
-<div *ngIf="enteringPatientOID && currentPatient" class="row m-1 ms-2 mt-3" style="min-height: 15px">
+<div *ngIf="enteringPatientOID && currentPatient" class="row m-1 ms-2 mt-3 min-h-15-px">
   <span class="text-conduentblue fw-bold"
     >Select An Encounter for {{ currentPatient?.Info?.Name.replace(',', ', ') }} - DOB
     {{ currentPatient?.Info?.DOB }}</span
@@ -324,13 +318,12 @@
 <!-- Non Patient Form -->
 <div
   id="nonPatientForm"
-  class="row mt-4"
-  style="min-height: 350px; padding-bottom: 230px"
+  class="row mt-4 non-patient-container"
   *ngIf="toggleFormsFlag && !enteringPatientOID; else ptForm"
 >
   <div class="row col-lg-9 col-sm-10" *ngIf="allowExistingNPLookup">
     <div class="ml-4 col-4 pe-0">
-      <label class="radiohidedefault" style="line-height: 5px" for="existingNPType">
+      <label class="radiohidedefault" for="existingNPType">
         <input
           class="radio-input"
           type="radio"
@@ -360,7 +353,7 @@
   </div>
   <div class="row col-lg-9 col-sm-10 mt-2" *ngIf="showNewNonPatientEntry">
     <div class="ml-4 col-4">
-      <label class="radiohidedefault" style="line-height: 5px" for="newNPType">
+      <label class="radiohidedefault line-h-5-px" for="newNPType">
         <input
           class="radio-input"
           type="radio"
@@ -396,7 +389,7 @@
     <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
       {{ searchStatusMessage }}
       <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
-        <p class="mb-1" style="font-size: 12px">Didn't find what you were looking for?</p>
+        <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
         <button class="btn text-conduentblue fw-bold" (click)="openPatientRegistration(true)">
           Add Patient...
         </button>
@@ -435,7 +428,7 @@
       <ng-template pTemplate="body" let-patient let-columns>
         <tr [pSelectableRow]="patient">
           <td [ngClass]="'d-flex'">
-            <span style="display: block; width: 10px"
+            <span class="d-block w-10-px"
               ><span class="dot" [hidden]="!patient.Encounters || this.blockEncDisForPat"></span
             ></span>
             <span
@@ -480,7 +473,7 @@
   </div>
 
   <!-- pagination -->
-  <div style="min-height: 23px" [hidden]="isRecentShown || enteringPatientOID">
+  <div class="min-h-23-px" [hidden]="isRecentShown || enteringPatientOID">
     <!-- this div is needed to make sure the space is still honored when no search results are done.-->
     <div class="row paging-bar-sm mx-3" [hidden]="!results.NextExists && !results.PreviousExists">
       <div class="ml-auto me-3 float-end">
@@ -504,8 +497,7 @@
   <!-- Encounter Label -->
   <div
     *ngIf="!this.blockEncDisForPat"
-    class="row m-1 ms-2 mt-3"
-    style="min-height: 15px"
+    class="row m-1 ms-2 mt-3 min-h-15-px"
     [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
   >
     <span [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
@@ -533,7 +525,7 @@
       </div>
       <div *ngIf="!isEncounterLoaded" class="m-auto unhappy-text text-center">No Encounters to show</div>
       <div *ngIf="newEncounterButtonEnabled()" class="add-encounter-block">
-        <p class="mb-1" style="font-size: 12px">Didn't find what you were looking for?</p>
+        <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
         <button class="btn text-conduentblue fw-bold" (click)="openNewEncounter()">Add Encounter...</button>
       </div>
     </div>
@@ -547,7 +539,7 @@
       [columns]="results.EncounterColumnHeaders"
       [(selection)]="selectedEncounter"
       [class]="'encounter-table'"
-      [ngClass]="{ 'encounter-table-not-selectable': getEncounterSelectionMode() === '' }"
+      [ngClass]="{ 'bg-gray': getEncounterSelectionMode() === '' }"
       dataKey="OID"
       [selectionMode]="getEncounterSelectionMode()"
       (window:resize)="lookupTabScrollHeight()"
@@ -725,21 +717,20 @@
   <div class="row mt-4 mb-1 btn-footer" *ngIf="!toggleFormsFlag || isRecentShown">
     <div class="col text-center">
       <button
-        class="btn btn-primary btn-rounded m-1 mt-2"
+        class="btn btn-primary btn-rounded m-1 mt-2 btn-width"
         (click)="okButtonFunction()"
         [disabled]="okButtonDisabled() || opening"
-        style="width: 112px"
       >
         OK
       </button>
-      <button class="btn btn-light m-1 mt-2" (click)="close()" style="width: 112px">Cancel</button>
+      <button class="btn btn-light m-1 mt-2 btn-width" (click)="close()">Cancel</button>
     </div>
   </div>
 </ng-template>
 <div class="row mt-4 mb-1 btn-footer" *ngIf="toggleFormsFlag && !isRecentShown">
   <div class="col text-center">
     <button
-      class="btn btn-primary btn-rounded m-1 mt-2"
+      class="btn btn-primary btn-rounded m-1 mt-2 btn-width"
       (click)="openNPEncounters()"
       [disabled]="
         !(
@@ -747,10 +738,9 @@
           (this.newPatientName && this.nonpatientType === 'newNP')
         ) || opening
       "
-      style="width: 112px"
     >
       OK
     </button>
-    <button class="btn btn-light m-1 mt-2" (click)="close()" style="width: 112px">Cancel</button>
+    <button class="btn btn-light m-1 mt-2 btn-width" (click)="close()">Cancel</button>
   </div>
 </div>

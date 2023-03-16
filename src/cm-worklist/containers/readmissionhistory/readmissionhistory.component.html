@@ -26,7 +26,7 @@
     </div>
   </div>
   <div class="row">
-    <div class="col raTable" style="height: 440px;">
+    <div class="col raTable h-440-px">
       <p-table
         [value]="cols"
         [scrollable]="true"
@@ -36,70 +36,70 @@
         [tableStyle]="{ 'margin-bottom': '10px' }"
       >
         <ng-template pTemplate="frozenbody" let-admission let-rowIndex="rowIndex">
-          <tr *ngIf="rowIndex === 0" style="height: 30px;">
-            <th style="width: 200px;">{{ admission.header }}</th>
+          <tr *ngIf="rowIndex === 0" class="h-30-px">
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 1" style="height: 30px;">
-            <th style="width: 200px;">{{ admission.header }}</th>
+          <tr *ngIf="rowIndex === 1" class="h-30-px">
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 2" style="height: 30px;">
-            <th style="width: 200px;">{{ admission.header }}</th>
+          <tr *ngIf="rowIndex === 2" class="h-30-px">
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 3" style="height: 30px;">
-            <th style="width: 200px;">{{ admission.header }}</th>
+          <tr *ngIf="rowIndex === 3" class="h-30-px">
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 4" style="height: 30px;">
-            <th style="width: 200px;">{{ admission.header }}</th>
+          <tr *ngIf="rowIndex === 4" class="h-30-px">
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 5" [style.height.px]="admission.height">
-            <th style="width: 200px;">{{ admission.header }}</th>
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 6" [style.height.px]="admission.height">
             <th>{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 7" [style.height.px]="admission.height">
-            <th style="width: 200px;">{{ admission.header }}</th>
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 8" [style.height.px]="admission.height">
-            <th style="width: 200px;">{{ admission.header }}</th>
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 9" [style.height.px]="admission.height">
-            <th style="width: 200px;">{{ admission.header }}</th>
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 10" [style.height.px]="admission.height">
-            <th style="width: 200px;">{{ admission.header }}</th>
+            <th class="w-200-px">{{ admission.header }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-admission let-rowIndex="rowIndex">
-          <tr *ngIf="rowIndex === 0" style="height: 30px;">
+          <tr *ngIf="rowIndex === 0" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.AdmitDate) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 1" style="height: 30px;">
+          <tr *ngIf="rowIndex === 1" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">{{ this.setDash(record.Facility) }}</td>
           </tr>
-          <tr *ngIf="rowIndex === 2" style="height: 30px;">
+          <tr *ngIf="rowIndex === 2" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.DischargeDate) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 3" style="height: 30px;">
+          <tr *ngIf="rowIndex === 3" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.LengthOfStay) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 4" style="height: 30px;">
+          <tr *ngIf="rowIndex === 4" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.EncounterType) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 5" style="height: 30px;">
+          <tr *ngIf="rowIndex === 5" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.PrincipalPayer) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 6" style="height: 30px;">
+          <tr *ngIf="rowIndex === 6" class="h-30-px">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.AttendingPhysician) }}
             </td>
@@ -126,7 +126,7 @@
               {{ this.setDash(record.PrincipalDiagnosis) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 9" style="height: 30px;">
+          <tr *ngIf="rowIndex === 9" class="h-30-px">
             <td
               *ngFor="let record of admissions"
               (click)="resetViewDiagnosis($event, rowIndex)"
@@ -137,7 +137,7 @@
               {{ this.setDash(record.PrincipalProcedure) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 10" style="height: 30px;">
+          <tr *ngIf="rowIndex === 10" class="h-30-px">
             <td
               *ngFor="let record of admissions"
               (click)="resetViewDiagnosis($event, rowIndex)"
@@ -152,7 +152,7 @@
       </p-table>
       <div class="row mt-2 w-100">
         <div class="col button-section lower-btn-section d-flex justify-content-center">
-          <button class="btn btn-primary btn-rounded px-4 m-2" (click)="close()" style="width: 112px;">Close</button>
+          <button class="btn btn-primary btn-rounded px-4 m-2 btn-custom-width" (click)="close()">Close</button>
         </div>
       </div>
     </div>

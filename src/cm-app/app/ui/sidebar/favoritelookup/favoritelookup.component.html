@@ -36,7 +36,7 @@
     {{ secondaryFavoriteTitle }}
   </div>
 </div>
-<form #favoriteLookupForm="ngForm" style="height: 100%">
+<form #favoriteLookupForm="ngForm" class="h-100">
   <div class="row px-5">
     <div class="col p-0 form-icon-wrapper">
       <cm-dictionary
@@ -86,8 +86,8 @@
   <div class="row pt-1 mb-1 px-5">
     <div class="col ms-0 p-0 fw-bold">Favorites</div>
   </div>
-  <div class="row px-5" style="height: 100%">
-    <div class="col favorite-box ms-0 ps-0" style="height: 100%">
+  <div class="row px-5 h-100">
+    <div class="col favorite-box ms-0 ps-0 h-100">
       <bs-sortable
         #sortable="ngModel"
         name="sortable"
@@ -141,7 +141,7 @@
         </div>
         <div *ngIf="this.isGenericFocus(item)" class="row">
           <div class="col">
-            <i class="fa fa-sm text-white m-auto message-circle fa-exclamation" style="padding-left: 6px"></i>
+            <i class="fa fa-sm text-white m-auto message-circle fa-exclamation"></i>
             &nbsp;
             <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
           </div>

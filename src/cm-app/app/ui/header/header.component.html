@@ -3,14 +3,11 @@
   id="mainheader"
 >
   <p-menubar styleClass="d-flex flex-row-reverse padding-left-3">
-    <span class="header-link" routerLink="/home" style="cursor: pointer">
+    <span class="header-link cursor-pointer" routerLink="/home">
       <span>
         <img class="symplr-header-logo" [src]="getpath()" alt="Symplr" />
       </span>
-      <a
-        (click)="this.appTitleClicked($event)"
-        class="d-lg-inline d-xl-inline fs-lg app-title"
-      >
+      <a (click)="this.appTitleClicked($event)" class="d-lg-inline d-xl-inline fs-lg app-title header-text">
         <span> MIDAS </span>
         <span class="fw-bold">
           {{
@@ -43,7 +40,7 @@
         [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
       >
         <span *ngIf="this.rdeService.rdeAccess" class="timeout fs-lg">{{ this.timeoutDisplay }}</span>
-        <span *ngIf="this.authenticationService.isGuestUser()" style="padding-right: 10px">
+        <span class="pr-2" *ngIf="this.authenticationService.isGuestUser()">
           <button type="button" class="btn btn-rounded exitButton" (click)="this.authenticationService.logout()">
             <span>
               <i class="fa fa-sign-out-alt"></i>

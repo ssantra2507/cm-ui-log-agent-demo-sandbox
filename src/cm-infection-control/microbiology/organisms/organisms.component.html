@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row row-top" formArrayName="Organisms">
       <div class="col-sm-6 col-lg-6 ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
@@ -21,8 +21,7 @@
         <div class="grid-header-border bg-whiteback table-overflow" [ngClass]="getGridClasses('Organisms')">
           <div
             *ngFor="let item of this.getControls(theForm, 'Organisms'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Organisms') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Organisms{{ i }}"
@@ -38,7 +37,7 @@
                 (click)="fillLastItemOrganismsGrid(item)"
                 (changed)="fillLastItemOrganismsGrid(item)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Organism"
                 [dictdata]="organismDataDict"
                 [readonly]="isInquiry"
@@ -55,7 +54,7 @@
                 (click)="fillLastItemOrganismsGrid(item)"
                 (changed)="fillLastItemOrganismsGrid(item)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Method"
                 [dictdata]="organismMethodDataDict"
                 [readonly]="isInquiry"
@@ -75,11 +74,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -140,7 +138,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Organisms')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Organisms')) }}
           </span>
@@ -171,8 +169,7 @@
                   let susceptibilitiesItem of organismItem?.get('Susceptibilities')?.controls;
                   let susceptibilitiesIndex = index
                 "
-                class="form-row row p-0 pe-2 m-0"
-                style="background: #ffffff"
+                class="form-row row p-0 pe-2 m-0 bg-fff"
                 [ngClass]="
                   susceptibilitiesIndex === getCurrentRow('Susceptibilities{{organismIndex}}')
                     ? 'border border-conduentblue'
@@ -197,7 +194,7 @@
                     (onfocus)="setCurrentRow(susceptibilitiesIndex, 'Susceptibilities{{organismIndex}}')"
                     (changed)="fillLastItem(susceptibilitiesItem, susceptibilitiesTemplate)"
                     container="body"
-                    style="width: 100%"
+                    class="w-100"
                     fieldLabelText="LabAntimicrobial"
                     [dictdata]="labAntimicrobialDataDict"
                     [disabled]="isInquiry"
@@ -214,7 +211,7 @@
                     "
                     (onfocus)="setCurrentRow(susceptibilitiesIndex, 'Susceptibilities{{organismIndex}}')"
                     (changed)="fillLastItem(susceptibilitiesItem, susceptibilitiesTemplate)"
-                    style="width: 100%"
+                    class="w-100"
                     [disabled]="isInquiry"
                   ></cm-text>
                 </div>
@@ -230,7 +227,7 @@
                     (onfocus)="setCurrentRow(susceptibilitiesIndex, 'Susceptibilities{{organismIndex}}')"
                     (changed)="fillLastItem(susceptibilitiesItem, susceptibilitiesTemplate)"
                     container="body"
-                    style="width: 100%"
+                    class="w-100"
                     fieldLabelText="Sensitivity"
                     [dictdata]="sensitivitiesDataDict"
                     [disabled]="isInquiry"
@@ -250,11 +247,10 @@
                     <i class="fa fa-caret-down"></i>
                   </button>
                   <ul
-                    class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                    class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                     container="body"
                     aria-labelledby="dropdownMenuButton"
                     [attr.aria-labelledby]="'menu' + susceptibilitiesIndex"
-                    style="min-width: 50px"
                   >
                     <li class="dropdown-header text-body">Row Actions</li>
                     <br />
@@ -358,7 +354,7 @@
                 </button>
               </div>
             </div>
-            <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+            <div class="row validation-row bg-hsl">
               <span *ngIf="this.isGridInvalid('Organisms')" class="text-invalid ps-2 ms-2">
                 {{ this.gridValidationError(theForm.get('Organisms').at(organismIndex).get('Susceptibilities')) }}
               </span>

@@ -34,7 +34,7 @@
           >
             <div class="row pt-3 pe-2 mb-md-2 quality-review-row">
               <div [ngClass]="{ 'col-sm-5': !isIOSDevice(), 'col-sm-4': isIOSDevice() }">
-                <div class="fs-xl fw-bold form-header" style="padding-top: 5px !important">Quality Review</div>
+                <div class="fs-xl fw-bold form-header pt-1">Quality Review</div>
               </div>
               <div
                 class="col-lg-3 py-0 px-0 qm-number-container"
@@ -59,7 +59,7 @@
                       formControlName="ServiceCommittee"
                       name="serviceCommittee"
                       container="body"
-                      style="width: 100%"
+                      class="w-100"
                       [dictdata]="serviceCommitte"
                       [readonly]="true"
                     ></cm-dictionarylocal>
@@ -75,8 +75,7 @@
               [customClass]="isTabValid('Process') ? 'midastab' : 'midastab-invalid'"
             >
               <div
-                class="container-fluid"
-                style="overflow-x: auto"
+                class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-quality-review-process-comments

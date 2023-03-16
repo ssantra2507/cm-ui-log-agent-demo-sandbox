@@ -18,7 +18,7 @@
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           <span
             id="Old_{{ this.id }}_Text_{{ seq }}"
-            style="white-space: normal; display: inline-block"
+            class="d-inline-block white-spce-normal"
             [innerHTML]="getDisplayText(item)"
           ></span>
           <span
@@ -27,7 +27,7 @@
             (click)="toggleTextArea(seq)"
             ><i class="fas fa-pencil-alt blue-pencil ms-2"></i></span
           ><br />
-          <span id="Old_{{ this.id }}_{{ seq }}" style="display: none">
+          <span id="Old_{{ this.id }}_{{ seq }}" class="d-none">
             <textarea
               #textarea
               (blur)="updateValues()"
@@ -39,7 +39,7 @@
                   : 'form-control w-100' + (item.get('CommentText').invalid ? ' form-icon-field-invalid' : '')
               "
               formControlName="CommentText"
-              style="width: 100%; min-height: 10vh"
+              class="w-100 min-h-10-vh"
               [rows]="commentRows"
               (keyup)="onKeyUp()"
               (change)="onValueChange()"
@@ -82,7 +82,6 @@
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange()"
-              [style.width]="'100%'"
             ></textarea>
             <span
               *ngIf="secure"

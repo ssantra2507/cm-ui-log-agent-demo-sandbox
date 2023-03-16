@@ -1,12 +1,11 @@
-<div #fcontainer class="row mt-3 m-1" style="overflow-x: hidden">
+<div #fcontainer class="row mt-3 m-1 over-flow-x-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="min-width: 100%"
-    class="ipad-form-mb"
+    class="ipad-form-mb min-w-100-percent"
   >
     <div class="bg-whiteback">
       <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
@@ -15,12 +14,12 @@
             <div class="col-7 grid-header px-2 py-0"><label>Procedure</label></div>
             <div class="col grid-header px-2 py-0"><label>Provider</label></div>
             <div class="col grid-header px-1 py-0"><label>Date</label></div>
-            <div class="col-auto grid-header px-1 py-0" style="min-width: 35px"></div>
+            <div class="col-auto grid-header px-1 py-0 min-w-35-px"></div>
           </div>
         </div>
       </div>
       <div
-        style="overflow-y: auto; overflow-x: hidden"
+        class="over-flow-x-hidden over-flow-y-auto"
         [ngClass]="
           setClasses(
             isProceduresTabBtnClicked,
@@ -34,8 +33,7 @@
       >
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-          class="form-row row p-0 m-0"
-          style="background: #ffffff"
+          class="form-row row p-0 m-0 bg-fff"
           [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
           formGroupName="{{ i }}"
           id="ProceduresGrid{{ i }}"
@@ -55,7 +53,7 @@
               (onfocus)="setCurrentRow(i)"
               (changed)="errorCheck(item, procedureTemplate); procedureChanged(item)"
               container="body"
-              style="width: 100%"
+              class="w-100"
               fieldLabelText="Procedure"
             ></cm-dictionary>
           </div>
@@ -70,7 +68,7 @@
               (onfocus)="setCurrentRow(i)"
               (changed)="errorCheck(item, procedureTemplate)"
               container="body"
-              style="width: 100%"
+              class="w-100"
               fieldLabelText="Provider"
             ></cm-dictionary>
           </div>
@@ -85,11 +83,11 @@
               (changed)="errorCheck(item, procedureTemplate)"
               (onfocus)="setCurrentRow(i)"
               container="body"
-              style="width: 100%"
+              class="w-100"
               [currentDateError]="procedureErrorMessage"
             ></cm-date>
           </div>
-          <div class="col-auto px-1 my-1" style="min-width: 20px">
+          <div class="col-auto px-1 my-1 min-w-20-px">
             <button
               id="proceduresMenu{{ i }}"
               class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
@@ -103,11 +101,10 @@
               <i class="fa fa-caret-down"></i>
             </button>
             <ul
-              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+              class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
               aria-labelledby="dropdownMenuButton"
               [attr.aria-labelledby]="'menu' + i"
               container="body"
-              style="min-width: 50px"
             >
               <li class="dropdown-header text-body">Row Actions</li>
               <br />

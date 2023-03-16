@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
       <div class="col ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
@@ -28,8 +28,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'SurgTeam'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Procedures') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="SurgTeam{{ i }}"
@@ -45,7 +44,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, surgTeamTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Name"
                 [dictdata]="surgTeamDataDict"
               ></cm-dictionarylocal>
@@ -61,7 +60,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, surgTeamTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Position"
                 [dictdata]="positionsDataDict"
               ></cm-dictionarylocal>
@@ -81,11 +80,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -146,7 +144,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('SurgTeam')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('SurgTeam')) }}
           </span>
@@ -175,8 +173,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'HospSupport'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('HospSupport') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="HospSupport{{ i }}"
@@ -192,7 +189,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, hospitalTeamTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Name"
                 [dictdata]="hospitalTeamDataDict"
               ></cm-dictionarylocal>
@@ -208,7 +205,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, hospitalTeamTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Position"
                 [dictdata]="positionsDataDict"
               ></cm-dictionarylocal>
@@ -228,11 +225,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -293,7 +289,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('HospSupport')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('HospSupport')) }}
           </span>

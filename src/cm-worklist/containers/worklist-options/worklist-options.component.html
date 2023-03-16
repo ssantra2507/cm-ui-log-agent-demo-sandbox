@@ -28,8 +28,8 @@
     </div>
   </div>
 </div>
-<form #searchForm="ngForm" style="height: 100%;">
-  <div class="row mt-2 mx-3" style="height: 100%;">
+<form #searchForm="ngForm" class="h-100">
+  <div class="row mt-2 mx-3 h-100">
     <div class="col-4">
       <!-- Reviewed By -->
       <div class="row">
@@ -136,7 +136,7 @@
       </div>
     </div>
     <div [ngSwitch]="isFormValid(false)" class="col-8">
-      <ng-container *ngSwitchCase="true" style="height: 100%;">
+      <ng-container *ngSwitchCase="true" class="h-100">
         <!-- Worklists to Include -->
         <div class="row">
           <div class="col">
@@ -157,7 +157,7 @@
             <div>{{ rule.label }}</div>
             <div *ngIf="!this.worklistRuleAvailable(rule)">
               <i class="text-white fa fa-sm m-auto message-circle message-circle-warning fa-exclamation"></i>
-              <i style="font-weight: normal; padding-left: 10px;">These entries only available on Desktop app.</i>
+              <i class="font-weight-normal pl-2">These entries only available on Desktop app.</i>
             </div>
           </ng-template>
         </p-listbox>

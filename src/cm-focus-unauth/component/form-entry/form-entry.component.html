@@ -1,6 +1,6 @@
 <ng-container *ngIf="this.rdeService.isReady | async">
   <!-- Timeoout Screen -->
-  <div *ngIf="this.checkTimeout()" style="padding: 20px">
+  <div *ngIf="this.checkTimeout()" class="p-3">
     <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
   </div>
   <!-- Main -->
@@ -62,7 +62,7 @@
             </div>
           </div>
           <div class="d-flex">
-            <div style="margin-left: auto">
+            <div class="ml-auto">
               <div>
                 <button
                   class="btn btn-primary btn-circle btn-circle-xs mt-3"
@@ -81,7 +81,7 @@
                 >
                   <i class="fa fa-paperclip"></i>
                 </button>
-                <span class="counter" style="position: relative; top: 0px; left: -6px" [hidden]="CountFiles() === 0">
+                <span class="counter position-relative t-0 left-6-px" [hidden]="CountFiles() === 0">
                   {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
                 </span>
               </div>

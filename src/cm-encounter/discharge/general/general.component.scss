@@ -68,3 +68,11 @@ $dictionary-left: var(--dictionary-left);
 ::ng-deep .dropdown-menu.dictionary-no-results {
   left: -9px !important;
 }
+
+.g-container-style {
+  overflow-y: auto;
+  background-color: none !important;
+}
+.w-21-px {
+  width: 21px;
+}

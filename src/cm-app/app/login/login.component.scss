@@ -123,7 +123,33 @@ button.multi-select-menu:focus {
 .buttons-menu {
   display: none;
 }
+/*
+Inline styles moved to class
+*/
+.lh-25-px {
+  line-height: 25px;
+}
 
+.header-font-style {
+  font-size: 18px;
+}
+
+.active-dir-font {
+  color: #f33f33;
+}
+.app-mode-rde {
+  max-width: 250px;
+}
+
+.white-space-nw {
+  white-space: nowrap;
+}
+.max-w-300-px {
+  max-width: 300px;
+}
+/*
+Ends
+*/
 @media (pointer: coarse) {
   .drop-down-menu {
     display: none;

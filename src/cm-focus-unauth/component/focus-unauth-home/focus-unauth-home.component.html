@@ -1,29 +1,29 @@
 <ng-container *ngIf="rdeService.isReady | async">
   <!-- Timeoout Screen -->
-  <div *ngIf="this.rdeService.timeoutExpired" style="padding: 20px;">
+  <div *ngIf="this.rdeService.timeoutExpired" class="p-4">
     <lib-cm-focus-unauth-timeout></lib-cm-focus-unauth-timeout>
   </div>
 
   <!-- Form Header -->
   <div *ngIf="!this.rdeService.timeoutExpired">
     <div class="container-fluid">
-      <div class="row" style="margin-top: 20px;">
+      <div class="row mt-4">
         <div class="col-md-1"></div>
         <div class="col-md-8 text-start" style="font-size: 16px;">
-          <span style="font-weight: bold;">
+          <span class="custom-title fa-md">
             {{ formTitle }}
           </span>
         </div>
-        <div class="col-md-2" style="bottom: 5px;">
+        <div class="col-md-2 bottom-5-px">
           <button class="btn float-end text-conduentblue" tooltip="Help" (click)="loadHelpDocument()">
             <i class="fa fa-question-circle fa-md"></i>
           </button>
         </div>
       </div>
-      <div class="row" style="padding: 0px;">
+      <div class="row p-0">
         <div class="col-md-1"></div>
-        <div class="col-md-10" style="bottom: 20px;">
-          <hr style="border: 1px solid gray; border-radius: 5px;" />
+        <div class="col-md-10 bottom-20-px">
+          <hr class="hr-style" />
         </div>
       </div>
     </div>

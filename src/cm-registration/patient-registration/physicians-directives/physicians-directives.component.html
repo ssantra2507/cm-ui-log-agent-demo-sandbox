@@ -1,18 +1,18 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="container-fluid form-section text-wrap" style="overflow-x: hidden">
+  <div class="container-fluid form-section text-wrap over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Physicians -->
     <div class="row top-row">
-      <div class="col-lg-2 col-md-12 pe-0 ps-0" style="padding-left: 10px">
+      <div class="col-lg-2 col-md-12 pe-0 ps-0">
         <label for="physicians">Physicians</label>
       </div>
       <div class="col-lg-10 col-md-12 ps-0 pe-0 bg-whiteback">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row row border-gray" style="padding: 0px">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+            <div class="form-row row border-gray p-0">
               <div class="col referral-header px-2">Physician Name</div>
               <div class="col-1 referral-header px-1 ps-2">Primary</div>
-              <div class="col-auto referral-header px-1" style="width: 21px"></div>
+              <div class="col-auto referral-header px-1 custom-w-21-px"></div>
             </div>
           </div>
         </div>
@@ -25,8 +25,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Physicians'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="PhysiciansGrid{{ i }}"
@@ -44,7 +43,7 @@
                 (onfocus)="setCurrentRow(i)"
                 (changed)="errorCheck(item, i, physiciansTemplate); setPhysicianTabGridLength()"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Physician Name"
               ></cm-dictionary>
             </div>
@@ -84,11 +83,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -145,7 +143,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: #ffffff">
+        <div class="row validation-row bg-fff">
           <div class="col text-invalid physican-directive-invalid">&nbsp;{{ physiciansErrorMessage }}</div>
         </div>
       </div>
@@ -157,12 +155,12 @@
       </div>
       <div class="col-lg-10 col-md-12 ps-0 pe-0 bg-whiteback">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row row border-gray" style="padding: 0px">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+            <div class="form-row row border-gray p-0">
               <div class="col referral-header ps-2">Advance Directive</div>
               <div class="col-2 referral-header ps-0">Location</div>
               <div class="col-2 referral-header ps-0">Designee</div>
-              <div class="col-auto referral-header px-1" style="width: 21px"></div>
+              <div class="col-auto referral-header px-1 custom-w-21-px"></div>
             </div>
           </div>
         </div>
@@ -175,8 +173,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'AdvanceDirective'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === currentRow2 ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="DirectivesGrid{{ i }}"
@@ -195,7 +192,7 @@
                 (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Advance Directive"
               ></cm-dictionarylocal>
             </div>
@@ -211,7 +208,7 @@
                 [cmclass]="hasError(item.get('DocumentLocation')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
-                style="width: 100%"
+                class="w-100"
               ></cm-text>
             </div>
             <div
@@ -226,7 +223,7 @@
                 (changed)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 (cleared)="advanceDirectiveErrorCheck(item, advanceDirectiveTemplate)"
                 maxlength="60"
-                style="width: 100%"
+                class="w-100"
               ></cm-text>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
@@ -243,11 +240,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -304,7 +300,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: #ffffff">
+        <div class="row validation-row bg-fff">
           <div class="col text-invalid physican-directive-invalid">&nbsp;{{ advanceDirectiveErrorMessage }}</div>
         </div>
       </div>

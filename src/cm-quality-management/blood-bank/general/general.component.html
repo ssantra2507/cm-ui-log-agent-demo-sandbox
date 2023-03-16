@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
       <div class="col ps-0">
         <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
@@ -32,8 +32,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Components'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Components') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Components{{ i }}"
@@ -49,7 +48,7 @@
                 (onfocus)="setCurrentRow(i, 'Components')"
                 (changed)="fillLastItem(item, componentsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Components"
                 [dictdata]="componentsDataDict"
               ></cm-dictionarylocal>
@@ -64,7 +63,7 @@
                 (onfocus)="setCurrentRow(i, 'Components')"
                 (changed)="fillLastItem(item, componentsTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="OrderType"
                 [dictdata]="orderTypeDataDict"
               ></cm-dictionarylocal>
@@ -72,12 +71,7 @@
             <div
               class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
-              <cm-text
-                name="UnitsTransfused"
-                formControlName="UnitsTransfused"
-                [maxlength]="6"
-                style="width: 100%"
-              ></cm-text>
+              <cm-text name="UnitsTransfused" formControlName="UnitsTransfused" [maxlength]="6" class="w-100"></cm-text>
             </div>
             <div
               class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
@@ -87,7 +81,7 @@
                 formControlName="DateOfTransfusion"
                 (onfocus)="setCurrentRow(i, 'Components')"
                 [cmclass]="hasError(item.get('DateOfTransfusion')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="fillLastItem(item, componentTemplate)"
               ></cm-date>
             </div>
@@ -121,11 +115,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -186,7 +179,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Components')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Components')) }}
           </span>

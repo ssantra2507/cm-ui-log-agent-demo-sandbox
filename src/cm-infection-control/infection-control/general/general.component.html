@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ms-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
         <div class="form-row row start-padding">
@@ -110,8 +110,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Agency'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Agency') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Agency{{ i }}"
@@ -127,9 +126,9 @@
                 (onfocus)="setCurrentRow(i, 'Agency')"
                 (changed)="fillLastItem(item, agencyTemplate)"
                 container="body"
-                style="width: 100%"
                 fieldLabelText="Reported Agency"
                 [dictdata]="agencyDataDict"
+                class="w-100"
               ></cm-dictionarylocal>
             </div>
             <div
@@ -140,7 +139,7 @@
                 formControlName="ReportedDate"
                 (onfocus)="setCurrentRow(i, 'Agency')"
                 [cmclass]="hasError(item.get('ReportedDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="fillLastItem(item, agencyTemplate)"
               ></cm-date>
             </div>
@@ -158,11 +157,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -223,7 +221,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('Agency')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Agency')) }}
           </span>
@@ -272,8 +270,7 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'PredispTreatment'); let i = index"
-            class="form-row row p-0 pe-2 m-0"
-            style="background: #ffffff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('PredispTreatment') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="PredispTreatment{{ i }}"
@@ -289,7 +286,7 @@
                 (onfocus)="setCurrentRow(i, 'PredispTreatment')"
                 (changed)="fillLastItem(item, predispTreatmentTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Treatment"
                 [dictdata]="predispTreatmentDataDict"
               ></cm-dictionarylocal>
@@ -302,7 +299,7 @@
                 formControlName="DateTreatmentStarts"
                 (onfocus)="setCurrentRow(i, 'PredispTreatment')"
                 [cmclass]="hasError(item.get('DateTreatmentStarts')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="calculatePredispTreatmentFields(item); fillLastItem(item, predispTreatmentTemplate)"
               ></cm-date>
             </div>
@@ -314,7 +311,7 @@
                 formControlName="DateTreatmentStops"
                 (onfocus)="setCurrentRow(i, 'PredispTreatment')"
                 [cmclass]="hasError(item.get('DateTreatmentStops')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                style="width: 100%"
+                class="w-100"
                 (changed)="calculatePredispTreatmentFields(item); fillLastItem(item, predispTreatmentTemplate)"
               ></cm-date>
             </div>
@@ -324,7 +321,7 @@
               <cm-text
                 name="TreatmentTotalDays"
                 formControlName="TreatmentTotalDays"
-                style="width: 100%"
+                class="w-100"
                 readonly="true"
                 disabled="true"
               ></cm-text>
@@ -343,11 +340,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -408,7 +404,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row" style="background: hsl(0, 0%, 100%)">
+        <div class="row validation-row bg-hsl">
           <span *ngIf="this.isGridInvalid('PredispTreatment')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('PredispTreatment')) }}
           </span>

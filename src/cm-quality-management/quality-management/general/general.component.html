@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ms-auto qm-container" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto qm-container over-flow-x-hidden w-100">
     <!-- Quality Management Location and Description -->
     <div class="row">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
@@ -104,7 +104,7 @@
     <!-- Quality Management Event Grid -->
     <div class="border qm-border grid-padding-bottom">
       <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-        <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header" style="padding-top: 0px">
+        <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header pt-0">
           <div class="col-lg-12 col-md-12 ps-0 pe-0 border-gray event-header-main">
             <label for="events" class="event-header-label">Events</label>
             <div class="form-row row ms-0 me-0 p-0 border-dep">
@@ -134,7 +134,7 @@
               <cm-date
                 formControlName="DateOfEvent"
                 id="dateOfEvent"
-                style="width: 100%"
+                class="w-100"
                 (click)="setEventGridCurrentRow(i)"
                 (changed)="errorCheck(item, eventGridTemplate)"
                 [cmclass]="hasError(item.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -155,7 +155,7 @@
                 (changed)="errorCheck(item, eventGridTemplate)"
                 (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 [ngClass]="
                   item.get('Event').invalid && submittedInvalid && hasValue(item)
                     ? 'form-control-field-invalid'
@@ -171,7 +171,7 @@
                 formControlName="Outcome"
                 name="outcome"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 [dictdata]="qmoutcomes"
                 fieldLabelText="Outcome"
                 (click)="setEventGridCurrentRow(i)"
@@ -188,7 +188,7 @@
                 formControlName="Significance"
                 name="significances"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 [dictdata]="significances"
                 fieldLabelText="Significance"
                 (click)="setEventGridCurrentRow(i)"
@@ -205,7 +205,7 @@
                 formControlName="QMReviewer"
                 name="qmReviewer"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 (click)="setEventGridCurrentRow(i)"
                 dictionary="Employees"
                 fieldLabelText="Reviewer"
@@ -215,7 +215,7 @@
                 [readonly]="isInquiry"
               ></cm-dictionary>
             </div>
-            <div class="col-auto ps-3 my-1-action" style="min-width: 55px">
+            <div class="col-auto ps-3 my-1-action min-w-50-px">
               <span class="anchor">
                 <button
                   class="bg-transparent border-0 ps-0 file-attachment-lh-25"
@@ -242,10 +242,9 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
@@ -298,8 +297,7 @@
               <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
               <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
                 <div
-                  class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header"
-                  style="padding-top: 0px"
+                  class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header pt-0"
                 >
                   <div class="form-row row ms-0 me-0 p-0 border-dep text-wrap">
                     <div class="col event-header px-1">Provider</div>
@@ -363,11 +361,11 @@
                     >
                       Template
                     </div>
-                    <div class="col-auto event-header pe-1" style="min-width: 55px">Review</div>
+                    <div class="col-auto event-header pe-1 min-w-50-px">Review</div>
                   </div>
                 </div>
               </div>
-              <div class="table-overflow table-border-color qm-provider-table-body" style="border-bottom: none">
+              <div class="table-overflow table-border-color qm-provider-table-body border-bottom-none">
                 <div
                   *ngFor="let eventItem of this.getControls(this.theForm, 'Events'); let eventIndex = index"
                   formGroupName="{{ eventIndex }}"
@@ -387,7 +385,7 @@
                             formControlName="Physician"
                             name="physician"
                             container="body"
-                            style="width: 100%"
+                            class="w-100"
                             dictionary="Providers"
                             fieldLabelText="Provider"
                             (onfocus)="
@@ -415,7 +413,7 @@
                             formControlName="PhysType"
                             name="physicianType"
                             container="body"
-                            style="width: 100%"
+                            class="w-100"
                             [dictdata]="qmphysiciantype"
                             fieldLabelText="Provider Type"
                             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
@@ -431,7 +429,7 @@
                             formControlName="ServiceCommittee"
                             name="serviceCommittee"
                             container="body"
-                            style="width: 100%"
+                            class="w-100"
                             [dictdata]="serviceCommitte"
                             fieldLabelText="Service/Committee"
                             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
@@ -457,7 +455,7 @@
                             formControlName="QMDisposition"
                             name="qmDiposition"
                             container="body"
-                            style="width: 100%"
+                            class="w-100"
                             [dictdata]="qmdisposition"
                             fieldLabelText="QM Disposition"
                             (onfocus)="dictionaryDropdownLeftAlignment('0px')"
@@ -477,7 +475,7 @@
                             id="expectedDate"
                             formControlName="ExpectedDate"
                             name="expectedDate"
-                            style="width: 100%"
+                            class="w-100"
                             (changed)="fillLastItem(physiciansGroup, attributeGrid); attributeErrorCheck(childi)"
                             [readonly]="isInquiry"
                             [cmclass]="
@@ -495,7 +493,7 @@
                             formControlName="Template"
                             name="template"
                             container="body"
-                            style="width: 100%"
+                            class="w-100"
                             qmReviewTemplate
                             [dictdata]="qmReviewTemplate"
                             fieldLabelText="Template"
@@ -505,8 +503,8 @@
                             (onfocus)="dictionaryDropdownLeftAlignment('-215px')"
                           ></cm-dictionarylocal>
                         </div>
-                        <div class="col-auto border-1 border-rounded border-solid form-icon-wrapper my-1">
-                          <div name="openFlag">
+                        <div class="border-1 border-rounded border-solid form-icon-wrapper my-1">
+                          <div name="openFlag" class="w-100">
                             <button
                               type="button"
                               class="btn text text-decoration-none open-button"
