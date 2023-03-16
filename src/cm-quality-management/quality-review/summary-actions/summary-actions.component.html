@@ -8,7 +8,7 @@
       </div>
     </div>
     <div
-      class="row pr-0 m-0 col-12 bg-f4f4f4"
+      class="row pr-0 m-0 col-12 bg-gray"
       *ngFor="let event of theModel?.Events; let i = index"
       [ngClass]="i === currentRow ? 'border' : ''"
       (click)="setCurrentRow(i)"

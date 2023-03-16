@@ -536,7 +536,7 @@
       [columns]="results.EncounterColumnHeaders"
       [(selection)]="selectedEncounter"
       [class]="'encounter-table'"
-      [ngClass]="{ 'encounter-table-not-selectable': getEncounterSelectionMode() === '' }"
+      [ngClass]="{ 'bg-gray': getEncounterSelectionMode() === '' }"
       dataKey="OID"
       [selectionMode]="getEncounterSelectionMode()"
       (window:resize)="lookupTabScrollHeight()"
