@@ -6,12 +6,12 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto" style="overflow-x: hidden; width: 100%">
+  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
     <div class="row row-top">
       <div class="col-sm-6 col-lg-6 pl-0">
         <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px">
-            <div class="form-row" style="padding: 0px">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+            <div class="form-row p-0">
               <div class="col grid-header-column-title pl-3 pr-0">Agency</div>
             </div>
           </div>
@@ -35,14 +35,14 @@
                 (click)="setCurrentRow(i)"
                 (changed)="fillLastItem(item, agencyReferralTemplate)"
                 container="body"
-                style="width: 100%"
+                class="w-100"
                 fieldLabelText="Agency"
                 (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                 [disabled]="isInquiry"
               ></cm-dictionarylocal>
             </div>
 
-            <div class="col-auto pl-3 pr-2 my-1" style="min-width: 55px">
+            <div class="col-auto pl-3 pr-2 my-1 min-w-55-px">
               <button
                 id="agencyReferralMenu{{ i }}"
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
@@ -56,11 +56,10 @@
                 <i class="fa fa-caret-down"></i>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
                 aria-labelledby="dropdownMenuButton"
                 [attr.aria-labelledby]="'menu' + i"
-                style="min-width: 50px"
               >
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />

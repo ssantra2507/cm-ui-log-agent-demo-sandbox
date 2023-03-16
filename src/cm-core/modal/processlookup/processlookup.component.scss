@@ -46,3 +46,17 @@ $dictionary-left: var(--dictionary-left);
 ::ng-deep typeahead-container.dropdown-menu {
   left: $dictionary-left !important;
 }
+
+.search-container-row {
+  min-width: 170px !important;
+  line-height: 25px !important;
+}
+.custom-word-wrap-bw {
+  word-wrap: break-word !important;
+}
+.custom-font-size {
+  font-size: 12px !important;
+}
+.min-h-23-px {
+  min-height: 23px !important;
+}

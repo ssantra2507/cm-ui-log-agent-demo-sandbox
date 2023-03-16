@@ -1341,6 +1341,43 @@ body.sidebar-is-open .reviewer-dictionary {
     }
   }
 }
+.p-5-px {
+  padding: 5px;
+}
+.over-flow-x-auto {
+  overflow-x: auto;
+}
+.over-flow-x-hidden {
+  overflow-x: hidden;
+}
+.over-flow-y-auto {
+  overflow-y: auto;
+}
+.over-flow-y-hidden {
+  overflow-y: hidden;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
+.bg-fff {
+  background: #fff;
+}
+.bg-hsl {
+  background: hsl(0, 0%, 100%);
+}
+.min-w-50-px {
+  min-width: 50px;
+}
+.white-spce-normal {
+  white-space: normal;
+}
+.btn-custom-w-112-px {
+  width: 112px !important;
+}
+.min-w-100-percent {
+  min-width: 100%;
+}
+
 div#form-def-tabpanel {
   .tabstyle {
     button:focus {
@@ -1369,4 +1406,7 @@ div#form-def-tabpanel {
 }
 .form-def-view-Panel button.far.fa-calendar-alt.form-icon {
   display: none;
+}
+.bg-gray {
+  background: $bgGrey;
 }

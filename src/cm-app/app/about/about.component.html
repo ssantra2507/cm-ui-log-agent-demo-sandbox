@@ -1,7 +1,7 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
     <div class="col modal-header fs-xxl flex-grow-1" appDraggable>
-      <span style="min-width: 50px; display: inline-block">&nbsp;</span>
+      <span class="custom-spacing d-inline-block">&nbsp;</span>
       <!-- add left gap to allow title to center -->
       {{ title }}
       <button
@@ -16,7 +16,7 @@
   </div>
 </div>
 
-<div id="aboutForm" class="focus-form" style="height: 100%">
+<div id="aboutForm" class="focus-form h-100">
   <div class="row mr-2 ml-2 mt-2 focus-row">
     <div class="col p-1 align-self-end">
       <div class="col p-0 ml-0 font-weight-bold">Version: {{ careMgmtVersion }} Build {{ buildTimeStamp }}</div>
@@ -29,7 +29,7 @@
 
       <div class="alloy-font">
         Visit Midas on the Web:
-        <span style="display: inline-block; width: 30px"></span>
+        <span class="d-inline-block w-5-percent"></span>
         <a [href]="this.midasPlusURL" target="_blank">{{ this.midasPlusURL }}</a>
       </div>
     </div>
@@ -40,7 +40,7 @@
     <div class="col p-0 ml-1 font-weight-bold"></div>
     <div class="aboutStyle">Midas Care Management</div>
   </div>
-  <div class="container-fluid text-wrap focus-form" style="height: 100%">
+  <div class="container-fluid text-wrap focus-form h-100">
     <div class="commentArea">
       <textarea rows="15" readonly class="border border-rounded border-mediumgrey bg-white mt-2 aboutInfo">{{
         aboutInfo

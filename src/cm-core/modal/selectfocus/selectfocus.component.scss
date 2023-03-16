@@ -33,10 +33,6 @@
   background-color: #ffffff;
 }
 
-.encounter-table-not-selectable {
-  background-color: #f4f4f4;
-}
-
 .table-header-patient-plus-button {
   position: absolute;
   right: 15px;
@@ -95,4 +91,11 @@
 .one-episode {
   height: 40px;
   vertical-align: top;
+}
+.search-container-row {
+  min-width: 170px !important;
+  line-height: 25px !important;
+}
+.min-h-250-px {
+  min-height: 250px !important;
 }

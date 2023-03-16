@@ -1,25 +1,25 @@
-<div #fcontainer class="row mt-1 bg-whiteback" style="overflow-x: hidden;">
+<div #fcontainer class="row mt-1 bg-whiteback over-flow-x-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="min-width: 100%;"
+    class="min-w-100-percent"
   >
     <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-      <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-        <div class="form-row" style="padding: 0px;">
+      <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+        <div class="form-row p-0">
           <div class="col grid-header px-2">Name</div>
           <div class="col-2 grid-header px-1">Relationship</div>
           <div class="col-2 grid-header px-1">Home Phone</div>
           <div class="col-2 grid-header px-1">Work Phone</div>
-          <div class="col-auto grid-header px-1" style="width: 32px;"></div>
+          <div class="col-auto grid-header px-1 custom-w-32-px"></div>
         </div>
       </div>
     </div>
     <div
-      style="overflow-y: auto; overflow-x: hidden; background-color: none !important;"
+      class="over-flow-y-auto over-flow-x-hidden bg-none"
       [ngClass]="
         setClasses(
           isContactsTabBtnClicked,
@@ -34,8 +34,7 @@
     >
       <div
         *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
-        style="background: #ffffff;"
-        class="form-row p-0 m-0"
+        class="form-row p-0 m-0 bg-fff"
         [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
         formGroupName="{{ i }}"
         id="ContactsGrid{{ i }}"
@@ -54,7 +53,7 @@
             [cmclass]="hasError(item.get('ContactName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             (changed)="errorCheck(item, contactsTemplate)"
             (cleared)="errorCheck(item, contactsTemplate)"
-            style="width: 100%;"
+            class="w-100"
           ></cm-text>
         </div>
         <div
@@ -69,7 +68,7 @@
             (changed)="errorCheck(item, contactsTemplate)"
             (cleared)="errorCheck(item, contactsTemplate)"
             container="body"
-            style="width: 100%;"
+            class="w-100"
             fieldLabelText="Relationship"
           ></cm-dictionarylocal>
         </div>
@@ -85,7 +84,7 @@
             (changed)="errorCheck(item, contactsTemplate)"
             (cleared)="errorCheck(item, contactsTemplate)"
             [cmclass]="hasError(item.get('ContactHomePhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            style="width: 100%;"
+            class="w-100"
           ></cm-text>
         </div>
         <div
@@ -100,7 +99,7 @@
             (changed)="errorCheck(item, contactsTemplate)"
             (cleared)="errorCheck(item, contactsTemplate)"
             [cmclass]="hasError(item.get('ContactWorkPhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            style="width: 100%;"
+            class="w-100"
           ></cm-text>
         </div>
         <div class="col-auto px-1 my-1">
@@ -117,11 +116,10 @@
             <i class="fa fa-caret-down"></i>
           </button>
           <ul
-            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
             container="body"
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menu' + i"
-            style="min-width: 50px;"
           >
             <li class="dropdown-header text-body">Row Actions</li>
             <br />

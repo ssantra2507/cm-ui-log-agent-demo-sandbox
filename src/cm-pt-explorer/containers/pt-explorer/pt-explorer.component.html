@@ -89,7 +89,7 @@
                 [pSelectableRow]="rowData"
                 [pSelectableRowDisabled]="rowData.isSecured && !rowData.isReadOnly"
                 [tooltip]="returnSecurityTooltip(rowData.isSecured, rowData.isReadOnly)"
-                style="cursor: pointer;"
+                class="cursor-pointer"
               >
                 <td *ngFor="let col of columns; let i = index" class="p-resizable-column">
                   <span

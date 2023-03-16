@@ -39,3 +39,10 @@ $dictionary-left: var(--dictionary-left);
 ::ng-deep .dropdown-menu.dictionary-no-results {
   left: -9px !important;
 }
+
+.min-w-20-px {
+  min-width: 20px;
+}
+.line-h-25-px {
+  line-height: 25px;
+}

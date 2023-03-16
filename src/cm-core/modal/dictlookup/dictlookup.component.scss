@@ -79,3 +79,13 @@ $dictionary-bottom: var(--dictionary-bottom);
   padding: 0;
   margin: 0;
 }
+.th-head-text {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.min-h-230-px {
+  min-height: 230px;
+}
+.mt-20-per {
+  margin-top: 20%;
+}

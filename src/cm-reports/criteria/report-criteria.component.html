@@ -29,7 +29,7 @@
 
   <tabset *ngIf="this.isReady | async" type="pills" justified="true" #formTabs>
     <tab id="CriteriaTab" heading="Criteria" [customClass]="'midastab'">
-      <div id="CriteriaTab" style="min-height: 340px">
+      <div id="CriteriaTab" class="min-h-340-px">
         <!-- Loop Parameters -->
         <form [formGroup]="dataParametersForm">
           <div formArrayName="dataCriteria">
@@ -37,7 +37,7 @@
               <div formGroupName="{{ i }}">
                 <div *ngIf="parameter.PromptForValues">
                   <div class="config-input">
-                    <div class="p-2 my-2" style="font-size: medium; background-color: lightgray">
+                    <div class="p-2 my-2 display-name">
                       <p>{{ parameter.DisplayName }}</p>
                     </div>
                     <div class="row my-2">
@@ -116,7 +116,7 @@
       </div>
     </tab>
     <tab id="IndicatorTab" heading="Indicator" [customClass]="'midastab'">
-      <div id="IndicatorTab" style="min-height: 340px">
+      <div id="IndicatorTab" class="min-h-340-px">
         <!-- Loop Parameters -->
         <form [formGroup]="indParametersForm">
           <div formArrayName="indCriteria">
@@ -124,12 +124,12 @@
               <div formGroupName="{{ i }}">
                 <div *ngIf="parameter.PromptForValues">
                   <div class="config-input">
-                    <div class="p-2 my-2" style="font-size: medium; background-color: lightgray">
+                    <div class="p-2 my-2 display-name">
                       <p>{{ parameter.SmarTrackIndicator.Name }}</p>
                     </div>
                     <div class="row my-2">
                       <div class="col-2">Start Month</div>
-                      <div class="col-2" style="padding-left: 30px">End Month</div>
+                      <div class="col-2 pl-30-px">End Month</div>
                     </div>
                     <div class="row my-2">
                       <div class="col-2 form-icon-wrapper pad-form mx-2">
@@ -182,21 +182,19 @@
   <div *ngIf="this.isReady | async" class="col button-section lower-btn-section d-flex justify-content-center">
     <!-- Assist in Validation
     <button
-      class="btn btn-primary btn-rounded m-2"
+      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
       (click)="openReportViewer()"
       [disabled]="!this.dataParametersForm.valid || !this.indParametersForm.valid"
-      style="width: 112px"
     >
       valid
     </button> -->
     <button
       [disabled]="!this.dataParametersForm.valid || !this.indParametersForm.valid"
-      class="btn btn-primary btn-rounded m-2"
+      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
       (click)="openReportViewer()"
-      style="width: 112px"
     >
       OK
     </button>
-    <button class="btn btn-light m-2" (click)="close()" style="width: 112px">Cancel</button>
+    <button class="btn btn-light m-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
   </div>
 </div>

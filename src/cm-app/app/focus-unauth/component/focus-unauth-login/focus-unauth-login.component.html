@@ -1,5 +1,5 @@
 <form
-  style="height: 100%"
+  class="h-100"
   [formGroup]="focusForm"
   autocomplete="off"
   autocorrect="off"
@@ -7,8 +7,8 @@
   spellcheck="false"
   onkeydown="return event.key != 'Enter';"
 >
-  <div class="container-fluid" #loginframe style="height: 100%" [hidden]="!this.tokenReady">
-    <div class="row" style="padding: 5px">
+  <div class="container-fluid h-100" #loginframe [hidden]="!this.tokenReady">
+    <div class="row p-1">
       <div class="col-6" align="left">
         <img src="" class="" />
       </div>
@@ -16,26 +16,24 @@
         <div class="align-right drop-down-menu">
           <button
             id="menuPortal"
-            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1"
+            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1 line-h-25-px"
             type="button"
             data-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded="false"
-            style="line-height: 25px"
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" style="padding-left: 1em"></i>
+            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="pl-1"></i>
           </button>
           <ul
-            class="dropdown-menu p-1"
+            class="dropdown-menu p-1 min-w-50-px"
             container="body"
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menuPoral'"
-            style="min-width: 50px"
           >
-            <li class="dropdown-item" (click)="openCM()" style="text-align: center">Care Management</li>
-            <li class="dropdown-item" (click)="openRDE()" style="text-align: center">Remote Data Entry</li>
+            <li class="dropdown-item text-center" (click)="openCM()">Care Management</li>
+            <li class="dropdown-item text-center" (click)="openRDE()">Remote Data Entry</li>
           </ul>
         </div>
         <div class="align-right buttons-menu">
@@ -52,12 +50,11 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center" style="font-size: 18px; font-weight: bold">Midas</div>
-        <div class="text-center" style="font-size: 18px; font-weight: bold; padding: 5px">Focus Study</div>
+        <div class="text-center ful-font-style">Midas</div>
+        <div class="text-center p-1 ful-font-style">Focus Study</div>
         <div
           *ngIf="this.authenticationService?.Config?.BrandingMarkup"
-          class="text-center"
-          style="padding: 5px"
+          class="text-center p-1"
           [innerHtml]="getBrandingMarkup()"
         ></div>
         <p></p>
@@ -112,8 +109,8 @@
       <div class="col-1"></div>
     </div>
   </div>
-  <div class="container-fluid" style="height: 100%" [hidden]="this.tokenReady">
-    <div class="row" style="position: relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
+  <div class="container-fluid h-100" [hidden]="this.tokenReady">
+    <div class="row position-relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
       <div class="centered loading-text">
         Opening Focus Study App...
         <div class="spinner-border text-primary"></div>

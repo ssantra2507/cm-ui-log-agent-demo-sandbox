@@ -47,7 +47,7 @@
 </ng-template>
 
 <ng-template #ptFullData>
-  <h3 class="popover-title popover-header" style="margin: -0.5rem -0.75rem 0 -0.75rem">
+  <h3 class="popover-title popover-header">
     <div>
       {{ patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ') }}
       <span *ngIf="patientService.getPatientType() === 'Patient'"> - Patient</span>
@@ -57,10 +57,10 @@
       >{{ fieldMarkup('EncType') }}
     </div>
   </h3>
-  <table style="width: 100%">
+  <table class="w-100">
     <tr *ngFor="let data of patientService.getPatient()?.PrivacyProfileInfo?.FullData">
       <td class="pr-2 pt-1">{{ data.Prompt | removeChars: ':' }}</td>
-      <td class="pl-0 pt-1 font-weight-bold" style="max-width: 160px">
+      <td class="pl-0 pt-1 font-weight-bold tbl-col-max-width">
         <span
           [ngClass]="data.Value === '<Blocked>' ? 'private' : ''"
           [tooltip]="data.Value === '<Blocked>' ? 'Private' : ''"
@@ -374,7 +374,6 @@
 
               <div
                 class="col-sm-6 font-weight-bold patient-header-data"
-                style="padding-left: -5px"
                 appLongPress
                 #EnEncPrincipalPayer="bs-tooltip"
                 [tooltip]="fieldMarkup('EncPrincipalPayer')"
@@ -421,7 +420,7 @@
       <!-- Patient version of the Patient Header -->
       <!-- Top Row -->
       <div *ngIf="patientService.getPatientType() === 'Patient'" class="row pl-3 pt-2">
-        <div class="col-sm-3 pl-2 pt-0" style="margin-top: -2px !important">
+        <div class="col-sm-3 pl-2 pt-0">
           <div class="row">
             <div
               class="col-sm-10 pt-0 pl-2 fs-xl font-weight-bold clip patient-header-data"
@@ -563,10 +562,10 @@
 
   <div *ngIf="patientService.getNonPatientName()" class="row flex-nowrap pt-1">
     <div class="col">
-      <table style="width: 100%">
+      <table class="w-100">
         <tr>
           <td class="fs-lg clip" colspan="2">
-            <span style="font-weight: bold">{{ patientService.getNonPatientName() }}</span>
+            <span class="font-weight-bold">{{ patientService.getNonPatientName() }}</span>
             <span *ngIf="!isFocusProcess()">&nbsp;| Non-Patient</span>
             <span *ngIf="isFocusProcess()">&nbsp;| Process</span>
           </td>

@@ -1,16 +1,15 @@
-<div class="row mt-1" style="overflow-x: hidden;">
+<div class="row mt-1 over-flow-x-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    style="width: 100%;"
-    class="interview-table-border ipad-form-mb bg-whiteback"
+    class="interview-table-border ipad-form-mb bg-whiteback w-100"
   >
     <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
-      <div class="col border border-1 border-solid border-medium-grey border-top-rounded" style="padding-top: 0px;">
-        <div class="form-row" style="padding: 0px;">
+      <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+        <div class="form-row p-0">
           <div class="col grid-header pl-2 pr-0">Date</div>
           <div class="col grid-header px-1">Time</div>
           <div class="col grid-header px-1">Person Interviewed</div>
@@ -46,7 +45,7 @@
           <cm-date
             formControlName="DateOfInterview"
             id="datereferred"
-            style="width: 100%;"
+            class="w-100"
             (click)="setCurrentRow(i)"
             [readonly]="isInquiry || disableInterviewsForm"
             [cmclass]="item.get('DateOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -65,7 +64,7 @@
             (changed)="errorCheck(item, interviewTemplate)"
             (cleared)="errorCheck(item, interviewTemplate)"
             container="body"
-            style="width: 100%;"
+            class="w-100"
           ></cm-time>
         </div>
         <div
@@ -83,7 +82,7 @@
             "
             (changed)="errorCheck(item, interviewTemplate)"
             (cleared)="errorCheck(item, interviewTemplate)"
-            style="width: 100%;"
+            class="w-100"
           ></cm-text>
         </div>
 
@@ -100,7 +99,7 @@
             (cleared)="errorCheck(item, interviewTemplate)"
             (onfocus)="dictionaryDropdownLeftAlignment('-45px')"
             container="body"
-            style="width: 100%;"
+            class="w-100"
             fieldLabelText="Location"
           ></cm-dictionarylocal>
         </div>
@@ -140,11 +139,10 @@
             <i class="fa fa-caret-down"></i>
           </button>
           <ul
-            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
             container="body"
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menu' + i"
-            style="min-width: 50px;"
           >
             <li class="dropdown-header text-body">Row Actions</li>
             <br />

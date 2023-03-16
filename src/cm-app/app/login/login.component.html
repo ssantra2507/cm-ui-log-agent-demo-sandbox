@@ -1,13 +1,13 @@
 <form
-  style="height: 100%"
+  class="h-100"
   [formGroup]="loginForm"
   autocomplete="off"
   autocorrect="off"
   autocapitalize="off"
   spellcheck="false"
 >
-  <div class="container-fluid" #loginframe style="height: 100%" [hidden]="clearscreen">
-    <div class="row" style="padding: 5px">
+  <div class="container-fluid h-100" #loginframe [hidden]="clearscreen">
+    <div class="row p-2">
       <div class="col-6" align="left">
         <img src="" class="conduent-logo" />
       </div>
@@ -15,41 +15,33 @@
         <div class="align-right drop-down-menu">
           <button
             id="menuPortal"
-            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1"
+            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1 lh-25-px"
             type="button"
             data-toggle="dropdown"
             aria-haspopup="true"
             aria-expanded="false"
-            style="line-height: 25px"
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" style="padding-left: 1em"></i>
+            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="pl-3"></i>
           </button>
           <ul
-            class="dropdown-menu p-1"
+            class="dropdown-menu p-1 min-w-50-px"
             container="body"
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menuPoral'"
-            style="min-width: 50px"
           >
             <li
-              class="dropdown-item"
+              class="dropdown-item text-center"
               *ngIf="!this.authenticationService.isAppModeRDE()"
               (click)="openRDE()"
-              style="text-align: center"
             >
               Remote Data Entry
             </li>
-            <li
-              class="dropdown-item"
-              *ngIf="this.authenticationService.isAppModeRDE()"
-              (click)="openCM()"
-              style="text-align: center"
-            >
+            <li class="dropdown-item text-center" *ngIf="this.authenticationService.isAppModeRDE()" (click)="openCM()">
               Care Management
             </li>
-            <li class="dropdown-item" (click)="openFocus()" style="text-align: center">Focus</li>
+            <li class="dropdown-item text-center" (click)="openFocus()">Focus</li>
           </ul>
         </div>
         <div class="align-right buttons-menu">
@@ -79,19 +71,16 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center" style="font-size: 18px; font-weight: bold">Midas</div>
-        <div class="text-center" style="font-size: 18px; font-weight: bold; padding: 5px">
+        <div class="text-center header-font-style font-weight-bold">Midas</div>
+        <div class="text-center p-2 header-font-style font-weight-bold">
           {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
         </div>
         <div
           *ngIf="this.authenticationService?.Config?.BrandingMarkup"
-          class="text-center"
-          style="padding: 5px"
+          class="text-center p-2"
           [innerHtml]="getBrandingMarkup()"
         ></div>
-        <div *ngIf="this.isADConfigured()" class="text-center" style="font-size: 16px; color: #f33f33">
-          Active Directory Login
-        </div>
+        <div *ngIf="this.isADConfigured()" class="text-center fa-md active-dir-font">Active Directory Login</div>
         <div class="text-center">
           <div *ngIf="!this.anyError()" class="error-message-placeholder">&nbsp;</div>
           <div *ngIf="this.loginError" class="error-message" [ngSwitch]="this.loginStatus">
@@ -118,24 +107,19 @@
         </div>
         <div class="login-input">
           <div *ngIf="this.authenticationService.isAppModeRDE()">
-            <div class="col" style="position: relative; max-width: 250px; margin-right: auto; margin-left: auto">
-              <button
-                class="btn btn-light btn-enter-rde btn-rounded"
-                style="width: 100%"
-                type="button"
-                (click)="this.loginAsGuest()"
-              >
+            <div class="col app-mode-rde">
+              <button class="btn btn-light btn-enter-rde btn-rounded w-100" type="button" (click)="this.loginAsGuest()">
                 Enter RDE
               </button>
             </div>
-            <div class="row" style="position: relative; padding-top: 6px; padding-bottom: 20px">
-              <div class="centered" style="white-space: nowrap">
+            <div class="row pt-2 pb-3 position-relative">
+              <div class="centered white-space-nw">
                 <i class="fa fa-minus" aria-hidden="true"></i> Or <i class="fa fa-minus" aria-hidden="true"></i>
               </div>
             </div>
           </div>
           <div class="row">
-            <div class="col form-icon-wrapper" style="max-width: 300px">
+            <div class="col form-icon-wrapper max-w-300-px">
               <input type="tel" hidden />
               <!-- used to disable autofill on password and user -->
               <cm-text
@@ -147,7 +131,7 @@
             </div>
           </div>
           <div class="row">
-            <div class="col form-icon-wrapper" style="max-width: 300px">
+            <div class="col form-icon-wrapper max-w-300-px">
               <cm-password
                 formControlName="password"
                 placeholder="Password"
@@ -160,12 +144,11 @@
             <div class="col text-center p-0"><a href="#" class="text-muteblue">Forgot your password?</a></div>
           </div> -->
           <div class="row">
-            <div class="col" style="position: relative; max-width: 250px; margin-right: auto; margin-left: auto">
+            <div class="col app-mode-rde position-relative mr-auto ml-auto">
               <button
                 [disabled]="loginForm.invalid || loggingIn"
                 type="submit"
-                class="btn btn-primary btn-login"
-                style="width: 100%"
+                class="btn btn-primary btn-login w-100"
                 (click)="login()"
               >
                 Log Into {{ this.authenticationService.isAppModeCM() ? 'CM' : 'RDE' }}
@@ -194,8 +177,8 @@
       <div class="col-1"></div>
     </div>
   </div>
-  <div class="container-fluid" style="height: 100%" [hidden]="!clearscreen">
-    <div class="row" style="position: relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
+  <div class="container-fluid h-100" [hidden]="!clearscreen">
+    <div class="row position-relative" [style.padding-top.px]="this.getBodyHeight() / 2.5">
       <div class="centered loading-text">
         Opening Care Management App...
         <div class="spinner-border text-primary"></div>

@@ -30,8 +30,8 @@
               [customClass]="isTabValid('GeneralTab') ? 'midastab' : 'midastab-invalid'"
             >
               <div
+                class="over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-encounter-discharge-general
                   *ngIf="!resettingForm"
@@ -57,8 +57,8 @@
               [customClass]="isTabValid('ProceduresTab') ? 'midastab' : 'midastab-invalid'"
             >
               <div
+                class="over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-encounter-discharge-procedures
                   *ngIf="!resettingForm"
@@ -84,8 +84,8 @@
               [customClass]="isTabValid('ChangesTab') ? 'midastab' : 'midastab-invalid'"
             >
               <div
+                class="over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-encounter-discharge-changes
                   *ngIf="!resettingForm"
@@ -108,8 +108,8 @@
               [customClass]="isTabValid('SeverityTab') ? 'midastab' : 'midastab-invalid'"
             >
               <div
+                class="over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                style="overflow-x: auto"
               >
                 <cm-encounter-discharge-severity
                   *ngIf="!resettingForm"

@@ -6,7 +6,7 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap pt-1" style="overflow-x: hidden">
+  <div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <div class="row top-row">
       <div class="col-sm-6 col-lg-7 py-0 pl-0 pr-3">
@@ -267,14 +267,11 @@
         <div class="form-row">
           <div class="col-12">
             <div class="row form-row multiline-table-header py-0 px-0 m-0">
-              <div
-                class="col border border-1 border-solid border-medium-grey border-top-rounded"
-                style="padding-top: 0px"
-              >
-                <div class="form-row" style="padding: 0px">
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+                <div class="form-row p-0">
                   <div class="col grid-header px-2 required-grid">Event Type</div>
                   <div class="col-3 grid-header pl-0">Quantity</div>
-                  <div class="col-auto grid-header px-1" style="min-width: 55px">Files</div>
+                  <div class="col-auto grid-header px-1 min-w-55-px">Files</div>
                 </div>
               </div>
             </div>
@@ -287,8 +284,7 @@
             >
               <div
                 *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
-                class="form-row m-0"
-                style="padding: 0px"
+                class="form-row m-0 p-0"
                 [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
                 formGroupName="{{ i }}"
                 id="EventTypeGrid{{ i }}"
@@ -304,7 +300,7 @@
                     (changed)="errorCheck(item, eventTypesTemplate)"
                     (cleared)="errorCheck(item, eventTypesTemplate)"
                     container="body"
-                    style="width: 100%"
+                    class="w-100"
                     fieldLabelText="Event Type"
                   ></cm-dictionarylocal>
                 </div>
@@ -320,10 +316,10 @@
                     [cmclass]="item.get('Quantity').hasError('integer') ? 'form-icon-field-invalid' : 'form-icon-field'"
                     (changed)="errorCheck(item, eventTypesTemplate)"
                     (cleared)="errorCheck(item, eventTypesTemplate)"
-                    style="width: 100%"
+                    class="w-100"
                   ></cm-text>
                 </div>
-                <div class="col-auto pl-3 my-1" style="min-width: 55px">
+                <div class="col-auto pl-3 my-1 min-w-55-px">
                   <span class="anchor">
                     <button
                       class="bg-transparent border-0 pl-0 file-attachment-lh-25"
@@ -353,11 +349,10 @@
                     <i class="fa fa-caret-down"></i>
                   </button>
                   <ul
-                    class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
+                    class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                     container="body"
                     aria-labelledby="dropdownMenuButton"
                     [attr.aria-labelledby]="'menu' + i"
-                    style="min-width: 50px"
                   >
                     <li class="dropdown-header text-body">Row Actions</li>
                     <br />

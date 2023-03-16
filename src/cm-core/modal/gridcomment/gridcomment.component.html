@@ -1,8 +1,8 @@
-<div #gridWrapper class="p-0 m-0" class="d-flex flex-column flex-grow-1" style="height: 100%">
+<div #gridWrapper class="p-0 m-0" class="d-flex flex-column flex-grow-1 h-100">
   <div class="container-fluid form-section text-wrap message-header">
     <div class="row">
       <div class="col modal-header fs-xxl" appDraggable>
-        <span style="min-width: 50px; display: inline-block">&nbsp;</span>
+        <span class="d-inline-block min-w-50-px">&nbsp;</span>
         <!-- add left gap to allow title to center -->
         {{ title }}
         <button
@@ -37,14 +37,13 @@
   <div class="row mb-3">
     <div class="col button-section lower-btn-section d-flex justify-content-center">
       <button
-        class="btn btn-primary btn-rounded m-2"
-        style="width: 112px"
+        class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
         (click)="save(); onChange()"
         [disabled]="!isValid || this.formControl?.disabled"
       >
         OK
       </button>
-      <button class="btn btn-light btn-rounded m-2" style="width: 112px" (click)="close()">Cancel</button>
+      <button class="btn btn-light btn-rounded m-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
     </div>
   </div>
 </div>

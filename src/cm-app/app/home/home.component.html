@@ -17,14 +17,13 @@
   </gridster>
 </div>
 <button
-  class="btn btn-lg btn-primary dashboard-button"
+  class="btn btn-lg btn-primary dashboard-button fa-plus-bottom"
   *ngIf="this.showEditor"
   (click)="this.addWidgetClick()"
-  style="bottom: 110px"
 >
   <i class="fa fa-plus"></i>
 </button>
-<button class="btn btn-lg btn-primary dashboard-button" (click)="this.editDashboardClick()" style="bottom: 50px">
+<button class="btn btn-lg btn-primary dashboard-button fa-edit-bottom" (click)="this.editDashboardClick()">
   <i *ngIf="!this.showEditor" class="far fa-edit"></i>
   <i *ngIf="this.showEditor" class="fas fa-check"></i>
 </button>

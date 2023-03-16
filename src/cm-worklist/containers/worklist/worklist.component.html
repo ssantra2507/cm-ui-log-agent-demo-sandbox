@@ -18,7 +18,7 @@
         </div>
       </div>
     </div>
-    <div class="col fs-sm px-0 my-auto text-truncate" style="line-height: 15px">
+    <div class="col fs-sm px-0 my-auto text-truncate line-height-15-px">
       <div [hidden]="!(selectedAssignedTo && selectedReviewer?.Name !== selectedAssignedTo?.Name)">
         <span class="pr-1 font-weight-bold">Assigned To</span>
         <span class="px-1">{{ selectedAssignedTo?.Name }}</span>
@@ -121,10 +121,9 @@
         <tr class="worklist-table-header-row pt-0 pb-1">
           <th
             *ngFor="let col of cols.frozen; last as isLast"
-            class="p-1 pt-0"
+            class="p-1 pt-0 align-bottom"
             [ngSwitch]="col.ColumnType"
             [ngClass]="'worklist-table-header'"
-            style="vertical-align: bottom"
             name="fh"
             pFrozenColumn
             [style.height.px]="40"
@@ -137,16 +136,15 @@
             <span *ngSwitchDefault class="font-weight-normal nowrap">
               {{ col.Title }}
             </span>
-            <span *ngIf="isLast" class="p-column-freeze-marker" style="top: 0px; right: 0px; min-height: 36px"></span>
+            <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
           </th>
           <th
             *ngFor="let col of cols.unfrozen"
-            class="p-1 pt-0 p-unfrozen-header"
+            class="p-1 pt-0 p-unfrozen-header align-bottom cursor-move"
             [ngSwitch]="col.ColumnType"
             pReorderableColumn
             pResizableColumn
             [ngClass]="'worklist-table-header'"
-            style="vertical-align: bottom; cursor: move"
             name="hd"
             [style.height.px]="40"
           >
@@ -215,8 +213,7 @@
             </span>
             <span
               *ngIf="isLast"
-              class="p-column-freeze-marker"
-              style="cursor: default; position: absolute; top: 0px; right: 0px; min-height: 36px"
+              class="p-column-freeze-marker position-absolute custom-freez-marker cursor-default"
             ></span>
           </td>
           <td
@@ -290,7 +287,7 @@
                 <option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</option>
               </select>
             </span>
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group" style="width: 120px">
+            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group w-120-px">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="2date{{ i }}"
@@ -360,8 +357,7 @@
             </div>
             <span
               *ngIf="isLast"
-              class="p-column-freeze-marker"
-              style="cursor: default; position: absolute; top: 0px; right: 0px; min-height: 36px"
+              class="p-column-freeze-marker position-absolute custom-freez-marker cursor-default"
             ></span>
           </td>
           <td
@@ -383,11 +379,7 @@
               </select>
             </div>
             <!-- worklist.Status.OID check below is == deliberately as the type on the '1' may be numeric or string -->
-            <div
-              *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview"
-              class="input-group"
-              style="width: 120px"
-            >
+            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview" class="input-group w-120-px">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="1date{{ i }}"
