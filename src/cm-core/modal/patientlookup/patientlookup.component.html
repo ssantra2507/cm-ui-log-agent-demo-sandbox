@@ -34,7 +34,7 @@
   [ngClass]="{ 'justify-content-center': centerButtons, 'pl-4': toggleFormsFlag }"
   *ngIf="!enteringPatientOID"
 >
-  <div *ngIf="showAddToPatientTypeButtons">
+  <div class="col-sm-4 w-auto" *ngIf="showAddToPatientTypeButtons">
     <label class="radiolabel line-h-18-px">Add to</label>
     <label class="radiohidedefault line-h-14-px" for="typePatient">
       <input
@@ -287,7 +287,7 @@
     <!-- having some issues with right align so playing some interesting margin games.. -->
     <div class="col-auto p-1 pt-0 more-div">
       <span
-        class="fs-sm text-conduentblue fw-bold pointer mr-2"
+        class="fs-sm text-conduentblue fw-bold pointer me-2"
         [hidden]="!isMoreShown()"
         (click)="doMore()"
         >More...</span

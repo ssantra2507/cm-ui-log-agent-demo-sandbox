@@ -14,7 +14,7 @@
           <div class="col-lg-3 col-md-12">
             <label for="Location">Location</label>
           </div>
-          <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
+          <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
               type="text"
               dictionary="Locations"
@@ -50,7 +50,7 @@
           <div class="col-lg-3 col-md-12 text-wrap surg-label">
             <label for="Location">Surg. Procedure</label>
           </div>
-          <div class="col-lg-8 col-md-10 ps-0 form-icon-wrapper surg-field">
+          <div class="col-lg-8 col-md-10 form-icon-wrapper surg-field">
             <cm-dictionary
               *ngIf="surgeFlagStatus === procedureDictionary"
               formControlName="SurgicalProcedure"
@@ -127,7 +127,7 @@
             [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 input-position"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 input-position"
               [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
@@ -143,7 +143,7 @@
               ></cm-date>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 pe-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 pe-1 my-1"
               [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -165,7 +165,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 formControlName="Outcome"
@@ -182,7 +182,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 formControlName="Significance"
@@ -199,7 +199,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionary
                 formControlName="QMReviewer"

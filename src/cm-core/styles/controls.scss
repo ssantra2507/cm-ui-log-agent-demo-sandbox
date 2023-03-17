@@ -17,7 +17,9 @@ textarea[readonly] {
   color: #c92500;
   display: inline;
   margin-left: -10px;
-  position: absolute;
+  position: relative;
+  padding-right: 5px;
+
 }
 
 .required-grid::before {
@@ -25,7 +27,8 @@ textarea[readonly] {
   color: #c92500;
   display: inline;
   margin-left: -6px;
-  position: absolute;
+  position: relative;
+  padding-right: 5px;
 }
 
 .conditionally-required-grid::before {
@@ -455,10 +458,6 @@ form-icon:active {
   align-items: stretch;
 }
 
-.label {
-  margin-bottom: .5rem;
-}
-
 .margin-header {
   margin: 0 9px;
 }
@@ -469,6 +468,7 @@ form-icon:active {
 
 label {
   padding-top: 8px; // align forms
+  margin-bottom: .5rem;
 }
 
 .form-icon-field:focus ~ i {
@@ -1174,5 +1174,5 @@ select {
 [class*="col-"]:has(cm-dictionary),
 [class*="col-"]:has(cm-dictionarymultr),
 [class*="col-"]:has(cm-dictionarylocal) {
-  position: relative;
+  position: relative !important;
 }

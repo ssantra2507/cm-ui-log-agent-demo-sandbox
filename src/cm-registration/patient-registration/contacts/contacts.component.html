@@ -40,7 +40,7 @@
         id="ContactsGrid{{ i }}"
       >
         <div
-          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
           [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
         >
           <!-- can not set min-width on this due to IE rendering issues. -->
@@ -57,7 +57,7 @@
           ></cm-text>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-dictionarylocal
             name="Relationship"
@@ -73,7 +73,7 @@
           ></cm-dictionarylocal>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-text
             name="ContactHomePhoneNumber"
@@ -88,7 +88,7 @@
           ></cm-text>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-text
             name="ContactWorkPhoneNumber"

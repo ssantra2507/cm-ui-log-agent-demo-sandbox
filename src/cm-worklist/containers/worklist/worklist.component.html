@@ -287,7 +287,7 @@
                 <option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</option>
               </select>
             </span>
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group w-120-px">
+            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="2date{{ i }}"
@@ -379,7 +379,7 @@
               </select>
             </div>
             <!-- worklist.Status.OID check below is == deliberately as the type on the '1' may be numeric or string -->
-            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview" class="input-group w-120-px">
+            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="1date{{ i }}"

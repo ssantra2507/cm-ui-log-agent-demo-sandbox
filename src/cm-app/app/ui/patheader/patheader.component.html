@@ -73,7 +73,7 @@
 
 <div
   #patientheader
-  class="container-fluid fs-md ps-2"
+  class="container-fluid fs-md ps-4"
   [ngClass]="patientService.expanded ? 'pt-header-expanded' : 'pt-header-collapsed'"
 >
   <div class="row" *ngIf="!patientService.getNonPatientName()">
@@ -419,7 +419,7 @@
 
       <!-- Patient version of the Patient Header -->
       <!-- Top Row -->
-      <div *ngIf="patientService.getPatientType() === 'Patient'" class="row pl-3 pt-2">
+      <div *ngIf="patientService.getPatientType() === 'Patient'" class="row ps-3 pt-2">
         <div class="col-sm-3 ps-2 pt-0">
           <div class="row">
             <div

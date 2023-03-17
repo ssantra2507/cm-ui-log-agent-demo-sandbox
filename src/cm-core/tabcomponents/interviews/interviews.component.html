@@ -39,7 +39,7 @@
         id="InterviewsGrid{{ i }}"
       >
         <div
-          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <!-- can not set min-width on this due to IE rendering issues. -->
           <cm-date
@@ -54,7 +54,7 @@
           ></cm-date>
         </div>
         <div
-          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-time
             formControlName="TimeOfInterview"
@@ -68,7 +68,7 @@
           ></cm-time>
         </div>
         <div
-          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ipad-interview-position"
+          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ipad-interview-position"
           [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
         >
           <cm-text
@@ -87,7 +87,7 @@
         </div>
 
         <div
-          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-dictionarylocal
             name="LocationOfInterview"
