@@ -1414,3 +1414,15 @@ div#form-def-tabpanel {
 .sympl-tab-selected {
   padding: 0;
 }
+
+body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
+  background-color: #8ceabd;
+  color: #2d4460;
+}
+
+body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+  font-size: 12px;
+  line-height: 16px;
+  color: #2d4460;
+  padding: 4px 16px;
+}

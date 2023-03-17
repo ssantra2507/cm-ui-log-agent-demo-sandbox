@@ -7,9 +7,10 @@
         [columns]="columns"
         [(selection)]="selectedField"
         selectionMode="single"
-        [scrollHeight]="getTableHeight()"
+        [scrollHeight]="'calc(100vh - 250px)'"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
+        [scrollable]="true"
         (onRowSelect)="getSubtabList()"
         (onRowUnselect)="getSubtabList($event, true)"
       >
@@ -30,7 +31,7 @@
             <td pEditableColumn>
               <p-cellEditor>
                 <ng-template pTemplate="input">
-                  <input pInputText type="text" [(ngModel)]="definitionGridData.Criteria" />
+                  <cm-text [(ngModel)]="definitionGridData.Criteria"></cm-text>
                 </ng-template>
                 <ng-template pTemplate="output">
                   {{ definitionGridData.Criteria }}
@@ -44,7 +45,6 @@
                     appendTo="body"
                     [options]="getResponseTypes(definitionGridData)"
                     [(ngModel)]="definitionGridData.ResponseValidation['Name']"
-                    [style]="{ width: '100%' }"
                   ></p-dropdown>
                 </ng-template>
                 <ng-template pTemplate="output">
@@ -67,7 +67,11 @@
             <td pEditableColumn *ngIf="definitionGridData.MemberOf">
               <p-cellEditor>
                 <ng-template pTemplate="input">
-                  <p-dropdown [options]="memberoFList" [(ngModel)]="definitionGridData.MemberOf['Name']"></p-dropdown>
+                  <p-dropdown
+                    [options]="memberoFList"
+                    appendTo="body"
+                    [(ngModel)]="definitionGridData.MemberOf['Name']"
+                  ></p-dropdown>
                 </ng-template>
                 <ng-template pTemplate="output">
                   {{ definitionGridData.MemberOf['Name'] }}
@@ -75,8 +79,6 @@
               </p-cellEditor>
             </td>
             <td><i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i></td>
-            <!-- <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td> -->
-            <!-- <td *ngIf="!definitionGridData.MemberOf"></td> -->
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
@@ -101,6 +103,8 @@
         </ng-template>
       </p-table>
     </div>
+
+    <!-- this code will remove after subtab integration-->
 
     <!-- <div class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width">
       <span class="dependent-grid-label px-2 mt-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>

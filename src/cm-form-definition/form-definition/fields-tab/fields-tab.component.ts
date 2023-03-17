@@ -1,4 +1,13 @@
-import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ViewChild,
+  ViewEncapsulation,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -22,6 +31,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   selector: 'cm-app-fields-tab',
   templateUrl: './fields-tab.component.html',
   styleUrls: ['./fields-tab.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
@@ -48,6 +58,8 @@ export class FieldsTabComponent
     protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
+  }
+  ngOnInit(): void {
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
@@ -57,7 +69,6 @@ export class FieldsTabComponent
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
   }
-  ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -66,14 +77,16 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
-      this.updateMemberOfList();
+      this.updateFieldMemberOfListData();
       this.selectedField = this.fieldsData[0];
+
+      //This method user for sub tab integration.
       // this.getSubtabList();
       // this.checkValidTab();
     }
   }
 
-  updateMemberOfList() {
+  updateFieldMemberOfListData() {
     this.memberoFList = [];
     this.fieldsData.forEach((rowData) => {
       if (rowData.MemberOf && rowData.MemberOf.Name && this.memberoFList.indexOf(rowData.MemberOf.Name) === -1) {
@@ -106,20 +119,26 @@ export class FieldsTabComponent
     this.cdRef.detectChanges();
     if (this.isRDE) {
       this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
-    } else if (this.isFD && this.theType === 'Process') {
-      this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
-      if (this.type === 'GRID') {
-        this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
-      }
-    } else if (this.isFD && this.theType === 'Patient') {
-      this.subtabList = FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|');
-      if (this.type === 'GRID') {
-        this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
-      }
-    } else if (this.isFD && this.theType === 'Encounter') {
-      this.subtabList = FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
-      if (this.type === 'GRID') {
-        this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+    } else if (this.isFD) {
+      switch (this.theType) {
+        case 'Process':
+          this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
+          if (this.type === 'GRID') {
+            this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
+          }
+          break;
+        case 'Patient':
+          this.subtabList = FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|');
+          if (this.type === 'GRID') {
+            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+          }
+          break;
+        case 'Encounter':
+          this.subtabList = FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
+          if (this.type === 'GRID') {
+            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+          }
+          break;
       }
     } else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');

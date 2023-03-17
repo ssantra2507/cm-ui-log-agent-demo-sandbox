@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ActivatedRoute } from '@angular/router';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
 import { ResponseDropDownType, UFDResponseTypes } from 'src/cm-model/form-definition';
 
@@ -12,6 +13,7 @@ describe('FieldsTabComponent', () => {
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
   let modalService: BsModalService;
+  let route: ActivatedRoute;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -32,6 +34,46 @@ describe('FieldsTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+    expect(component.ngOnInit).toHaveBeenCalled();
+  });
+
+  describe(`ngOnInit`, () => {
+    it(`should Initialize Page IS RDE `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDR';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isRDE).toBe(true);
+
+      // Assert
+    });
+    it(`should Initialize Page IS RDE `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEEHE';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isRDE).toBe(true);
+
+      // Assert
+    });
+    it(`should Initialize Page IS RDE `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDP';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isRDE).toBe(true);
+
+      // Assert
+    });
   });
 
   describe(`ngOnChanges`, () => {
@@ -535,7 +577,7 @@ describe('FieldsTabComponent', () => {
         },
       };
       const actualResult = component.getResponseTypes(eventdata);
-      expect(actualResult).toEqual(ResponseDropDownType);
+      expect(actualResult).toBe(ResponseDropDownType);
     });
 
     it(`should handle getResponseTypes `, () => {
@@ -631,7 +673,7 @@ describe('FieldsTabComponent', () => {
         },
       };
       const actualResult = component.getResponseTypes(eventdata);
-      expect(actualResult).toEqual(UFDResponseTypes);
+      expect(actualResult).toBe(UFDResponseTypes);
     });
   });
 });

@@ -49,21 +49,20 @@
 
 /* New Grid styles */
 
-:host ::ng-deep .p-component {
+.p-component {
   border: 1px solid #c0c7cf !important;
 }
 
-:host ::ng-deep #tblFieldsTab .p-datatable-tbody > tr > td {
+#tblFieldsTab .p-datatable-tbody > tr > td {
   overflow: hidden !important;
   font-size: 13px !important;
   font-family: 'Lato';
   font-style: normal;
   text-overflow: ellipsis;
 }
-
-:host ::ng-deep .p-datatable .p-datatable-thead,
-:host ::ng-deep .p-datatable-thead > tr > th {
-  border-right-color: #ffffff;
+.p-datatable .p-datatable-thead,
+.p-datatable-thead > tr > th {
+  border-right-color: #ffffff !important;
   font-family: 'Lato';
   font-style: normal;
   font-weight: 700;
@@ -71,13 +70,12 @@
   line-height: 18px;
   color: #405670;
   height: 30px;
-  background: #d9e4f1;
-  padding: 6px 8px;
+  background: #d9e4f1 !important;
 }
 
-:host ::ng-deep .p-datatable .p-datatable-tbody > tr {
+.p-datatable .p-datatable-tbody > tr {
   background: #ffffff;
-  border: 1px solid #c0c7cf;
+  border: 1px solid #c0c7cf !important;
   border-radius: 2px;
   padding: 4px 0px 8px;
   height: 50px;
@@ -92,31 +90,51 @@
   border-color: #2196f3;
 }
 
-:host ::ng-deep .p-datatable .p-editable-column input {
+.p-datatable .p-editable-column input {
   font-size: 14px;
   line-height: 18px;
   border-radius: 2px !important;
   width: 98%;
   padding: 5px;
   color: #00586c;
-  height: 38px;
+  border: 1px solid #627388;
 }
 
-:host ::ng-deep .p-dropdown {
+.p-dropdown {
   font-size: 13px;
   padding: 6px;
+  border-radius: 2px !important;
 }
 
-:host ::ng-deep .icon-column {
+.icon-column {
   width: 4rem;
   text-align: center;
 }
 
-:host ::ng-deep .p-dropdown-empty-message {
+.p-dropdown-empty-message {
   font-size: 13px;
   line-height: 25px;
 }
 
 .p-datatable-hoverable-rows .p-selectable-row {
   background: #e6f7fb;
+}
+
+.p-datatable .p-datatable-tbody > tr:hover {
+  background: #e6f7fb !important;
+}
+
+.p-datatable .p-datatable-tbody > tr.p-highlight {
+  background-color: #e6f7fb !important;
+}
+
+.checkbox {
+  display: inline-block;
+  height: 14px;
+  width: 14px;
+  border-radius: 1px;
+  border: 1px solid #2d4460;
+  line-height: 18px;
+  box-sizing: border-box;
+  background: #ffff;
 }
