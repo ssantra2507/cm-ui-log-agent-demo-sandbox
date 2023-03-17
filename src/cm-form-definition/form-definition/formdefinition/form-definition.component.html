@@ -42,7 +42,12 @@
                 class="remove-outline tabstyle"
                 has-extended-separator="false"
               >
-                <sympl-tab name="Fields">Fields</sympl-tab>
+                <sympl-tab name="Fields">
+                  <cm-app-fields-tab
+                    [theModel]="fieldsTabData"
+                    [displayDeactivatedItems]="displayDeactivatedItems"
+                  ></cm-app-fields-tab>
+                </sympl-tab>
                 <sympl-tab name="Rules"> Rules </sympl-tab>
                 <sympl-tab *ngIf="isFD" name="Qualifying Criteria">Qualifying Criteria</sympl-tab>
                 <sympl-tab name="Form">Form</sympl-tab>

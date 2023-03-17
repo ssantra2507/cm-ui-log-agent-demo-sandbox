@@ -8,6 +8,8 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
 import { RadioButtonModule } from 'primeng/radiobutton';
+import { InputTextModule } from 'primeng/inputtext';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
@@ -52,6 +54,8 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     TabsModule.forRoot(),
     TooltipModule.forRoot(),
     DropdownModule,
+    InputTextModule,
+    MultiSelectModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

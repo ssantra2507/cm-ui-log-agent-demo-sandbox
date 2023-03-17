@@ -5,7 +5,6 @@ import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
 import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import {
   FieldSubTabsUFD,
   DynamicSubTabItems,
@@ -13,7 +12,11 @@ import {
   FocusSubTabProcess,
   FocusSubTabPatient,
   FocusSubTabEncounter,
+  UFDResponseTypes,
+  ResponseDropDownType,
 } from 'src/cm-model/form-definition';
+import { SelectItem } from 'primeng/api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -29,14 +32,16 @@ export class FieldsTabComponent
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChild('tabSet', { static: false }) tabSet?: TabsetComponent;
-  columns = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
+  columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
   fieldsData;
   subtabList: string[] = [];
   isRDE: boolean = false;
-  isFD : boolean = false;
-  type:string = '';
+  isFD: boolean = false;
+  type: string = '';
   selectedTab = '';
+  statuses: SelectItem[] = [];
+  memberoFList: SelectItem[] = [];
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -61,20 +66,33 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.updateMemberOfList();
       this.selectedField = this.fieldsData[0];
-      this.getSubtabList();
-      this.checkValidTab();
+      // this.getSubtabList();
+      // this.checkValidTab();
     }
   }
 
-  checkValidTab(){
+  updateMemberOfList() {
+    this.memberoFList = [];
+    this.fieldsData.forEach((rowData) => {
+      if (rowData.MemberOf && rowData.MemberOf.Name && this.memberoFList.indexOf(rowData.MemberOf.Name) === -1) {
+        this.memberoFList.push(rowData.MemberOf.Name);
+      }
+    });
+    this.fieldsData = this.fieldsData.map((rowData) => {
+      return rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
+    });
+  }
+
+  checkValidTab() {
     this.type = '';
-    if(this.selectedField.MemberOf){
-      this.fieldsData.map(value =>{
-       if(value.Criteria === this.selectedField.MemberOf.Name){
-        this.type = value.ResponseValidation.Name;
-       }
-      })
+    if (this.selectedField.MemberOf) {
+      this.fieldsData.map((value) => {
+        if (value.Criteria === this.selectedField.MemberOf.Name) {
+          this.type = value.ResponseValidation.Name;
+        }
+      });
     }
   }
 
@@ -90,23 +108,20 @@ export class FieldsTabComponent
       this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
     } else if (this.isFD && this.theType === 'Process') {
       this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
-      if(this.type === 'GRID'){
-        this.subtabList = this.subtabList.filter(element => element !== 'Lookup');
+      if (this.type === 'GRID') {
+        this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
       }
-    }
-    else if(this.isFD && this.theType === 'Patient'){
+    } else if (this.isFD && this.theType === 'Patient') {
       this.subtabList = FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|');
-      if(this.type === 'GRID'){
-        this.subtabList = this.subtabList.filter(element => element !== 'Explorer');
+      if (this.type === 'GRID') {
+        this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
       }
-    }
-    else if(this.isFD && this.theType === 'Encounter'){
+    } else if (this.isFD && this.theType === 'Encounter') {
       this.subtabList = FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
-      if(this.type === 'GRID'){
-        this.subtabList = this.subtabList.filter(element => element !== 'Explorer');
+      if (this.type === 'GRID') {
+        this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
       }
-    }
-    else {
+    } else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
     }
 
@@ -127,10 +142,29 @@ export class FieldsTabComponent
   }
 
   public getTableHeight(): string {
-    return (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 40) - 20 + 'vh';
+    return this.isIpadScreenInPotraitMode()
+      ? '60vh'
+      : (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 85) - 20 + 'vh';
   }
 
   onSelect(data: TabDirective): void {
     this.selectedTab = data.heading;
+  }
+
+  getResponseTypes(responseTypeName) {
+    if (
+      responseTypeName.ResponseValidation.Name === 'SELECT SINGLE' ||
+      responseTypeName.ResponseValidation.Name === 'SELECT MULTIPLE'
+    ) {
+      return ResponseDropDownType;
+    } else {
+      return UFDResponseTypes;
+    }
+  }
+
+  public isIpadScreenInPotraitMode(): boolean {
+    const deviceWidth = window.innerWidth;
+    const deviceHeight = window.innerHeight;
+    return deviceWidth <= 840 && deviceHeight <= 1042;
   }
 }

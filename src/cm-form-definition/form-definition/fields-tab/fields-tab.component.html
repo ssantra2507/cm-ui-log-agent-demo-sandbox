@@ -1,6 +1,6 @@
 <div class="focus-container pb-1">
-  <div class="container-fluid pt-3 container-width field-tab-wrapper">
-    <div class="field-wrapper fields-border-style px-3 pb-3">
+  <div class="container-width field-tab-wrapper">
+    <div class="field-wrapper">
       <p-table
         [id]="'tblFieldsTab'"
         [value]="fieldsData"
@@ -9,7 +9,7 @@
         selectionMode="single"
         [scrollHeight]="getTableHeight()"
         [columnResizeMode]="'expand'"
-        [resizableColumns]="true"
+        responsiveLayout="scroll"
         (onRowSelect)="getSubtabList()"
         (onRowUnselect)="getSubtabList($event, true)"
       >
@@ -18,16 +18,40 @@
             <th
               [ngClass]="{ 'required-table-header': col === 'Field Name' || col === 'Response Type' }"
               *ngFor="let col of columns"
-              pResizableColumn
             >
               {{ col }}
             </th>
+            <th class="icon-column"></th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-definitionGridData>
-          <tr [pSelectableRow]="definitionGridData">
-            <td>{{ definitionGridData.Criteria }}</td>
-            <td>{{ definitionGridData.ResponseValidation['Name'] }}</td>
+        <ng-template pTemplate="body" let-definitionGridData let-editing="editing">
+          <tr [pSelectableRow]="definitionGridData" [pEditableRow]="definitionGridData">
+            <!-- <td>{{ definitionGridData.Criteria }}</td> -->
+            <td pEditableColumn>
+              <p-cellEditor>
+                <ng-template pTemplate="input">
+                  <input pInputText type="text" [(ngModel)]="definitionGridData.Criteria" />
+                </ng-template>
+                <ng-template pTemplate="output">
+                  {{ definitionGridData.Criteria }}
+                </ng-template>
+              </p-cellEditor>
+            </td>
+            <td pEditableColumn>
+              <p-cellEditor>
+                <ng-template pTemplate="input">
+                  <p-dropdown
+                    appendTo="body"
+                    [options]="getResponseTypes(definitionGridData)"
+                    [(ngModel)]="definitionGridData.ResponseValidation['Name']"
+                    [style]="{ width: '100%' }"
+                  ></p-dropdown>
+                </ng-template>
+                <ng-template pTemplate="output">
+                  {{ definitionGridData.ResponseValidation['Name'] }}
+                </ng-template>
+              </p-cellEditor>
+            </td>
             <td>
               <label class="checkboxinput">
                 <input
@@ -40,20 +64,19 @@
                 <span class="ml-2 checkbox"></span>
               </label>
             </td>
-            <td>
-              <label class="checkboxinput">
-                <input
-                  class="ml-3 form-check-input"
-                  type="checkbox"
-                  ng-true-value="true"
-                  ng-false-value="false"
-                  [checked]="definitionGridData.Mandatory"
-                />
-                <span class="ml-3 checkbox"></span>
-              </label>
+            <td pEditableColumn *ngIf="definitionGridData.MemberOf">
+              <p-cellEditor>
+                <ng-template pTemplate="input">
+                  <p-dropdown [options]="memberoFList" [(ngModel)]="definitionGridData.MemberOf['Name']"></p-dropdown>
+                </ng-template>
+                <ng-template pTemplate="output">
+                  {{ definitionGridData.MemberOf['Name'] }}
+                </ng-template>
+              </p-cellEditor>
             </td>
-            <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td>
-            <td *ngIf="!definitionGridData.MemberOf"></td>
+            <td><i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i></td>
+            <!-- <td *ngIf="definitionGridData.MemberOf">{{ definitionGridData.MemberOf['Name'] }}</td> -->
+            <!-- <td *ngIf="!definitionGridData.MemberOf"></td> -->
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
@@ -79,7 +102,7 @@
       </p-table>
     </div>
 
-    <div class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width">
+    <!-- <div class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width">
       <span class="dependent-grid-label px-2 mt-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
       <div class="container-fluid sub-tabs-size pt-1 pb-1 border-height">
         <tabset type="pills" justified="true" #tabSet>
@@ -100,6 +123,6 @@
           </tab>
         </tabset>
       </div>
-    </div>
+    </div> -->
   </div>
 </div>

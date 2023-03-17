@@ -90,7 +90,7 @@ export enum FieldSubTabsRDE {
   'MULTI-TEXT' = 'Instructions|Prompt|Layout',
   'SET' = 'Instructions|Prompt|Layout',
 }
-export enum FocusSubTabProcess{
+export enum FocusSubTabProcess {
   'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Lookup',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Lookup',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Lookup',
@@ -123,7 +123,7 @@ export enum FocusSubTabProcess{
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Lookup',
 }
 
-export enum FocusSubTabPatient{
+export enum FocusSubTabPatient {
   'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
@@ -156,7 +156,7 @@ export enum FocusSubTabPatient{
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
 
-export enum FocusSubTabEncounter{
+export enum FocusSubTabEncounter {
   'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
@@ -218,3 +218,40 @@ export interface tDynamicColumn {
   name: string;
   required?: boolean;
 }
+
+export const UFDResponseTypes = [
+  { label: 'CATEGORICAL', value: 'CATEGORICAL', code: 'CT' },
+  { label: 'CHECKBOX', value: 'CHECKBOX', code: 'CK' },
+  { label: 'COMBINED DATE/TIME', value: 'COMBINED DATE/TIME', code: 'CD' },
+  { label: 'COMMENTS', value: 'COMMENTS', code: 'CO' },
+  { label: 'COMPUTED', value: 'COMPUTED', code: 'CM' },
+  { label: 'DATE', value: 'DATE', code: 'DT' },
+  { label: 'DROP DOWN SINGLE SELECT', value: 'DROP DOWN SINGLE SELECT', code: 'DS' },
+  { label: 'ELAPSED COMBINE DAYS/TIME', value: 'ELAPSED COMBINE DAYS/TIME', code: 'EC' },
+  { label: 'ELAPSED DAYS', value: 'ELAPSED DAYS', code: 'ED' },
+  { label: 'ELAPSED TIME', value: 'ELAPSED TIME', code: 'ET' },
+  { label: 'GRID', value: 'GRID', code: 'GD' },
+  { label: 'GROUP', value: 'GROUP', code: 'GP' },
+  { label: 'HTML CODE', value: 'HTML CODE', code: 'HT' },
+  { label: 'IMAGE', value: 'IMAGE', code: 'IM' },
+  { label: 'LABEL', value: 'LABEL', code: 'LT' },
+  { label: 'LINE', value: 'LINE', code: 'LN' },
+  { label: 'NUMERIC', value: 'NUMERIC', code: 'NU' },
+  { label: 'RADIO GROUP', value: 'RADIO GROUP', code: 'LT' },
+  { label: 'SELECT MULTIPLE', value: 'SELECT MULTIPLE', code: 'LN' },
+  { label: 'SELECT SINGLE', value: 'SELECT SINGLE', code: 'NU' },
+  { label: 'TAB', value: 'TAB', code: 'LT' },
+  { label: 'TEXT', value: 'TEXT', code: 'LN' },
+  { label: 'TIME', value: 'TIME', code: 'NU' },
+  { label: 'WORD PROCESSING', value: 'WORD PROCESSING', code: 'WP' },
+  { label: 'YES/NO', value: 'YES/NO', code: 'YB' },
+  { label: 'YES/NO/BLANK', value: 'YES/NO/BLANK', code: 'YA' },
+  { label: 'YES/NO/NA/BLANK', value: 'YES/NO/NA/BLANK', code: 'YN' },
+  { label: 'YES/NO/UNKNOWN', value: 'YES/NO/UNKNOWN', code: 'UY' },
+  { label: 'YES/NO/UNKNOWN/BLANK', value: 'YES/NO/UNKNOWN/BLANK', code: 'YU' },
+];
+
+export const ResponseDropDownType = [
+  { label: 'SELECT MULTIPLE', value: 'SELECT MULTIPLE', code: 'LN' },
+  { label: 'SELECT SINGLE', value: 'SELECT SINGLE', code: 'NU' },
+];

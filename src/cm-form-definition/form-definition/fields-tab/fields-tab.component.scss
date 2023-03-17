@@ -26,8 +26,7 @@
 
 .field-tab-wrapper {
   height: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
 }
 
 .nav-item {
@@ -46,4 +45,78 @@
   border: solid 1px #aaafb9;
   border-radius: 6px;
   padding: 10px;
+}
+
+/* New Grid styles */
+
+:host ::ng-deep .p-component {
+  border: 1px solid #c0c7cf !important;
+}
+
+:host ::ng-deep #tblFieldsTab .p-datatable-tbody > tr > td {
+  overflow: hidden !important;
+  font-size: 13px !important;
+  font-family: 'Lato';
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-thead,
+:host ::ng-deep .p-datatable-thead > tr > th {
+  border-right-color: #ffffff;
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
+  color: #405670;
+  height: 30px;
+  background: #d9e4f1;
+  padding: 6px 8px;
+}
+
+:host ::ng-deep .p-datatable .p-datatable-tbody > tr {
+  background: #ffffff;
+  border: 1px solid #c0c7cf;
+  border-radius: 2px;
+  padding: 4px 0px 8px;
+  height: 50px;
+  font-size: 14px;
+  color: #00586c;
+}
+
+.p-inputtext:enabled:focus {
+  outline: 0 none;
+  outline-offset: 0;
+  box-shadow: 0 0 0 0.2rem #a6d5fa;
+  border-color: #2196f3;
+}
+
+:host ::ng-deep .p-datatable .p-editable-column input {
+  font-size: 14px;
+  line-height: 18px;
+  border-radius: 2px !important;
+  width: 98%;
+  padding: 5px;
+  color: #00586c;
+  height: 38px;
+}
+
+:host ::ng-deep .p-dropdown {
+  font-size: 13px;
+  padding: 6px;
+}
+
+:host ::ng-deep .icon-column {
+  width: 4rem;
+  text-align: center;
+}
+
+:host ::ng-deep .p-dropdown-empty-message {
+  font-size: 13px;
+  line-height: 25px;
+}
+
+.p-datatable-hoverable-rows .p-selectable-row {
+  background: #e6f7fb;
 }
