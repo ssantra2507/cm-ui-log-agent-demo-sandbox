@@ -36,7 +36,7 @@
 .form-def-view-Panel {
   border-bottom: 1px solid #c0c7cf;
 }
-@media (min-width: 768px) and (hover: none) {
+@media (min-width: 740px) and (hover: none) {
   .btn-primary:hover {
     color: #fff;
     background-color: $conduentblue;
@@ -65,7 +65,11 @@
     display: inline-block;
   }
 }
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+@media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
+  .previe-enabler-sm-device {
+    background-color: #007b97;
+  }
+
   .hid-tab {
     display: none;
   }
@@ -87,11 +91,11 @@
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }
+  .previe-enabler-sm-device {
+    background-color: #007b97;
+  }
 }
 
 .main-content-body-heigh {
   height: calc(100vh - 124px);
-}
-.previe-enabler-sm-device {
-  background-color: #007b97;
 }

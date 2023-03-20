@@ -12,8 +12,8 @@
         class="mt-4 container-fluid h-100 alloybody ipad-container-padding form-background patient-relations-form">
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
-          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area sympl-grid px-0">
-            <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 px-0 p-relative md:sympl-col-12 h-100"
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area sympl-grid">
+            <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 p-relative md:sympl-col-12 h-100"
               [ngClass]="{
                 hide: viewTabData === true || tabstatus === true,
                 'lg:sympl-col-12 expanded': tabPanelStatus === true,
@@ -44,7 +44,7 @@
                 'hid-tab': tabstatus === false
               }">
               <div class="sympl-grid form-def-view-Panel pl-2">
-                <div class="md:sympl-col-3" [ngClass]="{
+                <div class="sm:sympl-col-3 md:sympl-col-3" [ngClass]="{
                     'lg:sympl-col-2 ': viewTabData === true,
                     'lg:sympl-col-3 ': viewTabData === false
                   }">
@@ -52,7 +52,7 @@
 
                   <div><cm-date name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date></div>
                 </div>
-                <div *ngIf="isFD" class="md:sympl-col-3" [ngClass]="{
+                <div *ngIf="isFD" class="sm:sympl-col-3 md:sympl-col-3" [ngClass]="{
                     'lg:sympl-col-2 ': viewTabData === true,
                     'lg:sympl-col-3': viewTabData === false
                   }">
