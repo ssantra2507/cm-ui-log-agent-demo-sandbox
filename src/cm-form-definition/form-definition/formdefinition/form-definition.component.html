@@ -2,7 +2,7 @@
 
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
   class="bg-alloy">
-  <div class="d-flex flex-column main-content-pt-header-expanded-without-patient">
+  <div class="d-flex flex-column main-content-body-heigh">
     <div class="flex-grow-1 d-flex flex-column h-100">
       <!-- top button bar -->
 
@@ -61,7 +61,8 @@
                 </div>
                 <div class="lg:sympl-col-2 p-1">
                   <div class="boxcover r-15 hid-tab mt-4"><i class="si-refresh-ccw si-sm"></i></div>
-                  <div class="boxcover si-eye-tab-mr-top-26 mt-4" (click)="togglePanel(false, !viewTabData)">
+                  <div class="boxcover si-eye-tab-mr-top-26 mt-4 previe-enabler-sm-device"
+                    (click)="togglePanel(false, !viewTabData)">
                     <i class="si-maximize-2 expand si-sm hid-tab"></i>
                     <i class="si-minimize-2 si-sm collapse hid-tab"></i>
                     <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
