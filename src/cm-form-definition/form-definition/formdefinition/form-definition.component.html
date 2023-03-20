@@ -1,47 +1,31 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
 
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="false"
-  class="bg-alloy"
->
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+  class="bg-alloy">
   <div class="d-flex flex-column main-content-pt-header-expanded-without-patient">
     <div class="flex-grow-1 d-flex flex-column h-100">
       <!-- top button bar -->
 
       <!-- main form pane -->
 
-      <div
-        #mainform
-        class="mt-4 container-fluid h-100 alloybody ipad-container-padding form-background patient-relations-form"
-      >
+      <div #mainform
+        class="mt-4 container-fluid h-100 alloybody ipad-container-padding form-background patient-relations-form">
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area sympl-grid px-0">
-            <div
-              #tabpanel
-              id="form-def-tabpanel"
-              class="bg-white form-area br-1 px-0 p-relative md:sympl-col-12 h-100"
+            <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 px-0 p-relative md:sympl-col-12 h-100"
               [ngClass]="{
                 hide: viewTabData === true || tabstatus === true,
                 'lg:sympl-col-12 expanded': tabPanelStatus === true,
                 'lg:sympl-col-6': tabPanelStatus === false
-              }"
-            >
+              }">
               <div class="boxcover mt-4 mt-md-3" (click)="togglePanel(!tabPanelStatus, false)">
                 <i class="si-maximize-2 expand si-sm hid-tab"></i>
                 <i class="si-minimize-2 collapse si-sm hid-tab"></i>
                 <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
               </div>
-              <sympl-tabs
-                has-separator="false"
-                active-index="0"
-                class="remove-outline tabstyle"
-                has-extended-separator="false"
-              >
+              <sympl-tabs has-separator="false" active-index="0" class="remove-outline tabstyle"
+                has-extended-separator="false">
                 <sympl-tab name="Fields">Fields</sympl-tab>
                 <sympl-tab name="Rules"> Rules </sympl-tab>
                 <sympl-tab *ngIf="isFD" name="Qualifying Criteria">Qualifying Criteria</sympl-tab>
@@ -51,39 +35,29 @@
                 <sympl-tab *ngIf="isRDE" name="Save Options">Save Options </sympl-tab>
               </sympl-tabs>
             </div>
-            <div
-              #viewpanel
-              id="form-def-viewpanel"
-              class="lg:sympl-col-6 md:sympl-col-12 bg-white form-area p-relative pt-1 h-100"
-              [ngClass]="{
+            <div #viewpanel id="form-def-viewpanel"
+              class="lg:sympl-col-6 md:sympl-col-12 bg-white form-area p-relative pt-1 h-100" [ngClass]="{
                 hide: tabPanelStatus === true,
                 '': tabPanelStatus === false,
                 'lg:sympl-col-12 expanded': viewTabData === true,
                 'lg:sympl-col-6': viewTabData === false,
                 'hid-tab': tabstatus === false
-              }"
-            >
+              }">
               <div class="sympl-grid form-def-view-Panel pl-2">
-                <div
-                  class="md:sympl-col-3"
-                  [ngClass]="{
+                <div class="md:sympl-col-3" [ngClass]="{
                     'lg:sympl-col-2 ': viewTabData === true,
                     'lg:sympl-col-3 ': viewTabData === false
-                  }"
-                >
+                  }">
                   <label class="label-style">Date</label>
 
                   <div><cm-date name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date></div>
                 </div>
-                <div
-                  class="md:sympl-col-3"
-                  [ngClass]="{
+                <div *ngIf="isFD" class="md:sympl-col-3" [ngClass]="{
                     'lg:sympl-col-2 ': viewTabData === true,
                     'lg:sympl-col-3': viewTabData === false
-                  }"
-                >
+                  }">
                   <label class="label-style">Focus ID</label>
-                  <div><cm-text [placeholder]="'Enter Focus ID'"></cm-text></div>
+                  <div><cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text></div>
                 </div>
                 <div class="lg:sympl-col-2 p-1">
                   <div class="boxcover r-15 hid-tab mt-4"><i class="si-refresh-ccw si-sm"></i></div>
@@ -93,6 +67,9 @@
                     <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
                   </div>
                 </div>
+              </div>
+              <div class="sympl-grid pt-2 m-1 pl-2">
+                <cm-app-preview-screen></cm-app-preview-screen>
               </div>
             </div>
           </div>

@@ -22,7 +22,7 @@ import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.compone
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
 import { QualifyingCriteriaTabComponent } from './form-definition/qualifying-criteria-tab/qualifying-criteria-tab.component';
 import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-option-tab.component';
-
+import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -36,6 +36,7 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     DynamicSubTabComponent,
     QualifyingCriteriaTabComponent,
     SaveOptionTabComponent,
+    PreviewScreenComponent,
   ],
   imports: [
     CommonModule,
