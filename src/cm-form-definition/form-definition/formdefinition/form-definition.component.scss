@@ -99,3 +99,24 @@
 .main-content-body-heigh {
   height: calc(100vh - 124px);
 }
+
+.verticaltext_content {
+  -webkit-transform: rotate(-90deg);
+  -moz-transform: rotate(-90deg);
+  -ms-transform: rotate(-90deg);
+  -o-transform: rotate(-90deg);
+  filter: progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
+  position: absolute;
+  min-width: 7rem;
+}
+
+.preview-text {
+  position: absolute;
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 18px;
+  text-align: right;
+  color: #000000;
+}
