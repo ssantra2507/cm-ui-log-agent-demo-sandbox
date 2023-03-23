@@ -67,6 +67,7 @@
             displayField="OtherWitness"
             maxlength="50"
             (changed)="onUIControlValueChange('OtherWitnesses', $event)"
+            (keydown)="onKeyPress($event)"
           ></cm-multitext>
         </div>
       </div>
