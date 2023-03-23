@@ -36,6 +36,13 @@
 .form-def-view-Panel {
   border-bottom: 1px solid #c0c7cf;
 }
+.width-95 {
+  max-width: 95%;
+  flex: 0 0 95%;
+}
+.width-5 {
+  width: 5%;
+}
 @media (min-width: 740px) and (hover: none) {
   .btn-primary:hover {
     color: #fff;
@@ -107,7 +114,10 @@
   -o-transform: rotate(-90deg);
   filter: progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
   position: absolute;
-  min-width: 7rem;
+  writing-mode: tb-rl;
+  width: 100%;
+  transform: rotate(180deg);
+  height: 100%;
 }
 
 .preview-text {
