@@ -94,7 +94,9 @@ export class FieldsTabComponent
       }
     });
     this.fieldsData = this.fieldsData.map((rowData) => {
-      return rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
+      let rowObj: FocusCriteriaDefnCriteria = {};
+      rowObj = rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
+      return rowObj;
     });
   }
 
