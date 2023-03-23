@@ -146,7 +146,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     .field-area {
       flex: 0 0 35% !important;
       max-width: 35% !important;
-      padding-left: 0 !important;
       .btn-spacing {
         display: none !important;
       }
@@ -279,9 +278,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
     .move-radio-btns {
       padding-left: 15px;
     }
-  }
-  .rmv-padding-left {
-    padding-left: 0;
   }
   .ipad-margin-top {
     margin-top: 0px !important;
@@ -506,4 +502,10 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
 }
 .custom-width-0-px {
   width: 0px;
+}
+
+.custom-fit-dictionary {
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    width: auto;
+  }
 }

@@ -1,7 +1,7 @@
 <div class="sidenav-section py-0" id="sideBarSection" *ngIf="this.authenticationService.isAppModeCM()">
-  <div [hidden]="!checkFavoritesEnabled()" class="sidebar-item mr-0 ml-0" id="favoritesHeader">
+  <div [hidden]="!checkFavoritesEnabled()" class="sidebar-item me-0 ms-0" id="favoritesHeader">
     <div
-      class="sidebar-item-header fs-lg font-weight-bold expander align-self-center"
+      class="sidebar-item-header fs-lg fw-bold expander align-self-center"
       (click)="toggleFavorites()"
       [ngClass]="isFavoritesCollapsed ? 'collapsed' : ''"
       aria-controls="collapseFavorites"
@@ -54,7 +54,7 @@
   </div>
   <div [hidden]="!checkRemindersEnabled()" class="sidebar-item" id="notesHeader">
     <div
-      class="sidebar-item-header fs-lg font-weight-bold align-self-center mb-0 pb-0"
+      class="sidebar-item-header fs-lg fw-bold align-self-center mb-0 pb-0"
       (click)="toggleNotes()"
       [ngClass]="editReminderNotes ? 'pad-rnhead' : isNotesCollapsed ? 'expander collapsed' : 'expander'"
       aria-controls="collapseNotes"
@@ -85,7 +85,7 @@
     </div>
     <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
       <button
-        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 mr-1 ml-0"
+        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 me-1 ms-0"
         [disabled]="deleteNoteDisabled()"
         (click)="deleteReminder()"
         tooltip="Delete Reminder Note"
@@ -95,7 +95,7 @@
     </div>
     <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
       <button
-        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 mr-1 ml-0"
+        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 me-1 ms-0"
         (click)="AddEditReminderNote(-1)"
         tooltip="Add Reminder Note"
       >
@@ -104,7 +104,7 @@
     </div>
     <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
       <button
-        class="btn btn-primary btn-circle btn-circle-xs mt-1 mr-1 ml-0"
+        class="btn btn-primary btn-circle btn-circle-xs mt-1 me-1 ms-0"
         tooltip="Display Reminder Notes"
         (click)="toggleReminderNotesMode()"
       >
@@ -122,7 +122,7 @@
     <div *ngIf="areThereReminderNotes() > 0">
       <ng-template ngFor let-reminder [ngForOf]="getReminderNotes().Notes" let-i="index">
         <div
-          class="row ml-0 mr-0"
+          class="row ms-0 me-0"
           [class]="!editReminderNotes ? 'reminder-box-display' : 'reminder-box-edit'"
           id="Reminder_Row_{{ i }}"
         >
@@ -139,7 +139,7 @@
                 <div class="checkbox"></div>
               </label>
               <div
-                class="fs-md ml-1 check-box-item"
+                class="fs-md ms-1 check-box-item"
                 [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
                 (click)="AddEditReminderNote(i)"
               >

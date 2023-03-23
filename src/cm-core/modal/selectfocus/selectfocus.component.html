@@ -5,7 +5,7 @@
       <div class="fs-xxl">{{ modalTitle }}</div>
       <div *ngIf="this.focusDefn" class="fs-xl modal-subtitle">{{ focusDefn.Name }}</div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
         <button
           type="button"
@@ -20,7 +20,7 @@
 
         <button
           type="button"
-          class="text-conduentblue border-0 form-icon-modal pr-1"
+          class="text-conduentblue border-0 form-icon-modal pe-1"
           aria-label="Close"
           (click)="close()"
         >
@@ -31,8 +31,8 @@
   </div>
 </div>
 
-<div class="row mr-4 ml-3 mt-2">
-  <div class="col p-1 pt-1 ml-2">
+<div class="row me-4 ms-3 mt-2">
+  <div class="col p-1 pt-1 ms-2">
     <div class="add-focus-title">{{ selectTitle }}</div>
     <div class="add-focus-subtitle">
       <span>{{ selectedPatient.Name }}</span>
@@ -40,14 +40,14 @@
     </div>
   </div>
   <div class="col-auto p-1 pt-0 search-container-row" *ngIf="!isInquiryMode">
-    <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-right" (click)="addFocus()">
+    <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="addFocus()">
       <i class="fa fa-plus add-focus-icon"></i>
       Add
     </button>
   </div>
 </div>
 
-<div class="row ml-4 mt-1 mb-2 mr-4 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
+<div class="row ms-4 mt-1 mb-2 me-4 h-100" *ngIf="focusResults?.Episodes && focusResults?.ColumnHeaders">
   <p-table
     #focuses
     [hidden]="!hasCurrentFocuses"
@@ -96,11 +96,11 @@
   </p-table>
 </div>
 
-<div class="row ml-4 mt-1 mb-2 mr-4 min-h-250-px" *ngIf="!focusResults?.Episodes">
+<div class="row ms-4 mt-1 mb-2 me-4 min-h-250-px" *ngIf="!focusResults?.Episodes">
   <div class="m-auto text-center unhappy-text" *ngIf="!loading">
     No existing focuses.
     <div class="mt-5" *ngIf="!isInquiryMode">
-      <button class="btn text-conduentblue font-weight-bold" (click)="addFocus()" [disabled]="openingFocus">
+      <button class="btn text-conduentblue fw-bold" (click)="addFocus()" [disabled]="openingFocus">
         Add Focus...
       </button>
     </div>

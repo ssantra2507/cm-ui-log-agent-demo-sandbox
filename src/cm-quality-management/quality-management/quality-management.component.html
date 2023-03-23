@@ -8,8 +8,8 @@
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
-          <div class="button-section float-right qm-icon-align ipad-button-section">
-            <div class="col pr-0">
+          <div class="button-section float-end qm-icon-align ipad-button-section">
+            <div class="col pe-0">
               <button
                 class="btn btn-primary btn-circle btn-circle-xs m-1 trash-icon-h"
                 *ngIf="checkDeletePermission()"
@@ -21,7 +21,7 @@
                 </span>
               </button>
             </div>
-            <div class="col pl-0">
+            <div class="col ps-0">
               <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
                 <i class="fa fa-question"></i>
               </button>
@@ -46,22 +46,24 @@
             autocapitalize="off"
             spellcheck="false"
           >
-            <div class="row pt-3 pr-2">
+            <div class="row pt-3 pe-2">
               <div
                 class="col-sm-5 quality-management-label"
                 [ngClass]="{ 'col-lg-6': !isIOSDevice(), 'col-lg-5': isIOSDevice() }"
               >
-                <div class="fs-xl font-weight-bold form-header pt-2">Quality Management</div>
+                <div class="fs-xl fw-bold form-header pt-2">
+                  Quality Management
+                </div>
               </div>
               <div
                 class="col-sm-4 py-0 px-0 reference-date-container"
                 [ngClass]="{ 'col-lg-3': !isIOSDevice(), 'col-lg-4': isIOSDevice() }"
               >
                 <div class="row reference-date-row">
-                  <div class="col-lg-6 col-md-6 text-wrap pl-1 reference-date">
+                  <div class="col-lg-6 col-md-6 text-wrap ps-1 reference-date">
                     <label for="referenceDate" class="required">Reference Date</label>
                   </div>
-                  <div class="col-lg-6 col-md-6 pl-0 pr-md-2 pr-lg-0 form-icon-wrapper reference-date-text">
+                  <div class="col-lg-6 col-md-6 ps-0 pe-md-2 pe-lg-0 form-icon-wrapper reference-date-text">
                     <cm-date
                       formControlName="DateOfReference"
                       [cmclass]="
@@ -105,12 +107,12 @@
                   </div>
                 </div>
               </div>
-              <div class="col-sm-3 col-lg-3 py-0 pr-3">
+              <div class="col-sm-3 col-lg-3 py-0 pe-3">
                 <div class="row qm-row">
                   <div class="col-lg-5 col-md-6 text-wrap qm-number">
-                    <label for="qmNo" class="pl-md-2 pl-lg-3 required">QM No.</label>
+                    <label for="qmNo" class="ps-md-2 ps-lg-3 required">QM No.</label>
                   </div>
-                  <div class="col-lg-6 col-md-6 pl-0 pl-md-3 px-lg-0 form-icon-wrapper qm-number-text">
+                  <div class="col-lg-6 col-md-6 ps-0 ps-md-3 px-lg-0 form-icon-wrapper qm-number-text">
                     <cm-text
                       name="QMNo"
                       formControlName="QMNo"
@@ -229,7 +231,7 @@
     <div class="col">
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
-          <div class="button-section float-right lower-btn-section">
+          <div class="button-section float-end lower-btn-section">
             <button
               type="button"
               class="btn btn-primary lower-btn btn-rounded"

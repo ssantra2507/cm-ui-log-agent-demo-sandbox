@@ -8,7 +8,7 @@
           <span class="fs-lg">{{ lookuptitle ? lookuptitle : title }} Dictionary</span>
         </div>
       </div>
-      <div class="col-2 modal-header text-right">
+      <div class="col-2 modal-header text-end">
         <div [ngClass]="fieldLabelText ? 'my-2' : ''">
           <button
             type="button"
@@ -22,7 +22,7 @@
           </button>
           <button
             type="button"
-            class="text-conduentblue border-0 form-icon-modal pr-1"
+            class="text-conduentblue border-0 form-icon-modal pe-1"
             aria-label="Close"
             (click)="close()"
           >
@@ -33,10 +33,10 @@
     </div>
   </div>
   <div class="px-3">
-    <div class="row mt-2 mb-4 top-row pl-0 pr-0">
-      <div class="col-sm-4 col-lg-4 pr-sm-0">
-        <div class="form-row">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold">Begins With</div>
+    <div class="row mt-2 mb-4 top-row ps-0 pe-0">
+      <div class="col-sm-4 col-lg-4 pe-sm-0">
+        <div class="form-row row">
+          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold">Begins With</div>
           <div class="col-lg-8 col-md-12 p-0 form-icon-wrapper">
             <cm-text
               #beginWithSearch
@@ -49,9 +49,9 @@
           </div>
         </div>
       </div>
-      <div class="col-sm-4 col-lg-4 pr-sm-0">
-        <div class="form-row">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold">Contains</div>
+      <div class="col-sm-4 col-lg-4 pe-sm-0">
+        <div class="form-row row">
+          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold">Contains</div>
           <div class="col-lg-8 col-md-12 p-0 form-icon-wrapper">
             <cm-text
               #containsSearch
@@ -67,11 +67,11 @@
         </div>
       </div>
       <div class="col-sm-4 col-lg-4">
-        <div class="form-row dict-control-row">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center font-weight-bold">Search By</div>
+        <div class="form-row row dict-control-row">
+          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold">Search By</div>
           <div class="col-lg-8 col-md-12 p-0">
             <select
-              class="form-icon-field form-control dict-control p-0"
+              class="form-icon-field form-select form-control dict-control"
               id="ddlSelector"
               [(ngModel)]="dictSearchBy"
               (change)="this.searchDictionary()"
@@ -83,16 +83,16 @@
       </div>
     </div>
     <div #gridWrapper class="d-flex flex-column min-h-230-px">
-      <div class="row pb-1 ml-1">
+      <div class="row pb-1 ms-1">
         <div
-          class="col-6 dict-multi-label align-self-center pl-0"
+          class="col-6 dict-multi-label align-self-center ps-0"
           *ngIf="this.selectionMode === 'multiple'"
           [hidden]="!rowData || !(rowData.length > 0)"
         >
           Select one or more items.
         </div>
         <div class="col">
-          <button class="btn btn-primary float-right btn-rounded px-4" *ngIf="this.addTerms">
+          <button class="btn btn-primary float-end btn-rounded px-4" *ngIf="this.addTerms">
             <i class="fas fa-plus"></i> Add Term
           </button>
         </div>
@@ -232,7 +232,7 @@
         <div class="row" *ngIf="this.selectionMode === 'multiple'">
           <div class="col m-2">
             <button
-              class="btn btn-primary float-right btn-rounded pl-4 pr-4"
+              class="btn btn-primary float-end btn-rounded ps-4 pe-4"
               [attr.disabled]="!rowsSelected() ? 'true' : null"
               (click)="save()"
             >

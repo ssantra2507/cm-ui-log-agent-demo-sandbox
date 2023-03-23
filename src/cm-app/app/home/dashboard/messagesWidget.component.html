@@ -6,7 +6,7 @@
 </nav>
 <div class="msg-box-left-padding full-height">
   <div class="card-body my-1">
-    <div class="card-title fs-xl font-weight-bold">
+    <div class="card-title fs-xl fw-bold">
       <span>Messages</span>
     </div>
     <div class="card-subtitle mb-2 text-muted">
@@ -23,7 +23,7 @@
 
     <div *ngFor="let BoardMessage of boardMessages?.Messages">
       <div class="card-text">
-        <div class="fs-lg font-weight-bold">{{ BoardMessage.Subject }}</div>
+        <div class="fs-lg fw-bold">{{ BoardMessage.Subject }}</div>
         <div class="fs-xs text-lightgrey">
           {{ toDateTime(BoardMessage.ClientStartDate, BoardMessage.ClientStartTime) }}
         </div>

@@ -17,7 +17,9 @@ textarea[readonly] {
   color: #c92500;
   display: inline;
   margin-left: -10px;
-  position: absolute;
+  position: relative;
+  padding-right: 5px;
+
 }
 
 .required-grid::before {
@@ -25,7 +27,8 @@ textarea[readonly] {
   color: #c92500;
   display: inline;
   margin-left: -6px;
-  position: absolute;
+  position: relative;
+  padding-right: 5px;
 }
 
 .conditionally-required-grid::before {
@@ -326,9 +329,10 @@ div > .required-grid-control::before {
 }
 
 .form-icon {
-  position: absolute;
-  top: 10px;
-  right: 15px;
+  position: relative;
+  float: right;
+  margin-top: -20px !important;
+  right: 10px;
   z-index: 555;
   border: none;
   background-color: transparent;
@@ -443,12 +447,28 @@ form-icon:active {
   padding-right: 40px;
 }
 
+.input-group {
+  width: unset;
+}
+
+.input-group-custom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.margin-header {
+  margin: 0 9px;
+}
+
 .input-group > .form-control {
   border: none;
 }
 
 label {
   padding-top: 8px; // align forms
+  margin-bottom: .5rem;
 }
 
 .form-icon-field:focus ~ i {
@@ -1011,7 +1031,6 @@ label {
   position: absolute;
   display: block;
   visibility: visible;
-  top: 28px;
   left: 5px;
   height: auto;
   width: 95%;
@@ -1023,7 +1042,6 @@ label {
   position: absolute;
   display: block;
   visibility: visible;
-  top: 28px;
   left: 0px;
   height: auto;
   width: 95%;
@@ -1144,4 +1162,17 @@ select {
   .ipad-icon-wrapper .form-icon.fa-times {
     top: 14px !important;
   }
+}
+
+.w-fit-content {
+  width: fit-content;
+}
+
+.col:has(cm-dictionary),
+.col:has(cm-dictionarymultr),
+.col:has(cm-dictionarylocal),
+[class*="col-"]:has(cm-dictionary),
+[class*="col-"]:has(cm-dictionarymultr),
+[class*="col-"]:has(cm-dictionarylocal) {
+  position: relative !important;
 }

@@ -32,7 +32,7 @@
 
         <button
           [disabled]="disabled || inputDisabled"
-          class="fa fa-times form-icon text-conduentblue mr-2"
+          class="fa fa-times form-icon mt-0 text-conduentblue me-2"
           (click)="clearItem(i)"
           (touchstart)="clearItem(i)"
           [hidden]="!hasValue(item) || inputDisabled"
@@ -41,7 +41,7 @@
         <button
           [disabled]="disabled"
           [id]="fgName + 'menu' + i"
-          class="bg-transparent border-0 multi-select-menu fa fa-caret-down ml-1 action-button-dropdown"
+          class="bg-transparent border-0 multi-select-menu fa fa-caret-down ms-1 action-button-dropdown"
           *ngIf="!showDeleteButton"
           type="button"
           data-toggle="dropdown"

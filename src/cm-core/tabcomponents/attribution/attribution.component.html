@@ -8,8 +8,8 @@
 >
   <div class="row top-row mt-md-2">
     <div class="col-sm-6">
-      <div class="form-row">
-        <div class="col-lg-4 col-md-12 pl-0 pt-lg-2"><label for="inpDepartments">Department</label></div>
+      <div class="form-row row">
+        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpDepartments">Department</label></div>
         <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
           <cm-dictionarymultr
             dictionary="Departments"
@@ -23,7 +23,7 @@
         </div>
       </div>
       <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
           <span *ngIf="theForm.get('Departments').hasError('duplicates')" class="text-invalid">
             Duplicate entries found</span
           >
@@ -31,8 +31,8 @@
       </div>
     </div>
     <div class="col-sm-6">
-      <div class="form-row">
-        <div class="col-lg-4 col-md-12 pl-0 pt-lg-2"><label for="inpEmployees">Employee</label></div>
+      <div class="form-row row">
+        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpEmployees">Employee</label></div>
         <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
           <cm-dictionarymultr
             dictionary="Employees"
@@ -46,7 +46,7 @@
         </div>
       </div>
       <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
           <span *ngIf="theForm.get('Employees').hasError('duplicates')" class="text-invalid">
             Duplicate entries found</span
           >
@@ -56,8 +56,8 @@
   </div>
   <div class="row">
     <div class="col-sm-6">
-      <div class="form-row mt-md-2">
-        <div class="col-lg-4 col-md-12 pl-0 pt-lg-2"><label for="inpAttributionPhysicians">Physician</label></div>
+      <div class="form-row row mt-md-2">
+        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionPhysicians">Physician</label></div>
         <div
           class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame"
           *ngIf="formMode === 'RiskManagement'"
@@ -88,12 +88,12 @@
         </div>
       </div>
       <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2" *ngIf="formMode === 'RiskManagement'">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2" *ngIf="formMode === 'RiskManagement'">
           <span *ngIf="theForm.get('AttributionPhysicians').hasError('duplicates')" class="text-invalid">
             Duplicate entries found
           </span>
         </div>
-        <div class="ml-auto col-lg-8 col-md-12 pl-3 pl-lg-2" *ngIf="formMode === 'PatientRelations'">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2" *ngIf="formMode === 'PatientRelations'">
           <span *ngIf="theForm.get('Physicians').hasError('duplicates')" class="text-invalid">
             Duplicate entries found</span
           >

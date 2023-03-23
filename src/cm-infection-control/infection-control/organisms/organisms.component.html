@@ -6,27 +6,27 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto over-flow-x-hidden w-100">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row row-top" formArrayName="Organisms">
-      <div class="col-sm-4 col-lg-4 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Organism</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+      <div class="col-sm-4 col-lg-4 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Organism</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
         <div class="grid-header-border bg-whiteback table-overflow" [ngClass]="getGridClasses('Organisms')">
           <div
             *ngFor="let item of this.getControls(theForm, 'Organisms'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Organisms') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Organisms{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionarylocal
                 name="Organism"
@@ -45,7 +45,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="OrganismsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -113,7 +113,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Organisms')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Organisms') ? 'Less' : 'More' }}
@@ -121,26 +121,26 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('Organisms')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Organisms')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Organisms')) }}
           </span>
         </div>
       </div>
       <div
-        class="col-sm-12 col-lg-12 pl-0"
+        class="col-sm-12 col-lg-12 ps-0"
         *ngFor="let organismItem of this.getControls(theForm, 'Organisms'); let organismIndex = index"
         [formGroupName]="organismIndex"
       >
         <div *ngIf="getCurrentRow('Organisms') === organismIndex" [formGroup]="organismItem">
-          <div class="col-sm-8 col-lg-8 pl-0" formArrayName="Sensitivities">
-            <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
-              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-                <div class="form-row p-0 mr-0">
-                  <div class="col grid-header-column-title pl-3 pr-0">
+          <div class="col-sm-8 col-lg-8 ps-0" formArrayName="Sensitivities">
+            <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
+                <div class="form-row row p-0 me-0">
+                  <div class="col grid-header-column-title ps-3 pe-0">
                     Lab Antimicrobial- {{ organismItem.get('Organism')?.value?.Name }}
                   </div>
-                  <div class="col grid-header-column-title pl-3 pr-0">Sensitivity</div>
-                  <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+                  <div class="col grid-header-column-title ps-3 pe-0">Sensitivity</div>
+                  <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
                 </div>
               </div>
             </div>
@@ -150,7 +150,7 @@
                   let sensitivityItem of organismItem?.get('Sensitivities')?.controls;
                   let sensitivityIndex = index
                 "
-                class="form-row p-0 pr-2 m-0 bg-fff"
+                class="form-row row p-0 pe-2 m-0 bg-fff"
                 [ngClass]="
                   sensitivityIndex === getCurrentRow('Sensitivities{{organismIndex}}')
                     ? 'border border-conduentblue'
@@ -160,7 +160,7 @@
                 id="Sensitivities{{ organismIndex }}{{ sensitivityIndex }}"
               >
                 <div
-                  class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                  class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
                   [ngClass]="hasValue(sensitivityItem) ? 'conditionally-required-grid' : ''"
                   [formGroup]="sensitivityItem"
                 >
@@ -180,7 +180,7 @@
                   ></cm-dictionarylocal>
                 </div>
                 <div
-                  class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                  class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
                 >
                   <cm-dictionarylocal
                     name="Sensitivity"
@@ -200,7 +200,7 @@
                 <div class="col-auto px-0 my-0 menu-button">
                   <button
                     id="SensitivitiesPID{{ organismIndex }}{{ sensitivityIndex }}"
-                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                     type="button"
                     [disabled]="isInquiry"
                     data-toggle="dropdown"
@@ -298,7 +298,7 @@
               <div class="btn-view-more-less-container">
                 <button
                   type="button"
-                  class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                  class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
                   (click)="this.toggleViewMoreOrLess('Sensitivities')"
                 >
                   View {{ this.moreOrLessButtonStateFlags.get('Sensitivities') ? 'Less' : 'More' }}
@@ -306,7 +306,7 @@
               </div>
             </div>
             <div class="row validation-row bg-hsl">
-              <span *ngIf="this.isGridInvalid('Organisms')" class="text-invalid pl-2 ml-2">
+              <span *ngIf="this.isGridInvalid('Organisms')" class="text-invalid ps-2 ms-2">
                 {{ this.gridValidationError(theForm.get('Organisms').at(organismIndex).get('Sensitivities')) }}
               </span>
             </div>
@@ -316,16 +316,16 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-12 col-lg-12 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Antimicrobial</div>
-              <div class="col grid-header-column-title pl-3 pr-0">Dose</div>
-              <div class="col grid-header-column-title pl-3 pr-0">Route</div>
-              <div class="col-2 grid-header-column-title pl-3 pr-0">Start Date</div>
-              <div class="col-2 grid-header-column-title pl-3 pr-0">End Date</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+      <div class="col-sm-12 col-lg-12 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
+          <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Antimicrobial</div>
+              <div class="col grid-header-column-title ps-3 pe-0">Dose</div>
+              <div class="col grid-header-column-title ps-3 pe-0">Route</div>
+              <div class="col-2 grid-header-column-title ps-3 pe-0">Start Date</div>
+              <div class="col-2 grid-header-column-title ps-3 pe-0">End Date</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -336,13 +336,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Antimicrobials'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Antimicrobials') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Antimicrobials{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -358,7 +358,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-text
                 name="AntimicrobialDose"
@@ -371,7 +371,7 @@
               ></cm-text>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionarylocal
                 name="AntimicrobialRoute"
@@ -386,7 +386,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="DateAntimicrobialStarts"
@@ -400,7 +400,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="DateAntimicrobialStops"
@@ -414,7 +414,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="AntimicrobialsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -482,7 +482,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Antimicrobials')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Antimicrobials') ? 'Less' : 'More' }}
@@ -490,21 +490,21 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('Antimicrobials')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Antimicrobials')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Antimicrobials')) }}
           </span>
         </div>
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-10 col-lg-10 pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col-sm-10 col-lg-10 ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Isolation</div>
-              <div class="col-2 grid-header-column-title pl-3 pr-0">Start Date</div>
-              <div class="col-2 grid-header-column-title pl-3 pr-0">End Date</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Isolation</div>
+              <div class="col-2 grid-header-column-title ps-3 pe-0">Start Date</div>
+              <div class="col-2 grid-header-column-title ps-3 pe-0">End Date</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -515,13 +515,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Isolations'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Isolations') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Isolations{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1 margin-header"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -537,7 +537,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="DateIsolationStarts"
@@ -549,7 +549,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="DateIsolationStops"
@@ -563,7 +563,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="IsolationsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -631,7 +631,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Isolations')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Isolations') ? 'Less' : 'More' }}
@@ -639,13 +639,13 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('Isolations')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Isolations')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Isolations')) }}
           </span>
         </div>
       </div>
-      <div class="col-sm-2 col-lg-2 pl-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-2 col-lg-2 ps-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-9 col-md-12"><label>Isolation</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <label class="checkboxinput">

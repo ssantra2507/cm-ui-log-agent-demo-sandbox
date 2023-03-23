@@ -6,20 +6,20 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
-      <div class="col pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
             <div class="grid-header text-center">
               <label for="Supports" class="grid-header-label">Supports</label>
             </div>
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Support</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Start Date</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">End Date</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Total Days</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Support</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Start Date</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">End Date</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Total Days</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -30,13 +30,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Supports'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Supports') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Supports{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -52,7 +52,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
               [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-date
@@ -65,7 +65,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="SupportEndDate"
@@ -77,7 +77,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-text
                 name="SupportTotalDays"
@@ -90,7 +90,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="SupportsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -158,7 +158,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Supports')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Supports') ? 'Less' : 'More' }}
@@ -166,25 +166,25 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('Supports')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Supports')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Supports')) }}
           </span>
         </div>
       </div>
     </div>
     <div class="row top-row">
-      <div class="col pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
             <div class="grid-header text-center">
               <label for="Monitors" class="grid-header-label">Monitors</label>
             </div>
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Monitor</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Start Date</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">End Date</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Total Days</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Monitor</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Start Date</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">End Date</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Total Days</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -195,13 +195,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Monitors'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="Monitors{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -217,7 +217,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
               [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-date
@@ -230,7 +230,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-date
                 name="MonitorEndDate"
@@ -242,7 +242,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-text
                 name="MonitorTotalDays"
@@ -255,7 +255,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="MonitorsMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -320,7 +320,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('Monitors')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('Monitors') ? 'Less' : 'More' }}
@@ -328,7 +328,7 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('Monitors')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('Monitors')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('Monitors')) }}
           </span>
         </div>

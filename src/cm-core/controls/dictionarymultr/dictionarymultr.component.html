@@ -16,12 +16,6 @@
     <div class="multiline-row" formGroupName="{{ i }}">
       <div class="input-group input-group-multiple form-icon-wrapper">
         <div
-          class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
-          *ngIf="noResult && noResultItem === item"
-        >
-          No results found.
-        </div>
-        <div
           appLongPress
           #Name="bs-tooltip"
           [tooltip]="typeahead.disabled || (item && item.value) ? item.value[this.dictDisplayValue] : ''"
@@ -64,7 +58,7 @@
         </div>
         <button
           type="button"
-          class="fa fa-times form-icon form-icon-mult-x form-icon-mult-x-position"
+          class="fa fa-times form-icon form-icon-mult-x"
           [hidden]="!hasValue(item) || disabled || selectedIndex !== i"
           [disabled]="disabled"
           (click)="clearItem(item)"
@@ -74,14 +68,14 @@
         <button
           type="button"
           [disabled]="disabled"
-          class="fa fa-search form-icon form-icon-mult-select form-icon-mult-select-position"
+          class="fa fa-search form-icon form-icon-mult-select"
           (click)="openDictionarySearch(i, item)"
           [tabIndex]="tabIDX"
         ></button>
         <button
           [disabled]="disabled"
           [id]="fgName + 'menu' + i"
-          class="bg-transparent border-0 multi-select-menu fa fa-caret-down action-button-dropdown ml-1"
+          class="bg-transparent border-0 multi-select-menu fa fa-caret-down action-button-dropdown ms-1"
           type="button"
           data-toggle="dropdown"
           aria-haspopup="true"
@@ -129,6 +123,12 @@
           </a>
         </div>
       </div>
+      <div
+          class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
+          *ngIf="noResult && noResultItem === item"
+        >
+          No results found.
+        </div>
     </div>
   </div>
 </div>

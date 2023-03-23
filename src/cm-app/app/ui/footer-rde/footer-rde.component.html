@@ -3,10 +3,10 @@
     <div class="appInfo login-bottom col-sm-12 text-center centered">
       <!-- This can be consolidated once RDE is refactored to move buttons into footer -->
       <span>
-        <span class="float-left p-2">Version {{ version }} ({{ server }} on {{ namespace }})</span>
+        <span class="float-start p-2">Version {{ version }} ({{ server }} on {{ namespace }})</span>
         <!-- Home  (Focus Unauthenticated) -->
         <span
-          class="float-right"
+          class="float-end"
           *ngIf="
             !this.rdeService.formEntry &&
             this.authenticationService.isAppModeFOCUSRDE() &&
@@ -30,7 +30,7 @@
         </span>
         <!-- Form Entry (Focus Unauthenticated) -->
         <span
-          class="float-right align-form-entry d-flex"
+          class="float-end align-form-entry d-flex"
           *ngIf="
             this.rdeService.formEntry &&
             this.authenticationService.isAppModeFOCUSRDE() &&
@@ -76,7 +76,7 @@
         </span>
         <!-- Form Entry (RDE) -->
         <span
-          class="float-right"
+          class="float-end"
           *ngIf="
             this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired
           "

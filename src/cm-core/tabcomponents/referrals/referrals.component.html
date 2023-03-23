@@ -9,16 +9,16 @@
   >
     <div class="referral-table-overflow">
       <div class="referral-table-minWidth">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row p-0">
-              <div class="col referral-header pl-2 pr-0">Date</div>
-              <div class="col referral-header pl-0">From Department</div>
-              <div class="col referral-header pl-0 pr-1">From Employee</div>
-              <div class="col referral-header pl-0 pr-1">To Department</div>
-              <div class="col referral-header pl-0 pr-1">To Employee</div>
-              <div class="col referral-header pl-0 pr-2">To Other Person</div>
-              <div class="col-auto referral-header pl-0 file-label">Files</div>
+            <div class="form-row row p-0">
+              <div class="col referral-header ps-2 pe-0">Date</div>
+              <div class="col referral-header ps-0">From Department</div>
+              <div class="col referral-header ps-0 pe-1">From Employee</div>
+              <div class="col referral-header ps-0 pe-1">To Department</div>
+              <div class="col referral-header ps-0 pe-1">To Employee</div>
+              <div class="col referral-header ps-0 pe-2">To Other Person</div>
+              <div class="col-auto referral-header ps-0 file-label">Files</div>
             </div>
           </div>
         </div>
@@ -37,13 +37,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Referrals'); let i = index"
-            class="form-row p-0 m-0"
+            class="form-row row p-0 m-0"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
             formGroupName="{{ i }}"
             id="ReferralsGrid{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-date
@@ -62,7 +62,7 @@
               ></cm-date>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 name="RefFromDepartment"
@@ -78,7 +78,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionary
                 name="RefFromEmployee"
@@ -94,7 +94,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 name="RefToDepartment"
@@ -110,7 +110,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionary
                 name="RefToEmployee"
@@ -126,7 +126,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-text
                 name="Person"
@@ -144,10 +144,10 @@
                 class="w-100"
               ></cm-text>
             </div>
-            <div class="col-auto pl-3 pr-2 my-1">
+            <div class="col-auto ps-3 pe-2 my-1">
               <span class="anchor">
                 <button
-                  class="bg-transparent border-0 pl-0 file-attachment-lh-25"
+                  class="bg-transparent border-0 ps-0 file-attachment-lh-25"
                   (focus)="this.setCurrentRow(i)"
                   (click)="
                     AttachFile(
@@ -233,7 +233,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-sm btn-primary btn-rounded mr-2 mt-3 ml-1 px-3"
+              class="btn btn-sm btn-primary btn-rounded me-2 mt-3 ms-1 px-3"
               (click)="toggleViewMoreLessButton()"
               id="view-more-less-button"
             >
@@ -253,19 +253,19 @@
         [hidden]="childi !== this.currentRow"
       >
         <div
-          class="border border-rounded border-mediumgrey bg-white mt-2 ml-1 mr-1 pr-3 pl-3"
+          class="border border-rounded border-mediumgrey bg-white mt-2 ms-1 me-1 pe-3 ps-3"
           *ngIf="isReferralsDependentFieldExpanded; else collapsed"
         >
           <div #referralDetailsgrid>
             <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down mr-1 cm-twisty-icon-size"></i>
+              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <div class="row mb-lg-3">
               <div class="col-lg-1 col-md-12 control-line-height">
                 <label class="mb-0">Reason</label>
               </div>
-              <div class="col-lg-11 col-md-12 pr-3">
+              <div class="col-lg-11 col-md-12 pe-3">
                 <span class="anchor">
                   <!-- this two disabled directive is causing warnings -->
                   <cm-comment
@@ -284,7 +284,7 @@
               <div class="col-lg-1 col-md-12 control-line-height">
                 <label class="mb-0">Comments</label>
               </div>
-              <div class="col-lg-11 col-md-12 pr-3">
+              <div class="col-lg-11 col-md-12 pe-3">
                 <span class="anchor">
                   <cm-comment
                     formControlName="Comments"
@@ -300,13 +300,13 @@
             </div>
           </div>
           <div #referralDetailsgrid *ngIf="childi === this.currentRow">
-            <div class="row py-2 pr-1 mb-lg-2">
+            <div class="row py-2 pe-1 mb-lg-2">
               <div class="col-sm-3">
                 <div class="row">
                   <div class="col-lg-4 col-md-12">
                     <label>Resp. Exp.</label>
                   </div>
-                  <div class="col-lg-8 col-md-12 cm-pl-sm-4 pr-1 form-icon-wrapper">
+                  <div class="col-lg-8 col-md-12 cm-pl-sm-4 pe-1 form-icon-wrapper">
                     <cm-date
                       formControlName="DateResponseExpected"
                       [readonly]="disableReferralsForm"
@@ -328,7 +328,7 @@
                   <div class="col-lg-4 col-md-12">
                     <label>Resp. Rec.</label>
                   </div>
-                  <div class="col-lg-8 col-md-12 cm-pl-sm-4 pr-1 form-icon-wrapper">
+                  <div class="col-lg-8 col-md-12 cm-pl-sm-4 pe-1 form-icon-wrapper">
                     <cm-date
                       formControlName="DateResponseReceived"
                       [readonly]="disableReferralsForm"
@@ -350,7 +350,7 @@
                   <div class="col-lg-3 col-md-12">
                     <label>Disposition</label>
                   </div>
-                  <div class="col-lg-9 col-md-12 cm-pl-sm-4 pr-2 form-icon-wrapper">
+                  <div class="col-lg-9 col-md-12 cm-pl-sm-4 pe-2 form-icon-wrapper">
                     <cm-dictionarylocal
                       [readonly]="disableReferralsForm"
                       name="Disposition"
@@ -369,7 +369,7 @@
                 <label class="mb-0">Actions</label>
               </div>
               <div
-                class="col-lg-5 col-md-6 cm-action-mx-w ml-3 form-icon-wrapper pr-1 py-1 border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+                class="col-lg-5 col-md-6 cm-action-mx-w ms-3 form-icon-wrapper pe-1 py-1 border border-1 border-solid border-medium-grey border-rounded multiline-frame"
                 [formGroup]="currentFormGroup"
               >
                 <cm-dictionarymultr
@@ -387,7 +387,7 @@
             <div class="row validation-row">
               <div class="col-sm-3">
                 <div class="row">
-                  <div class="col-lg-8 col-md-12 text-invalid ml-auto pl-sm-3 pl-lg-2">
+                  <div class="col-lg-8 col-md-12 text-invalid ms-auto ps-sm-3 ps-lg-2">
                     <div *ngIf="DuplicateActionValidationError(childi)" class="text-invalid">
                       Duplicate entries found.
                     </div>
@@ -401,7 +401,7 @@
           <div (click)="toggleExpandCollapseBtn()">
             <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon px-2">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right mr-1 cm-twisty-icon-size"></i>
+                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firstFieldText>

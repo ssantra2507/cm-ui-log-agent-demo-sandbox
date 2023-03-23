@@ -7,6 +7,7 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { setTheme } from 'ngx-bootstrap/utils';
 
 /** application component, this is the main component for the Care Management Angular application */
 @Component({
@@ -38,6 +39,7 @@ export class AppComponent implements OnInit {
     private environmentService: EnvironmentService
   ) {
     tooltipConfig.delay = 750;
+    setTheme('bs5')
   }
 
   /** Initialization */

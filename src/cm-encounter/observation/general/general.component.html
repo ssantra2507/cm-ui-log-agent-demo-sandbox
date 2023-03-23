@@ -6,10 +6,10 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto over-flow-x-hidden w-100">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label class="required">Start Date</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-date
@@ -29,20 +29,20 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('StartDate')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('StartDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('StartDate'), 'Start Date') }}
             </span>
           </div>
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('StartTime')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('StartTime')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('StartTime'), 'Start Time') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Elapsed Time</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-text formControlName="ElapsedTime" readonly="true"></cm-text>
@@ -51,8 +51,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>End Date</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-date
@@ -72,13 +72,13 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('EndDate')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('EndDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('EndDate'), 'End Date') }}
             </span>
           </div>
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('EndTime')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('EndTime')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('EndTime'), 'End Time') }}
             </span>
           </div>
@@ -86,16 +86,16 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Attending Phys.</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="AttendingPhysician" dictionary="Providers"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Principal Payer</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="PrincipalPayer" dictionary="Payer" readonly="true"></cm-dictionary>
@@ -104,16 +104,16 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Admitting Phys</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="AdmittingPhysician" dictionary="Providers"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Secondary Payer</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="SecondaryPayer" dictionary="Payer" readonly="true"></cm-dictionary>
@@ -122,16 +122,16 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Location</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="Location" dictionary="Location"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Room</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-text formControlName="Room"></cm-text>
@@ -140,8 +140,8 @@
       </div>
     </div>
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Complaint</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="Complaint"></cm-text>

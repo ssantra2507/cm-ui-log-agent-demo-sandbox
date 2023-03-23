@@ -6,10 +6,10 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto over-flow-x-hidden w-100">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Consultants</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionarymultr
@@ -25,15 +25,15 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="hasError(theForm.get('Consultants'))" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="hasError(theForm.get('Consultants'))" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Consultants'), 'Consultants') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Admit Reasons</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionarymultr
@@ -49,8 +49,8 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="hasError(theForm.get('AdmissionReasons'))" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="hasError(theForm.get('AdmissionReasons'))" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('AdmissionReasons'), 'AdmissionReasons') }}
             </span>
           </div>

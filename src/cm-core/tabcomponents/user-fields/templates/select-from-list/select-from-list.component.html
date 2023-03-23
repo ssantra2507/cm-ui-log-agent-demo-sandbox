@@ -2,7 +2,7 @@
   <div>
     <div class="col">
       <div class="row">
-        <div class="col pl-0">
+        <div class="col">
           <div *ngIf="(to.disabled || this.fieldData.isInquiry) && !to.multiple; else ngSelectTemplate">
             <cm-text
               class="form-control-field"
@@ -12,7 +12,7 @@
             </cm-text>
           </div>
         </div>
-        <div class="col-3 pt-2 pl-2">
+        <div class="col-3 pt-2 ps-2">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>

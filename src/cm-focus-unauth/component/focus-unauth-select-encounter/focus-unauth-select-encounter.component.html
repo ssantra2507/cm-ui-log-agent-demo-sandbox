@@ -1,12 +1,12 @@
 <!-- Main Form -->
 <form [formGroup]="focusForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div class="container-fluid">
-    <div class="form-row">
+    <div class="form-row row">
       <div class="col-md-1"></div>
       <div class="col-md-2">
         <div><label for="searchBy">Search By</label></div>
         <div>
-          <select class="form-control my-auto" formControlName="searchBy">
+          <select class="form-control form-select my-auto" formControlName="searchBy">
             <option value="Name">Name</option>
             <option value="Number">Number</option>
           </select>
@@ -94,13 +94,15 @@
 
   <!-- Patient / Encounter Selection Screens -->
 
-  <div *ngIf="showEncounterTable" #encounterTable class="form-row">
+  <div *ngIf="showEncounterTable" #encounterTable class="form-row row">
     <div class="col-1"></div>
     <div class="col-10 pt-4">
-      <div class="container-fluid border border-rounded border-mediumgrey bg-white pl-0 pr-0">
-        <div class="row ml-2 mr-2">
+      <div
+        class="container-fluid border border-rounded border-mediumgrey bg-whiteps-0 pe-0"
+      >
+        <div class="row ms-2 me-2">
           <div class="col">
-            <span class="dependent-grid-label pl-2 pr-2">{{ this.tableHeader }}</span>
+            <span class="dependent-grid-label ps-2 pe-2">{{ this.tableHeader }}</span>
             <p-table
               [value]="results.Patients"
               [scrollable]="true"
@@ -176,7 +178,7 @@
         <div class="row border-rounded-bottom border-transparent">
           <div class="col">
             <div class="paging-bar" [hidden]="!results.NextExists && !results.PreviousExists">
-              <div class="ml-auto mr-auto float-right">
+              <div class="ml-auto me-auto float-end">
                 <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
                   <button
                     type="button"
@@ -184,7 +186,7 @@
                     [disabled]="!results.PreviousExists"
                     (click)="loadPreviousPatient(table)"
                   >
-                    <i class="fa fa-caret-left fa-sm mr-2"></i>Previous
+                    <i class="fa fa-caret-left fa-sm me-2"></i>Previous
                   </button>
                   <button
                     type="button"
@@ -192,7 +194,7 @@
                     [disabled]="!results.NextExists"
                     (click)="loadNextPatient(table)"
                   >
-                    Next <i class="fa fa-caret-right fa-sm ml-2"></i>
+                    Next <i class="fa fa-caret-right fa-sm ms-2"></i>
                   </button>
                 </div>
               </div>

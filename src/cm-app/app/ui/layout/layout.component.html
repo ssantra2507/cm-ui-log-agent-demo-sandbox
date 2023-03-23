@@ -4,7 +4,7 @@
   <div [ngClass]="{ 'fixed-header-padding': isAuthenticated() }" class="layout-container content-outer">
     <div class="content-outer-inner">
       <div class="main-content-row row">
-        <div class="h-100" [ngClass]="{ 'rde-layout-width': this.authenticationService.isAppModeRDE() }">
+        <div class="col h-100 p-0" [ngClass]="{ 'rde-layout-width': this.authenticationService.isAppModeRDE() }">
           <!-- content area-->
           <div
             [ngClass]="{
@@ -17,7 +17,7 @@
           >
             <app-patheader *ngIf="isPatientSelected() && !hidePatientHeader"></app-patheader>
             <div *ngIf="showRdeFormHeader" class="main-nav pt-3 pb-3 bg-color-dcdcdc">
-              <span class="fs-lg mt-4 pl-4 rdeFormHeaderIpad"
+              <span class="fs-lg mt-4 ps-4 rdeFormHeaderIpad"
                 >{{ this.rdeService.rdeFormHeaderPrefix }} <strong>{{ this.rdeService.rdeFormName }}</strong></span
               >
             </div>

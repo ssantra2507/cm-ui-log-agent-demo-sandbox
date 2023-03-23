@@ -6,18 +6,18 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto over-flow-x-hidden w-100">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
-      <div class="col pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
             <div class="grid-header text-center">
               <label for="Procedures" class="grid-header-label">Other Surgical Team Members</label>
             </div>
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Name</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Position</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Name</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Position</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -28,13 +28,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'SurgTeam'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('Procedures') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="SurgTeam{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -50,7 +50,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -69,7 +69,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="ProvidersMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -137,7 +137,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('SurgTeam')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('SurgTeam') ? 'Less' : 'More' }}
@@ -145,7 +145,7 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('SurgTeam')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('SurgTeam')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('SurgTeam')) }}
           </span>
         </div>
@@ -153,16 +153,16 @@
     </div>
 
     <div class="row top-row">
-      <div class="col pl-0">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
+      <div class="col ps-0">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
             <div class="grid-header text-center">
               <label for="Procedures" class="grid-header-label">Hospital Staff</label>
             </div>
-            <div class="form-row p-0 mr-0">
-              <div class="col grid-header-column-title pl-3 pr-0">Name</div>
-              <div class="col-2 grid-header-column-title pl-0 pr-0">Position</div>
-              <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="form-row row p-0 me-0">
+              <div class="col grid-header-column-title ps-3 pe-0">Name</div>
+              <div class="col-2 grid-header-column-title ps-0 pe-0">Position</div>
+              <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
             </div>
           </div>
         </div>
@@ -173,13 +173,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'HospSupport'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === getCurrentRow('HospSupport') ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="HospSupport{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -195,7 +195,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -214,7 +214,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="EmployeesMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -282,7 +282,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="this.toggleViewMoreOrLess('HospSupport')"
             >
               View {{ this.moreOrLessButtonStateFlags.get('HospSupport') ? 'Less' : 'More' }}
@@ -290,7 +290,7 @@
           </div>
         </div>
         <div class="row validation-row bg-hsl">
-          <span *ngIf="this.isGridInvalid('HospSupport')" class="text-invalid pl-2 ml-2">
+          <span *ngIf="this.isGridInvalid('HospSupport')" class="text-invalid ps-2 ms-2">
             {{ this.gridValidationError(theForm.get('HospSupport')) }}
           </span>
         </div>
