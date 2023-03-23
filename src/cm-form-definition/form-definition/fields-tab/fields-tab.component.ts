@@ -120,25 +120,19 @@ export class FieldsTabComponent
     if (this.isRDE) {
       this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
     } else if (this.isFD) {
-      switch (this.theType) {
-        case 'Process':
-          this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
-          }
-          break;
-        case 'Patient':
-          this.subtabList = FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
-          }
-          break;
-        case 'Encounter':
-          this.subtabList = FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
-          }
-          break;
+      if (this.theType === 'Process') {
+        this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
+        if (this.type === 'GRID') {
+          this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
+        }
+      } else {
+        this.subtabList =
+          this.theType === 'Patient'
+            ? FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|')
+            : FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
+        if (this.type === 'GRID') {
+          this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+        }
       }
     } else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
