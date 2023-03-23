@@ -1,3 +1,6 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
 .normalField {
   font-weight: lighter;
 }
@@ -58,25 +61,25 @@
 }
 .p-datatable .p-datatable-thead,
 .p-datatable-thead > tr > th {
-  border-right-color: #ffffff !important;
+  border-right-color: $whiteback !important;
   font-family: 'Lato';
   font-style: normal;
   font-weight: 700;
   font-size: 12px;
   line-height: 18px;
-  color: #405670;
+  color: $table-header-color;
   height: 30px;
-  background: #d9e4f1 !important;
+  background: $table-header-bg-color !important;
 }
 
 .p-datatable .p-datatable-tbody > tr {
   background: #ffffff;
-  border: 1px solid #c0c7cf !important;
+  border: 1px solid $table-row-border-color !important;
   border-radius: 2px;
   padding: 4px 0px 8px;
   height: 50px;
   font-size: 14px;
-  color: #00586c;
+  color: $table-content-color;
 }
 
 .p-inputtext:enabled:focus {
@@ -103,7 +106,7 @@
 }
 
 .icon-column {
-  width: 4rem;
+  flex: 0 1 60px !important;
   text-align: center;
 }
 
@@ -112,17 +115,13 @@
   line-height: 25px;
 }
 
-.p-datatable-hoverable-rows .p-selectable-row {
-  background: #e6f7fb;
-}
-
 .p-datatable .p-datatable-tbody > tr:hover {
-  background: #e6f7fb !important;
+  background: $table-hover-color !important;
 }
 
 .p-datatable .p-datatable-tbody > tr.p-highlight {
-  background-color: #e6f7fb !important;
-  border: 1px solid #c0c7cf !important;
+  background-color: $table-hover-color !important;
+  border: 1px solid $table-row-border-color !important;
 }
 
 .checkbox {
