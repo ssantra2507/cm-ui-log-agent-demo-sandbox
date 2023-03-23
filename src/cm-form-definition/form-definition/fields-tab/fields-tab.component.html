@@ -25,7 +25,7 @@
             <th class="icon-column"></th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-definitionGridData let-editing="editing">
+        <ng-template pTemplate="body" let-definitionGridData let-editing="editing" let-rowIndex="rowIndex">
           <tr [pSelectableRow]="definitionGridData" [pEditableRow]="definitionGridData">
             <!-- <td>{{ definitionGridData.Criteria }}</td> -->
             <td pEditableColumn>
@@ -78,7 +78,19 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td class="icon-column"><i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i></td>
+            <td *ngIf="!definitionGridData.MemberOf">
+              <p-cellEditor>
+                <ng-template pTemplate="output">
+                  {{ definitionGridData.MemberOf['Name'] }}
+                </ng-template>
+              </p-cellEditor>
+            </td>
+            <td class="icon-column">
+              <i
+                (click)="onLeftMouseClick($event, contextMenu, rowIndex, definitionGridData)"
+                class="si-more-horizontal alloyMenu-More"
+              ></i>
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
@@ -102,6 +114,13 @@
           <br />
         </ng-template>
       </p-table>
+      <p-contextMenu
+        #contextMenu
+        id="ngxalloymew"
+        [model]="items"
+        [appendTo]="'body'"
+        (onHide)="handleHide(!contMenuExpand)"
+      ></p-contextMenu>
     </div>
 
     <!-- this code will remove after subtab integration-->
