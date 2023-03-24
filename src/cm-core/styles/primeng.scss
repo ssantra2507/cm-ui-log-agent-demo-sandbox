@@ -1223,6 +1223,10 @@ span.p-menuitem-icon.fa.fa-star {
   color: $activeLink !important;
 }
 
+.p-menuitem-badge {
+  display: none;
+}
+
 // for the Home Page Configuration we need to invert the background color so that the top section is filled, not the bottom.
 
 body .p-radiobutton {

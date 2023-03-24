@@ -584,7 +584,6 @@ input[type='number']::-webkit-inner-spin-button {
 .encounter-table-data {
   background: transparent !important;
   border: 0 !important;
-  display: block !important;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -602,7 +601,6 @@ input[type='number']::-webkit-inner-spin-button {
   border-right: 1px solid $greyback !important;
   font-weight: bold;
   background: transparent !important;
-  display: block !important;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -629,7 +627,6 @@ input[type='number']::-webkit-inner-spin-button {
   border-right: 1px solid $mediumgrey !important;
   font-weight: bold;
   background: transparent !important;
-  display: block !important;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -698,7 +695,6 @@ input[type='number']::-webkit-inner-spin-button {
   white-space: nowrap;
   line-height: 26px;
   height: 28px;
-  display: block !important;
 }
 
 .dictionary-lookup-data-disabled {
@@ -708,7 +704,6 @@ input[type='number']::-webkit-inner-spin-button {
   white-space: nowrap;
   line-height: 26px;
   height: 28px;
-  display: block !important;
 }
 
 .dictionary-lookup-header {

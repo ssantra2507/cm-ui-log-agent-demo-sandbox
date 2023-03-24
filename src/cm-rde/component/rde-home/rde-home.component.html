@@ -134,7 +134,7 @@
           <!-- Facility Lookup Screen -->
           <div class="col-md-5 text-start field-area" [style.display]="showFacilityLookup ? 'block' : 'none'">
             <div class="form-row row form-facility">
-              <div class="col-md-4 padd-left">
+              <div class="col-md-4 ps-0">
                 <label
                   for="Facility"
                   class="rde-label-tool-tip ipad-label-border ipad-label"
@@ -146,7 +146,7 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown custom-fit-dictionary"
+                class="col-md-5 ipad-col-md-12 ps-0 form-icon-wrapper facility-dropdown custom-fit-dictionary"
                 placement="top"
               >
                 <cm-dictionary
@@ -158,7 +158,7 @@
               </div>
               <div
                 *ngIf="!facilityIsDictionary"
-                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
+                class="col-md-5 ipad-col-md-12 ps-0 form-icon-wrapper facility-dropdown"
                 appLongPress
                 #Name="bs-tooltip"
                 [tooltip]="facilityName ? facilityName : ''"
@@ -179,7 +179,7 @@
               </div>
             </div>
             <div class="form-row row form-facility mt-2">
-              <div class="col-md-4 padd-left label-affected">
+              <div class="col-md-4 ps-0 label-affected">
                 <label
                   for="eventDate"
                   class="rde-label-tool-tip ipad-label-border ipad-event-date-label"
@@ -201,7 +201,7 @@
               </div>
             </div>
             <div class="form-row row form-facility mt-2 ipad-aff-individual-label pt-2">
-              <div class="col-md-4 mt-2 padd-left label-affected">
+              <div class="col-md-4 mt-2 ps-0 label-affected">
                 <label
                   for="entryType"
                   class="rde-label-tool-tip ipad-label-border ipad-label"
@@ -301,7 +301,7 @@
           </div>
           <div class="radio-item radio-lg">
             <label
-              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing padd-left lh-14-px ps-3"
+              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 lh-14-px"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
               for="nameSearchType"
             >
@@ -319,7 +319,7 @@
               <span class="radiobuttonlabel search-label ipad-alignment">Name</span>
             </label>
             <label
-              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing padd-left lh-14-px ps-3"
+              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 lh-14-px"
               [ngClass]="{ 'radio-disable': blockLookupByNumber }"
               for="numberSearchType"
             >
