@@ -22,9 +22,10 @@
         <div class="row h-100">
           <div class="col d-xs-none d-sm-flex d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-11 col-xs-12 bg-white form-area sympl-grid pl-0 pr-0">
-            <div #tabpanel class="bg-white form-area br-1 p-relative md:sympl-col-12 h-100 pl-0 pr-0" [ngClass]="{
+            <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 px-0 p-relative md:sympl-col-12 h-100"
+              [ngClass]="{
                 hide: viewTabData === true || tabstatus === true,
-                'lg:sympl-col-11 expanded width-95': tabPanelStatus === true,
+                'lg:sympl-col-12 expanded': tabPanelStatus === true,
                 'lg:sympl-col-6': tabPanelStatus === false
               }">
               <div class="boxcover mt-4 mt-md-3" (click)="togglePanel(!tabPanelStatus, false)">
@@ -34,16 +35,16 @@
               </div>
               <sympl-tabs has-separator="false" active-index="0" class="remove-outline tabstyle"
                 has-extended-separator="false">
-                <sympl-tab name="Fields" class="mt-3">
+                <sympl-tab name="Fields">
                   <cm-app-fields-tab [theModel]="fieldsTabData"
                     [displayDeactivatedItems]="displayDeactivatedItems"></cm-app-fields-tab>
                 </sympl-tab>
-                <sympl-tab name="Rules" class="mt-3"> Rules </sympl-tab>
-                <sympl-tab *ngIf="isFD" name="Qualifying Criteria" class="mt-3">Qualifying Criteria</sympl-tab>
-                <sympl-tab name="Form" class="mt-3">Form</sympl-tab>
+                <sympl-tab name="Rules"> Rules </sympl-tab>
+                <sympl-tab *ngIf="isFD" name="Qualifying Criteria">Qualifying Criteria</sympl-tab>
+                <sympl-tab name="Form">Form</sympl-tab>
 
-                <sympl-tab *ngIf="isRDE" name="Description" class="mt-3">Description </sympl-tab>
-                <sympl-tab *ngIf="isRDE" name="Save Options" class="mt-3">Save Options </sympl-tab>
+                <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
+                <sympl-tab *ngIf="isRDE" name="Save Options">Save Options </sympl-tab>
               </sympl-tabs>
             </div>
 
