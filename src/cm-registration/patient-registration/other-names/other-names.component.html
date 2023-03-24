@@ -21,6 +21,7 @@
               [showNoEntriesMessage]="true"
               maxlength="100"
               (changed)="onUIControlValueChange('PreviousPatientName', $event)"
+              (keydown)="onKeyPress($event)"
             ></cm-multitext>
           </div>
         </div>
