@@ -25,21 +25,25 @@
 .tooltip-top .tooltip-arrow:before,
 .tooltip-top .tooltip-arrow {
   border-top-color: $conduentblue;
+  position: absolute;
 }
 
 .tooltip-bottom .tooltip-arrow:before,
 .tooltip-bottom .tooltip-arrow {
   border-bottom-color: $conduentblue;
+  position: absolute;
 }
 
 .tooltip-left .tooltip-arrow:before,
 .tooltip-left .tooltip-arrow {
   border-left-color: $conduentblue;
+  position: absolute;
 }
 
 .tooltip-right .tooltip-arrow:before,
 .tooltip-right .tooltip-arrow {
   border-right-color: $conduentblue;
+  position: absolute;
 }
 
 /* This change is being made globally so that all tooltips are left aligned.  This is in reference to bug 247068 and is the suggested design by Susan. */

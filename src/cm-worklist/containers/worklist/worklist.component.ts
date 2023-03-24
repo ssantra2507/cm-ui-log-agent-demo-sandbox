@@ -6,7 +6,6 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  ElementRef,
   HostListener,
   OnDestroy,
   OnInit,
@@ -15,7 +14,6 @@ import {
 } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import * as JQuery from 'jquery';
 import { BsModalRef, BsModalService, ModalOptions } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -383,6 +381,7 @@ export class WorklistComponent
         clearInterval(checkScrollableElement);
         const events = 'scroll wheel DOMMouseScroll mousewheel keyup'.split(' ');
         events.forEach((event) =>
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           this.wlTable.wrapperViewChild.nativeElement.addEventListener(event, this.onWorkListScroll)
         );
         this.isLoaded = true;

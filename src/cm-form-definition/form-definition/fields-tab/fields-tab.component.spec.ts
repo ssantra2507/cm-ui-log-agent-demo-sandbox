@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ActivatedRoute } from '@angular/router';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
+import { ResponseDropDownType, UFDResponseTypes } from 'src/cm-model/form-definition';
 
 import { FieldsTabComponent } from './fields-tab.component';
 
@@ -11,6 +13,7 @@ describe('FieldsTabComponent', () => {
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
   let modalService: BsModalService;
+  let route: ActivatedRoute;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -31,6 +34,46 @@ describe('FieldsTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+    expect(component.ngOnInit).toHaveBeenCalled();
+  });
+
+  describe(`ngOnInit`, () => {
+    it(`should Initialize Page IS RDE `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDR';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isRDE).toBe(true);
+
+      // Assert
+    });
+    it(`should Initialize Page IS RDE `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEEHE';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isRDE).toBe(true);
+
+      // Assert
+    });
+    it(`should Initialize Page IS RDE `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDP';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isRDE).toBe(true);
+
+      // Assert
+    });
   });
 
   describe(`ngOnChanges`, () => {
@@ -342,6 +385,295 @@ describe('FieldsTabComponent', () => {
     it(`should handle checkDynamicTab`, () => {
       const subTab: string = 'test';
       component.checkDynamicTab(subTab);
+    });
+  });
+
+  describe(`getResponseTypes`, () => {
+    it(`should handle getResponseTypes`, () => {
+      const eventdata: any = {
+        data: {
+          AddValidationResponseType: '',
+          Active: true,
+          AgeRange: '',
+          CategoricalSourceField: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          CategoricalSourceFieldID: '',
+          Criteria: 'AXK 69701',
+          CriteriaCode: 'TB01',
+          CriteriaInstructions: '',
+          DictionaryNumber: 'None',
+          DataEntryPrompt: '',
+          DefaultAreaCode: '',
+          DDFieldIdentifier: '',
+          DDFieldLFN: '',
+          DictionaryEntryCriteria: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictLUFilter: '',
+          DictTermsToUse: 'None',
+          Display: '',
+          DisplayOrder: '1',
+          SubcritDisplayOrder: 'None',
+          StartCombinedFieldID: '',
+          EndCombinedFieldID: '',
+          StartDateFieldID: '',
+          EndDateFieldID: '',
+          StartTimeFieldID: '',
+          EndTimeFieldID: '',
+          FieldHeight: '750',
+          FieldID: 4,
+          FieldValidation: '',
+          FieldWidth: '210',
+          GroupID: '',
+          HideInStandardReports: false,
+          HTMLCode: '',
+          ImageFile: '',
+          LayoutColumn: '',
+          LayoutRow: '',
+          LocationToStore: '',
+          Mandatory: false,
+          MaxFieldLength: '',
+          Module: '',
+          NumericValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PatientExplorerColHeader: '',
+          PatientExplorerDisplayField: false,
+          PromptAlignment: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PromptID: '',
+          PromptIsBlank: false,
+          PromptWidth: '',
+          ProcessFocusLkupColHeader: '',
+          ProcessFocusLookUpField: false,
+          ProviderType: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          Readonly: false,
+          ResponseValidation: {
+            OID: 27,
+            Name: 'SELECT SINGLE',
+            Code: 'TB',
+          },
+          Saved: true,
+          SecureComments: false,
+          Sex: '',
+          SystemField: false,
+          TabName: '',
+          TextValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictionaryNo: 0,
+          DisplayOnGrid: false,
+        },
+      };
+      const actualResult = component.getResponseTypes(eventdata);
+      expect(actualResult).toEqual(ResponseDropDownType);
+    });
+    it(`should handle getResponseTypes select multiple`, () => {
+      const eventdata: any = {
+        data: {
+          AddValidationResponseType: '',
+          Active: true,
+          AgeRange: '',
+          CategoricalSourceField: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          CategoricalSourceFieldID: '',
+          Criteria: 'AXK 69701',
+          CriteriaCode: 'TB01',
+          CriteriaInstructions: '',
+          DictionaryNumber: 'None',
+          DataEntryPrompt: '',
+          DefaultAreaCode: '',
+          DDFieldIdentifier: '',
+          DDFieldLFN: '',
+          DictionaryEntryCriteria: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictLUFilter: '',
+          DictTermsToUse: 'None',
+          Display: '',
+          DisplayOrder: '1',
+          SubcritDisplayOrder: 'None',
+          StartCombinedFieldID: '',
+          EndCombinedFieldID: '',
+          StartDateFieldID: '',
+          EndDateFieldID: '',
+          StartTimeFieldID: '',
+          EndTimeFieldID: '',
+          FieldHeight: '750',
+          FieldID: 4,
+          FieldValidation: '',
+          FieldWidth: '210',
+          GroupID: '',
+          HideInStandardReports: false,
+          HTMLCode: '',
+          ImageFile: '',
+          LayoutColumn: '',
+          LayoutRow: '',
+          LocationToStore: '',
+          Mandatory: false,
+          MaxFieldLength: '',
+          Module: '',
+          NumericValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PatientExplorerColHeader: '',
+          PatientExplorerDisplayField: false,
+          PromptAlignment: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PromptID: '',
+          PromptIsBlank: false,
+          PromptWidth: '',
+          ProcessFocusLkupColHeader: '',
+          ProcessFocusLookUpField: false,
+          ProviderType: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          Readonly: false,
+          ResponseValidation: {
+            OID: 27,
+            Name: 'SELECT MULTIPLE',
+            Code: 'TB',
+          },
+          Saved: true,
+          SecureComments: false,
+          Sex: '',
+          SystemField: false,
+          TabName: '',
+          TextValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictionaryNo: 0,
+          DisplayOnGrid: false,
+        },
+      };
+      const actualResult = component.getResponseTypes(eventdata);
+      expect(actualResult).toBe(ResponseDropDownType);
+    });
+
+    it(`should handle getResponseTypes `, () => {
+      const eventdata: any = {
+        data: {
+          AddValidationResponseType: '',
+          Active: true,
+          AgeRange: '',
+          CategoricalSourceField: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          CategoricalSourceFieldID: '',
+          Criteria: 'AXK 69701',
+          CriteriaCode: 'TB01',
+          CriteriaInstructions: '',
+          DictionaryNumber: 'None',
+          DataEntryPrompt: '',
+          DefaultAreaCode: '',
+          DDFieldIdentifier: '',
+          DDFieldLFN: '',
+          DictionaryEntryCriteria: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictLUFilter: '',
+          DictTermsToUse: 'None',
+          Display: '',
+          DisplayOrder: '1',
+          SubcritDisplayOrder: 'None',
+          StartCombinedFieldID: '',
+          EndCombinedFieldID: '',
+          StartDateFieldID: '',
+          EndDateFieldID: '',
+          StartTimeFieldID: '',
+          EndTimeFieldID: '',
+          FieldHeight: '750',
+          FieldID: 4,
+          FieldValidation: '',
+          FieldWidth: '210',
+          GroupID: '',
+          HideInStandardReports: false,
+          HTMLCode: '',
+          ImageFile: '',
+          LayoutColumn: '',
+          LayoutRow: '',
+          LocationToStore: '',
+          Mandatory: false,
+          MaxFieldLength: '',
+          Module: '',
+          NumericValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PatientExplorerColHeader: '',
+          PatientExplorerDisplayField: false,
+          PromptAlignment: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          PromptID: '',
+          PromptIsBlank: false,
+          PromptWidth: '',
+          ProcessFocusLkupColHeader: '',
+          ProcessFocusLookUpField: false,
+          ProviderType: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          Readonly: false,
+          ResponseValidation: {
+            OID: 27,
+            Name: 'Tab',
+            Code: 'TB',
+          },
+          Saved: true,
+          SecureComments: false,
+          Sex: '',
+          SystemField: false,
+          TabName: '',
+          TextValidation: {
+            OID: 0,
+            Name: '',
+            Code: '',
+          },
+          DictionaryNo: 0,
+          DisplayOnGrid: false,
+        },
+      };
+      const actualResult = component.getResponseTypes(eventdata);
+      expect(actualResult).toBe(UFDResponseTypes);
     });
   });
 });

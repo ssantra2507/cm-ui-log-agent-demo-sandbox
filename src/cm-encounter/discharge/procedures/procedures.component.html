@@ -8,9 +8,9 @@
     class="ipad-form-mb min-w-100-percent"
   >
     <div class="bg-whiteback">
-      <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+      <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
         <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-          <div class="form-row border-gray p-0">
+          <div class="form-row row border-gray p-0">
             <div class="col-7 grid-header px-2 py-0"><label>Procedure</label></div>
             <div class="col grid-header px-2 py-0"><label>Provider</label></div>
             <div class="col grid-header px-1 py-0"><label>Date</label></div>
@@ -33,13 +33,13 @@
       >
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-          class="form-row p-0 m-0 bg-fff"
+          class="form-row row p-0 m-0 bg-fff"
           [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
           formGroupName="{{ i }}"
           id="ProceduresGrid{{ i }}"
         >
           <div
-            class="col-7 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            class="col-7 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
             <cm-dictionary
@@ -58,7 +58,7 @@
             ></cm-dictionary>
           </div>
           <div
-            class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
           >
             <cm-dictionary
               name="ProcedureProvider"
@@ -73,7 +73,7 @@
             ></cm-dictionary>
           </div>
           <div
-            class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2Ks my-1"
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2Ks my-1"
           >
             <cm-date
               name="DateOfProcedure"
@@ -151,7 +151,7 @@
         <div class="btn-view-more-less-container">
           <button
             type="button"
-            class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+            class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
             (click)="toggleProceduresBtnClicked()"
           >
             View {{ isProceduresTabBtnClicked ? 'Less' : 'More' }}
@@ -170,15 +170,15 @@
           <div *ngIf="isProcedureDependentGridExpanded; else collapsed">
             <div #proceduresgrid class="border border-rounded border-mediumgrey bg-white mt-2 px-3">
               <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-                <i class="fa fa-caret-down mr-1 cm-twisty-icon-size"></i>
+                <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
               </span>
               <!-- Anesthesiologist / Anesthesia Type / Anesthesia Risk -->
               <div class="row top-row">
                 <div class="col-sm-4 py-0 px-0">
-                  <div class="form-row">
-                    <div class="col-lg-6 pr-2 col-md-12"><label for="anesthesiologist">Anesthesiologist</label></div>
-                    <div class="col-lg-6 col-md-12 pl-lg-2 form-icon-wrapper">
+                  <div class="form-row row">
+                    <div class="col-lg-6 pe-2 col-md-12"><label for="anesthesiologist">Anesthesiologist</label></div>
+                    <div class="col-lg-6 col-md-12 ps-lg-2 form-icon-wrapper">
                       <cm-dictionary
                         name="anesthesiologist"
                         formControlName="Anesthesiologist"
@@ -190,11 +190,11 @@
                     </div>
                   </div>
                   <div class="row validation-row">
-                    <div class="ml-auto pl-4 col-lg-7 col-md-12"></div>
+                    <div class="ml-auto ps-4 col-lg-7 col-md-12"></div>
                   </div>
                 </div>
                 <div class="col-sm-4 py-0 px-0">
-                  <div class="form-row">
+                  <div class="form-row row">
                     <div class="col-lg-5 col-md-12 text-wrap">
                       <label for="anesthesiaType">Anesthesia Type</label>
                     </div>
@@ -211,7 +211,7 @@
                   </div>
                 </div>
                 <div class="col-sm-4 py-0 px-0">
-                  <div class="form-row">
+                  <div class="form-row row">
                     <div class="col-lg-5 col-md-12 text-wrap">
                       <label for="anesthesiaRisk">Anesthesia Risk</label>
                     </div>
@@ -231,11 +231,11 @@
               <!-- Surgical Class / Source -->
               <div class="row">
                 <div class="col-sm-8 py-0 px-0">
-                  <div class="form-row">
+                  <div class="form-row row">
                     <div class="col-lg-2 col-md-12"><label for="surgicalClass">Surgical Class</label></div>
                     <div class="col-lg-10 col-md-12 form-icon-wrapper">
-                      <div class="form-row pr-1 pl-lg-2 pl-sm-0">
-                        <div class="ml-auto col-lg-11 col-md-12 pr-0 form-icon-wrapper">
+                      <div class="form-row row justify-content-end pe-1 ps-lg-2 ps-sm-0">
+                        <div class="ml-auto col-lg-11 col-md-12 pe-0 form-icon-wrapper">
                           <cm-dictionarylocal
                             name="surgicalClass"
                             formControlName="SurgicalClass"
@@ -252,8 +252,8 @@
                   </div>
                 </div>
                 <div class="col-sm-4 py-0 px-0">
-                  <div class="form-row">
-                    <div class="col-lg-5 col-md-12 pl-1">
+                  <div class="form-row row">
+                    <div class="col-lg-5 col-md-12 ps-1">
                       <label for="source">Source</label>
                     </div>
                     <div class="col-lg-7 col-md-12 form-icon-wrapper">
@@ -270,7 +270,7 @@
               <!-- CPT Modifier -->
               <div class="row cpt-modifier">
                 <div class="col py-0 px-0">
-                  <div class="form-row">
+                  <div class="form-row row">
                     <div class="col-lg-2 col-md-12 control-line-height">
                       <label>CPT Modifier</label>
                     </div>
@@ -292,7 +292,7 @@
                     </div>
                   </div>
                   <div class="row validation-row">
-                    <div class="ml-auto mr-lg-1 col-lg-10 col-md-12">
+                    <div class="ml-auto me-lg-1 col-lg-10 col-md-12">
                       <span
                         *ngIf="hasError(this.theForm.get(['Procedures', 0])?.get('CPTModifierDetails'))"
                         class="text-invalid"
@@ -314,7 +314,7 @@
             <div (click)="toggleExpandCollapseBtn()">
               <span [ngClass]="getDependentGridClass(isProcedureDependentGridExpanded)" class="cm-twisty-icon px-2">
                 <span #collapseTitle class="mr-4">
-                  <i class="fa fa-caret-right mr-1 cm-twisty-icon-size"></i>
+                  <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
                   <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
                 </span>
                 <span #firtFieldLabel class="mr-3 cm-text-align">
@@ -326,10 +326,10 @@
         </div>
       </div>
     </div>
-    <div class="ml-1 mr-1 pr-2 pl-2">
+    <div class="ml-1 me-1 pe-2 ps-2">
       <!-- CPT Modifier -->
-      <div class="row pt-3 pr-2 pb-1 pl-2">
-        <div class="col-lg-2 col-md-12 pl-0 control-line-height">
+      <div class="row pt-3 pe-2 pb-1 ps-2">
+        <div class="col-lg-2 col-md-12 ps-0 control-line-height">
           <label>Consultants</label>
         </div>
         <div
@@ -346,7 +346,7 @@
         </div>
       </div>
       <div class="row validation-row">
-        <div class="ml-auto col-lg-10 col-md-12 pl-1">
+        <div class="ml-auto col-lg-10 col-md-12 ps-1">
           <!-- <span class="text-invalid">This is Required Feild</span> -->
           <span *ngIf="isInvalid('Consultants')" class="text-invalid">Duplicate entries found.</span>
         </div>

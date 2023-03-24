@@ -6,18 +6,18 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto over-flow-x-hidden w-100">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Result ID</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="ResultID"></cm-text>
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('ResultID')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('ResultID')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('ResultID'), 'Result ID') }}
             </span>
           </div>
@@ -26,16 +26,16 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Culture Source</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="CultureSource" dictionary="Source"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Culture Site</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="CultureSite"></cm-text>
@@ -45,16 +45,16 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Collection Location</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="CultureLocation" dictionary="Locations"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Room</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="CollectRoom"></cm-text>
@@ -64,8 +64,8 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Collection Date</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-date
@@ -82,20 +82,20 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('CollectDate')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('CollectDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('CollectDate'), 'Collection Date') }}
             </span>
           </div>
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('CollectTime')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('CollectTime')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('CollectTime'), 'Time') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Received Date</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-date
@@ -112,13 +112,13 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('ReceivedDate')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('ReceivedDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('ReceivedDate'), 'Received Date') }}
             </span>
           </div>
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('ReceivedTime')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('ReceivedTime')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('ReceivedTime'), 'Time') }}
             </span>
           </div>
@@ -127,16 +127,16 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Ordering Provider</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="OrderingProvider" dictionary="Providers"></cm-dictionary>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Diagnostic Test</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="DiagnosticTest" dictionary="DiagnosticTest"></cm-dictionary>
@@ -146,8 +146,8 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Order Number</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="OrderNumber"></cm-text>
@@ -157,8 +157,8 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Result Status</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="ResultStatus"></cm-text>
@@ -168,8 +168,8 @@
     </div>
 
     <div class="row top-row">
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Status Date</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-date
@@ -186,20 +186,20 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('StatusDate')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('StatusDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('StatusDate'), 'Status Date') }}
             </span>
           </div>
-          <div class="col-lg-3 col-md-12 ml-auto">
-            <span *ngIf="isInvalid('StatusTime')" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-3 col-md-12 ms-auto">
+            <span *ngIf="isInvalid('StatusTime')" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('StatusTime'), 'Time') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-6 col-lg-6 py-0 pl-0 pr-0">
-        <div class="form-row left-padding">
+      <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+        <div class="form-row row start-padding">
           <div class="col-lg-3 col-md-12"><label>Result Review Status</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="ResultReviewStatus" dictionary="InfResultReviewStatus"></cm-dictionary>

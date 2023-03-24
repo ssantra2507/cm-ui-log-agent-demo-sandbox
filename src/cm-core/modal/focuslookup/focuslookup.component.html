@@ -6,7 +6,7 @@
         {{ title }}
       </div>
     </div>
-    <div class="col-2 modal-header text-right">
+    <div class="col-2 modal-header text-end">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal"
@@ -19,7 +19,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="close()"
       >
@@ -33,7 +33,7 @@
   <form #searchForm="ngForm">
     <div class="p-0 m-0" *ngIf="this.selectedPatientText">
       <div class="row mx-2">
-        <div class="col p-1 font-weight-bold text-conduentblue">Select {{ focusType }}Focus</div>
+        <div class="col p-1 fw-bold text-conduentblue">Select {{ focusType }}Focus</div>
       </div>
       <div class="row mx-2">
         <div class="col p-1">
@@ -43,7 +43,7 @@
     </div>
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
-        <div class="font-weight-bold">Focus</div>
+        <div class="fw-bold">Focus</div>
         <div class="wrapper-search_add">
           <div class="form-icon-wrapper mt-2">
             <cm-dictionary
@@ -59,7 +59,7 @@
             ></cm-dictionary>
           </div>
           <div
-            class="add-focus_definition-btn align-self-start ml-3"
+            class="add-focus_definition-btn align-self-start ms-3"
             *ngIf="cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD'"
           >
             <button
@@ -68,7 +68,7 @@
               [adaptivePosition]="false"
               #fdAdd="bs-tooltip"
               tooltipFadeDuration="1500"
-              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 mr-1 ml-0"
+              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 me-1 ms-0"
             >
               <i class="fa fa-plus fa-sm info-btn-alignment"></i>
             </button>
@@ -81,7 +81,7 @@
         <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box">
           <span class="dependent-grid-label px-2" [innerText]="'Or, Go Directly to Form'"></span>
           <div class="col p-1 align-self-end">
-            <div class="font-weight-bold">Focus ID</div>
+            <div class="fw-bold">Focus ID</div>
           </div>
           <div class="row mx-2 mt-2">
             <div class="col p-0 align-self-end">

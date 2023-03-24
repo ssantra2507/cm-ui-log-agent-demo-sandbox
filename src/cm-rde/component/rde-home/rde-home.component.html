@@ -28,8 +28,8 @@
     <div class="container-fluid">
       <div class="row rde-form-title mt-3">
         <div class="col-md-2"></div>
-        <div class="col-md-6 text-left rde-ipad-title fa-md">
-          <span class="font-weight-bold">
+        <div class="col-md-6 text-start rde-ipad-title fa-md">
+          <span class="fw-bold">
             {{ formTitle }}
           </span>
           <span *ngIf="this.formTitle === 'Form Selected '" class="rde-ipad-sub-title">
@@ -39,7 +39,7 @@
         <div class="col-md-2 ipad-help-button custom-bottom-5-px">
           <button
             type="button"
-            class="btn float-right btn-primary btn-circle btn-circle-xs"
+            class="btn float-end btn-primary btn-circle btn-circle-xs"
             aria-label="Help"
             (click)="loadHelpDocument()"
           >
@@ -63,8 +63,11 @@
             {{ this.rdeService.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
-          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-left radio-group-padd-left pl-1">
-            <label class="radiohidedefault type-risk-label lh-14-px" for="typeRisk">
+          <div
+            *ngIf="!this.rdeService.singleFormType"
+            class="col-md-7 text-start radio-group-padd-left ps-1"
+          >
+            <label class="radiohidedefault type-risk-label lh-14-px"for="typeRisk">
               <input
                 class="radio-input"
                 type="radio"
@@ -78,7 +81,7 @@
               <span class="radiobuttonlabel radio-padd-left">Risk</span>
             </label>
 
-            <label class="radiohidedefault mr-3 type-pat-rel-label lh-14-px" for="typePatRel">
+            <label class="radiohidedefault me-3 type-pat-rel-label lh-14-px" for="typePatRel">
               <input
                 class="radio-input"
                 type="radio"
@@ -98,7 +101,7 @@
         <div class="row selected-form-dtl p-0">
           <div class="col-md-2"></div>
           <!-- Form Selection -->
-          <div *ngIf="this.rdeForm.controls.formType.value" class="col-md-3 text-left list-box-area">
+          <div *ngIf="this.rdeForm.controls.formType.value" class="col-lg-3 text-start list-box-area">
             <p-listbox
               #rdeListbox
               [options]="forms"
@@ -120,7 +123,7 @@
                   <i
                     [tooltip]="tooltip"
                     *ngIf="form.value.HelpText"
-                    class="fa fa-info-circle ml-2 text-conduentblue"
+                    class="fa fa-info-circle ms-2 text-conduentblue"
                     container="body"
                   ></i>
                   <i class="right-arrow ipad-arrow-align"></i>
@@ -129,8 +132,8 @@
             </p-listbox>
           </div>
           <!-- Facility Lookup Screen -->
-          <div class="col-md-5 text-left field-area" [style.display]="showFacilityLookup ? 'block' : 'none'">
-            <div class="form-row form-facility">
+          <div class="col-md-5 text-start field-area" [style.display]="showFacilityLookup ? 'block' : 'none'">
+            <div class="form-row row form-facility">
               <div class="col-md-4 padd-left">
                 <label
                   for="Facility"
@@ -143,7 +146,7 @@
               </div>
               <div
                 *ngIf="facilityIsDictionary"
-                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown"
+                class="col-md-5 ipad-col-md-12 padd-left form-icon-wrapper facility-dropdown custom-fit-dictionary"
                 placement="top"
               >
                 <cm-dictionary
@@ -175,7 +178,7 @@
                 ></p-dropdown>
               </div>
             </div>
-            <div class="form-row form-facility mt-2">
+            <div class="form-row row form-facility mt-2">
               <div class="col-md-4 padd-left label-affected">
                 <label
                   for="eventDate"
@@ -197,7 +200,7 @@
                 </div>
               </div>
             </div>
-            <div class="form-row form-facility mt-2 ipad-aff-individual-label pt-2">
+            <div class="form-row row form-facility mt-2 ipad-aff-individual-label pt-2">
               <div class="col-md-4 mt-2 padd-left label-affected">
                 <label
                   for="entryType"
@@ -210,7 +213,7 @@
               </div>
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
-                  <div class="col-md-12 pl-0">
+                  <div class="col-md-12 ps-0">
                     <label class="radiohidedefault patient-type-label lh-14-px" for="patientType">
                       <input
                         class="radio-input"
@@ -227,8 +230,8 @@
                   </div>
                 </div>
                 <div class="row">
-                  <div class="col-md-12 pl-0">
-                    <label class="radiohidedefault mr-3 non-patient-type-label lh-14-px" for="nonpatientType">
+                  <div class="col-md-12 ps-0">
+                    <label class="radiohidedefault me-3 non-patient-type-label lh-14-px" for="nonpatientType">
                       <input
                         class="radio-input"
                         type="radio"
@@ -245,11 +248,11 @@
                 </div>
               </div>
             </div>
-            <div class="form-row rmv-padding-left">
+            <div class="form-row row ps-0">
               <div class="col-md-4 btn-spacing"></div>
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
-                  <div class="col lower-btn-section d-flex rmv-padding-left">
+                  <div class="col lower-btn-section d-flex ps-0">
                     <button
                       class="btn btn-primary btn-rounded m-2 ipad-next-button custom-btn-style"
                       [disabled]="
@@ -280,13 +283,13 @@
       <div class="first-row ipad-input-ml">
         <div class="form-item item-facility lg-d">
           <label for="FacilityName" class="search-label padd-top-label">Facility</label>
-          <div class="search-textbox ipad-facility-w col-xl-3 rmv-padding-left">
+          <div class="search-textbox ipad-facility-w col-xl-3 ps-0">
             <cm-text formControlName="FacilityName" [readonly]="true"></cm-text>
           </div>
         </div>
         <div class="form-item item-edate lg-d mt-10">
           <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
-          <div class="search-textbox ipad-event-w input-width col-xl-3 rmv-padding-left">
+          <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
             <cm-date formControlName="eventDateReadOnly" [readonly]="true"></cm-date>
           </div>
         </div>
@@ -298,7 +301,7 @@
           </div>
           <div class="radio-item radio-lg">
             <label
-              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing padd-left lh-14-px pl-3"
+              class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing padd-left lh-14-px ps-3"
               [ngClass]="{ 'radio-disable': blockLookupByName }"
               for="nameSearchType"
             >
@@ -316,7 +319,7 @@
               <span class="radiobuttonlabel search-label ipad-alignment">Name</span>
             </label>
             <label
-              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing padd-left lh-14-px pl-3"
+              class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing padd-left lh-14-px ps-3"
               [ngClass]="{ 'radio-disable': blockLookupByNumber }"
               for="numberSearchType"
             >
@@ -346,7 +349,7 @@
               "
               >Last Name</label
             >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
               <cm-text formControlName="LastName"></cm-text>
             </div>
             <div
@@ -369,7 +372,7 @@
               "
               >First Name</label
             >
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
               <cm-text formControlName="FirstName"></cm-text>
             </div>
             <div
@@ -386,7 +389,7 @@
         <div class="search-input item-search" *ngIf="rdeForm.controls.searchType.value === 'numberSearch'">
           <div class="form-item search-number lg-d mt-10">
             <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
               <cm-text formControlName="IDNumber"></cm-text>
             </div>
             <div
@@ -399,7 +402,7 @@
 
           <div class="form-item search-number lg-d mt-10">
             <label for="IDType" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Type</label>
-            <div class="form-icon-wrapper search-textbox input-width col-xl-3 rmv-padding-left">
+            <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
               <cm-dictionary formControlName="IDType" dictionary="IDType" [cmclass]="'form-icon-field'"></cm-dictionary>
             </div>
             <div
@@ -414,7 +417,7 @@
       <div class="third-row ipad-buttons-bottom-padd">
         <div class="action-buttons ipad-search-wh">
           <button
-            class="btn btn-primary btn-rounded my-2 mr-2 btn-custom-w-112-px"
+            class="btn btn-primary btn-rounded my-2 me-2 btn-custom-w-112-px"
             (click)="showPatientEncounterLookup()"
             [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
           >
@@ -429,7 +432,7 @@
           </button>
         </div>
       </div>
-      <div class="form-row ipad-form-mb" *ngIf="showEncounterTable">
+      <div class="form-row row ipad-form-mb" *ngIf="showEncounterTable">
         <lib-rde-encounter-component
           #encounterTable
           [patientResults]="patientResults"

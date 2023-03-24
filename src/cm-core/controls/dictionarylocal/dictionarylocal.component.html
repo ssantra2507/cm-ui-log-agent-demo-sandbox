@@ -10,9 +10,6 @@
     </div>
   </div>
 </ng-template>
-<div class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results" *ngIf="noResult">
-  No results found.
-</div>
 <div
   appLongPress
   #Name="bs-tooltip"
@@ -71,3 +68,6 @@
   (click)="openDictionarySearch()"
   [tabindex]="tabIDX"
 ></button>
+<div class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results" *ngIf="noResult">
+  No results found.
+</div>

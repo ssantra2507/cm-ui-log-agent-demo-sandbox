@@ -1,11 +1,11 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto w-100 over-flow-x-hidden">
     <!-- Discharge Date / Discharge Time / LOS(Days) -->
     <div class="row top-row">
-      <div class="col-sm-4 col-lg-5 py-0 pl-0 pr-0">
-        <div class="form-row">
-          <div class="col-lg-4 col-md-12"><label for="dischargedate">Discharge Date</label></div>
-          <div class="ml-auto col-lg-5 col-md-12 pl-0 form-icon-wrapper">
+      <div class="col-sm-4 col-lg-5 py-0 ps-0 pe-0">
+        <div class="form-row row">
+          <div class="col-lg-5 col-md-12"><label for="dischargedate">Discharge Date</label></div>
+          <div class="ml-auto col-lg-5 col-md-12 ps-0 form-icon-wrapper">
             <cm-date
               formControlName="EndDate"
               (changed)="onDateChange()"
@@ -17,7 +17,7 @@
         </div>
         <div class="row validation-row">
           <div
-            class="ml-lg-auto ml-sm-3 pt-0 col-sm-12 col-lg-7 py-0 pl-lg-1 pl-sm-0 pr-0 cm-validation-date form-icon-wrapper"
+            class="ml-lg-auto ms-sm-3 pt-0 col-sm-12 col-lg-7 py-0 ps-lg-1 ps-sm-0 pe-0 cm-validation-date form-icon-wrapper"
           >
             <span *ngIf="isInvalid('EndDate')" class="text-invalid">{{
               validationError(theForm.get('EndDate'), 'Start Date')
@@ -25,12 +25,12 @@
           </div>
         </div>
       </div>
-      <div class="col-sm-4 col-lg-4 py-0 pl-0 pr-0">
-        <div class="form-row">
+      <div class="col-sm-4 col-lg-4 py-0 ps-0 pe-0">
+        <div class="form-row row">
           <div class="col-lg-5 col-md-12">
             <label for="dischargetime">Discharge Time</label>
           </div>
-          <div class="ml-auto col-lg-6 col-md-12 pl-0 form-icon-wrapper">
+          <div class="ml-auto col-lg-6 col-md-12 ps-0 form-icon-wrapper">
             <cm-time
               type="text"
               formControlName="EndTime"
@@ -40,17 +40,17 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-auto pr-3 pl-lg-0 col-lg-6 col-md-12 form-icon-wrapper">
+          <div class="ml-auto pe-3 ps-lg-0 col-lg-6 col-md-12 form-icon-wrapper">
             <span *ngIf="hasError(theForm.get('EndTime'))" class="text-invalid">
               {{ validationError(theForm.get('EndTime'), 'Discharge Time') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-sm-4 col-lg-3 py-0 pl-0 pr-0">
-        <div class="form-row">
+      <div class="col-sm-4 col-lg-3 py-0 ps-0 pe-0">
+        <div class="form-row row">
           <div class="col-lg-5 col-md-12"><label for="los">LOS (days)</label></div>
-          <div class="col-lg-7 col-md-12 pl-0 form-icon-wrapper">
+          <div class="col-lg-7 col-md-12 ps-0 form-icon-wrapper">
             <cm-text formControlName="LOS"></cm-text>
           </div>
         </div>
@@ -58,8 +58,8 @@
     </div>
     <!-- Discharge Phys. -->
     <div class="row">
-      <div class="col py-0 pl-0 pr-0">
-        <div class="form-row">
+      <div class="col py-0 ps-0 pe-0">
+        <div class="form-row row">
           <div class="col-lg-2 col-md-12"><label for="dischargephys">Discharge Phys.</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <!--  setup formControl for cm-dictionary -->
@@ -77,8 +77,8 @@
     </div>
     <!-- Disposition -->
     <div class="row">
-      <div class="col py-0 pl-0 pr-0">
-        <div class="form-row">
+      <div class="col py-0 ps-0 pe-0">
+        <div class="form-row row">
           <div class="col-lg-2 col-md-12"><label for="disposition">Disposition</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -97,15 +97,15 @@
     <!-- Diagnosis -->
     <div class="row">
       <div class="col-lg-0 col-md-0"><label for="diagnoses"></label></div>
-      <div class="col-lg-12 col-md-12 pt-2 pl-2 pr-2">
-        <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+      <div class="col-lg-12 col-md-12 pt-2 ps-2 pe-2">
+        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
           <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row border-gray p-0">
-              <div class="col grid-header pl-2">Diagnosis</div>
-              <div class="col-2 col-sm-3 grid-header pl-2">Date</div>
+            <div class="form-row row border-gray p-0">
+              <div class="col grid-header ps-2">Diagnosis</div>
+              <div class="col-2 col-sm-3 grid-header ps-2">Date</div>
               <div class="col-2 grid-header px-2">Status</div>
               <div class="col grid-header px-1">Present On Admission</div>
-              <div class="col-auto grid-header pl-0 w-21-px"></div>
+              <div class="col-auto grid-header ps-0 custom-w-21-px"></div>
             </div>
           </div>
         </div>
@@ -116,13 +116,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
-            class="form-row p-0 pr-2 m-0 bg-fff"
+            class="form-row row p-0 pe-2 m-0 bg-fff"
             [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
             formGroupName="{{ i }}"
             id="DiagnosisGrid{{ i }}"
           >
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
@@ -151,7 +151,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col-2 col-sm-3 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col-2 col-sm-3 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-date
@@ -167,7 +167,7 @@
               ></cm-date>
             </div>
             <div
-              class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionarylocal
@@ -184,7 +184,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 name="PresentOnAdmission"
@@ -201,7 +201,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="DiagnosisMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-toggle="dropdown"
@@ -265,7 +265,7 @@
           <div class="btn-view-more-less-container">
             <button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
               (click)="toggleDiagnosesBtnClicked()"
             >
               View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
@@ -273,14 +273,14 @@
           </div>
         </div>
         <div class="row validation-row bg-fff">
-          <div class="col pl-2 text-invalid">&nbsp;{{ diagnosisErrorMessage }}</div>
+          <div class="col ps-2 text-invalid">&nbsp;{{ diagnosisErrorMessage }}</div>
         </div>
       </div>
     </div>
     <!-- APC -->
     <div class="row">
-      <div class="col py-0 pl-0 pr-0">
-        <div class="form-row pt-0 pl-3 pr-3">
+      <div class="col py-0 ps-0 pe-0">
+        <div class="form-row row pt-0 ps-3 pe-3">
           <div class="col-lg-2 col-md-12"><label for="apc">APC</label></div>
           <div
             class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey multiline-frame"
@@ -300,7 +300,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-auto col-lg-10 col-md-12 p-0 pl-lg-3 pl-md-4">
+          <div class="ml-auto col-lg-10 col-md-12 p-0 ps-lg-3 ps-md-4">
             <span *ngIf="isInvalid('APC')" class="text-invalid">Duplicate entries found.</span>
           </div>
         </div>
@@ -308,8 +308,8 @@
     </div>
     <!-- Federal DRG -->
     <div class="row">
-      <div class="col py-0 pl-0 pr-0">
-        <div class="form-row">
+      <div class="col py-0 ps-0 pe-0">
+        <div class="form-row row">
           <div class="col-lg-2 col-md-12"><label for="federaldrg">Federal DRG</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -324,7 +324,7 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="ml-lg-auto pl-3 ml-md-1 col-lg-10 col-md-12">
+          <div class="ml-lg-auto ps-3 ms-md-1 col-lg-10 col-md-12">
             <span *ngIf="isInvalid('DRG')" class="text-invalid text-wrap">{{
               validationError(theForm.get('DRG'), 'DRG')
             }}</span>
@@ -334,8 +334,8 @@
     </div>
     <!-- State DRG -->
     <div class="row ipad-form-mb">
-      <div class="col py-0 pl-0 pr-0">
-        <div class="form-row">
+      <div class="col py-0 ps-0 pe-0">
+        <div class="form-row row">
           <div class="col-lg-2 col-md-12"><label for="statedrg">State DRG</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <cm-dictionary

@@ -11,7 +11,7 @@
     <div class="col modal-header flex-grow-1" appDraggable>
       <div class="fs-xxl">Indicator Widget Settings</div>
     </div>
-    <div class="col-3 modal-header text-right mr-3">
+    <div class="col-3 modal-header text-end me-3">
       <button
         type="button"
         class="text-conduentblue border-0 form-icon-modal"
@@ -22,7 +22,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 form-icon-modal pr-1"
+        class="text-conduentblue border-0 form-icon-modal pe-1"
         aria-label="Close"
         (click)="close()"
       >
@@ -35,7 +35,7 @@
     <div class="row p-2"></div>
     <div class="row">
       <div class="col-md-6">
-        <div class="form-row">
+        <div class="form-row row">
           <label class="col-12" for="inpIndicators" class="required">Indicators</label>
           <div class="col-12">
             <cm-dictionarymultr
@@ -55,7 +55,7 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-9 col-md-12">
-            <span *ngIf="isFieldInvalid('WidgetIndicators')" class="text-invalid pl-md-2 pl-lg-0">
+            <span *ngIf="isFieldInvalid('WidgetIndicators')" class="text-invalid ps-md-2 ps-lg-0">
               {{ this.validationError(this.widgetSettingForm.get('WidgetIndicators'), 'Indicators') }}
             </span>
           </div>
@@ -130,7 +130,7 @@
         </ng-select>
       </div>
       <div class="col-md-4">
-        <div class="form-row">
+        <div class="form-row row">
           <label class="col-md-12" for="inpStartDate" [ngClass]="{ required: !isPredefinedPeriodExists() }">
             Start Date</label
           >
@@ -140,14 +140,14 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-9 col-md-12">
-            <span *ngIf="isFieldInvalid('StartDate')" class="text-invalid pl-md-2 pl-lg-0">
+            <span *ngIf="isFieldInvalid('StartDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ this.validationError(this.widgetSettingForm.get('StartDate'), 'Start Date') }}
             </span>
           </div>
         </div>
       </div>
       <div class="col-md-4">
-        <div class="form-row">
+        <div class="form-row row">
           <label class="col-md-12" for="inpEndDate" [ngClass]="{ required: !isPredefinedPeriodExists() }"
             >End Date</label
           >
@@ -157,7 +157,7 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-9 col-md-12">
-            <span *ngIf="isFieldInvalid('EndDate')" class="text-invalid pl-md-2 pl-lg-0">
+            <span *ngIf="isFieldInvalid('EndDate')" class="text-invalid ps-md-2 ps-lg-0">
               {{ this.validationError(this.widgetSettingForm.get('EndDate'), 'End Date') }}
             </span>
           </div>
@@ -177,8 +177,8 @@
 </form>
 
 <div class="row mt-4 mb-1 btn-footer">
-  <div class="p-2 ml-0"></div>
-  <div class="row ml-1"></div>
+  <div class="p-2 ms-0"></div>
+  <div class="row ms-1"></div>
   <div class="col text-center">
     <div *ngIf="isEditMode" class="button-section lower-btn-section text-center">
       <button

@@ -6,12 +6,12 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap mt-2 ml-auto w-100 over-flow-x-hidden">
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto w-100 over-flow-x-hidden">
     <div class="row top-row">
-      <div class="col-sm-7 col-lg-7 py-0 pl-0 pr-0">
+      <div class="col-sm-7 col-lg-7 py-0 ps-0 pe-0">
         <div class="row">
           <div class="col">
-            <div class="form-row left-padding">
+            <div class="form-row row start-padding">
               <div class="col-lg-3 col-md-12"><label>Physician</label></div>
               <div class="col-lg-9 col-md-12 form-icon-wrapper">
                 <cm-dictionary formControlName="Physician" dictionary="Physicians"></cm-dictionary>
@@ -21,7 +21,7 @@
         </div>
         <div class="row top-row">
           <div class="col">
-            <div class="form-row left-padding">
+            <div class="form-row row start-padding">
               <div class="col-lg-3 col-sm-3 offset-3">
                 <button class="btn btn-secondary">Link Surgery Data</button>
               </div>
@@ -33,7 +33,7 @@
         </div>
         <div class="row top-row">
           <div class="col">
-            <div class="form-row left-padding">
+            <div class="form-row row start-padding">
               <div class="col-lg-3 col-md-12"><label>OR Room</label></div>
               <div class="col-lg-9 col-md-12 form-icon-wrapper">
                 <cm-dictionary formControlName="ORRoom" dictionary="SurgOperatingRooms"></cm-dictionary>
@@ -43,7 +43,7 @@
         </div>
         <div class="row top-row">
           <div class="col">
-            <div class="form-row left-padding">
+            <div class="form-row row start-padding">
               <div class="col-lg-3 col-md-12"><label>Anes. Type</label></div>
               <div class="col-lg-9 col-md-12 form-icon-wrapper">
                 <cm-dictionary formControlName="AnesType" dictionary="AnesthesiaTypes"></cm-dictionary>
@@ -53,7 +53,7 @@
         </div>
         <div class="row top-row">
           <div class="col">
-            <div class="form-row left-padding">
+            <div class="form-row row start-padding">
               <div class="col-lg-3 col-md-12"><label>Anes. Risk</label></div>
               <div class="col-lg-9 col-md-12 form-icon-wrapper">
                 <cm-dictionary formControlName="AnesType" dictionary="AnesthesiaRisk"></cm-dictionary>
@@ -63,13 +63,13 @@
         </div>
         <div class="row top-row">
           <div class="col-sm-12 col-lg-12">
-            <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
-              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-                <div class="form-row p-0 mr-0">
-                  <div class="col grid-header-column-title pl-3 pr-0">Surgery Procedure</div>
-                  <div class="col-2 grid-header-column-title pl-0 pr-0">Attribution</div>
-                  <div class="col-2 grid-header-column-title pl-0 pr-0">NHSN</div>
-                  <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
+                <div class="form-row row p-0 me-0">
+                  <div class="col grid-header-column-title ps-3 pe-0">Surgery Procedure</div>
+                  <div class="col-2 grid-header-column-title ps-0 pe-0">Attribution</div>
+                  <div class="col-2 grid-header-column-title ps-0 pe-0">NHSN</div>
+                  <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
                 </div>
               </div>
             </div>
@@ -80,13 +80,13 @@
             >
               <div
                 *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-                class="form-row p-0 pr-2 m-0 bg-fff"
+                class="form-row row p-0 pe-2 m-0 bg-fff"
                 [ngClass]="i === getCurrentRow('Procedures') ? 'border border-conduentblue' : 'border-gray'"
                 formGroupName="{{ i }}"
                 id="Procedures{{ i }}"
               >
                 <div
-                  class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                  class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
                   [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
                 >
                   <cm-dictionarylocal
@@ -102,7 +102,7 @@
                   ></cm-dictionarylocal>
                 </div>
                 <div
-                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1"
+                  class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1"
                 >
                   <div class="col-lg-3 col-md-12 form-icon-wrapper">
                     <label class="checkboxinput">
@@ -117,7 +117,7 @@
                   </div>
                 </div>
                 <div
-                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                  class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                 >
                   <cm-text
                     name="NnisRiskFactor"
@@ -130,7 +130,7 @@
                 <div class="col-auto px-0 my-0 menu-button">
                   <button
                     id="ProceduresMenuPID{{ i }}"
-                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                     type="button"
                     [disabled]="isInquiry"
                     data-toggle="dropdown"
@@ -202,7 +202,7 @@
               <div class="btn-view-more-less-container">
                 <button
                   type="button"
-                  class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                  class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
                   (click)="this.toggleViewMoreOrLess('Procedures')"
                 >
                   View {{ this.moreOrLessButtonStateFlags.get('Procedures') ? 'Less' : 'More' }}
@@ -210,7 +210,7 @@
               </div>
             </div>
             <div class="row validation-row bg-hsl">
-              <span *ngIf="this.isGridInvalid('Procedures')" class="text-invalid pl-2 ml-2">
+              <span *ngIf="this.isGridInvalid('Procedures')" class="text-invalid ps-2 ms-2">
                 {{ this.gridValidationError(theForm.get('Procedures')) }}
               </span>
             </div>
@@ -218,13 +218,13 @@
         </div>
         <div class="row top-row">
           <div class="col-sm-12 col-lg-12">
-            <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-0 mr-0">
-              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0">
-                <div class="form-row p-0 mr-0">
-                  <div class="col grid-header-column-title pl-3 pr-0">Encounter Procedure</div>
-                  <div class="col-2 grid-header-column-title pl-0 pr-0">Attribution</div>
-                  <div class="col-2 grid-header-column-title pl-0 pr-0">NHSN</div>
-                  <div class="col-auto grid-header-column-title pl-0 px-1 grid-header-spacer-column"></div>
+            <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-0 me-0">
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded p-0 margin-header">
+                <div class="form-row row p-0 me-0">
+                  <div class="col grid-header-column-title ps-3 pe-0">Encounter Procedure</div>
+                  <div class="col-2 grid-header-column-title ps-0 pe-0">Attribution</div>
+                  <div class="col-2 grid-header-column-title ps-0 pe-0">NHSN</div>
+                  <div class="col-auto grid-header-column-title ps-0 px-1 grid-header-spacer-column"></div>
                 </div>
               </div>
             </div>
@@ -241,7 +241,7 @@
                 id="EncounterProcedures{{ i }}"
               >
                 <div
-                  class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+                  class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
                   [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
                 >
                   <cm-dictionarylocal
@@ -257,7 +257,7 @@
                   ></cm-dictionarylocal>
                 </div>
                 <div
-                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1"
+                  class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1"
                 >
                   <div class="col-lg-3 col-md-12 form-icon-wrapper">
                     <label class="checkboxinput">
@@ -272,7 +272,7 @@
                   </div>
                 </div>
                 <div
-                  class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                  class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
                 >
                   <cm-text
                     name="NhsnScore"
@@ -285,7 +285,7 @@
                 <div class="col-auto px-0 my-0 menu-button">
                   <button
                     id="EncounterProceduresMenuPID{{ i }}"
-                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 action-button-dropdown"
+                    class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                     type="button"
                     [disabled]="isInquiry"
                     data-toggle="dropdown"
@@ -357,7 +357,7 @@
               <div class="btn-view-more-less-container">
                 <button
                   type="button"
-                  class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                  class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
                   (click)="this.toggleViewMoreOrLess('EncounterProcedures')"
                 >
                   View {{ this.moreOrLessButtonStateFlags.get('EncounterProcedures') ? 'Less' : 'More' }}
@@ -374,18 +374,18 @@
       </div>
       <div class="col-sm-4 col-lg-4 py-0 offset-1">
         <div class="row top-row">
-          <div class="col border border-rounded bg-white border-mediumgrey mt-2 ml-1 mr-1 pr-2 pl-2">
-            <span class="cm-feild-position pl-2 pr-2 event-header-label">Surgery</span>
-            <div class="col py-0 pl-0 pr-0">
-              <div class="form-row left-padding">
+          <div class="col border border-rounded bg-white border-mediumgrey mt-2 ms-1 me-1 pe-2 ps-2">
+            <span class="cm-feild-position ps-2 pe-2 event-header-label">Surgery</span>
+            <div class="col py-0 ps-0 pe-0">
+              <div class="form-row row start-padding">
                 <div class="col-lg-3 col-md-12"><label>Class</label></div>
                 <div class="col-lg-9 col-md-12 form-icon-wrapper">
                   <cm-dictionary formControlName="SurgClass" dictionary="SurgicalClass"></cm-dictionary>
                 </div>
               </div>
             </div>
-            <div class="col py-0 pl-0 pr-0">
-              <div class="form-row top-row left-padding">
+            <div class="col py-0 ps-0 pe-0">
+              <div class="form-row row top-row start-padding">
                 <div class="col-lg-3 col-md-12"><label>Date</label></div>
                 <div class="col-lg-9 col-md-12 form-icon-wrapper">
                   <cm-date
@@ -395,15 +395,15 @@
                 </div>
               </div>
               <div class="row validation-row">
-                <div class="col-lg-9 col-md-12 ml-auto">
-                  <span *ngIf="isInvalid('DateOfSurgery')" class="text-invalid pl-md-2 pl-lg-0">
+                <div class="col-lg-9 col-md-12 ms-auto">
+                  <span *ngIf="isInvalid('DateOfSurgery')" class="text-invalid ps-md-2 ps-lg-0">
                     {{ validationError(theForm.get('DateOfSurgery'), 'Date') }}
                   </span>
                 </div>
               </div>
             </div>
-            <div class="col py-0 pl-0 pr-0">
-              <div class="form-row left-padding">
+            <div class="col py-0 ps-0 pe-0">
+              <div class="form-row row start-padding">
                 <div class="col-lg-3 col-md-12"><label>Start Time</label></div>
                 <div class="col-lg-9 col-md-12 form-icon-wrapper">
                   <cm-time
@@ -422,15 +422,15 @@
                 </div>
               </div>
               <div class="row validation-row">
-                <div class="col-lg-9 col-md-12 ml-auto">
-                  <span *ngIf="isInvalid('SurgStartTime')" class="text-invalid pl-md-2 pl-lg-0">
+                <div class="col-lg-9 col-md-12 ms-auto">
+                  <span *ngIf="isInvalid('SurgStartTime')" class="text-invalid ps-md-2 ps-lg-0">
                     {{ validationError(theForm.get('SurgStartTime'), 'Start Time') }}
                   </span>
                 </div>
               </div>
             </div>
-            <div class="col py-0 pl-0 pr-0">
-              <div class="form-row left-padding">
+            <div class="col py-0 ps-0 pe-0">
+              <div class="form-row row start-padding">
                 <div class="col-lg-3 col-md-12"><label>End Time</label></div>
                 <div class="col-lg-9 col-md-12 form-icon-wrapper">
                   <cm-time
@@ -449,15 +449,15 @@
                 </div>
               </div>
               <div class="row validation-row">
-                <div class="col-lg-9 col-md-12 ml-auto">
-                  <span *ngIf="isInvalid('SurgEndTime')" class="text-invalid pl-md-2 pl-lg-0">
+                <div class="col-lg-9 col-md-12 ms-auto">
+                  <span *ngIf="isInvalid('SurgEndTime')" class="text-invalid ps-md-2 ps-lg-0">
                     {{ validationError(theForm.get('SurgEndTime'), 'End Time') }}
                   </span>
                 </div>
               </div>
             </div>
-            <div class="col pt-0 pb-1 pl-0 pr-0">
-              <div class="form-row left-padding">
+            <div class="col pt-0 pb-1 ps-0 pe-0">
+              <div class="form-row row start-padding">
                 <div class="col-lg-3 col-md-12"><label>Elapsed</label></div>
                 <div class="col-lg-9 col-md-12 form-icon-wrapper">
                   <cm-text

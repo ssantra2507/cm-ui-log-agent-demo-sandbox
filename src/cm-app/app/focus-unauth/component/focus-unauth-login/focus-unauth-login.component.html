@@ -16,7 +16,7 @@
         <div class="align-right drop-down-menu">
           <button
             id="menuPortal"
-            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1 line-h-25-px"
+            class="border-0 border-mediumgrey multi-select-menu ms-0 mt-1 line-h-25-px"
             type="button"
             data-toggle="dropdown"
             aria-haspopup="true"
@@ -24,7 +24,7 @@
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="pl-1"></i>
+            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="ps-1"></i>
           </button>
           <ul
             class="dropdown-menu p-1 min-w-50-px"
@@ -37,8 +37,8 @@
           </ul>
         </div>
         <div class="align-right buttons-menu">
-          <div class="btn btn-primary btn-rounded mt-1 mr-2" (click)="openCM()">Care Management</div>
-          <div class="btn btn-primary btn-rounded mt-1 mr-2" (click)="openRDE()">Remote Data Entry</div>
+          <div class="btn btn-primary btn-rounded mt-1 me-2" (click)="openCM()">Care Management</div>
+          <div class="btn btn-primary btn-rounded mt-1 me-2" (click)="openRDE()">Remote Data Entry</div>
         </div>
       </div>
     </div>
@@ -64,16 +64,16 @@
         <p></p>
 
         <div id="focusForm" class="focus-form">
-          <div class="form-row">
-            <div class="col font-weight-bold pb-1" align="left">Select Focus Name</div>
+          <div class="form-row row">
+            <div class="col fw-bold pb-1" align="left">Select Focus Name</div>
             <div class="col" align="right">
-              <button class="btn float-right text-conduentblue pt-0 pr-0" tooltip="Help" (click)="loadHelpDocument()">
+              <button class="btn float-end text-conduentblue pt-0 pe-0" tooltip="Help" (click)="loadHelpDocument()">
                 <i class="fa fa-question-circle fa-md"></i>
               </button>
             </div>
           </div>
 
-          <div class="form-row">
+          <div class="form-row row">
             <div class="col form-icon-wrapper p-0">
               <cm-dictionary
                 formControlName="Focus"

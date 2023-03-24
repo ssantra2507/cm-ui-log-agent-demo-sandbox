@@ -15,7 +15,7 @@
         <div class="align-right drop-down-menu">
           <button
             id="menuPortal"
-            class="border-0 border-mediumgrey multi-select-menu ml-0 mt-1 lh-25-px"
+            class="border-0 border-mediumgrey multi-select-menu ms-0 mt-1 lh-25-px"
             type="button"
             data-toggle="dropdown"
             aria-haspopup="true"
@@ -46,14 +46,14 @@
         </div>
         <div class="align-right buttons-menu">
           <div
-            class="btn btn-primary btn-rounded mt-1 mr-2"
+            class="btn btn-primary btn-rounded mt-1 me-2"
             *ngIf="!this.authenticationService.isAppModeRDE()"
             (click)="openRDE()"
           >
             Remote Data Entry
           </div>
           <div
-            class="btn btn-primary btn-rounded mt-1 mr-2"
+            class="btn btn-primary btn-rounded mt-1 me-2"
             *ngIf="this.authenticationService.isAppModeRDE()"
             (click)="openCM()"
           >
@@ -144,7 +144,7 @@
             <div class="col text-center p-0"><a href="#" class="text-muteblue">Forgot your password?</a></div>
           </div> -->
           <div class="row">
-            <div class="col app-mode-rde position-relative mr-auto ml-auto">
+            <div class="col app-mode-rde position-relative ms-auto me-auto">
               <button
                 [disabled]="loginForm.invalid || loggingIn"
                 type="submit"

@@ -7,9 +7,9 @@
     spellcheck="false"
     class="min-w-100-percent"
   >
-    <div class="row form-row multiline-table-header pt-0 pb-0 pl-1 pr-1">
+    <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
       <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-        <div class="form-row p-0">
+        <div class="form-row row p-0">
           <div class="col grid-header px-2">Payer</div>
           <div class="col-auto grid-header px-1 custom-w-40-px"></div>
           <div class="col-2 grid-header px-2">Status</div>
@@ -35,13 +35,13 @@
     >
       <div
         *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index"
-        class="form-row p-0 m-0 bg-fff"
+        class="form-row row p-0 m-0 bg-fff"
         [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
         formGroupName="{{ i }}"
         id="InsuranceGrid{{ i }}"
       >
         <div
-          class="col input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper pl-2 my-1"
+          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 my-1"
           [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
         >
           <!-- can not set min-width on this due to IE rendering issues. -->
@@ -74,7 +74,7 @@
           </button>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
           [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
         >
           <!-- can not set min-width on this due to IE rendering issues. -->
@@ -95,7 +95,7 @@
           ></cm-dictionarylocal>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-dictionarylocal
             name="GroupID"
@@ -111,7 +111,7 @@
           ></cm-dictionarylocal>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-date
             formControlName="DateEffective"
@@ -125,7 +125,7 @@
           ></cm-date>
         </div>
         <div
-          class="col-2 input-group border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
         >
           <cm-date
             formControlName="DateOfTermination"
@@ -201,7 +201,7 @@
       <div class="btn-view-more-less-container">
         <button
           type="button"
-          class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+          class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
           (click)="toggleViewMoreLessButton()"
         >
           View {{ isInsuranceTabBtnClicked ? 'Less' : 'More' }}
@@ -223,13 +223,13 @@
             class="dependent-grid-styling border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3"
           >
             <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down mr-1 cm-twisty-icon-size"></i>
+              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <!-- Reimbursement Type / Coverage Option -->
             <div class="row top-row">
-              <div class="col-sm-6 py-0 pl-0 pr-3">
-                <div class="form-row">
+              <div class="col-sm-6 py-0 ps-0 pe-3">
+                <div class="form-row row">
                   <div class="col-lg-4 col-md-12"><label for="reimbursementType">Reimbursement Type</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-dictionarylocal
@@ -243,11 +243,11 @@
                   </div>
                 </div>
                 <div class="row validation-row">
-                  <div class="col-lg-8 col-md-12 ml-auto">&nbsp;</div>
+                  <div class="col-lg-8 col-md-12 ms-auto">&nbsp;</div>
                 </div>
               </div>
-              <div class="col-sm-6 py-0 pl-0 pr-3">
-                <div class="form-row">
+              <div class="col-sm-6 py-0 ps-0 pe-3">
+                <div class="form-row row">
                   <div class="col-lg-4 col-md-12"><label for="coverageOption">Coverage Option</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-dictionarylocal
@@ -261,14 +261,14 @@
                   </div>
                 </div>
                 <div class="row validation-row">
-                  <div class="col-lg-8 col-md-12 ml-auto"></div>
+                  <div class="col-lg-8 col-md-12 ms-auto"></div>
                 </div>
               </div>
             </div>
             <!-- Policy Number / Subscriber -->
             <div class="row">
-              <div class="col-sm-6 py-0 pl-0 pr-3">
-                <div class="form-row">
+              <div class="col-sm-6 py-0 ps-0 pe-3">
+                <div class="form-row row">
                   <div class="col-lg-4 col-md-12"><label for="policyNumber">Policy Number</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -281,15 +281,15 @@
                   </div>
                 </div>
                 <div class="row validation-row">
-                  <div class="col-lg-8 col-md-12 ml-auto">
+                  <div class="col-lg-8 col-md-12 ms-auto">
                     <span *ngIf="hasError(item.get('PolicyNumber'))" class="text-invalid">
                       {{ validationError(item.get('PolicyNumber'), 'Policy Number') }} </span
                     >&nbsp;
                   </div>
                 </div>
               </div>
-              <div class="col-sm-6 py-0 pl-0 pr-3">
-                <div class="form-row">
+              <div class="col-sm-6 py-0 ps-0 pe-3">
+                <div class="form-row row">
                   <div class="col-lg-4 col-md-12"><label for="subscriber">Subscriber</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -302,7 +302,7 @@
                   </div>
                 </div>
                 <div class="row validation-row">
-                  <div class="col-lg-8 col-md-12 ml-auto">
+                  <div class="col-lg-8 col-md-12 ms-auto">
                     <span *ngIf="hasError(item.get('Subscriber'))" class="text-invalid">
                       {{ validationError(item.get('Subscriber'), 'Subscriber') }}
                     </span>
@@ -312,8 +312,8 @@
             </div>
             <!-- Subscriber SSN / Relationship -->
             <div class="row">
-              <div class="col-sm-6 py-0 pl-0 pr-3">
-                <div class="form-row">
+              <div class="col-sm-6 py-0 ps-0 pe-3">
+                <div class="form-row row">
                   <div class="col-lg-4 col-md-12"><label for="subscriberSsn">Subscriber SSN</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-text
@@ -329,15 +329,15 @@
                   </div>
                 </div>
                 <div class="row validation-row">
-                  <div class="col-lg-8 col-md-12 ml-auto">
+                  <div class="col-lg-8 col-md-12 ms-auto">
                     <span *ngIf="invalidSSN && hasError(item.get('SubscribersSSN'))" class="text-invalid">
                       {{ validationError(item.get('SubscribersSSN'), 'Subscriber SSN') }} </span
                     >&nbsp;
                   </div>
                 </div>
               </div>
-              <div class="col-sm-6 py-0 pl-0 pr-3">
-                <div class="form-row">
+              <div class="col-sm-6 py-0 ps-0 pe-3">
+                <div class="form-row row">
                   <div class="col-lg-4 col-md-12"><label for="relationship">Relationship</label></div>
                   <div class="col-lg-8 col-md-12 form-icon-wrapper">
                     <cm-dictionarylocal
@@ -350,7 +350,7 @@
                     ></cm-dictionarylocal>
                   </div>
                   <div class="row validation-row">
-                    <div class="col-lg-8 col-md-12 ml-auto"></div>
+                    <div class="col-lg-8 col-md-12 ms-auto"></div>
                   </div>
                 </div>
               </div>
@@ -361,7 +361,7 @@
           <div (click)="toggleExpandCollapseBtn()">
             <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon px-2">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right mr-1 cm-twisty-icon-size"></i>
+                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firtFieldLabel class="mr-3">

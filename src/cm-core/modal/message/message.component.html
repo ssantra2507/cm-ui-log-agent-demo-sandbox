@@ -3,13 +3,13 @@
     <i *ngIf="iconDisplay" class="fa fa-lg text-white m-auto message-circle" [ngClass]="getIcon()"></i>
   </div>
   <div class="row my-3">
-    <div class="col font-weight-bold fs-xxl pl-3 pr-3 text-center">
+    <div class="col fw-bold fs-xxl ps-3 pe-3 text-center">
       {{ title }}
     </div>
   </div>
   <div class="row my-3">
-    <div *ngIf="!idle" class="col fs-lg pl-3 pr-3 text-center" [innerHTML]="message"></div>
-    <div *ngIf="idle" class="col fs-lg pl-3 pr-3 text-center">{{ message }}</div>
+    <div *ngIf="!idle" class="col fs-lg ps-3 pe-3 text-center" [innerHTML]="message"></div>
+    <div *ngIf="idle" class="col fs-lg ps-3 pe-3 text-center">{{ message }}</div>
   </div>
   <div class="row my-3">
     <div class="col button-section lower-btn-section d-flex justify-content-center">

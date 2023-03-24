@@ -1,3 +1,6 @@
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
 .normalField {
   font-weight: lighter;
 }
@@ -26,8 +29,7 @@
 
 .field-tab-wrapper {
   height: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: hidden;
 }
 
 .nav-item {
@@ -46,4 +48,89 @@
   border: solid 1px #aaafb9;
   border-radius: 6px;
   padding: 10px;
+}
+
+/* New Grid styles */
+
+#tblFieldsTab .p-datatable-tbody > tr > td {
+  overflow: hidden !important;
+  font-size: 13px !important;
+  font-family: 'Lato';
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+.p-datatable .p-datatable-thead,
+.p-datatable-thead > tr > th {
+  border-right-color: $whiteback !important;
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 18px;
+  color: $table-header-color;
+  height: 30px;
+  background: $table-header-bg-color !important;
+}
+
+.p-datatable .p-datatable-tbody > tr {
+  background: #ffffff;
+  border: 1px solid $table-row-border-color !important;
+  border-radius: 2px;
+  padding: 4px 0px 8px;
+  height: 50px;
+  font-size: 14px;
+  color: $table-content-color;
+}
+
+.p-inputtext:enabled:focus {
+  outline: 0 none;
+  outline-offset: 0;
+  box-shadow: 0 0 0 0.2rem #a6d5fa;
+  border-color: #2196f3;
+}
+
+.p-datatable .p-editable-column input {
+  font-size: 14px;
+  line-height: 18px;
+  border-radius: 2px !important;
+  width: 98%;
+  padding: 5px;
+  color: #00586c;
+  border: 1px solid #627388;
+}
+
+.p-dropdown {
+  font-size: 13px;
+  padding: 6px;
+  border-radius: 2px !important;
+}
+
+.icon-column {
+  flex: 0 1 60px !important;
+  text-align: center;
+}
+
+.p-dropdown-empty-message {
+  font-size: 13px;
+  line-height: 25px;
+}
+
+.p-datatable .p-datatable-tbody > tr:hover {
+  background: $table-hover-color !important;
+}
+
+.p-datatable .p-datatable-tbody > tr.p-highlight {
+  background-color: $table-hover-color !important;
+  border: 1px solid $table-row-border-color !important;
+}
+
+.checkbox {
+  display: inline-block;
+  height: 14px;
+  width: 14px;
+  border-radius: 1px;
+  border: 1px solid #2d4460;
+  line-height: 18px;
+  box-sizing: border-box;
+  background: #ffff;
 }

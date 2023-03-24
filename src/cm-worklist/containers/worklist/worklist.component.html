@@ -4,13 +4,13 @@
   <div class="alloybody form-header-row row">
     <!-- Top Left Worklist Options -->
     <i
-      class="fa fa-pencil-alt fa-worklist-label alloy-dark-icon ml-1 mr-3 clickable my-auto"
+      class="fa fa-pencil-alt fa-worklist-label alloy-dark-icon ms-1 me-3 clickable my-auto w-auto ps-0"
       (click)="openWorklistOptions(false, false, this.isDirty)"
     ></i>
     <div class="col form-group my-auto p-0">
       <!-- Specific Worklist Selector -->
       <div class="row p-0 m-0">
-        <div class="col p-0 m-0 worklist-label font-weight-bold">Worklists for</div>
+        <div class="col p-0 m-0 worklist-label fw-bold">Worklists for</div>
       </div>
       <div class="row p-0 m-0">
         <div class="col p-0 m-0 worklist-label text-truncate">
@@ -20,22 +20,22 @@
     </div>
     <div class="col fs-sm px-0 my-auto text-truncate line-height-15-px">
       <div [hidden]="!(selectedAssignedTo && selectedReviewer?.Name !== selectedAssignedTo?.Name)">
-        <span class="pr-1 font-weight-bold">Assigned To</span>
+        <span class="pe-1 fw-bold">Assigned To</span>
         <span class="px-1">{{ selectedAssignedTo?.Name }}</span>
       </div>
       <div [hidden]="!isDateModified()">
-        <span class="pr-1 font-weight-bold">Date</span>
+        <span class="pe-1 fw-bold">Date</span>
         <span class="px-1">{{ this.reviewDate }}</span>
       </div>
       <div [hidden]="!selectedLocation || selectedLocation.OID === 0">
-        <span class="pr-1 font-weight-bold">Location</span>
+        <span class="pe-1 fw-bold">Location</span>
         <span class="px-1">{{ selectedLocation?.Name }}</span>
       </div>
     </div>
 
     <!-- Top Right WorkList Options -->
-    <div class="col-auto my-auto pr-0">
-      <div class="button-section float-right">
+    <div class="col-auto my-auto pe-0">
+      <div class="button-section float-end">
         <label class="checkboxinput">
           <input
             class="form-check-input"
@@ -49,7 +49,7 @@
             ng-false-value="false"
           />
           <div class="checkbox"></div>
-          <span class="checkboxlabel pl-2">Include Completed</span>
+          <span class="checkboxlabel ps-2">Include Completed</span>
         </label>
         <ng-container [ngSwitch]="this.isDirty">
           <button
@@ -130,10 +130,10 @@
             [style.position]="'initial'"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient">
-              <div class="font-weight-bold">Name</div>
-              <div class="font-weight-normal">Worklist Item</div>
+              <div class="fw-bold">Name</div>
+              <div class="fw-normal">Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="font-weight-normal nowrap">
+            <span *ngSwitchDefault class="fw-normal nowrap">
               {{ col.Title }}
             </span>
             <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
@@ -149,10 +149,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient">
-              <div class="font-weight-bold">Name</div>
-              <div class="font-weight-normal">Worklist Item</div>
+              <div class="fw-bold">Name</div>
+              <div class="fw-normal">Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="font-weight-normal nowrap">
+            <span *ngSwitchDefault class="fw-normal nowrap">
               {{ col.Title }}
             </span>
           </th>
@@ -191,7 +191,7 @@
               (hideTooltip)="PatientName.hide()"
               [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data font-weight-bold fs-xl worklist-section-header text-truncate worklist-item-text worklist-section-header-row-header"
+              class="patient-header-data fw-bold fs-xl worklist-section-header text-truncate worklist-item-text worklist-section-header-row-header"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -200,7 +200,7 @@
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md font-weight-normal"
+              class="text-lightgrey fs-md fw-normal"
             >
               <span
                 [hidden]="!worklist?.ReadmitFlag"
@@ -224,7 +224,7 @@
           >
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="font-weight-bold fs-xl worklist-section-header worklist-section-header-row-body"
+              class="fw-bold fs-xl worklist-section-header worklist-section-header-row-body"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -243,7 +243,7 @@
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md font-weight-normal"
+              class="text-lightgrey fs-md fw-normal"
             >
               <span
                 [hidden]="!worklist?.ReadmitFlag"
@@ -277,7 +277,7 @@
             <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"><br /><br /></span>
             <span *ngSwitchCase="SmarTrackWorklistColumnType.AdmitStatus">
               <select
-                class="form-control fs-md select-padding status-control"
+                class="form-control form-select fs-md select-padding status-control"
                 id="status{{ i }}"
                 [(ngModel)]="worklist.Status.OID"
                 name="status{{ i }}"
@@ -287,7 +287,7 @@
                 <option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</option>
               </select>
             </span>
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group w-120-px">
+            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="2date{{ i }}"
@@ -338,11 +338,11 @@
               </span>
             </span>
 
-            <div *ngIf="colnumber === 0" class="btn-group float-right" dropdown placement="bottom left">
+            <div *ngIf="colnumber === 0" class="btn-group float-end" dropdown placement="bottom left">
               <button
                 (click)="menuButtonClick()"
                 [hidden]="!hasSpecialInstructions(i)"
-                class="fas fa-ellipsis-v fa-sm pl-2 pr-2 bg-transparent border-0 worklist-special-instruction-menu-button"
+                class="fas fa-ellipsis-v fa-sm ps-2 pe-2 bg-transparent border-0 worklist-special-instruction-menu-button"
                 id="extra-menu-button{{ i }}"
                 data-toggle="dropdown"
                 type="button"
@@ -368,7 +368,7 @@
           >
             <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus" class="text-nowrap">
               <select
-                class="form-control fs-md select-padding status-control"
+                class="form-control form-select fs-md select-padding status-control"
                 id="status{{ i }}"
                 [(ngModel)]="worklist.Status.OID"
                 name="1status{{ i }}"
@@ -379,7 +379,7 @@
               </select>
             </div>
             <!-- worklist.Status.OID check below is == deliberately as the type on the '1' may be numeric or string -->
-            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview" class="input-group w-120-px">
+            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="1date{{ i }}"
@@ -413,13 +413,13 @@
 </div>
 
 <!-- bottom bar for paging -->
-<div class="row worklist-bottom-bar lower-btn-row ml-0 mr-0">
+<div class="row worklist-bottom-bar lower-btn-row ms-0 me-0">
   <div class="col" *ngIf="cptCopyright$ | async">
     <div class="cpt-copyright-worklist" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
   </div>
   <div class="col">
     <div [hidden]="paging.TotalBatches < 1 || paging.TotalBatches === null">
-      <div class="float-right">
+      <div class="float-end">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"

@@ -13,8 +13,8 @@
   <div class="container-fluid form-section text-wrap over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <div class="row top-row">
-      <div class="col-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label class="required" for="inpEncounterType">Encounter Type</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -26,18 +26,18 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
+          <div class="col-lg-8 col-md-12 ms-auto">
             <span class="text-mediumgrey fs-lg" *ngIf="this.encounterTypeCached === null"
               >Select an Encounter Type to continue.</span
             >
-            <span *ngIf="hasError(theForm.get('EncounterTypeCurrent'))" class="text-invalid pl-md-2 pl-lg-0">
+            <span *ngIf="hasError(theForm.get('EncounterTypeCurrent'))" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('EncounterTypeCurrent'), 'Encounter Type') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-6 py-0 pl-3 pr-0" [hidden]="encounterTypeCached === null">
-        <div class="form-row">
+      <div class="col-6 py-0 ps-3 pe-0" [hidden]="encounterTypeCached === null">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label class="required" for="inpStartDate">Start Date</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-date
@@ -55,8 +55,8 @@
         </div>
 
         <div class="row validation-row">
-          <div class="col-lg-9 col-md-12 ml-auto">
-            <span *ngIf="hasError(theForm.get('StartDate'))" class="text-invalid pl-md-2 pl-lg-0">{{
+          <div class="col-lg-9 col-md-12 ms-auto">
+            <span *ngIf="hasError(theForm.get('StartDate'))" class="text-invalid ps-md-2 ps-lg-0">{{
               validationError(theForm.get('StartDate'), 'Start Date')
             }}</span>
           </div>
@@ -64,8 +64,8 @@
       </div>
     </div>
     <div class="row" [hidden]="encounterTypeCached === null">
-      <div class="col-6 py-0 pl-0 pr-3">
-        <div class="form-row">
+      <div class="col-6 py-0 ps-0 pe-3">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label class="required" for="inpFacility">Facility</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -81,19 +81,19 @@
           </div>
         </div>
         <div class="row validation-row">
-          <div class="col-lg-8 col-md-12 ml-auto">
-            <span *ngIf="hasError(theForm.get('Facility'))" class="text-invalid pl-md-2 pl-lg-0">
+          <div class="col-lg-8 col-md-12 ms-auto">
+            <span *ngIf="hasError(theForm.get('Facility'))" class="text-invalid ps-md-2 ps-lg-0">
               {{ validationError(theForm.get('Facility'), 'Facility') }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-6 col-md-6">
             <div class="row">
               <div class="col-lg-6 col-md-12"><label for="inpStartTime">Start Time</label></div>
-              <div class="col-lg-6 pl-lg-1 col-md-12 form-icon-wrapper">
+              <div class="col-lg-6 col-md-12 form-icon-wrapper">
                 <cm-time
                   formControlName="StartTime"
                   cmclass="form-icon-field"
@@ -109,7 +109,7 @@
           </div>
           <div class="col-lg-6 col-md-6">
             <div class="row">
-              <div class="col-lg-6 col-md-12 text-lg-right text-md-left pr-3" *ngIf="!isInpatient">
+              <div class="col-lg-6 col-md-12 text-lg-right text-md-left pe-3" *ngIf="!isInpatient">
                 <label for="inpEndTime">End Time</label>
               </div>
               <div class="col-lg-6 col-md-12 form-icon-wrapper" *ngIf="!isInpatient">
@@ -129,8 +129,8 @@
       </div>
     </div>
     <div class="row" [hidden]="encounterTypeCached === null">
-      <div class="col-6 py-0 pl-0 pr-3">
-        <div class="form-row" [hidden]="!hasValue(theForm.get('Facility'))">
+      <div class="col-6 py-0 ps-0 pe-3">
+        <div class="form-row row" [hidden]="!hasValue(theForm.get('Facility'))">
           <div class="col-lg-4 col-md-12"><label class="required" for="inpAccountNumber">Account Number</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text
@@ -141,14 +141,16 @@
           </div>
         </div>
         <div class="row validation-row" [hidden]="!hasValue(theForm.get('Facility'))">
-          <div class="col-lg-8 col-md-12 ml-auto">
-            <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid pl-md-2 pl-lg-0 d-inline-block">{{
-              validationError(theForm.get('AccountNo'), 'Account Number')
-            }}</span>
+          <div class="col-lg-8 col-md-12 ms-auto">
+            <span
+              *ngIf="hasError(theForm.get('AccountNo'))"
+              class="text-invalid ps-md-2 ps-lg-0 d-inline-block"
+              >{{ validationError(theForm.get('AccountNo'), 'Account Number') }}</span
+            >
             <button
               *ngIf="accountNumberMessage !== ''"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xxxs ml-1 p-0"
+              class="btn btn-primary btn-circle btn-circle-xxxs ms-1 p-0"
               [tooltip]="accountnumbertooltip"
               placement="top"
               [hidden]="!hasValue(theForm.get('AccountNo'))"
@@ -158,8 +160,8 @@
           </div>
         </div>
       </div>
-      <div class="col-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12" *ngIf="!isInpatient"><label>Elapsed Time</label></div>
           <div class="col-lg-3 col-md-12" *ngIf="isInpatient"><label>Status</label></div>
           <div class="col-lg-3 col-md-6 form-icon-wrapper" *ngIf="!isInpatient">
@@ -191,16 +193,16 @@
       </div>
     </div>
     <div class="row" [hidden]="encounterTypeCached === null">
-      <div class="col-6 py-0 pl-0 pr-3 pt-2">
-        <div class="form-row">
-          <div class="col-lg-12 col-md-12 ml-0 pl-0 mr-0 pr-0">
-            <div class="row form-row multiline-table-header py-0 px-0 m-0">
+      <div class="col-6 py-0 ps-0 pe-3 pt-2">
+        <div class="form-row row">
+          <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0">
+            <div class="row form-row row multiline-table-header py-0 px-0 m-0">
               <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0 px-0">
                 <div class="col-lg-12 col-md-12 text-center grid-header-main">
                   <label>Encounter ID Numbers</label>
                 </div>
-                <div class="form-row ml-0 mr-0 p-0 border-dep">
-                  <div class="col-7 grid-header-dep px-2"><label class="py-0 my-0 pl-3">Type</label></div>
+                <div class="form-row row ms-0 me-0 p-0 border-dep">
+                  <div class="col-7 grid-header-dep px-2"><label class="py-0 my-0 ps-3">Type</label></div>
                   <div class="col-4 grid-header-dep"><label class="py-0 my-0">ID Number</label></div>
                   <div class="col-1 grid-header-dep px-1 min-w-20-px"></div>
                 </div>
@@ -221,13 +223,13 @@
             >
               <div
                 *ngFor="let item of this.getControls(theForm, 'EncounterIDNumbers'); let i = index"
-                class="form-row pr-lg-2 ipad-trash-icon m-0"
+                class="form-row row pe-lg-2 ipad-trash-icon m-0"
                 [ngClass]="i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) ? 'border border-conduentblue' : ''"
                 formGroupName="{{ i }}"
                 id="{{ gridNameList.EncounterIDNumbersGrid }}{{ i }}"
               >
                 <div
-                  class="col-7 input-group input-group-multiple form-icon-wrapper px-2 my-1"
+                  class="col-7 input-group-custom input-group-multiple form-icon-wrapper px-2 my-1"
                   [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
                 >
                   <cm-dictionarylocal
@@ -247,7 +249,7 @@
                     fieldLabelText="Type"
                   ></cm-dictionarylocal>
                 </div>
-                <div class="col-4 input-group input-group-multiple form-icon-wrapper my-1">
+                <div class="col-4 input-group-custom input-group-multiple form-icon-wrapper my-1">
                   <cm-text
                     name="EncounterIDNumber"
                     formControlName="EncounterIDNumber"
@@ -283,7 +285,7 @@
             <div formArrayName="EncounterIDNumbers">
               <div
                 *ngFor="let item of encounterIdValidation; let i = index"
-                class="form-row m-0"
+                class="form-row row m-0"
                 [ngClass]="i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) ? '' : ''"
                 formGroupName="{{ i }}"
               >
@@ -299,7 +301,7 @@
                 <div class="btn-view-more-less-container">
                   <button
                     type="button"
-                    class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                    class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
                     (click)="toggleViewMoreViewLess()"
                   >
                     View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
@@ -312,15 +314,15 @@
 
         <div class="row validation-row">
           <div class="col-lg-11 col-md-11">
-            <span class="text-invalid pl-lg-0">
+            <span class="text-invalid ps-lg-0">
               <!-- {{ validationError(theForm.get('EncounterIDNumbers')) }} -->
               &nbsp;{{ encounterIdErrorMessage }}
             </span>
           </div>
         </div>
       </div>
-      <div class="col-6 py-0 pl-3 pr-0">
-        <div class="form-row">
+      <div class="col-6 py-0 ps-3 pe-0">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12" *ngIf="isInpatient"><label for="inpService">Service</label></div>
           <div class="col-lg-3 col-md-12" *ngIf="!isInpatient">
             <label for="inpService">Prim. Care Physician</label>
@@ -343,7 +345,7 @@
         </div>
         <div class="row validation-row">&nbsp;</div>
         <!-- Payer fields on Outpatient -->
-        <div class="form-row" *ngIf="!isInpatient">
+        <div class="form-row row" *ngIf="!isInpatient">
           <div class="col-lg-3 col-md-12"><label for="inpPrincipalPayer">Principal Payer</label></div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary
@@ -374,7 +376,7 @@
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
-        <div class="form-row" *ngIf="!isInpatient">
+        <div class="form-row row" *ngIf="!isInpatient">
           <div class="col-lg-3 col-md-12"><label for="inpSecondaryPayer">Secondary Payer</label></div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary
@@ -406,17 +408,17 @@
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
         <!-- Providers grid on Inpatient -->
-        <div class="form-row pt-0" *ngIf="isInpatient">
-          <div class="col-lg-12 col-md-12 ml-0 pl-0 mr-0 pr-0">
-            <div class="row form-row multiline-table-header py-0 px-0 m-0">
+        <div class="form-row row pt-0" *ngIf="isInpatient">
+          <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0">
+            <div class="row form-row row multiline-table-header py-0 px-0 m-0">
               <div
-                class="col-lg-12 col-md-12 border border-1 border-solid border-medium-grey border-top-rounded pl-0 pr-0"
+                class="col-lg-12 col-md-12 border border-1 border-solid border-medium-grey border-top-rounded ps-0 pe-0"
               >
                 <div class="col-lg-12 col-md-12 text-center grid-header-main px-0">
                   <label>Providers</label>
-                  <div class="row ml-0 mr-0 p-0 border-dep">
+                  <div class="row ms-0 me-0 p-0 border-dep">
                     <div class="col grid-header-dep px-2">
-                      <label class="py-0 my-0 pl-3">Provider Type</label>
+                      <label class="py-0 my-0 ps-3">Provider Type</label>
                     </div>
                     <div class="col grid-header-dep px-2">
                       <label class="py-0 my-0">Provider Name</label>
@@ -440,13 +442,13 @@
               >
                 <div
                   *ngFor="let item of this.getControls(theForm, 'Providers'); let i = index"
-                  class="form-row m-0"
+                  class="form-row row m-0"
                   [ngClass]="i === getCurrentRow(gridNameList.ProvidersGrid) ? 'border border-conduentblue' : ''"
                   formGroupName="{{ i }}"
                   id="{{ gridNameList.ProvidersGrid }}{{ i }}"
                 >
                   <div
-                    class="col input-group input-group-multiple form-icon-wrapper px-2 my-1"
+                    class="col input-group-custom input-group-multiple form-icon-wrapper px-2 my-1"
                     [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
                   >
                     <cm-dictionarylocal
@@ -464,7 +466,7 @@
                     ></cm-dictionarylocal>
                   </div>
                   <div
-                    class="col input-group input-group-multiple form-icon-wrapper px-2 my-1"
+                    class="col input-group-custom input-group-multiple form-icon-wrapper px-2 my-1"
                     [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
                   >
                     <cm-dictionary
@@ -502,7 +504,7 @@
                 <div class="btn-view-more-less-container">
                   <button
                     type="button"
-                    class="btn btn-primary btn-rounded btn-sm mr-2 ml-1 mt-3 px-3"
+                    class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
                     (click)="toggleProvidersBtnClicked()"
                   >
                     View {{ isProvidersTabBtnClicked ? 'Less' : 'More' }}
@@ -515,7 +517,7 @@
 
         <div class="row validation-row" *ngIf="isInpatient">
           <div class="col-lg-11 col-md-11">
-            <span class="text-invalid pl-lg-0">
+            <span class="text-invalid ps-lg-0">
               {{ validationError(theForm.get('Providers')) }}
             </span>
           </div>

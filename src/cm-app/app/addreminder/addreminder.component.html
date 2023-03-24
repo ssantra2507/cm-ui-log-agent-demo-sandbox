@@ -1,11 +1,11 @@
 <div class="addreminder-container d-flex flex-column" (cancelAddReminder)="this.cancelRemote()">
-  <div class="mt-0 ml-5 mr-5 d-flex flex-column flex-grow-1">
-    <div class="row ml-2 pt-2 header-text">
+  <div class="mt-0 ms-5 me-5 d-flex flex-column flex-grow-1">
+    <div class="row ms-2 pt-2 header-text">
       {{ title }}
     </div>
-    <div class="row mt-4 ml-1 required label-text">Subject</div>
+    <div class="row mt-4 ms-1 required label-text">Subject</div>
     <div class="row">
-      <div class="col form-icon-wrapper pad-form ml-2">
+      <div class="col form-icon-wrapper pad-form ms-2">
         <cm-text
           [(ngModel)]="localSubject"
           placeholder="Subject for Reminder Note text"
@@ -21,9 +21,9 @@
         <span [hidden]="HideErrorMessageForSubject()">Max 80 characters. Extra characters were deleted.</span>
       </div>
     </div>
-    <div class="row mt-4 ml-1 label-text">Notes</div>
+    <div class="row mt-4 ms-1 label-text">Notes</div>
     <div class="row d-flex flex-column flex-grow-1 mb-4">
-      <div class="col form-icon-wrapper pad-form ml-2">
+      <div class="col form-icon-wrapper pad-form ms-2">
         <textarea
           [(ngModel)]="localMessage"
           placeholder="Message text for Reminder Note"
@@ -36,14 +36,14 @@
   </div>
 </div>
 <div class="lower-btn-row">
-  <div class="button-section float-right lower-btn-section pt-2">
+  <div class="button-section float-end lower-btn-section pt-2">
     <span [hidden]="!noteOID"
       >Created {{ this.noteCreationDateTime }}
       &nbsp;&nbsp;&nbsp;
     </span>
     <button
       type="submit"
-      class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5"
+      class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
       [disabled]="SaveButtonDisabled()"
       (click)="saveButton()"
     >
@@ -51,12 +51,12 @@
     </button>
     <span [hidden]="!noteOID"
       >&nbsp;&nbsp;&nbsp;
-      <button type="submit" class="btn btn-primary btn-rounded mr-2 ml-2 pl-5 pr-5" (click)="DeleteReminderButton()">
+      <button type="submit" class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5" (click)="DeleteReminderButton()">
         Delete Reminder
       </button>
     </span>
     &nbsp;&nbsp;&nbsp;
-    <button type="button" id="btnCancel" class="btn btn-light btn-rounded mr-2 ml-2 pl-5 pr-5" (click)="cancelRemote()">
+    <button type="button" id="btnCancel" class="btn btn-light btn-rounded me-2 ms-2 ps-5 pe-5" (click)="cancelRemote()">
       Cancel
     </button>
   </div>
