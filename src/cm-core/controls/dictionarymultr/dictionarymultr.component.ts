@@ -135,7 +135,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     private fb: UntypedFormBuilder,
     parent: FormGroupDirective,
     private cdRef: ChangeDetectorRef,
-    private UIControlCompService: UIControlComponentService,
+    private UIControlCompService: UIControlComponentService
   ) {
     super(dictionaryService);
     this.controlForm = parent;
@@ -155,9 +155,9 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   }
 
   ngAfterViewInit() {
-    this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName, ])=>{
-      if(fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
-    })
+    this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
+      if (fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
+    });
   }
 
   /**
@@ -284,7 +284,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
    * @param item is the particular item in the list to affect.
    */
   public typeaheadNoResults(event, item): void {
-    this.noResult = event;
+    this.noResult = event || item.value[this.dictKeyValue + this.dictDisplaySuffix] === '';
     this.noResultItem = item;
   }
 
