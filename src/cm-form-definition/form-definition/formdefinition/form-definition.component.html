@@ -17,6 +17,7 @@
         </div>
       </div>
       <!-- main form pane -->
+
       <div #mainform
         class="mt-4 container-fluid h-100 alloybody ipad-container-padding form-background patient-relations-form">
         <div class="row h-100">
@@ -25,9 +26,10 @@
             <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 px-0 p-relative md:sympl-col-12 h-100"
               [ngClass]="{
                 hide: viewTabData === true || tabstatus === true,
-                'lg:sympl-col-12 expanded': tabPanelStatus === true,
+                'lg:sympl-col-12 expanded width-95': tabPanelStatus === true,
                 'lg:sympl-col-6': tabPanelStatus === false
               }">
+
               <div class="boxcover mt-4 mt-md-3" (click)="togglePanel(!tabPanelStatus, false)">
                 <i class="si-maximize-2 expand si-sm hid-tab"></i>
                 <i class="si-minimize-2 collapse si-sm hid-tab"></i>
