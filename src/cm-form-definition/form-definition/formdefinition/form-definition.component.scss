@@ -40,7 +40,7 @@
 .preview-Panel-bl {
   border-left: 1px solid #c0c7cf;
 }
-
+/* Preview panel toggle style*/
 .width-95 {
   max-width: 95%;
   flex: 0 0 95%;
@@ -48,6 +48,8 @@
 .width-5 {
   width: 5%;
 }
+/* End */
+
 @media (min-width: 740px) and (hover: none) {
   .btn-primary:hover {
     color: #fff;
@@ -78,9 +80,11 @@
   }
 }
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
+  /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
     background-color: #b3e7f3;
   }
+  /* Ends */
 
   .hid-tab {
     display: none;
@@ -103,15 +107,19 @@
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }
+  /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
     background-color: #b3e7f3;
   }
+  /* Ends */
 }
-
+/* Main COntainer Height */
 .main-content-body-heigh {
   height: calc(100vh - 124px);
 }
+/* End */
 
+/* Preview Panel test styles*/
 .verticaltext_content {
   -webkit-transform: rotate(-90deg);
   -moz-transform: rotate(-90deg);
@@ -134,3 +142,4 @@
   line-height: 18px;
   color: #000000;
 }
+/* End */
