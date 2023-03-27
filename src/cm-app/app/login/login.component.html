@@ -27,6 +27,7 @@
           </button>
           <ul
             class="dropdown-menu p-1 min-w-50-px"
+            [ngClass]="this.expanded ? 'd-block' : 'd-none'"
             container="body"
             aria-labelledby="dropdownMenuButton"
             [attr.aria-labelledby]="'menuPoral'"

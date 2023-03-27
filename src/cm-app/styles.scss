@@ -1240,6 +1240,10 @@ body.sidebar-is-open .reviewer-dictionary {
   @extend .cpt-copyright-without-toppadding;
   padding-top: 8px;
 }
+.lower-button-bar {
+  position: absolute;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .ipad-trash-icon {
     padding-right: 25px !important;

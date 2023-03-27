@@ -11,7 +11,13 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -185,6 +191,9 @@ export class GeneralComponent
     }
     if (this.bsModalRef) {
       this.bsModalRef.hide();
+    }
+    if (this.procedureInfoModal) {
+      this.procedureInfoModal.hide();
     }
   }
 
@@ -458,7 +467,7 @@ export class GeneralComponent
       'qualifying-criteria'
     );
     this.qmEventService.isSurgeOID = true;
-    this.modalService.show(DetailMessageComponent, modalOptions);
+    this.procedureInfoModal = this.modalService.show(DetailMessageComponent, modalOptions);
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       finishedSubscriber.unsubscribe();
       this.qmEventService.isSurgeOID = false;

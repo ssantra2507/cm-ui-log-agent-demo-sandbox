@@ -122,6 +122,7 @@
               [disabled]="isInquiry"
               maxlength="75"
               (changed)="onUIControlValueChange('Complaints', $event)"
+              (keydown)="onKeyPress($event)"
             ></cm-multitext>
           </div>
         </div>
