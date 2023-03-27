@@ -54,8 +54,7 @@
                 hide: tabPanelStatus === false,
                 'lg:sympl-col-1 width-5': tabPanelStatus === true,
                 'hid-tab': tabPanelStatus === false
-              }" style="border-left: 1px solid #c0c7cf"
-              class="lg:sympl-col-1 bg-white form-area p-relative pt-1 h-100">
+              }" class="lg:sympl-col-1 bg-white form-area p-relative pt-1 h-100 preview-Panel-bl">
               <div class="sympl-grid pl-2 w-100 h-100">
                 <div class="lg:sympl-col-12 p-1">
                   <div class="boxcover si-eye-tab-mr-top-26 mt-4 mr-1 previe-enabler-sm-device"
@@ -64,8 +63,8 @@
                     <i class="si-minimize-2 si-sm collapse hid-tab"></i>
                     <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
                   </div>
-                  <div class="position-relative previe-enabler-sm-device mt-5 h-100">
-                    <div class="verticaltext_content preview-text text-center m-2">Preview Panel</div>
+                  <div class="position-relative preview-enabler-sm-device mt-5 h-100">
+                    <div class="verticaltext_content preview-text text-end mt-2 m-2">Preview</div>
                   </div>
                 </div>
               </div>

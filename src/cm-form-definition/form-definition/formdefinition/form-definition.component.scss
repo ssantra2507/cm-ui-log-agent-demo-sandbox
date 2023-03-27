@@ -36,6 +36,11 @@
 .form-def-view-Panel {
   border-bottom: 1px solid #c0c7cf;
 }
+
+.preview-Panel-bl {
+  border-left: 1px solid #c0c7cf;
+}
+
 .width-95 {
   max-width: 95%;
   flex: 0 0 95%;
@@ -73,7 +78,7 @@
   }
 }
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
-  .previe-enabler-sm-device {
+  .preview-enabler-sm-device {
     background-color: #007b97;
   }
 
@@ -98,7 +103,7 @@
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }
-  .previe-enabler-sm-device {
+  .preview-enabler-sm-device {
     background-color: #007b97;
   }
 }
