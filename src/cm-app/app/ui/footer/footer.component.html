@@ -6,7 +6,7 @@
   >
     <ng-container>
       <div [class]="openitem.selected ? 'page-pill-quit-selected' : 'page-pill-quit'" (click)="pillClose(openitem.id)">
-        <i [class]="openitem.blockClose ? 'fa fa-ban' : 'fa fa-times'"></i>
+        <i [class]="openitem.blockClose ? 'fa fa-ban' : 'si-x si-sm'"></i>
       </div>
       <div *ngIf="openitem.isDirty" class="unsaved-changes" tooltip="Contains unsaved changes.">
         <div
