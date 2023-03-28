@@ -38,6 +38,8 @@ export class WitnessesComponent extends UiFaControlComponent {
   otherWitnessError = ' ';
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
+  /** reusable class from utils */
+  public onKeyPress = Utilities.onKeyPress;
 
   /** constructor method for the Witnesses Component */
   constructor(protected uiControlComponentService?: UIControlComponentService) {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { UntypedFormGroup, UntypedFormArray } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { PatientService } from 'src/cm-services/public-api';
 import { EncounterModel } from '../../classes/encounter-model';
@@ -22,6 +23,8 @@ export class CMEncounterOtherComponent extends MidasTabComponent<EncounterModel>
   complaintTemplate = { Complaint: ['', this.customValidators.noInvalidCacheCharacters()] };
   /** Payer Modal Reference for HTML page */
   payermodal: BsModalRef;
+  /** reusable class from utils */
+  public onKeyPress = Utilities.onKeyPress;
   /** constructor for CMEncounterOtherComponent
    * @param modalService BsModalService is the service that manages modal pop-ups
    * @param patientService patientService is the service that allows the tab to determine what patient is in context

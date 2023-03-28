@@ -36,6 +36,7 @@
   height: 100%;
   border: 1px solid $greyback;
   min-height: 100%;
+  width: 20%;
 }
 
 .content-wrapper {
@@ -51,11 +52,6 @@
   .content-wrapper {
     height: calc(100vh - 85px);
   }
-}
-
-.rde-scroll {
-  overflow-y: auto;
-  overflow-x: hidden;
 }
 
 .rde-content-wrapper {

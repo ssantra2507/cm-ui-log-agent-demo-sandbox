@@ -1,6 +1,7 @@
 import { Component, OnInit, Input } from '@angular/core';
 import { UntypedFormGroup } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { UiFaControlComponent } from 'src/cm-core/classes/ui-fa-control-component';
 import { PatReg } from 'src/cm-model/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -25,6 +26,8 @@ export class RGOtherNamesComponent extends UiFaControlComponent implements OnIni
   @Input() isInquiry: boolean;
   /** PreviousPatientNameTemplate is the empty object type for the PreviousPatientName dictionary - required on all multiple dictionary searches */
   PreviousPatientNameTemplate = { PreviousPatientName: [''], DateNameEntered: '' };
+  /** reusable class from utils */
+  public onKeyPress = Utilities.onKeyPress;
 
   /**
    * Creates an instance of rgother names component.
