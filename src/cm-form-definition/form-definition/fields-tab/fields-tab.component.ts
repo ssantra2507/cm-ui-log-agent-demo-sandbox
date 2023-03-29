@@ -129,7 +129,6 @@ export class FieldsTabComponent
   }
 
   getSubtabList(event?, unselect = false) {
-    console.log('getSubtabList');
     this.checkValidTab();
     if (unselect && this.selectedField === null) {
       this.selectedField = event.data;
