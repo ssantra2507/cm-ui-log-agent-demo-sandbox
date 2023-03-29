@@ -2,20 +2,27 @@
   <div class="container-width field-tab-wrapper">
     <div class="field-wrapper">
       <p-table
+        #tableDrag
         [id]="'tblFieldsTab'"
         [value]="fieldsData"
         [columns]="columns"
         [(selection)]="selectedField"
-        selectionMode="single"
         [scrollHeight]="'calc(100vh - 225px)'"
         [columnResizeMode]="'expand'"
         responsiveLayout="scroll"
         [scrollable]="true"
         (onRowSelect)="getSubtabList()"
-        (onRowUnselect)="getSubtabList($event, true)"
+        cdkDropList
+        dropListScroller
+        cdkDropListLockAxis="y"
+        cdkDropListOrientation="vertical"
+        (cdkDropListDropped)="drop($event)"
+        (touchend)="drop($event)"
+        [class.dragging]="dragging"
       >
         <ng-template pTemplate="header" let-columns>
           <tr>
+            <th class="re-order-icon-column"></th>
             <th
               [ngClass]="{ 'required-table-header': col === 'Field Name' || col === 'Response Type' }"
               *ngFor="let col of columns"
@@ -25,8 +32,17 @@
             <th class="icon-column"></th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-definitionGridData let-editing="editing">
-          <tr [pSelectableRow]="definitionGridData" [pEditableRow]="definitionGridData">
+        <ng-template pTemplate="body" let-definitionGridData let-editing="editing" let-index="rowIndex">
+          <tr
+            [pEditableRow]="definitionGridData"
+            cdkDrag
+            (touchstart)="dragStart($event, index)"
+            (cdkDragStarted)="dragStart($event, index)"
+            [cdkDragStartDelay]="0"
+          >
+            <td>
+              <span><i class="icon-example si-grip-vertical si-sm"></i> </span>
+            </td>
             <!-- <td>{{ definitionGridData.Criteria }}</td> -->
             <td pEditableColumn>
               <p-cellEditor>
