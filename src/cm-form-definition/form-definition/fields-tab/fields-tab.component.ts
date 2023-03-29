@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectorRef,
   Component,
   Input,
@@ -7,6 +8,7 @@ import {
   SimpleChanges,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -26,22 +28,26 @@ import {
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CdkDragStart, moveItemInArray } from '@angular/cdk/drag-drop';
 
 @Component({
   selector: 'cm-app-fields-tab',
   templateUrl: './fields-tab.component.html',
   styleUrls: ['./fields-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges
+  implements OnInit, OnChanges, AfterViewInit
 {
   @Input() theModel;
   @Input() theType;
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChild('tabSet', { static: false }) tabSet?: TabsetComponent;
+  @ViewChild('tableDrag', { static: false }) tableDrag: Table;
+
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
   fieldsData;
@@ -52,6 +58,10 @@ export class FieldsTabComponent
   selectedTab = '';
   statuses: SelectItem[] = [];
   memberoFList: SelectItem[] = [];
+  dragging = false;
+  currentRowIndex: number;
+  currentRowIndexDragging: number;
+  tableScrollbody;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -70,6 +80,13 @@ export class FieldsTabComponent
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
   }
 
+  ngAfterViewInit() {
+    setTimeout(() => {
+      this.tableScrollbody =
+        this.tableDrag.containerViewChild.nativeElement.getElementsByClassName('ui-table-scrollable-body')[0];
+    }, 0);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
@@ -78,7 +95,7 @@ export class FieldsTabComponent
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
-      this.selectedField = this.fieldsData[0];
+      //this.selectedField = this.fieldsData[0];
 
       //This method user for sub tab integration.
       // this.getSubtabList();
@@ -181,5 +198,17 @@ export class FieldsTabComponent
     const deviceWidth = window.innerWidth;
     const deviceHeight = window.innerHeight;
     return deviceWidth <= 840 && deviceHeight <= 1042;
+  }
+
+  drop(event) {
+    setTimeout(() => {
+      moveItemInArray(this.fieldsData, this.currentRowIndexDragging, event.currentIndex);
+    });
+  }
+
+  dragStart(event: CdkDragStart<string[]>, i) {
+    this.dragging = true;
+    this.currentRowIndexDragging = i;
+    event.source.element.nativeElement.classList.add('draggingRow');
   }
 }
