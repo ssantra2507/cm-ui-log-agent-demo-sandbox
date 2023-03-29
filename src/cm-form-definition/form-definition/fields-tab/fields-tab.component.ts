@@ -25,6 +25,7 @@ import {
   FocusSubTabEncounter,
   UFDResponseTypes,
   ResponseDropDownType,
+  FieldTypeTableColWidth,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -173,12 +174,6 @@ export class FieldsTabComponent
     return DynamicSubTabItems.indexOf(subTab) !== -1 ? subTab : '';
   }
 
-  public getTableHeight(): string {
-    return this.isIpadScreenInPotraitMode()
-      ? '60vh'
-      : (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 85) - 20 + 'vh';
-  }
-
   onSelect(data: TabDirective): void {
     this.selectedTab = data.heading;
   }
@@ -192,12 +187,6 @@ export class FieldsTabComponent
     } else {
       return UFDResponseTypes;
     }
-  }
-
-  public isIpadScreenInPotraitMode(): boolean {
-    const deviceWidth = window.innerWidth;
-    const deviceHeight = window.innerHeight;
-    return deviceWidth <= 840 && deviceHeight <= 1042;
   }
 
   drop(event) {
