@@ -948,6 +948,11 @@ body .p-menubar {
 body .p-menubar .p-menubar-root-list > .p-menuitem > .p-menuitem-link {
   padding: 0.714em 0.857em;
 }
+
+ul.p-menubar-root-list {
+  flex-wrap: nowrap;
+}
+
 body .p-menubar .p-menubar-root-list > .p-menu-separator {
   border: 1px solid #c8c8c8;
   border-width: 0 0 0 1px;

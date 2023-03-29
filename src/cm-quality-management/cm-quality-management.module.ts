@@ -32,6 +32,8 @@ import { NeonatalGeneralComponent } from './neonatal/general/general.component';
 import { NeonatalComponent } from './neonatal/neonatal.component';
 import { ObstetricsComponent } from './obstetrics/obstetrics.component';
 import { ObstetricsGeneralComponent } from './obstetrics/general/general.component';
+import { NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { TableModule } from 'primeng/table';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -71,6 +73,8 @@ import { ObstetricsGeneralComponent } from './obstetrics/general/general.compone
     CmCoreModule,
     NgxSpinnerModule,
     NgSelectModule,
+    NgxDatatableModule,
+    TableModule
   ],
   providers: [CMValidators],
   exports: [],

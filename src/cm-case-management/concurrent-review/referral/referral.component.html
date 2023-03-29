@@ -9,7 +9,7 @@
   <div class="container-fluid form-section text-wrap mt-2 ms-auto w-100 over-flow-x-hidden">
     <div class="row top-row">
       <div class="col-sm-3 col-lg-3 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label>PA Date</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-date
@@ -29,7 +29,7 @@
         </div>
       </div>
       <div class="col-sm-3 col-lg-3 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label>PA Time</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-time
@@ -49,7 +49,7 @@
         </div>
       </div>
       <div class="col-sm-3 col-lg-3 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label>Referral Reason</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="ReferralReason" dictionary="HCMPAReferralReason"></cm-dictionary>
@@ -59,7 +59,7 @@
     </div>
     <div class="row top-row">
       <div class="col-sm-12 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-2 col-md-12"><label>PA</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="PAPhysicianAdvisor" dictionary="Providers"></cm-dictionary>
@@ -70,7 +70,7 @@
 
     <div class="row top-row">
       <div class="col-sm-12 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-2 col-md-12"><label>Disposition</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="HCMDisposition" dictionary="HCMDisposition"></cm-dictionary>
@@ -78,7 +78,7 @@
         </div>
       </div>
       <div class="col-sm-3 col-lg-3 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label>Disposition Date</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-date
@@ -98,7 +98,7 @@
         </div>
       </div>
       <div class="col-sm-3 col-lg-3 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label>Disposition Time</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-time
@@ -120,7 +120,7 @@
     </div>
     <div class="row top-row justify-content-end">
       <div class="col-sm-3 col-lg-3 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label>Elapsed Time</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-text formControlName="ElapsedTimePAToDspositn" readonly="true" (changed)="detectChanges()"></cm-text>
@@ -130,7 +130,7 @@
     </div>
     <div class="row top-row">
       <div class="col-sm-12 col-lg-12 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-sm-12 col-lg-1 py-0 pe-0"><label>Comments</label></div>
           <div class="col-sm-12 col-lg-11 py-0 pe-0">
             <cm-comment

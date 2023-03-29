@@ -5,7 +5,7 @@
       <div class="col-sm-4 col-lg-5 py-0 ps-0 pe-0">
         <div class="form-row row">
           <div class="col-lg-5 col-md-12"><label for="dischargedate">Discharge Date</label></div>
-          <div class="ml-auto col-lg-5 col-md-12 ps-0 form-icon-wrapper">
+          <div class="ml-auto col-lg-5 col-md-12 form-icon-wrapper">
             <cm-date
               formControlName="EndDate"
               (changed)="onDateChange()"
@@ -135,9 +135,7 @@
                 [displayFields]="['Code', 'Name']"
                 (onfocus)="
                   setCurrentRow(i);
-                  isSmallerDeviceWidth
-                    ? dictionaryDropdownLeftAlignment('130px')
-                    : dictionaryDropdownLeftAlignment('0px')
+                  dictionaryDropdownLeftAlignment('0px')
                 "
                 (window:resize)="
                   isSmallerDeviceWidth
@@ -191,7 +189,7 @@
                 [dictdata]="presentOnAdmission"
                 formControlName="PresentOnAdmission"
                 [readonly]="isInquiry"
-                (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('-63px')"
+                (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('0px')"
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 container="body"
                 class="w-100"
