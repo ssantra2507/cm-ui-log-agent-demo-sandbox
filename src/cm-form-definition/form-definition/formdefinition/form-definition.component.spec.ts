@@ -95,7 +95,7 @@ const theData: UserFormForm = {
   Draft: false,
   Origin: FocusDefnCriteriaOrigin.Focus,
 };
-fdescribe('FormDefinitionComponent', () => {
+describe('FormDefinitionComponent', () => {
   let component: FormDefinitionComponent;
   let fixture: ComponentFixture<FormDefinitionComponent>;
   let toastr: ToastrService;
