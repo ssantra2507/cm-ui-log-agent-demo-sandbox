@@ -10,7 +10,7 @@ import { ResponseDropDownType, UFDResponseTypes } from 'src/cm-model/form-defini
 import { FieldsTabComponent } from './fields-tab.component';
 import { RouterTestingModule } from '@angular/router/testing';
 import { TableModule } from 'primeng/table';
-import { ContextMenu, ContextMenuModule } from 'primeng/contextmenu';
+import { ContextMenuModule } from 'primeng/contextmenu';
 
 fdescribe('FieldsTabComponent', () => {
   let component: FieldsTabComponent;

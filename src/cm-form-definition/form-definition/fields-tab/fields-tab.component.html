@@ -114,13 +114,7 @@
           <br />
         </ng-template>
       </p-table>
-      <p-contextMenu
-        #contextMenu
-        id="ngxalloymew"
-        [model]="items"
-        [appendTo]="'body'"
-        (onHide)="handleHide()"
-      ></p-contextMenu>
+      <p-contextMenu #contextMenu [model]="items" [appendTo]="'body'" (onHide)="handleHide()"></p-contextMenu>
     </div>
 
     <!-- this code will remove after subtab integration-->

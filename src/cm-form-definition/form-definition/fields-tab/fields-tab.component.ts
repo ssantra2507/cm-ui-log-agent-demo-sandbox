@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TabsetComponent } from 'ngx-bootstrap/tabs';
+
 import { MenuItem } from 'primeng/api';
 import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
@@ -43,7 +43,7 @@ export class FieldsTabComponent
   @Input() theType;
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
-  @ViewChild('tabSet', { static: false }) tabSet?: TabsetComponent;
+
   @ViewChild('contextMenu') cmTab: ContextMenu;
   @ViewChild('datatable') pTable: Table;
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
