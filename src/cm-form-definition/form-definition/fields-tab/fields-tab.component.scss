@@ -181,27 +181,21 @@
     height: 2.125rem;
   }
   .p-menuitem-link:active {
-    background-color: #8ceabd;
+    background-color: $activeLink;
   }
   .p-menuitem-link:not(:active):hover {
-    background-color: #ddf9eb;
-    color: #292e35;
+    background-color: $alloyMenuhoverColor;
+    color: $alloyMenuhoverTextColor;
   }
   span.p-menuitem-icon {
-    /* line-height: 2.125rem; */
-    /* padding-left: 1rem; */
     display: inline-block;
-
     min-height: 1px;
     max-height: 36px;
-
     width: 16px;
     margin: 0px 4px;
     vertical-align: middle;
     flex-shrink: 0;
-
     font-size: 14px;
-
     vertical-align: middle;
     flex-shrink: 0;
   }
@@ -221,16 +215,16 @@
     white-space: nowrap;
     font-size: 0.875rem;
 
-    color: #292e35;
+    color: $alloyMenuhoverTextColor;
   }
   .p-menuitem-active .p-menuitem-text {
-    color: #292e35 !important;
+    color: $alloyMenuhoverTextColor !important;
   }
 }
 .alloyMenu-More.active {
   border-radius: 4px;
   cursor: pointer;
-  background-color: #2d4460;
+  background-color: $alloyActivemenu;
 }
 .alloyMenu-More.active:before {
   background-color: #fff;

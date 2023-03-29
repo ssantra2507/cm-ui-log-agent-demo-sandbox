@@ -10,14 +10,13 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { MenuItem } from 'primeng/api';
 import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   FieldSubTabsUFD,
-  DynamicSubTabItems,
   FieldSubTabsRDE,
   FocusSubTabProcess,
   FocusSubTabPatient,
@@ -27,7 +26,7 @@ import {
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { Item } from 'devextreme/ui/gallery';
+
 import { ContextMenu } from 'primeng/contextmenu';
 
 @Component({
@@ -108,10 +107,6 @@ export class FieldsTabComponent
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
       this.selectedField = this.fieldsData[0];
-
-      //This method user for sub tab integration.
-      // this.getSubtabList();
-      // this.checkValidTab();
     }
   }
 
@@ -140,11 +135,8 @@ export class FieldsTabComponent
     }
   }
 
-  getSubtabList(event?, unselect = false) {
+  getSubtabList() {
     this.checkValidTab();
-    if (unselect && this.selectedField === null) {
-      this.selectedField = event.data;
-    }
 
     this.subtabList = [];
     this.cdRef.detectChanges();
@@ -168,37 +160,12 @@ export class FieldsTabComponent
     } else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
     }
-
-    this.cdRef.detectChanges();
-    if (this.selectedTab === '') {
-      this.tabSet.tabs[0].active = true;
-    } else {
-      const i = this.tabSet.tabs.findIndex((x) => x.heading === this.selectedTab);
-      this.tabSet.tabs[i === -1 ? 0 : i].active = true;
-      if (i === -1) {
-        this.selectedTab = this.tabSet.tabs[0].heading;
-      }
-    }
-  }
-
-  public checkDynamicTab(subTab: string): string {
-    return DynamicSubTabItems.indexOf(subTab) !== -1 ? subTab : '';
-  }
-
-  public getTableHeight(): string {
-    return this.isIpadScreenInPotraitMode()
-      ? '60vh'
-      : (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 85) - 20 + 'vh';
-  }
-
-  onSelect(data: TabDirective): void {
-    this.selectedTab = data.heading;
   }
 
   getResponseTypes(responseTypeName) {
     if (
-      responseTypeName.ResponseValidation.Name === 'SELECT SINGLE' ||
-      responseTypeName.ResponseValidation.Name === 'SELECT MULTIPLE'
+      responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
+      responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
     ) {
       return ResponseDropDownType;
     } else {
@@ -206,13 +173,9 @@ export class FieldsTabComponent
     }
   }
 
-  public isIpadScreenInPotraitMode(): boolean {
-    const deviceWidth = window.innerWidth;
-    const deviceHeight = window.innerHeight;
-    return deviceWidth <= 840 && deviceHeight <= 1042;
-  }
-  onLeftMouseClick(event, contextMenu, rowIndex, definitionGridData): void {
+  oncontextMenuClick(event, contextMenu, rowIndex, definitionGridData): void {
     event.stopPropagation();
+
     this.items = [
       { label: 'New row', icon: 'pi si-plus-circle', command: () => this.addNewRow(rowIndex) },
       { label: 'Copy & paste row', icon: 'pi si-copy', command: () => this.cloneRow(rowIndex, definitionGridData) },
@@ -227,13 +190,12 @@ export class FieldsTabComponent
     contextMenu?.show(event);
   }
   removeMoreSelection() {
-    document.querySelectorAll('.alloyMenu-More').forEach((x) => x.classList.remove('active'));
+    document.querySelectorAll('.alloyMenu-More')?.forEach((x) => x.classList?.remove('active'));
   }
-  handleHide(event) {
+  handleHide() {
     if (!this.contMenuExpand) {
       this.removeMoreSelection();
     }
     this.contMenuExpand = !this.contMenuExpand;
-    //this.removeMoreSelection();
   }
 }

@@ -12,7 +12,7 @@
         responsiveLayout="scroll"
         [scrollable]="true"
         (onRowSelect)="getSubtabList()"
-        (onRowUnselect)="getSubtabList($event, true)"
+        (onRowUnselect)="getSubtabList()"
       >
         <ng-template pTemplate="header" let-columns>
           <tr>
@@ -87,7 +87,7 @@
             </td>
             <td class="icon-column">
               <i
-                (click)="onLeftMouseClick($event, contextMenu, rowIndex, definitionGridData)"
+                (click)="oncontextMenuClick($event, contextMenu, rowIndex, definitionGridData)"
                 class="si-more-horizontal alloyMenu-More"
               ></i>
             </td>
@@ -119,7 +119,7 @@
         id="ngxalloymew"
         [model]="items"
         [appendTo]="'body'"
-        (onHide)="handleHide(!contMenuExpand)"
+        (onHide)="handleHide()"
       ></p-contextMenu>
     </div>
 
