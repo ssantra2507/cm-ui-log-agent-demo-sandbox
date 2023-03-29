@@ -1,4 +1,4 @@
-<div class="focus-container pb-1">
+<div class="focus-container pb-1 pt-1">
   <div class="container-width field-tab-wrapper">
     <div class="field-wrapper">
       <p-table
@@ -45,7 +45,7 @@
               <span><i class="icon-example si-grip-vertical si-sm"></i> </span>
             </td>
             <!-- <td>{{ definitionGridData.Criteria }}</td> -->
-            <td pEditableColumn>
+            <td pEditableColumn class="colFieldNameWidth">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <cm-text [(ngModel)]="definitionGridData.Criteria"></cm-text>
@@ -55,7 +55,7 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td pEditableColumn>
+            <td pEditableColumn class="colFieldNameWidth">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <p-dropdown
@@ -69,7 +69,7 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td>
+            <td class="colActiveWidth">
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -81,7 +81,7 @@
                 <span class="ml-2 checkbox"></span>
               </label>
             </td>
-            <td pEditableColumn *ngIf="definitionGridData.MemberOf">
+            <td pEditableColumn *ngIf="definitionGridData.MemberOf" class="colMemberofWidth">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <p-dropdown

@@ -9,6 +9,8 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgSelectModule } from '@ng-select/ng-select';
+import { NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { TableModule } from 'primeng/table';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
 import { CriticalCareConsultantsComponent } from './critical-care/consultants/consultants.component';
 import { CriticalCareComponent } from './critical-care/critical-care.component';
@@ -32,8 +34,7 @@ import { NeonatalGeneralComponent } from './neonatal/general/general.component';
 import { NeonatalComponent } from './neonatal/neonatal.component';
 import { ObstetricsComponent } from './obstetrics/obstetrics.component';
 import { ObstetricsGeneralComponent } from './obstetrics/general/general.component';
-import { NgxDatatableModule } from '@swimlane/ngx-datatable';
-import { TableModule } from 'primeng/table';
+
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
