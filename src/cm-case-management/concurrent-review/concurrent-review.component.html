@@ -209,7 +209,7 @@
             <div class="status-label">
               <label class="required">Status</label>
             </div>
-            <div class="status-margin start-padding form-icon-wrapper">
+            <div class="status-margin form-icon-wrapper">
               <select
                 class="form-icon-field form-select form-control pt-0 pe-0"
                 formControlName="Completed"
@@ -221,7 +221,7 @@
             </div>
             <div
               *ngIf="this.theForm?.get('Completed').value === 'Pending'"
-              class="status-margin status-data-field start-padding form-icon-wrapper"
+              class="status-margin status-data-field form-icon-wrapper"
             >
               <cm-text
                 formControlName="PendingReason"
@@ -231,7 +231,7 @@
             </div>
             <div
               *ngIf="this.theForm?.get('Completed').value === 'Complete'"
-              class="status-margin status-data-field start-padding form-icon-wrapper"
+              class="status-margin status-data-field form-icon-wrapper"
             >
               <cm-date
                 formControlName="DateOfNextReview"

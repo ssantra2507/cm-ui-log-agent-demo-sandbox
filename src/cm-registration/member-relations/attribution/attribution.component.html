@@ -9,7 +9,7 @@
   <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label>Departments</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionarymultr
@@ -32,7 +32,7 @@
         </div>
       </div>
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label>Agency</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionarymultr
@@ -55,7 +55,7 @@
         </div>
       </div>
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label>Provider</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionarymultr
@@ -66,6 +66,7 @@
               displayField="AttributionProviders"
               (changed)="detectChanges()"
               [disabled]="isInquiry"
+              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionarymultr>
           </div>
         </div>

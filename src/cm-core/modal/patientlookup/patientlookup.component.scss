@@ -45,10 +45,28 @@
   background: transparent !important;
 }
 
+.patient-table-row-fix-size {
+  &:first-child {
+    max-width: 15rem;
+  }
+
+  &:last-child {
+    max-width: 10rem;
+  }
+}
+
 .patient-table-data {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.patient-table-data-fix-size-name  {
+  max-width: 15rem;
+}
+
+.patient-table-data-fix-size-location {
+  max-width: 10rem;
 }
 
 .patient-table-header-row th:first-child {

@@ -66,6 +66,8 @@ export class MultitextComponent implements OnChanges {
   /** Index for currently active item */
   activeIndex: number;
 
+  expandForItem = -1;
+
   /** allowing function access from template */
   hasValue = hasValue;
 

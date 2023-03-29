@@ -475,8 +475,8 @@
   <!-- pagination -->
   <div class="min-h-23-px" [hidden]="isRecentShown || enteringPatientOID">
     <!-- this div is needed to make sure the space is still honored when no search results are done.-->
-    <div class="row paging-bar-sm mx-3" [hidden]="!results.NextExists && !results.PreviousExists">
-      <div class="ml-auto me-3 float-end">
+    <div class="row flex-row-reverse paging-bar-sm mx-3" [hidden]="!results.NextExists && !results.PreviousExists">
+      <div class="col-md-3 me-3 w-fit-content">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"
@@ -538,7 +538,7 @@
       [resizableColumns]="true"
       [columns]="results.EncounterColumnHeaders"
       [(selection)]="selectedEncounter"
-      [class]="'encounter-table'"
+      [class]="'encounter-table px-0'"
       [ngClass]="{ 'bg-gray': getEncounterSelectionMode() === '' }"
       dataKey="OID"
       [selectionMode]="getEncounterSelectionMode()"
@@ -645,7 +645,7 @@
       #recentTable
     >
       <ng-template pTemplate="header" let-columns>
-        <tr class="patient-table-header-row">
+        <tr class="patient-table-header-row patient-table-row-fix-size">
           <th
             *ngFor="let col of recentresults.PatientColumnHeaders"
             pResizableColumn
@@ -657,7 +657,8 @@
       </ng-template>
       <ng-template pTemplate="body" let-recentpatient let-columns>
         <tr [pSelectableRow]="recentpatient">
-          <td [ngClass]="'patient-table-data'">
+          <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'"
+          >
             <span
               [ngClass]="recentpatient.Name === '<Blocked>' ? 'private' : ''"
               [tooltip]="recentpatient.Name === '<Blocked>' ? 'Private' : ''"
@@ -701,7 +702,7 @@
               >{{ fieldMarkupText(recentpatient.AccNo) }}</span
             >
           </td>
-          <td [ngClass]="'patient-table-data'">
+          <td [ngClass]="'patient-table-data patient-table-data-fix-size-location'">
             <span
               [ngClass]="recentpatient.Location === '<Blocked>' ? 'private' : ''"
               [tooltip]="recentpatient.Location === '<Blocked>' ? 'Private' : ''"

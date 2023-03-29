@@ -9,7 +9,7 @@
   <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
     <div class="row top-row">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label class="required">Infection Type</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -30,7 +30,7 @@
     </div>
     <div class="row">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label>Culture Source</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary formControlName="CultSource" dictionary="InfCultSource"></cm-dictionary>
@@ -38,7 +38,7 @@
         </div>
       </div>
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label>Culture Site</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text
@@ -58,7 +58,7 @@
     </div>
     <div class="row">
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label class="required">Location</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-dictionary
@@ -77,7 +77,7 @@
         </div>
       </div>
       <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-3 col-md-12"><label>Room</label></div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper">
             <cm-text formControlName="Room" [cmclass]="isInvalid('Room') ? 'form-icon-field-invalid' : ''"></cm-text>
@@ -228,7 +228,7 @@
         </div>
       </div>
       <div class="col-sm-2 col-lg-2">
-        <div class="form-row row start-padding">
+        <div class="form-row row">
           <div class="col-lg-9 col-md-12"><label>Reportable</label></div>
           <div class="col-lg-3 col-md-12 form-icon-wrapper">
             <label class="checkboxinput">
