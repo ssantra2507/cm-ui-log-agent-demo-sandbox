@@ -34,16 +34,22 @@
   border-radius: 0px;
 }
 .form-def-view-Panel {
-  border-bottom: 1px solid #c0c7cf;
+  border-bottom: 1px solid $table-row-border-color;
 }
-@media (min-width: 768px) and (hover: none) {
-  .btn-primary:hover {
-    color: #fff;
-    background-color: $conduentblue;
-    opacity: 1;
-    border: 0;
-  }
+
+.preview-Panel-bl {
+  border-left: 1px solid $table-row-border-color;
 }
+/* Preview panel toggle style*/
+.width-95 {
+  max-width: 95%;
+  flex: 0 0 95%;
+}
+.width-5 {
+  width: 5%;
+}
+/* End */
+
 .focus-header {
   border-bottom: 1px solid #000;
 }
@@ -65,7 +71,13 @@
     display: inline-block;
   }
 }
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+@media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
+  /* Preview panel - eye icon background style */
+  .preview-enabler-sm-device {
+    background-color: $preview-button-t-bg-color;
+  }
+  /* Ends */
+
   .hid-tab {
     display: none;
   }
@@ -87,4 +99,39 @@
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }
+  /* Preview panel - eye icon background style */
+  .preview-enabler-sm-device {
+    background-color: $preview-button-t-bg-color;
+  }
+  /* Ends */
 }
+/* Main COntainer Height */
+.main-content-body-height {
+  height: calc(100vh - 80px);
+}
+/* End */
+
+/* Preview Panel test styles*/
+.verticaltext_content {
+  -webkit-transform: rotate(-90deg);
+  -moz-transform: rotate(-90deg);
+  -ms-transform: rotate(-90deg);
+  -o-transform: rotate(-90deg);
+  filter: progid:DXImageTransform.Microsoft.BasicImage(rotation=3);
+  position: absolute;
+  writing-mode: tb-rl;
+  width: 100%;
+  transform: rotate(180deg);
+  height: 100%;
+}
+
+.preview-text {
+  position: absolute;
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 18px;
+  color: #000000;
+}
+/* End */
