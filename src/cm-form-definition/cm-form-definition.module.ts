@@ -11,6 +11,7 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
@@ -23,7 +24,7 @@ import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.compone
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
 import { QualifyingCriteriaTabComponent } from './form-definition/qualifying-criteria-tab/qualifying-criteria-tab.component';
 import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-option-tab.component';
-
+import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -37,6 +38,7 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     DynamicSubTabComponent,
     QualifyingCriteriaTabComponent,
     SaveOptionTabComponent,
+    PreviewScreenComponent,
   ],
   imports: [
     CommonModule,
@@ -54,6 +56,7 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
     TooltipModule.forRoot(),
     DropdownModule,
     MultiSelectModule,
+    DragDropModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
