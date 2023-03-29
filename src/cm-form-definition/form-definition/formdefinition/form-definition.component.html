@@ -18,99 +18,98 @@
       </div>
       <!-- main form pane -->
 
-      <div #mainform class="mt-4 container-fluid h-100 ipad-container-padding form-background patient-relations-form">
-        <div class="row h-100">
-          <div class="col d-xs-none d-sm-flex d-md-flex"></div>
-          <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11 bg-white form-area pl-0 pr-0 d-flex">
-            <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 px-0 p-relative col-md-12" [ngClass]="{
+      <div #mainform
+        class="row mt-4 container-fluid h-100 ipad-container-padding form-background patient-relations-form">
+        <div class="col d-xs-none d-sm-flex d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11 bg-white form-area pl-0 pr-0 d-flex">
+          <div #tabpanel id="form-def-tabpanel" class="bg-white form-area br-1 px-0 p-relative col-md-12" [ngClass]="{
                 hide: viewTabData === true || tabstatus === true,
                 'col-lg-12 expanded width-95': tabPanelStatus === true,
                 'col-lg-6': tabPanelStatus === false
               }">
-              <div class="boxcover mt-4 mt-md-3" (click)="togglePanel(!tabPanelStatus, false)">
-                <i class="si-maximize-2 expand si-sm hid-tab"></i>
-                <i class="si-minimize-2 collapse si-sm hid-tab"></i>
-                <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-              </div>
-              <sympl-tabs has-separator="false" active-index="0" class="remove-outline tabstyle"
-                has-extended-separator="false">
-                <sympl-tab name="Fields">
-                  <cm-app-fields-tab [theModel]="fieldsTabData"
-                    [displayDeactivatedItems]="displayDeactivatedItems"></cm-app-fields-tab>
-                </sympl-tab>
-                <sympl-tab name="Rules"> Rules </sympl-tab>
-                <sympl-tab *ngIf="isFD" name="Qualifying Criteria">Qualifying Criteria</sympl-tab>
-                <sympl-tab name="Form">Form</sympl-tab>
-
-                <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
-                <sympl-tab *ngIf="isRDE" name="Save Options">Save Options </sympl-tab>
-              </sympl-tabs>
+            <div class="boxcover mt-4 mt-md-3" (click)="togglePanel(!tabPanelStatus, false)">
+              <i class="si-maximize-2 expand si-sm hid-tab"></i>
+              <i class="si-minimize-2 collapse si-sm hid-tab"></i>
+              <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
             </div>
+            <sympl-tabs has-separator="false" active-index="0" class="remove-outline tabstyle"
+              has-extended-separator="false">
+              <sympl-tab name="Fields">
+                <cm-app-fields-tab [theModel]="fieldsTabData"
+                  [displayDeactivatedItems]="displayDeactivatedItems"></cm-app-fields-tab>
+              </sympl-tab>
+              <sympl-tab name="Rules"> Rules </sympl-tab>
+              <sympl-tab *ngIf="isFD" name="Qualifying Criteria">Qualifying Criteria</sympl-tab>
+              <sympl-tab name="Form">Form</sympl-tab>
 
-            <div #minviewpanel id="minviewpanel-div" [ngClass]="{
+              <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
+              <sympl-tab *ngIf="isRDE" name="Save Options">Save Options </sympl-tab>
+            </sympl-tabs>
+          </div>
+
+          <div #minviewpanel id="minviewpanel-div" [ngClass]="{
                 hide: tabPanelStatus === false,
                 'col-lg-1 width-5': tabPanelStatus === true,
                 'hid-tab': tabPanelStatus === false
               }" class="col-lg-1 bg-white form-area p-relative pt-1  preview-Panel-bl">
-              <div class="row pl-2 ">
-                <div class="col-lg-12 p-1">
-                  <div class="boxcover si-eye-tab-mr-top-26 mt-2 mr-1 preview-enabler-sm-device"
-                    (click)="togglePanel(false, viewTabData)">
-                    <i class="si-maximize-2 expand si-sm hid-tab"></i>
-                    <i class="si-minimize-2 si-sm collapse hid-tab"></i>
-                    <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-                  </div>
-                  <div class="position-relative preview-enabler-sm-device mt-5 m-3 h-100">
-                    <div class="verticaltext_content preview-text text-end mt-2 ml-1">Preview</div>
-                  </div>
+            <div class="row pl-2 ">
+              <div class="col-lg-12 p-1">
+                <div class="boxcover si-eye-tab-mr-top-26 mt-2 mr-1 preview-enabler-sm-device"
+                  (click)="togglePanel(false, viewTabData)">
+                  <i class="si-maximize-2 expand si-sm hid-tab"></i>
+                  <i class="si-minimize-2 si-sm collapse hid-tab"></i>
+                  <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
+                </div>
+                <div class="position-relative preview-enabler-sm-device mt-5 m-3 h-100">
+                  <div class="verticaltext_content preview-text text-end mt-2 ml-1">Preview</div>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div #viewpanel id="form-def-viewpanel"
-              class="col-lg-6 col-md-12 col-sm-12 bg-white form-area p-relative h-100" [ngClass]="{
+          <div #viewpanel id="form-def-viewpanel"
+            class="col-lg-6 col-md-12 col-sm-12 bg-white form-area p-relative h-100" [ngClass]="{
                 hide: tabPanelStatus === true,
                 '': tabPanelStatus === false,
                 'col-lg-12 expanded': viewTabData === true,
                 'col-lg-6': viewTabData === false,
                 'hid-tab': tabstatus === false
               }">
-              <div class="d-flex form-def-view-Panel ps-2 pb-1">
-                <div class="col-lg-2 col-sm-3 col-md-3 me-3" [ngClass]="{
+            <div class="d-flex form-def-view-Panel ps-2 pb-1">
+              <div class="col-lg-2 col-sm-3 col-md-3 me-3" [ngClass]="{
                     'col-lg-2': viewTabData === true,
                     'col-lg-3': viewTabData === false
                   }">
-                  <label class="label-style">Date</label>
-                  <div>
-                    <cm-date name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date>
-                  </div>
-                </div>
-                <div *ngIf="isFD" class="col-lg-2 col-sm-3 col-md-3" [ngClass]="{
-                    'col-lg-2': viewTabData === true,
-                    'col-lg-3': viewTabData === false
-                  }">
-                  <label class="label-style">Focus ID</label>
-                  <div>
-                    <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
-                  </div>
-                </div>
-                <div class="col-lg-2 col-sm-3 col-md-3 p-2">
-                  <div class="boxcover r-15 hid-tab mt-2"><i class="si-refresh-ccw si-sm"></i></div>
-                  <div class="boxcover si-eye-tab-mr-top-26 mt-2 preview-enabler-sm-device"
-                    (click)="togglePanel(false, !viewTabData)">
-                    <i class="si-maximize-2 expand si-sm hid-tab"></i>
-                    <i class="si-minimize-2 si-sm collapse hid-tab"></i>
-                    <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-                  </div>
+                <label class="label-style">Date</label>
+                <div>
+                  <cm-date name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date>
                 </div>
               </div>
-              <div class="row pt-2 m-1 pl-2">
-                <cm-app-preview-screen></cm-app-preview-screen>
+              <div *ngIf="isFD" class="col-lg-2 col-sm-3 col-md-3" [ngClass]="{
+                    'col-lg-2': viewTabData === true,
+                    'col-lg-3': viewTabData === false
+                  }">
+                <label class="label-style">Focus ID</label>
+                <div>
+                  <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
+                </div>
+              </div>
+              <div class="col-lg-2 col-sm-3 col-md-3 p-2">
+                <div class="boxcover r-15 hid-tab mt-2"><i class="si-refresh-ccw si-sm"></i></div>
+                <div class="boxcover si-eye-tab-mr-top-26 mt-2 preview-enabler-sm-device"
+                  (click)="togglePanel(false, !viewTabData)">
+                  <i class="si-maximize-2 expand si-sm hid-tab"></i>
+                  <i class="si-minimize-2 si-sm collapse hid-tab"></i>
+                  <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
+                </div>
               </div>
             </div>
+            <div class="row pt-2 m-1 pl-2">
+              <cm-app-preview-screen></cm-app-preview-screen>
+            </div>
           </div>
-          <div class="col d-sm-flex d-xs-none d-md-flex"></div>
         </div>
+        <div class="col d-sm-flex d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
