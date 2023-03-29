@@ -27,9 +27,6 @@
     placement="top"
     container="body"
   />
-  <span *ngIf="this.maxlength <= value?.length && value?.length > 0 && this.maxlength > 0" class="text-invalid pt-1">
-    cannot exceed {{ this.maxlength }} characters.</span
-  >
 </div>
 
 <button
@@ -50,3 +47,7 @@
     tabindex="-1"
   ></button>
 </ng-template>
+
+<span *ngIf="this.maxlength <= value?.length && value?.length > 0 && this.maxlength > 0" class="text-invalid pt-1">
+  Cannot exceed {{ this.maxlength }} characters.</span
+>
