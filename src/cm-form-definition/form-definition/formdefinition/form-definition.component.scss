@@ -50,14 +50,6 @@
 }
 /* End */
 
-@media (min-width: 740px) and (hover: none) {
-  .btn-primary:hover {
-    color: #fff;
-    background-color: $conduentblue;
-    opacity: 1;
-    border: 0;
-  }
-}
 .focus-header {
   border-bottom: 1px solid #000;
 }
@@ -82,7 +74,7 @@
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
-    background-color: #b3e7f3;
+    background-color: $preview-button-t-bg-color;
   }
   /* Ends */
 
@@ -109,7 +101,7 @@
   }
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
-    background-color: #b3e7f3;
+    background-color: $preview-button-t-bg-color;
   }
   /* Ends */
 }
