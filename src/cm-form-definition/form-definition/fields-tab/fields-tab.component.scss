@@ -229,3 +229,10 @@
 .alloyMenu-More.active:before {
   background-color: #fff;
 }
+@media only screen and (min-device-width: 768px) and (max-device-width: 1281px) {
+  p-contextmenusub.p-element {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
