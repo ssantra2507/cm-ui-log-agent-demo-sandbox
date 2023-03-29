@@ -255,3 +255,11 @@ export const ResponseDropDownType = [
   { label: 'SELECT MULTIPLE', value: 'SELECT MULTIPLE', code: 'LN' },
   { label: 'SELECT SINGLE', value: 'SELECT SINGLE', code: 'NU' },
 ];
+
+export const FieldTypeTableColWidth = {
+  fieldName: '30%',
+  responseType: '30%',
+  active: '10%',
+  memberof: '20%',
+  config: '10%',
+};

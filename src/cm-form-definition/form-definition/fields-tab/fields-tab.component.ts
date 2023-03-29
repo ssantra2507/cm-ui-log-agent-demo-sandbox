@@ -23,6 +23,7 @@ import {
   FocusSubTabEncounter,
   UFDResponseTypes,
   ResponseDropDownType,
+  FieldTypeTableColWidth,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -181,5 +182,12 @@ export class FieldsTabComponent
     const deviceWidth = window.innerWidth;
     const deviceHeight = window.innerHeight;
     return deviceWidth <= 840 && deviceHeight <= 1042;
+  }
+
+  public getColWidth(field: string): string {
+    let colWidth: string;
+    colWidth = FieldTypeTableColWidth[field];
+    console.log(FieldTypeTableColWidth, field, colWidth);
+    return colWidth;
   }
 }

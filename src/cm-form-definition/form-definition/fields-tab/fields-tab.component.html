@@ -1,4 +1,4 @@
-<div class="focus-container pb-1">
+<div class="focus-container pb-1 pt-1">
   <div class="container-width field-tab-wrapper">
     <div class="field-wrapper">
       <p-table
@@ -28,7 +28,7 @@
         <ng-template pTemplate="body" let-definitionGridData let-editing="editing">
           <tr [pSelectableRow]="definitionGridData" [pEditableRow]="definitionGridData">
             <!-- <td>{{ definitionGridData.Criteria }}</td> -->
-            <td pEditableColumn>
+            <td pEditableColumn [ngStyle]="{ width: getColWidth('fieldName') }">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <cm-text [(ngModel)]="definitionGridData.Criteria"></cm-text>
@@ -38,7 +38,7 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td pEditableColumn>
+            <td pEditableColumn [ngStyle]="{ width: getColWidth('responseType') }">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <p-dropdown
@@ -52,7 +52,7 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td>
+            <td [ngStyle]="{ width: getColWidth('active') }">
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -64,7 +64,7 @@
                 <span class="ml-2 checkbox"></span>
               </label>
             </td>
-            <td pEditableColumn *ngIf="definitionGridData.MemberOf">
+            <td pEditableColumn *ngIf="definitionGridData.MemberOf" [ngStyle]="{ width: getColWidth('memberof') }">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <p-dropdown
@@ -78,7 +78,9 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td class="icon-column"><i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i></td>
+            <td class="icon-column" [ngStyle]="{ width: getColWidth('config') }">
+              <i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i>
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
