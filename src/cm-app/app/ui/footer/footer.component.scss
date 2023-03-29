@@ -3,8 +3,10 @@
 
 .page-pill {
   cursor: pointer;
-  background-color: $alloy-panel-background;
+  background-color: $inactive-footerpill-bg-color;
   color: $alloy-panel-text;
+  font-family: $alloy-font-family;
+  font-size: 14px;
   min-width: 200px;
   height: 100%;
   padding: 5px;
@@ -40,11 +42,17 @@
 .page-pill-quit {
   float: right;
   color: $alloy-dark-icon-color;
+  .si-x:before{
+    background-color: #292E35;
+  }
 }
 
 .page-pill-quit-selected {
   float: right;
   color: $alloy-light-icon-color;
+  .si-x:before{
+    background-color: $alloy-light-icon-color;
+  }
 }
 
 .bottom-bar {

@@ -72,6 +72,15 @@ export class Utilities {
     document.documentElement.style.setProperty(name, value);
   }
 
+  /** Reusable function if control press enter key, should not take any action */
+  public static onKeyPress(event: KeyboardEvent): boolean {
+    if (event.code === 'Enter') {
+      return false;
+    } else {
+      return true;
+    }
+  }
+
   /** Reusable function for dictionarylocal dropdown position */
   public static dictionaryDropdownLeftAlignment(value: string): void {
     Utilities.setStyleProperty(value, '--dictionary-left');

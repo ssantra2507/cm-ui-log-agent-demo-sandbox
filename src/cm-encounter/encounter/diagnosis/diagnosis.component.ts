@@ -3,6 +3,7 @@ import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { EncounterModel } from '../../classes/encounter-model';
 
@@ -37,6 +38,9 @@ export class CMEncounterDiagnosisComponent extends MidasTabComponent<EncounterMo
     PresentOnAdmission: this.emptyDictEntry,
     Status: this.emptyDictEntry,
   };
+
+  /** reusable class from utils */
+  public onKeyPress = Utilities.onKeyPress;
 
   /** form group variable which points to the currently selected form group (Diagnosis form object) */
   currentFormGroup: UntypedFormGroup = null;

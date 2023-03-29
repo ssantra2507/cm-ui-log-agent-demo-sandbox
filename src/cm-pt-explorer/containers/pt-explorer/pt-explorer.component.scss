@@ -12,10 +12,7 @@
     border: none;
     padding: 0;
     margin: 0;
-
-    .p-tree-wrapper {
-      // width: 100%;
-    }
+    overflow-y: scroll;
 
     .p-tree-container {
       padding: 0;

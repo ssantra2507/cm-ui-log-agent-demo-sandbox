@@ -373,7 +373,7 @@
               <div class="col-sm-6">Principal Payer</div>
 
               <div
-                class="col-sm-6 font-weight-bold patient-header-data"
+                class="col-sm-6 font-weight-bold patient-header-data pe-4"
                 appLongPress
                 #EnEncPrincipalPayer="bs-tooltip"
                 [tooltip]="fieldMarkup('EncPrincipalPayer')"
@@ -386,7 +386,6 @@
                 <span
                   [ngClass]="isPrivate('EncPrincipalPayer') ? 'private' : ''"
                   [tooltip]="isPrivate('EncPrincipalPayer') ? 'Private' : ''"
-                  class="ps-1"
                   >{{ fieldMarkup('EncPrincipalPayer') }}
                 </span>
               </div>
