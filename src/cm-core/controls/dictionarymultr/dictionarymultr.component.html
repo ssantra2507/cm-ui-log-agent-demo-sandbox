@@ -80,6 +80,9 @@
           data-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false"
+          (click)="expandForItem = i"
+          (focusout)="expandForItem = -1"
+          (mouseout)="expandForItem = -1"
           [tabIndex]="tabIDX"
         ></button>
         <div
@@ -87,6 +90,7 @@
           aria-labelledby="dropdownMenuButton"
           [attr.aria-labelledby]="fgName + 'menu' + i"
           [style.visibility]="disabled ? 'hidden' : 'visible'"
+          [ngClass]="{'d-block start-auto end-0 top-100': expandForItem === i}"
         >
           <p class="dropdown-header text-body">Row Actions</p>
           <br />

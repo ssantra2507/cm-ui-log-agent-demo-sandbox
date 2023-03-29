@@ -14,7 +14,7 @@
             <div class="grid-header text-center">
               <label for="AuthorizationServices" class="grid-header-label">Authorization Services</label>
             </div>
-            <div class="form-row row p-0 me-0">
+            <div class="form-row row me-0">
               <div class="col grid-header-column-title ps-3 pe-0">Authorization Service</div>
               <div class="col grid-header-column-title ps-3 pe-0">Service Type</div>
               <div class="col-2 grid-header-column-title ps-0 pe-0">Start Date</div>
@@ -49,7 +49,9 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="Authorization Service"
+                (focus)="dictionaryDropdownLeftAlignment('0px')"
                 [dictdata]="authorizationServiceDataDict"
+
               ></cm-dictionarylocal>
             </div>
             <div

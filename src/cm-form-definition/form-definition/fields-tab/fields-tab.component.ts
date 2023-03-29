@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectorRef,
   Component,
   Input,
@@ -7,6 +8,7 @@ import {
   SimpleChanges,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -26,6 +28,7 @@ import {
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CdkDragStart, moveItemInArray } from '@angular/cdk/drag-drop';
 
 import { ContextMenu } from 'primeng/contextmenu';
 
@@ -34,10 +37,11 @@ import { ContextMenu } from 'primeng/contextmenu';
   templateUrl: './fields-tab.component.html',
   styleUrls: ['./fields-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges
+  implements OnInit, OnChanges, AfterViewInit
 {
   @Input() theModel;
   @Input() theType;
@@ -46,6 +50,9 @@ export class FieldsTabComponent
 
   @ViewChild('contextMenu') cmTab: ContextMenu;
   @ViewChild('datatable') pTable: Table;
+
+  @ViewChild('tableDrag', { static: false }) tableDrag: Table;
+
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
   fieldsData;
@@ -58,6 +65,10 @@ export class FieldsTabComponent
   statuses: SelectItem[] = [];
   memberoFList: SelectItem[] = [];
   items: MenuItem[];
+  dragging = false;
+  currentRowIndex: number;
+  currentRowIndexDragging: number;
+  tableScrollbody;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -96,6 +107,13 @@ export class FieldsTabComponent
   removeRow(rowIndex) {
     this.fieldsData.splice(rowIndex, 1);
     this.removeMoreSelection();
+  }
+
+  ngAfterViewInit() {
+    setTimeout(() => {
+      this.tableScrollbody =
+        this.tableDrag.containerViewChild.nativeElement.getElementsByClassName('ui-table-scrollable-body')[0];
+    }, 0);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -197,5 +215,17 @@ export class FieldsTabComponent
       this.removeMoreSelection();
     }
     this.contMenuExpand = !this.contMenuExpand;
+  }
+
+  drop(event) {
+    setTimeout(() => {
+      moveItemInArray(this.fieldsData, this.currentRowIndexDragging, event.currentIndex);
+    });
+  }
+
+  dragStart(event: CdkDragStart<string[]>, i) {
+    this.dragging = true;
+    this.currentRowIndexDragging = i;
+    event.source.element.nativeElement.classList.add('draggingRow');
   }
 }

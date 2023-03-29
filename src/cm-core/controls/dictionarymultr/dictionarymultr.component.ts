@@ -45,6 +45,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   /** displayFields is used to extend typeahead search field options and to compose the selected dictionary item before displaying it on input */
   @Input() public displayBoth = false;
 
+  expandForItem = -1;
+
   /** control form is the form group being used for the dictionary group */
   public controlForm: FormGroupDirective;
   /** clipboard is used to copy and paste a dictionary within the control */
