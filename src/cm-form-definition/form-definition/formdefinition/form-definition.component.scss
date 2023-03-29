@@ -34,11 +34,11 @@
   border-radius: 0px;
 }
 .form-def-view-Panel {
-  border-bottom: 1px solid #c0c7cf;
+  border-bottom: 1px solid $table-row-border-color;
 }
 
 .preview-Panel-bl {
-  border-left: 1px solid #c0c7cf;
+  border-left: 1px solid $table-row-border-color;
 }
 /* Preview panel toggle style*/
 .width-95 {
