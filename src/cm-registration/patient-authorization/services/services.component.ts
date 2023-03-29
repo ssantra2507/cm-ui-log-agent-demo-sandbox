@@ -3,6 +3,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Authorization } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-authorization-services',
@@ -17,6 +18,9 @@ export class AuthorizationServicesComponent extends MidasTabPushComponent<Author
   @Input() typeOfServiceDataDict: DictLookupAndLookupResults;
   /** Authorization Service grid template. */
   @Input() authorizationServicesTemplate;
+
+  /** reusable class from utils */
+  public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
