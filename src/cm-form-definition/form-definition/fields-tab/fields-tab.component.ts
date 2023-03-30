@@ -25,7 +25,6 @@ import {
   FocusSubTabEncounter,
   UFDResponseTypes,
   ResponseDropDownType,
-  FieldTypeTableColWidth,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
