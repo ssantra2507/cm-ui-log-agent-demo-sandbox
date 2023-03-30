@@ -118,11 +118,15 @@
       <div class="col p-1 align-self-end" [hidden]="!isNameShown()">
         <div class="fw-bold">
           Patient Last Name
-          <div
-            class="btn btn-primary btn-circle btn-circle-xxs ms-1 fa fa-info text-white"
-            tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
-            [hidden]="this.isContainsNameSearch()"
-          ></div>
+          <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
+            <i
+              tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
+              class="fa fa-info-circle fa-md ms-1"
+              triggers="click hover"
+              placement="auto"
+              container="body"
+            ></i>
+          </span>
         </div>
         <div [hidden]="!this.isContainsNameSearch()">Begins With</div>
         <div class="form-icon-wrapper mt-2">
@@ -286,10 +290,7 @@
     </div>
     <!-- having some issues with right align so playing some interesting margin games.. -->
     <div class="col-auto p-1 pt-0 more-div">
-      <span
-        class="fs-sm text-conduentblue fw-bold pointer me-2"
-        [hidden]="!isMoreShown()"
-        (click)="doMore()"
+      <span class="fs-sm text-conduentblue fw-bold pointer me-2" [hidden]="!isMoreShown()" (click)="doMore()"
         >More...</span
       >
       <span
@@ -390,9 +391,7 @@
       {{ searchStatusMessage }}
       <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
         <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
-        <button class="btn text-conduentblue fw-bold" (click)="openPatientRegistration(true)">
-          Add Patient...
-        </button>
+        <button class="btn text-conduentblue fw-bold" (click)="openPatientRegistration(true)">Add Patient...</button>
       </div>
     </div>
     <button
@@ -516,7 +515,10 @@
   </div>
   <!-- Encounter Table -->
   <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
-    <div class="m-auto happy-text w-fit-content" [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat">
+    <div
+      class="m-auto happy-text w-fit-content"
+      [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
+    >
       Select a Patient to View Encounter Data
     </div>
     <div class="m-auto unhappy-text text-center" [hidden]="isNoEncountersMessageShown">
@@ -657,8 +659,7 @@
       </ng-template>
       <ng-template pTemplate="body" let-recentpatient let-columns>
         <tr [pSelectableRow]="recentpatient">
-          <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'"
-          >
+          <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'">
             <span
               [ngClass]="recentpatient.Name === '<Blocked>' ? 'private' : ''"
               [tooltip]="recentpatient.Name === '<Blocked>' ? 'Private' : ''"
