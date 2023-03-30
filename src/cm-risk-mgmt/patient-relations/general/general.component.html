@@ -267,9 +267,7 @@
         <div class="form-row row">
           <div class="col-12">
             <div class="row form-row row multiline-table-header py-0 px-0 m-0">
-              <div
-                class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0"
-              >
+              <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
                 <div class="form-row row p-0">
                   <div class="col grid-header px-2 required-grid">Event Type</div>
                   <div class="col-3 grid-header ps-0">Quantity</div>
@@ -326,7 +324,12 @@
                     <button
                       class="bg-transparent border-0 ps-0 file-attachment-lh-25"
                       (focus)="this.setCurrentRow(i)"
-                      (click)="AttachFile(item, this.messageRef, isInquiry, 'Patient Relations', ['Files', 'Type'])"
+                      (click)="
+                        AttachFile(item, this.messageRef, isInquiry, 'Incident Types: ' + item.value.Type?.Name, [
+                          'Files',
+                          'Type'
+                        ])
+                      "
                       tooltip="Attachments"
                       container="body"
                       [adaptivePosition]="false"
