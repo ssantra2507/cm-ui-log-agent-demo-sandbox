@@ -12,6 +12,7 @@
         responsiveLayout="scroll"
         [scrollable]="true"
         (onRowSelect)="getSubtabList()"
+        (onRowUnselect)="getSubtabList()"
         cdkDropList
         dropListScroller
         cdkDropListLockAxis="y"
@@ -94,8 +95,18 @@
                 </ng-template>
               </p-cellEditor>
             </td>
+            <td *ngIf="!definitionGridData.MemberOf">
+              <p-cellEditor>
+                <ng-template pTemplate="output">
+                  {{ definitionGridData.MemberOf['Name'] }}
+                </ng-template>
+              </p-cellEditor>
+            </td>
             <td class="icon-column">
-              <i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i>
+              <i
+                (click)="oncontextMenuClick($event, contextMenu, rowIndex, definitionGridData)"
+                class="si-more-horizontal alloyMenu-More"
+              ></i>
             </td>
           </tr>
         </ng-template>
@@ -120,6 +131,13 @@
           <br />
         </ng-template>
       </p-table>
+      <p-contextMenu
+        #contextMenu
+        id="formContextmenu"
+        [model]="items"
+        [appendTo]="'body'"
+        (onHide)="handleHide()"
+      ></p-contextMenu>
     </div>
 
     <!-- this code will remove after subtab integration-->

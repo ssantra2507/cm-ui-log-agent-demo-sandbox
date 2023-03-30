@@ -121,7 +121,107 @@
   box-sizing: border-box;
   background: #ffff;
 }
+.p-contextmenu.p-component {
+  margin-top: 16px;
+  margin-left: -13px;
+}
+.p-contextmenu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background-color: rgb(255, 255, 255);
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 2px;
+  box-shadow: rgba(0, 0, 0, 0.133) 0px 3.2px 7.2px 0px, rgba(0, 0, 0, 0.11) 0px 0.6px 1.8px 0px;
+  outline: transparent;
+  min-width: 180px;
+  li.p-element.p-menuitem {
+    white-space: nowrap;
+    height: inherit;
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    height: 2.125rem;
+    line-height: 2.125rem;
+  }
+  .p-menuitem-link {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    overflow: hidden;
+    position: relative;
+    height: 2.125rem;
+    line-height: 2.125rem;
+    padding: 0px 8px 0px 4px;
+    padding-left: 1rem;
+    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+    font-weight: 400;
+    color: rgb(50, 49, 48);
+    background-color: transparent;
+    border: none;
+    width: 100%;
 
+    text-align: left;
+    height: 2.125rem;
+  }
+  .p-menuitem-link:active {
+    background-color: $activeLink;
+  }
+  .p-menuitem-link:not(:active):hover {
+    background-color: $alloyMenuhoverColor;
+    color: $alloyMenuhoverTextColor;
+  }
+  span.p-menuitem-icon {
+    display: inline-block;
+    min-height: 1px;
+    max-height: 36px;
+    width: 16px;
+    margin: 0px 4px;
+    vertical-align: middle;
+    flex-shrink: 0;
+    font-size: 14px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  span.p-menuitem-icon::before {
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+  }
+  .p-menuitem-text {
+    line-height: 1;
+    margin: 0px 6px;
+    vertical-align: middle;
+    display: inline-block;
+    flex-grow: 1;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    color: $alloyMenuhoverTextColor;
+  }
+  .p-menuitem-active .p-menuitem-text {
+    color: $alloyMenuhoverTextColor !important;
+  }
+}
+.alloyMenu-More.active {
+  border-radius: 4px;
+  cursor: pointer;
+  background-color: $alloyActivemenu;
+}
+.alloyMenu-More.active:before {
+  background-color: #fff;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1281px) {
+  p-contextmenusub.p-element {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
 #tblFieldsTab .p-dropdown-label {
   font-size: 14px;
 }
