@@ -104,7 +104,7 @@
             </td>
             <td class="icon-column">
               <i
-                (click)="oncontextMenuClick($event, contextMenu, rowIndex, definitionGridData)"
+                (click)="oncontextMenuClick($event, contextMenu, index, definitionGridData)"
                 class="si-more-horizontal alloyMenu-More"
               ></i>
             </td>
@@ -139,30 +139,5 @@
         (onHide)="handleHide()"
       ></p-contextMenu>
     </div>
-
-    <!-- this code will remove after subtab integration-->
-
-    <!-- <div class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width">
-      <span class="dependent-grid-label px-2 mt-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
-      <div class="container-fluid sub-tabs-size pt-1 pb-1 border-height">
-        <tabset type="pills" justified="true" #tabSet>
-          <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index" (selectTab)="onSelect($event)">
-            <div [ngSwitch]="subtab">
-              <cm-app-instructions-tab
-                *ngSwitchCase="'Instructions'"
-                [theModel]="selectedField"
-              ></cm-app-instructions-tab>
-              <cm-app-prompt-tab *ngSwitchCase="'Prompt'" [theModel]="selectedField"></cm-app-prompt-tab>
-              <cm-app-layout-tab *ngSwitchCase="'Layout'" [theModel]="selectedField"></cm-app-layout-tab>
-              <cm-app-dynamic-sub-tab
-                *ngSwitchCase="checkDynamicTab(subtab)"
-                [theModel]="selectedField"
-                [subTab]="subtab"
-              ></cm-app-dynamic-sub-tab>
-            </div>
-          </tab>
-        </tabset>
-      </div>
-    </div> -->
   </div>
 </div>
