@@ -12,13 +12,13 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
+
+import { MenuItem } from 'primeng/api';
 import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   FieldSubTabsUFD,
-  DynamicSubTabItems,
   FieldSubTabsRDE,
   FocusSubTabProcess,
   FocusSubTabPatient,
@@ -29,6 +29,8 @@ import {
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CdkDragStart, moveItemInArray } from '@angular/cdk/drag-drop';
+
+import { ContextMenu } from 'primeng/contextmenu';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -45,7 +47,10 @@ export class FieldsTabComponent
   @Input() theType;
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
-  @ViewChild('tabSet', { static: false }) tabSet?: TabsetComponent;
+
+  @ViewChild('contextMenu') cmTab: ContextMenu;
+  @ViewChild('datatable') pTable: Table;
+
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
@@ -54,10 +59,12 @@ export class FieldsTabComponent
   subtabList: string[] = [];
   isRDE: boolean = false;
   isFD: boolean = false;
+  contMenuExpand: boolean = true;
   type: string = '';
   selectedTab = '';
   statuses: SelectItem[] = [];
   memberoFList: SelectItem[] = [];
+  items: MenuItem[];
   dragging = false;
   currentRowIndex: number;
   currentRowIndexDragging: number;
@@ -79,6 +86,28 @@ export class FieldsTabComponent
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
   }
+  addNewRow(rowIndex) {
+    const newRow = {
+      Criteria: '',
+      ResponseValidation: ['Name', ''],
+      Active: '',
+      MemberOf: '',
+    };
+    const nextindex = rowIndex + 1;
+    this.fieldsData.splice(nextindex, 0, newRow);
+    this.removeMoreSelection();
+  }
+  cloneRow(rowIndex, definitionGridData) {
+    let newData = Object.assign({}, definitionGridData);
+    newData.isDuplicate = true;
+    const nextindex = rowIndex + 1;
+    this.fieldsData.splice(nextindex, 0, newData);
+    this.removeMoreSelection();
+  }
+  removeRow(rowIndex) {
+    this.fieldsData.splice(rowIndex, 1);
+    this.removeMoreSelection();
+  }
 
   ngAfterViewInit() {
     setTimeout(() => {
@@ -95,11 +124,7 @@ export class FieldsTabComponent
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
-      //this.selectedField = this.fieldsData[0];
-
-      //This method user for sub tab integration.
-      // this.getSubtabList();
-      // this.checkValidTab();
+      this.selectedField = this.fieldsData[0];
     }
   }
 
@@ -128,11 +153,8 @@ export class FieldsTabComponent
     }
   }
 
-  getSubtabList(event?, unselect = false) {
+  getSubtabList() {
     this.checkValidTab();
-    if (unselect && this.selectedField === null) {
-      this.selectedField = event.data;
-    }
 
     this.subtabList = [];
     this.cdRef.detectChanges();
@@ -156,37 +178,12 @@ export class FieldsTabComponent
     } else {
       this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
     }
-
-    this.cdRef.detectChanges();
-    if (this.selectedTab === '') {
-      this.tabSet.tabs[0].active = true;
-    } else {
-      const i = this.tabSet.tabs.findIndex((x) => x.heading === this.selectedTab);
-      this.tabSet.tabs[i === -1 ? 0 : i].active = true;
-      if (i === -1) {
-        this.selectedTab = this.tabSet.tabs[0].heading;
-      }
-    }
-  }
-
-  public checkDynamicTab(subTab: string): string {
-    return DynamicSubTabItems.indexOf(subTab) !== -1 ? subTab : '';
-  }
-
-  public getTableHeight(): string {
-    return this.isIpadScreenInPotraitMode()
-      ? '60vh'
-      : (this.fieldsTableWrapper?.el?.nativeElement?.parentElement?.clientHeight ?? 85) - 20 + 'vh';
-  }
-
-  onSelect(data: TabDirective): void {
-    this.selectedTab = data.heading;
   }
 
   getResponseTypes(responseTypeName) {
     if (
-      responseTypeName.ResponseValidation.Name === 'SELECT SINGLE' ||
-      responseTypeName.ResponseValidation.Name === 'SELECT MULTIPLE'
+      responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
+      responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
     ) {
       return ResponseDropDownType;
     } else {
@@ -194,10 +191,30 @@ export class FieldsTabComponent
     }
   }
 
-  public isIpadScreenInPotraitMode(): boolean {
-    const deviceWidth = window.innerWidth;
-    const deviceHeight = window.innerHeight;
-    return deviceWidth <= 840 && deviceHeight <= 1042;
+  oncontextMenuClick(event, contextMenu, rowIndex, definitionGridData): void {
+    event.stopPropagation();
+
+    this.items = [
+      { label: 'New row', icon: 'pi si-plus-circle', command: () => this.addNewRow(rowIndex) },
+      { label: 'Copy & paste row', icon: 'pi si-copy', command: () => this.cloneRow(rowIndex, definitionGridData) },
+      { label: 'Customize row', icon: 'pi si-edit' },
+      { label: 'Delete row', icon: 'pi si-trash-2', command: () => this.removeRow(rowIndex) },
+    ];
+
+    //this.removeMoreSelection();
+    event.srcElement.classList.add('active');
+    this.cmTab.hide();
+
+    contextMenu?.show(event);
+  }
+  removeMoreSelection() {
+    document.querySelectorAll('.alloyMenu-More')?.forEach((x) => x.classList?.remove('active'));
+  }
+  handleHide() {
+    if (!this.contMenuExpand) {
+      this.removeMoreSelection();
+    }
+    this.contMenuExpand = !this.contMenuExpand;
   }
 
   drop(event) {

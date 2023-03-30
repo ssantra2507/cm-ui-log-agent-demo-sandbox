@@ -1,4 +1,4 @@
-<div class="focus-container pb-1">
+<div class="focus-container pb-1 pt-1">
   <div class="container-width field-tab-wrapper">
     <div class="field-wrapper">
       <p-table
@@ -12,6 +12,7 @@
         responsiveLayout="scroll"
         [scrollable]="true"
         (onRowSelect)="getSubtabList()"
+        (onRowUnselect)="getSubtabList()"
         cdkDropList
         dropListScroller
         cdkDropListLockAxis="y"
@@ -44,7 +45,7 @@
               <span><i class="icon-example si-grip-vertical si-sm"></i> </span>
             </td>
             <!-- <td>{{ definitionGridData.Criteria }}</td> -->
-            <td pEditableColumn>
+            <td pEditableColumn class="colFieldNameWidth">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <cm-text [(ngModel)]="definitionGridData.Criteria"></cm-text>
@@ -54,7 +55,7 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td pEditableColumn>
+            <td pEditableColumn class="colFieldNameWidth">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <p-dropdown
@@ -68,7 +69,7 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td>
+            <td class="colActiveWidth">
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -80,7 +81,7 @@
                 <span class="ml-2 checkbox"></span>
               </label>
             </td>
-            <td pEditableColumn *ngIf="definitionGridData.MemberOf">
+            <td pEditableColumn *ngIf="definitionGridData.MemberOf" class="colMemberofWidth">
               <p-cellEditor>
                 <ng-template pTemplate="input">
                   <p-dropdown
@@ -94,7 +95,19 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td class="icon-column"><i class="fa fa-ellipsis-h icon-column" aria-hidden="true"></i></td>
+            <td *ngIf="!definitionGridData.MemberOf">
+              <p-cellEditor>
+                <ng-template pTemplate="output">
+                  {{ definitionGridData.MemberOf['Name'] }}
+                </ng-template>
+              </p-cellEditor>
+            </td>
+            <td class="icon-column">
+              <i
+                (click)="oncontextMenuClick($event, contextMenu, index, definitionGridData)"
+                class="si-more-horizontal alloyMenu-More"
+              ></i>
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
@@ -118,31 +131,13 @@
           <br />
         </ng-template>
       </p-table>
+      <p-contextMenu
+        #contextMenu
+        id="formContextmenu"
+        [model]="items"
+        [appendTo]="'body'"
+        (onHide)="handleHide()"
+      ></p-contextMenu>
     </div>
-
-    <!-- this code will remove after subtab integration-->
-
-    <!-- <div class="border border-rounded border-mediumgrey bg-white mt-2 px-3 focus-id-box sub-tab-width">
-      <span class="dependent-grid-label px-2 mt-2" [innerText]="'Details for ' + selectedField?.Criteria"></span>
-      <div class="container-fluid sub-tabs-size pt-1 pb-1 border-height">
-        <tabset type="pills" justified="true" #tabSet>
-          <tab [heading]="subtab" *ngFor="let subtab of subtabList; let i = index" (selectTab)="onSelect($event)">
-            <div [ngSwitch]="subtab">
-              <cm-app-instructions-tab
-                *ngSwitchCase="'Instructions'"
-                [theModel]="selectedField"
-              ></cm-app-instructions-tab>
-              <cm-app-prompt-tab *ngSwitchCase="'Prompt'" [theModel]="selectedField"></cm-app-prompt-tab>
-              <cm-app-layout-tab *ngSwitchCase="'Layout'" [theModel]="selectedField"></cm-app-layout-tab>
-              <cm-app-dynamic-sub-tab
-                *ngSwitchCase="checkDynamicTab(subtab)"
-                [theModel]="selectedField"
-                [subTab]="subtab"
-              ></cm-app-dynamic-sub-tab>
-            </div>
-          </tab>
-        </tabset>
-      </div>
-    </div> -->
   </div>
 </div>

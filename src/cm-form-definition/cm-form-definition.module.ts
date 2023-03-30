@@ -11,6 +11,7 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
+import { ContextMenuModule } from 'primeng/contextmenu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
@@ -56,6 +57,7 @@ import { PreviewScreenComponent } from './form-definition/preview-screen/preview
     TooltipModule.forRoot(),
     DropdownModule,
     MultiSelectModule,
+    ContextMenuModule,
     DragDropModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
