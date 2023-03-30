@@ -1,8 +1,8 @@
-import { ChangeDetectorRef, Component, DebugElement, SimpleChanges } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ChangeDetectorRef, SimpleChanges } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
-import { Utilities } from 'src/cm-core/classes/utilities';
+
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
 import { ResponseDropDownType, UFDResponseTypes } from 'src/cm-model/form-definition';
@@ -12,12 +12,12 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { TableModule } from 'primeng/table';
 import { ContextMenuModule } from 'primeng/contextmenu';
 
-fdescribe('FieldsTabComponent', () => {
+describe('FieldsTabComponent', () => {
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
   let modalService: BsModalService;
   let route: ActivatedRoute;
-  let ChangeDetectorRef: ChangeDetectorRef;
+
   const fieldsData = [
     {
       AddValidationResponseType: '',
@@ -537,7 +537,6 @@ fdescribe('FieldsTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
-    // expect(component.ngOnInit).toHaveBeenCalled();
   });
 
   describe(`ngOnInit`, () => {
@@ -550,8 +549,6 @@ fdescribe('FieldsTabComponent', () => {
       });
       component.ngOnInit();
       expect(component.isRDE).toBe(true);
-
-      // Assert
     });
     it(`should Initialize Page IS RDE `, () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
@@ -562,8 +559,6 @@ fdescribe('FieldsTabComponent', () => {
       });
       component.ngOnInit();
       expect(component.isRDE).toBe(true);
-
-      // Assert
     });
     it(`should Initialize Page IS RDE `, () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
@@ -574,8 +569,6 @@ fdescribe('FieldsTabComponent', () => {
       });
       component.ngOnInit();
       expect(component.isRDE).toBe(true);
-
-      // Assert
     });
   });
   describe(`should handle changes detection`, () => {
@@ -585,9 +578,8 @@ fdescribe('FieldsTabComponent', () => {
       component.displayDeactivatedItems = true;
 
       component.ngOnChanges(changes);
-      debugger;
+
       expect(component).toBeTruthy();
-      //expect(component.ngOnChanges).toHaveBeenCalled();
     });
   });
   describe(`getResponseTypes`, () => {
