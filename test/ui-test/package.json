@@ -1,0 +1,33 @@
+{
+  "name": "midas-webui-automation-jasmine",
+  "version": "1.0.0",
+  "description": "Midas WebUI Automation Framework",
+  "main": "index.js",
+
+  "author": "Prasanth R",
+  "license": "ISC",
+
+  "dependencies": {
+    "-": "^0.0.1",
+    "@wdio/cli": "^7.26.0",
+    "convert-csv-to-json": "^1.4.0",
+    "save-dev": "^0.0.1-security",
+    "allure-commandline": "^2.17.2"
+  },
+
+  "devDependencies": {
+    "@wdio/allure-reporter": "^7.26.0",
+    "@wdio/jasmine-framework": "^7.26.0",
+    "@wdio/local-runner": "^7.26.0",
+    "chromedriver": "^107.0.3",
+    "ts-node": "^10.9.1",
+    "typescript": "^4.9.3",
+    "wdio-chromedriver-service": "^8.0.0"
+  },
+
+  "scripts": {
+    "allTestsCM": "wdio ./config/wdio.chrome.conf.ts --suite allTestsCM",
+    "allTestsRDE": "wdio ./config/wdio.chrome.conf.ts --suite allTestsRDE",
+    "allure": "allure generate ./reports/allure-results -c -o ./reports/allure-report && allure open ./reports/allure-report"
+  }
+}

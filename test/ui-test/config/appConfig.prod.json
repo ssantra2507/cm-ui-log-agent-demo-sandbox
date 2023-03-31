@@ -1,0 +1,15 @@
+{
+    "adminWebPortalUrl": "https://secure.dochalo.com/Messages.aspx",
+
+    "users" : {
+        "webPortalAdmin": {
+            "login": "pr@dhdev.team",
+            "password": "welcome1"
+        },
+
+        "adminSnehal": {
+            "login": "sp@dhdev.team",
+            "password": "welcome1"
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+      // "moduleResolution": "node",
+      "types": [
+          "node",
+          "webdriverio/async",
+          "@wdio/jasmine-framework",
+          "expect-webdriverio"
+      ],
+      "target": "ES6",
+      "resolveJsonModule": true,
+      "esModuleInterop":true
+  }
+}

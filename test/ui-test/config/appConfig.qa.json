@@ -1,0 +1,20 @@
+{
+    "careManagement": {
+        "appUrl": "https://q97mdhidbcm02.midasnet.local/MidasWeb/Q97MDHIDBCM02.MIDASNET.LOCAL/QA11-1/CMAngular/#/",
+        "users" : {
+            "admin": {
+                "login": "prasanth",
+                "password": "1234"
+            }
+        }
+    },
+    "remoteDataEntry": {
+        "appUrl": "https://q97mdhidbcm02.midasnet.local/MidasWeb/Q97MDHIDBCM02.MIDASNET.LOCAL/QA11-1/CMAngular/#/rde/login",
+        "users" : {
+            "admin": {
+                "login": "prasanth",
+                "password": "1234"
+            }
+        }
+    } 
+}
