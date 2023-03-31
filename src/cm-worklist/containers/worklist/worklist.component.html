@@ -121,13 +121,12 @@
         <tr class="worklist-table-header-row pt-0 pb-1">
           <th
             *ngFor="let col of cols.frozen; last as isLast"
-            class="p-1 pt-0 align-bottom"
+            class="p-1 pt-0 align-bottom position-sticky"
             [ngSwitch]="col.ColumnType"
             [ngClass]="'worklist-table-header'"
             name="fh"
             pFrozenColumn
             [style.height.px]="40"
-            [style.position]="'initial'"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient">
               <div class="fw-bold">Name</div>
@@ -271,7 +270,7 @@
             *ngFor="let colitem of cols.frozen; index as colnumber; last as isLast"
             [ngSwitch]="colitem.ColumnType"
             (click)="wlRowClick(i, colitem.ColumnType)"
-            class="px-1 text-nowrap pointer worklist-section-data-row-header"
+            class="px-1 text-nowrap pointer worklist-section-data-row-header bg-white"
             [ngClass]="isLast ? 'frozen-border' : ''"
           >
             <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"><br /><br /></span>

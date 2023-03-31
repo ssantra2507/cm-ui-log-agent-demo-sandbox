@@ -192,6 +192,7 @@ span.worklist-item-text {
 
         .p-datatable-wrapper {
           height: inherit !important;
+          max-height: initial !important;
 
           .p-datatable-table {
             .p-datatable-thead tr th:first-child {
