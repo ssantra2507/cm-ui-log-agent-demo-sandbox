@@ -75,8 +75,8 @@
                 'col-lg-6': viewTabData === false,
                 'hid-tab': tabstatus === false
               }">
-            <div class="d-flex form-def-view-Panel ps-2 pb-1">
-              <div class="col-lg-2 col-sm-3 col-md-3 me-3" [ngClass]="{
+            <div class="d-flex form-def-view-Panel ps-2 pb-1 preview-header-height">
+              <div *ngIf="isFD" class="col-lg-2 col-sm-3 col-md-3 me-3" [ngClass]="{
                     'col-lg-2': viewTabData === true,
                     'col-lg-3': viewTabData === false
                   }">
