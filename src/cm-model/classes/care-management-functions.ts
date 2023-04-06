@@ -1486,19 +1486,6 @@ export class CareManagementFunctions {
         ],
       },
       {
-        DisplayCode: 'IC',
-        FunctionCode: MidasFunctions.IE,
-        DisplayName: 'Infection Control',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.IE,
-          },
-          {
-            FunctionCode: MidasFunctions.MICE,
-          },
-        ],
-      },
-      {
         DisplayCode: 'RM',
         FunctionCode: MidasFunctions.RE,
         DisplayName: 'Risk Management',

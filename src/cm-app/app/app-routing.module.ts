@@ -86,17 +86,6 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
-    path: 'infectioncontrol',
-    loadChildren: () =>
-      import('src/cm-infection-control/cm-infection-control.module').then((m) => m.CmInfectionControlModule),
-    canActivate: [AuthenticationGuard],
-  },
-  {
-    path: 'reports',
-    loadChildren: () => import('src/cm-reports/cm-reports.module').then((m) => m.CmReportsModule),
-    canActivate: [AuthenticationGuard],
-  },
-  {
     path: 'casemanagement',
     loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
     canActivate: [AuthenticationGuard],

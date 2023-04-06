@@ -8,7 +8,6 @@ import { FocuslookupComponent } from 'src/cm-core/modal/focuslookup/focuslookup.
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { ReportSelectComponent } from 'src/cm-reports/select/reportselect.component';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
 import { FunctionListItem } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
@@ -132,43 +131,7 @@ export class MenuService {
           }),
         });
       }
-      menuItems.push({
-        label: 'Reports',
-        icon: isIPadScreen ? 'fa fa-print' : '',
-        styleClass: 'p-menuitem-showdrop text-center',
-        items: [
-          {
-            label: 'Manage Reports',
-            styleClass: 'p-submenu-dropdown-item',
-            command: (event) => {
-              this.openReportsLookup(event, false);
-            },
-          },
-          {
-            label: 'Access Reports',
-            styleClass: 'p-submenu-dropdown-item',
-            items: [
-              {
-                label: 'Run Report',
-                styleClass: 'p-submenu-dropdown-item',
-                command: (event) => {
-                  this.openReportsLookup(event, true);
-                },
-              },
-              { label: 'Scheduled Reports', styleClass: 'p-submenu-dropdown-item' },
-            ],
-          },
-          {
-            label: 'Indicators and Profiles',
-            styleClass: 'p-submenu-dropdown-item',
-            items: [
-              { label: 'Manage Indicators and Profiles', styleClass: 'p-submenu-dropdown-item' },
-              { label: 'Run Indicators and Profiles', styleClass: 'p-submenu-dropdown-item' },
-              { label: 'Indicator Manual Entry', styleClass: 'p-submenu-dropdown-item' },
-            ],
-          },
-        ],
-      });
+
       if (this.lookupArray.length > 0) {
         menuItems.push({
           label: 'Lookup',
@@ -382,9 +345,6 @@ export class MenuService {
         event.preventDefault();
       }
     }
-
-    const modalOptions = Utilities.getModalOptions<ReportSelectComponent>({ readonly }, 'select-report-modal');
-    this.modalService.show(ReportSelectComponent, modalOptions);
   }
 
   public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
