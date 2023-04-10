@@ -1445,16 +1445,6 @@ export class CareManagementFunctions {
         ],
       },
       {
-        DisplayCode: 'CM',
-        FunctionCode: MidasFunctions.URE,
-        DisplayName: 'Hospital Case Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URE,
-          },
-        ],
-      },
-      {
         DisplayCode: 'QM',
         FunctionCode: MidasFunctions.QAE,
         DisplayName: 'Quality Management',
