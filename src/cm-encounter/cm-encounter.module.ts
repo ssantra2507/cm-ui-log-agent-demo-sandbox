@@ -21,9 +21,7 @@ import { DischargeChangesComponent } from './discharge/changes/changes.component
 import { DischargeSeverityComponent } from './discharge/severity/severity.component';
 import { HistoryComponent } from './encounter/history/history.component';
 import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-drgs.component';
-import { ObservationComponent } from './observation/observation.component';
-import { ObservationGeneralComponent } from './observation/general/general.component';
-import { ObservationDxProceduresComponent } from './observation/dx-procedures/dx-procedures.component';
+
 
 /** Encounter Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -40,9 +38,6 @@ import { ObservationDxProceduresComponent } from './observation/dx-procedures/dx
     DischargeSeverityComponent,
     HistoryComponent,
     ProceduresDrgsComponent,
-    ObservationComponent,
-    ObservationGeneralComponent,
-    ObservationDxProceduresComponent,
   ],
   imports: [
     CommonModule,
