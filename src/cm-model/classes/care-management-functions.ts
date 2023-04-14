@@ -1439,9 +1439,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.EE,
           },
-          {
-            FunctionCode: MidasFunctions.OBSVE,
-          },
         ],
       },
       {
@@ -1586,19 +1583,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.EI,
           },
-          {
-            FunctionCode: MidasFunctions.OBSVI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'CM',
-        FunctionCode: MidasFunctions.URI,
-        DisplayName: 'Hospital Case Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URI,
-          },
         ],
       },
       {
@@ -1629,19 +1613,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.OBI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'IC',
-        FunctionCode: MidasFunctions.II,
-        DisplayName: 'Infection Control',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.II,
-          },
-          {
-            FunctionCode: MidasFunctions.MICI,
           },
         ],
       },
