@@ -1416,17 +1416,6 @@ export class CareManagementFunctions {
         DisplayCode: 'RG',
         FunctionCode: MidasFunctions.REG,
         DisplayName: 'Registration',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.AUE,
-          },
-          {
-            FunctionCode: MidasFunctions.MRELE,
-          },
-          {
-            FunctionCode: MidasFunctions.REG,
-          },
-        ],
       },
       {
         DisplayCode: 'EN',
@@ -1563,17 +1552,6 @@ export class CareManagementFunctions {
         DisplayCode: 'RG',
         FunctionCode: MidasFunctions.REG,
         DisplayName: 'Registration',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.AUI,
-          },
-          {
-            FunctionCode: MidasFunctions.MRELI,
-          },
-          {
-            FunctionCode: MidasFunctions.REGI,
-          },
-        ],
       },
       {
         DisplayCode: 'EN',

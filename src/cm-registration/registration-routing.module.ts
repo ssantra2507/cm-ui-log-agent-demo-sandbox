@@ -23,34 +23,6 @@ const routes: Routes = [
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     canDeactivate: [CanDeactivateGuard],
   },
-  {
-    path: 'memberrelations/:FunctionCode/:PatientOID/:EpisodeOID',
-    loadComponent: () => import('./member-relations/member-relation.component').then(m => m.MemberRelationsComponent),
-    canActivate: [AuthenticationGuard, FeatureAccessGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-    canDeactivate: [CanDeactivateGuard],
-  },
-  {
-    path: 'memberrelations/:FunctionCode/:PatientOID/:EpisodeOID/:LockID',
-    loadComponent: () => import('./member-relations/member-relation.component').then(m => m.MemberRelationsComponent),
-    canActivate: [AuthenticationGuard, FeatureAccessGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-    canDeactivate: [CanDeactivateGuard],
-  },
-  {
-    path: 'authorization/:FunctionCode/:PatientOID/:EpisodeOID',
-    loadComponent: () => import('./patient-authorization/authorization.component').then(m => m.AuthorizationComponent),
-    canActivate: [AuthenticationGuard, FeatureAccessGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-    canDeactivate: [CanDeactivateGuard],
-  },
-  {
-    path: 'authorization/:FunctionCode/:PatientOID/:EpisodeOID/:LockID',
-    loadComponent: () => import('./patient-authorization/authorization.component').then(m => m.AuthorizationComponent),
-    canActivate: [AuthenticationGuard, FeatureAccessGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-    canDeactivate: [CanDeactivateGuard],
-  },
 ];
 
 @NgModule({

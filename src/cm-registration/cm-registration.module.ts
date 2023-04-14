@@ -18,16 +18,7 @@ import { RGPhysiciansDirectivesComponent } from './patient-registration/physicia
 import { RGDemographicsComponent } from './patient-registration/demographics/demographics.component';
 import { RegistrationRoutingModule } from './registration-routing.module';
 import { RegistrationComponent } from './patient-registration/registration.component';
-import { MemberRelationsComponent } from './member-relations/member-relation.component';
-import { MemberRelationsAttributionComponent } from './member-relations/attribution/attribution.component';
-import { MemberRelationsGeneralComponent } from './member-relations/general/general.component';
 
-import { MemberRelationsAgencyReferralsComponent } from './member-relations/agency-referrals/agency-referrals.component';
-import { MemberRelationsProviderReferralsComponent } from './member-relations/provider-referrals/provider-referrals.component';
-import { MemberRelationsDepartmentReferralsComponent } from './member-relations/department-referrals/department-referrals.component';
-import { AuthorizationComponent } from './patient-authorization/authorization.component';
-import { AuthorizationGeneralComponent } from './patient-authorization/general/general.component';
-import { AuthorizationServicesComponent } from './patient-authorization/services/services.component';
 
 @NgModule({
   declarations: [
@@ -39,15 +30,6 @@ import { AuthorizationServicesComponent } from './patient-authorization/services
     RGContactsComponent,
     RGInsuranceComponent,
     RGOtherNamesComponent,
-    MemberRelationsComponent,
-    MemberRelationsAttributionComponent,
-    MemberRelationsGeneralComponent,
-    MemberRelationsAgencyReferralsComponent,
-    MemberRelationsProviderReferralsComponent,
-    MemberRelationsDepartmentReferralsComponent,
-    AuthorizationComponent,
-    AuthorizationGeneralComponent,
-    AuthorizationServicesComponent,
   ],
   imports: [
     RegistrationRoutingModule,
@@ -62,6 +44,6 @@ import { AuthorizationServicesComponent } from './patient-authorization/services
     NgxSpinnerModule,
   ],
   providers: [CMValidators, Utilities],
-  exports: [RegistrationComponent, MemberRelationsComponent, AuthorizationComponent],
+  exports: [RegistrationComponent],
 })
 export class CmRegistrationModule {}
