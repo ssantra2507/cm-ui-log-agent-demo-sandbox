@@ -1307,15 +1307,6 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.DC,
           },
           {
-            FunctionCode: MidasFunctions.AUE,
-          },
-          {
-            FunctionCode: MidasFunctions.MRELE,
-          },
-          {
-            FunctionCode: MidasFunctions.OBSVE,
-          },
-          {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
@@ -1330,16 +1321,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QAR,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.URE,
-        DisplayName: 'Case Management',
-        icon: 'si-briefcase',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.URE,
           },
         ],
       },
@@ -1362,28 +1343,10 @@ export class CareManagementFunctions {
         icon: 'si-database',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.BE,
-          },
-          {
-            FunctionCode: MidasFunctions.CE,
-          },
-          {
             FunctionCode: MidasFunctions.DTE,
           },
           {
-            FunctionCode: MidasFunctions.IE,
-          },
-          {
             FunctionCode: MidasFunctions.MICE,
-          },
-          {
-            FunctionCode: MidasFunctions.NNE,
-          },
-          {
-            FunctionCode: MidasFunctions.OBE,
-          },
-          {
-            FunctionCode: MidasFunctions.SE,
           },
         ],
       },
