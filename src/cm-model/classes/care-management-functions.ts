@@ -1444,21 +1444,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.DTE,
           },
-          {
-            FunctionCode: MidasFunctions.CE,
-          },
-          {
-            FunctionCode: MidasFunctions.SE,
-          },
-          {
-            FunctionCode: MidasFunctions.BE,
-          },
-          {
-            FunctionCode: MidasFunctions.NNE,
-          },
-          {
-            FunctionCode: MidasFunctions.OBE,
-          },
         ],
       },
       {
@@ -1576,21 +1561,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DTI,
-          },
-          {
-            FunctionCode: MidasFunctions.CI,
-          },
-          {
-            FunctionCode: MidasFunctions.SI,
-          },
-          {
-            FunctionCode: MidasFunctions.BI,
-          },
-          {
-            FunctionCode: MidasFunctions.NNI,
-          },
-          {
-            FunctionCode: MidasFunctions.OBI,
           },
         ],
       },
