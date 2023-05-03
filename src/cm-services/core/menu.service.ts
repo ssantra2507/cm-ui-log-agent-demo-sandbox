@@ -337,7 +337,8 @@ export class MenuService {
     this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
-  public openReportsLookup(event, readonly: boolean): void {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  public openReportsLookup(event, _readonly: boolean): void {
     if (event) {
       if (event.originalEvent) {
         event.originalEvent.preventDefault();
