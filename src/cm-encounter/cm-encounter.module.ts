@@ -22,7 +22,6 @@ import { DischargeSeverityComponent } from './discharge/severity/severity.compon
 import { HistoryComponent } from './encounter/history/history.component';
 import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-drgs.component';
 
-
 /** Encounter Module used for the items in the Encounter menu in the application. */
 @NgModule({
   declarations: [

@@ -9,7 +9,13 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -19,7 +25,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { EncounterModel } from 'src/cm-encounter/classes/encounter-model';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { PatientService } from 'src/cm-services/public-api';
-
+import { EncounterComponent } from '../encounter.component';
 /** Encounter Id Validation Item Interface */
 interface EncounterIdValidationItem {
   /** PatientIDNumber */
@@ -66,7 +72,8 @@ export class EncounterGeneralComponent
   @Input() encounterOID: number;
   /** encounterIdValidation */
   @Input() encounterIdValidation: EncounterIdValidationItem[];
-
+  /** Validate account number exist or not */
+  @Output() validateEncounterAccountNumber = new EventEmitter<string>();
   /** isProvidersTabBtnClicked button clicked or not */
   @Input() isProvidersTabBtnClicked: boolean;
   /** get the view more or less button status */
@@ -117,7 +124,8 @@ export class EncounterGeneralComponent
     protected modalService: BsModalService,
     protected patientService: PatientService,
     protected rulesService: RulesService,
-    private fb: UntypedFormBuilder
+    private fb: UntypedFormBuilder,
+    private encounterContoler: EncounterComponent
   ) {
     super(modalService);
   }
@@ -175,6 +183,8 @@ export class EncounterGeneralComponent
   clearAccountNumber() {
     if (!this.isLoading) {
       this.theForm.get('AccountNo').setValue('');
+      this.theForm.get('AccountNo').setErrors(null);
+      this.encounterContoler.AccountNumberCached = null;
     }
   }
 
@@ -338,5 +348,10 @@ export class EncounterGeneralComponent
   public toggleViewMoreViewLess(): void {
     this.isGeneralTabBtnClicked = !this.isGeneralTabBtnClicked;
     this.viewMoreLessBtnClicked.emit(this.isGeneralTabBtnClicked);
+  }
+  public accountNumberValidation() {
+    if (this.theForm?.get('AccountNo')?.value !== '') {
+      this.validateEncounterAccountNumber.emit(this.theForm.get('AccountNo').value);
+    }
   }
 }

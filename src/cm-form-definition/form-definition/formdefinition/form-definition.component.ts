@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit } from '@angular/core';
+import { FormBuilder, FormControl, FormGroup, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -9,7 +9,7 @@ import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormDefinitionStorageEntity, RDETabs, UFDTabs, FDTabs } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -17,6 +17,7 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
   AuthenticationService,
@@ -26,6 +27,8 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
+import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
+import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -35,8 +38,12 @@ import {
 })
 export class FormDefinitionComponent
   extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity>
-  implements OnInit
+  implements OnInit, AfterViewInit
 {
+  /** variable holds list of focus definition type */
+  public fdList: Array<[]>;
+  /** rdeForm is the form group for remote data entry */
+  previewScreen: UntypedFormGroup;
   /**Name : for storing formName */
   public name: string;
   /** Focus Entry Form */
@@ -58,8 +65,12 @@ export class FormDefinitionComponent
   //public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
+  /** isEditBInfo to check the for is edit mode or create mode */
+  public isEditBInfo: boolean;
   public defaultPromptWidth: number;
   public fieldsTabData;
+  /**type will find the form type eg: encounter,patient */
+  public deftype: string;
   /**type will find the form type eg: encounter,patient */
   public type: string;
   public rulesTabData;
@@ -67,6 +78,10 @@ export class FormDefinitionComponent
   public isEsd: boolean = false;
   public isRDE: boolean = false;
   public isFD: boolean = false;
+  public draft: boolean = true;
+  public authentication: boolean = false;
+  public displayDeactivatedItems: boolean = false;
+  public preview: boolean = false;
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: DictTerm;
   public description: string = '';
@@ -74,14 +89,17 @@ export class FormDefinitionComponent
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
   rDESaveLinkPtName: boolean = false;
-  public tabPanelStatus: boolean = false;
-  public viewTabData: boolean = false;
-  public tabstatus: boolean = false;
   rDESaveButtonDisplay: string;
   public formTitle: string;
-  displayDeactivatedItems: boolean;
   public closeBtnLabel: string = 'Close';
-
+  protected breadCrumbValues: ISymplrBreadCrumb[];
+  public isTabDevice: boolean = false;
+  userSelectedValue: string;
+  items: ISymplContextualMenuItem[];
+  contextVisible: boolean = false;
+  public fieldsTab: FieldsTabComponent;
+  public disabledAddabove: boolean = true;
+  screenMode: string = 'default';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -103,6 +121,8 @@ export class FormDefinitionComponent
    * @param fieldRulesService is the instance of FieldRulesService
    * @param utils is the common utility class
    */
+  public tabPanelContentValue: string;
+  public viewPanelContentValue: string;
   constructor(
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
@@ -123,7 +143,7 @@ export class FormDefinitionComponent
     public utils: Utilities,
     protected loaderService: LoaderService,
     private storageService: SessionStorageService,
-    private formDefinitionService: FormDefinitionService
+    public formDefinitionService: FormDefinitionService
   ) {
     super(
       authenticationService,
@@ -144,10 +164,14 @@ export class FormDefinitionComponent
       null,
       spinner
     );
+    this.isTabDevice = isIOSDevice();
   }
 
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.route.queryParams.subscribe((data) => {
+      this.userSelectedValue = data.definitionValue;
+    });
     this.rulesService.setValidationDisplayStatus(false);
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
@@ -156,6 +180,20 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+
+    this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
+    if (this.isTabDevice) {
+      this.tabPanelContentValue = 'Preview';
+      this.viewPanelContentValue = 'Fields';
+    } else {
+      this.tabPanelContentValue = 'Expand';
+      this.viewPanelContentValue = 'Expand';
+    }
+  }
+
+  /** AfterViewInit - Potentially cancel the existing form */
+  ngAfterViewInit() {
+    this.setBreadCrumbValues();
     this.assignFormValue();
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
@@ -165,7 +203,39 @@ export class FormDefinitionComponent
     }
     if (this.functionCode === MidasFunctions.FD) {
       this.isFD = true;
+      this.previewScreen = this.getPreviewScreen();
     }
+    this.items = [
+      { text: 'Add to top', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
+    ];
+    this.formDefinitionService.disableAddabove$.subscribe((value) => {
+      this.disabledAddabove = value;
+      this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove };
+    });
+  }
+  /** Adding list of definition types to a variable to select */
+  public getDefinitionType(): void {
+    const FDOptions = new Array();
+    this.assignTypeforRDE(this.functionCode);
+    if (this.deftype) {
+      FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
+    }
+    this.fdList = [...FDOptions];
+  }
+  /** Setting Bread Crumb Values  */
+  setBreadCrumbValues() {
+    this.breadCrumbValues = [
+      {
+        text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
+        key: decodeURI(this.router.url),
+      },
+      {
+        text: this.userSelectedValue,
+        key: '',
+      },
+    ];
   }
   /** for saving form details */
 
@@ -189,6 +259,23 @@ export class FormDefinitionComponent
     }
   }
 
+  protected assignTypeforRDE(functionCode: string): void {
+    switch (functionCode) {
+      case MidasFunctions.RDEDR: {
+        this.deftype = 'Risk';
+        break;
+      }
+      case MidasFunctions.RDEEHE: {
+        this.deftype = 'Employee Health';
+        break;
+      }
+      case MidasFunctions.RDEDP: {
+        this.deftype = 'Patient Relations';
+        break;
+      }
+    }
+  }
+
   /** Go Back */
   public goBack(): void {
     this.openItemsService.removeItem(this.footerItemIndex);
@@ -204,6 +291,11 @@ export class FormDefinitionComponent
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           this.fieldsTabData = response.Criteria;
+          this.assignTypeforRDE(this.functionCode);
+          if (this.functionCode === MidasFunctions.FD) {
+            this.deftype = response.Type;
+            this.theForm.get('focusDefnType').setValue(this.deftype);
+          }
           this.type = response.Type;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
@@ -216,6 +308,13 @@ export class FormDefinitionComponent
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
           this.theForm.get('name').setValue(response.Name);
+          this.name = response.Name;
+          this.draft = response.Draft;
+          this.theForm.get('draft').setValue(response.Draft);
+          this.authentication = response.AuthenticationRequired;
+          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+          this.preview = response.Preview;
+          this.theForm.get('preview').setValue(response.Preview);
           this.spinner.hide();
         }
       },
@@ -224,6 +323,31 @@ export class FormDefinitionComponent
         this.handleError(err, 'Something went wrong, please try after sometime.');
       }
     );
+  }
+  toggleFieldWrapperClass(className) {
+    this.formDefinitionService.updateClassNamefield(className);
+  }
+  togglePreviewClass(className) {
+    this.formDefinitionService.updateClassNameprev(className);
+  }
+  containerClass = 'container-height';
+  public applyChange(): void {
+    this.name = this.theForm.value.name;
+    this.draft = this.theForm.value.draft;
+    this.authentication = this.theForm.value.authentication;
+    this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
+    this.preview = this.theForm.value.preview;
+    this.isEditBInfo = false;
+    this.containerClass = 'container-height';
+    this.toggleFieldWrapperClass('field-wrapper');
+    this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
+  }
+  public enableEditBInfo(): void {
+    this.getDefinitionType();
+    this.isEditBInfo = true;
+    this.containerClass = 'container-height-small';
+    this.toggleFieldWrapperClass('field-wrapper-small');
+    this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -236,6 +360,9 @@ export class FormDefinitionComponent
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
     this.name = this.storageService.getItemAsValue('name');
+    if (!this.deftype) {
+      this.deftype = this.storageService.getItemAsValue('deftype');
+    }
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
       this.getFormValue(this.formOID);
@@ -252,6 +379,11 @@ export class FormDefinitionComponent
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
       name: new FormControl(''),
+      focusDefnType: new FormControl<string | null>(null),
+      draft: new FormControl(true),
+      authentication: new FormControl(false),
+      displayDeactivatedItems: new FormControl(false),
+      preview: new FormControl(false),
       completed: new FormControl(false),
     });
   }
@@ -260,6 +392,12 @@ export class FormDefinitionComponent
    * @param parameters - JSON object of parameters from URL.
    */
   public initializePageTracking(parameters): void {
+    this.userSelectedValue = this.userSelectedValue
+      ? this.userSelectedValue
+      : decodeURIComponent(this.router.url).split('definitionValue=')[1];
+    this.episodeOID = parameters.EpisodeOID.includes('definitionValue')
+      ? parameters.EpisodeOID
+      : parameters.EpisodeOID + '?definitionValue=' + this.userSelectedValue;
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -269,7 +407,7 @@ export class FormDefinitionComponent
       '|' +
       parameters.FormOID +
       '|' +
-      parameters.EpisodeOID;
+      this.episodeOID;
 
     const route = '/formdefinition/entry/' + componentKey.split('|').join('/');
     const pillParams = {
@@ -295,8 +433,8 @@ export class FormDefinitionComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           if (this.theData) {
-            this.assignFields(fromStorage);
             this.finishLoading();
+            this.assignFields(fromStorage);
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
       }
@@ -307,6 +445,12 @@ export class FormDefinitionComponent
       this.formOID = Number(parameters.FormOID);
       this.episodeOID = Number(parameters.EpisodeOID);
     }
+    if (this.functionCode) {
+      this.assignTypeforRDE(this.functionCode);
+    }
+    this.episodeOID = parameters.EpisodeOID.includes('definitionValue')
+      ? parameters.EpisodeOID
+      : parameters.EpisodeOID + '?definitionValue=' + this.userSelectedValue;
     this.updateMyFooter({
       componentKey:
         this.functionCode +
@@ -322,7 +466,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.openItemsService.removeItem(this.footerItemIndex);
-        this.router.navigate([this.getReturnRoute()]);
+        this.router.navigate([decodeURIComponent(this.getReturnRoute())]);
       }
     });
   }
@@ -411,13 +555,48 @@ export class FormDefinitionComponent
   protected getTabReferences(): { ByField; ByTab? } {
     return null;
   }
+
   protected cleanUpForm(): void {}
-  public togglePanel(tabpanel, viewpanel) {
-    this.tabPanelStatus = tabpanel;
-    this.viewTabData = viewpanel;
+  /**
+   *
+   * @param mode : accept screen mode value
+   */
+  public togglePanel(mode: string = 'default'): void {
+    this.screenMode = mode;
+    if (this.isTabDevice) {
+      this.tabPanelContentValue = 'Preview';
+      this.viewPanelContentValue = 'Fields';
+    } else {
+      this.tabPanelContentValue = mode === 'expandFeild' ? 'Collapse' : mode === 'iPadDefault' ? 'Preview' : 'Expand';
+      this.viewPanelContentValue = mode === 'expandPreview' ? 'Collapse' : mode === 'iPadPreview' ? 'Fields' : 'Expand';
+    }
   }
-  public tabView(e) {
+
+  public tabView(e, mode: string = 'iPadDefault') {
     e.stopPropagation();
-    this.tabstatus = !this.tabstatus;
+    this.togglePanel(mode);
+  }
+
+  protected getPreviewScreen(): UntypedFormGroup {
+    return this.fb.group({
+      reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
+    });
+  }
+
+  onbuttonMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'AddTop':
+        this.formDefinitionService.triggerAddtopRow();
+
+        return;
+      case 'AddBottom':
+        this.formDefinitionService.triggerAddbottomRow();
+
+        return;
+      case 'AddSelected':
+        this.formDefinitionService.triggerAddaboveselectedRow();
+
+        return;
+    }
   }
 }

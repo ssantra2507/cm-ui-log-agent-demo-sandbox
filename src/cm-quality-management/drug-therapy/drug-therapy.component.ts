@@ -165,7 +165,7 @@ export class DrugTherapyComponent extends ModuleComponent<DrugTherapy, DrugThera
   protected async setSecureCommentsSettings() {
     this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
 
-    let response = await this.riskEventService.getSecureComment('DRUGTHERAPY.COMMENTS').toPromise();
+    let response = await this.coreService.getSecureComment('DRUGTHERAPY.COMMENTS').toPromise();
     this.secureComments = !!response?.Secured;
   }
 

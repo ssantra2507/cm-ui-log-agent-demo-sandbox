@@ -23,6 +23,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { tap } from 'rxjs';
 import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
@@ -164,11 +165,11 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   ) {}
 
   /** Initialization */
-  async ngOnInit() {
+  ngOnInit() {
     this.isLoading = true;
     this.rulesService.setValidationDisplayStatus(false);
     this.rulesService.setGridControls('', true);
-    await this.loadFocusStudyWebPath();
+    this.loadFocusStudyWebPath();
     this.finishInit();
   }
   ngOnChanges(changes: SimpleChanges) {
@@ -197,17 +198,22 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     this.rulesService.clearGridFieldState();
   }
   /** Get Focus Study Web Path site parameter values */
-  private async loadFocusStudyWebPath(): Promise<void> {
-    const parameter = await this.coreService.getSiteParameter('FOCUS STUDY WEB PATH').toPromise();
-    if (parameter?.length > 0) {
-      const seperator = parameter
-        .split('/') // Split to an array
-        .slice(-2) // Take the two last elements
-        .join('/'); // Join back to a string;
-
-      // Remove last two lables from the Focus Study Web Path Site Parameter.
-      this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
-    }
+  private loadFocusStudyWebPath() {
+    this.coreService
+      .getSiteParameter('FOCUS STUDY WEB PATH')
+      .pipe(
+        tap((parameter) => {
+          if (parameter?.length > 0) {
+            const seperator = parameter
+              .split('/') // Split to an array
+              .slice(-2) // Take the two last elements
+              .join('/'); // Join back to a string;
+            // Remove last two lables from the Focus Study Web Path Site Parameter.
+            this.focusStudyWebPath = parameter.substring(0, parameter.indexOf(seperator) - 1);
+          }
+        })
+      )
+      .subscribe();
   }
 
   /** establishContext sets the context for this instance of the component. */
@@ -342,7 +348,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                   const tabIndex = this.tabs.findIndex((tab) => tab.id === nextTab.id);
                   if (tabIndex < 0) {
                     this.addFieldTo(this.tabs, nextTab);
-                    tabset.fieldGroup = this.tabs;
+                    if (typeof tabset === 'undefined') {
+                      tabset = {
+                        fieldGroup: this.tabs,
+                      };
+                    } else {
+                      tabset.fieldGroup = this.tabs;
+                    }
                   } else {
                     this.tabs[tabIndex] = nextTab;
                   }
@@ -375,12 +387,24 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
             } else {
               if (this.isGroupOpen()) {
                 if (this.lastGroupType === 'tab' && !this.hasSetTabs) {
-                  tabset.fieldGroup = this.tabs;
+                  if (typeof tabset === 'undefined') {
+                    tabset = {
+                      fieldGroup: this.tabs,
+                    };
+                  } else {
+                    tabset.fieldGroup = this.tabs;
+                  }
                   this.addFieldTo(ColFields.fieldGroup, tabset);
                   this.setGroupingState(false);
                   this.hasSetTabs = true;
                 } else if (this.lastGroupType === 'group' && this.tabs.length > 0) {
-                  tabset.fieldGroup = this.tabs;
+                  if (typeof tabset === 'undefined') {
+                    tabset = {
+                      fieldGroup: this.tabs,
+                    };
+                  } else {
+                    tabset.fieldGroup = this.tabs;
+                  }
                   this.addFieldTo(ColFields.fieldGroup, tabset);
                   this.addFieldTo(ColFields.fieldGroup, this.currTabset);
                 }
@@ -523,6 +547,10 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   private sortUserFields(userfields: ExtendedUserFormField[]): void {
     //move the non zero Row to the end and sort by non zero row
     userfields.sort((field1, field2) => {
+      //Don't need sort for Tab field items.
+      if (field1.Type === BaseFieldTypes.Tab) {
+        return 1;
+      }
       if (field1?.Row === 0) {
         return 1;
       } else if (field2?.Row === 0) {
@@ -894,7 +922,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           radioBtns = [
             { value: 'Y', label: 'Yes' },
             { value: 'N', label: 'No' },
-            { value: 'U', label: 'Unknown' },
+            { value: 'U', label: 'Unk.' },
           ];
           selectedValue = this.getData(field);
           break;
@@ -902,7 +930,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           radioBtns = [
             { value: 'Y', label: 'Yes' },
             { value: 'N', label: 'No' },
-            { value: 'U', label: 'Unknown' },
+            { value: 'U', label: 'Unk.' },
           ];
           this.addBlankOptionToRadioGroup(radioBtns, inGrid);
           selectedValue = this.getData(field);
@@ -1765,9 +1793,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
 
     // populate the fieldGroup array of the tab
     if (srcTabField.Fields && srcTabField.Fields.length > 0) {
-      let childFieldsGroupByRow = this.groupByRowUserFields(srcTabField.Fields);
+      let childFieldsGroupByRow = this.groupByRowUserFields(srcTabField?.Fields);
+      let maxicol = this.maximumOfColumnInGroupOrGrid(srcTabField?.Fields);
       const [firstRowValue] = childFieldsGroupByRow.values();
-      if (!targetTab.data?.hScroll && firstRowValue.size > this.columnThresholdToFitWindow) {
+      if (
+        !targetTab.data?.hScroll &&
+        (firstRowValue?.size > this.columnThresholdToFitWindow || maxicol > this.columnThresholdToFitWindow)
+      ) {
         targetTab.data.hScroll = true;
       }
       for (let [userFieldsRowKey, userFieldsGroupByColumn] of childFieldsGroupByRow) {
@@ -1870,7 +1902,23 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     }
     return targetTab;
   }
-
+  /** Recursively find all the group/grid fields maixmum column value
+   * @param userfields -Array of Userfields
+   */
+  private maximumOfColumnInGroupOrGrid(userfields: ExtendedUserFormField[]): number {
+    let maxNoColumn: number = 1;
+    for (let userfield of userfields) {
+      if (userfield?.Fields && maxNoColumn < this.maximumOfColumnInGroupOrGrid(userfield?.Fields)) {
+        maxNoColumn = this.maximumOfColumnInGroupOrGrid(userfield?.Fields);
+      }
+      if (userfield?.Type === BaseFieldTypes.Group && maxNoColumn < userfield?.Columns) {
+        maxNoColumn = userfield?.Columns;
+      } else if (userfield?.Type === BaseFieldTypes.Grid && maxNoColumn < userfield?.Fields?.length) {
+        maxNoColumn = userfield?.Fields?.length;
+      }
+    }
+    return maxNoColumn;
+  }
   /**
    * getGroupFields - Gets fields and places them in a flexbox layout, following the User Fields Definition Columns and Rows parama
    * @param string srcTabField
@@ -1902,13 +1950,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
         'templateOptions.disabled': this.isFormlyFieldDisabled,
         'templateOptions.required': this.isFormlyFieldRequired,
       },
-      fieldGroup: [
-        {
-          className: 'col-12',
-          fieldGroupClassName: 'group-item',
-          fieldGroup: [],
-        },
-      ],
+      fieldGroup: [],
     };
 
     // populate the fieldGroup array of the group
@@ -2051,7 +2093,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     let targetGrid = {
       key: srcGridField.FieldID,
       type: 'cm-formly-datatable',
-      className: 'w-100',
+      className: 'w-100 display-grid',
       data: {
         fieldID: srcGridField.FieldID,
         inGrid: true,

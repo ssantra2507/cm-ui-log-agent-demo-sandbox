@@ -16,6 +16,7 @@ import {
   UserFormFieldData,
   UserFormForm,
   UserFormGetParams,
+  SecureCommentInfo,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { FunctionDefn } from 'projects/cm-midas-api/model/functionDefn';
@@ -716,6 +717,24 @@ export class CoreService {
     if (newField && (theField.DisplayValue || theField.LogicalValue)) {
       theField.RowID = row;
       data.push(theField);
+    }
+  }
+
+  private static commentsCache = new Map<string, SecureCommentInfo>();
+
+  /** getSecureComment retrieves the flag that indicates whether a specific comment is secured
+   * @param commentName is the name of the comment to be evaluated
+   */
+  public getSecureComment(commentName: string) {
+    if (CoreService.commentsCache.has(commentName)) {
+      return of(CoreService.commentsCache.get(commentName));
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return this.apiCoreService.getCoreSecureCommentInfo(commentName).pipe(
+        tap((param) => {
+          CoreService.commentsCache.set(commentName, param);
+        })
+      );
     }
   }
 

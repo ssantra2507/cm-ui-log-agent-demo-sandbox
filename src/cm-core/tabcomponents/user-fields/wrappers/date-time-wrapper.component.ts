@@ -13,14 +13,17 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
     <ng-template #labelTooltip>
       <div class="container" style="word-break: break-word">
         <div class="row">
-          {{ to.label | removeChars: ':' }}
+          {{ to.label | removeChars : ':' }}
         </div>
         <div class="row mt-2" *ngIf="to.helpText">
           <i>{{ to.helpText }}</i>
         </div>
       </div>
     </ng-template>
-    <div class="form-group row horizontal-wrapper clearfix">
+    <div
+      class="form-group row horizontal-wrapper clearfix"
+      [ngStyle]="fieldData?.field?.Column === 0 ? { 'margin-top': '-15px' } : null"
+    >
       <label
         [attr.for]="id"
         class="col-form-label col-12"
@@ -29,7 +32,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       >
         <div
           [class]="rulesService.getHelpTextClass(to)"
-          [tooltip]="labelTooltip"
+          [tooltip]="to.helpText !== '' ? '' : labelTooltip"
           [placement]="getTooltipPlacement()"
           [container]="getTooltipPlacement() === 'bottom' ? 'body' : ''"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
@@ -40,8 +43,20 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
             'pl-2': to.required && to.hideRequiredMarker !== true
           }"
         ></div>
+        <i
+          *ngIf="to.helpText !== ''"
+          class="imp-label fa fa-info-circle fa-md"
+          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
+          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
+          [placement]="getTooltipPlacement()"
+          [triggers]="isIOSDevice() ? 'click' : 'hover'"
+        ></i>
       </label>
-      <div [style.min-width]="calcWidth(fieldData.fieldWidth)" class="col-12">
+      <div
+        [style.min-width]="calcWidth(fieldData.fieldWidth)"
+        class="col-12"
+        [ngClass]="{ 'no-prompt': to.label === '' }"
+      >
         <ng-template #fieldComponent></ng-template>
       </div>
     </div>
@@ -59,6 +74,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
                 ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) &&
                   !to.disabled &&
                   this.to.required &&
+                  !hasError(this.dateFC) &&
                   rulesService.validationDisplayStatus$ | async
               "
               >This field is required.
@@ -70,7 +86,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
               <span *ngIf="hasError(this.dateFC)">{{ validationError(this.dateFC, '', false) }}</span>
             </span>
           </div>
-          <div class="col-3" style="padding-left: 0px !important;">
+          <div class="col-6 align-error">
             <span
               *ngIf="this.timeFC.value && !this.timeFC.valid && !to.disabled"
               class="invalid-feedback formly-text-invalid d-block"
@@ -87,26 +103,25 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         white-space: normal;
         padding-right: 2rem;
         word-break: break-word;
-        max-width: 80%;
+        display: flex;
       }
       .col-form-label-span {
         display: block;
         white-space: normal;
-        width: 100%;
+        width: fit-content;
       }
       :host(.custom-control-label) {
         color: blue;
       }
 
-      .label-tool-tip {
-        font-weight: bold;
-        text-decoration: underline dashed;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 1px;
+      .no-prompt {
+        padding-top: calc(0.375rem + 1px);
       }
 
-      .label-tool-tip:hover {
-        color: grey;
+      .label-tool-tip {
+        font-weight: bold;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 1px;
       }
 
       .wrapper-validation {
@@ -116,7 +131,14 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       .horizontal-wrapper {
         padding-left: 10px;
         margin-bottom: 0px;
-        margin-top: 10px;
+      }
+      .align-error {
+        padding-left: 0px !important;
+        margin-left: 0.5rem;
+      }
+      .imp-label.fa {
+        color: #0047ba;
+        padding-left: 5px;
       }
     `,
   ],
@@ -204,6 +226,10 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, On
   public getTooltipPlacement() {
     if (!this.tooltipPosition) {
       this.tooltipPosition = this.rulesService.getTooltipPlacement(this.field?.key as string);
+      //if any control has helpText and it is not empty then tooltip position will be on right side.
+      if (this.to.helpText !== '') {
+        return (this.tooltipPosition = 'right');
+      }
     }
     return this.tooltipPosition;
   }

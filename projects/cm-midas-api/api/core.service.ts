@@ -35,6 +35,7 @@ import { LockFunction } from '../model/lockFunction';
 import { MidasPlusProduct } from '../model/midasPlusProduct';
 import { MultipleDictLookupResults } from '../model/multipleDictLookupResults';
 import { PayerRequirements } from '../model/payerRequirements';
+import { SecureCommentInfo } from '../model/secureCommentInfo';
 import { SystemInfo } from '../model/systemInfo';
 import { UIUXEnvironmentConfiguration } from '../model/uIUXEnvironmentConfiguration';
 import { UIUXLockStatus } from '../model/uIUXLockStatus';
@@ -690,6 +691,54 @@ export class CoreService {
             {
                 body: body,
                 params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param name 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getCoreSecureCommentInfo(name: string, observe?: 'body', reportProgress?: boolean): Observable<SecureCommentInfo>;
+    public getCoreSecureCommentInfo(name: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SecureCommentInfo>>;
+    public getCoreSecureCommentInfo(name: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SecureCommentInfo>>;
+    public getCoreSecureCommentInfo(name: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (name === null || name === undefined) {
+            throw new Error('Required parameter name was null or undefined when calling getCoreSecureCommentInfo.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SecureCommentInfo>('get',`${this.basePath}/api/Core/securecomment/info/${encodeURIComponent(String(name))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

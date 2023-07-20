@@ -484,7 +484,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/qualitymanagement/drugtherapy/',
     MidFMNumber: 18,
-    GlobalReference: ['MIDDRUGE'],
+    GlobalReference: ['MIDDRUG', 'MIDDRUGE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -504,7 +504,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/qualitymanagement/criticalcare/',
     MidFMNumber: 13,
-    GlobalReference: ['MIDCCE'],
+    GlobalReference: ['MIDCC', 'MIDCCE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -525,7 +525,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/qualitymanagement/surgery/',
     MidFMNumber: 12,
-    GlobalReference: ['MIDSURG'],
+    GlobalReference: ['MIDSURG', 'MIDSURGE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -546,7 +546,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/qualitymanagement/bloodbank/',
     MidFMNumber: 15,
-    GlobalReference: ['MIDBB'],
+    GlobalReference: ['MIDBB', 'MIDBBE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -567,7 +567,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/qualitymanagement/neonatal/',
     MidFMNumber: 21,
-    GlobalReference: ['MIDNEO'],
+    GlobalReference: ['MIDNEO', 'MIDNEOE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -588,7 +588,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/qualitymanagement/obstetrics/',
     MidFMNumber: 20,
-    GlobalReference: ['MIDOB'],
+    GlobalReference: ['MIDOB', 'MIDOBE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -609,7 +609,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/infectioncontrol/infectioncontrol/',
     MidFMNumber: 14,
-    GlobalReference: ['MIDINF'],
+    GlobalReference: ['MIDINF', 'MIDINFE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -651,7 +651,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/casemanagement/concurrentreview/',
     MidFMNumber: 34,
-    GlobalReference: ['MIDUR'],
+    GlobalReference: ['MIDUR', 'MIDURE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -1344,9 +1344,6 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DTE,
-          },
-          {
-            FunctionCode: MidasFunctions.MICE,
           },
         ],
       },

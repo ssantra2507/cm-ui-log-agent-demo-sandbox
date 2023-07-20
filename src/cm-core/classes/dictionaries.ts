@@ -811,11 +811,11 @@ export class Dictionaries {
           }
         }
 
-        array.push(dict);
+        if (dict?.Name !== filterValue) {
+          array.push(dict);
+        }
       }
     }
-
-    array = array.filter((item) => item.Name !== filterValue);
 
     return array;
   }

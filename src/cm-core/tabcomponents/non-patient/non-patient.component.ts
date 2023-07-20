@@ -1,4 +1,4 @@
-import { AfterContentChecked, AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import * as moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { PatientRelationsEvent, RiskEvent } from 'src/cm-model/public-api';
@@ -16,7 +16,7 @@ import { Utilities } from '../../classes/utilities';
 /** NonPatientComponent describes the class for the non-patient component. */
 export class NonPatientComponent
   extends MidasTabComponent<PatientRelationsEvent | RiskEvent>
-  implements OnInit, AfterViewInit, AfterContentChecked
+  implements OnInit, AfterViewInit
 {
   /** Used to disable form by user permissions. */
   @Input() disableNonpatientForm: boolean;
@@ -56,11 +56,6 @@ export class NonPatientComponent
     }
   }
 
-  /** Disabling control forms determined by disableNonpatientForm flag */
-  ngAfterContentChecked() {
-    this.updateAgeFields();
-  }
-
   /** birthDateValidationError sets the validation error text for the birthDate field if there is an error
    * @return boolean Return Value indicates whether or not there is an error.
    */
@@ -90,13 +85,14 @@ export class NonPatientComponent
     const NonPTAge = this.theForm.get('NonPTAge');
     const currentAge = this.theForm.get('CurrentAge');
     const today = new Date();
+    const dob_str = dob.toString();
 
     if (dob) {
-      currentAge.setValue(this.patientservice.calculateMidasAge(today.toString(), dob.toString()));
+      currentAge.setValue(this.patientservice.calculateMidasAge(today.toString(), dob_str));
     }
 
     if (dateOfEvent) {
-      NonPTAge.setValue(this.patientservice.calculateMidasAge(dateOfEvent.toString(), dob.toString()));
+      NonPTAge.setValue(this.patientservice.calculateMidasAge(dateOfEvent.toString(), dob_str));
     }
   }
 

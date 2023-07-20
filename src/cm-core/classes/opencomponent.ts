@@ -162,45 +162,43 @@ export abstract class OpenComponent<S extends PillEntity> implements OnDestroy {
     isDirty?: boolean;
     isHidden?: boolean;
   }): void {
-    if (!this) {
+    if (!this && !Object.keys(parameters)?.length) {
       return;
     }
-    if (parameters) {
-      if (parameters.name) {
-        // Updated to allow setting of the name attribute on the footer pill - 3/2/2020 BD
-        this.openItemsService.setItemName(this.footerItemIndex, parameters.name);
+    if (parameters.name) {
+      // Updated to allow setting of the name attribute on the footer pill - 3/2/2020 BD
+      this.openItemsService.setItemName(this.footerItemIndex, parameters.name);
+    }
+    if (parameters.description) {
+      this.openItemsService.setItemDescription(this.footerItemIndex, parameters.description);
+    }
+    if (parameters.descriptionMod) {
+      this.openItemsService.setItemDescriptionMod(this.footerItemIndex, parameters.descriptionMod);
+    }
+    if (parameters.descriptionType) {
+      this.openItemsService.setItemDescriptionType(this.footerItemIndex, parameters.descriptionType);
+    }
+    if (parameters.selected) {
+      this.openItemsService.selectItem(this.footerItemIndex);
+    }
+    if (parameters.route) {
+      this.openItemsService.setItemRoute(this.footerItemIndex, parameters.route);
+    }
+    if (parameters.isDirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, parameters.isDirty);
+    }
+    if (parameters.isHidden) {
+      this.hideSelf();
+    }
+    if (parameters.componentKey) {
+      // Before setting the key, look to see if that key already exists.
+      // If so, hide that entry and purge its data.
+      const oldPillIndex = this.openItemsService.getItemIndexByProp('componentKey', parameters.componentKey);
+      if (oldPillIndex > -1 && oldPillIndex !== this.footerItemIndex) {
+        this.openItemsService.removeItem(oldPillIndex);
+        this.sessionStorage.removeItem(this.openItemKey);
       }
-      if (parameters.description) {
-        this.openItemsService.setItemDescription(this.footerItemIndex, parameters.description);
-      }
-      if (parameters.descriptionMod) {
-        this.openItemsService.setItemDescriptionMod(this.footerItemIndex, parameters.descriptionMod);
-      }
-      if (parameters.descriptionType) {
-        this.openItemsService.setItemDescriptionType(this.footerItemIndex, parameters.descriptionType);
-      }
-      if (parameters.selected) {
-        this.openItemsService.selectItem(this.footerItemIndex);
-      }
-      if (parameters.route) {
-        this.openItemsService.setItemRoute(this.footerItemIndex, parameters.route);
-      }
-      if (parameters.isDirty) {
-        this.openItemsService.setItemIsDirty(this.footerItemIndex, parameters.isDirty);
-      }
-      if (parameters.isHidden) {
-        this.hideSelf();
-      }
-      if (parameters.componentKey) {
-        // Before setting the key, look to see if that key already exists.
-        // If so, hide that entry and purge its data.
-        const oldPillIndex = this.openItemsService.getItemIndexByProp('componentKey', parameters.componentKey);
-        if (oldPillIndex > -1 && oldPillIndex !== this.footerItemIndex) {
-          this.openItemsService.removeItem(oldPillIndex);
-          this.sessionStorage.removeItem(this.openItemKey);
-        }
-        this.openItemsService.setItemKey(this.footerItemIndex, parameters.componentKey);
-      }
+      this.openItemsService.setItemKey(this.footerItemIndex, parameters.componentKey);
     }
   }
 

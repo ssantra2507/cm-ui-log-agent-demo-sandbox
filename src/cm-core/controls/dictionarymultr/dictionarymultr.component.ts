@@ -581,6 +581,10 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
       this.fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
     }
 
+    // Get filter
+    const filter = this.filter && this.filterParameter ? this.filter : null;
+    const filterParameter = this.filter && this.filterParameter ? this.filterParameter : null;
+
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -591,6 +595,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         searchSelectors: ['Code', 'Description'],
         addlParams: this.addPayerAndContext({}),
         fieldLabelText: this.fieldLabelText,
+        filter,
+        filterParameter,
       },
       'dictionary-lookup-modal',
       false

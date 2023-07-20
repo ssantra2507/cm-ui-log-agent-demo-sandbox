@@ -13,6 +13,7 @@
   padding-bottom: 5px;
   padding-top: 5px;
   background: rgba(0, 71, 186, 0.2);
+  width: calc(100% + 1px) !important;
 }
 
 .grid-header P {
@@ -33,24 +34,26 @@
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body {
-  overflow-y: hidden !important;
+  overflow-y: scroll !important;
   min-height: 75px !important;
   border: 1px solid #dee2e6 !important;
-  width: 100% !important;
+  width: calc(100% + 1px) !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body-row {
   border: 1px solid #dee2e6 !important;
   min-width: 100% !important;
+   width: fit-content !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-header {
   border: 1px solid #dee2e6 !important;
-  width: 100% !important;
+  width: calc(100% + 1px) !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-header .datatable-header-cell {
   white-space: normal !important;
+  text-align: center;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body .datatable-scroll {
@@ -80,6 +83,15 @@
 :host ::ng-deep .ngx-datatable .datatable-header {
   font-weight: 600;
   background: rgba(0, 71, 186, 0.1);
+}
+
+:host ::ng-deep .ngx-datatable .datatable-footer .datatable-footer-inner {
+  height: unset !important;
+  padding-top: 5px;
+}
+
+:host ::ng-deep .ngx-datatable.footer-disabled .datatable-footer {
+  display: none;
 }
 
 .column-caption-text {

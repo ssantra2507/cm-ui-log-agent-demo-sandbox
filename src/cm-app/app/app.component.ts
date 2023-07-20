@@ -44,7 +44,6 @@ export class AppComponent implements OnInit {
 
   /** Initialization */
   ngOnInit() {
-    Utilities.refreshKeyotiControls();
 
     /** Changes Browser Tab Title based on current URL */
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {

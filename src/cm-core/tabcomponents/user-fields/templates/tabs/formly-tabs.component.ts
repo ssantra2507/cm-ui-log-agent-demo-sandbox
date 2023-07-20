@@ -1,7 +1,7 @@
-import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { AfterContentChecked, AfterViewInit, Component, OnInit, ViewChild } from '@angular/core';
 import { FieldType } from '@ngx-formly/core';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 
 /** Formly tab Component */
 @Component({
@@ -12,7 +12,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
         *ngFor="let f of field.fieldGroup; let index = index"
         [id]="f.id"
         [heading]="f.templateOptions.tabTitle"
-        (selectTab)="this.onSelectTab(f.id)"
+        (selectTab)="this.onSelectTab(index)"
       >
         <div
           class="tab-body"
@@ -20,11 +20,11 @@ import { Utilities } from 'src/cm-core/classes/utilities';
             f?.data?.fieldHeight
               ? {
                   'max-height': f?.data?.fieldHeight + 'px',
-                  'overflow-x': f?.data?.hScroll ? 'auto' : 'hidden'
+                  'overflow-x': f?.data?.hScroll || isIpad ? 'auto' : 'hidden'
                 }
               : null
           "
-          *ngIf="(formTabs?.tabs)[index]?.active || renderedTabs.includes(f.id)"
+          *ngIf="activeTabIndex === index || renderedTabs.includes(tabMapping[f?.id])"
         >
           <formly-form [model]="model" [fields]="f.fieldGroup" [options]="options" [form]="form"> </formly-form>
         </div>
@@ -34,11 +34,17 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   styleUrls: ['./formly-tabs.component.scss'],
 })
 /** tab component for our formly forms */
-export class FormlyTabTypeComponent extends FieldType implements AfterViewInit {
+export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, OnInit, AfterContentChecked {
   /** Actived step of formly tab type component */
   activedStep = 0;
   /** Array to hold the rendered tabs */
   renderedTabs: number[] = [];
+  /** Active Tab Index */
+  activeTabIndex: number = 0;
+
+  tabIndex: number = 0;
+  isIpad: boolean = false;
+  tabMapping = {};
   /** View child of formly tab type component */
   @ViewChild('userFieldFormTabs') formTabs: TabsetComponent;
 
@@ -47,16 +53,29 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit {
     setTimeout(() => this.selectFirstVisibleTab(), 500);
   }
 
+  ngOnInit() {
+    this.isIpad = isIOSDevice();
+    for (let i = 0; i < this.field?.fieldGroup?.length; i++) {
+      this.tabMapping[this.field?.fieldGroup[i]?.id] = i;
+      if (!this.field?.fieldGroup[i]?.hide) {
+        this.renderedTabs.push(i);
+      }
+    }
+  }
+
+  ngAfterContentChecked() {
+    if (this.field?.fieldGroup[this.tabIndex]?.hide) {
+      this.selectFirstVisibleTab();
+    }
+  }
+
   /** selectFirstInvalidTab - A helper routine set the focus to the first tab that is invalid. */
   private selectFirstVisibleTab(): void {
-    if (document.getElementsByClassName('formly-tabs')?.length > 0) {
-      const tabset = document.getElementsByClassName('formly-tabs')[0];
-      const tabs = tabset.getElementsByTagName('LI');
-      for (let i = 0; i < tabs.length; i++) {
-        if ((tabs[i] as HTMLElement).style?.display !== 'none') {
-          this.selectTab(i);
-          break;
-        }
+    for (let i = 0; i < this.field?.fieldGroup?.length; i++) {
+      let fieldGroup = this.field?.fieldGroup[i];
+      if (fieldGroup?.hide === false) {
+        this.selectTab(i);
+        break;
       }
     }
   }
@@ -74,6 +93,8 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit {
    *  @param tabId - A number that indicates the index of the tab to select
    */
   private onSelectTab(tabId: number) {
+    this.tabIndex = tabId;
+    this.activeTabIndex = tabId;
     if (!this.renderedTabs.includes(tabId)) {
       this.renderedTabs = [tabId, ...this.renderedTabs];
       Utilities.refreshKeyotiControls();

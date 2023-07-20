@@ -24,11 +24,8 @@ export class CMValidators {
   dictionaryRequiredValidator() {
     // If control value is an empty DictTerm, it is not populated and therefore invalid (required field)
     return (control: AbstractControl): { required: boolean } | null => {
-      if (control.value) {
-        return +control.value?.OID === 0 ? { required: true } : null;
-      } else {
-        return null;
-      }
+      if (control?.value && +control?.value?.OID === 0) return { required: true };
+      return null;
     };
   }
 
@@ -90,6 +87,11 @@ export class CMValidators {
           }
           field.formControl.setErrors({ required: true });
           return { required: true };
+        }
+        // If parent is hidden, field does not required to be validated for mandatory as field will also be hidden.
+        else if (!fieldValue && field?.hide) {
+          field.formControl.setErrors(null);
+          return null;
         } else {
           field.formControl.setErrors({ required: true });
           return { required: true };
@@ -173,14 +175,11 @@ export class CMValidators {
    */
   isBeforeBirthDate(patientService: PatientService) {
     return (control: AbstractControl): { dateBeforeBirth: boolean } | null => {
-      if (control.parent && control.value) {
-        const pt = patientService.getPatient();
-        if (pt) {
-          const birthDate: Date = new Date(pt.Info.DOB);
+      if (control?.parent && control?.value && patientService?.getPatient()){
+          const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
           const date = new Date(control.value);
           return date < birthDate ? { dateBeforeBirth: true } : null;
         }
-      }
       return null;
     };
   }
@@ -540,24 +539,20 @@ export class CMValidators {
     // control and keyValue are siblings. If the keyValue is populated, the control must be populated.
     return (control: AbstractControl): { conditionallyRequired: boolean; fieldDisplayName?: string } | null => {
       let isConditionallyRequired = false;
-      if (control.parent) {
-        if (hasValue(control.parent)) {
-          if (!hasValue(control)) {
-            if (fields) {
-              // check the field values
-              const fg: UntypedFormGroup = control.parent as UntypedFormGroup;
-              // eslint-disable-next-line @typescript-eslint/prefer-for-of
-              for (let i = 0; i < fields.length; i++) {
-                if (fg.get(fields[i])) {
-                  if (hasValue(fg.get(fields[i]))) {
-                    isConditionallyRequired = true;
-                  }
-                }
+      if (control?.parent && hasValue(control?.parent) && !hasValue(control)) {
+        if (fields) {
+          // check the field values
+          const fg: UntypedFormGroup = control.parent as UntypedFormGroup;
+          // eslint-disable-next-line @typescript-eslint/prefer-for-of
+          for (let i = 0; i < fields.length; i++) {
+            if (fg.get(fields[i])) {
+              if (hasValue(fg.get(fields[i]))) {
+                isConditionallyRequired = true;
               }
-            } else {
-              isConditionallyRequired = true;
             }
           }
+        } else {
+          isConditionallyRequired = true;
         }
       }
       return isConditionallyRequired ? { conditionallyRequired: true, fieldDisplayName } : null;
@@ -572,35 +567,31 @@ export class CMValidators {
     // control and keyValue are siblings. If the keyValue is populated, the control must be populated.
     return (control: AbstractControl): { conditionallyRequired: boolean } | null => {
       let isConditionallyRequired = false;
-      if (control.parent) {
-        if (hasValue(control.parent)) {
-          if (!hasValue(control)) {
-            /* In case of QM events with/without Physician's rows, Users can manually remove the row data. In those scenarios
-             ideally the conditionally required validators should not trigger, however, for QM events, there is a parent and child relationship
-            between events and Physician rows where each row has OrigianlIndexValue which has row number and this data is part control.parent
-             so even when user  manually removes the row data, this OriginalIndexValue still exists and hasvValue(control.parent) beccomes true
-             and returns conditionally required error which will not allow further save of QM event with the removed Empty rows
-             This additional check is required to bypass the Validators in that scenario*/
-            if (
-              control.parent?.value?.DateOfEvent === '' &&
-              control.parent?.value?.Event?.OID === 0 &&
-              control.parent?.value?.Physician?.value?.OID === 0 &&
-              control.parent?.value?.ServiceCommittee?.value?.OID === 0
-            ) {
-              if (control.parent?.value.Physicians.length > 1) {
-                for (let i = 0; i < control.parent.value.Physicians.length; i++) {
-                  if (
-                    control.parent?.value?.Physicians[i]?.Physician?.value?.OID === 0 &&
-                    control.parent?.value?.Physicians[i]?.ServiceCommittee.value.OID === 0
-                  ) {
-                    isConditionallyRequired = false;
-                  }
-                }
+      if (control?.parent && hasValue(control?.parent) && !hasValue(control)) {
+        /* In case of QM events with/without Physician's rows, Users can manually remove the row data. In those scenarios
+          ideally the conditionally required validators should not trigger, however, for QM events, there is a parent and child relationship
+        between events and Physician rows where each row has OrigianlIndexValue which has row number and this data is part control.parent
+          so even when user  manually removes the row data, this OriginalIndexValue still exists and hasvValue(control.parent) beccomes true
+          and returns conditionally required error which will not allow further save of QM event with the removed Empty rows
+          This additional check is required to bypass the Validators in that scenario*/
+        if (
+          control?.parent?.value?.DateOfEvent === '' &&
+          control?.parent?.value?.Event?.OID === 0 &&
+          control?.parent?.value?.Physician?.value?.OID === 0 &&
+          control?.parent?.value?.ServiceCommittee?.value?.OID === 0
+        ) {
+          if (control?.parent?.value.Physicians.length > 1) {
+            for (let i = 0; i < control?.parent?.value?.Physicians?.length; i++) {
+              if (
+                control?.parent?.value?.Physicians[i]?.Physician?.value?.OID === 0 &&
+                control?.parent?.value?.Physicians[i]?.ServiceCommittee.value.OID === 0
+              ) {
+                isConditionallyRequired = false;
               }
-            } else {
-              isConditionallyRequired = true;
             }
           }
+        } else {
+          isConditionallyRequired = true;
         }
       }
       return isConditionallyRequired ? { conditionallyRequired: true } : null;
@@ -614,14 +605,12 @@ export class CMValidators {
   completeOtherEntry(otherValue: string, emptyValue: string = '') {
     // control and otherValue are siblings. If the control value is populated, the otherValue must also be populated.
     return (control: AbstractControl): { incompleteOtherEntry: boolean } | null => {
-      if (control.parent) {
-        if (control.value && control.value !== '' && JSON.stringify(control.value) !== JSON.stringify(emptyValue)) {
-          // The control is populated, check the value of the otherValue.
-          const value = control.parent.get(otherValue).value;
-          if (!value || JSON.stringify(value) === JSON.stringify(emptyValue)) {
-            // If the otherValue is null or equal to the "empty value" it is incomplete.
-            return { incompleteOtherEntry: true };
-          }
+      if (control?.parent && control?.value && control?.value !== '' && JSON.stringify(control?.value) !== JSON.stringify(emptyValue)) {
+        // The control is populated, check the value of the otherValue.
+        const value = control?.parent?.get(otherValue)?.value;
+        if (!value || JSON.stringify(value) === JSON.stringify(emptyValue)) {
+          // If the otherValue is null or equal to the "empty value" it is incomplete.
+          return { incompleteOtherEntry: true };
         }
       }
       return null;
@@ -1032,11 +1021,8 @@ export class CMValidators {
     return (control: AbstractControl): { gridFieldAllRequired: boolean } | null => {
       const fgArray: UntypedFormArray = control as UntypedFormArray;
       for (let i = 0; i < fgArray.length; i++) {
-        if (fgArray.length === 1 || i < fgArray.length - 1) {
-          // if (!hasValue(fgArray.controls[i].get(field))) {
-          if (fgArray.controls[i].get(field).hasError('conditionallyRequired')) {
-            return { gridFieldAllRequired: true };
-          }
+        if (fgArray.length === 1 || i < fgArray.length - 1 && fgArray.controls[i].get(field).hasError('conditionallyRequired')) {
+          return { gridFieldAllRequired: true };
         }
       }
       return null;

@@ -723,7 +723,7 @@ export class FieldRulesService {
    * @param Contains Field Data
    */
   public checkFieldHasRules(fieldData): boolean {
-    return (fieldData && fieldData.rulesDisplayData && fieldData.rulesDisplayData.length > 0) === true;
+    return (fieldData && fieldData?.rulesDisplayData && fieldData?.rulesDisplayData?.length > 0) === true;
   }
 
   /**

@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef,Component, forwardRef, HostBinding, Input } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, forwardRef, HostBinding, Input } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { UIControlComponent } from '../uicontrol.component';
 
@@ -20,7 +20,6 @@ import { UIControlComponent } from '../uicontrol.component';
 export class TextComponent extends UIControlComponent<string> implements AfterViewInit {
   /** previousValue captures the value on Focus. */
   private previousValue: string;
-
 
   /** ReplaceSelect flag when set to true will replace the Ng-Select or ng-Select multiple fields with cm-text fields in disabled or readonly mode */
   @HostBinding('attr.replaceSelect') private _replaceSelect: boolean = null;
@@ -128,7 +127,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
       this._value = val;
       if (!this.currency) {
         this.runChange(val);
-        if(!this.isFocused) {
+        if (!this.isFocused) {
           this.cdRef.detectChanges();
         }
       }
@@ -168,6 +167,7 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
    * @param event The event emitted
    */
   public onBlur(event): void {
+    this.value = this.value?.trim() ?? this.value;
     if (this.previousValue !== this._value) {
       this.updateCurrency();
       this.updateWeight();

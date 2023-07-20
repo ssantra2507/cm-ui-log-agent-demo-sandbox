@@ -1,44 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { HttpErrorResponse } from '@angular/common/http';
-import { ErrorHandler, Inject, Injectable, InjectionToken, Injector } from '@angular/core';
+import { ErrorHandler, Injectable, Injector } from '@angular/core';
 import { from } from 'linq-to-typescript';
-import { environment } from 'src/cm-app/environments/environment';
 import { HomeService } from 'projects/cm-midas-api';
 import { AuthenticationService, LogoutReason } from 'src/cm-services/public-api';
-import * as Rollbar from 'rollbar';
 import * as StackTrace from 'stacktrace-js';
 import { ToastrService } from 'ngx-toastr';
 import { ClipboardService } from 'ngx-clipboard';
-
-const rollbarConfig: Rollbar.Configuration = {
-  // This is a trial rollbar account.
-  // If it going to help us we can talk about purchasing license. Otherwise this will be removed in a couple months
-  accessToken: 'a25a614960b149d1b4fbde19e87bbef5',
-  captureUncaught: true,
-  captureUnhandledRejections: false,
-  environment: 'V11 DEV & QC',
-  logLevel: 'error',
-  captureIp: true,
-  captureUsername: true,
-};
-
-// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-export function rollbarFactory() {
-  return new Rollbar(rollbarConfig);
-}
-
-export const RollbarService = new InjectionToken<Rollbar>('rollbar');
 
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
   private authenticationService: AuthenticationService;
   private toaster: ToastrService;
 
-  constructor(
-    @Inject(RollbarService) private rollbar: Rollbar,
-    private injector: Injector,
-    private clipboard: ClipboardService
-  ) {
+  constructor(private injector: Injector, private clipboard: ClipboardService) {
     setTimeout(() => (this.authenticationService = this.injector.get(AuthenticationService)));
     setTimeout(() => (this.toaster = this.injector.get(ToastrService)));
   }
@@ -49,7 +24,7 @@ export class GlobalErrorHandler implements ErrorHandler {
       error = error.rejection;
     }
 
-    GlobalErrorHandler.logError(error, this.rollbar, true);
+    GlobalErrorHandler.logError(error, true);
 
     if (error instanceof HttpErrorResponse) {
       //unauthorized calls because of expirations or any other reasons? Log off
@@ -73,7 +48,7 @@ export class GlobalErrorHandler implements ErrorHandler {
               }
             },
             (e) => {
-              GlobalErrorHandler.logError(e, this.rollbar, true);
+              GlobalErrorHandler.logError(e, true);
               this.showErrorToast(error);
             }
           );
@@ -113,7 +88,7 @@ export class GlobalErrorHandler implements ErrorHandler {
     }
   }
 
-  public static logError(error, rollbar: Rollbar, throwError: boolean): void {
+  public static logError(error, throwError: boolean): void {
     // Exception in formly we cannot fix right now. We are swallowing it
     if (
       error?.message?.indexOf('Cannot set property model') >= 0 ||
@@ -121,13 +96,6 @@ export class GlobalErrorHandler implements ErrorHandler {
       error?.message?.indexOf('Attempted to assign to readonly property.') >= 0
     ) {
       return;
-    }
-
-    // Right now for production it is off. We need to see what kind of information will be collected.
-    // No customers specific (ids in URLS are ok)
-    // Ideally, we want telemetry from customer installs if possible
-    if (!environment.production && location.hostname !== 'localhost' && rollbar && error) {
-      rollbar.error(error);
     }
 
     if (error instanceof HttpErrorResponse) {

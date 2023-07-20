@@ -6,7 +6,7 @@ import { from } from 'linq-to-typescript';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, PatientRelationsOutcome } from 'projects/cm-midas-api';
+import { AccessLogAction, MultipleDictLookupResults, PatientRelationsOutcome } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -111,6 +111,8 @@ export class PatientRelationsComponent
   public isReferralsDependentFieldExpanded = true;
   /** Interviews tab expand/collapse toggle */
   public isInterviewsDependentFieldExpanded = true;
+
+  public isPatientDataLoaded: boolean = false;
   /** Constructor for current instance
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -178,7 +180,7 @@ export class PatientRelationsComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
+  ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show();
     this.saveClicked = false;
@@ -186,7 +188,7 @@ export class PatientRelationsComponent
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientRelationsForm = this.getDefaultPatientRelationsForm();
     this.patientRelationsModel = {};
-    await this.loadLocalDictionaries();
+    this.loadLocalDictionaries();
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
@@ -285,10 +287,8 @@ export class PatientRelationsComponent
         (response) => {
           this.patientRelationsEvent = response.Data;
           this.theData = this.patientRelationsEvent;
-          this.patientRelationsModel = this.patientRelationsEvent;
           this.patientRelationsEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
-          this.eventNoCached = response.Data?.EventNo;
           this.assignFields();
         },
         (err) => this.handleCriticalError('load', err)
@@ -296,6 +296,7 @@ export class PatientRelationsComponent
   }
 
   private setPatientRelations(): void {
+    this.patientRelationsModel = this.patientRelationsEvent;
     this.patientRelationsModel.Departments = this.patientRelationsModel.Departments ?? [];
     this.patientRelationsModel.Physicians = this.patientRelationsModel.Physicians ?? [];
     this.patientRelationsModel.Employees = this.patientRelationsModel.Employees ?? [];
@@ -304,6 +305,7 @@ export class PatientRelationsComponent
     this.patientRelationsModel.PatientRelationsParameters = this.patientRelationsModel.PatientRelationsParameters ?? [];
     this.patientRelationsModel.Types = this.patientRelationsModel.Types ?? [];
     this.patientRelationsModel.Files = this.patientRelationsModel.Files ?? [];
+    this.patientRelationsModel.ExtScreen = this.patientRelationsModel.ExtScreen;
 
     for (let referral of this.patientRelationsModel.Referrals) {
       if (referral.Comments === undefined) {
@@ -366,7 +368,7 @@ export class PatientRelationsComponent
   /** afterUserFieldsLoaded - perform acttion after userfield is loaded*/
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
     this.setPatientRelations();
-
+    this.isPatientDataLoaded = true;
     // make enough placeholders for the Files!
     const files = this.patientRelationsForm.get('Files') as UntypedFormArray;
     if (this.patientRelationsEvent.Files) {
@@ -1151,27 +1153,32 @@ export class PatientRelationsComponent
   }
 
   /** gets all local dictionaries needed for this form. */
-  protected async loadLocalDictionaries() {
-    let response = await this.dictionaryService.getDictionaries([
-      DictionaryEnum.PatientRelationsDisposition,
-      DictionaryEnum.Departments,
-      DictionaryEnum.Locations,
-      DictionaryEnum.PatientRelationsEventTypes,
-    ]);
-
-    const responseLookup = from(response);
-    this.dispositions = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.PatientRelationsDisposition)
-      .first() as DictLookupAndLookupResults;
-    this.departments = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Departments)
-      .first() as DictLookupAndLookupResults;
-    this.locations = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Locations)
-      .first() as DictLookupAndLookupResults;
-    this.patientRelationsEventTypes = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.PatientRelationsEventTypes)
-      .first() as DictLookupAndLookupResults;
+  protected loadLocalDictionaries() {
+    this.dictionaryService
+      .getDictionaries([
+        DictionaryEnum.PatientRelationsDisposition,
+        DictionaryEnum.Departments,
+        DictionaryEnum.Locations,
+        DictionaryEnum.PatientRelationsEventTypes,
+      ])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
+          this.dispositions = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.PatientRelationsDisposition)
+            .first() as DictLookupAndLookupResults;
+          this.departments = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Departments)
+            .first() as DictLookupAndLookupResults;
+          this.locations = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Locations)
+            .first() as DictLookupAndLookupResults;
+          this.patientRelationsEventTypes = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.PatientRelationsEventTypes)
+            .first() as DictLookupAndLookupResults;
+        })
+      )
+      .subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -1206,9 +1213,7 @@ export class PatientRelationsComponent
         this.patientOID = storedData.patientOID;
         this.episodeOID = storedData.episodeOID;
         this.patientRelationsEvent = storedData.patientRelations;
-        this.eventNoCached = this.patientRelationsEvent.EventNo;
         this.theData = storedData.patientRelations;
-        this.patientRelationsModel = storedData.patientRelations;
         this.secureOverride = storedData.secureOverride;
         this.secureAbstract = storedData.secureAbstract;
         this.secureReason = storedData.secureReason;
@@ -1355,16 +1360,18 @@ export class PatientRelationsComponent
 
   /** isEventNumberDuplicated is a sync call that will update the duplicateEventNo asynchronously.  */
   isEventNumberDuplicated() {
-    if (this.patientRelationsForm.get('EventNo').value.length > 0) {
-      this.subSink.sink = this.patientRelationsService
-        .isPatientRelIncidentUnique(
-          this.patientRelationsForm.get('OID').value,
-          this.patientRelationsForm.get('EventNo').value
-        )
-        .subscribe((res) => {
-          this.duplicateEventNo = !res;
-          this.patientRelationsForm.get('EventNo').updateValueAndValidity();
-        });
+    if (this.patientRelationsForm.get('EventNo').value) {
+      if (this.patientRelationsForm.get('EventNo').value.length > 0) {
+        this.patientRelationsService
+          .isPatientRelIncidentUnique(
+            this.patientRelationsForm.get('OID')?.value,
+            this.patientRelationsForm.get('EventNo')?.value
+          )
+          .subscribe((res) => {
+            this.duplicateEventNo = !res;
+            this.patientRelationsForm.get('EventNo').updateValueAndValidity();
+          });
+      }
     }
   }
 

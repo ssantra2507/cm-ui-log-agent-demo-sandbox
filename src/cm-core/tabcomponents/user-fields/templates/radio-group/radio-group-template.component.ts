@@ -9,11 +9,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
 @Component({
   selector: 'formly-field-radio',
   template: `
-    <div class="col" *ngIf="to.options | formlySelectOptions: field | async; let list">
-      <div class="row flex-nowrap">
+    <div class="col" *ngIf="to.options | formlySelectOptions : field | async; let list">
+      <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pl-0 pr-0 d-flex flex-wrap">
           <p-radioButton
-            *ngFor="let option of to.options | formlySelectOptions: field | async"
+            *ngFor="let option of to.options | formlySelectOptions : field | async"
             [class.ng-dirty]="showError"
             [name]="field.name || id + uid"
             [formControl]="formControl"
@@ -25,7 +25,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [ngStyle]="{ 'white-space': 'normal' }"
           >
           </p-radioButton>
-          <div *ngIf="!fieldData.inGrid" class="mt-2" style="display: inline-block;">
+          <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
         </div>

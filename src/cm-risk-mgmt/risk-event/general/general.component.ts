@@ -2,6 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
+import { DictTerm } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { tap } from 'rxjs/operators';
 import { RiskEvent } from 'src/cm-model/risk-event';
@@ -24,9 +25,13 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   active = { facility: false };
   /** riskParameterTemplate is the empty object type for the risk Parameter dictionary - required on all multiple dictionary searches */
   riskParameterTemplate = { Parameter: [''], ParameterName: '' };
+  /** riskEventTypeClass is the Event Type Class OID used for filtering Event Parameters, if applicable */
+  riskEventTypeClass: string = '';
 
   /** Flag to check if the CopytoQM Button clicked.  */
   @Input() btnCopytoQMClicked: boolean = false;
+  /** Used to check event details loaded or not. */
+  @Input() isEventDetailLoaded: boolean;
 
   /** constructor method for general tab */
   constructor(
@@ -72,7 +77,7 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
 
   /** updateEventNumber method updates the Event number field when it is empty and the event date is entered. */
   updateEventNumber() {
-    if (!this.isLoading) {
+    if (!this.isLoading && this.isEventDetailLoaded) {
       if (this.theForm.get('DateOfEvent').value) {
         if (this.theForm.get('DateOfEvent').valid) {
           if (!this.theForm.get('EventNo').value) {
@@ -96,5 +101,15 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   /** onEventDateChanged - Sets the value of the age of the event when the event date changes */
   onEventDateChange() {
     this.updateEventNumber();
+  }
+
+  /** sets current Event Type Class
+   * @param eventType - eventType object
+   */
+  onEventTypeChange(eventType: DictTerm) {
+    //Update this.riskEventTypeClass once Server Method API is available
+    this.riskEventService.getRiskMgmtIncTypeClass(eventType.OID).subscribe((response) => {
+      this.riskEventTypeClass = response;
+    });
   }
 }

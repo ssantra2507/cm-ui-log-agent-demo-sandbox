@@ -171,7 +171,7 @@
           class="worklist-table-data-row"
           [ngClass]="this.getSelectedAreaClass(i, 'header')"
           class="worklist-section-header-row"
-          [style.height.px]="36"
+          [style.height.px]="40"
         >
           <td
             pFrozenColumn
@@ -262,7 +262,7 @@
             this.getSelectedAreaClass(i, 'data'),
             currentRow === i ? 'worklist-current-row worklist-current-row-header' : ''
           ]"
-          [style.height.px]="36"
+          [style.height.px]="40"
           placement="auto"
         >
           <td
@@ -378,7 +378,10 @@
               </select>
             </div>
             <!-- worklist.Status.OID check below is == deliberately as the type on the '1' may be numeric or string -->
-            <div *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px">
+            <div
+              *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.NextReview"
+              class="input-group-custom w-120-px"
+            >
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="1date{{ i }}"

@@ -8,7 +8,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   selector: 'app-user-fields-time',
   template: `
     <div class="col">
-      <div class="row flex-nowrap">
+      <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pl-0 form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid, 'pr-1': !fieldData.inGrid }">
           <cm-time
             [formControl]="formControl"
@@ -22,7 +22,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             (onblur)="onChange()"
           ></cm-time>
           <span
-            *ngIf="formControl.status === 'INVALID'"
+            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid"
             class="text-invalid"
             [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
           >

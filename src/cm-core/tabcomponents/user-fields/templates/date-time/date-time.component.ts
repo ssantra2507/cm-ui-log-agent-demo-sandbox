@@ -9,7 +9,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   selector: 'user-fields-date-time',
   template: `
     <div class="col" *ngIf="!isLoading">
-      <div class="row flex-nowrap">
+      <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col-6 form-icon-wrapper pl-0 cmdatestyles pr-2" [ngClass]="{ 'pr-0': fieldData.inGrid }">
           <cm-date
             id="{{ field.id }}-date"
@@ -17,7 +17,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-field-name]="fieldID"
             [formControl]="dateFC"
             name="date"
-            (changed)="setParentFC(); markAsDirtyOnChange()"
+            (changed)="setParentFC(); markAsDirtyOnChange(); onChange()"
             (onfocus)="hasFocus('date')"
             (onblur)="hasBlur('date'); onChange()"
             [disabled]="this.to.disabled"
@@ -29,7 +29,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-date>
         </div>
-        <div class="col-3 form-icon-wrapper px-2 cmtimestyles">
+        <div class="col-3 form-icon-wrapper pl-0 pr-2 cmtimestyles">
           <cm-time
             id="{{ field.id }}-time"
             [attr.grid-name]="gridName"
@@ -37,7 +37,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [formControl]="timeFC"
             name="time"
             [value]="time"
-            (changed)="setParentFC(); markAsDirtyOnChange()"
+            (changed)="setParentFC(); markAsDirtyOnChange(); onChange()"
             (onfocus)="hasFocus('time')"
             (onblur)="hasBlur('time'); onChange()"
             [disabled]="this.to.disabled"
@@ -59,12 +59,12 @@ import { FormlyBaseComponent } from '../formly-base.component';
   styles: [
     `
       .cmtimestyles {
-        max-width: 100px;
-        min-width: 100px;
+        max-width: 90px;
+        min-width: 90px;
       }
 
       .cmdatestyles {
-        min-width: 130px;
+        min-width: 120px;
       }
     `,
   ],
@@ -218,5 +218,12 @@ export class FormlyDateTimeComponent extends FormlyBaseComponent implements OnIn
     const fa = this.field.formControl;
     fa.markAsTouched();
     fa.markAsDirty();
+  }
+
+  /** triggers a rule action if field has a change watch on it. */
+  onChange() {
+    if (this.fieldData?.onChange) {
+      this.fieldData.onChange(this.field.key, this.gridName);
+    }
   }
 }

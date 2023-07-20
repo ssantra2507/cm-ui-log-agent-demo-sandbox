@@ -20,9 +20,6 @@ import { ProcessComentsComponent } from './quality-review/process-comments/proce
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { SummaryActionsComponent } from './quality-review/summary-actions/summary-actions.component';
 
-
-
-
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
   declarations: [

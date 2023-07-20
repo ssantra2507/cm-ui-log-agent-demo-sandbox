@@ -8,10 +8,12 @@ import { ToastrService } from 'ngx-toastr';
 import {
   AccessLogAction,
   MidasFunctions,
+  MultipleDictLookupResults,
   QualityMgmtReviewEvent,
   QualityMgmtReviewEventAction,
   QualityMgmtReviewReview,
 } from 'projects/cm-midas-api';
+import { tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -214,8 +216,8 @@ export class QualityReviewComponent
   }
 
   /** gets all local dictionaries needed for this form. */
-  protected async loadLocalDictionaries(): Promise<void> {
-    let response = await this.dictionaryService.getDictionaries([
+  protected loadLocalDictionaries() {
+    this.dictionaryService.getDictionaries([
       DictionaryEnum.QMEvents,
       DictionaryEnum.QMOutcomes,
       DictionaryEnum.Significances,
@@ -226,35 +228,38 @@ export class QualityReviewComponent
       DictionaryEnum.QMReviewTemplates,
       DictionaryEnum.QMStdOfCare,
       DictionaryEnum.QMMajorIssue,
-    ]);
-    const responseLookup = from(response);
-    this.qmoutcomes = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMOutcomes)
-      .first() as DictLookupAndLookupResults;
-    this.significances = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Significances)
-      .first() as DictLookupAndLookupResults;
-    this.qmphysiciantype = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMPhysicianType)
-      .first() as DictLookupAndLookupResults;
-    this.serviceCommitte = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Services)
-      .first() as DictLookupAndLookupResults;
-    this.qmDisposition = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMDisposition)
-      .first() as DictLookupAndLookupResults;
-    this.qmReviewer = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
-      .first() as DictLookupAndLookupResults;
-    this.qmReviewTemplate = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
-      .first() as DictLookupAndLookupResults;
-    this.qmStdOfCare = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMStdOfCare)
-      .first() as DictLookupAndLookupResults;
-    this.qmMajorIssue = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMMajorIssue)
-      .first() as DictLookupAndLookupResults;
+    ]).pipe(
+      tap((response: MultipleDictLookupResults[]) => {
+        const responseLookup = from(response);
+        this.qmoutcomes = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QMOutcomes)
+          .first() as DictLookupAndLookupResults;
+        this.significances = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.Significances)
+          .first() as DictLookupAndLookupResults;
+        this.qmphysiciantype = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QMPhysicianType)
+          .first() as DictLookupAndLookupResults;
+        this.serviceCommitte = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.Services)
+          .first() as DictLookupAndLookupResults;
+        this.qmDisposition = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QMDisposition)
+          .first() as DictLookupAndLookupResults;
+        this.qmReviewer = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
+          .first() as DictLookupAndLookupResults;
+        this.qmReviewTemplate = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
+          .first() as DictLookupAndLookupResults;
+        this.qmStdOfCare = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QMStdOfCare)
+          .first() as DictLookupAndLookupResults;
+        this.qmMajorIssue = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.QMMajorIssue)
+          .first() as DictLookupAndLookupResults;
+      })
+    ).subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {

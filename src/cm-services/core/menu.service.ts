@@ -131,7 +131,6 @@ export class MenuService {
           }),
         });
       }
-
       if (this.lookupArray.length > 0) {
         menuItems.push({
           label: 'Lookup',
@@ -337,18 +336,7 @@ export class MenuService {
     this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  public openReportsLookup(event, _readonly: boolean): void {
-    if (event) {
-      if (event.originalEvent) {
-        event.originalEvent.preventDefault();
-      } else {
-        event.preventDefault();
-      }
-    }
-  }
-
-  public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
+    public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
     if (event?.originalEvent) {
       event.originalEvent.preventDefault();
     } else {

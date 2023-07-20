@@ -1,10 +1,51 @@
+.multiline-left-adjust {
+  left: 10px;
+}
+
+.right-col-message-align {
+  padding-left: 17px;
+}
+
 @media (min-width: 992px) {
-  .left-adjust {
-    left: -52px;
+  .custom-tracer-left-adjust {
+    left: -62px;
+    position: relative;
+  }
+
+  .custom-bloodlevel-left-adjust {
+    left: 5px;
     position: relative;
   }
 
   .mid-label {
     text-align: center;
+  }
+
+  .right-col-message-align {
+    padding-left: 15px !important;
+  }
+
+  .custom-bloodlevel-message-align {
+    padding-left: 28px !important;
+  }
+
+  .custom-tracer-message-align {
+    padding-left: 15px !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .custom-tracer-message-align {
+    padding-left: 9px;
+  }
+}
+
+@media (max-width: 768px) {
+  .custom-bloodlevel-message-align {
+    padding-left: 18px;
+  }
+
+  .custom-tracer-message-align {
+    padding-left: 17px;
   }
 }

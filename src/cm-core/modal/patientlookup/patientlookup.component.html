@@ -382,6 +382,8 @@
 </div>
 <ng-template #ptForm>
   <!-- Patient Table -->
+  <div class="modal-body" (window:resize)="lookupTabScrollHeight()"
+    [style.minHeight.px]="paginationTableHeight + 10" [style.maxHeight]="maxscrollableBodyHeight">
   <div
     class="row mt-0 me-2 ms-2 mb-0 p-1 pt-4"
     [style.minHeight.px]="paginationTableHeight + 10"
@@ -715,6 +717,7 @@
         </tr>
       </ng-template>
     </p-table>
+  </div>
   </div>
   <div class="row mt-4 mb-1 btn-footer" *ngIf="!toggleFormsFlag || isRecentShown">
     <div class="col text-center">

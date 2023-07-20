@@ -78,8 +78,19 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
   pillClick(index): void {
     if (this.openitems[index]?.id === index && !this.openitems[index].selected) {
       this.openitemsService.selectItem(index);
-      this.router.navigate([this.openitemsService.getItemProp(index, 'route') as string]);
+      if ((this.openitemsService.getItemProp(index, 'route') as string).includes('?')) {
+        this.isQueryParamsNavigation(index);
+      } else {
+        this.router.navigate([this.openitemsService.getItemProp(index, 'route') as string]);
+      }
     }
+  }
+
+  isQueryParamsNavigation(index) {
+    let splittedRouteUrl: Array<String> = (this.openitemsService.getItemProp(index, 'route') as string).split('?');
+    this.router.navigate([splittedRouteUrl[0]], {
+      queryParams: { definitionValue: splittedRouteUrl[1].split('=')[1] },
+    });
   }
 
   /** pillclose closes the open item tab
@@ -128,5 +139,10 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
     if (this.openitems?.filter((element: CMComponent) => element && !element.isHidden).length === 0) {
       this.router.navigate(['/home']);
     }
+  }
+
+  public openItemsTracking(index, items) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return items?.id;
   }
 }

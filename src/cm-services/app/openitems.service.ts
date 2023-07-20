@@ -544,7 +544,7 @@ export class OpenitemsService implements OnDestroy {
    * @returns boolean - Whether or not the open items service will be marking the next item with a traversal parent.
    */
   public checkTraversalStatus(): boolean {
-    return this.traversal >= 0;
+    return this.traversal >= 0 || this.traversal === -1;
   }
 
   /** returns the traversal index (or -1) for the CMComponent at the index provided.

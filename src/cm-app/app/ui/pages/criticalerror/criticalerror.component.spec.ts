@@ -6,7 +6,6 @@ import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { ToastrModule } from 'ngx-toastr';
-import { rollbarFactory, RollbarService } from 'src/cm-core/classes/errorhandler';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -40,7 +39,6 @@ describe('CriticalErrorComponent', () => {
         ApiPatientService,
         ApiCoreService,
         ApiAuthService,
-        { provide: RollbarService, useFactory: rollbarFactory },
       ],
     }).compileComponents();
   }));

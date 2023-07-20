@@ -15,3 +15,11 @@
 .min-h-20-px {
   min-height: 20px;
 }
+.multiline-table-header .grid-header{
+  margin-top: 0;
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .multiline-table-header .grid-header{
+    margin-top: 0;
+  }
+}

@@ -1,9 +1,8 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
-import { GlobalErrorHandler, RollbarService } from 'src/cm-core/classes/errorhandler';
+import { GlobalErrorHandler } from 'src/cm-core/classes/errorhandler';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { OpenitemsService, PatientService } from 'src/cm-services/public-api';
-import * as Rollbar from 'rollbar';
+import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 
 /** Component declaration for the security/error component */
 @Component({
@@ -30,16 +29,21 @@ export class CriticalErrorComponent implements OnInit {
     private openItemsService: OpenitemsService,
     private patientService: PatientService,
     public router: Router,
-    @Inject(RollbarService) private rollbar: Rollbar
+    public authenticationService: AuthenticationService
   ) {
     this.extras = this.router.getCurrentNavigation()?.extras;
     if (this.extras?.state?.error) {
-      GlobalErrorHandler.logError(JSON.parse(this.extras.state.error), this.rollbar, false);
+      GlobalErrorHandler.logError(JSON.parse(this.extras.state.error), false);
     }
   }
 
   /** ngOnInit boilerplate method. Assigns basic properties */
   ngOnInit(): void {
+    /**Check if user is authenticated.*/
+    if (!this.authenticationService.isAuthenticated()) {
+      this.close();
+    }
+
     // Deselect all items before loading page. Hides favorites bar.
     this.openItemsService.selectItem(0);
     this.icon = MessageIcon.error;

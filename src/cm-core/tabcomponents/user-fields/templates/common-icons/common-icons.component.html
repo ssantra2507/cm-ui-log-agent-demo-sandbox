@@ -1,6 +1,6 @@
 <div class="row flex-nowrap">
   <ng-container *ngIf="!this.field?.data?.inGrid && to && !to.label && to.helpText">
-    <div [ngClass]="isRadioButton() ? 'col-1 ps-1' : 'col-1 ps-0'">
+    <div [ngClass]="isRadioButton() ? 'col-1 ps-2' : 'col-1 ps-0'">
       <i
         class="fa fa-info-circle fa-md text-conduentblue align-middle"
         [tooltip]="to.helpText"
@@ -22,7 +22,17 @@
     </div>
   </ng-container>
   <ng-container *ngIf="(fieldRulesService.showRules$ | async) && field">
-    <div class="col-1" [ngClass]="{ 'pl-1': field.data || (this.inHeader && this.field?.HelpText) }">
+    <div
+      class="col-1"
+      [ngClass]="{ 'pl-1': field.data || (this.inHeader && this.field?.HelpText) }"
+      [ngStyle]="{
+        margin:
+          field?.data?.fieldType === 'CheckBox' &&
+          fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)
+            ? '0px -5px 0px 5px'
+            : null
+      }"
+    >
       <i
         class="fa fa-tasks fa-md text-conduentblue btn-rule-show"
         tooltip="Show Field Rule"

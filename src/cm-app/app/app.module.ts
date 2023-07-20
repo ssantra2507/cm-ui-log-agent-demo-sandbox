@@ -23,7 +23,7 @@ import { MegaMenuModule } from 'primeng/megamenu';
 import { SliderModule } from 'primeng/slider';
 import { ApiModule as MidasApiModule, Configuration } from 'projects/cm-midas-api';
 import { FavoritelookupComponent } from 'src/cm-app/app/ui/sidebar/favoritelookup/favoritelookup.component';
-import { GlobalErrorHandler, rollbarFactory, RollbarService } from 'src/cm-core/classes/errorhandler';
+import { GlobalErrorHandler } from 'src/cm-core/classes/errorhandler';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -31,6 +31,7 @@ import { CmRdeModule } from 'src/cm-rde/cm-rde.module';
 import { EnvironmentService } from 'src/cm-services/core/environment.service';
 import { LoaderInterceptor } from 'src/cm-services/core/loader-interceptor.service';
 import { TokenInterceptorService } from 'src/cm-services/public-api';
+import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng';
 import { UiModule } from '../app/ui/ui.module';
 import { AboutComponent } from './about/about.component';
 import { AddReminderComponent } from './addreminder/addreminder.component';
@@ -118,6 +119,8 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     MegaMenuModule,
     NgSelectModule,
     cmFormDefinitionModule,
+    SymplBindingModule,
+    SymplFormBindingModule,
   ],
   providers: [
     { provide: APP_INITIALIZER, useFactory: getRuntimeEnvironment, deps: [EnvironmentService], multi: true },
@@ -143,7 +146,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     },
     Title,
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
-    { provide: RollbarService, useFactory: rollbarFactory },
     HelpService,
     BsModalService,
     HttpClientModule,

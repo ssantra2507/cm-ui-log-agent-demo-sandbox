@@ -821,7 +821,7 @@ export class RulesService {
             isFound = true;
           } else if (+val[condition.FieldID]?.OID === +checkValue) {
             isFound = true;
-          } else if (typeof val === 'string' && val === checkValue) {
+          } else if (typeof val === 'string' && val === checkValue.toString()) {
             isFound = true;
           }
         });
@@ -886,6 +886,9 @@ export class RulesService {
               return +item?.OID === +val?.DictionaryTerm?.OID;
             } else if (+item[condition.FieldID]?.OID) {
               return +item[condition.FieldID]?.OID === +val?.DictionaryTerm?.OID;
+            } else if (!isNaN(Number(item))) {
+              // Specical handling for when array of ApplicationVariable values are being used
+              return +item === +val?.DictionaryTerm?.OID;
             }
           })
         );
@@ -1937,8 +1940,11 @@ export class RulesService {
 
       if (!fieldForm && this?.gridCurentRowIndex >= 0) {
         if (this.gridRows) {
-          //fieldForm = this?.gridRows[this.gridCurentRowIndex]?.get(fieldID);
-          fieldForm = this?.gridRows[index]?.get(fieldID);
+          if (index) {
+            fieldForm = this?.gridRows[index]?.get(fieldID);
+          } else {
+            fieldForm = this?.gridRows[this.gridCurentRowIndex]?.get(fieldID);
+          }
         }
       }
 
@@ -2023,6 +2029,8 @@ export class RulesService {
 
             fieldForm.setValue(value);
           }
+        } else {
+          fieldForm.setValue(fieldForm?.value ?? null);
         }
       }
     });

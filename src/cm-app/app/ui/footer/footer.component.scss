@@ -1,10 +1,11 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 // Import Color Variables
 @import '../../../variables.scss';
 
 .page-pill {
   cursor: pointer;
-  background-color: $inactive-footerpill-bg-color;
-  color: $alloy-panel-text;
+  background-color: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-default);
   font-family: $alloy-font-family;
   font-size: 14px;
   min-width: 200px;
@@ -22,8 +23,8 @@
 }
 
 .page-pill.selected {
-  background-color: $alloy-header-background;
-  color: $alloy-header-text;
+  background-color: var(--alloy-alias-color-background-strong);
+  color: var(--alloy-alias-color-text-light);
 }
 
 .description {
