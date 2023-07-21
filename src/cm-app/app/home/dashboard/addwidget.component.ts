@@ -4,7 +4,6 @@ import { DictTerm } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService, WidgetOption, WidgetType } from 'src/cm-services/app/dashboard.service';
-import { IndicatorWidgetSettingsComponent } from './indicatorWidgetSettings.component';
 
 /** Component Declarator for Settings component */
 @Component({
@@ -22,7 +21,6 @@ export class AddWidgetComponent implements OnInit {
   private rssFeed: DictTerm;
   public widgetSettingModel: SmarTrackCompile;
 
-  @ViewChild(IndicatorWidgetSettingsComponent) indicatorWidgetSetting: IndicatorWidgetSettingsComponent;
 
   constructor(
     private settingsRef: BsModalRef,
@@ -50,9 +48,6 @@ export class AddWidgetComponent implements OnInit {
       case 'RssWidgetComponent':
         this.selectedWidgetOptions = this.rssFeed;
         break;
-      case 'IndicatorWidgetComponent':
-        this.selectedWidgetOptions = this.indicatorWidgetSetting?.setIndicatorWidgetModel();
-        break;
     }
     this.close();
   }
@@ -66,14 +61,7 @@ export class AddWidgetComponent implements OnInit {
   public disableOK(): boolean {
     if (this.selectedWidgetType === null || this.selectedWidgetType === undefined) {
       return true;
-    } else if (
-      this.selectedWidgetType === 'IndicatorWidgetComponent' &&
-      !this.indicatorWidgetSetting?.widgetSettingForm?.touched
-    ) {
-      return true;
-    } else if (this.indicatorWidgetSetting?.widgetSettingForm?.status === 'INVALID') {
-      return true;
-    }
+    } 
   }
   /** Monitor the Widget Type Selector to disable Ok button if the widget setting form is not valid  */
   public onWidgetTypeChange() {
