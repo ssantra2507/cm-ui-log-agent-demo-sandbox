@@ -215,20 +215,20 @@ export class HomeService {
     return this.apiHomeService.getHomePage(reviewerOID, product);
   }
 
-  /** getDashboards calls into the home service and retrieves the Dashboards for session user.
-   * @return UIUXDashboardList obervable (HTTP Get)
-   */
-  public getDashboards(): Observable<UIUXDashboardList> {
-    return this.apiHomeService.getDashboards();
-  }
+  // /** getDashboards calls into the home service and retrieves the Dashboards for session user.
+  //  * @return UIUXDashboardList obervable (HTTP Get)
+  //  */
+  // public getDashboards(): Observable<UIUXDashboardList> {
+  //   return this.apiHomeService.getDashboards();
+  // }
 
-  /** Save Dashboard
-   * @param UIUXDashboardsDashboard - The instance of dashboard object to save
-   * @return observable with success/fail value for DB deletion
-   */
-  public setDashboard(dashboard: UIUXDashboardsDashboard): Observable<string> {
-    return this.apiHomeService.setDashboard(dashboard);
-  }
+  // /** Save Dashboard
+  //  * @param UIUXDashboardsDashboard - The instance of dashboard object to save
+  //  * @return observable with success/fail value for DB deletion
+  //  */
+  // public setDashboard(dashboard: UIUXDashboardsDashboard): Observable<string> {
+  //   return this.apiHomeService.setDashboard(dashboard);
+  // }
 
   // /** Rename Dashboard
   //  * @param dashboardOID - number - The OID value of the dashboard to rename

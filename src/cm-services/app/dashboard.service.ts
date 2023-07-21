@@ -57,11 +57,11 @@ export class DashboardService {
   /** SETTER for activeDashboard property
    * @param UIUXDashboardsDashboard instance
    */
-  public set activeDashboard(dashboard: UIUXDashboardsDashboard) {
-    this._activeDashboard = dashboard;
-    this.storageService.setItem('ActiveDashboard', dashboard.OID);
-    this.activeDashboardChanged.emit(this._activeDashboard);
-  }
+  // public set activeDashboard(dashboard: UIUXDashboardsDashboard) {
+  //   this._activeDashboard = dashboard;
+  //   this.storageService.setItem('ActiveDashboard', dashboard.OID);
+  //   this.activeDashboardChanged.emit(this._activeDashboard);
+  // }
 
   /** GETTER for activeDashboard property
    * @returns UIUXDashboardsDashboard instance
@@ -70,23 +70,23 @@ export class DashboardService {
     return this._activeDashboard;
   }
 
-  /** loadDashboardsList - Loads dashboards from server */
-  public async loadDashboardsList() {
-    // Get list of dashboards from server
-    // (if no dashboards exist, server method creates/returns default HOME dashboard)
-    let response = await this.homeService.getDashboards().toPromise();
-    // build array of dashboards
-    this.dashboards = response?.Dashboards;
-    this.reorderDashboards();
-    // get current (active) dashboard
-    let oid = this.storageService.getItemAsValue<number>('ActiveDashboard');
-    this._activeDashboard = this.dashboards?.find((d) => d.OID === oid);
-    // If no active dashboard, set to first one in list
-    if (!this._activeDashboard) {
-      this._activeDashboard = this.dashboards.find((d) => d.Active) ?? this.dashboards[0];
-    }
-    this.activeDashboardChanged.emit(this._activeDashboard);
-  }
+  // /** loadDashboardsList - Loads dashboards from server */
+  // public async loadDashboardsList() {
+  //   // Get list of dashboards from server
+  //   // (if no dashboards exist, server method creates/returns default HOME dashboard)
+  //   let response = await this.homeService.getDashboards().toPromise();
+  //   // build array of dashboards
+  //   this.dashboards = response?.Dashboards;
+  //   this.reorderDashboards();
+  //   // get current (active) dashboard
+  //   let oid = this.storageService.getItemAsValue<number>('ActiveDashboard');
+  //   this._activeDashboard = this.dashboards?.find((d) => d.OID === oid);
+  //   // If no active dashboard, set to first one in list
+  //   if (!this._activeDashboard) {
+  //     this._activeDashboard = this.dashboards.find((d) => d.Active) ?? this.dashboards[0];
+  //   }
+  //   this.activeDashboardChanged.emit(this._activeDashboard);
+  // }
 
   /** addDashboard - Creates New Dashboard (local instance only)
    * @param dashboardName - String - Name of Dashboard
@@ -104,7 +104,7 @@ export class DashboardService {
     newDashboard.Widgets = [];
     this.dashboards.push(newDashboard);
     // Set active dashboard to newly added (blank) dashboard
-    this.activeDashboard = newDashboard;
+    // this.activeDashboard = newDashboard;
     return newDashboard;
   }
 
@@ -139,16 +139,16 @@ export class DashboardService {
   //   this.activeDashboard = this.dashboards[0];
   // }
 
-  /** saveActiveDashboard - Saves Active Dashboard */
-  public saveActiveDashboard(): void {
-    // Update server, no wait
-    this.homeService.setDashboard(this._activeDashboard).subscribe((response) => {
-      // Reload dashboards to update any new oids and active property values
-      if (response) {
-        this.loadDashboardsList();
-      }
-    });
-  }
+  // /** saveActiveDashboard - Saves Active Dashboard */
+  // public saveActiveDashboard(): void {
+  //   // Update server, no wait
+  //   this.homeService.setDashboard(this._activeDashboard).subscribe((response) => {
+  //     // Reload dashboards to update any new oids and active property values
+  //     if (response) {
+  //       this.loadDashboardsList();
+  //     }
+  //   });
+  // }
 
   /** removeWidget - Removes Widget from Dashboard Definition
    * @param MidasGridsterItem is the widget being removed
@@ -192,10 +192,10 @@ export class DashboardService {
     return result;
   }
 
-  /** Alphabetize dashboard list for menu (case-insensitive) */
-  private reorderDashboards() {
-    this.dashboards = from(this.dashboards)
-      .orderBy((d) => d.Title.toUpperCase())
-      .toArray();
-  }
+  // /** Alphabetize dashboard list for menu (case-insensitive) */
+  // private reorderDashboards() {
+  //   this.dashboards = from(this.dashboards)
+  //     .orderBy((d) => d.Title.toUpperCase())
+  //     .toArray();
+  // }
 }

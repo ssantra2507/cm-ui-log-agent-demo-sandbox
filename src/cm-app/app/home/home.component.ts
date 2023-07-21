@@ -73,9 +73,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
       this.dashboardOptions.api.optionsChanged();
     }
     this.editModeChangeEvent.emit(this.isInEditMode);
-    if (!this.isInEditMode) {
-      this.dashboardService.saveActiveDashboard();
-    }
+    // if (!this.isInEditMode) {
+    //   this.dashboardService.saveActiveDashboard();
+    // }
   }
 
   public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
@@ -176,17 +176,17 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         finishedSubscriber.unsubscribe();
         if (this.bsModalRef.content.formSaved && this.bsModalRef.content.selectedWidgetType) {
           let widgetType: WidgetType = this.bsModalRef.content.selectedWidgetType;
-          if (!this.dashboardService.activeDashboard.Widgets) {
-            this.dashboardService.activeDashboard.Widgets = [];
-          }
-          this.dashboardService.activeDashboard.Widgets.push({
-            x: 0,
-            y: 0,
-            cols: 1,
-            rows: 1,
-            type: widgetType,
-            options: JSON.stringify(this.bsModalRef.content.selectedWidgetOptions),
-          });
+          // if (!this.dashboardService.activeDashboard.Widgets) {
+          //   this.dashboardService.activeDashboard.Widgets = [];
+          // }
+          // this.dashboardService.activeDashboard.Widgets.push({
+          //   x: 0,
+          //   y: 0,
+          //   cols: 1,
+          //   rows: 1,
+          //   type: widgetType,
+          //   options: JSON.stringify(this.bsModalRef.content.selectedWidgetOptions),
+          // });
 
           setTimeout(() => {
             this.changeDetector.detectChanges();
