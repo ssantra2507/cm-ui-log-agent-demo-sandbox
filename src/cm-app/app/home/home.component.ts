@@ -74,7 +74,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     }
     this.editModeChangeEvent.emit(this.isInEditMode);
     if (!this.isInEditMode) {
-      // this.dashboardService.saveActiveDashboard();
+      this.dashboardService.saveActiveDashboard();
     }
   }
 
