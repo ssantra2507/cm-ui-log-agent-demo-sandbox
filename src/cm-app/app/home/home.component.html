@@ -3,7 +3,7 @@
     [style]="this.showEditor ? 'background-color: grey' : 'background-color: #F2F6FA'"
     [options]="dashboardOptions"
   >
-    <gridster-item
+    <!-- <gridster-item
       [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'"
       [item]="item"
       *ngFor="let item of this.dashboardService.activeDashboard?.Widgets"
@@ -13,7 +13,7 @@
         [resizeEvent]="resizeEvent"
         [editModeChangeEvent]="editModeChangeEvent"
       ></cm-widget-dynamic>
-    </gridster-item>
+    </gridster-item> -->
   </gridster>
 </div>
 <button

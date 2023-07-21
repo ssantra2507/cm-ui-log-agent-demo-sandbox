@@ -63,12 +63,12 @@ export class DashboardService {
   //   this.activeDashboardChanged.emit(this._activeDashboard);
   // }
 
-  /** GETTER for activeDashboard property
-   * @returns UIUXDashboardsDashboard instance
-   */
-  public get activeDashboard(): UIUXDashboardsDashboard {
-    return this._activeDashboard;
-  }
+  // /** GETTER for activeDashboard property
+  //  * @returns UIUXDashboardsDashboard instance
+  //  */
+  // public get activeDashboard(): UIUXDashboardsDashboard {
+  //   return this._activeDashboard;
+  // }
 
   // /** loadDashboardsList - Loads dashboards from server */
   // public async loadDashboardsList() {
@@ -88,25 +88,25 @@ export class DashboardService {
   //   this.activeDashboardChanged.emit(this._activeDashboard);
   // }
 
-  /** addDashboard - Creates New Dashboard (local instance only)
-   * @param dashboardName - String - Name of Dashboard
-   * @returns UIUXDashboardsDashboard
-   */
-  public addDashboard(dashboardName: string): UIUXDashboardsDashboard {
-    // Update local instance
-    //   No need to save empty dashboard to server at this time
-    //   If dashboard not eventually editted/saved, local instance will be removed on logout
-    let newDashboard: UIUXDashboardsDashboard = {};
-    newDashboard.OID = 0;
-    newDashboard.UserOID = this.authenticationService.getUser().OID;
-    newDashboard.Title = dashboardName;
-    newDashboard.Active = true;
-    newDashboard.Widgets = [];
-    this.dashboards.push(newDashboard);
-    // Set active dashboard to newly added (blank) dashboard
-    // this.activeDashboard = newDashboard;
-    return newDashboard;
-  }
+  // /** addDashboard - Creates New Dashboard (local instance only)
+  //  * @param dashboardName - String - Name of Dashboard
+  //  * @returns UIUXDashboardsDashboard
+  //  */
+  // public addDashboard(dashboardName: string): UIUXDashboardsDashboard {
+  //   // Update local instance
+  //   //   No need to save empty dashboard to server at this time
+  //   //   If dashboard not eventually editted/saved, local instance will be removed on logout
+  //   let newDashboard: UIUXDashboardsDashboard = {};
+  //   newDashboard.OID = 0;
+  //   newDashboard.UserOID = this.authenticationService.getUser().OID;
+  //   newDashboard.Title = dashboardName;
+  //   newDashboard.Active = true;
+  //   newDashboard.Widgets = [];
+  //   this.dashboards.push(newDashboard);
+  //   // Set active dashboard to newly added (blank) dashboard
+  //   // this.activeDashboard = newDashboard;
+  //   return newDashboard;
+  // }
 
   /** renameDashboard - Renames Dashboard
    * @param dashboardName - String - New Name of Dashboard
