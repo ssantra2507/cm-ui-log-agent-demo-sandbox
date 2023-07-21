@@ -229,18 +229,18 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       },
     ];
     // //  List All Dashboards in Sub Menu
-    if (this.dashboardService.dashboards?.length > 0) {
-      for (let dashboard of this.dashboardService.dashboards) {
-        this.menuItemsCenter[0].items.push({
-          label: dashboard.Title,
-          id: dashboard.OID.toString(),
-          command: () => {
-            this.dashboardService.activeDashboard = dashboard;
-          },
-          routerLink: '/home',
-        });
-      }
-    }
+    // if (this.dashboardService.dashboards?.length > 0) {
+    //   for (let dashboard of this.dashboardService.dashboards) {
+    //     this.menuItemsCenter[0].items.push({
+    //       label: dashboard.Title,
+    //       id: dashboard.OID.toString(),
+    //       command: () => {
+    //         this.dashboardService.activeDashboard = dashboard;
+    //       },
+    //       routerLink: '/home',
+    //     });
+    //   }
+    // }
 
     // this.menuItemsCenter[0].items.push({
     //   separator: true,
