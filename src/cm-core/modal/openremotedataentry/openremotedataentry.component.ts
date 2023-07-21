@@ -279,6 +279,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /**Save the data */
   public saveRemoteDataEntry(): void {
     this.storageService.setItem('name', this.theForm.value.rdeName ? this.theForm.value.rdeName : '');
+    this.storageService.setItem('deftype', this.theForm.value.focusDefnType ? this.theForm.value.focusDefnType : '');
     this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(
       (responce) => {
         if (responce.IsDuplicate) {
@@ -294,7 +295,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
             this.messageRef,
             this.modalRef,
             this.navParams,
-            0
+            0,
+            this.theForm.value.rdeName
           );
         }
       },
@@ -326,7 +328,8 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
         this.messageRef,
         this.modalRef,
         this.navParams,
-        formId
+        formId,
+        event?.Name
       );
     }
   }

@@ -16,13 +16,18 @@
     .nav-link {
       color: black;
     }
+
+    .display-grid {
+      display: block;
+    }
+
     .group-container {
       width: 100%;
       display: -ms-grid;
       display: grid;
-      grid-gap: 20px;
       grid-auto-rows: auto;
       grid-auto-flow: dense;
+      margin-bottom: -10px;
     }
     .group-1 {
       grid-template-columns: 1fr;

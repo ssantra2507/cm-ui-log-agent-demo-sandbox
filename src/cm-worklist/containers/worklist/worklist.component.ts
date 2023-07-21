@@ -2040,6 +2040,8 @@ export class WorklistComponent
     const isInvalid = this.searchForm.control.get(item + 'date' + i).hasError('dateSyntax');
     if (isInvalid) {
       this.reviewDateErrorText[i] = 'Invalid date';
+    } else if (Utilities.validationError(this.searchForm.control.get(item + 'date' + i))) {
+      this.reviewDateErrorText[i] = Utilities.validationError(this.searchForm.control.get(item + 'date' + i)) as string;
     } else {
       this.reviewDateErrorText[i] = '';
       if (event) {

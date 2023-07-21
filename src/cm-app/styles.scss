@@ -1,5 +1,6 @@
 /* You can add global styles to this file, and also import other style files */
 $popover-arrow-outer-color: #000000;
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 // Fonts
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
@@ -823,7 +824,22 @@ input:active {
   height: calc(100vh - 215px);
 }
 .main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 130px);
+  height: calc(100vh - 402px);
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    height: calc(100vh - 430px);
+  }
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+    height: calc(100vh - 430px);
+  }
+}
+.main-content-pt-header-expanded-without-patient-small {
+  height: calc(100vh - 462px);
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    height: calc(100vh - 490px);
+  }
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+    height: calc(100vh - 490px);
+  }
 }
 
 .main-content-pt-header-collapsed {
@@ -1092,7 +1108,11 @@ input:active {
   background-color: white;
   font-weight: 600;
 }
-
+formly-field-datatable {
+  display: inline-block;
+  margin-bottom: 1rem;
+  max-width: 100%;
+}
 @media (orientation: landscape) {
   .login-screen {
     padding-top: 5%;
@@ -1399,22 +1419,26 @@ div#form-def-tabpanel {
       outline: none;
     }
     .sympl-tabs-header {
-      padding: 8px 0 19px 0;
+      padding: 15px 0 19px 0;
       border-bottom: 1px solid #c0c7cf;
+      height: 4.375rem;
     }
   }
 }
-.form-def-view-Panel input {
-  padding: 8px;
-  width: 100%;
-  height: 34px;
-  border: 1px solid #627388;
-  border-radius: 0px !important;
-  flex: none;
-  order: 1;
-  align-self: stretch;
-  flex-grow: 0;
-  min-width: 150px;
+.form-def-view-Panel {
+  .p-dropdown,
+  input:not([type='checkbox']) {
+    padding: 8px;
+    width: 100%;
+    height: 34px;
+    border: 1px solid #627388;
+    border-radius: 0px !important;
+    flex: none;
+    order: 1;
+    align-self: stretch;
+    flex-grow: 0;
+    min-width: 150px;
+  }
 }
 .form-def-view-Panel .form-icon-field:active,
 .form-def-view-Panel .form-icon-field:focus {
@@ -1422,8 +1446,14 @@ div#form-def-tabpanel {
   border-bottom-right-radius: 0px !important;
 }
 
+.sympl-icon-button-icon.si-sm {
+  height: 24px !important;
+  width: 24px !important;
+}
+
 .form-def-view-Panel label {
-  padding-top: 3px;
+  padding-top: 2px;
+  margin-bottom: 1px;
 }
 
 .bg-gray {
@@ -1444,4 +1474,16 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
   line-height: 16px;
   color: #2d4460;
   padding: 4px 16px;
+}
+body .p-disabled,
+body p-component:disabled {
+  background: $inactive-footerpill-bg-color !important;
+  border: 1px solid $border-color !important;
+}
+body .p-dropdown .p-dropdown-trigger {
+  background-color: transparent !important;
+}
+
+.sympl-list-item-disabled .sympl-list-item-text {
+  color: var(--almostBlack-tint-75) !important;
 }

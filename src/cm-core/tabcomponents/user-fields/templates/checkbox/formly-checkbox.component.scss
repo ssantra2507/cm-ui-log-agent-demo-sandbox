@@ -1,6 +1,13 @@
 .check-inline {
   margin-top: 0.4rem;
 }
+.check-input-margin {
+  margin-right: 0px;
+}
+.common-icon-padding {
+  padding-top: 0.4rem !important;
+  padding-left: 0.5rem !important;
+}
 input[type='checkbox']:not(:checked):disabled {
   background: #f4f4f4;
 }

@@ -20,11 +20,13 @@
 
 .rde-label-tool-tip {
   font-weight: bold;
-  border-bottom: 1px dashed;
 }
 
-.rde-label-tool-tip:hover {
-  color: grey;
+.imp-label {
+  &.fa {
+    color: #0047ba;
+    padding-left: 5px;
+  }
 }
 
 label {
@@ -278,9 +280,6 @@ lib-rde-encounter-component .search-result-content .p-datatable-wrapper .p-datat
   }
   .ipad-margin-top {
     margin-top: 0px !important;
-  }
-  .ipad-label-border {
-    border-bottom: 1px dotted !important;
   }
   .patient-type-label {
     padding-top: 1px !important;

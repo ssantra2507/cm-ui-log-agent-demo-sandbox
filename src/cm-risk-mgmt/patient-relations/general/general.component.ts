@@ -32,6 +32,8 @@ export class PatientRelationsGeneralComponent
   @Input() disableFacilityField: boolean;
   /** Toggle the boolean value of General tab view more or less button */
   @Input() isGeneralTabBtnClicked: boolean;
+  /** Boolean variable used check initila patient data loaded or not.*/
+  @Input() isPatientDetailLoaded: boolean;
   /** Used to store general button flag status */
   @Output() viewMoreLessBtnClicked = new EventEmitter<Boolean>();
   /** hasValue component function: allow imported function to run from HTML Template. */
@@ -137,7 +139,7 @@ export class PatientRelationsGeneralComponent
 
   /** updateEventNumber method updates the Event number field when it is empty and the event date is entered. */
   updateEventNumber() {
-    if (!this.isLoading) {
+    if (!this.isLoading && this.isPatientDetailLoaded) {
       if (this.theForm.get('DateOfEvent').value) {
         if (this.theForm.get('DateOfEvent').valid) {
           if (!this.theForm.get('EventNo').value) {

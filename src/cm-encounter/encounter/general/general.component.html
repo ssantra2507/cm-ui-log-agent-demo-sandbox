@@ -136,17 +136,16 @@
             <cm-text
               formControlName="AccountNo"
               [readonly]="this.encounterOID !== 0"
+              (onblur)="accountNumberValidation()"
               [cmclass]="hasError(theForm.get('AccountNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-text>
           </div>
         </div>
         <div class="row validation-row" [hidden]="!hasValue(theForm.get('Facility'))">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span
-              *ngIf="hasError(theForm.get('AccountNo'))"
-              class="text-invalid ps-md-2 ps-lg-0 d-inline-block"
-              >{{ validationError(theForm.get('AccountNo'), 'Account Number') }}</span
-            >
+            <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid ps-md-2 ps-lg-0 d-inline-block">{{
+              validationError(theForm.get('AccountNo'), 'Account Number')
+            }}</span>
             <button
               *ngIf="accountNumberMessage !== ''"
               type="button"

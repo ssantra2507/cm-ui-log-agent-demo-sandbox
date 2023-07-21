@@ -15,7 +15,13 @@ import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MidasFunctions, QualityManagementSiteParameter, UIUXLockStatus } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  MidasFunctions,
+  MultipleDictLookupResults,
+  QualityManagementSiteParameter,
+  UIUXLockStatus,
+} from 'projects/cm-midas-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { delay, filter, switchMap, take, tap } from 'rxjs/operators';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -221,7 +227,7 @@ export class QualityManagementComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
+  ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show();
     this.saveClicked = false;
@@ -229,7 +235,7 @@ export class QualityManagementComponent
     this.displayTabs = true;
     this.qualityManagementForm = this.getDefaultQMForm();
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
-    await this.loadLocalDictionaries();
+    this.loadLocalDictionaries();
     this.loadParameters();
     if (!this.encounterOID) {
       this.initializePageTracking({
@@ -303,42 +309,48 @@ export class QualityManagementComponent
   }
   /** gets all local dictionaries needed for this form. */
 
-  protected async loadLocalDictionaries(): Promise<void> {
-    let response = await this.dictionaryService.getDictionaries([
-      DictionaryEnum.QMEvents,
-      DictionaryEnum.QMOutcomes,
-      DictionaryEnum.Significances,
-      DictionaryEnum.QMPhysicianType,
-      DictionaryEnum.Services,
-      DictionaryEnum.QMDisposition,
-      DictionaryEnum.QualityMgmtReviews,
-      DictionaryEnum.QMReviewTemplates,
-    ]);
-    const responseLookup = from(response);
-    this.qmeventsData = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMEvents)
-      .first() as DictLookupAndLookupResults;
-    this.qmoutcomes = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMOutcomes)
-      .first() as DictLookupAndLookupResults;
-    this.significances = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Significances)
-      .first() as DictLookupAndLookupResults;
-    this.qmphysiciantype = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMPhysicianType)
-      .first() as DictLookupAndLookupResults;
-    this.serviceCommitte = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Services)
-      .first() as DictLookupAndLookupResults;
-    this.qmdisposition = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMDisposition)
-      .first() as DictLookupAndLookupResults;
-    this.qmReviewer = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
-      .first() as DictLookupAndLookupResults;
-    this.qmReviewTemplate = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
-      .first() as DictLookupAndLookupResults;
+  protected loadLocalDictionaries() {
+    this.dictionaryService
+      .getDictionaries([
+        DictionaryEnum.QMEvents,
+        DictionaryEnum.QMOutcomes,
+        DictionaryEnum.Significances,
+        DictionaryEnum.QMPhysicianType,
+        DictionaryEnum.Services,
+        DictionaryEnum.QMDisposition,
+        DictionaryEnum.QualityMgmtReviews,
+        DictionaryEnum.QMReviewTemplates,
+      ])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
+          this.qmeventsData = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMEvents)
+            .first() as DictLookupAndLookupResults;
+          this.qmoutcomes = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMOutcomes)
+            .first() as DictLookupAndLookupResults;
+          this.significances = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Significances)
+            .first() as DictLookupAndLookupResults;
+          this.qmphysiciantype = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMPhysicianType)
+            .first() as DictLookupAndLookupResults;
+          this.serviceCommitte = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Services)
+            .first() as DictLookupAndLookupResults;
+          this.qmdisposition = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMDisposition)
+            .first() as DictLookupAndLookupResults;
+          this.qmReviewer = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
+            .first() as DictLookupAndLookupResults;
+          this.qmReviewTemplate = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
+            .first() as DictLookupAndLookupResults;
+        })
+      )
+      .subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -395,9 +407,7 @@ export class QualityManagementComponent
         }
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
-        setTimeout(() => {
-          this.assignFields(fromStorage);
-        }, 10); // JT 20200313 allow isLoading to propagate down.
+        this.assignFields(fromStorage);
       } else {
         this.encounterOID = parameters.EncounterOID;
         this.patientOID = parameters.PatientOID;
@@ -847,8 +857,7 @@ export class QualityManagementComponent
 
   // building QMData form
   public buildQMData(): void {
-    const qmEvent = this.qualityManagementForm.value;
-    this.qmEvent = { ...this.qmEvent, ...qmEvent };
+    this.qmEvent = { ...this.qmEvent, ...this.qualityManagementForm?.value };
     this.cleanUpForm();
   }
 
@@ -1294,17 +1303,13 @@ export class QualityManagementComponent
       let physicainsArray = eventsArray[i]?.Physicians;
       for (let j = 0; j < physicainsArray?.length; j++) {
         physiciansObj[j] = false;
-      }
-      this.eventsObj[i] = physiciansObj;
-    }
-    for (let i = 0; i < eventsArray?.length; i++) {
-      let physicainsArray = eventsArray[i]?.Physicians;
-      for (let j = 0; j < physicainsArray?.length; j++) {
+
         const qmDispositionOID = physicainsArray[j]?.QMDisposition?.OID;
         if (qmDispositionOID) {
           this.setReviewStatus(i, j, qmDispositionOID);
         }
       }
+      this.eventsObj[i] = physiciansObj;
     }
   }
 
@@ -1323,9 +1328,7 @@ export class QualityManagementComponent
   public deleteEntryBtn(): void {
     const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
     this.subSink.sink = this.qmEventService.episodeHasReviews(episodeOID).subscribe((response) => {
-      if (!response) {
-        this.isQMReviewExists = false;
-      } else this.isQMReviewExists = true;
+      this.isQMReviewExists = !response ? false : true;
     });
   }
   /** Notify the Risk Event Component and disable the copyto QM button */

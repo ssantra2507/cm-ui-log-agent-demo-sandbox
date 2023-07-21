@@ -34,7 +34,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   patientOID = 0;
   encounterOID = 0;
   episodeOID = 0;
-
+  isDataLoaded: boolean = false;
   /** class constructor
    * @param UserFieldDefinitionService
    */
@@ -71,6 +71,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
         secondUserFieldItem.Name.localeCompare(firstUserFieldItems.Name)
       );
       this.selectedUFD = this.userFieldItems[0].OID;
+      this.isDataLoaded = true;
     });
   }
 
@@ -88,10 +89,15 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
         this.messageRef,
         this.modalRef,
         this.navParams,
-        this.selectedUFD
+        this.selectedUFD,
+        this.getUserSelectedValueFromList(this.userFieldItems).Name
       );
       this.close();
     }
+  }
+
+  private getUserSelectedValueFromList(arrList: UserFieldItem[]) {
+    return arrList.find((userfieldlist) => userfieldlist.OID === this.selectedUFD);
   }
 
   /** accessLogAdd - adds an entry to the audit trails

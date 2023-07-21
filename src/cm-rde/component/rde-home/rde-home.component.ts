@@ -16,6 +16,7 @@ import {
   DictLookupResults,
   DictTerm,
   FocusDefnCriteriaOrigin,
+  MultipleDictLookupResults,
   PatLUParams,
   PatLUResults,
   UserFormForms,
@@ -25,7 +26,7 @@ import { RdeFormStateParameters, RdeService } from 'src/cm-services/core/rde.ser
 import { AuthenticationService, CoreService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { iif } from 'rxjs';
-import { take } from 'rxjs/operators';
+import { take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-encounter-component.component';
 
@@ -147,7 +148,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   }
 
   /** initialization of lists and forms */
-  async ngOnInit() {
+  ngOnInit() {
     this.rdeService.formEntry = false;
     this.rdeService.startTimeout('RDE');
     this.rdeService.originalSource = 'RDE';
@@ -202,12 +203,15 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     });
 
     // Get list of facilities (for when Facility dictionary entry is drop-down single-select form element)
-    let dictionaryResponse = await this.dictionaryService.getDictionaries([DictionaryEnum.Facilities]);
+    this.dictionaryService.getDictionaries([DictionaryEnum.Facilities]).pipe(
+      tap((dictionaryResponse: MultipleDictLookupResults[]) => {
+        const responseLookup = from(dictionaryResponse);
 
-    const responseLookup = from(dictionaryResponse);
+        this.facilities = responseLookup.where((r) => r.DictNum === DictionaryEnum.Facilities).first().Results;
+        this.parsedFacilities = Dictionaries.parseDictionary(this.facilities);
+      })
+    ).subscribe();
 
-    this.facilities = responseLookup.where((r) => r.DictNum === DictionaryEnum.Facilities).first().Results;
-    this.parsedFacilities = Dictionaries.parseDictionary(this.facilities);
 
     // Facility field changes
     this.subSink.sink = this.rdeForm.controls.Facility.valueChanges.subscribe((facility) => {

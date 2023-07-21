@@ -218,7 +218,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
-
+  maxscrollableBodyHeight: string;
   /**
    * class constructor
    *
@@ -760,7 +760,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         // eslint-disable-next-line @typescript-eslint/naming-convention
         FunctionCode: this.cmFunction.FunctionCode,
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        MaxToReturn: 100,
+        MaxToReturn: 50,
         // eslint-disable-next-line @typescript-eslint/naming-convention
         PatientOID: this.currentPatient.Info.PatientOID,
       };
@@ -1065,7 +1065,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           // eslint-disable-next-line @typescript-eslint/naming-convention
           FirstName: firstname,
           // eslint-disable-next-line @typescript-eslint/naming-convention
-          MaxToReturn: 100,
+          MaxToReturn: 50,
           // eslint-disable-next-line @typescript-eslint/naming-convention
           ExistingDataOnly: this.existingdataonly,
           // eslint-disable-next-line @typescript-eslint/naming-convention
@@ -1497,7 +1497,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       // eslint-disable-next-line @typescript-eslint/naming-convention
       FunctionCode: this.cmFunction.FunctionCode,
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      MaxToReturn: 100,
+      MaxToReturn: 50,
       // eslint-disable-next-line @typescript-eslint/naming-convention
       PatientOID: this.selectedRecent?.PatOID,
     };
@@ -2203,6 +2203,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public lookupTabScrollHeight(): void {
     const innerHeight = Math.min(document.documentElement.clientHeight, window.innerHeight);
     const innerWidth = Math.min(document.documentElement.clientWidth, window.innerWidth);
+    this.maxscrollableBodyHeight = '45vh';
     let footerAdjustment = 90;
     if (innerWidth < innerHeight) {
       footerAdjustment = 110;
@@ -2216,6 +2217,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.paginationTableHeight = Math.round(115 + (innerHeight - 767) / 2);
     } else {
       this.paginationTableHeight = 303;
+      this.maxscrollableBodyHeight = '60vh';
     }
 
     // Client Height is a high of modal content div

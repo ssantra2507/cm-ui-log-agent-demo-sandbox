@@ -266,6 +266,7 @@
               (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onEventTypeChange($event)"
             ></cm-dictionary>
             <div class="row validation-row pt-1 ps-sm-3">
               <span *ngIf="hasError(theForm.get('Type'))" class="text-invalid">
@@ -307,6 +308,8 @@
             <cm-dictionarymultr
               dictionary="Parameters"
               [disabled]="isInquiry"
+              filter="RiskMgmtIncParams"
+              [filterParameter]="this.riskEventTypeClass"
               (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               fgName="RiskParameters"
               [templateItem]="this.riskParameterTemplate"

@@ -196,7 +196,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       );
     } else {
       if (this.focus.OID !== 0) {
-        this.modalRef.hide();
 
         const getParams = {
           BasicInfoOnly: true,
@@ -204,6 +203,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         };
 
         this.subSink.sink = this.coreService.requestUserFormGet(getParams).subscribe((response) => {
+          this.modalRef.hide();
           this.dbFunctionCode = this.getFunctionCode(response.Type, this.uiFunctionCode);
           let copiedFunction = Object.assign({}, this.cmFunction);
           copiedFunction.FunctionCode = this.dbFunctionCode;

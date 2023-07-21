@@ -63,11 +63,8 @@
             {{ this.rdeService.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
-          <div
-            *ngIf="!this.rdeService.singleFormType"
-            class="col-md-7 text-start radio-group-padd-left ps-1"
-          >
-            <label class="radiohidedefault type-risk-label lh-14-px"for="typeRisk">
+          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-start radio-group-padd-left ps-1">
+            <label class="radiohidedefault type-risk-label lh-14-px" for="typeRisk">
               <input
                 class="radio-input"
                 type="radio"
@@ -135,14 +132,8 @@
           <div class="col-md-5 text-start field-area" [style.display]="showFacilityLookup ? 'block' : 'none'">
             <div class="form-row row form-facility">
               <div class="col-md-4 ps-0">
-                <label
-                  for="Facility"
-                  class="rde-label-tool-tip ipad-label-border ipad-label"
-                  [tooltip]="facilityTooltip"
-                  data-placement="bottom"
-                >
-                  Facility
-                </label>
+                <label for="Facility" class="rde-label-tool-tip ipad-label" data-placement="bottom"> Facility </label>
+                <i class="imp-label fa fa-info-circle" [tooltip]="facilityTooltip"></i>
               </div>
               <div
                 *ngIf="facilityIsDictionary"
@@ -180,14 +171,10 @@
             </div>
             <div class="form-row row form-facility mt-2">
               <div class="col-md-4 ps-0 label-affected">
-                <label
-                  for="eventDate"
-                  class="rde-label-tool-tip ipad-label-border ipad-event-date-label"
-                  [tooltip]="eventDateTooltip"
-                  data-placement="bottom"
-                >
+                <label for="eventDate" class="rde-label-tool-tip ipad-event-date-label" data-placement="bottom">
                   Event Date
                 </label>
+                <i class="imp-label fa fa-info-circle" [tooltip]="eventDateTooltip"></i>
               </div>
               <div class="padd-left form-icon-wrapper" [ngClass]="{ 'col-md-5': !isIOSDevice(), col: isIOSDevice() }">
                 <cm-date formControlName="eventDate"></cm-date>
@@ -202,14 +189,10 @@
             </div>
             <div class="form-row row form-facility mt-2 ipad-aff-individual-label pt-2">
               <div class="col-md-4 mt-2 ps-0 label-affected">
-                <label
-                  for="entryType"
-                  class="rde-label-tool-tip ipad-label-border ipad-label"
-                  [tooltip]="affIndividualTooltip"
-                  data-placement="bottom"
-                >
+                <label for="entryType" class="rde-label-tool-tip ipad-label" data-placement="bottom">
                   Affected Individual
                 </label>
+                <i class="imp-label fa fa-info-circle" [tooltip]="affIndividualTooltip"></i>
               </div>
               <div class="col-md-7 move-radio-btns">
                 <div class="row">

@@ -61,7 +61,7 @@
   text-overflow: ellipsis;
 }
 
-.patient-table-data-fix-size-name  {
+.patient-table-data-fix-size-name {
   max-width: 15rem;
 }
 
@@ -167,4 +167,17 @@ $dictionary-left: var(--dictionary-left);
 
 .min-h-23-px {
   min-height: 23px;
+}
+.modal-body {
+  position: relative;
+  flex: 1 1 auto;
+  padding: var(--bs-modal-padding);
+  overflow: scroll;
+}
+.btn-footer {
+  position: absolute;
+  bottom: 0px;
+  width: 100%;
+  background: #ffffff;
+  z-index: 999;
 }

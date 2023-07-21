@@ -347,3 +347,14 @@ cm-core-grid-comment {
 .core-attachfile-modal {
   @extend .modal-dialog-align-center;
 }
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .large-modal-content {
+    height: 90vh;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .large-modal-content {
+    height: 80vh;
+  }
+}

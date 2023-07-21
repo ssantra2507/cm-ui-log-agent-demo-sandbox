@@ -4,6 +4,7 @@ import { BaseFieldTypes, DictLookupResults } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { DictionaryService } from 'src/cm-services/public-api';
+import { tap } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 interface option {
@@ -37,9 +38,9 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
   }
 
   /** Initialization of User Fields Select component */
-  async ngOnInit() {
+  ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
-    await this.getOptions();
+    this.getOptions();
     this.fieldRulesService.showHideFieldRulesIcon(this.fieldData);
 
     if (
@@ -53,10 +54,13 @@ export class SelectFromListComponent extends FormlyBaseComponent implements OnIn
     }
   }
   /** Get dropdown contents from service */
-  private async getOptions(): Promise<void> {
+  private getOptions() {
     if (this.field.templateOptions.queryParams) {
-      let response = await this.dictionaryService.getDictionaryLookup(this.field.templateOptions.queryParams);
-      this.field.templateOptions.options = this.parseDictionary(response);
+      this.dictionaryService.getDictionaryLookup(this.field.templateOptions.queryParams).pipe(
+        tap((response) => {
+                this.field.templateOptions.options = this.parseDictionary(response);
+        })
+      ).subscribe();
     }
   }
 

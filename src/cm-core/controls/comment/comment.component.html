@@ -18,16 +18,16 @@
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           <span
             id="Old_{{ this.id }}_Text_{{ seq }}"
-            class="d-inline-block white-spce-normal"
+            class="white-spce-normal old-comments"
             [innerHTML]="getDisplayText(item)"
           ></span>
           <span
             *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0"
             class="pencil-icon"
             (click)="toggleTextArea(seq)"
-            ><i class="fas fa-pencil-alt blue-pencil ms-2"></i></span
-          ><br />
-          <span id="Old_{{ this.id }}_{{ seq }}" class="d-none">
+            ><i class="fas fa-pencil-alt blue-pencil ms-2"></i
+          ></span>
+          <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
             <textarea
               #textarea
               (blur)="updateValues()"
@@ -122,7 +122,7 @@ once the form is saved."
           'textarea-default': !commentsCSS
         }"
         [rows]="commentRows"
-        disabled="true"
+        readonly="true"
         (keyup)="onKeyUp()"
         (change)="onValueChange()"
       ></textarea>

@@ -22,7 +22,6 @@ import {
   AccessLog,
   AccessLogAction,
   ExtendedScreenAppVar,
-  ExtendedScreenAppVars,
   FunctionDefn,
   MidasFunctions,
   UserFormForm,
@@ -47,8 +46,8 @@ import { SubSink } from 'subsink';
 import _cloneDeep from 'lodash/cloneDeep';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { iif } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { iif, of } from 'rxjs';
+import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
@@ -212,7 +211,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** cleanUpForm function required. */
   protected abstract cleanUpForm(): void;
 
-  protected async loadLocalDictionaries(): Promise<void> {}
+  protected loadLocalDictionaries() {}
 
   /** tabReference is the JSON object containing validation fields for tabs */
   protected tabReference: { ByField; ByTab? };
@@ -620,7 +619,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         },
         'message-dialog'
       );
-
+      modalOptions.ignoreBackdropClick = true;
       // Open modal only if modal is not yet open. There also must be a form & data.
       if (
         (!this.saveWarningRef || this.saveWarningRef?.content?.formclosed) &&
@@ -641,7 +640,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           if (this.saveWarningRef?.content?.formsaved) {
             if (this.saveWarningRef.content.value === 'Save') {
               // User selected "Save" in modal
-              this.saveForm();
+              const tooltipDelayPattern = of(true).pipe(
+                delay(10),
+                tap(() => {
+                  this.saveForm();
+                })
+              );
+              let tooltipDelaySubscription = tooltipDelayPattern.subscribe(() => {
+                tooltipDelaySubscription.unsubscribe();
+              });
             } else {
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
@@ -934,10 +941,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param theForm containing form.
    * @returns app vars with promise.
    */
-  setupAppVarsWithPromise(data, theForm): Promise<ExtendedScreenAppVars> {
-    return new Promise<ExtendedScreenAppVars>((resolve) => {
-      if (data?.ExtScreenID) {
-        this.coreService.extendedScreenAppVarsGet(data.ExtScreenID).subscribe((response) => {
+  setupAppVarsWithPromise(data, theForm) {
+    if (data?.ExtScreenID) {
+      return this.coreService.extendedScreenAppVarsGet(data.ExtScreenID).pipe(
+        map((response) => {
           if (response?.AppVars?.length) {
             response.AppVars.forEach((appVar: ExtendedScreenAppVar) => {
               if (appVar?.PropertyName) {
@@ -965,12 +972,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               }
             }
           }
-          resolve(response);
-        });
-      } else {
-        resolve(null);
-      }
-    });
+          return response;
+        })
+      );
+    }
+    return of(null);
   }
 
   /**
@@ -1102,18 +1108,17 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public assignFields(fromStorage?: boolean): void {
     this.onAssignedField(fromStorage); // method to override in component
 
-    this.subSink.sink = this.fieldRulesService?.userFieldLoaded$?.subscribe(() => {
-      this.setupAppVarsWithPromise(this.theData, this.theForm)
-        .then(() => {
-          //optional method to override in component
+    this.subSink.sink = this.fieldRulesService?.userFieldLoaded$
+      .pipe(
+        mergeMap(() => this.setupAppVarsWithPromise(this.theData, this.theForm)),
+        tap(() => {
           if (this.afterUserFieldsLoaded) {
             this.afterUserFieldsLoaded(fromStorage);
           }
-        })
-        .finally(() => {
           this.spinner?.hide();
-        });
-    });
+        })
+      )
+      .subscribe();
 
     this.triggerUserFieldLoads();
   }

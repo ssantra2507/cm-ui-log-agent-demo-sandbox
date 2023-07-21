@@ -4,6 +4,7 @@ import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
+import { timer } from 'rxjs';
 import { MidasUser } from 'src/cm-model/public-api';
 
 export interface ModalResponseButton {
@@ -200,6 +201,9 @@ export class Utilities {
       return 'Enter an integer';
     }
 
+    if (field.hasError('invalidNumber')) {
+      return 'Enter a number';
+    }
     if (field.hasError('customPattern')) {
       return field.errors.customPattern + '';
     }
@@ -804,13 +808,13 @@ export class Utilities {
       }
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       if (user?.Preferences?.CheckSpellingAsYouType) {
-        setTimeout(() => {
+        timer(200).subscribe(()=>{
           anyWindow.rapidSpell.ayt_aytEnabled = true;
           anyWindow.rsw_suppressWarnings = true;
           anyWindow.rsw_logToConsole = false;
           anyWindow.rsw_setMinWidthHeight = true;
           anyWindow.rapidSpell.ayt_setupTextBoxes(true);
-        }, 200);
+        });
       } else {
         if (anyWindow.rapidSpell.ayt_aytEnabled) {
           anyWindow.rapidSpell.ayt_aytEnabled = false;
@@ -934,7 +938,7 @@ export const hasValue = (item): boolean => {
   if (!item) {
     return false;
   }
-  if (item.value) {
+  if (item?.value) {
     return !isEmpty(item.value);
   }
   return false;

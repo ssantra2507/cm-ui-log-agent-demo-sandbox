@@ -8,8 +8,8 @@ import * as moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, DictLookupResults, DictTerm, Encounter } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs';
+import { AccessLogAction, DictLookupResults, DictTerm, Encounter, MultipleDictLookupResults } from 'projects/cm-midas-api';
+import { Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -559,8 +559,8 @@ export class DischargeComponent
   }
 
   /** gets all local dictionaries needed for this form. */
-  protected async loadLocalDictionaries(): Promise<void> {
-    let response = await this.dictionaryService.getDictionaries([
+  protected loadLocalDictionaries() {
+    this.dictionaryService.getDictionaries([
       DictionaryEnum.DXPresentOnAdmission,
       DictionaryEnum.ICD9DischargeStatus,
       DictionaryEnum.AnesthesiaTypes,
@@ -570,30 +570,34 @@ export class DischargeComponent
       DictionaryEnum.CostCenters,
       DictionaryEnum.APRMDC,
       DictionaryEnum.APC,
-    ]);
-    const responseLookup = from(response);
-    this.presentOnAdmission = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.DXPresentOnAdmission)
-      .first() as DictLookupAndLookupResults;
-    this.status = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.ICD9DischargeStatus)
-      .first() as DictLookupAndLookupResults;
-    this.anesthesiaTypes = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.AnesthesiaTypes)
-      .first() as DictLookupAndLookupResults;
-    this.anesthesiaRisks = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.AnesthesiaRisk)
-      .first() as DictLookupAndLookupResults;
-    this.surgicalClasses = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.SurgicalClass)
-      .first() as DictLookupAndLookupResults;
-    this.costCenters = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.CostCenters)
-      .first() as DictLookupAndLookupResults;
-    // APRMDC is cached for reference as old dictionary. (Refactor?)
-    this.APRMDC = responseLookup.where((r) => r.DictNum === DictionaryEnum.APRMDC).first().Results;
-    // APC is cached for multi dictionary reference. (Refactor?)
-    this.APC = responseLookup.where((r) => r.DictNum === DictionaryEnum.APC).first().Results;
+    ]).pipe(
+      tap((response: MultipleDictLookupResults[]) => {
+        const responseLookup = from(response);
+        this.presentOnAdmission = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.DXPresentOnAdmission)
+          .first() as DictLookupAndLookupResults;
+        this.status = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.ICD9DischargeStatus)
+          .first() as DictLookupAndLookupResults;
+        this.anesthesiaTypes = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.AnesthesiaTypes)
+          .first() as DictLookupAndLookupResults;
+        this.anesthesiaRisks = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.AnesthesiaRisk)
+          .first() as DictLookupAndLookupResults;
+        this.surgicalClasses = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.SurgicalClass)
+          .first() as DictLookupAndLookupResults;
+        this.costCenters = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.CostCenters)
+          .first() as DictLookupAndLookupResults;
+        // APRMDC is cached for reference as old dictionary. (Refactor?)
+        this.APRMDC = responseLookup.where((r) => r.DictNum === DictionaryEnum.APRMDC).first().Results;
+        // APC is cached for multi dictionary reference. (Refactor?)
+        this.APC = responseLookup.where((r) => r.DictNum === DictionaryEnum.APC).first().Results;
+      })
+    ).subscribe();
+
   }
 
   /** Save Form */

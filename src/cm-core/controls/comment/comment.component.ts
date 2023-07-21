@@ -11,7 +11,6 @@ import {
   OnInit,
   Output,
   QueryList,
-  ViewChild,
   ViewChildren,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -98,14 +97,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     return this._fullHeight;
   }
 
-  /** This ViewChild is used to check spellchecker.  */
-  @ViewChild('newCommentView')
-  public set userContent(element: ElementRef) {
-    if (element) {
-      // here you get access only when element is rendered (or destroyed)
-      Utilities.refreshKeyotiControls();
-    }
-  }
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -452,8 +443,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.valueChange = true;
     this.onChangeFn(this.value);
     this.changed.emit(this.value);
-    document.getElementById('Old_' + this.id + '_' + index).style.display = 'inline';
     document.getElementById('Old_' + this.id + '_Text_' + index).style.display = 'none';
+    document.getElementById('Old_' + this.id + '_' + index).style.display = 'inline';
     Utilities.refreshKeyotiControls();
   }
 
@@ -567,7 +558,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     let startAmount = this.fieldDataType === BaseFieldTypes.WordProcessing ? 240 : 32500;
     let currentLength = 0;
     this.textOverflow = false;
-    let username = this.authenticationService.getUser()?.Name ?? 'anonymous';
     const ref = this.commentForm.get('OldComment') as UntypedFormArray;
     for (let ii = 0; ii < ref.length; ii++) {
       if (ii !== index) {
@@ -575,23 +565,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       } else {
         currentLength = ref.controls[ii].get('CommentText').value.length;
       }
-      // 23456789-1234  56789-123456789-1234
-      // - updated by xx mm/dd/yyyy hh:mm PM = 34 characters
-      if (this.fieldDataType !== BaseFieldTypes.WordProcessing) {
-        startAmount -= ref.controls[ii].get('Header').value.length + 34 + username.length;
-      }
     }
     if (index !== -1) {
       startAmount -= this.commentForm.get('NewComment')?.value?.length;
-      // 123456789-123456789-123456789-123
-      // --- mm/dd/yyyy hh:mm PM by xx --- = 33 characters
     } else {
       currentLength = this.commentForm.get('NewComment')?.value?.length;
     }
-    if (this.fieldDataType !== BaseFieldTypes.WordProcessing) {
-      startAmount -= 33 + username.length;
-    }
-    this.textOverflow = currentLength >= startAmount;
+    this.textOverflow = currentLength > startAmount;
     return startAmount;
   }
 

@@ -619,13 +619,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
    * @param b DictTerm
    */
   compareCode(a: DictTerm, b: DictTerm) {
-    if (a.Code < b.Code) {
-      return -1;
-    }
-    if (a.Code > b.Code) {
-      return 1;
-    }
-    return 0;
+    return a.Code < b.Code ? -1 : a.Code > b.Code ? 1 : 0;
   }
 
   /** onKeydown tracks keyboard events in the Dictionary control.

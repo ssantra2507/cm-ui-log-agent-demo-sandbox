@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
   AbstractControl,
   UntypedFormArray,
@@ -19,6 +19,9 @@ enum GridErrorType {
   YearTooHigh,
   NotTouched,
   InvalidTime,
+  InvalidCacheCharacters,
+  InvalidNumber,
+  InvalidDate,
 }
 
 enum minWidth {
@@ -48,7 +51,7 @@ enum minWidth {
 @Component({
   selector: 'formly-field-datatable',
   template: `
-    <div class="grid-header mt-3" *ngIf="this.field?.templateOptions?.label">
+    <div class="grid-header" *ngIf="this.field?.templateOptions?.label">
       <p class="text-center">
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span
@@ -60,6 +63,8 @@ enum minWidth {
       <ngx-datatable
         #table
         class="bootstrap"
+        [ngClass]="!fieldData.isInquiry && displayValidation === '' ? 'footer-disabled' : ''"
+        style="width: calc(100% + 1px);"
         [rows]="formControl.controls"
         [columns]="to.columns"
         [columnMode]="ColumnMode.standard"
@@ -84,9 +89,12 @@ enum minWidth {
         >
           <ng-template let-column="col" ngx-datatable-header-template>
             <div class="d-flex justify-content-center p-1">
-              <div class="column-caption-text two-line-wrap" [tooltip]="col?.name" container="body">
-                {{ col?.name }}
-              </div>
+              <div
+                class="column-caption-text two-line-wrap"
+                [tooltip]="col?.name"
+                container="body"
+                [innerText]="col?.name"
+              ></div>
               <cm-common-icons class="pl-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
             </div>
           </ng-template>
@@ -204,7 +212,6 @@ enum minWidth {
               (longPress)="DisplayValidation.show()"
               (hideTooltip)="DisplayValidation.hide()"
               placement="right"
-              *ngIf="!fieldData.isInquiry && displayValidation.length > 0"
               class="grid-validation-section"
             >
               <span id="displayValidation" class="grid-validation-section" [innerHTML]="displayValidation"></span>
@@ -227,7 +234,7 @@ enum minWidth {
 })
 
 /** class definition for the DatatableType Component */
-export class DatatableTypeComponent extends FieldArrayType implements OnInit, OnDestroy {
+export class DatatableTypeComponent extends FieldArrayType implements OnInit, OnDestroy, AfterViewInit {
   /** default column viewchild which allows us to loop through the columns on initialization */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   @ViewChild('defaultColumn', { static: true }) public defaultColumn: TemplateRef<any>;
@@ -267,6 +274,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** Subscription variable to dispose when leave the form */
   public subSink = new SubSink();
+  invalidCharacters: string;
 
   /**
    * Display validatin message.
@@ -287,6 +295,15 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
             break;
           case GridErrorType.InvalidTime:
             message = `Invalid Time`;
+            break;
+          case GridErrorType.InvalidCacheCharacters:
+            message = `Cannot contain ${this.invalidCharacters}`;
+            break;
+          case GridErrorType.InvalidNumber:
+            message = `Invalid Number`;
+            break;
+          case GridErrorType.InvalidDate:
+            message = `Invalid Date`;
             break;
         }
       }
@@ -320,8 +337,11 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     this.fieldId = field.data.fieldID;
 
     this.to.columns.forEach((column, index) => {
+      column.name = column?.name.replace(/<br\s*\/?>/gi, '\n');
       column.cellTemplate = this.defaultColumn;
       column.field = this.fieldData.field.Fields.find((f) => f.Name === column.name);
+      // If Name not found, try Prompt
+      column.field = !column.field ? this.fieldData.field.Fields.find((f) => f.Prompt === column.name) : column.field;
       column.index = index;
     });
     //contains original to.columns
@@ -370,6 +390,17 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           this.processValidations();
         }
       });
+  }
+
+  ngAfterViewInit() {
+    /**This section will handle ngx-datatable / grid height based on configuration. If nothing configured then  default value 125px  */
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fieldData: any = this.field;
+    const fieldHeight: number = fieldData?.data?.field?.FieldHeight
+      ? fieldData.data.field.FieldHeight
+      : fieldData?.data?.rows;
+    this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
+    /**Ends */
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
    * @param fieldId Id of the field to show/hide
@@ -681,6 +712,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
       }
       this.setCurrentRow(index + 1);
     }
+    this.addGridRow();
   }
 
   /** isClipboardEmpty checks the clipboard object for a given item name and returns boolean true if the clipboard has no data
@@ -848,6 +880,16 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         if (formGroup.controls[key]?.errors?.invalidTime) {
           this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidTime));
         }
+        if (formGroup.controls[key]?.errors?.invalidCacheCharacters) {
+          this.invalidCharacters = formGroup.controls[key]?.errors?.invalidCacheCharacters;
+          this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidCacheCharacters));
+        }
+        if (formGroup.controls[key]?.errors?.invalidNumber) {
+          this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidNumber));
+        }
+        if (formGroup.controls[key]?.errors?.dateSyntax) {
+          this.gridErrors.push(this.getGridError(colIndex, GridErrorType.InvalidDate));
+        }
       } else {
         if (this.checkInvalidControl(formGroup.controls[key])) {
           formGroup.markAsDirty();
@@ -912,10 +954,10 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   }
 
   updateGridMandatoryFieldsMap(): void {
-    this.fieldData?.model?.isMandatory?.forEach((v: boolean, k:string) => {
+    this.fieldData?.model?.isMandatory?.forEach((v: boolean, k: string) => {
       if ((this.fieldData?.gridFields?.includes(k) || k === this.fieldId) && v) {
-        this.gridMandatoryFields?.set(k,v)
+        this.gridMandatoryFields?.set(k, v);
       }
-    })
+    });
   }
 }

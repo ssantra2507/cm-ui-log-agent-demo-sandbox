@@ -222,28 +222,28 @@ export class HomeService {
     return this.apiHomeService.getDashboards();
   }
 
-  /** Save Dashboard
-   * @param UIUXDashboardsDashboard - The instance of dashboard object to save
-   * @return observable with success/fail value for DB deletion
-   */
-  public setDashboard(dashboard: UIUXDashboardsDashboard): Observable<string> {
-    return this.apiHomeService.setDashboard(dashboard);
-  }
+  // /** Save Dashboard
+  //  * @param UIUXDashboardsDashboard - The instance of dashboard object to save
+  //  * @return observable with success/fail value for DB deletion
+  //  */
+  // public setDashboard(dashboard: UIUXDashboardsDashboard): Observable<string> {
+  //   return this.apiHomeService.setDashboard(dashboard);
+  // }
 
-  /** Rename Dashboard
-   * @param dashboardOID - number - The OID value of the dashboard to rename
-   * @param newTitle - string - The new title of the dashboard
-   * @return observable with success/fail value for DB deletion
-   */
-  public renameDashboard(dashboardOID: number, newTitle: string): Observable<string> {
-    return this.apiHomeService.renameDashboard(dashboardOID, newTitle);
-  }
+  // /** Rename Dashboard
+  //  * @param dashboardOID - number - The OID value of the dashboard to rename
+  //  * @param newTitle - string - The new title of the dashboard
+  //  * @return observable with success/fail value for DB deletion
+  //  */
+  // public renameDashboard(dashboardOID: number, newTitle: string): Observable<string> {
+  //   return this.apiHomeService.renameDashboard(dashboardOID, newTitle);
+  // }
 
-  /** Delete Dashboard
-   * @param dashboardOID - number - The OID value of the dashboard to delete
-   * @return observable with success/fail value for DB deletion
-   */
-  public deleteDashboard(dashboardOID: number): Observable<string> {
-    return this.apiHomeService.deleteDashboard(dashboardOID);
-  }
+  // /** Delete Dashboard
+  //  * @param dashboardOID - number - The OID value of the dashboard to delete
+  //  * @return observable with success/fail value for DB deletion
+  //  */
+  // public deleteDashboard(dashboardOID: number): Observable<string> {
+  //   return this.apiHomeService.deleteDashboard(dashboardOID);
+  // }
 }

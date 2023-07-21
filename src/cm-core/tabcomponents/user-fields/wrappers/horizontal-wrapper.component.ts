@@ -5,6 +5,7 @@ import { FieldData, RulesService } from 'src/cm-services/core/rules.service';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 import { map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
+import { DomSanitizer } from '@angular/platform-browser';
 import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
 
 /** component declarator for the Formly Horizontal Wrapper component */
@@ -13,7 +14,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
   template: `
     <ng-template #labelTooltip>
       <div class="container" style="word-break: break-word">
-        <div class="row">{{ parseBrString(to.label | removeChars: ':') }}</div>
+        <div class="row" [innerHTML]="parseBrString(to.label | removeChars : ':')"></div>
         <div class="row mt-2" *ngIf="to.helpText">
           <i>{{ to.helpText }}</i>
         </div>
@@ -21,40 +22,53 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     </ng-template>
     <div
       class="form-group row clearfix"
-      [ngStyle]="fieldData?.field?.Column && isRadioOrCheckBoxControl() ? { 'margin-top': '-5px' } : null"
+      [ngStyle]="isRadioControl() ? { 'margin-top': '-15px' } : null"
       [ngClass]="
-        fieldData?.field?.Column === 0
-          ? isSelectControl()
-            ? (getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper') +
-              ' horizontal-wrapper-margin-select-ctrl'
-            : (getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper') +
-              ' horizontal-wrapper-margin'
-          : getTooltipPlacement() === 'top'
+        fieldData?.field?.Column === 0 && isSelectControl() && getTooltipPlacement() === 'top'
           ? 'horizontal-wrapper'
           : 'bhorizontal-wrapper'
       "
     >
       <label
-        [attr.for]="id"
-        class="col-form-label col-12"
-        *ngIf="to.label"
-        [style.min-width]="calcWidth(fieldData.fieldWidth)"
+        [attr.for]="id !== '' ? id + '_formField' : _formField"
+        class="col-form-label"
+        *ngIf="to.label || fieldData.fieldType === 'CheckBox'"
+        [style.min-width]="fieldData.fieldType !== 'CheckBox' ? calcWidth(fieldData.promptWidth) : ''"
+        [ngClass]="{
+          'col-12': fieldData.fieldType !== 'CheckBox',
+          'pl-3 custom-checkbox-padding': fieldData.fieldType === 'CheckBox'
+        }"
       >
+        <div *ngIf="fieldData.fieldType === 'CheckBox'" [ngClass]="{ 'no-prompt': to.label === '' }">
+          <ng-template #fieldComponent> </ng-template>
+        </div>
         <div
           [class]="rulesService.getHelpTextClass(to)"
-          [tooltip]="labelTooltip"
+          [tooltip]="to.helpText !== '' ? '' : labelTooltip"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
-          [innerHTML]="to.label"
+          [innerHTML]="getLabel(to.label)"
           class="col-form-label-span"
           [ngClass]="{
             required: (to.required || to.dictionaryRequired) && to.hideRequiredMarker !== true,
             'pl-2': (to.required || to.dictionaryRequired) && to.hideRequiredMarker !== true
           }"
+          [ngStyle]="{ 'max-width': fieldData.fieldType === 'CheckBox' ? 'fit-content' : '' }"
         ></div>
+        <i
+          *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
+          class="imp-label fa fa-info-circle fa-md"
+          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
+          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
+          [placement]="getTooltipPlacement()"
+          [triggers]="isIOSDevice() ? 'click' : 'hover'"
+        ></i>
       </label>
-      <div [style.min-width]="calcWidth(fieldData.fieldWidth)" class="col-12">
+      <div
+        [style.min-width]="calcWidth(fieldData.fieldWidth)"
+        [ngClass]="{ 'col-12': fieldData.fieldType !== 'CheckBox', 'no-prompt': to.label === '' }"
+      >
         <ng-template #fieldComponent> </ng-template>
       </div>
     </div>
@@ -93,37 +107,37 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
       .horizontal-wrapper {
         padding-left: 10px;
         margin-bottom: 0px;
-        margin-top: 10px;
       }
 
-      .horizontal-wrapper-margin {
-        margin-top: 5px;
+      .bhorizontal-wrapper {
+        padding-left: 10px;
+        margin-bottom: 0px;
       }
 
-      .horizontal-wrapper-margin-select-ctrl {
-        margin-top: 10px;
+      .custom-checkbox-padding {
+        padding-bottom: 0px !important;
+        display: flex;
       }
-
+      .no-prompt {
+        padding-top: calc(0.375rem + 1px);
+      }
       .label-tool-tip {
         font-weight: bold;
-        text-decoration: underline dashed;
         text-decoration-thickness: 1px;
         text-underline-offset: 1px;
-      }
-
-      .label-tool-tip:hover {
-        color: grey;
       }
 
       .error-message {
         margin-left: 6px;
       }
 
-      .bhorizontal-wrapper {
-        padding-left: 10px;
-        margin-bottom: 0px;
-        margin-top: 10px;
+      ::ng-deep .horizontal-wrapper .ui-radiobutton-label {
+        margin: -1px 10px 8px 0.2em;
       }
+      ::ng-deep .bhorizontal-wrapper .ui-radiobutton-label {
+        margin: -1px 10px 8px 0.2em;
+      }
+
       ::ng-deep .horizontal-wrapper .tooltip {
         will-change: inherit !important;
         display: flex !important;
@@ -138,6 +152,10 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         transform: translate3d(0px, 0px, 0px) !important;
         top: 60% !important;
       }
+      .imp-label.fa {
+        color: #0047ba;
+        padding-left: 5px;
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -149,7 +167,11 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    * @param fieldRulesService is the instance of Field Rules Service
    */
-  constructor(public rulesService: RulesService, public fieldRulesService: FieldRulesService) {
+  constructor(
+    public rulesService: RulesService,
+    public fieldRulesService: FieldRulesService,
+    public sanitizer: DomSanitizer
+  ) {
     super();
   }
   /** Field data of formly text component */
@@ -216,9 +238,46 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
    * @param input is input string contains br tag
    * @returns string
    */
-  public parseBrString(input: string): string {
+  public parseBrString(input: string) {
     return input.replace(new RegExp(/<br\s*[\/]?>/gi), '\n');
   }
+
+  private tooltipPosition: string;
+
+  /**return the tooltip placement */
+  public getTooltipPlacement() {
+    if (!this.tooltipPosition) {
+      this.tooltipPosition = this.rulesService.getTooltipPlacement(this.field?.key as string);
+      if (this.to.helpText !== '') {
+        return (this.tooltipPosition = 'right');
+      }
+    }
+    return this.tooltipPosition;
+  }
+  //*if any tag in label contains style attribute it is not recognizing by innerHTML so by using the below method we can able to render the styles */
+  public getLabel(label: string) {
+    return this.sanitizer.bypassSecurityTrustHtml(label);
+  }
+  /**
+   * Check the fieldtype is Radio Group
+   * @returns true if radio control outside grid
+   */
+  public isRadioControl(): boolean {
+    if (this.fieldData.inGrid) return false;
+
+    switch (this.fieldData.fieldType) {
+      case BaseFieldTypes.YesNo:
+      case BaseFieldTypes.YesNoBlank:
+      case BaseFieldTypes.YesNoNABlank:
+      case BaseFieldTypes.YesNoUnknown:
+      case BaseFieldTypes.YesNoUnknownBlank:
+      case BaseFieldTypes.RadioGroup:
+        return true;
+      default:
+        return false;
+    }
+  }
+
   /**
    * isSelectControl - to check if the control is a select control
    * @returns boolean
@@ -237,36 +296,21 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
     }
   }
 
-  private tooltipPosition: string;
-
-  /**return the tooltip placement */
-  public getTooltipPlacement() {
-    if (!this.tooltipPosition) {
-      this.tooltipPosition = this.rulesService.getTooltipPlacement(this.field?.key as string);
-    }
-    return this.tooltipPosition;
-  }
-
   /**
-   * Check the fieldtype is Radio or checkbox
-   * @returns true if radio or checkbox control outside grid
+   * Check the fieldtype is Select Multiple
+   * @returns true if select multiple control outside grid
    */
-  public isRadioOrCheckBoxControl(): boolean {
+  public isSelectMultiple(): boolean {
     if (this.fieldData.inGrid) return false;
 
     switch (this.fieldData.fieldType) {
-      case BaseFieldTypes.YesNo:
-      case BaseFieldTypes.YesNoBlank:
-      case BaseFieldTypes.YesNoNABlank:
-      case BaseFieldTypes.YesNoUnknown:
-      case BaseFieldTypes.YesNoUnknownBlank:
-      case BaseFieldTypes.RadioGroup:
-      case BaseFieldTypes.CheckBox:
+      case BaseFieldTypes.SelectMultipleFromLookup:
         return true;
       default:
         return false;
     }
   }
+
   /**
    * calculate and restrict the width in case of multi column layout
    * @param elementWidth - prompt/field width

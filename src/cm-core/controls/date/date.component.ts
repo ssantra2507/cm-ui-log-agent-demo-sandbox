@@ -12,6 +12,7 @@ import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { getLocale, updateLocale } from 'ngx-bootstrap/chronos';
 import { BsDatepickerConfig, BsDatepickerDirective } from 'ngx-bootstrap/datepicker';
 import { DeviceDetectorService } from 'ngx-device-detector';
+import { timer } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 
 /** Component declarator for the date component */
@@ -139,12 +140,14 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   /** ngAfterViewInit - Adds scroll event listener and marks the page as loaded */
   public ngAfterViewInit(): void {
     window.addEventListener('scroll', this.onScroll, true);
+    window.addEventListener('resize', this.onscreenResize, true);
     this.hasBeenInitialized = true;
   }
 
   /** Ng Destory */
   public ngOnDestroy(): void {
     window.removeEventListener('scroll', this.onScroll, true);
+    window.addEventListener('resize', this.onscreenResize, true);
   }
 
   /** Handle Change Event
@@ -283,9 +286,17 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
    * Sets input from calendar to true when a calendar is shown
    */
   public onShown(): void {
+    /** timer/delay is need to detect the datepickermodal element while it is showing */
+    timer(0).subscribe(() => this.preventDatepickerOffScreen());
     this.fromCalendar = true;
     this.isOpen = true;
   }
+  onscreenResize = () => {
+    /** LandscapeView for tablet */
+    if (window.screen.availHeight < window.screen.availWidth && this.deviceService.isTablet()) {
+      timer(0).subscribe(() => this.preventDatepickerOffScreen());
+    }
+  };
   /** onCalendarButtonClick - sets the bsValue to push through onto the calendar */
   public onCalendarButtonClick(): void {
     this.isOpen = !this.isOpen;
@@ -323,7 +334,7 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
     this.isOpen = false;
   }
 
-  private typedValue: string;
+  private typedValue: string = '';
 
   public bsKeyDown(): void {
     this.typedValue = this.inp?.nativeElement?.value;
@@ -439,6 +450,13 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
             // MMDDYY{YY}
             month = +current.substr(0, 2);
             day = +current.substr(2, 2);
+            let currentyear: number = today.getFullYear();
+            let enteryear: string = current.substr(4, current.length - 4);
+            if (enteryear.length === 2) {
+              year = Math.floor(currentyear / 100) * 100 + Number(enteryear);
+            } else if (enteryear.length === 4) {
+              year = Number(current.substr(4, current.length - 4));
+            }
             this.setIt(event, this.zeroPad(day, month, year), day, month, year);
           } else if (RegExp('^[0-9]{1,2}[/ .-]?[a-z]{3,9}[/ .-]?[0-9]{1,4}$').test(current)) {
             // DD/MMM/YY{YY}
@@ -551,6 +569,27 @@ export class DateComponent extends UIControlComponent<string> implements AfterVi
   public onInputClick(): void {
     if (!this.readonly && !this.deviceService.isTablet()) {
       this.onCalendarButtonClick();
+    }
+  }
+
+  /**align/avoid datepicker to go off screen especially for left/right side*/
+  preventDatepickerOffScreen() {
+    const datePickerModalEl = document.querySelector('.theme-default');
+    const datePickerModalBoundryVal = datePickerModalEl?.getBoundingClientRect();
+    const leftSideInRange =
+      datePickerModalBoundryVal?.left >= 0 && datePickerModalBoundryVal?.left <= window.innerWidth;
+    const rightSideInRange =
+      datePickerModalBoundryVal?.right >= 0 && datePickerModalBoundryVal?.right <= window.innerWidth;
+    if (leftSideInRange === false) {
+      datePickerModalEl.setAttribute('style', `left:${Math.round(Math.abs(datePickerModalBoundryVal?.left)) + 20}px;`);
+    } else if (rightSideInRange === false) {
+      datePickerModalEl.setAttribute(
+        'style',
+        `right:${Math.round(Math.abs(datePickerModalBoundryVal?.right)) - window.innerWidth + 20}px`
+      );
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      datePickerModalEl.hasAttribute('style') ? datePickerModalEl.removeAttribute('style') : null;
     }
   }
 }

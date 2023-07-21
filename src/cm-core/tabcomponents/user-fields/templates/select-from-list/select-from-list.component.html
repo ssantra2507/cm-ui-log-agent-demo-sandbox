@@ -2,7 +2,7 @@
   <div>
     <div class="col">
       <div class="row">
-        <div class="col">
+        <div class="col d-inline-flex">
           <div *ngIf="(to.disabled || this.fieldData.isInquiry) && !to.multiple; else ngSelectTemplate">
             <cm-text
               class="form-control-field"
@@ -11,9 +11,9 @@
             >
             </cm-text>
           </div>
-        </div>
-        <div class="col-3 pt-2 ps-2">
-          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+          <div class="pt-2 pl-4">
+            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+          </div>
         </div>
       </div>
     </div>
@@ -36,6 +36,7 @@
     [disabled]="to.disabled"
     [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
     [tooltip]="this.field?.formControl?.value?.label"
+    [ngStyle]="{ width: getFieldWidthValue(fieldData) }"
   >
   </ng-select>
 </ng-template>

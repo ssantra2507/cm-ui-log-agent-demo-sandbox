@@ -28,9 +28,10 @@ import {
   DictLookupResults,
   DictTerm,
   IDNoCheckDuplicateEncounter,
+  MultipleDictLookupResults,
   PatientPatientIDNumbers,
 } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs';
+import { Subscription, tap } from 'rxjs';
 import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -387,7 +388,7 @@ export class EncounterComponent
   ngOnChanges(changes: SimpleChanges) {
     if (changes && !this.submittedInvalid) {
       this.subSink.sink = this.theForm.valueChanges.subscribe(() => {
-        this.setupAppVarsWithPromise(this.encounter, this.theForm).then(() => {});
+        this.setupAppVarsWithPromise(this.encounter, this.theForm).subscribe();
       });
     }
   }
@@ -691,7 +692,9 @@ export class EncounterComponent
 
     this.initializeEncounterTypeSubscription();
     this.setupDRGValidationSubscription();
-    this.setupAccountNumberValidationSubscription();
+    if (this.encounterOID === 0) {
+      this.validateEncounterAccountNumber(this.theForm?.get('GeneralTab')?.get('AccountNo').value);
+    }
     this.isLoading = false;
 
     if (!fromStorage) {
@@ -739,25 +742,26 @@ export class EncounterComponent
   }
 
   /** gets all local dictionaries needed for this form. TODO Refactor into a single REST call. */
-  protected async loadLocalDictionaries(): Promise<void> {
-    let response = await this.dictionaryService.getDictionaries([
-      DictionaryEnum.DXPresentOnAdmission,
-      DictionaryEnum.ProviderType,
-      DictionaryEnum.APC,
-    ]);
+  protected loadLocalDictionaries() {
+    this.dictionaryService
+      .getDictionaries([DictionaryEnum.DXPresentOnAdmission, DictionaryEnum.ProviderType, DictionaryEnum.APC])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
 
-    const responseLookup = from(response);
+          this.presentOnAdmission = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.DXPresentOnAdmission)
+            .first() as DictLookupAndLookupResults;
+          this.providertypes = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.ProviderType)
+            .first() as DictLookupAndLookupResults;
+          // APC is cached for multi dictionary reference. (Refactor?)
+          this.APC = responseLookup.where((r) => r.DictNum === DictionaryEnum.APC).first().Results;
 
-    this.presentOnAdmission = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.DXPresentOnAdmission)
-      .first() as DictLookupAndLookupResults;
-    this.providertypes = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.ProviderType)
-      .first() as DictLookupAndLookupResults;
-    // APC is cached for multi dictionary reference. (Refactor?)
-    this.APC = responseLookup.where((r) => r.DictNum === DictionaryEnum.APC).first().Results;
-
-    this.setProviderTypeSettings();
+          this.setProviderTypeSettings();
+        })
+      )
+      .subscribe();
 
     this.subSink.sink = this.dictionaryService
       .getDictionary(DictionaryEnum.IDType, { Filter: 'EncEntryEncIDType' }, false)
@@ -825,7 +829,7 @@ export class EncounterComponent
         ) {
           this.submittedInvalid = false;
           this.checkDRGValid(true);
-          this.checkAccountNumberValid(true);
+          this.validateAccountNumber();
           this.checkProcedures();
         } else {
           this.processInvalidSave(EncounterTabs);
@@ -1288,25 +1292,6 @@ export class EncounterComponent
     }
   }
 
-  /** set up the validation subscription for Account Number's async validator */
-  setupAccountNumberValidationSubscription() {
-    this.AccountNumberSubscription = this.theForm
-      .get('GeneralTab')
-      .get('AccountNo')
-      .valueChanges.subscribe((val) => {
-        if (this.AccountNumberCached !== val) {
-          if (val === '') {
-            this.AccountNumberValid = 'OK';
-            this.theForm.get('GeneralTab').get('AccountNo').setErrors(null);
-            this.AccountNumberCached = val;
-          } else {
-            this.AccountNumberCached = val;
-            this.checkAccountNumberValid();
-          }
-        }
-      });
-  }
-
   /** AccountNumberValidator checks for the AccountNumberValidator boolean and returns it to the validation routines in Angular
    * @return AbstractControl (validator)
    */
@@ -1523,5 +1508,27 @@ export class EncounterComponent
   /** take the twisty icon status from Procedures tab expand/collapse status */
   private proceduresGridDependentClicked(twistyIcon: boolean): void {
     this.isProceduresDependentGridExpanded = twistyIcon;
+  }
+
+  private validateAccountNumber() {
+    if (this.AccountNumberValid === 'OK') {
+      this.canFinishSave.AccountNumber = true;
+      this.finishSave();
+    } else {
+      this.processInvalidSave(EncounterTabs);
+    }
+  }
+  /**This method is used to validate encounter number  */
+  public validateEncounterAccountNumber(accountnumber) {
+    if (this.AccountNumberCached !== accountnumber) {
+      if (accountnumber === '') {
+        this.AccountNumberValid = 'OK';
+        this.theForm.get('GeneralTab').get('AccountNo').setErrors(null);
+        this.AccountNumberCached = accountnumber;
+      } else {
+        this.AccountNumberCached = accountnumber;
+        this.checkAccountNumberValid();
+      }
+    }
   }
 }

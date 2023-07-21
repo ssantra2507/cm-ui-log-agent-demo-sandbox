@@ -9,6 +9,7 @@ import {
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
+import { iif, map, Observable, of } from 'rxjs';
 import { AuthenticationService } from './authentication.service';
 
 /** Injectable declarator for the dictionary service */
@@ -60,34 +61,34 @@ export class DictionaryService {
   /** Get Dictionaries
    * @param dictionaries Array of dictionaries
    */
-  public async getDictionaries(dictionaries: Dictionary[]) {
+  public getDictionaries(dictionaries: Dictionary[]): Observable<MultipleDictLookupResults[]> {
     let cachedDictionary = from(dictionaries)
       .where((d) => !!DictionaryService.dictionaryCache.get(d))
       .toArray();
 
     let notCachedDictionary = from(dictionaries).except(cachedDictionary).toArray();
 
-    let result: MultipleDictLookupResults[] = [];
+    return iif(() => notCachedDictionary.length > 0,
+      this.apiCoreService.dictionariesLookup(notCachedDictionary),
+      of([])
+      ).pipe(
+          map((result: MultipleDictLookupResults[])=> {
+            for (let newDictionary of result) {
+              DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
+            }
 
-    if (notCachedDictionary.length > 0) {
-      result = await this.apiCoreService.dictionariesLookup(notCachedDictionary).toPromise();
-    }
-
-    for (let newDictionary of result) {
-      DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
-    }
-
-    for (let oldDictionary of cachedDictionary) {
-      result.push(DictionaryService.dictionaryCache.get(oldDictionary));
-    }
-
-    return result;
+            for (let oldDictionary of cachedDictionary) {
+              result.push(DictionaryService.dictionaryCache.get(oldDictionary));
+            }
+            return result;
+          })
+      )
   }
 
   /** Get Dictionary Lookup
    * @return HTTP get object containing dictionary items in User Fields
    */
-  public async getDictionaryLookup(dictionary): Promise<DictLookupResults> {
+  public getDictionaryLookup(dictionary): Observable<DictLookupResults> {
     const body = {
       DictNum: dictionary.Dictionary,
       LookupID: dictionary.DictLookupID,
@@ -98,8 +99,7 @@ export class DictionaryService {
       SortColumn: 0,
     };
 
-    let results = await this.apiCoreService.dictionaryLookup(body).toPromise();
-    return results;
+    return this.apiCoreService.dictionaryLookup(body);
   }
 
   /** getBatch - Gets page from paginated dictionary lookup

@@ -143,7 +143,7 @@ Build and Run your WebAPI code.
     FeatureLevel: FeatureLevel.Episode, // level of feature. Most of the modules are episode or encounter based. See the API Get call you added earlier. If its requires episode OID its episode based module.
     DefaultRoute: '/qualitymanagement/drugtherapy/', //"high level module"/"your module"/
     MidFMNumber: 18, // look at extended screen definitions at the bottom of the .ts file. Use 0 if form does not have user fields
-    GlobalReference: ['MIDDRUGE'], // look at extended screen definitions at the bottom of the .ts file. Do not specify if form does not have user fields
+    GlobalReference: ['MIDDRUG', 'MIDDRUGE'], // look at extended screen definitions at the bottom of the .ts file. Do not specify if form does not have user fields
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
         // essentially a route parameters with '|' separator. If form is encounter based you do not have to include episode id
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
@@ -464,14 +464,16 @@ Monitors: this.fb.array([]),
 3. Override loading local dictionary (if your grid have dictionary lookup columns)
 
 ```typescript
-  protected async loadLocalDictionaries(): Promise<void> {
-    let response = await this.dictionaryService.getDictionaries([DictionaryEnum.CritMonitors]);
+  protected loadLocalDictionaries() {
+    this.dictionaryService.getDictionaries([DictionaryEnum.CritMonitors]).pipe(
+      tap((response: MultipleDictLookupResults[]) => {
+        const responseLookup = from(response);
 
-    const responseLookup = from(response);
-
-    this.monitorsDataDict = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.CritMonitors)
-      .first() as DictLookupAndLookupResults;
+        this.monitorsDataDict = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.CritMonitors)
+          .first() as DictLookupAndLookupResults;
+      })
+    ).subscribe();
   }
 ```
 

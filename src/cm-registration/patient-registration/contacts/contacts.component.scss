@@ -76,3 +76,15 @@
 .custom-w-32-px {
   width: 32px;
 }
+
+@media (min-width: 1900px) {
+  .contact-expand-container {
+    height: 335px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .contact-expand-container {
+    height: 350px;
+  }
+}

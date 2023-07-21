@@ -48,8 +48,11 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
       this.fieldDataTypeProp = this.fieldData?.field?.Type;
       this.checkSpelling();
       if (this.fieldData?.isSecureComments) {
-        if (this.formControl?.value) {
-          this.secureCommentsDisplay = this.formControl.value.split('---')[2];
+        if (this.formControl && this.formControl?.value) {
+          this.secureCommentsDisplay =
+            this.formControl.value.indexOf('---') !== -1
+              ? this.formControl.value.split('---')[2]
+              : this.formControl.value;
         }
       }
     }
@@ -91,7 +94,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   onCommentIconClick() {
     const modalOptions = Utilities.getModalOptions<GridCommentComponent>(
       {
-        title: this.field?.data?.fieldName ?? 'Comments',
+        title: this.field?.data?.field?.Prompt || this.field?.data?.fieldName,
         subTitle: '',
         formControl: this.formControl,
         fieldData: this.fieldData,

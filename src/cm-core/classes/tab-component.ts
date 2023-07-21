@@ -345,16 +345,14 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
       // need to check each object and if we have a formArray then create a child array.
       const newItemTemplate = {};
       Object.assign(newItemTemplate, itemTemplate);
-      let x = null;
-      for (x in itemTemplate) {
-        if (newItemTemplate[x][0] && typeof newItemTemplate[x][1] !== 'function') {
-          if (newItemTemplate[x][1] && newItemTemplate[x][1][1]) {
-            if (typeof newItemTemplate[x][1][1] === 'function') {
-              continue;
-            }
+      let tempKeys = Object.keys(itemTemplate)
+      for (let index = 0; index < tempKeys?.length; index++ ){
+        if (newItemTemplate[tempKeys[index]][0] && typeof newItemTemplate[tempKeys[index]][1] !== 'function') {
+          if (newItemTemplate[tempKeys[index]][1] && newItemTemplate[tempKeys[index]][1][1] && typeof newItemTemplate[tempKeys[index]][1][1] === 'function') {
+            continue;
           }
           try {
-            newItemTemplate[x] = fb.array(newItemTemplate[x][0]);
+            newItemTemplate[tempKeys[index]] = fb.array(newItemTemplate[tempKeys[index]][0]);
           } catch (e) {
             console.log('Failed to fill last item due to array object definition.');
           }

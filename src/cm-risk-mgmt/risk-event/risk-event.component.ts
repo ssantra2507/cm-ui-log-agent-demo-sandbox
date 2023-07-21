@@ -9,6 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   AccessLogAction,
   MidasFunctions,
+  MultipleDictLookupResults,
   QualityManagementEvent,
   RiskManagementAttributionPhysicians,
   RiskQMLink,
@@ -19,7 +20,7 @@ import { DictionaryEnum, DictLookupAndLookupResults } from 'src/cm-core/classes/
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -140,6 +141,7 @@ export class RiskEventComponent
   public qmEvent = {} as QMEvent;
   /** Flag to determine if the QM Event Created successfully. Based on this flag, need to disable the copytoQM button when traversing from QM form back again on Close */
   public qmEventFromRiskCreated: boolean = false;
+  public isEventDataLoaded: boolean = false;
 
   /** Constructor for current instance
    * @param authenticationService is the authentication service
@@ -208,14 +210,14 @@ export class RiskEventComponent
   }
 
   /** Initialize current instance */
-  async ngOnInit() {
+  ngOnInit() {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show();
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
     this.riskEventForm = this.getDefaultRiskEventForm();
     this.riskEventModel = {};
-    await this.loadLocalDictionaries();
+    this.loadLocalDictionaries();
 
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
@@ -437,6 +439,7 @@ export class RiskEventComponent
   /** afterUserFieldsLoaded - perform acttion after userfield is loaded*/
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
     this.setRiskEvent();
+    this.isEventDataLoaded = true;
     if (!this.riskEvent._Abstract) {
       this.riskEvent._Abstract = '';
     }
@@ -598,6 +601,11 @@ export class RiskEventComponent
 
     // Build the local risk event object.
     this.buildRiskEvent();
+
+    // Terrible hack needed.
+    // Must recurse through all entries in form to individually update validity
+    // before saving to make sure the form is not valid if any control needs validity updated.
+    updateFormValidity(this.riskEventForm);
 
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
@@ -976,23 +984,25 @@ export class RiskEventComponent
   }
   /** gets all local dictionaries needed for this form. */
 
-  protected async loadLocalDictionaries() {
-    let response = await this.dictionaryService.getDictionaries([
-      DictionaryEnum.Interventions,
-      DictionaryEnum.Dispositions,
-      DictionaryEnum.Departments,
-    ]);
-    const responseLookup = from(response);
+  protected loadLocalDictionaries() {
+    this.dictionaryService
+      .getDictionaries([DictionaryEnum.Interventions, DictionaryEnum.Dispositions, DictionaryEnum.Departments])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
 
-    this.interventions = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Interventions)
-      .first() as DictLookupAndLookupResults;
-    this.dispositions = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Dispositions)
-      .first() as DictLookupAndLookupResults;
-    this.departments = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Departments)
-      .first() as DictLookupAndLookupResults;
+          this.interventions = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Interventions)
+            .first() as DictLookupAndLookupResults;
+          this.dispositions = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Dispositions)
+            .first() as DictLookupAndLookupResults;
+          this.departments = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Departments)
+            .first() as DictLookupAndLookupResults;
+        })
+      )
+      .subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -1012,7 +1022,7 @@ export class RiskEventComponent
       '|' +
       parameters.EpisodeOID +
       '|' +
-      parameters.NonPatientNameParam;
+      this.validateNonPatientName(parameters.NonPatientNameParam);
 
     const route = '/risk-mgmt/event/' + componentKey.split('|').join('/');
     const pillParams = { Name: 'Risk Event - Entry', Description: '', Route: route, componentKey };
@@ -1157,7 +1167,10 @@ export class RiskEventComponent
     if (this.riskEventForm.get('EventNo').value) {
       if (this.riskEventForm.get('EventNo').value.length > 0) {
         this.riskEventService
-          .isRiskManagementIncidentUnique(this.riskEventForm.get('OID').value, this.riskEventForm.get('EventNo').value)
+          .isRiskManagementIncidentUnique(
+            this.riskEventForm.get('OID')?.value,
+            this.riskEventForm.get('EventNo')?.value
+          )
           .subscribe((res) => {
             // JT 2020-03-13 only update the control if something changed on its status.
             this.duplicateEventNo = !res;
@@ -1738,5 +1751,11 @@ export class RiskEventComponent
     this.qmEvent.Events.push(this.qmEventData);
     // Save the QM Entry
     this.qmEvent.ExtScreenID = '';
+  }
+
+  private validateNonPatientName(nonPatientName: string): string {
+    if (nonPatientName) {
+      return nonPatientName.indexOf('/') === -1 ? nonPatientName : encodeURIComponent(nonPatientName);
+    }
   }
 }

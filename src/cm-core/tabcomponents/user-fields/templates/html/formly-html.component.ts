@@ -5,7 +5,8 @@ import { DomSanitizer } from '@angular/platform-browser';
 /** Formly custom HTML component delaration */
 @Component({
   selector: 'formly-field-custom-html',
-  template: ' <div id="{{ this.field.id }}-html" style="white-space: normal" [innerHTML]="this.htmlCode"></div> ',
+  template:
+    ' <div id="{{ this.field.id }}-html" style="white-space: normal; padding-top: 5px;" [innerHTML]="this.htmlCode"></div> ',
   styles: [],
 })
 

@@ -7,23 +7,21 @@ import { FormlyBaseComponent } from '../formly-base.component';
   styleUrls: ['./formly-checkbox.component.scss'],
   template: `
     <ng-container *ngIf="!fieldData.inGrid; else ngCheckboxGridWrapperTemplate">
-      <div class="form-check form-check-inline">
-        <div class="col form-icon-wrapper pl-0">
-          <div class="row flex-nowrap">
-            <div class="col">
-              <input
-                type="checkbox"
-                [attr.grid-name]="gridName"
-                [attr.grid-field-name]="fieldID"
-                class="form-check-input check-inline"
-                [class.is-invalid]="showError"
-                [indeterminate]="to.indeterminate && formControl.value === null"
-                [formControl]="formControl"
-                [formlyAttributes]="field"
-                (change)="onChange()"
-              />
-            </div>
-            <div class="col-3 pl-1" style="padding-top: 0.4rem !important;">
+      <div class="form-check form-check-inline check-input-margin">
+        <div class="form-icon-wrapper">
+          <div class="row-fluid d-flex">
+            <input
+              type="checkbox"
+              [attr.grid-name]="gridName"
+              [attr.grid-field-name]="fieldID"
+              class="form-check-input check-inline"
+              [class.is-invalid]="showError"
+              [indeterminate]="to.indeterminate && formControl.value === null"
+              [formControl]="formControl"
+              [formlyAttributes]="field"
+              (change)="onChange()"
+            />
+            <div class="common-icon-padding">
               <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
             </div>
           </div>

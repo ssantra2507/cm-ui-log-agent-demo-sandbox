@@ -29,6 +29,8 @@ export class Navigation {
   formOID: number;
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
+  /** User selected Definition value */
+  userSelectedValue: String;
 
   /** navigation class constructor.
    * @param toastr the toast service
@@ -72,7 +74,8 @@ export class Navigation {
     messageRef: BsModalRef,
     modalRef?: BsModalRef,
     navParams?: {},
-    formOID = 0
+    formOID = 0,
+    userSelectedValue?: string
   ) {
     this.messageRef = messageRef;
     this.functioncode = functioncode;
@@ -82,6 +85,7 @@ export class Navigation {
     this.nonpatientName = nonpatientName ? nonpatientName : '0';
     this.navParams = navParams ? navParams : {};
     this.formOID = formOID ? formOID : 0;
+    this.userSelectedValue = userSelectedValue;
     if (modalRef) {
       this.modalRef = modalRef;
     }
@@ -181,7 +185,10 @@ export class Navigation {
       routeparams[3] = this.episodeOID;
     }
     if (!checkLock || !lockCheckID) {
-      this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+      this.router.navigate(routeparams, {
+        state: { navParams: this.navParams },
+        queryParams: { definitionValue: this.userSelectedValue },
+      });
       this.close();
     } else if (globref === 'MIDFOC') {
       // This is a Focus Form
@@ -199,7 +206,10 @@ export class Navigation {
         if (initResponse?.LockID !== 0) {
           // Not Locked!
           this.close();
-          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.router.navigate(routeparams, {
+            state: { navParams: this.navParams },
+            queryParams: { definitionValue: this.userSelectedValue },
+          });
         } else {
           const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);
           if (initResponse?.EpisodeOID === 0) {

@@ -18,8 +18,6 @@ import { RGPhysiciansDirectivesComponent } from './patient-registration/physicia
 import { RGDemographicsComponent } from './patient-registration/demographics/demographics.component';
 import { RegistrationRoutingModule } from './registration-routing.module';
 import { RegistrationComponent } from './patient-registration/registration.component';
-
-
 @NgModule({
   declarations: [
     RegistrationComponent,

@@ -1,5 +1,5 @@
 <div class="col ps-0">
-  <div class="row flex-nowrap">
+  <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
     <div class="col form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid }">
       <cm-comment
         *ngIf="!fieldData.inGrid"
@@ -46,7 +46,13 @@
         ></button>
       </div>
     </div>
-    <div *ngIf="!fieldData.inGrid" class="col-3 ps-2">
+    <div
+      *ngIf="
+        (!fieldData.inGrid && !this.fieldData?.field?.Column) ||
+        (this.fieldData?.field?.Column && fieldData.rulesDisplayData.length)
+      "
+      class="col-3 ps-2"
+    >
       <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
     </div>
   </div>

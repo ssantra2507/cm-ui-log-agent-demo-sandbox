@@ -9,6 +9,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   AccessLogAction,
   DictTerm,
+  MultipleDictLookupResults,
   PatientPatientIDNumbers,
   UIUXHasFacility,
   UIUXPatRegIDTypes,
@@ -35,6 +36,7 @@ import {
   PatientService,
   RegistrationService,
 } from 'src/cm-services/public-api';
+import { tap } from 'rxjs';
 
 type navParams = { firstName: string; lastName: string };
 type stateNavParams = { navParams: navParams };
@@ -898,7 +900,7 @@ export class RegistrationComponent
   }
 
   /** gets all local dictionaries needed for this form. */
-  protected async loadLocalDictionaries(): Promise<void> {
+  protected loadLocalDictionaries() {
     this.subSink.sink = this.registrationService.getIDTypes().subscribe((responseTypes: UIUXPatRegIDTypes) => {
       this.idType = responseTypes;
       // Filter out UNV (Universal ID)
@@ -907,7 +909,7 @@ export class RegistrationComponent
       this.updateFacilityState();
     });
 
-    let response = await this.dictionaryService.getDictionaries([
+    this.dictionaryService.getDictionaries([
       DictionaryEnum.InsCoverageOpt,
       DictionaryEnum.InsReimbType,
       DictionaryEnum.InsGroupId,
@@ -918,39 +920,42 @@ export class RegistrationComponent
       DictionaryEnum.States,
       DictionaryEnum.Facilities,
       DictionaryEnum.AdvanceDirective,
-    ]);
-    const responseLookup = from(response);
+    ]).pipe(
+      tap((response: MultipleDictLookupResults[]) => {
+        const responseLookup = from(response);
 
-    this.facilities = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Facilities)
-      .first() as DictLookupAndLookupResults;
-    this.advanceDirective = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.AdvanceDirective)
-      .first() as DictLookupAndLookupResults;
-    this.states = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.States)
-      .first() as DictLookupAndLookupResults;
-    this.relationship = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.Relationship)
-      .first() as DictLookupAndLookupResults;
-    this.contactType = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.ContactType)
-      .first() as DictLookupAndLookupResults;
-    this.insPayer = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.InsPayer)
-      .first() as DictLookupAndLookupResults;
-    this.insStatus = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.InsStatus)
-      .first() as DictLookupAndLookupResults;
-    this.insGroupId = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.InsGroupId)
-      .first() as DictLookupAndLookupResults;
-    this.insReimbType = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.InsReimbType)
-      .first() as DictLookupAndLookupResults;
-    this.insCoverageOpt = responseLookup
-      .where((r) => r.DictNum === DictionaryEnum.InsCoverageOpt)
-      .first() as DictLookupAndLookupResults;
+        this.facilities = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.Facilities)
+          .first() as DictLookupAndLookupResults;
+        this.advanceDirective = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.AdvanceDirective)
+          .first() as DictLookupAndLookupResults;
+        this.states = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.States)
+          .first() as DictLookupAndLookupResults;
+        this.relationship = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.Relationship)
+          .first() as DictLookupAndLookupResults;
+        this.contactType = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.ContactType)
+          .first() as DictLookupAndLookupResults;
+        this.insPayer = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.InsPayer)
+          .first() as DictLookupAndLookupResults;
+        this.insStatus = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.InsStatus)
+          .first() as DictLookupAndLookupResults;
+        this.insGroupId = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.InsGroupId)
+          .first() as DictLookupAndLookupResults;
+        this.insReimbType = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.InsReimbType)
+          .first() as DictLookupAndLookupResults;
+        this.insCoverageOpt = responseLookup
+          .where((r) => r.DictNum === DictionaryEnum.InsCoverageOpt)
+          .first() as DictLookupAndLookupResults;
+      })
+    ).subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {

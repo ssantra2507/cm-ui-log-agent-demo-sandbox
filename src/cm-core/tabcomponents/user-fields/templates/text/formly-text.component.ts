@@ -8,7 +8,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   selector: 'formly-field-custom-text',
   template: `
     <div class="col">
-      <div class="row flex-nowrap">
+      <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pl-0 form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid, 'pr-1': !fieldData.inGrid }">
           <cm-text
             [formControl]="formControl"
@@ -34,7 +34,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [currency]="this.fieldData && this.fieldData.isCurrency ? true : false"
           ></cm-text>
           <span
-            *ngIf="formControl.status === 'INVALID'"
+            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid"
             class="text-invalid"
             [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
           >

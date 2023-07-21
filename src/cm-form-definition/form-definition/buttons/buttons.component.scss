@@ -1,0 +1,12 @@
+.button-pad {
+  margin-right: 16px;
+}
+
+.pad {
+  padding-right: 3.4%;
+  position: relative;
+  top: 25px;
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1050px) and (orientation: portrait) {
+    padding-right: 2.6%;
+  }
+}
