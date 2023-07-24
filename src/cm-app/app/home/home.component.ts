@@ -19,7 +19,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { PillEntity } from 'src/cm-model/public-api';
-import { DashboardService, WidgetType } from 'src/cm-services/app/dashboard.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import {
   AuthenticationService,
   CoreService,
@@ -175,7 +175,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
       if (this.modalService.getModalsCount() === 0) {
         finishedSubscriber.unsubscribe();
         if (this.bsModalRef.content.formSaved && this.bsModalRef.content.selectedWidgetType) {
-          let widgetType: WidgetType = this.bsModalRef.content.selectedWidgetType;
+          // let widgetType: WidgetType = this.bsModalRef.content.selectedWidgetType;
           // if (!this.dashboardService.activeDashboard.Widgets) {
           //   this.dashboardService.activeDashboard.Widgets = [];
           // }

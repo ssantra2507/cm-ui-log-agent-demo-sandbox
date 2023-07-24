@@ -1,6 +1,5 @@
 import { EventEmitter, Injectable } from '@angular/core';
 import { GridsterConfig, GridsterItem, GridsterItemComponentInterface } from 'angular-gridster2/public_api';
-import { from } from 'linq-to-typescript';
 import { UIUXDashboardsDashboard, UIUXDashboardsDashboardWidget } from 'projects/cm-midas-api';
 import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
 import { LocalStorageService } from '../core/local-storage.service';
