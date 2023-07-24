@@ -72,6 +72,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public timeoutDisplay: string;
 
   private deleteDashboardMenu: MenuItem;
+    /** homePageMaintenanceAccess is a boolean to determine whether or not the user should have access to home page maintenance */
+    homePageMaintenanceAccess: boolean;
 
   /** constructor for the header component
    */
@@ -94,9 +96,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    *  this function gets the user's password information and also starts the menubar functionality
    */
   async ngOnInit() {
-    if (this.authenticationService.isAppModeCM()) {
-      await this.dashboardService.loadDashboardsList();
-    }
     this.windowWidth = window.innerWidth;
     this.midasUser = this.authenticationService.getUser();
 
@@ -109,6 +108,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     // Set Mega Menu
     this.megaMenuItems = this.menuService.getMegaMenuItems();
 
+    this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'HPM',
+      true,
+      false
+    );
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
@@ -122,11 +126,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.changeDetector.detectChanges();
     });
 
-    this.subSink.sink = this.dashboardService.activeDashboardChanged.subscribe((dashboard) => {
-      this.menuItemsCenter[0].label = dashboard.Title;
-      this.menuItemsCenter[0].id = dashboard.OID.toString();
-      this.deleteDashboardMenu.disabled = this.dashboardService.dashboards.length <= 1;
-    });
+    // this.subSink.sink = this.dashboardService.activeDashboardChanged.subscribe((dashboard) => {
+    //   this.menuItemsCenter[0].label = dashboard.Title;
+    //   this.menuItemsCenter[0].id = dashboard.OID.toString();
+    //   this.deleteDashboardMenu.disabled = this.dashboardService.dashboards.length <= 1;
+    // });
 
     this.subSink.sink = this.authenticationService.sideBarVisibilityChanged.subscribe(() => {
       this.changeDetector.detectChanges();
@@ -217,13 +221,77 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     //  Show Active Dashboard in Header Menu
     this.menuItemsCenter = [
       {
-        label: this.dashboardService?.activeDashboard?.Title,
+        label: 'Home',
         styleClass: 'text-center  no-drop-down',
         icon: this.isIPadScreen ? 'fa fa-home' : '',
         routerLink: '/home',
         items: [],
       },
     ];
+    // //  List All Dashboards in Sub Menu
+    // if (this.dashboardService.dashboards?.length > 0) {
+    //   for (let dashboard of this.dashboardService.dashboards) {
+    //     this.menuItemsCenter[0].items.push({
+    //       label: dashboard.Title,
+    //       id: dashboard.OID.toString(),
+    //       command: () => {
+    //         this.dashboardService.activeDashboard = dashboard;
+    //       },
+    //       routerLink: '/home',
+    //     });
+    //   }
+    // }
+
+    // this.menuItemsCenter[0].items.push({
+    //   separator: true,
+    // });
+
+    // this.menuItemsCenter[0].items.push({
+    //   label: 'New Dashboard',
+    //   command: () => {
+    //     let newDashboardName = prompt('Enter name for new dashboard');
+    //     if (newDashboardName && !this.dashboardService.dashboards.find((d) => d.Title === newDashboardName)) {
+    //       let newDashboard = this.dashboardService.addDashboard(newDashboardName);
+    //       this.menuItemsCenter[0].items?.unshift({
+    //         label: newDashboardName,
+    //         id: newDashboard.OID.toString(),
+    //         command: () => {
+    //           this.dashboardService.activeDashboard = newDashboard;
+    //         },
+    //       });
+    //     }
+    //   },
+    // });
+
+    // this.menuItemsCenter[0].items.push({
+    //   label: 'Rename Dashboard',
+    //   command: () => {
+    //     let newDashboardName = prompt('Enter new name for the dashboard');
+    //     if (newDashboardName && !this.dashboardService.dashboards.find((d) => d.Title === newDashboardName)) {
+    //       this.menuItemsCenter[0].label = newDashboardName;
+    //       this.menuItemsCenter[0].items.find((mi) => mi.label === this.dashboardService.activeDashboard.Title).label =
+    //         newDashboardName;
+    //       this.dashboardService.renameDashboard(newDashboardName);
+    //     }
+    //   },
+    // });
+
+    // this.deleteDashboardMenu = {
+    //   label: 'Delete Active Dashboard',
+    //   disabled: this.dashboardService?.dashboards?.length <= 1,
+    //   command: () => {
+    //     let dashboardToRemove = this.dashboardService.activeDashboard;
+    //     if (confirm(`Are you sure you want to delete dashboard ${dashboardToRemove.Title}?`)) {
+    //       this.dashboardService.deleteDashboard(dashboardToRemove);
+    //       this.menuItemsCenter[0].items.splice(
+    //         this.menuItemsCenter[0].items.findIndex((mi) => mi.label === dashboardToRemove.Title),
+    //         1
+    //       );
+    //     }
+    //   },
+    // };
+    // // Push DELETE item manually to allow disabled attribute to update dynamically
+    // this.menuItemsCenter[0].items.push(this.deleteDashboardMenu);
 
     if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)) {
       this.menuItemsCenter = this.menuItemsCenter.concat({

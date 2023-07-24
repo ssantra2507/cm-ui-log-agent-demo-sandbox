@@ -57,36 +57,36 @@ export class DashboardService {
   /** SETTER for activeDashboard property
    * @param UIUXDashboardsDashboard instance
    */
-  public set activeDashboard(dashboard: UIUXDashboardsDashboard) {
-    this._activeDashboard = dashboard;
-    this.storageService.setItem('ActiveDashboard', dashboard.OID);
-    this.activeDashboardChanged.emit(this._activeDashboard);
-  }
+  // public set activeDashboard(dashboard: UIUXDashboardsDashboard) {
+  //   this._activeDashboard = dashboard;
+  //   this.storageService.setItem('ActiveDashboard', dashboard.OID);
+  //   this.activeDashboardChanged.emit(this._activeDashboard);
+  // }
 
-  /** GETTER for activeDashboard property
-   * @returns UIUXDashboardsDashboard instance
-   */
-  public get activeDashboard(): UIUXDashboardsDashboard {
-    return this._activeDashboard;
-  }
+  // /** GETTER for activeDashboard property
+  //  * @returns UIUXDashboardsDashboard instance
+  //  */
+  // public get activeDashboard(): UIUXDashboardsDashboard {
+  //   return this._activeDashboard;
+  // }
 
-  /** loadDashboardsList - Loads dashboards from server */
-  public async loadDashboardsList() {
-    // Get list of dashboards from server
-    // (if no dashboards exist, server method creates/returns default HOME dashboard)
-    let response = await this.homeService.getDashboards().toPromise();
-    // build array of dashboards
-    this.dashboards = response?.Dashboards;
-    // this.reorderDashboards();
-    // get current (active) dashboard
-    let oid = this.storageService.getItemAsValue<number>('ActiveDashboard');
-    this._activeDashboard = this.dashboards?.find((d) => d.OID === oid);
-    // If no active dashboard, set to first one in list
-    if (!this._activeDashboard) {
-      this._activeDashboard = this.dashboards.find((d) => d.Active) ?? this.dashboards[0];
-    }
-    this.activeDashboardChanged.emit(this._activeDashboard);
-  }
+  // /** loadDashboardsList - Loads dashboards from server */
+  // public async loadDashboardsList() {
+  //   // Get list of dashboards from server
+  //   // (if no dashboards exist, server method creates/returns default HOME dashboard)
+  //   let response = await this.homeService.getDashboards().toPromise();
+  //   // build array of dashboards
+  //   this.dashboards = response?.Dashboards;
+  //   this.reorderDashboards();
+  //   // get current (active) dashboard
+  //   let oid = this.storageService.getItemAsValue<number>('ActiveDashboard');
+  //   this._activeDashboard = this.dashboards?.find((d) => d.OID === oid);
+  //   // If no active dashboard, set to first one in list
+  //   if (!this._activeDashboard) {
+  //     this._activeDashboard = this.dashboards.find((d) => d.Active) ?? this.dashboards[0];
+  //   }
+  //   this.activeDashboardChanged.emit(this._activeDashboard);
+  // }
 
   // /** addDashboard - Creates New Dashboard (local instance only)
   //  * @param dashboardName - String - Name of Dashboard
@@ -104,13 +104,13 @@ export class DashboardService {
   //   newDashboard.Widgets = [];
   //   this.dashboards.push(newDashboard);
   //   // Set active dashboard to newly added (blank) dashboard
-  //   this.activeDashboard = newDashboard;
+  //   // this.activeDashboard = newDashboard;
   //   return newDashboard;
   // }
 
-  // /** renameDashboard - Renames Dashboard
-  //  * @param dashboardName - String - New Name of Dashboard
-  //  */
+  /** renameDashboard - Renames Dashboard
+   * @param dashboardName - String - New Name of Dashboard
+   */
   // public renameDashboard(dashboardName: string): void {
   //   // Update local instance
   //   this.activeDashboard.Title = dashboardName;
@@ -121,9 +121,9 @@ export class DashboardService {
   //   }
   // }
 
-  // /** deleteDashboard - Deletes Dashboard
-  //  * @param UIUXDashboardsDashboard instance
-  //  */
+  /** deleteDashboard - Deletes Dashboard
+   * @param UIUXDashboardsDashboard instance
+   */
   // public deleteDashboard(dashboard: UIUXDashboardsDashboard): void {
   //   // Update local instance
   //   this.dashboards.splice(
@@ -139,7 +139,7 @@ export class DashboardService {
   //   this.activeDashboard = this.dashboards[0];
   // }
 
-  /** saveActiveDashboard - Saves Active Dashboard */
+  // /** saveActiveDashboard - Saves Active Dashboard */
   // public saveActiveDashboard(): void {
   //   // Update server, no wait
   //   this.homeService.setDashboard(this._activeDashboard).subscribe((response) => {
