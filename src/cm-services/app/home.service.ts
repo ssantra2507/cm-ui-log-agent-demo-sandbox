@@ -10,8 +10,6 @@ import {
   MsgBoardLogOnMessages,
   ReminderNoteUserNotes,
   SystemInfo,
-  UIUXDashboardList,
-  UIUXDashboardsDashboard,
 } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { ReminderNote, UserSettings } from 'src/cm-model/public-api';
