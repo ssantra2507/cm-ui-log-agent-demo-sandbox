@@ -52,11 +52,11 @@ export class AddWidgetComponent implements OnInit {
   /** Initialize current instance */
   ngOnInit() {
     this.midasUser = this.authenticationService.getUser();
-    if (this.midasUser && this.midasUser.Preferences) {
-      this.clientUsername = this.midasUser.Preferences.ClientsOnlyUsername;
-      this.clientPassword = this.midasUser.Preferences.ClientsOnlyPassword;
-      this.rssFeed = this.midasUser.Preferences.Feed.URL;
-      this.showFeed = this.midasUser.Preferences.Feed.EnableFeed;
+    if (this.midasUser && this.midasUser?.Preferences) {
+      this.clientUsername = this.midasUser?.Preferences?.ClientsOnlyUsername;
+      this.clientPassword = this.midasUser?.Preferences?.ClientsOnlyPassword;
+      this.rssFeed = this.midasUser?.Preferences?.Feed?.URL;
+      this.showFeed = this.midasUser?.Preferences?.Feed?.EnableFeed;
     }
     this.widgetsList = this.dashboardService.getWidgetsList();
     if (this.selectedWidgetOptions) {
@@ -157,14 +157,14 @@ export class AddWidgetComponent implements OnInit {
   }
     /** Toggle flag that indicates whether RSS feed should be shown */
     ToggleFeed() {
-      document.getElementById('ConfigSaveButton').removeAttribute('disabled');
+      document.getElementById('ConfigSaveButton')?.removeAttribute('disabled');
       if (!this.showFeed) {
         if (this.rssFeed) {
           if (this.rssFeed.OID < 1) {
-            document.getElementById('ConfigSaveButton').setAttribute('disabled', 'disabled');
+            document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
           }
         } else {
-          document.getElementById('ConfigSaveButton').setAttribute('disabled', 'disabled');
+          document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
         }
       }
     }
