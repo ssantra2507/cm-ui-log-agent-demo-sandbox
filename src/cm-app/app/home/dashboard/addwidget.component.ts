@@ -4,10 +4,9 @@ import { DictTerm } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService, WidgetOption, WidgetType } from 'src/cm-services/app/dashboard.service';
-import { IndicatorWidgetSettingsComponent } from './indicatorWidgetSettings.Component';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
-
+import { IndicatorWidgetSettingsComponent } from './indicatorWidgetSettings.Component';
 /** Component Declarator for Settings component */
 @Component({
   selector: 'cm-add-widget',
