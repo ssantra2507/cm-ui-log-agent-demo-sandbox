@@ -281,7 +281,6 @@ export class HomeService {
       midasUser.Preferences.Feed.URL = rssFeed;
       midasUser.Preferences.ClientsOnlyUsername = clientUsername;
       midasUser.Preferences.ClientsOnlyPassword = clientPassword;
-  
       return this.apiHomeService.setPreferences(midasUser.Preferences);
     }
 

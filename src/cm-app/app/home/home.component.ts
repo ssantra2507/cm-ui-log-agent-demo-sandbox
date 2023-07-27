@@ -16,6 +16,7 @@ import { FunctionLevel, MidasFunctions, MsgBoardLogOnMessages } from 'projects/c
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { BehaviorSubject } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, PillEntity } from 'src/cm-model/public-api';
@@ -30,7 +31,6 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { AddWidgetComponent } from './dashboard/addwidget.component';
-import { BehaviorSubject } from 'rxjs';
 
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
@@ -59,13 +59,10 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   midasUser: MidasUser;
   /** object containing board messages */
   boardMessages: MsgBoardLogOnMessages;
-
   /** Flag indicating whether RSS info should be displayed */
   showRSS: boolean;
-  
   /** object containing modal panel */
   private bsModalRef: BsModalRef;
-
   private isInEditMode: boolean = false;
   showEditor:boolean= false;
   // public editModeChangeEvent: EventEmitter<boolean> = new EventEmitter<boolean>();
@@ -173,12 +170,10 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
         );
       }
     }
-  
     /** Store modified Home Page Details, reformat lay-out if needed */
     setUserHomeDetails() {
       this.showRSS = this.midasUser.Preferences.Feed.EnableFeed;
     }
-  
     /** Get Board Messages for Home Page
      */
     public getBoardMessages(): void {
@@ -202,7 +197,6 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
             }
     });
   }
-
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    */
   initializePageTracking() {
@@ -215,11 +209,9 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     // Special case for the homepage - its tab is never visible. Home can be selected by clicking the top level home button.
     this.hideSelf();
   }
-
   protected getDataToStore() {
     return null;
   }
-
   /** processAccessGUID - Checks to see if there is an access GUID and if so, queries the database to see if the login information is valid.
    * If so, routes to destination. If not, rejects redirect attempt.
    * @param accessGUID - String - The Hexadecimal GUID from an e-mail (or potential other future project) to securely access features in CM

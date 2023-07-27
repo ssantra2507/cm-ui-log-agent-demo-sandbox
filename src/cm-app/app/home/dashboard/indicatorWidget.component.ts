@@ -11,14 +11,12 @@ import CustomStore from 'devextreme/data/custom_store';
 import DataSource from 'devextreme/data/data_source';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, SmarTrackCompileGINDIndicator } from 'projects/cm-midas-api';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { ReportsService } from 'projects/cm-midas-api/api/reports.service';
 import { SmarTrackCompileGINDInput } from 'projects/cm-midas-api/model/smarTrackCompileGINDInput';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, tap } from 'rxjs/operators';
 import { BaseWidgetComponent } from './basewidget.component';
-// import { IndicatorWidgetSettingsComponent } from './indicatorWidgetSettings.component';
 
 @Component({
   selector: 'cm-indicator-widget',
