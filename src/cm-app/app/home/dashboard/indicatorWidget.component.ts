@@ -18,7 +18,7 @@ import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, tap } from 'rxjs/operators';
 import { BaseWidgetComponent } from './basewidget.component';
-import { IndicatorWidgetSettingsComponent } from './indicatorWidgetSettings.component';
+// import { IndicatorWidgetSettingsComponent } from './indicatorWidgetSettings.component';
 
 @Component({
   selector: 'cm-indicator-widget',
@@ -200,45 +200,45 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
   }
 
   /** Methhod to change the Indicator Settings and save them */
-  private onSettingsClick(): void {
-    const modalOptions = Utilities.getModalOptions<IndicatorWidgetSettingsComponent>(
-      {
-        isEditMode: true,
-        indicatorWidgetSettingModel: this.options,
-      },
-      'patient-lookup-modal'
-    );
-    let bsModalRef = this.modalService.show(IndicatorWidgetSettingsComponent, modalOptions);
+  // private onSettingsClick(): void {
+  //   const modalOptions = Utilities.getModalOptions<IndicatorWidgetSettingsComponent>(
+  //     {
+  //       isEditMode: true,
+  //       indicatorWidgetSettingModel: this.options,
+  //     },
+  //     'patient-lookup-modal'
+  //   );
+  //   let bsModalRef = this.modalService.show(IndicatorWidgetSettingsComponent, modalOptions);
 
-    const finishedSubscriber = bsModalRef.content.savedSettings.subscribe(() => {
-      if (bsModalRef.content?.savedSettings) {
-        this.options = bsModalRef.content.indicatorWidgetSettingModel;
-        this.getData();
-        this.indicatorChart?.instance?.refresh();
-        this.changeDetector.detectChanges();
-      }
-      finishedSubscriber.unsubscribe();
-    });
-  }
+  //   const finishedSubscriber = bsModalRef.content.savedSettings.subscribe(() => {
+  //     if (bsModalRef.content?.savedSettings) {
+  //       this.options = bsModalRef.content.indicatorWidgetSettingModel;
+  //       this.getData();
+  //       this.indicatorChart?.instance?.refresh();
+  //       this.changeDetector.detectChanges();
+  //     }
+  //     finishedSubscriber.unsubscribe();
+  //   });
+  // }
 
-  public toolbarMenuSelected(event: CustomEvent): void {
-    switch (event.detail) {
-      case 'downloadImage': {
-        this.indicatorChart?.instance?.exportTo(this.getChartTitle(), 'png');
-        break;
-      }
-      case 'downloadData': {
-        Utilities.exportCSVFile(this.indData, this.getChartTitle());
-        break;
-      }
-      case 'settings': {
-        this.onSettingsClick();
-        break;
-      }
-      case 'removeWidget': {
-        this.removeWidget();
-        break;
-      }
-    }
-  }
+  // public toolbarMenuSelected(event: CustomEvent): void {
+  //   switch (event.detail) {
+  //     case 'downloadImage': {
+  //       this.indicatorChart?.instance?.exportTo(this.getChartTitle(), 'png');
+  //       break;
+  //     }
+  //     case 'downloadData': {
+  //       Utilities.exportCSVFile(this.indData, this.getChartTitle());
+  //       break;
+  //     }
+  //     case 'settings': {
+  //       this.onSettingsClick();
+  //       break;
+  //     }
+  //     case 'removeWidget': {
+  //       this.removeWidget();
+  //       break;
+  //     }
+  //   }
+  // }
 }

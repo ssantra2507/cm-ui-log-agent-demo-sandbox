@@ -37,7 +37,7 @@ export class MessagesWidgetComponent extends BaseWidgetComponent<null> implement
     return mom.format('MM/DD/YYYY hh:mm A');
   }
 
-  public toolbarMenuSelected(): void {
-    this.removeWidget();
-  }
+  // public toolbarMenuSelected(): void {
+  //   this.removeWidget();
+  // }
 }

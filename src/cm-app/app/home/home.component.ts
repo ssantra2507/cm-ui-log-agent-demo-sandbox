@@ -12,23 +12,25 @@ import { GridsterConfig, GridsterItem } from 'angular-gridster2';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { FunctionLevel, MidasFunctions } from 'projects/cm-midas-api';
+import { FunctionLevel, MidasFunctions, MsgBoardLogOnMessages } from 'projects/cm-midas-api';
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
-import { PillEntity } from 'src/cm-model/public-api';
+import { MidasUser, PillEntity } from 'src/cm-model/public-api';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import {
   AuthenticationService,
   CoreService,
   EncounterService,
+  HomeService,
   LockingService,
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
 import { AddWidgetComponent } from './dashboard/addwidget.component';
+import { BehaviorSubject } from 'rxjs';
 
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
@@ -53,34 +55,43 @@ interface HyperlinkObject {
 
 /** Properties for the Home Page */
 export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, OnDestroy {
+  /** User preferences object */
+  midasUser: MidasUser;
+  /** object containing board messages */
+  boardMessages: MsgBoardLogOnMessages;
+
+  /** Flag indicating whether RSS info should be displayed */
+  showRSS: boolean;
+  
   /** object containing modal panel */
   private bsModalRef: BsModalRef;
 
   private isInEditMode: boolean = false;
+  showEditor:boolean= false;
+  // public editModeChangeEvent: EventEmitter<boolean> = new EventEmitter<boolean>();
 
-  public editModeChangeEvent: EventEmitter<boolean> = new EventEmitter<boolean>();
+  // public get showEditor(): boolean {
+  //   return this.isInEditMode;
+  // }
 
-  public get showEditor(): boolean {
-    return this.isInEditMode;
-  }
+  // public set showEditor(value: boolean) {
+  //   this.isInEditMode = value;
+  //   this.dashboardOptions.draggable.enabled = this.isInEditMode;
+  //   this.dashboardOptions.resizable.enabled = this.isInEditMode;
 
-  public set showEditor(value: boolean) {
-    this.isInEditMode = value;
-    this.dashboardOptions.draggable.enabled = this.isInEditMode;
-    this.dashboardOptions.resizable.enabled = this.isInEditMode;
-
-    if (this.dashboardOptions?.api?.optionsChanged) {
-      this.dashboardOptions.api.optionsChanged();
-    }
-    this.editModeChangeEvent.emit(this.isInEditMode);
-    // if (!this.isInEditMode) {
-    //   this.dashboardService.saveActiveDashboard();
-    // }
-  }
+  //   if (this.dashboardOptions?.api?.optionsChanged) {
+  //     this.dashboardOptions.api.optionsChanged();
+  //   }
+  //   this.editModeChangeEvent.emit(this.isInEditMode);
+  //   // if (!this.isInEditMode) {
+  //   //   this.dashboardService.saveActiveDashboard();
+  //   // }
+  // }
 
   public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
 
   public dashboardOptions: GridsterConfig;
+  public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
   /** Construct Home Page
    * @param authenticationService is the service that manages authentication
@@ -106,31 +117,27 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     private lockingService: LockingService,
     private encounterService: EncounterService,
     public dashboardService: DashboardService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    public homeService: HomeService,
   ) {
     super(openItemsService, modalService, router);
   }
 
   /** Initialize Home Page */
   ngOnInit() {
-    this.dashboardOptions = this.dashboardService.getDashboardOptions();
-    this.dashboardOptions.itemResizeCallback = (item) => {
-      this.resizeEvent.emit(item);
-    };
-
-    this.dashboardOptions.itemRemovedCallback = () => {
-      setTimeout(() => {
-        let elements = document.body.getElementsByTagName('gridster-preview');
-        if (elements?.length > 0) {
-          elements[0].remove(); //this is workaround of bug in gridster to display "preview" when widget removed.
-          //May cause issues in other places but did not see any so far.
-        }
-      }, 50);
-    };
-
+    this.midasUser = this.authenticationService.getUser();
     this.initializePageTracking();
+    if (this.midasUser) {
+      this.getUserPreferences();
+      this.getBoardMessages();
+    }
     this.ptService.clearPatient();
     this.ptService.clearLastPatient(); // clear the last patient so that when we're on the home page the patient lookup doesn't show a current patient.
+    this.homeService.loadRSSContents(this.midasUser.Preferences.Feed.URL);
+    this.homeService.updateWorkListLabel();
+    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds)=>{
+      this.accessRSSList.next(latestRSSFeeds);
+    });
 
     if (this.authenticationService.loggingOut) {
       this.authenticationService.logout();
@@ -139,18 +146,6 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     if (this.route.snapshot.paramMap.get('AccessGUID')) {
       this.processAccessGUID(this.route.snapshot.paramMap.get('AccessGUID'));
     }
-
-    this.subSink.sink = this.authenticationService.sideBarVisibilityChanged.subscribe(() => {
-      if (this.dashboardOptions?.api?.resize) {
-        this.dashboardOptions.api.resize();
-      }
-    });
-
-    this.subSink.sink = this.dashboardService.activeDashboardChanged.subscribe(() => {
-      if (this.dashboardOptions?.api?.resize) {
-        this.dashboardOptions.api.resize();
-      }
-    });
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -158,9 +153,39 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     if (this.bsModalRef) {
       this.bsModalRef.hide();
     }
-
-    this.dashboardOptions.itemResizeCallback = null;
   }
+
+    /** Get User Preferences
+   */
+    public getUserPreferences() {
+      this.midasUser = this.authenticationService.getUser();
+      if (this.midasUser) {
+        this.setUserHomeDetails();
+      } else {
+        return this.homeService.getUserPreferences().subscribe(
+          (response) => {
+            this.midasUser.Preferences = response;
+            if (this.midasUser) {
+              this.setUserHomeDetails();
+            }
+          },
+          (err) => console.log(err)
+        );
+      }
+    }
+  
+    /** Store modified Home Page Details, reformat lay-out if needed */
+    setUserHomeDetails() {
+      this.showRSS = this.midasUser.Preferences.Feed.EnableFeed;
+    }
+  
+    /** Get Board Messages for Home Page
+     */
+    public getBoardMessages(): void {
+      this.homeService.getBoardMessages().subscribe((response) => {
+        this.boardMessages = response;
+      });
+    }
 
   public editDashboardClick(): void {
     this.showEditor = !this.showEditor;
@@ -174,26 +199,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       if (this.modalService.getModalsCount() === 0) {
         finishedSubscriber.unsubscribe();
-        if (this.bsModalRef.content.formSaved && this.bsModalRef.content.selectedWidgetType) {
-          // let widgetType: WidgetType = this.bsModalRef.content.selectedWidgetType;
-          // if (!this.dashboardService.activeDashboard.Widgets) {
-          //   this.dashboardService.activeDashboard.Widgets = [];
-          // }
-          // this.dashboardService.activeDashboard.Widgets.push({
-          //   x: 0,
-          //   y: 0,
-          //   cols: 1,
-          //   rows: 1,
-          //   type: widgetType,
-          //   options: JSON.stringify(this.bsModalRef.content.selectedWidgetOptions),
-          // });
-
-          setTimeout(() => {
-            this.changeDetector.detectChanges();
-            this.editModeChangeEvent.emit(this.isInEditMode);
-          }, 300);
-        }
-      }
+            }
     });
   }
 
