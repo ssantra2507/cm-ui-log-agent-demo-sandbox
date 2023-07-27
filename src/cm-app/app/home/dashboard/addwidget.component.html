@@ -44,27 +44,21 @@
           <div>
             <label class="fw-bold p-3 ms-0">Select RSS Feed to display</label>
           </div>
+
           <div class="row mb-3 p-3">
             <div class="col pad-form ms-2">
               <cm-dictionary [(ngModel)]="rssFeed" dictionary="RSSFeeds" fieldLabelText="RSS Feed"> </cm-dictionary>
             </div>
           </div>
         </div>
-        <div *ngIf="this.selectedWidgetType === 'IndicatorWidgetComponent'">
-          <div class="row p-2">
-            <div class="col pad-form ms-2">
-              <cm-indicator-widget-settings [theModel]="widgetSettingModel"></cm-indicator-widget-settings>
-            </div>
+        <div class="row pad-form mt-3 mb-3">
+          <div class="col form-icon-wrapper pad-form ml-0">
+            <label class="checkboxinput">
+              <input class="form-check-input" type="checkbox" [(ngModel)]="showFeed" (click)="ToggleFeed()" />
+              <span class="checkbox"></span>
+              <span class="checkboxlabel font-weight-bold pl-2">Show RSS Feed</span>
+            </label>
           </div>
-        </div>
-        <div
-          class="text-center"
-          *ngIf="
-            this.selectedWidgetType === 'MessagesWidgetComponent' ||
-            this.selectedWidgetType === 'WhitespaceWidgetComponent'
-          "
-        >
-          No settings available for selected widget type
         </div>
       </div>
     </div>

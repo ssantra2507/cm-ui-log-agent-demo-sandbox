@@ -10,8 +10,9 @@ import {
   MsgBoardLogOnMessages,
   ReminderNoteUserNotes,
   SystemInfo,
+  UserPreferences,
 } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { BehaviorSubject, Observable } from 'rxjs';
 import { ReminderNote, UserSettings } from 'src/cm-model/public-api';
 import { xmlParse, xsltProcess } from 'xslt-processor';
 import { AuthenticationService } from '../core/authentication.service';
@@ -30,6 +31,7 @@ export class HomeService {
   private showWorklistButton = false;
   /** object containing message panel updates on home page */
   private homePageUpdates: HomePageUpdate = null;
+  public holdLatestRSSFeeds = new BehaviorSubject('<div class="happytext">Loading...</div>');
 
   /** Constructor for current instance
    */
@@ -61,6 +63,13 @@ export class HomeService {
   public getBoardMessages(): Observable<MsgBoardLogOnMessages> {
     return this.apiHomeService.getMessageBoardMessages();
   }
+
+    /** Get User Preferences
+   * @return HTTP get object
+   */
+    public getUserPreferences(): Observable<UserPreferences> {
+      return this.apiHomeService.getPreferences();
+    }
 
   /** Save User Preferences
    * @param clientUsername is the username for the Clients Only website
@@ -129,11 +138,14 @@ export class HomeService {
         tParsed = tParsed.replace(/<a /g, '<a target="_blank" ');
         tParsed = tParsed.replace(/&gt;/g, '>');
         tParsed = tParsed.replace(/&amp;/g, '&');
+        this.updateLatestRSSFeeds(this.sanitizer.sanitize(SecurityContext.HTML, tParsed));
         return this.sanitizer.sanitize(SecurityContext.HTML, tParsed);
       } catch {
+        this.updateLatestRSSFeeds('<div class="rsswarning">Failed to load News Service.</div><div class="errordetails"></div>');
         return '<div class="rsswarning">Failed to load News Service.</div><div class="errordetails"></div>';
       }
     } else {
+      this.updateLatestRSSFeeds('<div class="rsswarning">RSS feed is not configured.</div><div class="errordetails"></div>')
       return '<div class="rsswarning">RSS feed is not configured.</div><div class="errordetails"></div>';
     }
   }
@@ -244,4 +256,49 @@ export class HomeService {
   // public deleteDashboard(dashboardOID: number): Observable<string> {
   //   return this.apiHomeService.deleteDashboard(dashboardOID);
   // }
+    /** Save User Preferences
+   * @param showFeed Flag indicating whether RSS feed should be displayed
+   * @param rssFeed object containing URL for RSS feed
+   * @param clientUsername is the username for the Clients Only website
+   * @param clientPassword is the (encrypted) password for the Clients Only website
+   * @return HTTP post object
+   */
+    public saveUserPreferences(
+      showFeed: boolean,
+      rssFeed: DictTerm,
+      clientUsername: string,
+      clientPassword: string
+    ): Observable<boolean> {
+      const midasUser = this.authenticationService.getUser();
+      if (!midasUser.Preferences.Feed) {
+        midasUser.Preferences.Feed = {
+          EnableFeed: false,
+          Address: '',
+          URL: { OID: 0, Name: '', Code: '' },
+        };
+      }
+      midasUser.Preferences.Feed.EnableFeed = showFeed;
+      midasUser.Preferences.Feed.URL = rssFeed;
+      midasUser.Preferences.ClientsOnlyUsername = clientUsername;
+      midasUser.Preferences.ClientsOnlyPassword = clientPassword;
+  
+      return this.apiHomeService.setPreferences(midasUser.Preferences);
+    }
+
+      /** getRSSFeedAddress calls into the home service and retrieves the url of the feed.
+   * @param feedOID - number - The OID value of the feed in the DB.
+   * @return observable for feed address
+   */
+  public getRSSFeedAddress(feedOID: number): Observable<string> {
+    return this.apiHomeService.getUserDefnRSSFeedAddress(feedOID);
+  }
+
+    /** getRSSContents gets the RSS Feed Contents and transforms them using the RSS XSLT */
+    public loadRSSContents(selectedRSSData) {
+      this.getRSSContents(selectedRSSData);
+    }
+
+    updateLatestRSSFeeds(RSSFeeds){
+      this.holdLatestRSSFeeds.next(RSSFeeds)
+    }
 }

@@ -79,7 +79,7 @@ export abstract class BaseWidgetComponent<T> implements OnInit, OnDestroy {
 
   protected onEditModeChange(): void {}
 
-  public removeWidget(): void {
-    this.dashboardService.removeWidget(this.gridsterItem);
-  }
+  // public removeWidget(): void {
+  //   this.dashboardService.removeWidget(this.gridsterItem);
+  // }
 }

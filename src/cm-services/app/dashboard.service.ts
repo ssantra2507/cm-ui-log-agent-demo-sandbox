@@ -150,11 +150,11 @@ export class DashboardService {
   // }
 
   /** removeWidget - Removes Widget from Dashboard Definition
-   * @param MidasGridsterItem is the widget being removed
-   */
-  public removeWidget(widget: MidasGridsterItem): void {
-    this._activeDashboard?.Widgets.splice(this._activeDashboard?.Widgets.indexOf(widget), 1);
-  }
+  //  * @param MidasGridsterItem is the widget being removed
+  //  */
+  // public removeWidget(widget: MidasGridsterItem): void {
+  //   this._activeDashboard?.Widgets.splice(this._activeDashboard?.Widgets.indexOf(widget), 1);
+  // }
 
   /** getDashboardOptions - Returns list of dashboard options for UI
    * @returns GridsterConfig instance
@@ -182,12 +182,12 @@ export class DashboardService {
   public getWidgetsList(): Array<WidgetOption> {
     let result = new Array<WidgetOption>();
     // Only show option for Messages Widget if not already in dashboard definition
-    if (!this._activeDashboard?.Widgets?.find((widget) => widget.type === 'MessagesWidgetComponent')) {
-      result.push({ title: 'Messages', type: 'MessagesWidgetComponent' });
-    }
+    // if (!this._activeDashboard?.Widgets?.find((widget) => widget.type === 'MessagesWidgetComponent')) {
+    //   result.push({ title: 'Messages', type: 'MessagesWidgetComponent' });
+    // }
     result.push({ title: 'Rss Feed', type: 'RssWidgetComponent' });
-    result.push({ title: 'Indicator Chart', type: 'IndicatorWidgetComponent' });
-    result.push({ title: 'Spacer', type: 'WhitespaceWidgetComponent' });
+    // result.push({ title: 'Indicator Chart', type: 'IndicatorWidgetComponent' });
+    // result.push({ title: 'Spacer', type: 'WhitespaceWidgetComponent' });
     return result;
   }
 

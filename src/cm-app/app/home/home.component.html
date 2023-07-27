@@ -1,20 +1,41 @@
-<div class="home-container" #gridster>
-  <gridster
-    [style]="this.showEditor ? 'background-color: grey' : 'background-color: #F2F6FA'"
-    [options]="dashboardOptions"
-  >
-    <!-- <gridster-item
-      [class]="item.type === 'WhitespaceWidgetComponent' ? '' : 'cellitem'"
-      [item]="item"
-      *ngFor="let item of this.dashboardService.activeDashboard?.Widgets"
-    >
-      <cm-widget-dynamic
-        [gridsterItem]="item"
-        [resizeEvent]="resizeEvent"
-        [editModeChangeEvent]="editModeChangeEvent"
-      ></cm-widget-dynamic>
-    </gridster-item> -->
-  </gridster>
+<div class="home-container">
+  <div class="row card-area">
+    <div class="full-height messages" id="MessagePanel" [ngClass]="showRSS ? 'col-lg-6 h-md-50' : 'col-lg-12'">
+      <div class="card msg-box-left-padding full-height">
+        <div class="card-body my-1">
+          <div class="card-title fs-xl font-weight-bold">
+            <span>Messages</span>
+          </div>
+          <div class="card-subtitle mb-2 text-muted">
+            {{ this.homeService.getWorkListLabel() }}
+            <button
+              class="btn btn-primary btn-circle btn-circle-xxs m-1"
+              routerLink="/worklist"
+              tooltip="Go to Worklist"
+              [hidden]="!this.homeService.worklistButtonShown()"
+            >
+              <i class="fa fa-arrow-right text-white"></i>
+            </button>
+          </div>
+
+          <div *ngFor="let BoardMessage of boardMessages?.Messages">
+            <div class="card-text">
+              <div class="fs-lg font-weight-bold">{{ BoardMessage.Subject }}</div>
+              <div class="fs-xs text-lightgrey">
+                {{ BoardMessage.ClientStartDate }}  {{ BoardMessage.ClientStartTime}}
+              </div>
+              <div class="fs-md mt-3 mb-3">{{ BoardMessage.Message }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6 full-height rss h-md-50" id="RSSPanel" [hidden]="!showRSS">
+      <div class="card msg-box-left-padding full-height">
+        <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
+      </div>
+    </div>
+  </div>
 </div>
 <button
   class="btn btn-lg btn-primary dashboard-button fa-plus-bottom"

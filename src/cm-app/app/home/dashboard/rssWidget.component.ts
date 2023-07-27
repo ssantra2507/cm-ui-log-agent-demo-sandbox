@@ -65,16 +65,16 @@ export class RssWidgetComponent extends BaseWidgetComponent<DictTerm> implements
     });
   }
 
-  public toolbarMenuSelected(event: CustomEvent): void {
-    switch (event.detail) {
-      case 'settings': {
-        this.onSettingsClick();
-        break;
-      }
-      case 'removeWidget': {
-        this.removeWidget();
-        break;
-      }
-    }
-  }
+  // public toolbarMenuSelected(event: CustomEvent): void {
+  //   switch (event.detail) {
+  //     case 'settings': {
+  //       this.onSettingsClick();
+  //       break;
+  //     }
+  //     case 'removeWidget': {
+  //       this.removeWidget();
+  //       break;
+  //     }
+  //   }
+  // }
 }
