@@ -111,7 +111,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     const ok = [];
     if (skipIndices?.length) {
       header = `Invalid File Format${skipIndices?.length > 1 ? 's' : ''}`;
-      messages = `Sorry, We do not support .${invalidFormats.join(', .')} format.<br/>Accepted File Formats are ${supportedExtensions.join(', ')}<br/>`;
+      messages = `Sorry, .${invalidFormats.join(', .')} files are not supported.<br/>Please select a ${supportedExtensions.join(', ')} file.`;
       this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
       return;
     }
