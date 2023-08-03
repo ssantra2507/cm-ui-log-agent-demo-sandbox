@@ -13,6 +13,7 @@ import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
+import { validFileType, supportedExtensions, SupportedFilesMessage } from './attachfile.const';
 
 /** Attach file component. */
 @Component({
@@ -52,6 +53,10 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
   public Title = '';
   /** File Extension */
   private fileExtension = '';
+  /** Allowed file formats for upload */
+  private validFileTypes = validFileType;
+  /** Supported extensions */
+  public readonly supportedExtensions = supportedExtensions;
 
   /** Constructor for current instance
    * @param attachRef is the modal panel for the settings
@@ -96,6 +101,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
    */
   public fileChange(event): void {
     const fileList: FileList = event.target.files;
+    let [skipIndices, invalidFormats]= this.validateFileType(fileList);
     let linebreak = '';
     let messages = '';
     let message = '';
@@ -103,6 +109,12 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     let header = '';
     let caption = '';
     const ok = [];
+    if (skipIndices?.length) {
+      header = `Invalid File Format${skipIndices?.length > 1 ? 's' : ''}`;
+      messages = `Sorry, .${invalidFormats.join(', .')} ${SupportedFilesMessage}`;
+      this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
+      return;
+    }
     for (let i0 = 0; i0 < fileList.length; i0++) {
       const file: File = fileList[i0];
       ok[i0] = true;
@@ -566,5 +578,17 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
    */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('', '', 'CareMgmt');
+  }
+
+  private validateFileType(fileList: FileList) {
+    let skipIndices: number[] = [];
+    let invalidFileFormatss = new Set();
+    for (let i=0; i<fileList?.length; i++) {
+      if (!this.validFileTypes.includes(fileList.item(i).type)) {
+        skipIndices.push(i);
+        invalidFileFormatss.add(fileList.item(i)?.name.split('.').slice(-1));
+      }
+    }
+    return [skipIndices,[...invalidFileFormatss]];
   }
 }

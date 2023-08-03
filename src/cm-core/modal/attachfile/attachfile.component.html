@@ -28,7 +28,7 @@
     </div>
   </div>
 
-  <div class="button-section text-end mt-3" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
+  <div class="button-section text-end mt-1" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
     <button type="submit" class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5" *ngIf="!ViewOnly" (click)="addFile()">
       <i class="fas fa-plus"></i> &nbsp; Add
     </button>
@@ -45,7 +45,7 @@
     <div id="dwtcontrolContainer" class="d-none"></div>
   </div>
 
-  <div class="row mt-3 ms-2 pe-3 d-flex flex-grow-1 display-box" id="DisplayBox">
+  <div class="row mt-1 ms-2 pe-3 d-flex flex-grow-1 display-box" id="DisplayBox">
     <div class="col-6 left-column ms-0 me-0 ps-0 pe-0 h-100">
       <div class="row font-weight-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1">Attached files</div>
       <div class="row">
@@ -104,6 +104,9 @@
         No preview available.
       </div>
     </div>
+  </div>
+  <div class="row">
+    <p class="my-1 ms-2">Accepted file formats: {{supportedExtensions.join(', ')}}</p>
   </div>
 
   <div class="row mt-2 mb-2 btn-footer">
