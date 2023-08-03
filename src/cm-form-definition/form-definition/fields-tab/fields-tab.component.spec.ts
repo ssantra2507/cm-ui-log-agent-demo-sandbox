@@ -1750,4 +1750,63 @@ describe('FieldsTabComponent', () => {
     const result = component['FieldNameResponseTypeMandatoryCheck']();
     expect(result).toBeFalse();
   });
+
+  it('should toggle isCustomize property to true and trigger click', () => {
+    // Arrange
+    component.fieldsData = [{ isCustomize: false }, { isCustomize: false }];
+    const rowInd = 0;
+    const btnName = 'btnName' + rowInd;
+    const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    spyOn(document, 'getElementById').and.returnValue(eleMock);
+
+    // Act
+    component.customize(rowInd);
+
+    // Assert
+    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(eleMock.click).toHaveBeenCalled();
+    expect(component.fieldsData[rowInd].isCustomize).toBe(true);
+  });
+
+  it('should toggle isCustomize property to false and trigger click', () => {
+    // Arrange
+    component.fieldsData = [{ isCustomize: true }, { isCustomize: true }];
+    const rowInd = 1;
+    const btnName = 'btnName' + rowInd;
+    const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    spyOn(document, 'getElementById').and.returnValue(eleMock);
+
+    // Act
+    component.customize(rowInd);
+
+    // Assert
+    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(eleMock.click).toHaveBeenCalled();
+    expect(component.fieldsData[rowInd].isCustomize).toBe(false);
+  });
+
+  it('should not call customize() for an unknown menuItemKey', () => {
+    // Arrange
+    const rowIndex = 1;
+    const menuItemKey = 'Unknown';
+    const customizeSpy = spyOn(component, 'customize');
+
+    // Act
+    component.oncontextMenuClick(menuItemKey, rowIndex, {});
+
+    // Assert
+    expect(customizeSpy).not.toHaveBeenCalled();
+  });
+  it('should call customize() when menuItemKey is "Customize"', () => {
+    // Arrange
+    const rowIndex = 0;
+    const menuItemKey = 'Customize';
+    const customizeSpy = spyOn(component, 'customize');
+
+    // Act
+    component.oncontextMenuClick(menuItemKey, rowIndex, {});
+
+    // Assert
+    expect(customizeSpy).toHaveBeenCalledWith(rowIndex);
+  });
 });
