@@ -51,3 +51,5 @@ export const supportedExtensions = [
     '.xls',
     '.xlsx',
   ]
+
+export const SupportedFilesMessage = `files are not supported.<br/>Please select a ${supportedExtensions.join(', ')} file.`

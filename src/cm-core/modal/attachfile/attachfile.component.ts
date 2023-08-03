@@ -13,7 +13,7 @@ import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
-import { validFileType, supportedExtensions } from './attachfile.const';
+import { validFileType, supportedExtensions, SupportedFilesMessage } from './attachfile.const';
 
 /** Attach file component. */
 @Component({
@@ -111,7 +111,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     const ok = [];
     if (skipIndices?.length) {
       header = `Invalid File Format${skipIndices?.length > 1 ? 's' : ''}`;
-      messages = `Sorry, .${invalidFormats.join(', .')} files are not supported.<br/>Please select a ${supportedExtensions.join(', ')} file.`;
+      messages = `Sorry, .${invalidFormats.join(', .')} ${SupportedFilesMessage}`;
       this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
       return;
     }
