@@ -1352,6 +1352,7 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldsData[initialFieldsDataLength]).toEqual(newRow);
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
+
   it('should add a new row at the beginning when rowIndex is 0', () => {
     // Arrange
     const rowIndex = 0;
