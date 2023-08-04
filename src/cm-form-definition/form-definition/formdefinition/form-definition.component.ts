@@ -5,7 +5,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
-import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -37,7 +36,7 @@ import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormDefinitionComponent
-  extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity>
+  extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
   implements OnInit, AfterViewInit
 {
   /** variable holds list of focus definition type */
@@ -315,6 +314,7 @@ export class FormDefinitionComponent
           this.theForm.get('authentication').setValue(response.AuthenticationRequired);
           this.preview = response.Preview;
           this.theForm.get('preview').setValue(response.Preview);
+          this.theData = response;
           this.spinner.hide();
         }
       },
