@@ -232,6 +232,7 @@ export class QualityManagementComponent
     this.spinner.show();
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     this.displayTabs = true;
     this.qualityManagementForm = this.getDefaultQMForm();
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
@@ -556,7 +557,7 @@ export class QualityManagementComponent
     }
 
     this.rulesService.setValidationDisplayStatus(true);
-
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     updateFormValidity(this.qualityManagementForm);
     // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
     if (this.child) {

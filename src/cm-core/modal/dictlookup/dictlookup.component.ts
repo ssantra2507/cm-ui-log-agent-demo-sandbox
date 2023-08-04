@@ -320,7 +320,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     for (let header of dictHeaders) {
       displayEntry += ',';
       const dictHeader = JSON.stringify(this.logicalName(header).replace(/[^A-Za-z0-9_]/g, ''));
-      displayEntry = displayEntry.concat(dictHeader, ':"', dictRow[header].replace(/\"/g, ''), '"');
+      displayEntry =
+        dictRow[header] && dictRow[header].indexOf('"') !== -1
+          ? displayEntry.concat(dictHeader, ':', JSON.stringify(dictRow[header]))
+          : (displayEntry = displayEntry.concat(dictHeader, ':"', dictRow[header].replace(/\"/g, ''), '"'));
     }
     displayEntry += '}';
     // JT 2020-04-14 remove non-printable characters from displayEntry.

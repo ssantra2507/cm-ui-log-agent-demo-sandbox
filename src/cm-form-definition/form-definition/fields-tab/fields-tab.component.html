@@ -5,6 +5,7 @@
         #tableDrag
         [id]="'tblFieldsTab'"
         [value]="fieldsData"
+        [lazy]="true"
         [columns]="columns"
         [(selection)]="selectedField"
         [scrollHeight]="'flex'"
@@ -13,18 +14,14 @@
         [scrollable]="true"
         (onRowSelect)="getSubtabList(); selected()"
         (onRowUnselect)="unselected()"
-        cdkDropList
-        dropListScroller
-        cdkDropListLockAxis="y"
-        cdkDropListOrientation="vertical"
-        (cdkDropListDropped)="drop($event)"
         [class.dragging]="dragging"
         selectionMode="single"
         compareSelectionBy="equals"
+        [reorderableColumns]="true"
       >
-        <ng-template pTemplate="header" let-columns>
+        <ng-template pTemplate="header" let-columns pReorderableColumn>
           <tr>
-            <th class="re-order-icon-column border-none"></th>
+            <th class="re-order-icon-column border-none p-0"></th>
             <th
               [ngClass]="{
                 'required-table-header-col': col === 'Field Name' || col === 'Response Type',
@@ -48,42 +45,62 @@
           <tr
             [pEditableRow]="definitionGridData"
             [pSelectableRowIndex]="rowIndex"
-            cdkDrag
-            (cdkDragStarted)="dragStart($event, index)"
-            vsDragScroll
-            [vsDragScrollContainer]="tableScrollbody"
             [pSelectableRow]="definitionGridData"
+            [pReorderableRow]="index"
           >
-            <td cdkDragHandle class="p-0">
-              <span><i class="icon-example si-grip-vertical si-sm"></i> </span>
+            <td class="p-1 re-order-icon-column">
+              <span pReorderableRowHandle class="reorderHandler"
+                ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+              </span>
             </td>
-            <!-- <td>{{ definitionGridData.Criteria }}</td> -->
+
             <td pEditableColumn class="col-field-name-width">
-              <p-cellEditor>
+              <p-cellEditor [tooltip]="definitionGridData?.Criteria" [tooltipAppendToBody]="true">
                 <ng-template pTemplate="input">
-                  <cm-text [(ngModel)]="definitionGridData.Criteria" [placeholder]="'Field name'"></cm-text>
+                  <input
+                    type="text"
+                    [(ngModel)]="definitionGridData.Criteria"
+                    [placeholder]="'Field name'"
+                    maxlength="80"
+                    minlength="1"
+                    required="true"
+                    (keyup)="noInvalidCacheCharacters($event, index)"
+                    (blur)="checkDuplicateEntry(definitionGridData)"
+                    (keydown.enter)="checkDuplicateEntry(definitionGridData)"
+                    [ngClass]="definitionGridData?.IsValid ? 'form-icon-field-invalid' : ''"
+                    (focus)="getpreviousFieldName(definitionGridData?.Criteria)"
+                  />
+                  <span [ngClass]="definitionGridData?.IsValid ? 'd-block hasTexError text-invalid' : 'd-none'"
+                    >Cannot contain{{ splChar }}</span
+                  >
                 </ng-template>
                 <ng-template pTemplate="output">
-                  {{ definitionGridData.Criteria }}
+                  <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : ''">{{
+                    definitionGridData?.Criteria
+                  }}</span>
                 </ng-template>
               </p-cellEditor>
             </td>
             <td pEditableColumn class="col-response-type-width responseTypeColor">
-              <p-cellEditor>
+              <p-cellEditor [tooltip]="definitionGridData?.ResponseValidation['Name']" [tooltipAppendToBody]="true">
                 <ng-template pTemplate="input">
                   <p-dropdown
                     appendTo="body"
                     [options]="getResponseTypes(definitionGridData)"
                     [(ngModel)]="definitionGridData.ResponseValidation['Name']"
                     placeholder="Response type"
+                    (onChange)="responseTypeChange(definitionGridData?.Criteria)"
+                    [disabled]="isMemberOfDisabled(definitionGridData)"
+                    (onFocus)="getpreviousResponseType(definitionGridData?.ResponseValidation['Name'])"
+                    panelStyleClass="tabFieldsDropDown"
                   ></p-dropdown>
                 </ng-template>
                 <ng-template pTemplate="output">
-                  {{ definitionGridData.ResponseValidation['Name'] }}
+                  {{ definitionGridData?.ResponseValidation['Name'] }}
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td class="col-active-width fieldTab-custom-checkbox-style">
+            <td class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding">
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -95,29 +112,31 @@
                 <span class="ml-2 checkbox"></span>
               </label>
             </td>
-            <td pEditableColumn *ngIf="definitionGridData.MemberOf" class="col-member-of-width">
-              <p-cellEditor>
+            <td pEditableColumn *ngIf="definitionGridData?.MemberOf" class="col-member-of-width">
+              <p-cellEditor [tooltip]="definitionGridData?.MemberOf['Name']" [tooltipAppendToBody]="true">
                 <ng-template pTemplate="input">
                   <p-dropdown
                     [options]="memberoFList"
                     appendTo="body"
                     [(ngModel)]="definitionGridData.MemberOf['Name']"
                     placeholder="Member of"
+                    (onFocus)="updateFieldMemberOfListData()"
+                    panelStyleClass="tabFieldsDropDown"
                   ></p-dropdown>
                 </ng-template>
                 <ng-template pTemplate="output">
-                  {{ definitionGridData.MemberOf['Name'] }}
+                  {{ definitionGridData?.MemberOf['Name'] }}
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td *ngIf="!definitionGridData.MemberOf">
+            <td *ngIf="!definitionGridData?.MemberOf">
               <p-cellEditor>
                 <ng-template pTemplate="output">
-                  {{ definitionGridData.MemberOf['Name'] }}
+                  {{ definitionGridData?.MemberOf['Name'] }}
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td>
+            <td class="icon-column quick-menu-align">
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu
@@ -132,18 +151,8 @@
           <tr>
             <td></td>
             <td></td>
-            <td>
-              <label class="checkboxinput">
-                <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
-                <span class="ml-2 checkbox"></span>
-              </label>
-            </td>
-            <td>
-              <label class="checkboxinput">
-                <input class="form-check-input" type="checkbox" ng-true-value="true" ng-false-value="false" />
-                <span class="ml-3 checkbox"></span>
-              </label>
-            </td>
+            <td></td>
+            <td></td>
             <td></td>
           </tr>
           <br />

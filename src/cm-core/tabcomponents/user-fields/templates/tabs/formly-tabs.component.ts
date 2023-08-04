@@ -20,7 +20,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
             f?.data?.fieldHeight
               ? {
                   'max-height': f?.data?.fieldHeight + 'px',
-                  'overflow-x': f?.data?.hScroll || isIpad ? 'auto' : 'hidden'
+                  'overflow-x': enableHScroll(f?.data?.hScroll, isIpad) ? 'auto' : 'hidden'
                 }
               : null
           "
@@ -98,6 +98,17 @@ export class FormlyTabTypeComponent extends FieldType implements AfterViewInit, 
     if (!this.renderedTabs.includes(tabId)) {
       this.renderedTabs = [tabId, ...this.renderedTabs];
       Utilities.refreshKeyotiControls();
+    }
+  }
+  enableHScroll(dataHscroll: boolean, ipadDevice: boolean) {
+    if (dataHscroll && ipadDevice) {
+      return ipadDevice;
+    } else if (dataHscroll && !ipadDevice) {
+      return dataHscroll;
+    } else if (!dataHscroll && !ipadDevice) {
+      return dataHscroll;
+    } else {
+      return false;
     }
   }
 }

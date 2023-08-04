@@ -14,13 +14,6 @@ export class BreadCrumbComponent {
   constructor(private router: Router) {}
 
   onSelect(event) {
-    if (event?.detail?.includes('?')) {
-      let splittedRouteUrl: Array<String> = event?.detail?.split('?');
-      this.router.navigate([decodeURIComponent(splittedRouteUrl[0] as string)], {
-        queryParams: { definitionValue: splittedRouteUrl[1].split('=')[1] },
-      });
-    } else {
-      this.router.navigate([event.detail]);
-    }
+    this.router.navigate([event.detail]);
   }
 }

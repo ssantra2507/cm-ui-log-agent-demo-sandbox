@@ -125,21 +125,21 @@
 
 /* Form Height */
 .container-height {
-  height: calc(100vh - 318px);
+  height: calc(100vh - 307px);
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 348px);
+    height: calc(100vh - 337px);
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 349px);
+    height: calc(100vh - 337px);
   }
 }
 .container-height-small {
-  height: calc(100vh - 377px);
+  height: calc(100vh - 366px);
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 408px);
+    height: calc(100vh - 398px);
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 408px);
+    height: calc(100vh - 398px);
   }
 }
 /* End */
@@ -255,14 +255,32 @@ input[type='checkbox'] {
     color: alloyActivemenu;
   }
 }
-.refresh-label-content {
-  right: 60px !important;
+.expand-icon {
+  justify-content: center;
+  align-items: center;
+  top: 16px !important;
+  right: 16px;
 }
-.addrow {
+.sympalloy-icon {
+  display: flex;
   position: absolute;
-  top: 6px;
-  right: 57px;
+  top: 8px !important;
+  right: 10px;
+  column-gap: 4px;
 }
+.designer-preview-content {
+  top: 56px !important;
+}
+.preview-expand-icon {
+  padding-inline: 5px;
+}
+.sympalloy-preview-icon {
+  display: flex;
+  position: absolute;
+  top: 8px !important;
+  justify-content: center;
+}
+
 /* End */
 @media only screen and (min-device-width: 1060px) and (max-device-width: 1106px) {
   .ls-hide {

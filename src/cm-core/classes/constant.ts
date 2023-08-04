@@ -113,5 +113,20 @@ export class constantSubTabs {
   static htmlCode = 'HTML CODE';
   static image = 'IMAGE';
   static label = 'LABEL';
-  static set='SET';
+  static set = 'SET';
 }
+
+export class warningMessages {
+  static warningStart = 'Field name ';
+  static responseTypeChangeWarning =
+    ' has members associated with it. If you change the response type, the data in the Member Of column will be removed for each member.';
+}
+export const fieldsTabComponentText = {
+  getModalOptionsMessage1:
+    'Each entry in the Field Name column must be unique regardless of upper/lower case. You may only enter one ',
+  getModalOptionsMessage2: ' in the Field Name column.',
+  criteriaWarningMessage:
+    'You must make an entry in the Field Name before data saved. Any changes made to data on this form were not saved.',
+  responseWarningMessage:
+    'You must make an entry in the Response Type field before data saved. Any changes made to data on this form were not saved.',
+};

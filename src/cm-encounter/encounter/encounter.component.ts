@@ -354,6 +354,7 @@ export class EncounterComponent
     this.spinner.show();
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
     // prevent reloads when there's an active subscription.
     if (this.encounterTypeSubscription) {
       this.encounterTypeSubscription.unsubscribe();
@@ -800,7 +801,7 @@ export class EncounterComponent
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
-
+    this.rulesService.setclikedsaveformStatus(true);
     // Build the local encounter object.
     this.buildData();
     // Clear invalid tabs and fields prior to save attempt

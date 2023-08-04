@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, UntypedFormGroup } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
-import { UserFormForm } from 'projects/cm-midas-api/model/userFormForm';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -37,13 +36,12 @@ import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormDefinitionComponent
-  extends ModuleComponent<UserFormForm, FormDefinitionStorageEntity>
+  extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
   implements OnInit, AfterViewInit
 {
   /** variable holds list of focus definition type */
   public fdList: Array<[]>;
   /** rdeForm is the form group for remote data entry */
-  previewScreen: UntypedFormGroup;
   /**Name : for storing formName */
   public name: string;
   /** Focus Entry Form */
@@ -95,11 +93,21 @@ export class FormDefinitionComponent
   protected breadCrumbValues: ISymplrBreadCrumb[];
   public isTabDevice: boolean = false;
   userSelectedValue: string;
+  userSelectedFocusDefTypeValue: string;
   items: ISymplContextualMenuItem[];
   contextVisible: boolean = false;
   public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
+  /** Below 4 variables are used for Qualifying Criteria */
+  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
+  spellCheckerInit = false;
+  public maxlen: number = 32500;
+  public charachtersCount: number;
+  public counter: string = `0/${this.maxlen} characters`;
+
   screenMode: string = 'default';
+  public isTabPanelMaximize: boolean = true;
+  public isViewPanelMaximize: boolean = true;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -143,7 +151,8 @@ export class FormDefinitionComponent
     public utils: Utilities,
     protected loaderService: LoaderService,
     private storageService: SessionStorageService,
-    public formDefinitionService: FormDefinitionService
+    public formDefinitionService: FormDefinitionService,
+    private openService: OpenitemsService
   ) {
     super(
       authenticationService,
@@ -169,9 +178,6 @@ export class FormDefinitionComponent
 
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.route.queryParams.subscribe((data) => {
-      this.userSelectedValue = data.definitionValue;
-    });
     this.rulesService.setValidationDisplayStatus(false);
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
@@ -189,6 +195,18 @@ export class FormDefinitionComponent
       this.tabPanelContentValue = 'Expand';
       this.viewPanelContentValue = 'Expand';
     }
+    this.openService.getStoreItem().subscribe((response) => {
+      response.forEach((storeResponse) => {
+        let componentSplitVlaue = storeResponse.componentKey.split('|');
+        if (
+          componentSplitVlaue[0] === this.route.snapshot.paramMap.get('FunctionCode') &&
+          componentSplitVlaue[3] === this.route.snapshot.paramMap.get('FormOID')
+        ) {
+          this.userSelectedValue = storeResponse.formName;
+          this.userSelectedFocusDefTypeValue = storeResponse.focusDefType;
+        }
+      });
+    });
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -198,22 +216,35 @@ export class FormDefinitionComponent
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    if (this.functionCode === MidasFunctions.ESD) {
-      this.isEsd = true;
-    }
-    if (this.functionCode === MidasFunctions.FD) {
-      this.isFD = true;
-      this.previewScreen = this.getPreviewScreen();
-    }
     this.items = [
       { text: 'Add to top', key: 'AddTop', disabled: false },
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
     ];
-    this.formDefinitionService.disableAddabove$.subscribe((value) => {
-      this.disabledAddabove = value;
-      this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove };
-    });
+    if (this.functionCode === MidasFunctions.FD) {
+      this.isFD = true;
+      this.formDefinitionService.disableAddaboveFD$.subscribe((value: boolean) => {
+        this.disabledAddabove = value;
+        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
+      });
+    } else if (this.functionCode === MidasFunctions.ESD) {
+      this.isEsd = true;
+      this.formDefinitionService.disableAddaboveESD$.subscribe((value: boolean) => {
+        this.disabledAddabove = value;
+        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
+      });
+    } else if (
+      this.functionCode === MidasFunctions.RDEDR ||
+      this.functionCode === MidasFunctions.RDEEHE ||
+      this.functionCode === MidasFunctions.RDEDP
+    ) {
+      this.formDefinitionService.disableAddaboveRDE$.subscribe((value: boolean) => {
+        this.disabledAddabove = value;
+        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
+      });
+    }
+    //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
+    this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
   }
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
@@ -276,13 +307,6 @@ export class FormDefinitionComponent
     }
   }
 
-  /** Go Back */
-  public goBack(): void {
-    this.openItemsService.removeItem(this.footerItemIndex);
-    this.router.navigate([this.getReturnRoute()]);
-    this.unsubscribeHandler();
-  }
-
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner.show();
@@ -315,6 +339,7 @@ export class FormDefinitionComponent
           this.theForm.get('authentication').setValue(response.AuthenticationRequired);
           this.preview = response.Preview;
           this.theForm.get('preview').setValue(response.Preview);
+          this.theData = response;
           this.spinner.hide();
         }
       },
@@ -330,6 +355,7 @@ export class FormDefinitionComponent
   togglePreviewClass(className) {
     this.formDefinitionService.updateClassNameprev(className);
   }
+  textareaQulifying = 'textarea-comment';
   containerClass = 'container-height';
   public applyChange(): void {
     this.name = this.theForm.value.name;
@@ -341,17 +367,18 @@ export class FormDefinitionComponent
     this.containerClass = 'container-height';
     this.toggleFieldWrapperClass('field-wrapper');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
+    this.textareaQulifying = 'textarea-comment';
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = 'container-height-small';
+    this.textareaQulifying = 'textarea-comment-small';
     this.toggleFieldWrapperClass('field-wrapper-small');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
-    this.name = '';
     if (event instanceof NavigationEnd) {
       this.assignFormValue();
     }
@@ -359,18 +386,20 @@ export class FormDefinitionComponent
 
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
-    this.name = this.storageService.getItemAsValue('name');
+    if (this.name === undefined || this.name === '' || this.name !== this.userSelectedValue) {
+      this.name = this.userSelectedValue;
+    }
     if (!this.deftype) {
-      this.deftype = this.storageService.getItemAsValue('deftype');
+      this.deftype = this.userSelectedFocusDefTypeValue;
     }
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
       this.getFormValue(this.formOID);
       this.isEdit = true;
     } else {
-      this.theForm.get('name').setValue(this.name);
       this.isEdit = false;
     }
+    this.theForm?.get('name')?.setValue(this.userSelectedValue);
   }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
@@ -385,19 +414,26 @@ export class FormDefinitionComponent
       displayDeactivatedItems: new FormControl(false),
       preview: new FormControl(false),
       completed: new FormControl(false),
+      previewScreen: this.fb.group({
+        reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
+      }),
+      formControlComment: new FormControl('', {
+        validators: [
+          Validators.required,
+          Validators.maxLength(32500),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      }),
     });
   }
 
+  get previewScreen() {
+    return this.theForm.get('previewScreen') as FormGroup;
+  }
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @param parameters - JSON object of parameters from URL.
    */
   public initializePageTracking(parameters): void {
-    this.userSelectedValue = this.userSelectedValue
-      ? this.userSelectedValue
-      : decodeURIComponent(this.router.url).split('definitionValue=')[1];
-    this.episodeOID = parameters.EpisodeOID.includes('definitionValue')
-      ? parameters.EpisodeOID
-      : parameters.EpisodeOID + '?definitionValue=' + this.userSelectedValue;
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -407,7 +443,7 @@ export class FormDefinitionComponent
       '|' +
       parameters.FormOID +
       '|' +
-      this.episodeOID;
+      Number(this.episodeOID);
 
     const route = '/formdefinition/entry/' + componentKey.split('|').join('/');
     const pillParams = {
@@ -431,6 +467,7 @@ export class FormDefinitionComponent
         this.AccessLogID = storedData.accessLogID;
         this.formOID = storedData.formOID;
         this.isDirty = storedData.isDirty;
+        this.userSelectedValue = storedData.formName;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -448,9 +485,6 @@ export class FormDefinitionComponent
     if (this.functionCode) {
       this.assignTypeforRDE(this.functionCode);
     }
-    this.episodeOID = parameters.EpisodeOID.includes('definitionValue')
-      ? parameters.EpisodeOID
-      : parameters.EpisodeOID + '?definitionValue=' + this.userSelectedValue;
     this.updateMyFooter({
       componentKey:
         this.functionCode +
@@ -572,15 +606,20 @@ export class FormDefinitionComponent
     }
   }
 
+  public toggleMinMax(mode: string = 'default'): void {
+    if (mode === 'Preview') {
+      this.isTabPanelMaximize = true;
+      this.isViewPanelMaximize = false;
+    }
+    if (mode === 'Feild') {
+      this.isTabPanelMaximize = false;
+      this.isViewPanelMaximize = true;
+    }
+  }
+
   public tabView(e, mode: string = 'iPadDefault') {
     e.stopPropagation();
     this.togglePanel(mode);
-  }
-
-  protected getPreviewScreen(): UntypedFormGroup {
-    return this.fb.group({
-      reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
-    });
   }
 
   onbuttonMenuClick(menuItemKey: string): void {
@@ -597,6 +636,26 @@ export class FormDefinitionComponent
         this.formDefinitionService.triggerAddaboveselectedRow();
 
         return;
+    }
+  }
+
+  /** check spelling */
+  checkSpelling() {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
+  }
+  /** To count the char length and validate it */
+  public onCharChange($event): boolean {
+    this.charachtersCount = $event.target?.value?.length;
+
+    if (this.charachtersCount - 1 >= this.maxlen) {
+      this.counter = `${this.charachtersCount - 1}/${this.maxlen} characters`;
+      return false;
+    } else {
+      this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
+      return true;
     }
   }
 }

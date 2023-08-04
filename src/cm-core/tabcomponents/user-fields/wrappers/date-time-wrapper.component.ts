@@ -75,7 +75,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
                   !to.disabled &&
                   this.to.required &&
                   !hasError(this.dateFC) &&
-                  rulesService.validationDisplayStatus$ | async
+                  validationDisplayStatus
               "
               >This field is required.
             </span>

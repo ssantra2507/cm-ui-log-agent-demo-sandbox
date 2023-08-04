@@ -155,6 +155,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** Initialize current instance */
   ngOnInit(): void {
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show();
 
@@ -356,6 +357,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** Save Focus Entry */
   async saveForm() {
     this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
     this.closeEvent = 'Save';
 

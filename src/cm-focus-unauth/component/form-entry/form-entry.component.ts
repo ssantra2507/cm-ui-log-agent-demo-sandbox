@@ -168,6 +168,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   ngOnInit() {
     this.formSaved = false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
     // Remove side bar to allow CSS to render properly
     this.authenticationService.setSideBarState(false, false);
     // Flag appropriate app-footer-rde buttons
@@ -390,7 +391,7 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   async saveForm() {
     // Allow child form to display validation errors
     this.rulesService.setValidationDisplayStatus(true);
-
+    this.rulesService.setclikedsaveformStatus(true);
     this.submittedInvalid = this.theForm.invalid;
 
     let userFieldsValid = true;

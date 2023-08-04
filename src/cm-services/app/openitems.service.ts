@@ -50,7 +50,10 @@ export class OpenitemsService implements OnDestroy {
   public pillStatus = new Subject<LockRelease>();
   /** lock ID subscription */
   public lockIdEvent = new Subject<Array<number>>();
-
+  /** user selected value at definition pop up */
+  public userSelectedValue: string;
+   /** user selected value at focus definition pop up */
+   public userSelectedFocusDefTypeValue: string;
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service
@@ -161,6 +164,8 @@ export class OpenitemsService implements OnDestroy {
     newItem.isHidden = false;
     newItem.componentKey = key;
     newItem.traversalIndex = traversalIndex;
+    newItem.formName = this.userSelectedValue;
+    newItem.focusDefType = this.userSelectedFocusDefTypeValue;
     return newItem;
   }
 
@@ -447,6 +452,9 @@ export class OpenitemsService implements OnDestroy {
     this.sessionStorage.setItem<CMComponent[]>(this.midasUserCode + '|OpenItems', this.cmItemList.OpenItems);
   }
 
+  public getStoreItem() {
+    return this.sessionStorage.getItem<CMComponent[]>(this.midasUserCode + '|OpenItems', this.cmItemList.OpenItems);
+  }
   /** Rebuild and Clear OpenItems array from the saved array in session storage, if necessary.
    * This is needed in the event of a user refresh or any other situation where the active OpenItems list in the service singleton is lost.
    * Upon browser refresh, unlock all forms and remove open items so pills are not recreated by app footer.

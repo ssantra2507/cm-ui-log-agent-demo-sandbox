@@ -23,7 +23,7 @@
 }
 .content-outer-inner {
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
 }
 .main-content-row {
   align-content: flex-start;
@@ -46,7 +46,6 @@
   width: inherit;
   min-width: 508px;
 }
-
 
 @media (min-width: 576px) {
   .content-wrapper {

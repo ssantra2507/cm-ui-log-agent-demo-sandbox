@@ -193,6 +193,7 @@ export class FormEntryComponent
   ngOnInit() {
     this.rdeService.formEntry = true;
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
     this.rdeService.startTimeout('RDE');
 
     this.authenticationService.setSideBarState(false, false);
@@ -348,7 +349,7 @@ export class FormEntryComponent
   /** called from UI to post a RDE save */
   async saveForm() {
     this.rulesService.setValidationDisplayStatus(true);
-
+    this.rulesService.setclikedsaveformStatus(false);
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     if (this.child?.theForm?.valid && userFieldRulesPassed) {

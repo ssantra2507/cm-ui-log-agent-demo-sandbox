@@ -151,20 +151,20 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
-  public static Observation: CMModuleFunction = {
-    IDEdit: MidasFunctions.OBSVE,
-    IDView: MidasFunctions.OBSVI,
-    FeatureLevel: FeatureLevel.Encounter,
-    DefaultRoute: '/encounter/observation/',
-    MidFMNumber: 61,
-    GlobalReference: ['MIDOBSV', 'MIDOBSVE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return [baseRoute, functionCode, patientOID, encounterOID];
-    },
-  };
+  // public static Observation: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.OBSVE,
+  //   IDView: MidasFunctions.OBSVI,
+  //   FeatureLevel: FeatureLevel.Encounter,
+  //   DefaultRoute: '/encounter/observation/',
+  //   MidFMNumber: 61,
+  //   GlobalReference: ['MIDOBSV', 'MIDOBSVE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID;
+  //   },
+  //   GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID];
+  //   },
+  // };
   public static Registration: CMModuleFunction = {
     IDEdit: MidasFunctions.REG,
     IDView: MidasFunctions.REGI,
@@ -179,40 +179,40 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID];
     },
   };
-  public static MemberRelations: CMModuleFunction = {
-    IDEdit: MidasFunctions.MRELE,
-    IDView: MidasFunctions.MRELI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/registration/memberrelations/',
-    MidFMNumber: 50,
-    GlobalReference: ['MIDMR'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + episodeOID;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, episodeOID: number) => {
-      return [baseRoute, functionCode, patientOID, episodeOID];
-    },
-  };
-  public static Authorization: CMModuleFunction = {
-    IDEdit: MidasFunctions.AUE,
-    IDView: MidasFunctions.AUI,
-    FeatureLevel: FeatureLevel.Patient,
-    DefaultRoute: '/registration/authorization/',
-    MidFMNumber: 78,
-    GlobalReference: ['MAUTH', 'MAUTHE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, episodeOID];
-    },
-  };
+  // public static MemberRelations: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.MRELE,
+  //   IDView: MidasFunctions.MRELI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/registration/memberrelations/',
+  //   MidFMNumber: 50,
+  //   GlobalReference: ['MIDMR'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, episodeOID: number) => {
+  //     return [baseRoute, functionCode, patientOID, episodeOID];
+  //   },
+  // };
+  // public static Authorization: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.AUE,
+  //   IDView: MidasFunctions.AUI,
+  //   FeatureLevel: FeatureLevel.Patient,
+  //   DefaultRoute: '/registration/authorization/',
+  //   MidFMNumber: 78,
+  //   GlobalReference: ['MAUTH', 'MAUTHE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, episodeOID];
+  //   },
+  // };
   public static FocusStudyEncounter: CMModuleFunction = {
     IDEdit: MidasFunctions.FEE,
     IDView: MidasFunctions.FCI,
@@ -304,7 +304,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
-    GlobalReference: [],
+    GlobalReference: ['MIDPFC'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -332,7 +332,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 0,
-    GlobalReference: [],
+    GlobalReference: ['MIDPFC'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -360,7 +360,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 11,
-    GlobalReference: ['MIDRSKE, MIDRSK'],
+    GlobalReference: ['MIDRSKE', 'MIDRSK'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -388,7 +388,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 36,
-    GlobalReference: ['	MIDCRE, MIDCR'],
+    GlobalReference: ['MIDCRE', 'MIDCR'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -416,7 +416,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 40,
-    GlobalReference: ['MIDEMPE, MIDEMP'],
+    GlobalReference: ['MIDEMPE', 'MIDEMP'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -498,173 +498,152 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
-  public static CriticalCare: CMModuleFunction = {
-    IDEdit: MidasFunctions.CE,
-    IDView: MidasFunctions.CI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/criticalcare/',
-    MidFMNumber: 13,
-    GlobalReference: ['MIDCC', 'MIDCCE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static CriticalCare: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.CE,
+  //   IDView: MidasFunctions.CI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/qualitymanagement/criticalcare/',
+  //   MidFMNumber: 13,
+  //   GlobalReference: ['MIDCC', 'MIDCCE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 
-  public static Surgery: CMModuleFunction = {
-    IDEdit: MidasFunctions.SE,
-    IDView: MidasFunctions.SI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/surgery/',
-    MidFMNumber: 12,
-    GlobalReference: ['MIDSURG', 'MIDSURGE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static Surgery: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.SE,
+  //   IDView: MidasFunctions.SI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/qualitymanagement/surgery/',
+  //   MidFMNumber: 12,
+  //   GlobalReference: ['MIDSURG', 'MIDSURGE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 
-  public static BloodBank: CMModuleFunction = {
-    IDEdit: MidasFunctions.BE,
-    IDView: MidasFunctions.BI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/bloodbank/',
-    MidFMNumber: 15,
-    GlobalReference: ['MIDBB', 'MIDBBE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static Neonatal: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.NNE,
+  //   IDView: MidasFunctions.NNI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/qualitymanagement/neonatal/',
+  //   MidFMNumber: 21,
+  //   GlobalReference: ['MIDNEO', 'MIDNEOE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 
-  public static Neonatal: CMModuleFunction = {
-    IDEdit: MidasFunctions.NNE,
-    IDView: MidasFunctions.NNI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/neonatal/',
-    MidFMNumber: 21,
-    GlobalReference: ['MIDNEO', 'MIDNEOE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static Obstetrics: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.OBE,
+  //   IDView: MidasFunctions.OBI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/qualitymanagement/obstetrics/',
+  //   MidFMNumber: 20,
+  //   GlobalReference: ['MIDOB', 'MIDOBE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 
-  public static Obstetrics: CMModuleFunction = {
-    IDEdit: MidasFunctions.OBE,
-    IDView: MidasFunctions.OBI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/obstetrics/',
-    MidFMNumber: 20,
-    GlobalReference: ['MIDOB', 'MIDOBE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static InfectionControl: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.IE,
+  //   IDView: MidasFunctions.II,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/infectioncontrol/infectioncontrol/',
+  //   MidFMNumber: 14,
+  //   GlobalReference: ['MIDINF', 'MIDINFE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 
-  public static InfectionControl: CMModuleFunction = {
-    IDEdit: MidasFunctions.IE,
-    IDView: MidasFunctions.II,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/infectioncontrol/infectioncontrol/',
-    MidFMNumber: 14,
-    GlobalReference: ['MIDINF', 'MIDINFE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static Microbiology: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.MICE,
+  //   IDView: MidasFunctions.MICI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/infectioncontrol/microbiology/',
+  //   MidFMNumber: 25,
+  //   GlobalReference: ['MIDMICR', 'MIDMICRE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 
-  public static Microbiology: CMModuleFunction = {
-    IDEdit: MidasFunctions.MICE,
-    IDView: MidasFunctions.MICI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/infectioncontrol/microbiology/',
-    MidFMNumber: 25,
-    GlobalReference: ['MIDMICR', 'MIDMICRE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
-
-  public static ConcurrentReview: CMModuleFunction = {
-    IDEdit: MidasFunctions.URE,
-    IDView: MidasFunctions.URI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/casemanagement/concurrentreview/',
-    MidFMNumber: 34,
-    GlobalReference: ['MIDUR', 'MIDURE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
+  // public static ConcurrentReview: CMModuleFunction = {
+  //   IDEdit: MidasFunctions.URE,
+  //   IDView: MidasFunctions.URI,
+  //   FeatureLevel: FeatureLevel.Episode,
+  //   DefaultRoute: '/casemanagement/concurrentreview/',
+  //   MidFMNumber: 34,
+  //   GlobalReference: ['MIDUR', 'MIDURE'],
+  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+  //   },
+  //   GetRouteParams: (
+  //     baseRoute: string,
+  //     functionCode: MidasFunctions,
+  //     patientOID: number,
+  //     encounterOID: number,
+  //     episodeOID: number
+  //   ) => {
+  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+  //   },
+  // };
 }
 
 /** Reference Class for all Care Management Functions */

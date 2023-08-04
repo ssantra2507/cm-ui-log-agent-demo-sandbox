@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectorRef,
   Component,
   Input,
@@ -11,10 +10,10 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 import { Table } from 'primeng/table';
-import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   FieldSubTabsUFD,
@@ -24,13 +23,18 @@ import {
   FocusSubTabEncounter,
   UFDResponseTypes,
   ResponseDropDownType,
+  RDEResponseTypes,
+  MemberOfTypes,
+  ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { CdkDragStart, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { Subscription, delay, of } from 'rxjs';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+
+import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 @Component({
   selector: 'cm-app-fields-tab',
   templateUrl: './fields-tab.component.html',
@@ -39,8 +43,13 @@ import { Subscription, delay, of } from 'rxjs';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges, AfterViewInit, OnDestroy
+  implements OnInit, OnChanges, OnDestroy
 {
+  responseTypeChangeModelRef: BsModalRef;
+  cancelSubscription;
+  previousResponseType: string = '';
+  previousFieldName: string = '';
+
   @Input() theModel;
   @Input() theType;
   @Input() displayDeactivatedItems;
@@ -50,15 +59,19 @@ export class FieldsTabComponent
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
   @ViewChild('menu') public menu;
-  @ViewChild('tableDrag') aTable: Table;
+  @ViewChild('tableDrag') FormsTable: Table;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
-  fieldsData;
+  fieldsData = [];
   subtabList: string[] = [];
   isRDE: boolean = false;
   isFD: boolean = false;
+  hasTexError: boolean = false;
+  hasErrorindex: number;
+  isESD: boolean = false;
   contMenuExpand: boolean = true;
+  splChar: string = '';
   type: string = '';
   selectedTab = '';
   statuses: SelectItem[] = [];
@@ -67,10 +80,12 @@ export class FieldsTabComponent
   dragging = false;
   currentRowIndex: number;
   currentRowIndexDragging: number;
-  tableScrollbody;
   fieldClassName: string = 'field-wrapper';
   itemsbtn: ISymplContextualMenuItem[] = [];
   selectedIndex: number;
+  duplicateWarningRef;
+  mandatoryWarningModalRef;
+
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -84,6 +99,10 @@ export class FieldsTabComponent
   public addBottomsubscription: Subscription;
   public addAboveSelectedsubscription: Subscription;
   ngOnInit(): void {
+    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
+      this.addbottom();
+    }
+
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
@@ -92,6 +111,7 @@ export class FieldsTabComponent
         : false;
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
+    this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.items = [
       { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
       { text: 'Customize row', icon: 'pi si-edit', key: 'Customize' },
@@ -102,6 +122,7 @@ export class FieldsTabComponent
     });
     this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
       this.addtop();
+      this.selectedIndex += 1;
     });
     this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
       this.addbottom();
@@ -110,7 +131,41 @@ export class FieldsTabComponent
       this.addselected(this.selectedIndex);
     });
   }
+  noInvalidCacheCharacters(event, index) {
+    const val = event?.target?.value;
+    const chars = [];
+    this.hasErrorindex = index;
+    if (val && typeof val === 'string') {
+      const regex = /^(?!.*[~^\\\\])/;
+      if (regex.exec(val)) {
+        this.splChar = '';
+        this.fieldsData[index].IsValid = false;
+      } else {
+        this.hasTexError = true;
+        this.fieldsData[index].IsValid = true;
+        this.splChar = event.key;
+        if (val.indexOf('^') >= 0) {
+          chars.push('^');
+        }
+        if (val.indexOf('~') >= 0) {
+          chars.push('~');
+        }
+        if (val.indexOf('\\') >= 0) {
+          chars.push('\\');
+        }
 
+        if (chars.length === 1) {
+          this.splChar = chars[0];
+        } else if (chars.length === 2) {
+          this.splChar = chars[0] + ' or ' + chars[1];
+        } else if (chars.length === 3) {
+          this.splChar = chars[0] + ', ' + chars[1] + ', or ' + chars[2];
+        }
+        event.preventDefault();
+        return false;
+      }
+    }
+  }
   ngOnDestroy(): void {
     if (this.previewSubscription) {
       this.previewSubscription.unsubscribe();
@@ -134,18 +189,11 @@ export class FieldsTabComponent
       Name: definitionGridData.ResponseValidation.Name,
       Code: definitionGridData.ResponseValidation.Code,
     };
-    const nextindex = rowIndex + 1;
-    this.fieldsData.splice(nextindex, 0, newData);
+    const nextIndex = rowIndex + 1;
+    this.fieldsData.splice(nextIndex, 0, newData);
   }
   removeRow(rowIndex) {
     this.fieldsData.splice(rowIndex, 1);
-  }
-
-  ngAfterViewInit() {
-    setTimeout(() => {
-      this.tableScrollbody =
-        this.tableDrag.containerViewChild.nativeElement.getElementsByClassName('ui-table-scrollable-body')[0];
-    }, 0);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -156,18 +204,23 @@ export class FieldsTabComponent
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
-      //this.selectedField = this.fieldsData[0];
     }
   }
 
   updateFieldMemberOfListData() {
     this.memberoFList = [];
-    this.fieldsData.forEach((rowData) => {
+    this.fieldsData?.forEach((rowData) => {
       if (rowData.MemberOf && rowData.MemberOf.Name && this.memberoFList.indexOf(rowData.MemberOf.Name) === -1) {
         this.memberoFList.push(rowData.MemberOf.Name);
       }
+      if (
+        MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
+        this.memberoFList.indexOf(rowData.Criteria) === -1
+      ) {
+        this.memberoFList.push(rowData.Criteria);
+      }
     });
-    this.fieldsData = this.fieldsData.map((rowData) => {
+    this.fieldsData = this.fieldsData?.map((rowData) => {
       let rowObj: FocusCriteriaDefnCriteria = {};
       rowObj = rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
       return rowObj;
@@ -177,7 +230,7 @@ export class FieldsTabComponent
   checkValidTab() {
     this.type = '';
     if (this.selectedField.MemberOf) {
-      this.fieldsData.map((value) => {
+      this.fieldsData?.map((value) => {
         if (value.Criteria === this.selectedField.MemberOf.Name) {
           this.type = value.ResponseValidation.Name;
         }
@@ -194,43 +247,58 @@ export class FieldsTabComponent
     this.cdRef.detectChanges();
     if (this.selectedField?.ResponseValidation?.Name) {
       if (this.isRDE) {
-        this.subtabList = FieldSubTabsRDE[this.selectedField.ResponseValidation.Name].split('|');
+        this.subtabList = FieldSubTabsRDE[this.selectedField?.ResponseValidation?.Name]?.split('|');
       } else if (this.isFD) {
         if (this.theType === 'Process') {
-          this.subtabList = FocusSubTabProcess[this.selectedField.ResponseValidation.Name].split('|');
+          this.subtabList = FocusSubTabProcess[this.selectedField?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
             this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
           }
         } else {
           this.subtabList =
             this.theType === 'Patient'
-              ? FocusSubTabPatient[this.selectedField.ResponseValidation.Name].split('|')
-              : FocusSubTabEncounter[this.selectedField.ResponseValidation.Name].split('|');
+              ? FocusSubTabPatient[this.selectedField?.ResponseValidation?.Name]?.split('|')
+              : FocusSubTabEncounter[this.selectedField?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
             this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
           }
         }
       } else {
-        this.subtabList = FieldSubTabsUFD[this.selectedField.ResponseValidation.Name].split('|');
+        this.subtabList = FieldSubTabsUFD[this.selectedField?.ResponseValidation?.Name]?.split('|');
       }
     }
   }
 
   selected() {
-    this.formDefinitionService.toggleAddAbove(false);
+    if (this.isFD) {
+      this.formDefinitionService?.toggleAddAboveFD(false);
+    } else if (this.isRDE) {
+      this.formDefinitionService?.toggleAddAboveRDE(false);
+    } else if (this.isESD) {
+      this.formDefinitionService?.toggleAddAboveESD(false);
+    }
   }
   unselected() {
-    this.formDefinitionService.toggleAddAbove(true);
+    if (this.isFD) {
+      this.formDefinitionService?.toggleAddAboveFD(true);
+    } else if (this.isRDE) {
+      this.formDefinitionService?.toggleAddAboveRDE(true);
+    } else if (this.isESD) {
+      this.formDefinitionService?.toggleAddAboveESD(true);
+    }
   }
 
   getResponseTypes(responseTypeName) {
-    if (
-      responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
-      responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
-    ) {
-      return ResponseDropDownType;
+    if (this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))) {
+      return responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
+        responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
+        ? ResponseDropDownType
+        : RDEResponseTypes;
     } else {
-      return UFDResponseTypes;
+      return responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
+        responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
+        ? ResponseDropDownType
+        : UFDResponseTypes;
     }
   }
 
@@ -248,72 +316,258 @@ export class FieldsTabComponent
   }
 
   addtop() {
-    const newRowTop = {
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
-      MemberOf: { Name: '' },
-    };
-    const nextindex = 0;
-    this.fieldsData.splice(nextindex, 0, newRowTop);
-    //Scroll to the top
-    this.aTable.scrollTo({
-      top: 0,
-      behavior: 'smooth',
-    });
+    if (this.FieldNameResponseTypeMandatoryCheck()) {
+      const newRowTop = {
+        Criteria: '',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+      };
+      const nextIndex = 0;
+      if (this.fieldsData.length) {
+        this.fieldsData?.splice(nextIndex, 0, newRowTop);
+      } else {
+        this.fieldsData.push(newRowTop);
+      }
+      //Scroll to the top
+      this.FormsTable.scrollTo({
+        top: 0,
+        behavior: 'smooth',
+      });
+    }
   }
 
   addbottom() {
-    const newRowBottom = {
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
-      MemberOf: { Name: '' },
-    };
-    const nextindex = this.fieldsData.length;
-    this.fieldsData.splice(nextindex, 0, newRowBottom);
-
-    //let the new row load
-    of(null)
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${nextindex + 1})`);
-        if (lastRow) {
-          lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }
-      });
+    if (this.FieldNameResponseTypeMandatoryCheck()) {
+      const newRowBottom = {
+        Criteria: '',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+      };
+      const nextIndex = this.fieldsData?.length ? this.fieldsData?.length : 0;
+      if (this.fieldsData.length) {
+        this.fieldsData?.splice(nextIndex, 0, newRowBottom);
+      } else {
+        this.fieldsData.push(newRowBottom);
+      }
+      //let the new row load
+      of({})
+        .pipe(
+          delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+        )
+        .subscribe(() => {
+          const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${nextIndex + 1})`);
+          if (lastRow) {
+            lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          }
+        });
+    }
   }
   addselected(rowIndex) {
-    const newRowSelected = {
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
-      MemberOf: { Name: '' },
-    };
-    this.fieldsData.splice(rowIndex, 0, newRowSelected);
+    if (this.FieldNameResponseTypeMandatoryCheck()) {
+      const newRowSelected = {
+        Criteria: '',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+      };
+      this.fieldsData?.splice(rowIndex, 0, newRowSelected);
 
-    // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
-    of(null)
-      .pipe(delay(0))
-      .subscribe(() => {
-        const specificRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1})`);
-        if (specificRow) {
-          specificRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      });
+      // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
+      of({})
+        .pipe(delay(0))
+        .subscribe(() => {
+          const specificRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1})`);
+          if (specificRow) {
+            specificRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+    }
   }
 
-  drop(event) {
-    setTimeout(() => {
-      moveItemInArray(this.fieldsData, this.currentRowIndexDragging, event.currentIndex);
+  checkDuplicateEntry(fieldObj) {
+    fieldObj.Criteria = fieldObj.Criteria.trim();
+    const matched =
+      this.fieldsData?.length > 1
+        ? this.fieldsData?.filter((rowData) => rowData?.Criteria?.toLowerCase() === fieldObj.Criteria?.toLowerCase())
+        : [];
+    if (matched.length > 1) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Caution',
+          message:
+            fieldsTabComponentText.getModalOptionsMessage1 +
+            matched[1]?.Criteria +
+            fieldsTabComponentText.getModalOptionsMessage2,
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'OK',
+          cancelstyle: 'btn-primary',
+          responseButtons: [],
+        },
+        'message-dialog'
+      );
+      if (fieldObj.FieldID) {
+        fieldObj.Criteria = this.previousFieldName;
+      } else {
+        matched[0].Criteria = '';
+      }
+      this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    }
+  }
+
+  private FieldNameResponseTypeMandatoryCheck() {
+    let warningMessage: string = '';
+    const name = 'Name';
+    if (!this.fieldsData || !this.fieldsData?.length) {
+      return true;
+    }
+    for (let rowObj of this.fieldsData) {
+      if (!rowObj?.Criteria) {
+        warningMessage = fieldsTabComponentText.criteriaWarningMessage;
+      }
+      if (!rowObj?.ResponseValidation[name]) {
+        warningMessage = fieldsTabComponentText.responseWarningMessage;
+      }
+    }
+    if (warningMessage) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Caution',
+          message: warningMessage,
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'OK',
+          cancelstyle: 'btn-primary',
+          responseButtons: [],
+        },
+        'message-dialog'
+      );
+      this.mandatoryWarningModalRef = this.modalService.show(MessageComponent, modalOptions);
+    }
+    return warningMessage === '';
+  }
+  /*
+   * This method is used to return its RDE form or not
+   * @param functionCode : MidasFunctioncode
+   * @returns true or false based on form type
+   */
+  private isRDEForm(functionCode: string): boolean {
+    let isRDEForm: boolean = false;
+    if (
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP
+    ) {
+      isRDEForm = true;
+    } else if (functionCode === MidasFunctions.ESD || functionCode === MidasFunctions.FD) {
+      isRDEForm = false;
+    }
+    return isRDEForm;
+  }
+  /**
+   * This method is used to hold previously selected response type
+   * @param previousValue response type before change
+   */
+  getpreviousResponseType(previousValue) {
+    this.previousResponseType = previousValue;
+  }
+  /**
+   * This method is used to update response type
+   * @param fieldName corresponding field name
+   */
+  responseTypeChange(fieldName) {
+    if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
+      let isNoMemberOfAvailable = false;
+      this.fieldsData?.forEach((data) => {
+        if (data?.MemberOf?.Name === fieldName) {
+          isNoMemberOfAvailable = true;
+        }
+      });
+      if (isNoMemberOfAvailable) {
+        this.showResponseTypeChangeWarning(this.previousResponseType, fieldName);
+      }
+    }
+  }
+
+  /**
+   * This method is used for showing warning message for customer when changing tab/grop response type to some other.
+   * @param previousResponseType - Saved form data
+   * @param fieldName - Editing field name
+   */
+  showResponseTypeChangeWarning(previousResponseType, fieldName) {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        icon: MessageIcon.warning,
+        cancelbuttontext: 'Cancel',
+        cancelstyle: 'btn-light',
+        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+    this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+      if (this.responseTypeChangeModelRef) {
+        this.responseTypeChangeModelRef.hide();
+        if (this.cancelSubscription) {
+          this.cancelSubscription.unsubscribe();
+        }
+        if (this.responseTypeChangeModelRef?.content?.formsaved) {
+          if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+            this.removeMemberOfDataFromField(fieldName);
+          }
+        } else {
+          this.fieldsData.forEach((data) => {
+            if (data.Criteria === fieldName) {
+              data.ResponseValidation.Name = previousResponseType;
+            }
+          });
+        }
+      }
     });
   }
 
-  dragStart(event: CdkDragStart<string[]>, i) {
-    this.dragging = true;
-    this.currentRowIndexDragging = i;
-    event.source.element.nativeElement.classList.add('draggingRow');
+  /**
+   * This method is used to remove member of field for the group/tab
+   * @param fieldName - Edited field name
+   */
+  removeMemberOfDataFromField(fieldName: string) {
+    this.fieldsData.forEach((data) => {
+      if (data?.MemberOf?.Name === fieldName) {
+        data.MemberOf = {};
+      }
+    });
+  }
+
+  /**
+   *
+   * @param fieldData - Completed selected field object
+   * @returns if condtion match retuen true else false
+   */
+  isMemberOfDisabled(fieldData) {
+    if (fieldData?.Saved && fieldData?.ResponseValidation?.Name === 'GRID') {
+      return true;
+    }
+    /**To DO
+     * Implement all coumn based read only rules here
+     */
+  }
+
+  /**
+   * This method is used to hold previously selected field name
+   * @param previousValue field name  before change
+   */
+
+  private getpreviousFieldName(fieldName) {
+    this.previousFieldName = fieldName;
   }
 }

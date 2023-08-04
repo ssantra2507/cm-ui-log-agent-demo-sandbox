@@ -121,18 +121,18 @@
         <tr class="worklist-table-header-row pt-0 pb-1">
           <th
             *ngFor="let col of cols.frozen; last as isLast"
-            class="p-1 pt-0 align-bottom position-sticky"
+            class="p-1 pt-0 align-bottom"
             [ngSwitch]="col.ColumnType"
             [ngClass]="'worklist-table-header'"
             name="fh"
             pFrozenColumn
             [style.height.px]="40"
           >
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient">
+            <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
               <div class="fw-bold">Name</div>
               <div class="fw-normal">Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap">
+            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
             <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
@@ -147,11 +147,11 @@
             name="hd"
             [style.height.px]="40"
           >
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient">
+            <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
               <div class="fw-bold">Name</div>
               <div class="fw-normal">Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap">
+            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
           </th>
@@ -182,6 +182,7 @@
             [ngClass]="isLast ? 'frozen-border' : ''"
           >
             <span
+              [style.width.px]="colitem?.Width"
               appLongPress
               [tooltip]="getFormattedPatientName(worklist)"
               [isDisabled]="utils.isBsTooltipHidden"
@@ -194,12 +195,13 @@
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
-            <span *ngSwitchDefault class="worklist-section-header text-nowrap worklist-section-header-row-header">
+            <span *ngSwitchDefault class="worklist-section-header text-nowrap worklist-section-header-row-header" [style.width.px]="colitem?.Width">
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
               class="text-lightgrey fs-md fw-normal"
+              [style.width.px]="colitem?.Width"
             >
               <span
                 [hidden]="!worklist?.ReadmitFlag"
@@ -216,7 +218,7 @@
             ></span>
           </td>
           <td
-            pFrozenColumn
+            pResizableColumn
             *ngFor="let colitem of cols.unfrozen; index as colnumber"
             (click)="setCurrentRow(i)"
             class="px-1"
@@ -224,10 +226,11 @@
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
               class="fw-bold fs-xl worklist-section-header worklist-section-header-row-body"
+              [style.width.px]="colitem?.Width"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
-            <span
+            <div
               appLongPress
               triggers=""
               [tooltip]="columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true)"
@@ -237,12 +240,14 @@
               [tooltipAppendToBody]="true"
               [hidden]="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
               class="worklist-section-header text-nowrap worklist-section-header-row-body work-list-truncate"
+              [style.width.px]="colitem?.Width"
             >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
-            </span>
+          </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
               class="text-lightgrey fs-md fw-normal"
+              [style.width.px]="colitem?.Width"
             >
               <span
                 [hidden]="!worklist?.ReadmitFlag"
@@ -273,7 +278,7 @@
             class="px-1 text-nowrap pointer worklist-section-data-row-header bg-white"
             [ngClass]="isLast ? 'frozen-border' : ''"
           >
-            <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"><br /><br /></span>
+            <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]" [style.width.px]="colitem?.Width"><br /><br /></span>
             <span *ngSwitchCase="SmarTrackWorklistColumnType.AdmitStatus">
               <select
                 class="form-control form-select fs-md select-padding status-control"
@@ -286,7 +291,7 @@
                 <option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</option>
               </select>
             </span>
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px">
+            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px" [style.width.px]="colitem?.Width">
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="2date{{ i }}"
@@ -331,6 +336,7 @@
               [isDisabled]="utils.isBsTooltipHidden"
               [tooltipAppendToBody]="true"
               (click)="headerClick($event, i, colitem.ColumnType)"
+              [style.width.px]="colitem?.Width"
             >
               <span class="worklist-item-text" id="ColumnType{{ i }}" [style.maxwidth.px]="colitem.Width - 35">
                 {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
@@ -404,6 +410,7 @@
                 colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus
               "
               class="text-nowrap"
+              [style.width.px]="colitem?.Width"
             >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, false) }}
             </div>

@@ -215,6 +215,7 @@ export class RiskEventComponent
     this.spinner.show();
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     this.riskEventForm = this.getDefaultRiskEventForm();
     this.riskEventModel = {};
     this.loadLocalDictionaries();
@@ -592,7 +593,7 @@ export class RiskEventComponent
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
-
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     // force a recheck on the Event Number.
     this.duplicateEventNo = false;
 

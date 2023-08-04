@@ -26,7 +26,7 @@ import {
   UserFormRuleConditionValue,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { getElapsedDayTimeValue, hasValue, isComputedRuleAction, Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { gridFieldsState } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
@@ -239,6 +239,7 @@ export class RulesService {
       }
     }
   }
+  public formsaveclickedStatus = new BehaviorSubject<boolean>(false);
 
   /** Constructor for rules service used to process user fields rules
    * @param modalService BsModalService - Used to provide modal popups, specifically for MessageComponent
@@ -2417,5 +2418,9 @@ export class RulesService {
       (count: number, action: UserFormRuleAction) => count + (isComputedRuleAction(action?.Action) ? 1 : 0),
       0
     );
+  }
+  //capture save/submit click action for forms
+  setclikedsaveformStatus(formsaveclickedStatus: boolean) {
+    this.formsaveclickedStatus.next(formsaveclickedStatus);
   }
 }
