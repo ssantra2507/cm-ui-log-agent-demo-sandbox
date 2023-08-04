@@ -78,19 +78,8 @@ export class FooterComponent extends CleanUpComponent implements OnInit {
   pillClick(index): void {
     if (this.openitems[index]?.id === index && !this.openitems[index].selected) {
       this.openitemsService.selectItem(index);
-      if ((this.openitemsService.getItemProp(index, 'route') as string).includes('?')) {
-        this.isQueryParamsNavigation(index);
-      } else {
-        this.router.navigate([this.openitemsService.getItemProp(index, 'route') as string]);
-      }
+      this.router.navigate([this.openitemsService.getItemProp(index, 'route') as string]);
     }
-  }
-
-  isQueryParamsNavigation(index) {
-    let splittedRouteUrl: Array<String> = (this.openitemsService.getItemProp(index, 'route') as string).split('?');
-    this.router.navigate([splittedRouteUrl[0]], {
-      queryParams: { definitionValue: splittedRouteUrl[1].split('=')[1] },
-    });
   }
 
   /** pillclose closes the open item tab

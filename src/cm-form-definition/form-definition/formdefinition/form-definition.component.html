@@ -36,7 +36,7 @@
                     </div>
                     <div class="col-auto secondary-content" *ngIf="functionCode !== 'ESD'">|</div>
                     <div class="col-auto secondary-content" *ngIf="functionCode !== 'ESD'">
-                      {{ type }}
+                      {{ deftype }}
                     </div>
                     <div class="col-auto pl-4">
                       <div class="row row-cols-4">
@@ -82,6 +82,7 @@
                     ngDefaultControl
                     formControlName="name"
                     [disabled]="isEsd"
+                    [readonly]="isEsd"
                   ></cm-text>
                 </div>
                 <div class="col-5">
@@ -189,59 +190,84 @@
               'col-lg-12 col-md-12 col-sm-12': screenMode === 'iPadDefault'
             }"
           >
-            <div class="addrow r-15 mt-2">
-              <sympl-icon-button
-                #Addrow1
-                id="Addrow1"
-                icon="si-plus"
-                text="Add row"
-                size="sm"
-                type="button"
-                disabled="false"
-                (click)="contextVisible = !contextVisible"
-              >
-              </sympl-icon-button>
-              <sympl-contextual-menu
-                #contextualMenu
-                [target]="Addrow1"
-                [items]="items"
-                directional-hint="bottom-end"
-                [visible]="this.contextVisible"
-                (selected)="onbuttonMenuClick($event.detail)"
-                (menuClose)="contextVisible = false"
-              ></sympl-contextual-menu>
-            </div>
-            <div
-              class="boxcover mt-4 mt-md-3"
-              (click)="
-                togglePanel(
-                  isTabDevice
-                    ? screenMode === 'iPadDefault'
-                      ? 'iPadPreview'
-                      : 'iPadDefault'
-                    : screenMode === 'expandFeild'
-                    ? 'default'
-                    : 'expandFeild'
-                )
-              "
-            >
-              <i class="si-maximize-2 expand si-sm hide-tab"></i>
-              <i class="si-minimize-2 collapse si-sm hide-tab"></i>
-              <i
-                class="si-eye si-sm hid-dsk"
+            <div class="sympalloy-icon">
+              <div class="mt-2">
+                <sympl-icon-button
+                  #Addrow1
+                  id="Addrow1"
+                  icon="si-plus"
+                  text="Add row"
+                  size="sm"
+                  type="button"
+                  disabled="false"
+                  (click)="contextVisible = !contextVisible"
+                >
+                </sympl-icon-button>
+                <sympl-contextual-menu
+                  #contextualMenu
+                  [target]="Addrow1"
+                  [items]="items"
+                  directional-hint="bottom-end"
+                  [visible]="this.contextVisible"
+                  (selected)="onbuttonMenuClick($event.detail)"
+                  (menuClose)="contextVisible = false"
+                ></sympl-contextual-menu>
+              </div>
+              <div
+                *ngIf="!isTabDevice"
+                class="mt-2"
                 (click)="
-                  tabView(
-                    $event,
-                    screenMode === 'iPadDefault'
-                      ? 'iPadPreview'
-                      : screenMode === 'iPadPreview'
-                      ? 'iPadDefault'
-                      : 'iPadPreview'
+                  togglePanel(
+                    isTabDevice
+                      ? screenMode === 'iPadDefault'
+                        ? 'iPadPreview'
+                        : 'iPadDefault'
+                      : screenMode === 'expandFeild'
+                      ? 'default'
+                      : 'expandFeild'
                   )
                 "
-              ></i>
-              <div class="expand-label">
-                <label class="label-style">{{ tabPanelContentValue }}</label>
+              >
+                <sympl-icon-button
+                  *ngIf="isTabPanelMaximize"
+                  icon="si-maximize-2"
+                  text="Expand"
+                  size="sm"
+                  type="button"
+                  disabled="false"
+                  (click)="isTabPanelMaximize = !isTabPanelMaximize"
+                >
+                </sympl-icon-button>
+                <sympl-icon-button
+                  *ngIf="!isTabPanelMaximize"
+                  icon="si-minimize-2 "
+                  text="Collapse"
+                  size="sm"
+                  type="button"
+                  disabled="false"
+                  (click)="isTabPanelMaximize = !isTabPanelMaximize"
+                >
+                </sympl-icon-button>
+              </div>
+              <div class="mt-2" *ngIf="isTabDevice">
+                <sympl-icon-button
+                  icon="si-eye"
+                  text="{{ tabPanelContentValue }}"
+                  size="sm"
+                  type="button"
+                  disabled="false"
+                  (click)="
+                    tabView(
+                      $event,
+                      screenMode === 'iPadDefault'
+                        ? 'iPadPreview'
+                        : screenMode === 'iPadPreview'
+                        ? 'iPadDefault'
+                        : 'iPadPreview'
+                    )
+                  "
+                >
+                </sympl-icon-button>
               </div>
             </div>
             <sympl-tabs
@@ -257,9 +283,25 @@
                 ></cm-app-fields-tab>
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
-              <sympl-tab *ngIf="isFD" name="Qualifying Criteria">Qualifying Criteria</sympl-tab>
-              <sympl-tab name="Form">Form</sympl-tab>
+              <sympl-tab *ngIf="isFD" name="Qualifying Criteria ">
+                <cm-comment
+                  formControlName="formControlComment"
+                  fullheight="true"
+                  [id]="formControlComment"
+                  [commentRows]="30"
+                  [maxlength]="maxlen"
+                  (change)="checkSpelling()"
+                  (keyup)="onCharChange($event)"
+                  [ngClass]="textareaQulifying"
+                ></cm-comment>
 
+                <div class="row ps-3">
+                  <div class="col-lg-12 col-md-12 ms-auto">
+                    <span class="ps-md-2 ps-lg-0"> {{ counter }} </span>
+                  </div>
+                </div>
+              </sympl-tab>
+              <sympl-tab name="Form"> Form </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">Save Options </sympl-tab>
             </sympl-tabs>
@@ -276,19 +318,29 @@
             class="col-lg-1 bg-white form-area p-relative preview-Panel-bl"
           >
             <div class="row h-100 ml-auto mr-auto">
-              <div
-                class="position-relative end-0 boxcover mt-3 si-eye-tab-mr-top-26 mt-2 ml-auto mr-auto preview-enabler-sm-device"
-                (click)="togglePanel('expandPreview')"
-              >
-                <i class="si-maximize-2 expand si-sm hide-tab"></i>
-                <i class="si-minimize-2 si-sm collapse hide-tab"></i>
-                <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-                <div class="expand-label">
-                  <label class="label-style">{{ viewPanelContentValue }}</label>
+              <div class="sympalloy-preview-icon">
+                <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandPreview')">
+                  <sympl-icon-button
+                    icon="si-maximize-2"
+                    class="preview-expand-icon"
+                    text="Expand"
+                    size="sm"
+                    type="button"
+                    disabled="false"
+                    (click)="toggleMinMax('Preview')"
+                  >
+                  </sympl-icon-button>
+                </div>
+                <div class="mt-2" *ngIf="isTabDevice">
+                  <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
+                  <div class="expand-label">
+                    <label class="label-style">{{ viewPanelContentValue }}</label>
+                  </div>
                 </div>
               </div>
-
-              <div class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3">
+              <div
+                class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
+              >
                 <div class="position-relative verticaltext_content preview-text text-end mr-auto ml-auto">Preview</div>
               </div>
             </div>
@@ -305,19 +357,29 @@
             class="col-lg-1 bg-white form-area p-relative form-Panel-br"
           >
             <div class="row h-100 ml-auto mr-auto">
-              <div
-                class="position-relative end-0 boxcover mt-3 si-eye-tab-mr-top-26 mt-2 ml-auto mr-auto preview-enabler-sm-device"
-                (click)="togglePanel('expandFeild')"
-              >
-                <i class="si-maximize-2 expand si-sm hide-tab"></i>
-                <i class="si-minimize-2 si-sm collapse hide-tab"></i>
-                <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-                <div class="expand-label">
-                  <label class="label-style">{{ tabPanelContentValue }}</label>
+              <div class="sympalloy-preview-icon">
+                <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandFeild')">
+                  <sympl-icon-button
+                    icon="si-maximize-2"
+                    class="preview-expand-icon"
+                    text="Expand"
+                    size="sm"
+                    type="button"
+                    disabled="false"
+                    (click)="toggleMinMax('Feild')"
+                  >
+                  </sympl-icon-button>
+                </div>
+                <div class="mt-2" *ngIf="isTabDevice">
+                  <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
+                  <div class="expand-label">
+                    <label class="label-style">{{ tabPanelContentValue }}</label>
+                  </div>
                 </div>
               </div>
-
-              <div class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3">
+              <div
+                class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
+              >
                 <div class="position-relative verticaltext_content preview-text text-end mr-auto ml-auto">
                   Form Designer
                 </div>
@@ -350,10 +412,10 @@
                 <label class="label-style">Date</label>
                 <cm-date formControlName="reviewDate" name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date>
                 <div
-                  *ngIf="hasError(previewScreen.controls.reviewDate) && previewScreen.controls.reviewDate.touched"
+                  *ngIf="hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched"
                   class="text-invalid ipad-ml-3"
                 >
-                  {{ validationError(previewScreen.controls.reviewDate, 'Focus Date') }}
+                  {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
                 </div>
               </div>
               <div
@@ -370,43 +432,78 @@
                 </div>
               </div>
               <div class="col-lg-2 col-sm-3 col-md-3 p-2">
-                <div class="boxcover r-15 hide-tab mt-2 refresh-label-content">
-                  <i class="si-refresh-ccw si-sm"></i>
-                  <div class="refresh-label">
-                    <label class="label-style">Refresh</label>
+                <div class="sympalloy-icon">
+                  <div *ngIf="!isTabDevice" class="mt-2">
+                    <sympl-icon-button icon="si-refresh-ccw " text="Refresh" size="sm" type="button" disabled="false">
+                    </sympl-icon-button>
                   </div>
-                </div>
-                <div
-                  class="boxcover si-eye-tab-mr-top-26 mt-2 preview-enabler-sm-device"
-                  (click)="
-                    togglePanel(
-                      isTabDevice
-                        ? screenMode === 'iPadPreview'
-                          ? 'iPadDefault'
-                          : 'iPadPreview'
-                        : screenMode === 'expandPreview'
-                        ? 'default'
-                        : 'expandPreview'
-                    )
-                  "
-                >
-                  <i class="si-maximize-2 expand si-sm hide-tab"></i>
-                  <i class="si-minimize-2 si-sm collapse hide-tab"></i>
-                  <i
-                    class="si-eye si-sm hid-dsk"
+                  <div
+                    *ngIf="!isTabDevice"
+                    class="mt-2"
                     (click)="
-                      tabView(
-                        $event,
-                        screenMode === 'iPadPreview'
-                          ? 'iPadDefault'
-                          : screenMode === 'iPadDefault'
-                          ? 'iPadPreview'
-                          : 'iPadPreview'
+                      togglePanel(
+                        isTabDevice
+                          ? screenMode === 'iPadPreview'
+                            ? 'iPadDefault'
+                            : 'iPadPreview'
+                          : screenMode === 'expandPreview'
+                          ? 'default'
+                          : 'expandPreview'
                       )
                     "
-                  ></i>
-                  <div class="refresh-label">
-                    <label class="label-style">{{ viewPanelContentValue }}</label>
+                  >
+                    <sympl-icon-button
+                      *ngIf="isViewPanelMaximize"
+                      icon="si-maximize-2"
+                      text="Expand"
+                      size="sm"
+                      type="button"
+                      disabled="false"
+                      (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                    >
+                    </sympl-icon-button>
+                    <sympl-icon-button
+                      *ngIf="!isViewPanelMaximize"
+                      icon="si-minimize-2 "
+                      text="Collapse"
+                      size="sm"
+                      type="button"
+                      disabled="false"
+                      (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                    >
+                    </sympl-icon-button>
+                  </div>
+                  <div
+                    class="boxcover si-eye-tab-mr-top-26 mt-2 preview-enabler-sm-device"
+                    *ngIf="isTabDevice"
+                    (click)="
+                      togglePanel(
+                        isTabDevice
+                          ? screenMode === 'iPadPreview'
+                            ? 'iPadDefault'
+                            : 'iPadPreview'
+                          : screenMode === 'expandPreview'
+                          ? 'default'
+                          : 'expandPreview'
+                      )
+                    "
+                  >
+                    <i
+                      class="si-eye si-sm hid-dsk"
+                      (click)="
+                        tabView(
+                          $event,
+                          screenMode === 'iPadPreview'
+                            ? 'iPadDefault'
+                            : screenMode === 'iPadDefault'
+                            ? 'iPadPreview'
+                            : 'iPadPreview'
+                        )
+                      "
+                    ></i>
+                    <div class="refresh-label">
+                      <label class="label-style">{{ viewPanelContentValue }}</label>
+                    </div>
                   </div>
                 </div>
               </div>

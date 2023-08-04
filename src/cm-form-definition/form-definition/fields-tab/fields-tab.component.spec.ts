@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, SimpleChanges } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, flushMicrotasks } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
@@ -17,6 +17,9 @@ import { FocusService, RDEService } from 'projects/cm-midas-api';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { Subject } from 'rxjs';
 import { fakeAsync, tick, flush } from '@angular/core/testing';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { fieldsTabComponentText, warningMessages } from 'src/cm-core/classes/constant';
 
 class TestFieldsTabComponent extends FieldsTabComponent {
   public addTopsubscription = this.addTopsubscription;
@@ -25,6 +28,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
 }
 
 describe('FieldsTabComponent', () => {
+  let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
   let modalService: BsModalService;
@@ -419,6 +423,190 @@ describe('FieldsTabComponent', () => {
       DictionaryNo: 0,
       DisplayOnGrid: false,
     },
+    {
+      AddValidationResponseType: '',
+      Active: true,
+      AgeRange: '',
+      CategoricalSourceField: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      CategoricalSourceFieldID: '',
+      Criteria: 'Event Date',
+      CriteriaCode: 'DT502',
+      CriteriaInstructions: '',
+      DictionaryNumber: 'None',
+      DataEntryPrompt: '',
+      DefaultAreaCode: '',
+      DDFieldIdentifier: '',
+      DDFieldLFN: '2',
+      DictionaryEntryCriteria: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      DictLUFilter: '',
+      DictTermsToUse: 'None',
+      Display: '',
+      DisplayOrder: '1',
+      SubcritDisplayOrder: 'None',
+      StartCombinedFieldID: '',
+      EndCombinedFieldID: '',
+      StartDateFieldID: '',
+      EndDateFieldID: '',
+      StartTimeFieldID: '',
+      EndTimeFieldID: '',
+      FieldHeight: '',
+      FieldID: 1,
+      FieldValidation: '',
+      FieldWidth: '100',
+      GroupID: '',
+      HideInStandardReports: false,
+      HTMLCode: '',
+      ImageFile: '',
+      LayoutColumn: '',
+      LayoutRow: '',
+      LocationToStore: '36||2',
+      Mandatory: true,
+      MaxFieldLength: '',
+      Module: '',
+      MemberOf: {
+        Name: 'Event Date',
+      },
+      NumericValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PatientExplorerColHeader: '',
+      PatientExplorerDisplayField: false,
+      PromptAlignment: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PromptID: '',
+      PromptIsBlank: false,
+      PromptWidth: '',
+      ProcessFocusLkupColHeader: '',
+      ProcessFocusLookUpField: false,
+      ProviderType: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      Readonly: true,
+      ResponseValidation: {
+        OID: 5,
+        Name: 'GRID',
+        Code: 'DT',
+      },
+      Saved: true,
+      SecureComments: false,
+      Sex: '',
+      SystemField: false,
+      TabName: '',
+      TextValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      DictionaryNo: 0,
+      DisplayOnGrid: false,
+    },
+    {
+      AddValidationResponseType: '',
+      Active: true,
+      AgeRange: '',
+      CategoricalSourceField: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      CategoricalSourceFieldID: '',
+      Criteria: 'Event Date',
+      CriteriaCode: 'DT502',
+      CriteriaInstructions: '',
+      DictionaryNumber: 'None',
+      DataEntryPrompt: '',
+      DefaultAreaCode: '',
+      DDFieldIdentifier: '',
+      DDFieldLFN: '2',
+      DictionaryEntryCriteria: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      DictLUFilter: '',
+      DictTermsToUse: 'None',
+      Display: '',
+      DisplayOrder: '1',
+      SubcritDisplayOrder: 'None',
+      StartCombinedFieldID: '',
+      EndCombinedFieldID: '',
+      StartDateFieldID: '',
+      EndDateFieldID: '',
+      StartTimeFieldID: '',
+      EndTimeFieldID: '',
+      FieldHeight: '',
+      FieldID: 1,
+      FieldValidation: '',
+      FieldWidth: '100',
+      GroupID: '',
+      HideInStandardReports: false,
+      HTMLCode: '',
+      ImageFile: '',
+      LayoutColumn: '',
+      LayoutRow: '',
+      LocationToStore: '36||2',
+      Mandatory: true,
+      MaxFieldLength: '',
+      Module: '',
+      MemberOf: {
+        Name: 'Event Date',
+      },
+      NumericValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PatientExplorerColHeader: '',
+      PatientExplorerDisplayField: false,
+      PromptAlignment: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PromptID: '',
+      PromptIsBlank: false,
+      PromptWidth: '',
+      ProcessFocusLkupColHeader: '',
+      ProcessFocusLookUpField: false,
+      ProviderType: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      Readonly: true,
+      ResponseValidation: {
+        OID: 5,
+        Name: 'GRID',
+        Code: 'DT',
+      },
+      Saved: true,
+      SecureComments: false,
+      Sex: '',
+      SystemField: false,
+      TabName: '',
+      TextValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      DictionaryNo: 0,
+      DisplayOnGrid: false,
+    },
   ];
   const selectedField = {
     AddValidationResponseType: '',
@@ -627,6 +815,7 @@ describe('FieldsTabComponent', () => {
             },
           },
         },
+        BsModalRef,
       ],
     }).compileComponents();
   });
@@ -642,7 +831,7 @@ describe('FieldsTabComponent', () => {
 
     formDefinitionService = TestBed.inject(FormDefinitionService); // Inject the FormDefinitionService
     component.fieldsData = []; // Initialize fieldsData array
-
+    modalRef = TestBed.inject(BsModalRef);
     fixture.detectChanges();
   });
 
@@ -670,6 +859,21 @@ describe('FieldsTabComponent', () => {
       component.ngOnInit();
       expect(component.isRDE).toBe(true);
     });
+
+    it(`Should call add bottom If its a new form`, () => {
+      component.fieldsData = [];
+      spyOn(component, 'addbottom');
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FormOID') {
+          return '0';
+        }
+      });
+      component.ngOnInit();
+      expect(component.fieldsData.length).toEqual(0);
+      expect(component.addbottom).toHaveBeenCalled();
+    });
+
     it(`should Initialize Page IS RDE `, () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
       spyRoute.and.callFake((paramNameToRead) => {
@@ -692,6 +896,16 @@ describe('FieldsTabComponent', () => {
     });
   });
   describe(`should handle changes detection`, () => {
+    it('should trigger the updateFieldMemberOfListData', () => {
+      component.fieldsData = theModel;
+      component.theModel = theModel;
+      component.displayDeactivatedItems = true;
+      component.fieldsData[0].ResponseValidation.Name = 'GROUP';
+      component.fieldsData[0].Criteria = 'testing..';
+      component.ngOnChanges(changes);
+
+      expect(component).toBeTruthy();
+    });
     it('should trigger the ngOnChanges', () => {
       component.fieldsData = theModel;
       component.theModel = theModel;
@@ -705,6 +919,32 @@ describe('FieldsTabComponent', () => {
   describe(`getResponseTypes`, () => {
     it(`should handle getResponseTypes Select Single `, () => {
       eventdata.ResponseValidation.Name = 'SELECT SINGLE';
+      const actualResult = component.getResponseTypes(eventdata);
+
+      expect(actualResult).toBe(ResponseDropDownType);
+    });
+    it(`should handle getResponseTypes isRDEForm SELECT SINGLE and check RDEForm `, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDR';
+        }
+      });
+      component['isRDEForm']('RDEDR');
+      eventdata.ResponseValidation.Name = 'SELECT SINGLE';
+      const actualResult = component.getResponseTypes(eventdata);
+
+      expect(actualResult).toBe(ResponseDropDownType);
+    });
+    it(`should handle getResponseTypes isRDEForm MULTIPLE`, () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDR';
+        }
+      });
+      component['isRDEForm']('RDEDR');
+      eventdata.ResponseValidation.Name = 'SELECT MULTIPLE';
       const actualResult = component.getResponseTypes(eventdata);
 
       expect(actualResult).toBe(ResponseDropDownType);
@@ -774,6 +1014,234 @@ describe('FieldsTabComponent', () => {
 
       expect(component).toBeTruthy();
     });
+    it('should add a new row at the top of fieldsData array with length', () => {
+      component.fieldsData = fieldsData;
+
+      // Act
+      component.addtop();
+      expect(component.addtop).toBeTruthy();
+    });
+    it('should add a new row at the addbottom of fieldsData array with length', () => {
+      component.fieldsData = theModel;
+
+      // Act
+      component.addbottom();
+      expect(component.addbottom).toBeTruthy();
+    });
+  });
+
+  describe(`check checkDuplicateEntry `, () => {
+    it('should checkDuplicateEntry', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: 'test',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+        {
+          Criteria: 'test',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+        {
+          Criteria: '1',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      const obj = {
+        Criteria: 'test',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+      };
+      component.fieldsData = newRow;
+
+      // Act
+      component.checkDuplicateEntry(obj);
+
+      // Assert
+      expect(component.checkDuplicateEntry).toBeTruthy();
+    });
+    it('should checkDuplicateEntry with FieldID', () => {
+      const newRow = [
+        {
+          Criteria: 'test',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+        {
+          Criteria: 'test',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+        {
+          Criteria: '1',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      const obj = {
+        Criteria: 'test',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+        FieldID: 1,
+      };
+      component.fieldsData = newRow;
+
+      // Act
+      component.checkDuplicateEntry(obj);
+
+      // Assert
+      expect(component.checkDuplicateEntry).toBeTruthy();
+    });
+  });
+  describe(`check noInvalidCacheCharacters `, () => {
+    it('should  check noInvalidCacheCharacters', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: '',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      component.fieldsData = newRow;
+      //spyOn(component, 'noInvalidCacheCharacters');
+      const event = { target: { value: 'test' } };
+      // Act
+      component.noInvalidCacheCharacters(event, 0);
+
+      // Assert
+      expect(component.fieldsData[0].IsValid).toEqual(false);
+    });
+    it('should noInvalidCacheCharacters ~', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: '',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      component.fieldsData = newRow;
+      const event = { target: { value: 'test~' }, preventDefault: () => null };
+      // Act
+      component.noInvalidCacheCharacters(event, 0);
+
+      // Assert
+      expect(component.fieldsData[0].IsValid).toEqual(true);
+    });
+    it('should noInvalidCacheCharacters \\', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: '',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      component.fieldsData = newRow;
+      const event = { target: { value: 'test\\' }, preventDefault: () => null };
+      // Act
+      component.noInvalidCacheCharacters(event, 0);
+
+      // Assert
+      expect(component.fieldsData[0].IsValid).toEqual(true);
+    });
+    it('should noInvalidCacheCharacters ^', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: '',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      component.fieldsData = newRow;
+      const event = { target: { value: 'test^' }, preventDefault: () => null };
+      // Act
+      component.noInvalidCacheCharacters(event, 0);
+
+      // Assert
+      expect(component.fieldsData[0].IsValid).toEqual(true);
+    });
+    it('should noInvalidCacheCharacters \\^', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: '',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      component.fieldsData = newRow;
+      const event = { target: { value: 'test^\\' }, preventDefault: () => null };
+      // Act
+      component.noInvalidCacheCharacters(event, 0);
+
+      // Assert
+      expect(component.fieldsData[0].IsValid).toEqual(true);
+    });
+    it('should noInvalidCacheCharacters \\^~', () => {
+      // Arrange
+      const newRow = [
+        {
+          Criteria: '',
+          ResponseValidation: { OID: null, Name: '', Code: '' },
+          Active: true,
+          MemberOf: { Name: '' },
+          IsNew: true,
+          IsValid: false,
+        },
+      ];
+      component.fieldsData = newRow;
+      const event = { target: { value: 'test^\\~' }, preventDefault: () => null };
+      // Act
+      component.noInvalidCacheCharacters(event, 0);
+
+      // Assert
+      expect(component.fieldsData[0].IsValid).toEqual(true);
+    });
   });
   describe(`UI Tab component `, () => {
     it('should trigger the oncontextMenuClick method with cloneRow', () => {
@@ -822,30 +1290,46 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldClassName).toEqual(initialClassName);
   });
   //Selected
-  describe(`selected()`, () => {
-    it('should set selectedT to true and call toggleAddAbove with false', () => {
-      // Arrange
-      spyOn(formDefinitionService, 'toggleAddAbove');
+  it('should disable add above FD when FD is selected', () => {
+    component.isFD = true;
+    component.selected();
 
-      // Act
-      component.selected();
-
-      // Assert
-      expect(formDefinitionService.toggleAddAbove).toHaveBeenCalledWith(false);
-    });
+    expect(formDefinitionService.disableAddaboveFD.value).toBe(false);
   });
 
-  describe(`unselected()`, () => {
-    it('should set selectedT to false and call toggleAddAbove with true', () => {
-      // Arrange
-      spyOn(formDefinitionService, 'toggleAddAbove');
+  it('should disable add above RDE when RDE is selected', () => {
+    component.isRDE = true;
+    component.selected();
 
-      // Act
-      component.unselected();
+    expect(formDefinitionService.disableAddaboveRDE.value).toBe(false);
+  });
 
-      // Assert
-      expect(formDefinitionService.toggleAddAbove).toHaveBeenCalledWith(true);
-    });
+  it('should disable add above ESD when ESD is selected', () => {
+    component.isESD = true;
+    component.selected();
+
+    expect(formDefinitionService.disableAddaboveESD.value).toBe(false);
+  });
+
+  it('should enable add above FD when FD is unselected', () => {
+    component.isFD = true;
+    component.unselected();
+
+    expect(formDefinitionService.disableAddaboveFD.value).toBe(true);
+  });
+
+  it('should enable add above RDE when RDE is unselected', () => {
+    component.isRDE = true;
+    component.unselected();
+
+    expect(formDefinitionService.disableAddaboveRDE.value).toBe(true);
+  });
+
+  it('should enable add above ESD when ESD is unselected', () => {
+    component.isESD = true;
+    component.unselected();
+
+    expect(formDefinitionService.disableAddaboveESD.value).toBe(true);
   });
   //end
 
@@ -855,8 +1339,10 @@ describe('FieldsTabComponent', () => {
     const newRow = {
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
+      Active: true,
       MemberOf: { Name: '' },
+      IsNew: true,
+      IsValid: false,
     };
     const initialFieldsDataLength = component.fieldsData.length;
 
@@ -873,8 +1359,10 @@ describe('FieldsTabComponent', () => {
     const newRow = {
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
+      Active: true,
       MemberOf: { Name: '' },
+      IsNew: true,
+      IsValid: false,
     };
     const initialFieldsDataLength = component.fieldsData.length;
 
@@ -915,8 +1403,10 @@ describe('FieldsTabComponent', () => {
     const newRow = {
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
+      Active: true,
       MemberOf: { Name: '' },
+      IsNew: true,
+      IsValid: false,
     };
     const initialFieldsDataLength = component.fieldsData.length;
 
@@ -974,12 +1464,194 @@ describe('FieldsTabComponent', () => {
     expect(component.addselected).toHaveBeenCalledWith(selectedIndex);
   });
 
+  it('should call isRDEForm - RDE Form', () => {
+    var isRDEForm = component['isRDEForm']('RDEDR');
+    expect(isRDEForm).toEqual(true);
+  });
+
+  it('should call isRDEForm - Non RDE Form', () => {
+    var isRDEForm = component['isRDEForm']('ESD');
+    expect(isRDEForm).toEqual(false);
+  });
+
+  it('should call getpreviousResponseType', () => {
+    component.getpreviousResponseType('PREVIOUS');
+    expect(component.previousResponseType).toEqual('PREVIOUS');
+  });
+
+  it('should show response type change warning when previous response type is ConditionalMemberOf and field name exists in fieldsData', () => {
+    component.previousResponseType = 'GROUP';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    const fieldName = 'TEXT';
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+      },
+    ];
+
+    component.fieldsData = MockfieldsData;
+    component.responseTypeChange('TEXT');
+    expect(component.showResponseTypeChangeWarning).toHaveBeenCalledWith(component.previousResponseType, fieldName);
+  });
+  it('Should call showResponseTypeChangeWarning - OK', fakeAsync(() => {
+    component.previousResponseType = 'GROUP';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    spyOn(component, 'removeMemberOfDataFromField').and.callThrough();
+    const fieldName = 'GROUP-NAME';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        icon: MessageIcon.warning,
+        cancelbuttontext: 'Cancel',
+        cancelstyle: 'btn-light',
+        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+      },
+      'message-dialog'
+    );
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT',
+        },
+        Criteria: 'GROUP-NAME',
+        ResponseValidation: {
+          Name: '',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+        Criteria: 'GROUP-NAME-1',
+        ResponseValidation: {
+          Name: '',
+        },
+      },
+    ];
+    component.showResponseTypeChangeWarning(component.previousResponseType, fieldName);
+    component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
+
+    component.fieldsData = MockfieldsData;
+    component.responseTypeChangeModelRef.content.formsaved = true;
+    component.responseTypeChangeModelRef.content.value = 'OK';
+    flush();
+    expect(component.responseTypeChangeModelRef.content.formsaved).toEqual(true);
+    expect(component.responseTypeChangeModelRef.content.value).toBe('OK');
+    expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
+  }));
+
+  it('Should call showResponseTypeChangeWarning - CANCEL', fakeAsync(() => {
+    component.previousResponseType = 'GROUP';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    spyOn(component, 'removeMemberOfDataFromField').and.callThrough();
+    const fieldName = 'GROUP-NAME';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        icon: MessageIcon.warning,
+        cancelbuttontext: 'Cancel',
+        cancelstyle: 'btn-light',
+        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+      },
+      'message-dialog'
+    );
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT',
+        },
+        Criteria: 'GROUP-NAME',
+        ResponseValidation: {
+          Name: '',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+        Criteria: 'GROUP-NAME-1',
+        ResponseValidation: {
+          Name: '',
+        },
+      },
+    ];
+    component.showResponseTypeChangeWarning(component.previousResponseType, fieldName);
+    component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
+
+    component.fieldsData = MockfieldsData;
+    component.responseTypeChangeModelRef.content.value = 'Cancel';
+    flush();
+    expect(component.responseTypeChangeModelRef.content.value).toBe('Cancel');
+    expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
+  }));
+
+  it('should not show response type change warning when previous response type is ConditionalMemberOf but field name does not exist in fieldsData', () => {
+    component.previousResponseType = 'ConditionalMemberOf';
+    const fieldName = 'NonExistingFieldName';
+    const fieldsData = [
+      {
+        MemberOf: {
+          Name: 'SomeOtherFieldName',
+        },
+      },
+    ];
+    component.fieldsData = fieldsData;
+    spyOn(component, 'showResponseTypeChangeWarning');
+    component.responseTypeChange(fieldName);
+    expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
+  });
+
+  it('should not show response type change warning when previous response type is empty', () => {
+    component.previousResponseType = '';
+    const fieldName = 'FieldName';
+    const fieldsData = [
+      {
+        MemberOf: {
+          Name: 'SomeOtherFieldName',
+        },
+      },
+    ];
+    component.fieldsData = fieldsData;
+    spyOn(component, 'showResponseTypeChangeWarning');
+    component.responseTypeChange(fieldName);
+    expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
+  });
+
+  it('should return true if fieldData is saved and of type GRID', () => {
+    const fieldData = {
+      Saved: true,
+      ResponseValidation: { Name: 'GRID' },
+    };
+    const result = component.isMemberOfDisabled(fieldData);
+    expect(result).toBe(true);
+  });
+
+  it('should remove MemberOf data from the field if fieldName matches', () => {
+    const fieldName = 'FieldName1';
+    const fieldsData = [
+      { MemberOf: { Name: 'FieldName1' } },
+      { MemberOf: { Name: 'FieldName2' } },
+      { MemberOf: { Name: 'FieldName1' } },
+    ];
+    component.fieldsData = fieldsData;
+    component.removeMemberOfDataFromField(fieldName);
+    expect(component.fieldsData).toEqual([{ MemberOf: {} }, { MemberOf: { Name: 'FieldName2' } }, { MemberOf: {} }]);
+  });
   it('should scroll to the newly added row', fakeAsync(() => {
     // Arrange
     const newRow = {
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
+      Active: true,
       MemberOf: { Name: '' },
     };
     const nextIndex = component.fieldsData.length;
@@ -1001,7 +1673,7 @@ describe('FieldsTabComponent', () => {
     const newRow = {
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: '',
+      Active: true,
       MemberOf: { Name: '' },
     };
     const rowIndex = 2; // Assuming a valid rowIndex
@@ -1017,4 +1689,65 @@ describe('FieldsTabComponent', () => {
     expect(document.querySelector).toHaveBeenCalledWith(`.p-datatable-tbody tr:nth-child(${rowIndex + 1})`);
     expect(specificRowSpy.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
   }));
+
+  it('should update selectedIndex when drop event occurs', () => {
+    component.currentRowIndexDragging = 1;
+    component.fieldsData = [{ name: 'Field 1' }, { name: 'Field 2' }, { name: 'Field 3' }];
+
+    const mockEvent = { currentIndex: 2 };
+    component.drop(mockEvent);
+
+    expect(component.selectedIndex).toEqual(2);
+  });
+
+  it('should call getpreviousFieldName', () => {
+    component['getpreviousFieldName']('PREVIOUS');
+    expect(component.previousFieldName).toEqual('PREVIOUS');
+  });
+
+  it('should show the modal with warning when there are duplicate entries - Width field ID', () => {
+    const fieldObj = {
+      Criteria: 'Duplicate Value',
+      FieldID: 1234,
+    };
+    component.fieldsData = [
+      { Criteria: 'Duplicate Value' },
+      { Criteria: 'Duplicate Value' },
+      { Criteria: 'Different Value' },
+    ];
+
+    spyOn(modalService, 'show');
+    component.checkDuplicateEntry(fieldObj);
+    expect(modalService.show).toHaveBeenCalled();
+    expect(fieldObj.Criteria).toEqual(component.previousFieldName);
+  });
+
+  it('should show the modal with warning when there are duplicate entries - without fieldID', () => {
+    const fieldObj = {
+      Criteria: 'Duplicate Value',
+    };
+    component.fieldsData = [
+      { Criteria: 'Duplicate Value' },
+      { Criteria: 'Duplicate Value' },
+      { Criteria: 'Different Value' },
+    ];
+
+    spyOn(modalService, 'show');
+    component.checkDuplicateEntry(fieldObj);
+    expect(modalService.show).toHaveBeenCalled();
+  });
+
+  it('should return true when fieldsData is empty', () => {
+    component.fieldsData = [];
+    const result = component['FieldNameResponseTypeMandatoryCheck']();
+    expect(result).toBeTrue();
+  });
+
+  it('should display criteria warning message when Criteria is missing', () => {
+    const fieldsTabComponentText = { criteriaWarningMessage: 'Criteria Warning' };
+    component.fieldsData = [{ Criteria: null, ResponseValidation: {} }];
+    spyOn(component['modalService'], 'show');
+    const result = component['FieldNameResponseTypeMandatoryCheck']();
+    expect(result).toBeFalse();
+  });
 });

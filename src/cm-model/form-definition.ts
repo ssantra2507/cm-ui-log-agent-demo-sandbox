@@ -240,6 +240,7 @@ export const UFDResponseTypes = [
   { label: 'RADIO GROUP', value: 'RADIO GROUP' },
   { label: 'SELECT MULTIPLE', value: 'SELECT MULTIPLE' },
   { label: 'SELECT SINGLE', value: 'SELECT SINGLE' },
+  { label: 'SPACE', value: 'SPACE' },
   { label: 'TAB', value: 'TAB' },
   { label: 'TEXT', value: 'TEXT' },
   { label: 'TIME', value: 'TIME' },
@@ -263,3 +264,15 @@ export const FieldTypeTableColWidth = {
   memberof: '20%',
   config: '10%',
 };
+export const RDEResponseTypes = [
+  { label: 'GROUP', value: 'GROUP' },
+  { label: 'HTML CODE', value: 'HTML CODE' },
+  { label: 'IMAGE', value: 'IMAGE' },
+  { label: 'LABEL', value: 'LABEL' },
+  { label: 'LINE', value: 'LINE' },
+  { label: 'SPACE', value: 'SPACE' },
+  { label: 'TAB', value: 'TAB' },
+];
+
+export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
+export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];

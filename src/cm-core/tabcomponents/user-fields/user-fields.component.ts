@@ -1913,8 +1913,6 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
       }
       if (userfield?.Type === BaseFieldTypes.Group && maxNoColumn < userfield?.Columns) {
         maxNoColumn = userfield?.Columns;
-      } else if (userfield?.Type === BaseFieldTypes.Grid && maxNoColumn < userfield?.Fields?.length) {
-        maxNoColumn = userfield?.Fields?.length;
       }
     }
     return maxNoColumn;

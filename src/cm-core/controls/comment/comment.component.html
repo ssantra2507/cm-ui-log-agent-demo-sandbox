@@ -45,7 +45,7 @@
               (change)="onValueChange()"
             ></textarea>
             <span
-              *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq)"
+              *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
               class="text-invalid pt-1"
               >{{ ' Cannot contain ' + item.get('CommentText').errors['invalidCacheCharacters'] }}</span
             >
@@ -94,7 +94,7 @@ once the form is saved."
             ></span>
           </div>
         </div>
-        <span *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters')" class="text-invalid pt-1">{{
+        <span *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters') && !clikedsaveForm" class="text-invalid pt-1">{{
           ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters']
         }}</span>
         <span *ngIf="textOverflow" class="text-invalid pt-1">

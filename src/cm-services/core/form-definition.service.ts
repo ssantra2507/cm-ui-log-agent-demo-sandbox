@@ -12,8 +12,15 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
   providedIn: 'root',
 })
 export class FormDefinitionService {
-  public disableAddabove = new BehaviorSubject<boolean>(true);
-  public disableAddabove$ = this.disableAddabove.asObservable();
+  public disableAddaboveFD = new BehaviorSubject<boolean>(true);
+  public disableAddaboveFD$ = this.disableAddaboveFD.asObservable();
+
+  public disableAddaboveRDE = new BehaviorSubject<boolean>(true);
+  public disableAddaboveRDE$ = this.disableAddaboveRDE.asObservable();
+
+  public disableAddaboveESD = new BehaviorSubject<boolean>(true);
+  public disableAddaboveESD$ = this.disableAddaboveESD.asObservable();
+
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
@@ -21,7 +28,6 @@ export class FormDefinitionService {
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
-  disabledAddabove$ = this.disableAddabove.asObservable();
 
   constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
 
@@ -86,7 +92,14 @@ export class FormDefinitionService {
   triggerAddaboveselectedRow() {
     this.addaboveSelectedRow.next();
   }
-  toggleAddAbove(newValue: boolean): void {
-    this.disableAddabove.next(newValue);
+
+  toggleAddAboveFD(newValue: boolean): void {
+    this.disableAddaboveFD.next(newValue);
+  }
+  toggleAddAboveESD(newValue: boolean): void {
+    this.disableAddaboveESD.next(newValue);
+  }
+  toggleAddAboveRDE(newValue: boolean): void {
+    this.disableAddaboveRDE.next(newValue);
   }
 }

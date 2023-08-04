@@ -258,8 +258,8 @@
           <ng-container *ngFor="let col of selectedColumns">
             <th
               *ngIf="col.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="p-1 pt-0 p-frozen-header"
-              pFrozenColumn
+              class="p-1 pt-0 p-unfrozen-header"
+              pResizableColumn
               [style.width.px]="col.Width"
               [ngClass]="'worklist-table-header'"
               name="hd"

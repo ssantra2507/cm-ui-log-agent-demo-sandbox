@@ -20,6 +20,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the dictionary common control */
@@ -216,7 +217,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   //get reference of all the texarea
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
-
+  clikedsaveForm: boolean = false;
   /**
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
@@ -231,7 +232,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private authenticationService: AuthenticationService,
     private commonProperties: CommonPropertiesService,
     private ngZone: NgZone,
+    public rulesService: RulesService,
     private cdRef: ChangeDetectorRef
+
   ) {
     super();
   }
@@ -244,6 +247,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
+      this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
   }
 
   @Input()

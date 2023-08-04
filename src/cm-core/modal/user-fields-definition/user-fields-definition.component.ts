@@ -80,6 +80,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     if (!this.selectedUFD && this.selectedUFD !== 0) {
       this.toastr.error('Please select a User Field Definition');
     } else {
+      this.openitemsService.userSelectedValue = this.getUserSelectedValueFromList(this.userFieldItems).Name;
       this.nv.navigate(
         this.functioncode,
         this.patientOID,
@@ -89,8 +90,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
         this.messageRef,
         this.modalRef,
         this.navParams,
-        this.selectedUFD,
-        this.getUserSelectedValueFromList(this.userFieldItems).Name
+        this.selectedUFD
       );
       this.close();
     }

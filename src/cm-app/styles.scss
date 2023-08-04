@@ -824,21 +824,21 @@ input:active {
   height: calc(100vh - 215px);
 }
 .main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 402px);
+  height: calc(100vh - 391px);
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 430px);
+    height: calc(100vh - 419px);
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 430px);
+    height: calc(100vh - 419px);
   }
 }
 .main-content-pt-header-expanded-without-patient-small {
-  height: calc(100vh - 462px);
+  height: calc(100vh - 451px);
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 490px);
+    height: calc(100vh - 480px);
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 490px);
+    height: calc(100vh - 480px);
   }
 }
 
@@ -1486,4 +1486,52 @@ body .p-dropdown .p-dropdown-trigger {
 
 .sympl-list-item-disabled .sympl-list-item-text {
   color: var(--almostBlack-tint-75) !important;
+}
+
+.textarea-comment {
+  form {
+    padding-left: 16px;
+    padding-top: 28px;
+  }
+  textarea {
+    height: calc(100vh - 445px) !important;
+  }
+  .new-comment {
+    padding-right: 16px !important;
+  }
+  iframe {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: calc(100vh - 445px) !important;
+    min-height: calc(100vh - 445px) !important;
+  }
+  .form-control:focus,
+  .form-control:active {
+    border: 2px solid var(--alloy-alias-color-border-primary-default) !important;
+    box-shadow: none;
+  }
+}
+
+.textarea-comment-small {
+  form {
+    padding-left: 16px;
+    padding-top: 28px;
+  }
+  textarea {
+    height: calc(100vh - 504px) !important;
+  }
+  .new-comment {
+    padding-right: 16px !important;
+  }
+  iframe {
+    height: calc(100vh - 504px) !important;
+    min-height: calc(100vh - 504px) !important;
+    min-width: 100% !important;
+    width: 100% !important;
+  }
+}
+.quick-menu-align {
+  .sympl-callout {
+    text-align: start;
+  }
 }

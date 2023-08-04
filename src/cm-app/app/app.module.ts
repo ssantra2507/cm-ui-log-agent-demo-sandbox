@@ -42,7 +42,6 @@ import { FocusUnauthLoginComponent } from './focus-unauth/component/focus-unauth
 import { AddWidgetComponent } from './home/dashboard/addwidget.component';
 import { DynamicWidgetComponent } from './home/dashboard/dynamicwidget.component';
 import { IndicatorWidgetComponent } from './home/dashboard/indicatorWidget.component';
-import { IndicatorWidgetSettingsComponent } from './home/dashboard/indicatorWidgetSettings.component';
 import { MessagesWidgetComponent } from './home/dashboard/messagesWidget.component';
 import { RssWidgetComponent } from './home/dashboard/rssWidget.component';
 import { WhitespaceWidgetComponent } from './home/dashboard/whitespaceWidget.component';
@@ -78,7 +77,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     MessagesWidgetComponent,
     RssWidgetComponent,
     AddWidgetComponent,
-    IndicatorWidgetSettingsComponent,
     IndicatorWidgetComponent,
   ],
   imports: [

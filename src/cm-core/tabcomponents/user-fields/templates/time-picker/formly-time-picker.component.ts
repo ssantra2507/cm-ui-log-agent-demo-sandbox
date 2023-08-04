@@ -22,7 +22,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             (onblur)="onChange()"
           ></cm-time>
           <span
-            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid"
+            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
             class="text-invalid"
             [ngClass]="this.field?.formControl?.errors?.required ? 'required' : 'not-required'"
           >
@@ -52,6 +52,7 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
   public validationError = Utilities.validationError;
   /** name of grid */
   gridName: string = '';
+  clikedsaveForm: boolean = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    */
@@ -60,6 +61,7 @@ export class FormlyTimePickerComponent extends FormlyBaseComponent implements On
   }
   ngOnInit() {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
+    this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
   }
   /** triggers a rule action if field has a change watch on it. */
   onChange() {

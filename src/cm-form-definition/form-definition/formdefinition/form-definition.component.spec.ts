@@ -17,6 +17,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
 import {
   BaseFieldTypes,
+  MidasFunctions,
   CoreService,
   FocusCriteriaDefn,
   FocusDefnCriteriaOrigin,
@@ -48,6 +49,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
+import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -105,7 +107,7 @@ const theData: UserFormForm = {
   Draft: false,
   Origin: FocusDefnCriteriaOrigin.Focus,
 };
-fdescribe('FormDefinitionComponent', () => {
+describe('FormDefinitionComponent', () => {
   let component: FormDefinitionComponent;
   let fixture: ComponentFixture<FormDefinitionComponent>;
   let modalService: BsModalService;
@@ -197,9 +199,6 @@ fdescribe('FormDefinitionComponent', () => {
     component = fixture.componentInstance;
     modalService = TestBed.inject(BsModalService);
     route = TestBed.get(ActivatedRoute);
-    component.previewScreen = formBuilder.group({
-      reviewDate: ['', [customValidators.dateSyntaxValidator()]],
-    });
     //     fb = TestBed.inject(FormBuilder);
     //   coreService= TestBed.inject(CoreService);
     //     router = TestBed.inject(Router);
@@ -217,9 +216,6 @@ fdescribe('FormDefinitionComponent', () => {
     formDefinitionService = TestBed.inject(FormDefinitionService);
     spyOn(formDefinitionService, 'updateClassNamefield');
     spyOn(formDefinitionService, 'updateClassNameprev');
-    component.previewScreen = formBuilder.group({
-      reviewDate: ['', [customValidators.dateSyntaxValidator()]],
-    });
     fixture.detectChanges();
     component.theData = {};
     component.theData = theData;
@@ -234,17 +230,6 @@ fdescribe('FormDefinitionComponent', () => {
   });
 
   describe(`UI Tab component `, () => {
-    it(`Should call Expand and colaps `, () => {
-      let button = fixture.debugElement.nativeElement.querySelector('.boxcover');
-      button.click();
-      expect(component.togglePanel(false, true)).toHaveBeenCalled;
-    });
-    it(`Should call Expand and colaps `, () => {
-      let button = fixture.debugElement.nativeElement.querySelector('.boxcover');
-      button.click();
-      expect(component.togglePanel(true, false)).toHaveBeenCalled;
-    });
-
     it('should set tabPanelContentValue to "Preview" and viewPanelContentValue to "Fields" when isTabDevice is true', () => {
       component.isTabDevice = true;
       component.ngOnInit(); // Assuming the code is in ngOnInit or constructor
@@ -253,34 +238,42 @@ fdescribe('FormDefinitionComponent', () => {
     });
   });
 
-  it('should have the default form values', () => {
-    expect(component.theForm.get('name').value).toBe('');
-    expect(component.theForm.get('draft').value).toBe(true);
-    expect(component.theForm.get('authentication').value).toBe(false);
-    expect(component.theForm.get('displayDeactivatedItems').value).toBe(false);
-    expect(component.theForm.get('preview').value).toBe(false);
-  });
+  it('should apply changes to component properties applychange()', () => {
+    // Arrange
 
-  it('should apply changes when applyChange() is called', () => {
-    const originalName = 'Original Form Name';
+    const theFormValue = {
+      name: 'Test Name',
 
-    // Set the initial form values
-    component.theForm.get('name').setValue(originalName);
-    component.theForm.get('draft').setValue(true);
-    component.theForm.get('authentication').setValue(false);
-    component.theForm.get('displayDeactivatedItems').setValue(false);
-    component.theForm.get('preview').setValue(false);
+      draft: true,
 
-    // Call applyChange() to apply changes
+      authentication: true,
+
+      displayDeactivatedItems: true,
+
+      preview: true,
+    };
+
+    // Act
+
+    component.theForm = formBuilder.group(theFormValue);
+
     component.applyChange();
 
-    // Check if the values are updated
-    expect(component.name).toBe(originalName);
-    expect(component.draft).toBe(true);
-    expect(component.authentication).toBe(false);
-    expect(component.displayDeactivatedItems).toBe(false);
-    expect(component.preview).toBe(false);
+    // Assert
+
+    expect(component.name).toEqual(theFormValue.name);
+
+    expect(component.draft).toEqual(theFormValue.draft);
+
+    expect(component.authentication).toEqual(theFormValue.authentication);
+
+    expect(component.displayDeactivatedItems).toEqual(theFormValue.displayDeactivatedItems);
+
+    expect(component.preview).toEqual(theFormValue.preview);
+
     expect(component.isEditBInfo).toBe(false);
+
+    expect(component.containerClass).toBe('container-height');
   });
 
   it('should enable editBInfo correctly', () => {
@@ -334,23 +327,232 @@ fdescribe('FormDefinitionComponent', () => {
     expect(formDefinitionServiceSpy).toHaveBeenCalled();
   });
 
-  //
-  it('should toggle tabstatus when tabView is called', () => {
-    // Initialize the initial value of tabstatus
-    component.tabstatus = false;
+  it('should set isFD to true if functionCode is MidasFunctions.FD', () => {
+    component.functionCode = MidasFunctions.FD;
 
-    // Create a mock event object
-    const mockEvent = {
-      stopPropagation: jasmine.createSpy('stopPropagation'),
-    };
+    component.ngAfterViewInit();
 
-    // Call tabView function
-    component.tabView(mockEvent);
+    expect(component.isFD).toBeTruthy();
+  });
 
-    // Verify that stopPropagation is called on the event
-    expect(mockEvent.stopPropagation).toHaveBeenCalled();
+  it('should disable add above button when disableAddabove is true', () => {
+    component.functionCode = MidasFunctions.FD;
+    component.disabledAddabove = true;
 
-    // Verify that tabstatus is toggled
-    expect(component.tabstatus).toBeTrue();
+    component.ngAfterViewInit();
+    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
+  });
+
+  it('should enable add above button when disableAddabove is false', () => {
+    component.functionCode = MidasFunctions.FD;
+    component.disabledAddabove = false;
+
+    component.ngAfterViewInit();
+    expect(component.items[2]).toEqual({
+      text: 'Add above selected',
+      key: 'AddSelected',
+      disabled: component.disabledAddabove,
+    });
+  });
+  it('should set isESD to true if functionCode is MidasFunctions.ESD', () => {
+    component.functionCode = MidasFunctions.ESD;
+
+    component.ngAfterViewInit();
+
+    expect(component.isEsd).toBeTruthy();
+  });
+  it('should disable add above button when disableAddabove is true', () => {
+    component.functionCode = MidasFunctions.ESD;
+    component.disabledAddabove = true;
+
+    component.ngAfterViewInit();
+    expect(component.items[2]).toEqual({
+      text: 'Add above selected',
+      key: 'AddSelected',
+      disabled: component.disabledAddabove,
+    });
+  });
+
+  it('should update disabledAddabove when disableAddaboveESD$ emits', () => {
+    const service = jasmine.createSpyObj('FormDefinitionService', ['disableAddaboveESD$']);
+    service.disableAddaboveESD$ = of(true);
+    component.formDefinitionService = service;
+
+    component.functionCode = MidasFunctions.ESD;
+
+    expect(component.disabledAddabove).toBeTruthy();
+  });
+
+  it('should disable add above option when service emits true', () => {
+    component.functionCode = MidasFunctions.ESD;
+
+    component.ngAfterViewInit();
+
+    let disableAddAbove;
+    formDefinitionService.disableAddaboveESD$.subscribe((value) => {
+      disableAddAbove = value;
+    });
+
+    formDefinitionService.disableAddaboveESD.next(true);
+
+    expect(component.disabledAddabove).toBeTruthy();
+    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
+  });
+
+  it('Sould call getDefinitionName - RDEDR', () => {
+    component.getDefinitionName('RDEDR');
+    expect(component.formTitle).toEqual('Risk Remote Data Entry Definition');
+  });
+  it('Sould call getDefinitionName - RDEEHE', () => {
+    component.getDefinitionName('RDEEHE');
+    expect(component.formTitle).toEqual('Employee Health Remote Data Entry Definition');
+  });
+  it('Sould call getDefinitionName - RDEDP', () => {
+    component.getDefinitionName('RDEDP');
+    expect(component.formTitle).toEqual('Pat Rel Remote Data Entry Definition');
+  });
+  it('Sould call getDefinitionName - ESD', () => {
+    component.getDefinitionName('ESD');
+    expect(component.formTitle).toEqual('User Fields Definition');
+  });
+  it('Sould call getDefinitionName - FD', () => {
+    component.getDefinitionName('FD');
+    expect(component.formTitle).toEqual('Focus Definition');
+  });
+
+  it('Sould call togglePanel - Default & isTabDevice = true', () => {
+    component.isTabDevice = true;
+    component.togglePanel('default');
+    expect(component.tabPanelContentValue).toEqual('Preview');
+    expect(component.viewPanelContentValue).toEqual('Fields');
+  });
+
+  it('Sould call togglePanel - expandFeild & isTabDevice = true', () => {
+    component.isTabDevice = false;
+    component.screenMode = 'expandFeild';
+    component.togglePanel('expandFeild');
+    expect(component.screenMode).toEqual('expandFeild');
+    expect(component.tabPanelContentValue).toEqual('Collapse');
+  });
+  it('Sould call togglePanel - expandPreview & isTabDevice = true', () => {
+    component.isTabDevice = false;
+    component.screenMode = 'expandPreview';
+    component.togglePanel('expandPreview');
+    expect(component.screenMode).toEqual('expandPreview');
+    expect(component.viewPanelContentValue).toEqual('Collapse');
+  });
+
+  it('Sould call togglePanel - iPadPreview & isTabDevice = true', () => {
+    component.isTabDevice = false;
+    component.screenMode = 'iPadPreview';
+    component.togglePanel('iPadPreview');
+    expect(component.screenMode).toEqual('iPadPreview');
+    expect(component.viewPanelContentValue).toEqual('Fields');
+  });
+
+  it('Sould call togglePanel - iPadDefault & isTabDevice = true', () => {
+    component.isTabDevice = false;
+    component.screenMode = 'iPadDefault';
+    component.togglePanel('iPadDefault');
+    expect(component.screenMode).toEqual('iPadDefault');
+    expect(component.tabPanelContentValue).toEqual('Preview');
+  });
+
+  it('Sould call tabView - iPadDefault ', () => {
+    spyOn(component, 'togglePanel');
+    event = jasmine.createSpyObj('event', ['preventDefault', 'stopPropagation']);
+    component.tabView(event, 'iPadDefault');
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(component.togglePanel).toHaveBeenCalledWith('iPadDefault');
+  });
+  it('should set name "" when getFormDetails event trigger', () => {
+    component.getFormDetails(event);
+    expect(component.name).toBe('');
+  });
+
+  it('should trigger finishLoading', () => {
+    spyOn(component['spinner'], 'hide');
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null);
+    component.child.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
+    component.finishLoading();
+    expect(component['spinner'].hide).toHaveBeenCalled();
+  });
+
+  it('should trigger finishLoading child null ', () => {
+    spyOn(component['spinner'], 'hide');
+    component.finishLoading();
+    expect(component['spinner'].hide).toHaveBeenCalled();
+  });
+
+  it('Sould call toggleMinMax - preview', () => {
+    component.toggleMinMax('Preview');
+    expect(component.isTabPanelMaximize).toEqual(true);
+    expect(component.isViewPanelMaximize).toEqual(false);
+  });
+  it('Sould call toggleMinMax - Feild', () => {
+    component.toggleMinMax('Feild');
+    expect(component.isTabPanelMaximize).toEqual(false);
+    expect(component.isViewPanelMaximize).toEqual(true);
+  });
+
+  it('Sould call assignTypeforRDE - RDEDR', () => {
+    component['assignTypeforRDE']('RDEDR');
+    expect(component.deftype).toEqual('Risk');
+  });
+  it('Sould call assignTypeforRDE - RDEEHE', () => {
+    component['assignTypeforRDE']('RDEEHE');
+    expect(component.deftype).toEqual('Employee Health');
+  });
+  it('Sould call assignTypeforRDE - RDEDP', () => {
+    component['assignTypeforRDE']('RDEDP');
+    expect(component.deftype).toEqual('Patient Relations');
+  });
+
+  it('should set RDEDR  to true if functionCode is MidasFunctions.RDEDR ', () => {
+    component.functionCode = MidasFunctions.RDEDR;
+    component.ngAfterViewInit();
+    expect(component.isEsd).toBeFalsy();
+  });
+  it('should disable add above button when disableAddabove is true', () => {
+    component.functionCode = MidasFunctions.RDEDR;
+    component.disabledAddabove = true;
+
+    component.ngAfterViewInit();
+    expect(component.items[2]).toEqual({
+      text: 'Add above selected',
+      key: 'AddSelected',
+      disabled: component.disabledAddabove,
+    });
+  });
+
+  it('should initialize spellChecker if not already initialized', () => {
+    spyOn(Utilities, 'refreshKeyotiControls');
+    component.spellCheckerInit = false;
+    component.checkSpelling();
+    expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
+    expect(component.spellCheckerInit).toBeTrue();
+  });
+
+  it('should not reinitialize if already initialized', () => {
+    spyOn(Utilities, 'refreshKeyotiControls');
+    component.spellCheckerInit = true;
+    component.checkSpelling();
+    expect(Utilities.refreshKeyotiControls).not.toHaveBeenCalled();
+  });
+
+  it('should update character count and counter', () => {
+    const event = { target: { value: 'test' } };
+    component.maxlen = 10;
+    const result = component.onCharChange(event);
+    expect(component.charachtersCount).toBe(4);
+    expect(component.counter).toBe('4/10 characters');
+    expect(result).toBe(true);
+  });
+
+  it('should return false if exceeds max length', () => {
+    const event = { target: { value: 'Hello we are testing' } };
+    component.maxlen = 5;
+    const result = component.onCharChange(event);
+    expect(result).toBe(false);
   });
 });

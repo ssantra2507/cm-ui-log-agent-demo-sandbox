@@ -42,6 +42,10 @@ export interface CMComponent {
   traversalIndex: number;
   /** blockClose - controls close icon (x) for open item tab */
   blockClose: boolean;
+  /** FormName */
+  formName?: string;
+  /** focusDefType */
+  focusDefType?: string;
 }
 
 export type GroupFieldType = 'tab' | 'grid' | 'group' | 'radio-group' | '';

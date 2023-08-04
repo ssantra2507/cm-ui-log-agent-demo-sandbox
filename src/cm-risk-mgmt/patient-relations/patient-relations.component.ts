@@ -185,6 +185,7 @@ export class PatientRelationsComponent
     this.spinner.show();
     this.saveClicked = false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.patientRelationsForm = this.getDefaultPatientRelationsForm();
     this.patientRelationsModel = {};
@@ -643,6 +644,7 @@ export class PatientRelationsComponent
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     // force a recheck on the Event Number.
     this.duplicateEventNo = false;
 

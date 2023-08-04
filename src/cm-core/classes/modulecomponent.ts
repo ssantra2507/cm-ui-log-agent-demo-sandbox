@@ -548,6 +548,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           this.child.processOnSaveRules();
         }
       }, 50);
+      this.rulesService.setclikedsaveformStatus(this.submittedInvalid);
     }
     // If isDirty is set, a user had edited this form, navigated away with a pill click and navigated back with a pill click.
     // isDirty is set in the session data storage to track the status of the form when the user left it, in order to restore it.

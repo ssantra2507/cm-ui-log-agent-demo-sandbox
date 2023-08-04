@@ -30,7 +30,6 @@ export class Navigation {
   /** Care Management class for database references */
   cmFunctions: CareManagementFunctions;
   /** User selected Definition value */
-  userSelectedValue: String;
 
   /** navigation class constructor.
    * @param toastr the toast service
@@ -74,8 +73,7 @@ export class Navigation {
     messageRef: BsModalRef,
     modalRef?: BsModalRef,
     navParams?: {},
-    formOID = 0,
-    userSelectedValue?: string
+    formOID = 0
   ) {
     this.messageRef = messageRef;
     this.functioncode = functioncode;
@@ -85,7 +83,6 @@ export class Navigation {
     this.nonpatientName = nonpatientName ? nonpatientName : '0';
     this.navParams = navParams ? navParams : {};
     this.formOID = formOID ? formOID : 0;
-    this.userSelectedValue = userSelectedValue;
     if (modalRef) {
       this.modalRef = modalRef;
     }
@@ -187,7 +184,6 @@ export class Navigation {
     if (!checkLock || !lockCheckID) {
       this.router.navigate(routeparams, {
         state: { navParams: this.navParams },
-        queryParams: { definitionValue: this.userSelectedValue },
       });
       this.close();
     } else if (globref === 'MIDFOC') {
@@ -208,7 +204,6 @@ export class Navigation {
           this.close();
           this.router.navigate(routeparams, {
             state: { navParams: this.navParams },
-            queryParams: { definitionValue: this.userSelectedValue },
           });
         } else {
           const lockTitle = this.lockingService.getFocusLockedTitle(initResponse?.LockMessage);

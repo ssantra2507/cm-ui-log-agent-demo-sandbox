@@ -127,10 +127,43 @@ describe('RdeDefinitionService', () => {
     expect(service.addaboveSelectedRow.next).toHaveBeenCalled();
   });
 
-  it('should toggle addAbove', () => {
-    spyOn(service.disableAddabove, 'next');
-    const newValue = true;
-    service.toggleAddAbove(newValue);
-    expect(service.disableAddabove.next).toHaveBeenCalledWith(newValue);
+  // it('should toggle addAbove', () => {
+  //   spyOn(service.disableAddabove, 'next');
+  //   const newValue = true;
+  //   service.toggleAddAbove(newValue);
+  //   expect(service.disableAddabove.next).toHaveBeenCalledWith(newValue);
+  // });
+
+  it('should toggle add above FD', () => {
+    let initialValue = false;
+    service.disableAddaboveFD.next(initialValue);
+
+    service.toggleAddAboveFD(true);
+    expect(service.disableAddaboveFD.value).toBe(true);
+
+    service.toggleAddAboveFD(false);
+    expect(service.disableAddaboveFD.value).toBe(false);
+  });
+
+  it('should toggle add above ESD', () => {
+    let initialValue = true;
+    service.disableAddaboveESD.next(initialValue);
+
+    service.toggleAddAboveESD(false);
+    expect(service.disableAddaboveESD.value).toBe(false);
+
+    service.toggleAddAboveESD(true);
+    expect(service.disableAddaboveESD.value).toBe(true);
+  });
+
+  it('should toggle add above RDE', () => {
+    let initialValue = false;
+    service.disableAddaboveRDE.next(initialValue);
+
+    service.toggleAddAboveRDE(true);
+    expect(service.disableAddaboveRDE.value).toBe(true);
+
+    service.toggleAddAboveRDE(false);
+    expect(service.disableAddaboveRDE.value).toBe(false);
   });
 });

@@ -361,6 +361,7 @@ export class RegistrationComponent
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show();
     this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
     const stateNavParams = this.location.getState() as stateNavParams;
     if (stateNavParams?.navParams) {
       this.navParams = stateNavParams?.navParams;
@@ -972,7 +973,7 @@ export class RegistrationComponent
     this.invalidTabAndFields.clear();
 
     this.rulesService.setValidationDisplayStatus(true);
-
+    this.rulesService.setclikedsaveformStatus(true);
     // Clear ID validation
     this.patientIdValidation = [];
 
