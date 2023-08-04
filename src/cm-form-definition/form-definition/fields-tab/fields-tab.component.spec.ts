@@ -1962,4 +1962,15 @@ describe('FieldsTabComponent', () => {
     // Assert
     expect(customizeSpy).toHaveBeenCalledWith(rowIndex);
   });
+
+  it('should update selectedIndex when event is provided', () => {
+    // Arrange
+    const mockEvent = {
+      dropIndex: 2,
+    };
+    // Act
+    component.onRowReorder(mockEvent);
+    // Assert
+    expect(component.selectedIndex).toBe(2);
+  });
 });
