@@ -13,7 +13,7 @@ import {
   QueryList,
   ViewChildren,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter } from 'rxjs/operators';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -98,7 +98,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     return this._fullHeight;
   }
 
-
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
 
@@ -180,6 +179,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Comments CSS */
   @Input() public commentsCSS = null;
 
+  @Input() public placeHolder = '';
+
   /** control on change event
    * @param event - any
    */
@@ -234,7 +235,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private ngZone: NgZone,
     public rulesService: RulesService,
     private cdRef: ChangeDetectorRef
-
   ) {
     super();
   }
@@ -247,7 +247,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-      this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
+    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
   }
 
   @Input()
@@ -564,18 +564,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.textOverflow = false;
     const ref = this.commentForm.get('OldComment') as UntypedFormArray;
     for (let ii = 0; ii < ref.length; ii++) {
-      if (ii !== index) {
-        startAmount -= ref.controls[ii].get('CommentText').value.length;
-      } else {
-        currentLength = ref.controls[ii].get('CommentText').value.length;
-      }
+      this.textOverflow = false;
+      currentLength = ref.controls[ii].get('CommentText').value.length - 1;
+      this.textOverflow = currentLength > startAmount;
     }
-    if (index !== -1) {
-      startAmount -= this.commentForm.get('NewComment')?.value?.length;
-    } else {
+
+    if (index === -1) {
       currentLength = this.commentForm.get('NewComment')?.value?.length;
+      this.textOverflow = currentLength > startAmount;
     }
-    this.textOverflow = currentLength > startAmount;
     return startAmount;
   }
 
@@ -635,9 +632,26 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * Bug 353606: Patient relations/Risk event : Twisty Icon is retained value while user has removed value.
    * Using change event we can resolve this
    */
-  public onValueChange(): void {
+
+  public onValueChange(index: number = 0): void {
+    let startAmount = 32500;
     if (this.commentForm.get('NewComment').value === '') {
       this.valueChange = true;
+    }
+    if (
+      this.commentForm.get('NewComment').value !== '' &&
+      this.commentForm.get('NewComment').value.length >= startAmount
+    ) {
+      const newComment = this.commentForm.get('NewComment').value.substring(0, startAmount);
+      this.commentForm.get('NewComment').setValue(newComment);
+    }
+    const ref = this.commentForm.get('OldComment') as FormArray;
+    if (
+      ref.controls[index].get('CommentText').value !== '' &&
+      ref.controls[index].get('CommentText').value.length >= startAmount
+    ) {
+      const newComment = ref.controls[index].get('CommentText').value.substring(0, startAmount);
+      ref.controls[index].get('CommentText').setValue(newComment);
     }
   }
 }
