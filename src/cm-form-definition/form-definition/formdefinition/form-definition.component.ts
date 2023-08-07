@@ -664,7 +664,7 @@ export class FormDefinitionComponent
     this.charachtersCount = $event.target?.value?.length;
 
     if (this.charachtersCount - 1 >= this.maxlen) {
-      this.counter = `${this.charachtersCount - 1}/${this.maxlen} characters`;
+      this.counter = `${this.maxlen}/${this.maxlen} characters`;
       return false;
     } else {
       this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
