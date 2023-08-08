@@ -316,10 +316,12 @@ export class FormDefinitionComponent
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           this.fieldsTabData = response.Criteria;
           this.assignTypeforRDE(this.functionCode);
-          if (this.functionCode === MidasFunctions.FD) {
+          if (this.functionCode === MidasFunctions.FD && !response.Type) {
+            this.deftype = this.userSelectedFocusDefTypeValue;
+          } else if (this.functionCode === MidasFunctions.FD) {
             this.deftype = response.Type;
-            this.theForm.get('focusDefnType').setValue(this.deftype);
           }
+          this.theForm.get('focusDefnType').setValue(this.deftype);
           this.type = response.Type;
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
@@ -331,8 +333,13 @@ export class FormDefinitionComponent
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
-          this.theForm.get('name').setValue(response.Name);
-          this.name = response.Name;
+          if (this.userSelectedValue === response.Name) {
+            this.theForm.get('name').setValue(response.Name);
+            this.name = response.Name;
+          } else {
+            this.theForm.get('name').setValue(this.userSelectedValue);
+            this.name = this.userSelectedValue;
+          }
           this.draft = response.Draft;
           this.theForm.get('draft').setValue(response.Draft);
           this.authentication = response.AuthenticationRequired;
@@ -359,6 +366,11 @@ export class FormDefinitionComponent
   containerClass = 'container-height';
   public applyChange(): void {
     this.name = this.theForm.value.name;
+    this.openService.userSelectedValue = this.theForm.value.name;
+    if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
+      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm.value.name);
+      this.userSelectedValue = this.theForm.value.name;
+    }
     this.draft = this.theForm.value.draft;
     this.authentication = this.theForm.value.authentication;
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
@@ -368,6 +380,7 @@ export class FormDefinitionComponent
     this.toggleFieldWrapperClass('field-wrapper');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.textareaQulifying = 'textarea-comment';
+    this.setBreadCrumbValues();
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();
