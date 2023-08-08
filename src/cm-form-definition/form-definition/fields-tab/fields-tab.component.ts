@@ -64,7 +64,6 @@ export class FieldsTabComponent
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
   @ViewChild('menu') public menu;
   @ViewChild('tableDrag') FormsTable: Table;
-  @ViewChild('displayName', { static: true }) staticName: ElementRef;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
@@ -326,8 +325,8 @@ export class FieldsTabComponent
   onClickCustomize(rowInd) {
     let strBtnName: string = 'btnName' + rowInd;
     const btnSelector = `#${strBtnName}`;
-    const ele: HTMLElement = document.querySelector(btnSelector);
-    ele.click();
+    const elementValue: HTMLElement = document.querySelector(btnSelector);
+    elementValue.click();
     this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
   }
 
