@@ -431,8 +431,7 @@ export class FieldsTabComponent
     for (let rowObj of this.fieldsData) {
       if (!rowObj?.Criteria) {
         warningMessage = fieldsTabComponentText.criteriaWarningMessage;
-      }
-      if (!rowObj?.ResponseValidation[name]) {
+      } else if (!rowObj?.ResponseValidation[name]) {
         warningMessage = fieldsTabComponentText.responseWarningMessage;
       }
     }
