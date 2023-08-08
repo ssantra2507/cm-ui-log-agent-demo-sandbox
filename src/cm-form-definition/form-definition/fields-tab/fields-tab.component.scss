@@ -186,8 +186,13 @@ span.hasTexError.text-invalid {
     padding-right: 0em;
   }
 }
-.fieldTab-custom-checkbox-style .checkboxinput input:focus ~ .checkbox {
-  border: 2px solid $checkbox-active-color !important;
+.fieldTab-custom-checkbox-style {
+  .checkboxinput input:checked ~ .checkbox {
+    border: transparent !important;
+  }
+  .checkboxinput input:focus ~ .checkbox {
+    border: 2px solid $checkbox-active-color;
+  }
 }
 .cdk-drag-preview {
   box-sizing: border-box;
