@@ -136,6 +136,8 @@ export class FieldsTabComponent
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.addselected(this.selectedIndex);
     });
+
+    console.log('definitionGridData', this.fieldsData);
   }
   noInvalidCacheCharacters(event, index) {
     const val = event?.target?.value;
@@ -210,6 +212,7 @@ export class FieldsTabComponent
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
+      console.log('definitionGridData', this.fieldsData);
     }
   }
 
@@ -231,6 +234,7 @@ export class FieldsTabComponent
       rowObj = rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
       return rowObj;
     });
+    console.log('definitionGridData', this.fieldsData);
   }
 
   checkValidTab() {
@@ -319,14 +323,14 @@ export class FieldsTabComponent
 
         return;
       case 'Customize':
-        this.customize(rowIndex);
+        this.onClickCustomize(rowIndex);
         return;
     }
   }
-  customize(rowInd) {
+  onClickCustomize(rowInd) {
     let strBtnName: string = 'btnName' + rowInd;
     const btnSelector = `#${strBtnName}`;
-    const ele: HTMLElement= document.querySelector(btnSelector);
+    const ele: HTMLElement = document.querySelector(btnSelector);
     ele.click();
     this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
   }

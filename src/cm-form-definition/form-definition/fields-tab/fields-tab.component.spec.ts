@@ -1760,7 +1760,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'getElementById').and.returnValue(eleMock);
 
     // Act
-    component.customize(rowInd);
+    component.onClickCustomize(rowInd);
 
     // Assert
     expect(document.getElementById).toHaveBeenCalledWith(btnName);
@@ -1777,7 +1777,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'getElementById').and.returnValue(eleMock);
 
     // Act
-    component.customize(rowInd);
+    component.onClickCustomize(rowInd);
 
     // Assert
     expect(document.getElementById).toHaveBeenCalledWith(btnName);
@@ -1785,11 +1785,11 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldsData[rowInd].isCustomize).toBe(false);
   });
 
-  it('should not call customize() for an unknown menuItemKey', () => {
+  it('should not call onClickCustomize() for an unknown menuItemKey', () => {
     // Arrange
     const rowIndex = 1;
     const menuItemKey = 'Unknown';
-    const customizeSpy = spyOn(component, 'customize');
+    const customizeSpy = spyOn(component, 'onClickCustomize');
 
     // Act
     component.oncontextMenuClick(menuItemKey, rowIndex, {});
@@ -1797,11 +1797,11 @@ describe('FieldsTabComponent', () => {
     // Assert
     expect(customizeSpy).not.toHaveBeenCalled();
   });
-  it('should call customize() when menuItemKey is "Customize"', () => {
+  it('should call onClickCustomize() when menuItemKey is "Customize"', () => {
     // Arrange
     const rowIndex = 0;
     const menuItemKey = 'Customize';
-    const customizeSpy = spyOn(component, 'customize');
+    const customizeSpy = spyOn(component, 'onClickCustomize');
 
     // Act
     component.oncontextMenuClick(menuItemKey, rowIndex, {});

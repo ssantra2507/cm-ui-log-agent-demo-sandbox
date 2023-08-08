@@ -137,9 +137,11 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td class="icon-column quick-menu-align">
-              <td (click)="customize(index)" *ngIf="definitionGridData.isCustomize"><i class="si-x d-block"></i></td>
-              <td *ngIf="!definitionGridData.isCustomize">
+            <td class="icon-column quick-menu-align"></td>
+            <td (click)="onClickCustomize(index)" *ngIf="definitionGridData.isCustomize">
+              <i class="si-x d-block"></i>
+            </td>
+            <td *ngIf="!definitionGridData.isCustomize">
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu
@@ -171,25 +173,25 @@
                       <label class="custom-control-label-M" for="defultChecked">Mandatory</label>
                     </div>
                     <tabset class="tab-div">
-                      <tab heading="Instructions" id="tab0" class="tab-head-text-customize"
+                      <tab heading="Instructions" class="tab-head-text-customize"
                         ><p class="pt-3 px-3">Instructions</p>
                         <div class="form-group px-3 pb-3">
-                          <label for="exampleFormControlTextarea4"></label>
-                          <textarea class="form-control" id="exampleFormControlTextarea4" rows="4"></textarea>
+                          <label for="Instructions"></label>
+                          <textarea class="form-control" id="InstructionsTextarea" rows="4"></textarea>
                         </div>
                       </tab>
-                      <tab heading="Prompt" id="tab1" class="tab-head-text-customize"
+                      <tab heading="Prompt" class="tab-head-text-customize"
                         ><p class="pt-3 px-3">Prompt</p>
                         <div class="form-group px-3 pb-3">
-                          <label for="exampleFormControlTextarea4"></label>
-                          <textarea class="form-control" id="exampleFormControlTextarea4" rows="4"></textarea>
+                          <label for="Prompt"></label>
+                          <textarea class="form-control" id="PromptTextarea" rows="4"></textarea>
                         </div>
                       </tab>
-                      <tab heading="Layout" class="tab-head-text-customize" id="tab2"
+                      <tab heading="Layout" class="tab-head-text-customize"
                         ><p class="pt-3 px-3">Layout</p>
                         <div class="form-group px-3 pb-3">
-                          <label for="exampleFormControlTextarea4"></label>
-                          <textarea class="form-control" id="exampleFormControlTextarea4" rows="4"></textarea>
+                          <label for="Layout"></label>
+                          <textarea class="form-control" id="LayoutTextarea" rows="4"></textarea>
                         </div>
                       </tab>
                     </tabset>

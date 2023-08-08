@@ -383,7 +383,7 @@ span.hasTexError.text-invalid {
   color: var(--alloy-alias-color-border-default) !important;
   float: right;
   border-bottom: 1px $border-bottom solid !important;
-  label {
+  .custom-control-label-Mandatory {
     padding-right: 16px;
     padding-left: 8px;
     font-weight: 400;
