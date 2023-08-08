@@ -52,8 +52,8 @@ export class OpenitemsService implements OnDestroy {
   public lockIdEvent = new Subject<Array<number>>();
   /** user selected value at definition pop up */
   public userSelectedValue: string;
-   /** user selected value at focus definition pop up */
-   public userSelectedFocusDefTypeValue: string;
+  /** user selected value at focus definition pop up */
+  public userSelectedFocusDefTypeValue: string;
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service
@@ -361,6 +361,14 @@ export class OpenitemsService implements OnDestroy {
    */
   public setItemName(itemIndex: number, value: string): void {
     this.setItemProp(itemIndex, 'name', value);
+  }
+
+  /** Sets the formName (first line of item pill) of a certain CMComponent in the OpenItems list. Saves the updated array into session.
+   * @param itemIndex The index of the item to change
+   * @param value The new value for the item description
+   */
+  public setItemFormName(itemIndex: number, value: string): void {
+    this.setItemProp(itemIndex, 'formName', value);
   }
 
   /** Sets the description (second line of item pill) of a certain CMComponent in the OpenItems list. Saves the updated array into session.
