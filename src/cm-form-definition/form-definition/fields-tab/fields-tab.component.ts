@@ -136,8 +136,6 @@ export class FieldsTabComponent
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.addselected(this.selectedIndex);
     });
-
-    console.log('definitionGridData', this.fieldsData);
   }
   noInvalidCacheCharacters(event, index) {
     const val = event?.target?.value;
@@ -212,7 +210,6 @@ export class FieldsTabComponent
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
-      console.log('definitionGridData', this.fieldsData);
     }
   }
 
@@ -234,7 +231,6 @@ export class FieldsTabComponent
       rowObj = rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
       return rowObj;
     });
-    console.log('definitionGridData', this.fieldsData);
   }
 
   checkValidTab() {
