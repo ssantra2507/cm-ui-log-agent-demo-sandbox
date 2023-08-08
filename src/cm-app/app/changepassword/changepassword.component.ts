@@ -213,49 +213,126 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
    * @return handle to authentication service
    */
   public savePassword(): void {
+    let oldEncryptedPwd: string;
+    let newEncryptedPwd: string;
+    let flag: boolean = false;
     this.createErrorMessage();
     if (this.passwordMessage !== '') {
       this.passwordError = true;
     } else {
       if (this.midasUser) {
         this.subSink.sink = this.authenticationService
-          .saveChangedPassword(
-            this.cpPasswordForm.controls.oldPassword.value,
-            this.cpPasswordForm.controls.newPassword.value
-          )
-          .subscribe(
-            (response) => {
-              this.handlePasswordChangeResult(response);
+          .encryptString(this.cpPasswordForm.controls.oldPassword.value)
+          .subscribe({
+            next: (result) => {
+              oldEncryptedPwd = result;
             },
-            (err) => {
-              this.passwordMessage = 'Error while updating password';
-              this.passwordSaveMessage = this.passwordMessage;
-              this.passwordError = this.passwordMessage.length > 0;
-              this.errorMessage = err;
-              console.log(err);
-            }
-          );
+            complete: () => {
+              if (
+                oldEncryptedPwd !== null &&
+                newEncryptedPwd !== null &&
+                oldEncryptedPwd !== undefined &&
+                newEncryptedPwd !== undefined &&
+                !flag
+              ) {
+                flag = this.savePasswordChange(oldEncryptedPwd, newEncryptedPwd);
+              }
+            },
+          });
+        this.subSink.sink = this.authenticationService
+          .encryptString(this.cpPasswordForm.controls.newPassword.value)
+          .subscribe({
+            next: (result) => {
+              newEncryptedPwd = result;
+            },
+            complete: () => {
+              if (
+                oldEncryptedPwd !== null &&
+                newEncryptedPwd !== null &&
+                oldEncryptedPwd !== undefined &&
+                newEncryptedPwd !== undefined &&
+                !flag
+              ) {
+                flag = this.savePasswordChange(oldEncryptedPwd, newEncryptedPwd);
+              }
+            },
+          });
       } else {
         this.subSink.sink = this.authenticationService
-          .saveChangedExpiredPassword(
-            this.username,
-            this.cpPasswordForm.controls.oldPassword.value,
-            this.cpPasswordForm.controls.newPassword.value
-          )
-          .subscribe(
-            (response) => {
-              this.handlePasswordChangeResult(response);
+          .encryptString(this.cpPasswordForm.controls.oldPassword.value)
+          .subscribe({
+            next: (result) => {
+              oldEncryptedPwd = result;
             },
-            (err) => {
-              this.passwordMessage = 'Error while updating password';
-              this.passwordSaveMessage = this.passwordMessage;
-              this.passwordError = true;
-              this.errorMessage = this.passwordSaveMessage;
-              console.log(err);
-            }
-          );
+            complete: () => {
+              if (
+                oldEncryptedPwd !== null &&
+                newEncryptedPwd !== null &&
+                oldEncryptedPwd !== undefined &&
+                newEncryptedPwd !== undefined &&
+                !flag
+              ) {
+                flag = this.saveChangedExpiredPassword(this.username, oldEncryptedPwd, newEncryptedPwd);
+              }
+            },
+          });
+        this.subSink.sink = this.authenticationService
+          .encryptString(this.cpPasswordForm.controls.newPassword.value)
+          .subscribe({
+            next: (result) => {
+              newEncryptedPwd = result;
+            },
+            complete: () => {
+              if (
+                oldEncryptedPwd !== null &&
+                newEncryptedPwd !== null &&
+                oldEncryptedPwd !== undefined &&
+                newEncryptedPwd !== undefined &&
+                !flag
+              ) {
+                flag = this.saveChangedExpiredPassword(this.username, oldEncryptedPwd, newEncryptedPwd);
+              }
+            },
+          });
       }
     }
+  }
+
+  private savePasswordChange(oldEncryptedPwd: string, newEncryptedPwd: string): boolean {
+    let result = false;
+    this.subSink.sink = this.authenticationService.saveChangedPassword(oldEncryptedPwd, newEncryptedPwd).subscribe(
+      (response) => {
+        this.handlePasswordChangeResult(response);
+        result = true;
+      },
+      (err) => {
+        this.passwordMessage = 'Error while updating password';
+        this.passwordSaveMessage = this.passwordMessage;
+        this.passwordError = this.passwordMessage.length > 0;
+        this.errorMessage = err;
+        console.log(err);
+      }
+    );
+    return result;
+  }
+  private saveChangedExpiredPassword(username: string, oldEncryptedPwd: string, newEncryptedPwd: string): boolean {
+    let result = false;
+    this.subSink.sink = this.authenticationService
+      .saveChangedExpiredPassword(username, oldEncryptedPwd, newEncryptedPwd)
+      .subscribe(
+        (response) => {
+          this.handlePasswordChangeResult(response);
+          result = true;
+        },
+        (err) => {
+          this.passwordMessage = 'Error while updating password';
+          this.passwordSaveMessage = this.passwordMessage;
+          this.passwordError = true;
+          this.errorMessage = this.passwordSaveMessage;
+          console.log(err);
+        }
+      );
+    return result;
   }
 
   private handlePasswordChangeResult(response: PasswordChangeResult): void {
