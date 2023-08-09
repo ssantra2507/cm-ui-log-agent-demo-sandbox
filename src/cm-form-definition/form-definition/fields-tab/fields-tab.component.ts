@@ -8,6 +8,9 @@ import {
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
+  ElementRef,
+  ViewChildren,
+  QueryList,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -54,6 +57,7 @@ export class FieldsTabComponent
   @Input() theType;
   @Input() displayDeactivatedItems;
   @ViewChild('fields') fieldsTableWrapper: Table;
+  @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
 
   @ViewChild('datatable') pTable: Table;
 
@@ -67,6 +71,7 @@ export class FieldsTabComponent
   subtabList: string[] = [];
   isRDE: boolean = false;
   isFD: boolean = false;
+  isCustomize: boolean = false;
   hasTexError: boolean = false;
   hasErrorindex: number;
   isESD: boolean = false;
@@ -312,7 +317,17 @@ export class FieldsTabComponent
         this.removeRow(rowIndex);
 
         return;
+      case 'Customize':
+        this.onClickCustomize(rowIndex);
+        return;
     }
+  }
+  onClickCustomize(rowInd) {
+    let strBtnName: string = 'btnName' + rowInd;
+    const btnSelector = `#${strBtnName}`;
+    const elementValue: HTMLElement = document.querySelector(btnSelector);
+    elementValue.click();
+    this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
   }
 
   addtop() {
