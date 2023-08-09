@@ -411,6 +411,12 @@ export class FormDefinitionComponent
       this.isEdit = true;
     } else {
       this.isEdit = false;
+
+      /** theData may required to be changed for the new form once the save functionality is implemented. */
+      this.theData = {
+        OID: this.formOID,
+        Name: this.theForm.value.name,
+      };
     }
     this.theForm?.get('name')?.setValue(this.userSelectedValue);
   }
