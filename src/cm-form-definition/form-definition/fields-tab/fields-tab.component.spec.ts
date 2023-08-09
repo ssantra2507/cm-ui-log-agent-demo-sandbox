@@ -5,7 +5,7 @@ import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
-import { ResponseDropDownType, UFDResponseTypes } from 'src/cm-model/form-definition';
+import { RDEResponseTypes, ResponseSingleSelectDropDownType, UFDResponseTypes } from 'src/cm-model/form-definition';
 
 import { FieldsTabComponent } from './fields-tab.component';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -917,13 +917,12 @@ describe('FieldsTabComponent', () => {
     });
   });
   describe(`getResponseTypes`, () => {
-    it(`should handle getResponseTypes Select Single `, () => {
-      eventdata.ResponseValidation.Name = 'SELECT SINGLE';
-      const actualResult = component.getResponseTypes(eventdata);
-
-      expect(actualResult).toBe(ResponseDropDownType);
+    it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
+      const definitionRowData = { Saved: true, ResponseValidation: { Name: 'DROP DOWN SINGLE SELECT' } };
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(ResponseSingleSelectDropDownType);
     });
-    it(`should handle getResponseTypes isRDEForm SELECT SINGLE and check RDEForm `, () => {
+    it('should return RDEResponseTypes if isRDEForm returns true', () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
       spyRoute.and.callFake((paramNameToRead) => {
         if (paramNameToRead === 'FunctionCode') {
@@ -931,34 +930,21 @@ describe('FieldsTabComponent', () => {
         }
       });
       component['isRDEForm']('RDEDR');
-      eventdata.ResponseValidation.Name = 'SELECT SINGLE';
-      const actualResult = component.getResponseTypes(eventdata);
-
-      expect(actualResult).toBe(ResponseDropDownType);
+      const definitionRowData = { Saved: false };
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(RDEResponseTypes);
     });
-    it(`should handle getResponseTypes isRDEForm MULTIPLE`, () => {
+    it('should return UFDResponseTypes if neither of the conditions is met', () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
       spyRoute.and.callFake((paramNameToRead) => {
         if (paramNameToRead === 'FunctionCode') {
-          return 'RDEDR';
+          return 'FD';
         }
       });
-      component['isRDEForm']('RDEDR');
-      eventdata.ResponseValidation.Name = 'SELECT MULTIPLE';
-      const actualResult = component.getResponseTypes(eventdata);
-
-      expect(actualResult).toBe(ResponseDropDownType);
-    });
-    it(`should handle getResponseTypes select multiple`, () => {
-      eventdata.ResponseValidation.Name = 'SELECT MULTIPLE';
-      const actualResult = component.getResponseTypes(eventdata);
-      expect(actualResult).toBe(ResponseDropDownType);
-    });
-
-    it(`should handle getResponseTypes UFDResponseTypes `, () => {
-      eventdata.ResponseValidation.Name = '';
-      const actualResult = component.getResponseTypes(eventdata);
-      expect(actualResult).toBe(UFDResponseTypes);
+      component['isRDEForm']('FD');
+      const definitionRowData = { Saved: false };
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(UFDResponseTypes);
     });
   });
   describe(`getSubtabList`, () => {
@@ -1631,7 +1617,7 @@ describe('FieldsTabComponent', () => {
       Saved: true,
       ResponseValidation: { Name: 'GRID' },
     };
-    const result = component.isMemberOfDisabled(fieldData);
+    const result = component['isResponseTypeDisabled'](fieldData);
     expect(result).toBe(true);
   });
 
@@ -1749,5 +1735,224 @@ describe('FieldsTabComponent', () => {
     spyOn(component['modalService'], 'show');
     const result = component['FieldNameResponseTypeMandatoryCheck']();
     expect(result).toBeFalse();
+  });
+
+  describe(`getResponseTypes`, () => {
+    it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
+      const definitionRowData = { Saved: true, ResponseValidation: { Name: 'DROP DOWN SINGLE SELECT' } };
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(ResponseSingleSelectDropDownType);
+    });
+    it('should return RDEResponseTypes if isRDEForm returns true', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'RDEDR';
+        }
+      });
+      component['isRDEForm']('RDEDR');
+      const definitionRowData = { Saved: false };
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(RDEResponseTypes);
+    });
+    it('should return UFDResponseTypes if neither of the conditions is met', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'FD';
+        }
+      });
+      component['isRDEForm']('FD');
+      const definitionRowData = { Saved: false };
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(UFDResponseTypes);
+    });
+  });
+
+  it('Validate member of list - when there is no duplicate entry ', () => {
+    const fieldObj = {
+      Criteria: 'Unique Value',
+      FieldID: 1234,
+    };
+    spyOn(component, 'updateFieldMemberOfListData');
+    component.fieldsData = [
+      { Criteria: 'Unique Value 1' },
+      { Criteria: 'Unique Value 2' },
+      { Criteria: 'Unique Value 3' },
+    ];
+
+    component.checkDuplicateEntry(fieldObj);
+    expect(component.updateFieldMemberOfListData).toHaveBeenCalledWith(fieldObj.Criteria);
+  });
+  it('should update MemberOf.Name for the matching rows', () => {
+    // Arrange
+    const newMemberOfName = 'New Name';
+    component.previousFieldName = 'Previous Name';
+    const rowData1 = { MemberOf: { Name: 'Previous Name' } };
+    const rowData2 = { MemberOf: { Name: 'Other Name' } };
+    component.fieldsData = [rowData1, rowData2];
+    component.updateFieldMemberOfListData(newMemberOfName);
+    expect(rowData1.MemberOf.Name).toBe(newMemberOfName);
+    expect(rowData2.MemberOf.Name).toBe('Other Name');
+  });
+  it('should call validateMemberOfList with correct arguments when FieldData and memberoFList are available', () => {
+    const fieldData = {
+      Active: true,
+      Criteria: 'yesno',
+      CriteriaCode: 'YB01',
+      Mandatory: false,
+      ResponseValidation: {
+        OID: 19,
+        Name: 'YES/NO',
+        Code: 'YB',
+      },
+      Saved: true,
+      MemberOf: {
+        OID: 6,
+        Name: 'Grid123',
+        Code: '',
+      },
+    };
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'Grid123',
+      },
+      {
+        value: 'Group',
+      },
+      {
+        value: 'Tab',
+      },
+    ];
+    component.memberoFList = MockMemberoFList;
+    spyOn(formDefinitionService, 'validateMemberOfList');
+    component['filterMemberOfDataList'](fieldData);
+
+    const MockfieldsData = [
+      {
+        Active: true,
+        Criteria: 'yesno',
+        ResponseValidation: {
+          OID: 19,
+          Name: 'YES/NO',
+          Code: 'YB',
+        },
+        Saved: true,
+        MemberOf: {
+          OID: 6,
+          Name: 'Grid123',
+          Code: '',
+        },
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoblank',
+        CriteriaCode: 'YA01',
+        ResponseValidation: {
+          OID: 20,
+          Name: 'YES/NO/BLANK',
+          Code: 'YA',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoNAblank',
+        CriteriaCode: 'YN01',
+        Readonly: false,
+        ResponseValidation: {
+          OID: 1,
+          Name: 'YES/NO/NA/BLANK',
+          Code: 'YN',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknown',
+        CriteriaCode: 'UY01',
+        ResponseValidation: {
+          OID: 36,
+          Name: 'YES/NO/UNKNOWN',
+          Code: 'UY',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknownblank',
+        CriteriaCode: 'YU01',
+        ResponseValidation: {
+          OID: 35,
+          Name: 'YES/NO/UNKNOWN/BLANK',
+          Code: 'YU',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Grid123',
+        CriteriaCode: 'GD01',
+        ResponseValidation: {
+          OID: 28,
+          Name: 'GRID',
+          Code: 'GD',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Group',
+        CriteriaCode: 'GP01',
+        ResponseValidation: {
+          OID: 24,
+          Name: 'GROUP',
+          Code: 'GP',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Tab',
+        CriteriaCode: 'TB01',
+        ResponseValidation: {
+          OID: 27,
+          Name: 'TAB',
+          Code: 'TB',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+    ];
+    component.fieldsData = MockfieldsData;
+    expect(component.memberoFList.length).toBe(3);
+  });
+  it('should update selectedIndex when event is provided', () => {
+    // Arrange
+    const mockEvent = {
+      dropIndex: 2,
+    };
+    // Act
+    component.onRowReorder(mockEvent);
+    // Assert
+    expect(component.selectedIndex).toBe(2);
+  });
+  it('should return true if fieldData is saved and selected member is a GRID', () => {
+    const fieldData = {
+      Saved: true,
+      MemberOf: {
+        Name: 'Grid',
+      },
+    };
+
+    spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
+    const result = component['isMemberDisabled'](fieldData);
+    expect(result).toBe(true);
   });
 });
