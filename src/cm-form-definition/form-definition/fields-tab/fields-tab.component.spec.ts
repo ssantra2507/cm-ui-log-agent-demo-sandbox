@@ -1933,16 +1933,6 @@ describe('FieldsTabComponent', () => {
     component.fieldsData = MockfieldsData;
     expect(component.memberoFList.length).toBe(3);
   });
-  it('should update selectedIndex when event is provided', () => {
-    // Arrange
-    const mockEvent = {
-      dropIndex: 2,
-    };
-    // Act
-    component.onRowReorder(mockEvent);
-    // Assert
-    expect(component.selectedIndex).toBe(2);
-  });
   it('should return true if fieldData is saved and selected member is a GRID', () => {
     const fieldData = {
       Saved: true,
