@@ -228,13 +228,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
               oldEncryptedPwd = result;
             },
             complete: () => {
-              if (
-                oldEncryptedPwd !== null &&
-                newEncryptedPwd !== null &&
-                oldEncryptedPwd !== undefined &&
-                newEncryptedPwd !== undefined &&
-                !flag
-              ) {
+              if (oldEncryptedPwd != null && newEncryptedPwd != null && !flag) {
                 flag = this.savePasswordChange(oldEncryptedPwd, newEncryptedPwd);
               }
             },
@@ -246,13 +240,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
               newEncryptedPwd = result;
             },
             complete: () => {
-              if (
-                oldEncryptedPwd !== null &&
-                newEncryptedPwd !== null &&
-                oldEncryptedPwd !== undefined &&
-                newEncryptedPwd !== undefined &&
-                !flag
-              ) {
+              if (oldEncryptedPwd != null && newEncryptedPwd != null && !flag) {
                 flag = this.savePasswordChange(oldEncryptedPwd, newEncryptedPwd);
               }
             },
@@ -265,13 +253,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
               oldEncryptedPwd = result;
             },
             complete: () => {
-              if (
-                oldEncryptedPwd !== null &&
-                newEncryptedPwd !== null &&
-                oldEncryptedPwd !== undefined &&
-                newEncryptedPwd !== undefined &&
-                !flag
-              ) {
+              if (oldEncryptedPwd != null && newEncryptedPwd != null && !flag) {
                 flag = this.saveChangedExpiredPassword(this.username, oldEncryptedPwd, newEncryptedPwd);
               }
             },
@@ -283,13 +265,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
               newEncryptedPwd = result;
             },
             complete: () => {
-              if (
-                oldEncryptedPwd !== null &&
-                newEncryptedPwd !== null &&
-                oldEncryptedPwd !== undefined &&
-                newEncryptedPwd !== undefined &&
-                !flag
-              ) {
+              if (oldEncryptedPwd != null && newEncryptedPwd != null && !flag) {
                 flag = this.saveChangedExpiredPassword(this.username, oldEncryptedPwd, newEncryptedPwd);
               }
             },
@@ -310,7 +286,6 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
         this.passwordSaveMessage = this.passwordMessage;
         this.passwordError = this.passwordMessage.length > 0;
         this.errorMessage = err;
-        console.log(err);
       }
     );
     return result;
@@ -324,12 +299,12 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
           this.handlePasswordChangeResult(response);
           result = true;
         },
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         (err) => {
           this.passwordMessage = 'Error while updating password';
           this.passwordSaveMessage = this.passwordMessage;
           this.passwordError = true;
           this.errorMessage = this.passwordSaveMessage;
-          console.log(err);
         }
       );
     return result;
