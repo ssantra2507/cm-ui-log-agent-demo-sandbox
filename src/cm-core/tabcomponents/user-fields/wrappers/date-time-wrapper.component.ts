@@ -22,7 +22,6 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
     </ng-template>
     <div
       class="form-group row horizontal-wrapper clearfix"
-      [ngStyle]="fieldData?.field?.Column === 0 ? { 'margin-top': '-15px' } : null"
     >
       <label
         [attr.for]="id"
@@ -69,7 +68,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         <div class="row flex-nowrap">
           <div class="col-6">
             <span
-              class="invalid-feedback formly-text-invalid d-block"
+              class="invalid-feedback pl-2 text-invalid d-block"
               *ngIf="
                 ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) &&
                   !to.disabled &&
@@ -81,7 +80,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
             </span>
             <span
               *ngIf="this.dateFC.value && !this.dateFC.valid && !to.disabled"
-              class="invalid-feedback formly-text-invalid d-block"
+              class="invalid-feedback pl-2 text-invalid d-block"
             >
               <span *ngIf="hasError(this.dateFC)">{{ validationError(this.dateFC, '', false) }}</span>
             </span>
@@ -89,7 +88,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           <div class="col-6 align-error">
             <span
               *ngIf="this.timeFC.value && !this.timeFC.valid && !to.disabled"
-              class="invalid-feedback formly-text-invalid d-block"
+              class="invalid-feedback pl-2 text-invalid d-block"
               >Invalid Time.</span
             >
           </div>

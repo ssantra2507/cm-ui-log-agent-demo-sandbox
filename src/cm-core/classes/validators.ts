@@ -393,7 +393,7 @@ export class CMValidators {
         // eslint-disable-next-line eqeqeq
         ok = !(date === 'Invalid Date');
       }
-      return ok ? null : { dateSyntax: true, fieldDisplayName };
+      return ok ? null : { dateSyntax: true };
     };
   }
 
