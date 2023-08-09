@@ -18,6 +18,7 @@
         selectionMode="single"
         compareSelectionBy="equals"
         [reorderableColumns]="true"
+        dataKey="Criteria"
       >
         <ng-template pTemplate="header" let-columns pReorderableColumn>
           <tr>
@@ -136,7 +137,11 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td class="icon-column quick-menu-align">
+            <td class="icon-column quick-menu-align"></td>
+            <td (click)="onClickCustomize(index)" *ngIf="definitionGridData?.isCustomize">
+              <i class="si-x d-block"></i>
+            </td>
+            <td *ngIf="!definitionGridData.isCustomize">
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu
@@ -145,7 +150,56 @@
                 (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
               ></sympl-quick-menu>
             </td>
+            <td class="btncustomize">
+              <button
+                [id]="'btnName' + index"
+                type="button"
+                pButton
+                pRipple
+                [pRowToggler]="definitionGridData"
+              ></button>
+            </td>
           </tr>
+        </ng-template>
+        <ng-template pTemplate="rowexpansion" let-definitionGridData let-index="rowIndex">
+          <div>
+            <div class="tab-row-wrapper" #rowExpansionContent>
+              <div class="grid p-fluid" class="customize">
+                <div class="grid">
+                  <div class="header-Customizations">Customizations</div>
+                  <div>
+                    <div class="checkbox-text">
+                      <input type="checkbox" class="custom-control-input" id="defultChecked" />
+                      <label class="custom-control-label-M" for="defultChecked">Mandatory</label>
+                    </div>
+                    <tabset class="tab-div">
+                      <tab heading="Instructions" class="tab-head-text-customize"
+                        ><p class="pt-3 px-3">Instructions</p>
+                        <div class="form-group px-3 pb-3">
+                          <label for="Instructions"></label>
+                          <textarea class="form-control" id="InstructionsTextarea" rows="4"></textarea>
+                        </div>
+                      </tab>
+                      <tab heading="Prompt" class="tab-head-text-customize"
+                        ><p class="pt-3 px-3">Prompt</p>
+                        <div class="form-group px-3 pb-3">
+                          <label for="Prompt"></label>
+                          <textarea class="form-control" id="PromptTextarea" rows="4"></textarea>
+                        </div>
+                      </tab>
+                      <tab heading="Layout" class="tab-head-text-customize"
+                        ><p class="pt-3 px-3">Layout</p>
+                        <div class="form-group px-3 pb-3">
+                          <label for="Layout"></label>
+                          <textarea class="form-control" id="LayoutTextarea" rows="4"></textarea>
+                        </div>
+                      </tab>
+                    </tabset>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>

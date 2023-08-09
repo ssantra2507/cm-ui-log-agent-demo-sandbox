@@ -339,3 +339,98 @@ span.hasTexError.text-invalid {
   display: block;
   height: 24px;
 }
+
+.tab-row-wrapper {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+  padding-left: 0%;
+  text-align: left;
+}
+
+.tab-container {
+  height: 140px;
+  font-size: 16px;
+}
+
+.header-Customizations {
+  font-family: Lato;
+  color: var(--alloy-comp-color-table-strong);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 36px;
+  letter-spacing: 0em;
+  text-align: left;
+  width: 109px;
+  padding-left: 18px;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+}
+
+.tab-text {
+  letter-spacing: 0em;
+  text-align: left;
+}
+.customize {
+  font-size: 16px;
+}
+.btncustomize {
+  opacity: 0;
+}
+
+.checkbox-text {
+  // position: relative;
+  top: 140px;
+  color: var(--alloy-alias-color-border-default) !important;
+  float: right;
+  border-bottom: 1px $border-bottom solid !important;
+  .custom-control-label-Mandatory {
+    padding-right: 16px;
+    padding-left: 8px;
+    font-weight: 400;
+  }
+  input {
+    width: 18px;
+    height: 18px;
+    position: relative;
+    left: 1px;
+    top: 3px;
+  }
+  control label {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.tab-h-text {
+  width: Fill (835px);
+  height: Fixed (70px);
+  padding: 8px;
+  font-size: 16px;
+  border-radius: 2px;
+  border: 1px;
+  margin-left: 2 px;
+  ul {
+    color: $tab-ul-color !important;
+  }
+}
+
+.tab-div {
+  .active a {
+    color: var(--alloy-alias-color-text-strong) !important;
+    font-weight: 700;
+    border-bottom: 2px solid !important;
+  }
+  ul {
+    padding-top: 0px;
+    font-size: 16px;
+  }
+
+  a {
+    background-color: var(--alloy-alias-color-background-primary-light) !important;
+    border-color: rgba(var(--alloy-alias-color-text-default), 0.2) !important ;
+    color: var(--alloy-alias-color-text-subtle) !important;
+    border-right: none !important;
+    border-left: none !important;
+    border-top: none !important;
+  }
+}

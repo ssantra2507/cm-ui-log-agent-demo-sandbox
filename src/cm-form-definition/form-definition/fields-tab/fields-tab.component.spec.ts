@@ -20,6 +20,7 @@ import { fakeAsync, tick, flush } from '@angular/core/testing';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { fieldsTabComponentText, warningMessages } from 'src/cm-core/classes/constant';
+import { SelectItem } from 'primeng/api';
 
 class TestFieldsTabComponent extends FieldsTabComponent {
   public addTopsubscription = this.addTopsubscription;
@@ -1254,14 +1255,6 @@ describe('FieldsTabComponent', () => {
 
       expect(component.removeRow).toBeTruthy();
     });
-    xit('should trigger drop', () => {
-      const event = new MouseEvent('click', { button: 0 });
-      component.fieldsData = fieldsData;
-      component.currentRowIndexDragging = 1;
-      component.drop(event);
-      setTimeout(() => {});
-      expect(component).toBeTruthy();
-    });
   });
 
   it('should have the initial value for fieldClassName', () => {
@@ -1359,30 +1352,6 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldsData[initialFieldsDataLength]).toEqual(newRow);
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
-
-  // //dragStart - Drop
-
-  it('should set dragging flag and add CSS class to the element', () => {
-    // Arrange
-    const event = {
-      source: {
-        element: {
-          nativeElement: document.createElement('div') as HTMLDivElement,
-        },
-      },
-    };
-    const i = 1;
-    spyOn(event.source.element.nativeElement.classList, 'add');
-
-    // Act
-    component.dragStart(event as any, i); // Cast event to any type
-
-    // Assert
-    expect(component.dragging).toBe(true);
-    expect(component.currentRowIndexDragging).toBe(i);
-    expect(event.source.element.nativeElement.classList.add).toHaveBeenCalledWith('draggingRow');
-  });
-
   it('should add a new row at the beginning when rowIndex is 0', () => {
     // Arrange
     const rowIndex = 0;
@@ -1676,16 +1645,6 @@ describe('FieldsTabComponent', () => {
     expect(specificRowSpy.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
   }));
 
-  it('should update selectedIndex when drop event occurs', () => {
-    component.currentRowIndexDragging = 1;
-    component.fieldsData = [{ name: 'Field 1' }, { name: 'Field 2' }, { name: 'Field 3' }];
-
-    const mockEvent = { currentIndex: 2 };
-    component.drop(mockEvent);
-
-    expect(component.selectedIndex).toEqual(2);
-  });
-
   it('should call getpreviousFieldName', () => {
     component['getpreviousFieldName']('PREVIOUS');
     expect(component.previousFieldName).toEqual('PREVIOUS');
@@ -1736,7 +1695,6 @@ describe('FieldsTabComponent', () => {
     const result = component['FieldNameResponseTypeMandatoryCheck']();
     expect(result).toBeFalse();
   });
-
   describe(`getResponseTypes`, () => {
     it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
       const definitionRowData = { Saved: true, ResponseValidation: { Name: 'DROP DOWN SINGLE SELECT' } };
@@ -1944,5 +1902,64 @@ describe('FieldsTabComponent', () => {
     spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
     const result = component['isMemberDisabled'](fieldData);
     expect(result).toBe(true);
+  });
+
+  it('should toggle isCustomize property to true and trigger click', () => {
+    // Arrange
+    component.fieldsData = [{ isCustomize: false }, { isCustomize: false }];
+    const rowInd = 0;
+    const btnName = 'btnName' + rowInd;
+    const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    spyOn(document, 'getElementById').and.returnValue(eleMock);
+
+    // Act
+    component.onClickCustomize(rowInd);
+
+    // Assert
+    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(eleMock.click).toHaveBeenCalled();
+    expect(component.fieldsData[rowInd].isCustomize).toBe(true);
+  });
+
+  it('should toggle isCustomize property to false and trigger click', () => {
+    // Arrange
+    component.fieldsData = [{ isCustomize: true }, { isCustomize: true }];
+    const rowInd = 1;
+    const btnName = 'btnName' + rowInd;
+    const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    spyOn(document, 'getElementById').and.returnValue(eleMock);
+
+    // Act
+    component.onClickCustomize(rowInd);
+
+    // Assert
+    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(eleMock.click).toHaveBeenCalled();
+    expect(component.fieldsData[rowInd].isCustomize).toBe(false);
+  });
+
+  it('should not call onClickCustomize() for an unknown menuItemKey', () => {
+    // Arrange
+    const rowIndex = 1;
+    const menuItemKey = 'Unknown';
+    const customizeSpy = spyOn(component, 'onClickCustomize');
+
+    // Act
+    component.oncontextMenuClick(menuItemKey, rowIndex, {});
+
+    // Assert
+    expect(customizeSpy).not.toHaveBeenCalled();
+  });
+  it('should call onClickCustomize() when menuItemKey is "Customize"', () => {
+    // Arrange
+    const rowIndex = 0;
+    const menuItemKey = 'Customize';
+    const customizeSpy = spyOn(component, 'onClickCustomize');
+
+    // Act
+    component.oncontextMenuClick(menuItemKey, rowIndex, {});
+
+    // Assert
+    expect(customizeSpy).toHaveBeenCalledWith(rowIndex);
   });
 });
