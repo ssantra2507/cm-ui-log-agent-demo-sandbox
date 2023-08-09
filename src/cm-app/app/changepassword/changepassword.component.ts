@@ -318,6 +318,7 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
           this.formSaved = true;
           this.formClosed = true;
           this.close();
+          this.authenticationService.logout();
         }
       }
     });
