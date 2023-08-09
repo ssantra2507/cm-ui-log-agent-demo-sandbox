@@ -142,13 +142,13 @@
               ]
             },
             "ngchrome": {
-              "optimization": false,
+              "optimization": true,
               "outputHashing": "all",
               "sourceMap": true,
               "namedChunks": false,
               "extractLicenses": true,
               "vendorChunk": false,
-              "buildOptimizer": false,
+              "buildOptimizer": true,
               "verbose": false,
               "commonChunk": true,
               "budgets": [
