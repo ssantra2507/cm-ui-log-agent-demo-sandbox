@@ -8,7 +8,6 @@ import {
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
-  ElementRef,
   ViewChildren,
   QueryList,
 } from '@angular/core';
