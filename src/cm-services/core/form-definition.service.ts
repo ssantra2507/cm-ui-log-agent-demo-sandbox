@@ -121,7 +121,7 @@ export class FormDefinitionService {
           return data === selectedRowData?.MemberOf?.Name;
         } else {
           /*Eleminating GRID items*/
-          return data !== selectedRowData.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
+          return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
         }
       });
     } else {
