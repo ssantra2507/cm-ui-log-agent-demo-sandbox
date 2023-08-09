@@ -214,7 +214,7 @@ export class FieldsTabComponent
       if (
         this.previousFieldName !== '' &&
         rowData?.MemberOf?.Name !== '' &&
-        newMemberOfName &&
+        newMemberOfName?.trim() !== '' &&
         rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
@@ -222,7 +222,8 @@ export class FieldsTabComponent
 
       if (
         MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
-        this.memberoFList.indexOf(rowData.Criteria) === -1
+        this.memberoFList.indexOf(rowData.Criteria) === -1 &&
+        rowData?.Criteria?.trim() !== ''
       ) {
         this.memberoFList.push(rowData.Criteria);
       }

@@ -152,9 +152,9 @@ export class FormDefinitionService {
   private extractDataFromTheList(type, selectedRowData, memberList, fieldData, checkCondition: boolean = false) {
     let result = memberList.filter((data) => {
       if (checkCondition) {
-        return data !== selectedRowData.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
+        return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
       } else {
-        return data !== selectedRowData.Criteria;
+        return data !== selectedRowData?.Criteria;
       }
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
