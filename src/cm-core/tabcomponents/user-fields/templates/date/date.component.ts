@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { FormlyBaseComponent } from '../formly-base.component';
-
 /** User Fields Date component declaration */
 @Component({
   selector: 'app-user-fields-date',
@@ -18,6 +18,12 @@ import { FormlyBaseComponent } from '../formly-base.component';
               (changed)="onChange()"
               [disabled]="to.disabled || this.fieldData.isInquiry"
             ></cm-date>
+            <span
+            *ngIf="formControl.status === 'INVALID' && !this.fieldData.inGrid && !clikedsaveForm"
+            class="text-invalid"
+          >
+            {{ validationError(formControl, '', false) }}
+          </span>
           </div>
           <div class="col-3 pt-2">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
@@ -52,6 +58,9 @@ import { FormlyBaseComponent } from '../formly-base.component';
   ],
 })
 export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
+  /** validation error */
+  public validationError = Utilities.validationError;
+  clikedsaveForm: boolean = false;
   /** Constructor for current instance
    * @param rulesService is the rules service which contains the rules logic for conditional and calculated fields
    */ gridName: string = '';
@@ -69,6 +78,7 @@ export class FormlyDateComponent extends FormlyBaseComponent implements OnInit {
         this.onChange();
       }, 1000);
     }
+    this.rulesService.formsaveclickedStatus.subscribe(data => this.clikedsaveForm = data);
   }
   onChange() {
     if (this.model && this.field?.key) {

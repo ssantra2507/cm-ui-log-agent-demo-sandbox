@@ -10,6 +10,7 @@ import {
   OnDestroy,
   ViewChildren,
   QueryList,
+  HostListener,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -30,7 +31,7 @@ import {
   ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { Subscription, delay, of } from 'rxjs';
@@ -90,6 +91,8 @@ export class FieldsTabComponent
   selectedIndex: number;
   duplicateWarningRef;
   mandatoryWarningModalRef;
+  toolTipelement;
+  public isTabDevice: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -98,6 +101,7 @@ export class FieldsTabComponent
     protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
+    this.isTabDevice = isIOSDevice();
   }
   private previewSubscription: Subscription;
   public addTopsubscription: Subscription;
@@ -590,7 +594,6 @@ export class FieldsTabComponent
   private getpreviousFieldName(fieldName) {
     this.previousFieldName = fieldName;
   }
-
   /**
    * This method is used to validate the member of selection valid or not.
    * A grouping response type cannot be a member of itself
@@ -614,5 +617,23 @@ export class FieldsTabComponent
     ) {
       return true;
     }
+  }
+
+  tooltipSelected(elementRef) {
+    this.toolTipelement = elementRef;
+  }
+
+  public onScroll() {
+    if (this.toolTipelement?.isOpen) {
+      this.toolTipelement?.hide();
+    }
+  }
+  @HostListener('touchmove', ['$event'])
+  public touchmove() {
+    this.onScroll();
+  }
+  @HostListener('window:resize', ['$event'])
+  public rezise() {
+    this.onScroll();
   }
 }
