@@ -66,7 +66,6 @@
             <cm-dictionary
               formControlName="DischPhysician"
               dictionary="Providers"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -85,7 +84,6 @@
               formControlName="DischDisposition"
               dictionary="DischDisp"
               lookuptitle="Disposition"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -135,12 +133,6 @@
                 [displayFields]="['Code', 'Name']"
                 (onfocus)="
                   setCurrentRow(i);
-                  dictionaryDropdownLeftAlignment('0px')
-                "
-                (window:resize)="
-                  isSmallerDeviceWidth
-                    ? dictionaryDropdownLeftAlignment('130px')
-                    : dictionaryDropdownLeftAlignment('0px')
                 "
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 container="body"
@@ -173,7 +165,7 @@
                 [dictdata]="status"
                 formControlName="Status"
                 [readonly]="isInquiry"
-                (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('0px')"
+                (onfocus)="setCurrentRow(i)"
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 [displayFields]="['Code']"
                 container="body"
@@ -189,7 +181,7 @@
                 [dictdata]="presentOnAdmission"
                 formControlName="PresentOnAdmission"
                 [readonly]="isInquiry"
-                (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('0px')"
+                (onfocus)="setCurrentRow(i)"
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 container="body"
                 class="w-100"
@@ -292,7 +284,6 @@
               [displayFields]="['Code', 'Name']"
               (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
               (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               (changed)="onUIControlValueChange('APC', $event)"
             ></cm-dictionarymultr>
           </div>
@@ -317,7 +308,6 @@
               [payer]="getPayer()"
               [cmclass]="isInvalid('DRG') ? 'form-icon-field-invalid' : 'form-icon-field'"
               [displayFields]="['Code', 'Name']"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -340,7 +330,6 @@
               formControlName="StateDRG"
               dictionary="StateDRG"
               [displayFields]="['Code', 'Name']"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>

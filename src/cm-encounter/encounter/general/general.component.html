@@ -21,7 +21,6 @@
               formControlName="EncounterTypeCurrent"
               dictionary="EncounterType"
               [cmclass]="hasError(theForm.get('EncounterTypeCurrent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -76,7 +75,6 @@
               [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (cleared)="this.clearAccountNumber()"
               (changed)="this.clearAccountNumber()"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -184,7 +182,6 @@
               formControlName="AdmittingStatus"
               dictionary="AdmitStatus"
               cmclass="form-icon-field"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -237,7 +234,7 @@
                     formControlName="EncounterIDType"
                     [readonly]="isInquiry"
                     (onfocus)="
-                      setCurrentRow(i, gridNameList.EncounterIDNumbersGrid); dictionaryDropdownLeftAlignment('0px')
+                      setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)
                     "
                     (changed)="fillLastItem(item, encounterIDNumbersTemplate); errorCheck(item)"
                     (cleared)="fillLastItem(item, encounterIDNumbersTemplate); errorCheck(item)"
@@ -330,7 +327,6 @@
             <cm-dictionary
               formControlName="AdmittingService"
               dictionary="Services"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper" *ngIf="!isInpatient">
@@ -338,7 +334,6 @@
               formControlName="PrimaryCarePhysician"
               dictionary="Providers"
               [cmclass]="hasError(theForm.get('PrimaryCarePhysician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
         </div>
@@ -350,7 +345,6 @@
             <cm-dictionary
               formControlName="PrincipalPayer"
               dictionary="InsPayer"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
           <div class="col-1">
@@ -381,7 +375,6 @@
             <cm-dictionary
               formControlName="SecondaryPayer"
               dictionary="InsPayer"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionary>
           </div>
           <div class="col-1">
@@ -455,7 +448,7 @@
                       [dictdata]="providertypes"
                       formControlName="ProviderType"
                       [readonly]="isInquiry"
-                      (onfocus)="setCurrentRow(i, gridNameList.ProvidersGrid); dictionaryDropdownLeftAlignment('0px')"
+                      (onfocus)="setCurrentRow(i, gridNameList.ProvidersGrid)"
                       (changed)="fillLastItem(item, providersTemplate); updateProviders()"
                       container="body"
                       class="w-100"
@@ -474,7 +467,7 @@
                       formControlName="Provider"
                       [readonly]="isInquiry"
                       (onfocus)="
-                        setCurrentRow(i, gridNameList.ProvidersGrid); dictionaryDropdownLeftAlignment('-150px')
+                        setCurrentRow(i, gridNameList.ProvidersGrid)
                       "
                       (changed)="fillLastItem(item, providersTemplate); updateProviders()"
                       (cleared)="fillLastItem(item, providersTemplate); updateProviders()"

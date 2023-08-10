@@ -16,7 +16,6 @@
             <cm-dictionary
               formControlName="Facility"
               dictionary="Facilities"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               filter="FacilitiesForUser"
               [filterParameter]="this.functionCode?.charAt(this.functionCode.length - 1) === 'I' ? 'I' : ''"
               [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -38,7 +37,6 @@
             <cm-dictionary
               formControlName="EnteredBy"
               dictionary="Employees"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('EnteredBy')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -87,7 +85,6 @@
             <cm-dictionary
               formControlName="InfoSource"
               dictionary="InfoSources"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('InfoSource')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -227,7 +224,6 @@
             <cm-dictionary
               formControlName="Loc"
               dictionary="Locations"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Loc')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -296,7 +292,7 @@
                     formControlName="Type"
                     [readonly]="isInquiry"
                     [cmclass]="hasError(item.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    (onfocus)="setCurrentRow(i); dictionaryDropdownLeftAlignment('0px')"
+                    (onfocus)="setCurrentRow(i)"
                     (changed)="errorCheck(item, eventTypesTemplate)"
                     (cleared)="errorCheck(item, eventTypesTemplate)"
                     container="body"
@@ -469,7 +465,6 @@
             <cm-dictionary
               formControlName="NotifiedPhysician"
               dictionary="Providers"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('NotifiedPhysician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -490,7 +485,6 @@
             <cm-dictionarymultr
               dictionary="PatientRelationsParameters"
               [disabled]="isInquiry"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               fgName="PatientRelationsParameters"
               [templateItem]="parameterTemplate"
               [parentArray]="theModel.PatientRelationsParameters"
@@ -512,7 +506,6 @@
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
               formControlName="Significance"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               dictionary="PatientRelationsSignificances"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Significance')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -530,7 +523,6 @@
             <cm-dictionary
               formControlName="Reviewer"
               dictionary="Employees"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Reviewer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -571,7 +563,6 @@
           <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper ipad-input-position">
             <cm-dictionary
               formControlName="Status"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               dictionary="PatientRelationsStatuses"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"

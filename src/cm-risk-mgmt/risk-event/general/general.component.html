@@ -16,7 +16,6 @@
             <cm-dictionary
               formControlName="Facility"
               dictionary="Facilities"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               filter="FacilitiesForUser"
               [filterParameter]="
                 this.functionCode && this.functionCode.charAt(this.functionCode.length - 1) === 'I' ? 'I' : ''
@@ -38,7 +37,6 @@
             <cm-dictionary
               formControlName="EnteredBy"
               dictionary="Employees"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="
                 hasError(theForm.get('EnteredBy')) && !btnCopytoQMClicked
@@ -85,7 +83,6 @@
             <cm-dictionary
               formControlName="InfoSource"
               dictionary="InfoSources"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('InfoSource')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -203,7 +200,6 @@
             <cm-dictionary
               formControlName="Significance"
               dictionary="Significances"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Significance')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-dictionary>
@@ -220,7 +216,6 @@
             <cm-dictionary
               formControlName="Location"
               dictionary="Locations"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="
                 hasError(theForm.get('Location')) && !btnCopytoQMClicked ? 'form-icon-field-invalid' : 'form-icon-field'
@@ -263,7 +258,6 @@
             <cm-dictionary
               formControlName="Type"
               dictionary="EventTypes"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('Type')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (changed)="onEventTypeChange($event)"
@@ -310,7 +304,6 @@
               [disabled]="isInquiry"
               filter="RiskMgmtIncParams"
               [filterParameter]="this.riskEventTypeClass"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               fgName="RiskParameters"
               [templateItem]="this.riskParameterTemplate"
               [parentArray]="this.theModel.RiskParameters"
@@ -351,7 +344,6 @@
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
               [readonly]="isInquiry"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               formControlName="NotifiedPhysician"
               dictionary="Providers"
               [cmclass]="hasError(theForm.get('NotifiedPhysician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -366,7 +358,6 @@
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
             <cm-dictionary
               [readonly]="isInquiry"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               formControlName="Status"
               dictionary="Statuses"
               [cmclass]="hasError(theForm.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"

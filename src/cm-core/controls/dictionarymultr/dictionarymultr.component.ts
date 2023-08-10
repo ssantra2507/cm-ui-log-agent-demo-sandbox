@@ -12,6 +12,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -46,6 +47,11 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   @Input() public displayBoth = false;
 
   expandForItem = -1;
+
+  tWidth: number = 0;
+
+  /** reusable class from utils */
+  public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
 
   /** control form is the form group being used for the dictionary group */
   public controlForm: FormGroupDirective;
@@ -137,7 +143,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     private fb: UntypedFormBuilder,
     parent: FormGroupDirective,
     private cdRef: ChangeDetectorRef,
-    private UIControlCompService: UIControlComponentService
+    private UIControlCompService: UIControlComponentService,
+    public typeAh: TypeaheadService
   ) {
     super(dictionaryService);
     this.controlForm = parent;
@@ -696,6 +703,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     this.valueName = event.target.value?.trim();
 
     this.oidIgnoreList = this.generateIgnoreList(this.fa, index);
+    this.getInputDetails(event)
   }
 
   /** onFocus is an event which manages updating the selected index
@@ -711,6 +719,17 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   private setControlIsDirty(): void {
     if (this.controlForm.form) {
       this.fa.markAsDirty();
+    }
+  }
+
+  getInputDetails(event) {
+    this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
+    const elemSides = event.target?.getBoundingClientRect();
+    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
+      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    } else {
+      this.dictionaryDropdownLeftAlignment('0px');
+      this.typeAh.updateTypeAheadPosition();
     }
   }
 }

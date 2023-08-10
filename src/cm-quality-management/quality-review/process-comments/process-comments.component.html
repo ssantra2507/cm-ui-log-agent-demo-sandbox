@@ -94,7 +94,6 @@
                               fieldLabelText="Reviewer"
                               container="body"
                               class="w-100"
-                              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                               [readonly]="isInquiry"
                             ></cm-dictionary>
                           </div>
@@ -192,7 +191,6 @@
                           container="body"
                           class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
-                          (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                           (changed)="
                             errorCheck(item);
                             fillLastItem(item, attributeGridTemplate);
@@ -217,7 +215,6 @@
                           container="body"
                           class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
-                          (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                           (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate)"
                           [cmclass]="
                             item.get('ServiceCommitteeReferral').invalid && submittedInvalid && hasValue(item)
@@ -238,7 +235,6 @@
                           class="w-100"
                           [readonly]="isInquiry || item?.get('ReviewExists')?.value"
                           (changed)="errorCheck(item); fillLastItem(item, attributeGridTemplate); addedTemplate(item)"
-                          (onfocus)="dictionaryDropdownLeftAlignment('-144px')"
                         ></cm-dictionarylocal>
                       </div>
                     </div>

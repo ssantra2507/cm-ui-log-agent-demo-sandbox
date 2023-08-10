@@ -87,6 +87,12 @@ export class Utilities {
     Utilities.setStyleProperty(value, '--dictionary-left');
   }
 
+  public static setTypeaheadAt(x: string, y: string, z: string): void {
+    Utilities.setStyleProperty(x, '--typeahead-x');
+    Utilities.setStyleProperty(y, '--typeahead-y');
+    Utilities.setStyleProperty(z, '--typeahead-z');
+  }
+
   /** Reusable function for dependent grid styles */
   public static getDependentGridClass(isDependentGridExpanded: boolean): string {
     return isDependentGridExpanded ? 'cm-twisty-icon-expand' : 'cm-twisty-icon-collapse';
@@ -1106,3 +1112,4 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
+

@@ -54,7 +54,6 @@
             (click)="setCurrentRow(i)"
             (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
             (cleared)="errorCheck(item, payerTemplate)"
-            (onfocus)="dictionaryDropdownLeftAlignment('150px')"
             container="body"
             class="w-100"
             fieldLabelText="Payer"
@@ -66,7 +65,6 @@
             [disabled]="!hasValue(item.get('Payer'))"
             tooltip="Payer Info"
             container="body"
-            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             [adaptivePosition]="false"
             (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"
           >
@@ -88,7 +86,6 @@
             (onfocus)="setCurrentRow(i)"
             (changed)="errorCheck(item, payerTemplate); updateFilteredList(); setInsuranceTabGridLength()"
             (cleared)="errorCheck(item, payerTemplate); updateFilteredList()"
-            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             container="body"
             class="w-100"
             fieldLabelText="Status"
@@ -238,7 +235,6 @@
                       [dictdata]="insReimbType"
                       (changed)="errorCheck(item, payerTemplate)"
                       (cleared)="errorCheck(item, payerTemplate)"
-                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                     ></cm-dictionarylocal>
                   </div>
                 </div>
@@ -256,7 +252,6 @@
                       [dictdata]="insCoverageOpt"
                       (changed)="errorCheck(item, payerTemplate)"
                       (cleared)="errorCheck(item, payerTemplate)"
-                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                     ></cm-dictionarylocal>
                   </div>
                 </div>
@@ -346,7 +341,6 @@
                       [dictdata]="relationship"
                       (changed)="errorCheck(item, payerTemplate)"
                       (cleared)="errorCheck(item, payerTemplate)"
-                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                     ></cm-dictionarylocal>
                   </div>
                   <div class="row validation-row">

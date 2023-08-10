@@ -1,5 +1,5 @@
 <ng-template #itemTemplate let-item="item" let-index="index" let-query="query">
-  <div [style.width.px]="typeAheadWidth(typeahead?.clientWidth)">
+  <div [style.width.px]="tWidth">
     <div class="row item-row">
       <div class="col-10 item-name-column">
         <div class="fs-md item-name" [title]="item.Name" [innerHTML]="getStyledText(item.Name, query)"></div>
@@ -41,6 +41,7 @@
     placement="top"
     (blur)="onBlur()"
     (focus)="onFocus($event)"
+    (input)="getInputDetails($event)"
     (keydown)="onKeydown($event)"
     [container]="container"
     required

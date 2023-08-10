@@ -17,7 +17,6 @@
         fgName="Outcomes"
         [templateItem]="outcomeTemplate"
         [parentArray]="theModel.Outcomes"
-        (onfocus)="dictionaryDropdownLeftAlignment('0px')"
         (changed)="onUIControlValueChange('Outcomes', $event)"
       ></cm-dictionarymultr>
     </div>
@@ -115,7 +114,6 @@
               [cmclass]="hasError(item.get('Intervention')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [disabled]="isInquiry || disableOutcomesForm"
               fieldLabelText="Intervention"
-              (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             ></cm-dictionarylocal>
           </div>
           <div class="col-auto pe-1 ps-0 my-1">

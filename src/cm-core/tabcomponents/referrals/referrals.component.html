@@ -74,7 +74,6 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="From Department"
-                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionarylocal>
             </div>
             <div
@@ -105,7 +104,6 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="To Department"
-                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionarylocal>
             </div>
             <div
@@ -121,7 +119,6 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="To Employee"
-                (onfocus)="dictionaryDropdownLeftAlignment('0px')"
               ></cm-dictionary>
             </div>
             <div
@@ -357,7 +354,6 @@
                       dictionary="Dispositions"
                       formControlName="Disposition"
                       fieldLabelText="Disposition"
-                      (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                     ></cm-dictionarylocal>
                   </div>
                 </div>
@@ -374,7 +370,6 @@
                 <cm-dictionarymultr
                   [dictionary]="this.actionDictionary"
                   lookuptitle="Actions"
-                  (onfocus)="dictionaryDropdownLeftAlignment('0px')"
                   fgName="Actions"
                   [templateItem]="this.actionTemplate"
                   [parentArray]="theModel.Referrals && theModel.Referrals[childi]?.Actions"

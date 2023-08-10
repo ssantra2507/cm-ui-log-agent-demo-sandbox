@@ -16,6 +16,7 @@ import { DictTerm } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/public-api';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.component';
 
 /** component declaration for the cm-dictionary control */
@@ -39,6 +40,11 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** onfocus event is emitted when the dictionary control gets focus. */
   @Output() public onfocus: EventEmitter<void> = new EventEmitter();
+
+  tWidth: number = 0;
+
+  /** reusable class from utils */
+  public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
 
   @ViewChild('typeahead') private typeahead: ElementRef;
 
@@ -163,7 +169,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     private modalService: BsModalService,
     private elementRef: ElementRef,
     private cdr: ChangeDetectorRef,
-    public utils: Utilities
+    public utils: Utilities,
+    public typeAh: TypeaheadService
   ) {
     super(dictionaryService);
   }
@@ -325,5 +332,16 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
    */
   public typeaheadNoResults(event): void {
     this.noResult = event && this.typeahead.nativeElement.value !== '';
+  }
+
+  getInputDetails(event) {
+    this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
+    const elemSides = event.target?.getBoundingClientRect();
+    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
+      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    } else {
+      this.dictionaryDropdownLeftAlignment('0px');
+      this.typeAh.updateTypeAheadPosition();
+    }
   }
 }
