@@ -25,7 +25,7 @@ import {
   FocusSubTabPatient,
   FocusSubTabEncounter,
   UFDResponseTypes,
-  ResponseDropDownType,
+  ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
   ConditionalMemberOfTypes,
@@ -38,6 +38,7 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
+
 @Component({
   selector: 'cm-app-fields-tab',
   templateUrl: './fields-tab.component.html',
@@ -215,17 +216,24 @@ export class FieldsTabComponent
     }
   }
 
-  updateFieldMemberOfListData() {
+  updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     this.fieldsData?.forEach((rowData) => {
-      if (rowData.MemberOf && rowData.MemberOf.Name && this.memberoFList.indexOf(rowData.MemberOf.Name) === -1) {
-        this.memberoFList.push(rowData.MemberOf.Name);
+      if (
+        this.previousFieldName !== '' &&
+        rowData?.MemberOf?.Name !== '' &&
+        newMemberOfName?.trim() !== '' &&
+        rowData?.MemberOf?.Name === this.previousFieldName
+      ) {
+        rowData.MemberOf.Name = newMemberOfName;
       }
+
       if (
         MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
-        this.memberoFList.indexOf(rowData.Criteria) === -1
+        this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
+        rowData?.Criteria?.trim() !== ''
       ) {
-        this.memberoFList.push(rowData.Criteria);
+        this.memberoFList?.push(rowData?.Criteria);
       }
     });
     this.fieldsData = this.fieldsData?.map((rowData) => {
@@ -237,10 +245,10 @@ export class FieldsTabComponent
 
   checkValidTab() {
     this.type = '';
-    if (this.selectedField.MemberOf) {
+    if (this.selectedField?.MemberOf) {
       this.fieldsData?.map((value) => {
-        if (value.Criteria === this.selectedField.MemberOf.Name) {
-          this.type = value.ResponseValidation.Name;
+        if (value.Criteria === this.selectedField?.MemberOf?.Name) {
+          this.type = value?.ResponseValidation?.Name;
         }
       });
     }
@@ -296,18 +304,14 @@ export class FieldsTabComponent
     }
   }
 
-  getResponseTypes(responseTypeName) {
-    if (this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))) {
-      return responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
-        responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
-        ? ResponseDropDownType
-        : RDEResponseTypes;
-    } else {
-      return responseTypeName?.ResponseValidation.Name === 'SELECT SINGLE' ||
-        responseTypeName?.ResponseValidation.Name === 'SELECT MULTIPLE'
-        ? ResponseDropDownType
-        : UFDResponseTypes;
-    }
+  getResponseTypes(definitionRowData) {
+    return definitionRowData.Saved &&
+      (definitionRowData?.ResponseValidation.Name === 'SELECT SINGLE' ||
+        definitionRowData?.ResponseValidation.Name === 'DROP DOWN SINGLE SELECT')
+      ? ResponseSingleSelectDropDownType
+      : this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))
+      ? RDEResponseTypes
+      : UFDResponseTypes;
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
@@ -437,6 +441,8 @@ export class FieldsTabComponent
         matched[0].Criteria = '';
       }
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
+    } else {
+      this.updateFieldMemberOfListData(fieldObj.Criteria);
     }
   }
 
@@ -499,6 +505,7 @@ export class FieldsTabComponent
    * @param fieldName corresponding field name
    */
   responseTypeChange(fieldName) {
+    this.updateFieldMemberOfListData(fieldName);
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
       let isNoMemberOfAvailable = false;
       this.fieldsData?.forEach((data) => {
@@ -570,7 +577,7 @@ export class FieldsTabComponent
    * @param fieldData - Completed selected field object
    * @returns if condtion match retuen true else false
    */
-  isMemberOfDisabled(fieldData) {
+  private isResponseTypeDisabled(fieldData) {
     if (fieldData?.Saved && fieldData?.ResponseValidation?.Name === 'GRID') {
       return true;
     }
@@ -587,6 +594,31 @@ export class FieldsTabComponent
   private getpreviousFieldName(fieldName) {
     this.previousFieldName = fieldName;
   }
+  /**
+   * This method is used to validate the member of selection valid or not.
+   * A grouping response type cannot be a member of itself
+   * @param selectedRowData : Selected field data
+   */
+  private filterMemberOfDataList(selectedRowData) {
+    if (selectedRowData && this.memberoFList?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+      return this.formDefinitionService?.validateMemberOfList(selectedRowData, this.memberoFList, this.fieldsData);
+    }
+  }
+  /**
+   *
+   * @param selectedRowData - Complete selected field object
+   * @returns if condtion match retuen true else false
+   */
+  private isMemberDisabled(selectedRowData) {
+    if (
+      selectedRowData?.Saved &&
+      this.formDefinitionService?.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, this.fieldsData, 'GRID')
+    ) {
+      return true;
+    }
+  }
+
   tooltipSelected(elementRef) {
     this.toolTipelement = elementRef;
   }

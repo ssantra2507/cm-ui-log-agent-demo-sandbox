@@ -9,6 +9,7 @@ import {
   RDEService,
   FocusService,
 } from 'projects/cm-midas-api';
+import { SelectItem } from 'primeng/api';
 
 describe('RdeDefinitionService', () => {
   let service: FormDefinitionService;
@@ -165,5 +166,533 @@ describe('RdeDefinitionService', () => {
 
     service.toggleAddAboveRDE(false);
     expect(service.disableAddaboveRDE.value).toBe(false);
+  });
+
+  it('should filter memberList correctly when rowData is Saved', () => {
+    const rowData = {
+      Active: true,
+      Criteria: 'yesno',
+      CriteriaCode: 'YB01',
+      Mandatory: false,
+      ResponseValidation: {
+        OID: 19,
+        Name: 'YES/NO',
+        Code: 'YB',
+      },
+      Saved: true,
+      MemberOf: {
+        OID: 6,
+        Name: 'Grid',
+        Code: '',
+      },
+    };
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'Grid',
+      },
+      {
+        value: 'Group',
+      },
+      {
+        value: 'Tab',
+      },
+    ];
+
+    const MockfieldsData = [
+      {
+        Active: true,
+        Criteria: 'yesno',
+        ResponseValidation: {
+          OID: 19,
+          Name: 'YES/NO',
+          Code: 'YB',
+        },
+        Saved: true,
+        MemberOf: {
+          OID: 6,
+          Name: 'Grid',
+          Code: '',
+        },
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoblank',
+        CriteriaCode: 'YA01',
+        ResponseValidation: {
+          OID: 20,
+          Name: 'YES/NO/BLANK',
+          Code: 'YA',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoNAblank',
+        CriteriaCode: 'YN01',
+        Readonly: false,
+        ResponseValidation: {
+          OID: 1,
+          Name: 'YES/NO/NA/BLANK',
+          Code: 'YN',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknown',
+        CriteriaCode: 'UY01',
+        ResponseValidation: {
+          OID: 36,
+          Name: 'YES/NO/UNKNOWN',
+          Code: 'UY',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknownblank',
+        CriteriaCode: 'YU01',
+        ResponseValidation: {
+          OID: 35,
+          Name: 'YES/NO/UNKNOWN/BLANK',
+          Code: 'YU',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Grid',
+        CriteriaCode: 'GD01',
+        ResponseValidation: {
+          OID: 28,
+          Name: 'GRID',
+          Code: 'GD',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Group',
+        CriteriaCode: 'GP01',
+        ResponseValidation: {
+          OID: 24,
+          Name: 'GROUP',
+          Code: 'GP',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Tab',
+        CriteriaCode: 'TB01',
+        ResponseValidation: {
+          OID: 27,
+          Name: 'TAB',
+          Code: 'TB',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+    ];
+
+    const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
+    expect(filteredData.length).toEqual(3);
+  });
+  it('should filter memberList correctly when rowData is Saved', () => {
+    const rowData = {
+      Active: true,
+      Criteria: 'yesno',
+      CriteriaCode: 'YB01',
+      Mandatory: false,
+      ResponseValidation: {
+        OID: 19,
+        Name: 'YES/NO',
+        Code: 'YB',
+      },
+      Saved: true,
+      MemberOf: {
+        OID: 6,
+        Name: 'Grid',
+        Code: '',
+      },
+    };
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'Grid',
+      },
+      {
+        value: 'Group',
+      },
+      {
+        value: 'Tab',
+      },
+    ];
+
+    const MockfieldsData = [
+      {
+        Active: true,
+        Criteria: 'yesno',
+        ResponseValidation: {
+          OID: 19,
+          Name: 'YES/NO',
+          Code: 'YB',
+        },
+        Saved: true,
+        MemberOf: {
+          OID: 6,
+          Name: 'Grid',
+          Code: '',
+        },
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoblank',
+        CriteriaCode: 'YA01',
+        ResponseValidation: {
+          OID: 20,
+          Name: 'YES/NO/BLANK',
+          Code: 'YA',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoNAblank',
+        CriteriaCode: 'YN01',
+        Readonly: false,
+        ResponseValidation: {
+          OID: 1,
+          Name: 'YES/NO/NA/BLANK',
+          Code: 'YN',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknown',
+        CriteriaCode: 'UY01',
+        ResponseValidation: {
+          OID: 36,
+          Name: 'YES/NO/UNKNOWN',
+          Code: 'UY',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknownblank',
+        CriteriaCode: 'YU01',
+        ResponseValidation: {
+          OID: 35,
+          Name: 'YES/NO/UNKNOWN/BLANK',
+          Code: 'YU',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Grid',
+        CriteriaCode: 'GD01',
+        ResponseValidation: {
+          OID: 28,
+          Name: 'GRID',
+          Code: 'GD',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Group',
+        CriteriaCode: 'GP01',
+        ResponseValidation: {
+          OID: 24,
+          Name: 'GROUP',
+          Code: 'GP',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Tab',
+        CriteriaCode: 'TB01',
+        ResponseValidation: {
+          OID: 27,
+          Name: 'TAB',
+          Code: 'TB',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+    ];
+    const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
+    expect(filteredData.some((item) => item['value'] === 'GRID')).toBe(false);
+  });
+
+  it('should filter memberList correctly when rowData is not Saved', () => {
+    const rowData = {
+      Active: true,
+      Criteria: 'yesno',
+      CriteriaCode: 'YB01',
+      Mandatory: false,
+      ResponseValidation: {
+        OID: 19,
+        Name: 'YES/NO',
+        Code: 'YB',
+      },
+      Saved: false,
+      MemberOf: {
+        OID: 6,
+        Name: 'Grid',
+        Code: '',
+      },
+    };
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'Grid',
+      },
+      {
+        value: 'Group',
+      },
+      {
+        value: 'Tab',
+      },
+    ];
+
+    const MockfieldsData = [
+      {
+        Active: true,
+        Criteria: 'yesno',
+        ResponseValidation: {
+          OID: 19,
+          Name: 'YES/NO',
+          Code: 'YB',
+        },
+        Saved: true,
+        MemberOf: {
+          OID: 6,
+          Name: 'Grid',
+          Code: '',
+        },
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoblank',
+        CriteriaCode: 'YA01',
+        ResponseValidation: {
+          OID: 20,
+          Name: 'YES/NO/BLANK',
+          Code: 'YA',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnoNAblank',
+        CriteriaCode: 'YN01',
+        Readonly: false,
+        ResponseValidation: {
+          OID: 1,
+          Name: 'YES/NO/NA/BLANK',
+          Code: 'YN',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknown',
+        CriteriaCode: 'UY01',
+        ResponseValidation: {
+          OID: 36,
+          Name: 'YES/NO/UNKNOWN',
+          Code: 'UY',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'yesnounknownblank',
+        CriteriaCode: 'YU01',
+        ResponseValidation: {
+          OID: 35,
+          Name: 'YES/NO/UNKNOWN/BLANK',
+          Code: 'YU',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Grid',
+        CriteriaCode: 'GD01',
+        ResponseValidation: {
+          OID: 28,
+          Name: 'GRID',
+          Code: 'GD',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Group',
+        CriteriaCode: 'GP01',
+        ResponseValidation: {
+          OID: 24,
+          Name: 'GROUP',
+          Code: 'GP',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+      {
+        Active: true,
+        Criteria: 'Tab',
+        CriteriaCode: 'TB01',
+        ResponseValidation: {
+          OID: 27,
+          Name: 'TAB',
+          Code: 'TB',
+        },
+        Saved: true,
+        MemberOf: {},
+      },
+    ];
+
+    const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
+    expect(filteredData.some((item) => item['value'] === 'GRID')).toBe(false);
+  });
+
+  it('should return true if memberOfItem matches the Criteria and ResponseValidation Name in fieldData', () => {
+    // Arrange
+    const memberOfItem = 'grid1';
+    const type = 'GRID';
+    const fieldData = [
+      {
+        Criteria: 'grid1',
+        ResponseValidation: {
+          Name: 'GRID',
+        },
+      },
+      {
+        Criteria: 'grid2',
+        ResponseValidation: {
+          Name: 'GROUP',
+        },
+      },
+    ];
+    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
+    expect(result).toBe(true);
+  });
+
+  it('should return false if memberOfItem does not match the Criteria in fieldData', () => {
+    const memberOfItem = 'grid3';
+    const type = 'GRID';
+    const fieldData = [
+      {
+        Criteria: 'grid1',
+        ResponseValidation: {
+          Name: 'GRID',
+        },
+      },
+      {
+        Criteria: 'grid2',
+        ResponseValidation: {
+          Name: 'GROUP',
+        },
+      },
+    ];
+    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
+    expect(result).toBe(false);
+  });
+
+  it('should return false if memberOfItem matches the Criteria but type does not match ResponseValidation Name in fieldData', () => {
+    const memberOfItem = 'grid1';
+    const type = 'GROUP';
+    const fieldData = [
+      {
+        Criteria: 'grid1',
+        ResponseValidation: {
+          Name: 'GRID',
+        },
+      },
+      {
+        Criteria: 'grid2',
+        ResponseValidation: {
+          Name: 'GROUP',
+        },
+      },
+    ];
+    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
+    expect(result).toBe(false);
+  });
+
+  it('should return false if fieldData is empty', () => {
+    const memberOfItem = 'grid1';
+    const type = 'GRID';
+    const fieldData = [];
+
+    const result = service.isSelectedMemberOfIsGrid(memberOfItem, fieldData, type);
+    expect(result).toBe(false);
+  });
+
+  it('should return filtered data when checkCondition is false', () => {
+    const type = 'someType';
+    const selectedRowData = { Criteria: 'criteriaValue' };
+    const memberList = ['GROUP1', 'TAB1'];
+    const fieldData = [
+      {
+        Criteria: 'GROUP1',
+        ResponseValidation: {
+          Name: 'GROUP',
+        },
+      },
+      {
+        Criteria: 'TAB1',
+        ResponseValidation: {
+          Name: 'TAB',
+        },
+      },
+    ];
+    const checkCondition = false;
+    const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
+    expect(result).toEqual(['GROUP1', 'TAB1']);
+  });
+
+  it('should return filtered data when checkCondition is true', () => {
+    const type = 'GRID';
+    const selectedRowData = { Criteria: 'Group1' };
+    const memberList = ['GROUP', 'TAB'];
+    const fieldData = [
+      {
+        Criteria: 'Group1',
+        ResponseValidation: {
+          Name: 'GROUP',
+        },
+      },
+      {
+        Criteria: 'Tab1',
+        ResponseValidation: {
+          Name: 'TAB',
+        },
+      },
+    ];
+    const checkCondition = true;
+    const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
+    expect(result).toEqual(['GROUP', 'TAB']);
   });
 });

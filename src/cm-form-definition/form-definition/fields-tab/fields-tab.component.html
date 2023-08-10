@@ -113,7 +113,7 @@
                     [(ngModel)]="definitionGridData.ResponseValidation['Name']"
                     placeholder="Response type"
                     (onChange)="responseTypeChange(definitionGridData?.Criteria)"
-                    [disabled]="isMemberOfDisabled(definitionGridData)"
+                    [disabled]="isResponseTypeDisabled(definitionGridData)"
                     (onFocus)="getpreviousResponseType(definitionGridData?.ResponseValidation['Name'])"
                     panelStyleClass="tabFieldsDropDown"
                   ></p-dropdown>
@@ -150,12 +150,12 @@
               >
                 <ng-template pTemplate="input">
                   <p-dropdown
-                    [options]="memberoFList"
+                    [options]="filterMemberOfDataList(definitionGridData)"
                     appendTo="body"
                     [(ngModel)]="definitionGridData.MemberOf['Name']"
                     placeholder="Member of"
-                    (onFocus)="updateFieldMemberOfListData()"
                     panelStyleClass="tabFieldsDropDown"
+                    [disabled]="isMemberDisabled(definitionGridData)"
                   ></p-dropdown>
                 </ng-template>
                 <ng-template pTemplate="output">

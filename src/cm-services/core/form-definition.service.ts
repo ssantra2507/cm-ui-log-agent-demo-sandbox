@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { SelectItem } from 'primeng/api';
 import {
   RDEService,
   FocusService,
@@ -7,6 +8,7 @@ import {
   RDEParameters,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { ExcludeGridFromListedResponseType } from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -101,5 +103,61 @@ export class FormDefinitionService {
   }
   toggleAddAboveRDE(newValue: boolean): void {
     this.disableAddaboveRDE.next(newValue);
+  }
+  /**
+   * This method is used to validate the member of selection valid or not.
+   * A grouping response type cannot be a member of itself
+   * @param selectedRowData - Selected field data
+   * @param FieldData - Fileda dat - selected row
+   * @param memberList - Existing member of list
+   */
+  validateMemberOfList(selectedRowData, memberList, fieldData) {
+    let filteredData: SelectItem[] = [];
+    if (selectedRowData?.Saved) {
+      /*For saved fields*/
+      filteredData = memberList.filter((data) => {
+        if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
+          /*Return GRID items*/
+          return data === selectedRowData?.MemberOf?.Name;
+        } else {
+          /*Eleminating GRID items*/
+          return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
+        }
+      });
+    } else {
+      /*For newly added fields*/
+      filteredData = ExcludeGridFromListedResponseType.includes(selectedRowData?.ResponseValidation?.Name)
+        ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
+        : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
+    }
+    return filteredData;
+  }
+  /**
+   *
+   * @param memberOfItemName - Selected field member of name
+   * @param fieldData fielda data list
+   * @param type GRID/TAB/GROUP
+   * @returns based on condition it will return true or false - Disabled or not
+   */
+  public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
+    let status: boolean = false;
+    fieldData?.forEach((data) => {
+      if (data?.Criteria === memberOfItemName && data?.ResponseValidation?.Name === type) {
+        status = true;
+      }
+    });
+    return status;
+  }
+
+  private extractDataFromTheList(type, selectedRowData, memberList, fieldData, checkCondition: boolean = false) {
+    let result = memberList.filter((data) => {
+      if (checkCondition) {
+        return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
+      } else {
+        return data !== selectedRowData?.Criteria;
+      }
+    });
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return result;
   }
 }

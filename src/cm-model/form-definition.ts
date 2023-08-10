@@ -252,8 +252,8 @@ export const UFDResponseTypes = [
   { label: 'YES/NO/UNKNOWN/BLANK', value: 'YES/NO/UNKNOWN/BLANK' },
 ];
 
-export const ResponseDropDownType = [
-  { label: 'SELECT MULTIPLE', value: 'SELECT MULTIPLE' },
+export const ResponseSingleSelectDropDownType = [
+  { label: 'DROP DOWN SINGLE SELECT', value: 'DROP DOWN SINGLE SELECT' },
   { label: 'SELECT SINGLE', value: 'SELECT SINGLE' },
 ];
 
@@ -276,3 +276,15 @@ export const RDEResponseTypes = [
 
 export const MemberOfTypes = ['GROUP', 'TAB', 'GRID'];
 export const ConditionalMemberOfTypes = ['GROUP', 'TAB'];
+export const ExcludeGridFromListedResponseType = [
+  'GRID',
+  'TAB',
+  'SPACE',
+  'SELECT MULTIPLE',
+  'RADIO GROUP',
+  'LINE',
+  'LABEL',
+  'IMAGE',
+  'HTML CODE',
+  'GROUP',
+];
