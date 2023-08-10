@@ -19,6 +19,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declaration for discharge general */
@@ -33,6 +34,21 @@ export class DischargeGeneralComponent
   extends MidasTabComponent<EncounterModel>
   implements OnDestroy, OnInit, OnChanges, AfterViewInit
 {
+
+  @HostListener('wheel', ['$event'])
+  onWheel() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('touchend',['$event'])
+  onTouchEnd() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('window:orientationchange', ['$event'])
+  onOrientationChange() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
   /** presentOnAdmission dictionary array. */
   @Input() presentOnAdmission: DictLookupAndLookupResults;
   /** status dictionary array. */
@@ -70,7 +86,9 @@ export class DischargeGeneralComponent
    * @param fb - FormBuilder is the instance used to manage Reactive Forms
    * @param utils - Utilities class is used for utility functions
    */
-  constructor(protected modalService: BsModalService, protected uiControlComponentService: UIControlComponentService) {
+  constructor(protected modalService: BsModalService,
+    protected uiControlComponentService: UIControlComponentService,
+    private typeAh: TypeaheadService) {
     super(modalService, uiControlComponentService);
   }
 
@@ -82,6 +100,7 @@ export class DischargeGeneralComponent
   /** ngOnInit method for General tab */
   ngOnInit() {
     this.onResize();
+    this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
   }
 
   /** subscribing to the add or delete items subject to set the length of the grid */
