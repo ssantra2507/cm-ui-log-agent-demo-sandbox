@@ -8,7 +8,6 @@ import {
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
-  ElementRef,
   ViewChildren,
   QueryList,
 } from '@angular/core';
@@ -227,10 +226,10 @@ export class FieldsTabComponent
 
       if (
         MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
-        this.memberoFList.indexOf(rowData.Criteria) === -1 &&
+        this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
         rowData?.Criteria?.trim() !== ''
       ) {
-        this.memberoFList.push(rowData.Criteria);
+        this.memberoFList?.push(rowData?.Criteria);
       }
     });
     this.fieldsData = this.fieldsData?.map((rowData) => {
@@ -242,10 +241,10 @@ export class FieldsTabComponent
 
   checkValidTab() {
     this.type = '';
-    if (this.selectedField.MemberOf) {
+    if (this.selectedField?.MemberOf) {
       this.fieldsData?.map((value) => {
-        if (value.Criteria === this.selectedField.MemberOf.Name) {
-          this.type = value.ResponseValidation.Name;
+        if (value.Criteria === this.selectedField?.MemberOf?.Name) {
+          this.type = value?.ResponseValidation?.Name;
         }
       });
     }
