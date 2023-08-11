@@ -661,14 +661,12 @@ export class FormDefinitionComponent
   }
   /** To count the char length and validate it */
   public onCharChange($event): boolean {
+    // Trigger change detection manually, ipad textarea cutting the text is not reducing count
+    this.cd.detectChanges();
     this.charachtersCount = $event.target?.value?.length;
 
     if (this.charachtersCount - 1 >= this.maxlen) {
-<<<<<<< HEAD
       this.counter = `${this.maxlen}/${this.maxlen} characters`;
-=======
-      this.counter = `${this.maxlen - 1}/${this.maxlen} characters`;
->>>>>>> 8a7f22f8 (CharCount issue is resolved)
       return false;
     } else {
       this.counter = `${this.charachtersCount}/${this.maxlen} characters`;

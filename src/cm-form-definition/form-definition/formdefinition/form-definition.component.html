@@ -306,7 +306,7 @@
                   [commentRows]="30"
                   [maxlength]="maxlen"
                   (change)="checkSpelling()"
-                  (keyup)="onCharChange($event)"
+                  (input)="onCharChange($event)"
                   [ngClass]="textareaQulifying"
                 ></cm-comment>
                 <div class="row ps-3 counter-qualifying">
