@@ -326,6 +326,7 @@ export class FieldsTabComponent
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
+        this.selectedField = rowIndex;
         return;
     }
   }
