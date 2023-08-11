@@ -21,6 +21,9 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
   /** previousValue captures the value on Focus. */
   private previousValue: string;
 
+  /**Set Tooltip value to enable or disable it */
+  @Input() setTooltip: boolean = true;
+
   /** ReplaceSelect flag when set to true will replace the Ng-Select or ng-Select multiple fields with cm-text fields in disabled or readonly mode */
   @HostBinding('attr.replaceSelect') private _replaceSelect: boolean = null;
 

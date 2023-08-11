@@ -108,6 +108,9 @@ export class FormDefinitionComponent
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
+
+  InvalidUrl: boolean;
+  enableCheck: boolean = true;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -443,6 +446,10 @@ export class FormDefinitionComponent
           this.customValidators.noInvalidCacheCharacters(),
         ],
       }),
+      URLinput: new FormControl(''),
+      Label: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters()],
+      }),
     });
   }
 
@@ -677,6 +684,18 @@ export class FormDefinitionComponent
     } else {
       this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
       return true;
+    }
+  }
+
+  /**To handle the URL validation and setting varaible to toggle classes */
+  handleSymplValidation() {
+    const enteredValue = this?.theForm?.get('URLinput')?.value;
+    const URL = Utilities?.isValidURL(enteredValue);
+    this.enableCheck = !URL;
+    if (URL === false && enteredValue) {
+      this.InvalidUrl = true;
+    } else {
+      this.InvalidUrl = false;
     }
   }
 }
