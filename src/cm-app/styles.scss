@@ -964,11 +964,6 @@ input:active {
   }
 }
 
-// Shared Dictionary Styles
-// Commented for now as required more exploration with regards of typeaheads
-// .item-row {
-// min-width: 300px !important;
-// }
 
 .item-name {
   overflow: hidden;
@@ -980,9 +975,6 @@ input:active {
   padding-left: 5px;
   padding-right: 0px;
 
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    max-width: 350px;
-  }
 }
 
 .item-code {
@@ -992,9 +984,6 @@ input:active {
   padding-left: 5px;
   padding-right: 5px;
 
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    max-width: 50px;
-  }
 }
 
 // View more less buttons background mask
@@ -1296,9 +1285,6 @@ body.sidebar-is-open .reviewer-dictionary {
   .cm-ipad-button-hide {
     display: none;
   }
-  .item-row {
-    min-width: auto;
-  }
 }
 
 .cm-info-icon-padding {
@@ -1571,4 +1557,18 @@ body .p-dropdown .p-dropdown-trigger {
   .sympl-callout {
     text-align: start;
   }
+}
+
+:root {
+  --typeahead-x: 0;
+  --typeahead-y: 0;
+  --typeahead-z: 0;
+}
+
+$typeahead-x: var(--typeahead-x);
+$typeahead-y: var(--typeahead-y);
+$typeahead-z: var(--typeahead-z);
+
+.typeahead-dropdown-menu {
+  transform: translate3d($typeahead-x, $typeahead-y, $typeahead-z) !important;
 }

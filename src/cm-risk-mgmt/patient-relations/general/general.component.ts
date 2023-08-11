@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { tap } from 'rxjs/operators';
@@ -9,7 +9,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { PatientRelationsEvent } from 'src/cm-model/patient-relations';
 import { PatientService } from 'src/cm-services/public-api';
 import { PatientRelationsService } from 'src/cm-services/risk-mgmt/patient-relations.service';
-
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 
 /** Component declaration for the patient relations general page */
@@ -24,6 +24,21 @@ export class PatientRelationsGeneralComponent
   extends MidasTabComponent<PatientRelationsEvent>
   implements OnInit, OnDestroy, OnChanges
 {
+
+  @HostListener('wheel', ['$event'])
+  onWheel() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('touchend',['$event'])
+  onTouchEnd() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('window:orientationchange', ['$event'])
+  onOrientationChange() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
   /** Patient Relatinos Event Types is the local dictionary for event types since this is in a grid. */
   @Input() patientRelationsEventTypes: DictLookupAndLookupResults;
   /** Used to disable form by user permissions. */
@@ -74,7 +89,8 @@ export class PatientRelationsGeneralComponent
     private patientRelationsService: PatientRelationsService,
     private fb: UntypedFormBuilder,
     private patientservice: PatientService,
-    protected uiControlComponentService: UIControlComponentService
+    protected uiControlComponentService: UIControlComponentService,
+    private typeAh: TypeaheadService
   ) {
     super(modalService, uiControlComponentService);
   }
@@ -104,6 +120,7 @@ export class PatientRelationsGeneralComponent
     }
 
     this.disableFacilityFieldFn();
+    this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
   }
 
   /** disableFacilityFieldFn - disable facility field   */

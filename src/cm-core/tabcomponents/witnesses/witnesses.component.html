@@ -13,7 +13,6 @@
         <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
           <cm-dictionarymultr
             dictionary="Providers"
-            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             [disabled]="isInquiry || disableWitnessesForm"
             fgName="PhysicianWitnesses"
             [templateItem]="this.physicianWitnessTemplate"
@@ -36,7 +35,6 @@
         <div class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey multiline-frame">
           <cm-dictionarymultr
             dictionary="Employees"
-            (onfocus)="dictionaryDropdownLeftAlignment('0px')"
             [disabled]="isInquiry || disableWitnessesForm"
             fgName="EmployeeWitnesses"
             [templateItem]="this.employeeWitnessTemplate"

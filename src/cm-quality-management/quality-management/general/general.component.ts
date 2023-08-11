@@ -37,6 +37,7 @@ import { OpenButtonDetails, QMEvent } from 'src/cm-model/public-api';
 import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 
 @Component({
   selector: 'cm-quality-management-general',
@@ -47,6 +48,21 @@ export class GeneralComponent
   extends MidasTabComponent<QMEvent>
   implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
+
+  @HostListener('wheel', ['$event'])
+  onWheel() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('touchend',['$event'])
+  onTouchEnd() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('window:orientationchange', ['$event'])
+  onOrientationChange() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
   /** events data object to be used in the dictionary controls */
   @Input() qmeventsData: DictLookupAndLookupResults;
   /** outcomes data object to be used in the dictionary controls */
@@ -155,7 +171,8 @@ export class GeneralComponent
     private route: ActivatedRoute,
     private coreService: CoreService,
     public utils: Utilities,
-    private cdRef: ChangeDetectorRef
+    private cdRef: ChangeDetectorRef,
+    private typeAh: TypeaheadService
   ) {
     super(modalService);
   }
@@ -168,6 +185,7 @@ export class GeneralComponent
     this.episodeOID = this.route.snapshot.paramMap.get('EpisodeOID');
     this.procedureDictionary = DictionaryEnum.ProceduresICD9AndCPT4;
     this.onResize();
+    this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
   }
 
   ngOnChanges(changes: SimpleChanges) {

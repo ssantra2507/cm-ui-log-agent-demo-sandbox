@@ -40,6 +40,7 @@ import {
 import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 
 /** Feature component for user-defined forms */
 @Component({
@@ -127,6 +128,21 @@ export class FormEntryComponent
     this.unsubscribeFormStateParams$.complete();
   }
 
+  @HostListener('wheel', ['$event'])
+  onWheel() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('touchend',['$event'])
+  onTouchEnd() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('window:orientationchange', ['$event'])
+  onOrientationChange() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
   /** constructor for FormEntryComponent
    * @param authenticationService - AuthenticationService - Used to manage user credentialling and information
    * @param rdeService - RdeService - Used for various RDE needs - Session Timer, header, etc
@@ -161,7 +177,8 @@ export class FormEntryComponent
     protected toastr: ToastrService,
     protected changeDetectorRef: ChangeDetectorRef,
     public modalService: BsModalService,
-    protected fb: UntypedFormBuilder
+    protected fb: UntypedFormBuilder,
+    private typeAh: TypeaheadService
   ) {
     super();
     // app-footer-rde events
@@ -207,6 +224,7 @@ export class FormEntryComponent
           this.initRdeForm();
         }
       });
+    this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
   }
 
   initRdeForm(): void {

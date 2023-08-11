@@ -21,6 +21,7 @@ import { getStyledText, Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictTerm, UIUXPatRegIDTypes } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { Dictionaries, DictLookupAndLookupResults } from '../../classes/dictionaries';
 import { DictTermItem } from '../commondictionary.component';
 
@@ -58,6 +59,10 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
 
   /** does control have any data in it, value or typeahead */
   public haveData = false;
+  tWidth: number = 0;
+
+  /** reusable class from utils */
+  public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
 
   /** getStyledText function to be local so that template can use it */
   getStyledText = getStyledText;
@@ -343,7 +348,8 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     private modalService: BsModalService,
     public authService: AuthenticationService,
     private elementRef: ElementRef,
-    public utils: Utilities
+    public utils: Utilities,
+    public typeAh: TypeaheadService
   ) {
     this.rf.detach();
   }
@@ -644,6 +650,17 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
         const uniqueSet = new Set([match, ...this.typeaheadResults]);
         this.typeaheadResults = [...uniqueSet];
       }
+    }
+  }
+
+  getInputDetails(event) {
+    this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
+    const elemSides = event.target?.getBoundingClientRect();
+    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
+      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    } else {
+      this.dictionaryDropdownLeftAlignment('0px');
+      this.typeAh.updateTypeAheadPosition();
     }
   }
 }
