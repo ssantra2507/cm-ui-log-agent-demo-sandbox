@@ -48,6 +48,7 @@
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="definitionGridData"
             [pReorderableRow]="index"
+            [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
           >
             <td class="p-1 re-order-icon-column">
               <span pReorderableRowHandle class="reorderHandler"
@@ -198,7 +199,7 @@
             <div class="tab-row-wrapper" #rowExpansionContent>
               <div class="grid p-fluid" class="customize">
                 <div class="grid">
-                  <div class="header-Customizations">Customizations</div>
+                  <div class="header-Customizations pt-1 pl-3">Customizations</div>
                   <div>
                     <div class="checkbox-text">
                       <input type="checkbox" class="custom-control-input" id="defultChecked" />
