@@ -1,0 +1,29 @@
+.customLinkWidth {
+  width: 70% !important;
+}
+.Subheading-head {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--alloy-comp-color-action-secondarycta-text-default);
+}
+.Subheading {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--alloy-comp-color-action-secondarycta-text-default);
+  padding-left: 1px;
+}
+.Subheading-disabled {
+  color: var(--alloy-alias-color-graphic-strong);
+  font-weight: 700;
+  padding-left: 1px;
+}
+
+.checkbox-label {
+  font-size: 14px;
+  font-weight: 400;
+}
+.checkbox-size {
+  width: 14px;
+  height: 14px;
+}

@@ -555,40 +555,4 @@ describe('FormDefinitionComponent', () => {
     const result = component.onCharChange(event);
     expect(result).toBe(false);
   });
-
-  it('should correctly handle URL validation for valid URL', () => {
-    const formBuilder: FormBuilder = TestBed.inject(FormBuilder);
-
-    // Create a test FormGroup
-    component.theForm = formBuilder.group({
-      URL: [''],
-      Label: [{ value: '', disabled: true }],
-    });
-
-    // Set a valid URL
-    component.theForm.get('URL')?.setValue('https://www.example.com');
-    spyOn(Utilities, 'isValidURL').and.returnValue(true);
-    component.handleSymplValidation();
-
-    // Expectations
-    expect(component.enableCheck).toBe(false);
-    expect(component.InvalidUrl).toBe(false);
-  });
-  it('should correctly handle URL validation for invalid URL', () => {
-    const formBuilder: FormBuilder = TestBed.inject(FormBuilder);
-
-    // Create a test FormGroup
-    component.theForm = formBuilder.group({
-      URL: [''],
-      Label: [{ value: '', disabled: true }],
-    });
-
-    // Set an invalid URL
-    component.theForm.get('URL')?.setValue('invalid-url');
-    spyOn(Utilities, 'isValidURL').and.returnValue(false);
-    component.handleSymplValidation();
-
-    // Expectations
-    expect(component.enableCheck).toBe(true);
-  });
 });

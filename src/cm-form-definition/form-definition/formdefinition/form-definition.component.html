@@ -318,53 +318,7 @@
               <sympl-tab name="Form"> Form </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
-                <div class="col-lg-12 col-md-12 d-flex flex-column p-3 customLinkWidth">
-                  <div class="Subheading-head">Custom Link</div>
-                  <div class="pt-3 Subheading">URL</div>
-                  <div class="pb-1 position-relative">
-                    <cm-text
-                      formControlName="URLinput"
-                      label="URLinput"
-                      placeholder=""
-                      value=""
-                      [setTooltip]="false"
-                      (keyup)="handleSymplValidation()"
-                      (onblur)="showError = true"
-                      (onfocus)="showError = false"
-                      [cmclass]="InvalidUrl && showError ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    ></cm-text>
-                    <span class="text-invalid px-1 position-absolute" *ngIf="InvalidUrl && showError">
-                      Invalid URL.
-                    </span>
-                  </div>
-                  <div class="pt-2 d-flex justify-content-start align-items-center">
-                    <input
-                      class="checkbox-size"
-                      type="checkbox"
-                      name="Append-Pt.name"
-                      id="Append-Pt.name"
-                      value=""
-                      [disabled]="enableCheck"
-                    />
-                    <label class="pl-2 checkbox-label" for="Append-Pt.name">Append Pt. name</label>
-                  </div>
-
-                  <div class="pt-2">
-                    <div [class]="enableCheck ? 'Subheading-disabled' : 'Subheading'">Label</div>
-                    <cm-text
-                      formControlName="Label"
-                      label="Label"
-                      placeholder=""
-                      value=""
-                      [readonly]="enableCheck"
-                      [setTooltip]="false"
-                      [cmclass]="validationError(theForm?.get('Label')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                    ></cm-text>
-                    <span class="text-invalid ps-md-2 ps-lg-0">
-                      {{ validationError(theForm?.get('Label'), 'invalidCacheCharacters') }}
-                    </span>
-                  </div>
-                </div>
+                <cm-app-save-options-tab></cm-app-save-options-tab>
               </sympl-tab>
             </sympl-tabs>
           </div>

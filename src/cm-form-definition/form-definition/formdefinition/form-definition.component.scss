@@ -289,36 +289,6 @@ input[type='checkbox'] {
   margin-right: 0px;
   padding: 0px 8px 0px 8px;
 }
-
-.customLinkWidth {
-  width: 70% !important;
-}
-.Subheading-head {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 18px;
-  color: var(--alloy-comp-color-action-secondarycta-text-default);
-}
-.Subheading {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--alloy-comp-color-action-secondarycta-text-default);
-  padding-bottom: 4px;
-}
-.Subheading-disabled {
-  color: var(--alloy-alias-color-graphic-strong);
-  font-weight: 700;
-  padding-bottom: 4px;
-}
-
-.checkbox-label {
-  font-size: 14px;
-  font-weight: 400;
-}
-.checkbox-size {
-  width: 14px;
-  height: 14px;
-}
 /* End */
 @media only screen and (min-device-width: 1060px) and (max-device-width: 1106px) {
   .ls-hide {
