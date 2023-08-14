@@ -10,7 +10,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   templateUrl: './rde-save-options-tab.component.html',
   styleUrls: ['./rde-save-options-tab.component.scss'],
 })
-export class SaveOptionsTabComponent {
+export class RdeSaveOptionsTabComponent {
   InvalidUrl: boolean;
   enableCheck: boolean = true;
   showError: boolean;

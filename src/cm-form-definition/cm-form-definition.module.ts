@@ -28,7 +28,7 @@ import { QualifyingCriteriaTabComponent } from './form-definition/qualifying-cri
 import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-option-tab.component';
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
-import { SaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
+import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -45,7 +45,7 @@ import { SaveOptionsTabComponent } from './form-definition/rde-save-options-tab/
     PreviewScreenComponent,
     ButtonsTabComponent,
     BreadCrumbComponent,
-    SaveOptionsTabComponent,
+    RdeSaveOptionsTabComponent,
   ],
   imports: [
     CommonModule,

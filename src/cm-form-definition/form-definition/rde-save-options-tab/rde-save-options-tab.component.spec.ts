@@ -1,17 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SaveOptionsTabComponent } from './rde-save-options-tab.component';
+import { RdeSaveOptionsTabComponent } from './rde-save-options-tab.component';
 
-describe('SaveOptionsTabComponent', () => {
-  let component: SaveOptionsTabComponent;
-  let fixture: ComponentFixture<SaveOptionsTabComponent>;
+describe('RdeSaveOptionsTabComponent', () => {
+  let component: RdeSaveOptionsTabComponent;
+  let fixture: ComponentFixture<RdeSaveOptionsTabComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [SaveOptionsTabComponent],
-    }).compileComponents();
+      declarations: [ RdeSaveOptionsTabComponent ]
+    })
+    .compileComponents();
 
-    fixture = TestBed.createComponent(SaveOptionsTabComponent);
+    fixture = TestBed.createComponent(RdeSaveOptionsTabComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
