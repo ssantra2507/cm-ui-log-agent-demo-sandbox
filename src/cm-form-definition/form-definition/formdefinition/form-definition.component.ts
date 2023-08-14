@@ -109,8 +109,6 @@ export class FormDefinitionComponent
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
 
-  InvalidUrl: boolean;
-  enableCheck: boolean = true;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
