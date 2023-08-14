@@ -6,9 +6,9 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 // import { handleSymplValidation } from 'src/cm-form-definition/form-definition/formdefinition/form-definition.component.ts';
 
 @Component({
-  selector: 'cm-app-save-options-tab',
-  templateUrl: './save-options-tab.component.html',
-  styleUrls: ['./save-options-tab.component.scss'],
+  selector: 'cm-app-rde-save-options-tab',
+  templateUrl: './rde-save-options-tab.component.html',
+  styleUrls: ['./rde-save-options-tab.component.scss'],
 })
 export class SaveOptionsTabComponent {
   InvalidUrl: boolean;

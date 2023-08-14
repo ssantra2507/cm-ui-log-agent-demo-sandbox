@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { SaveOptionsTabComponent } from './save-options-tab.component';
+import { SaveOptionsTabComponent } from './rde-save-options-tab.component';
 
 describe('SaveOptionsTabComponent', () => {
   let component: SaveOptionsTabComponent;
