@@ -968,6 +968,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                   } else if (!theForm.get(appVar) && appVar === 'Outcome') {
                     // checking if no control and appvar === outcome, then accessing the control and passing them as parameters to the below method
                     this.subscribeAppVar(theForm.get('Outcomes'), 'Outcomes', respAppVar?.ColumnPropertyName);
+                  }else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
+                    this.subscribeAppVar(theForm.get('PatientIDNumbers'), appVar, respAppVar?.ColumnPropertyName);
                   }
                 });
               }
