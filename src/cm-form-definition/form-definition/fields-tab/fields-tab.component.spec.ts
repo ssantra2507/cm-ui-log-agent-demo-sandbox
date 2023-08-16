@@ -1255,6 +1255,17 @@ describe('FieldsTabComponent', () => {
 
       expect(component.removeRow).toBeTruthy();
     });
+
+    it('should trigger the oncontextMenuClick method with Customize', () => {
+      const event = 'Customize';
+      const menu = createSpyObj('menu', ['nativeElement']);
+      component.menu = menu;
+      component.menu.nativeElement = { show: () => undefined };
+      spyOn(component, 'onClickCustomize');
+      component.fieldsData = fieldsData;
+      component.oncontextMenuClick(event, rowindex, eventdata);
+      expect(component.onClickCustomize).toHaveBeenCalled();
+    });
   });
 
   it('should have the initial value for fieldClassName', () => {
@@ -1979,5 +1990,53 @@ describe('FieldsTabComponent', () => {
     component['updateMandatoryBasedOnResponseType'](fieldName);
     expect(component.fieldsData[0].Mandatory).toBe(false);
     expect(component.fieldsData[1].Mandatory).toBe(true);
+  });
+
+  it('should call update mandatory method when user change response type', () => {
+    component.previousResponseType = 'GROUP';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT-123',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+      },
+    ];
+    const rowObject = {
+      Criteria: 'TEXT',
+    };
+    component.fieldsData = MockfieldsData;
+    spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
+    expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
+  });
+
+  it('should call update mandatory method when user change response type when response type null', () => {
+    component.previousResponseType = '';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT-123',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+      },
+    ];
+    const rowObject = {
+      Criteria: 'TEXT',
+    };
+    component.fieldsData = MockfieldsData;
+    spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
+    expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
   });
 });
