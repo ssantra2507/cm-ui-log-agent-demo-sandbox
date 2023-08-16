@@ -10,6 +10,7 @@ import {
   FocusService,
 } from 'projects/cm-midas-api';
 import { SelectItem } from 'primeng/api';
+import { ExcludeList } from 'src/cm-model/form-definition';
 
 describe('RdeDefinitionService', () => {
   let service: FormDefinitionService;
@@ -694,5 +695,20 @@ describe('RdeDefinitionService', () => {
     const checkCondition = true;
     const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
     expect(result).toEqual(['GROUP', 'TAB']);
+  });
+
+  it('should return true if resType is in the exclude list', () => {
+    const resType = 'excludedType';
+    const filterList = 'filterA';
+    ExcludeList[filterList] = ['excludedType'];
+    const result = service.checkValidity(resType, filterList);
+    expect(result).toBe(true);
+  });
+  it('should return false if resType is not in the exclude list', () => {
+    const resType = 'nonExcludedType';
+    const filterList = 'filterA';
+    ExcludeList[filterList] = ['excludedType'];
+    const result = service.checkValidity(resType, filterList);
+    expect(result).toBe(false);
   });
 });
