@@ -112,7 +112,7 @@
                     [options]="getResponseTypes(definitionGridData)"
                     [(ngModel)]="definitionGridData.ResponseValidation['Name']"
                     placeholder="Response type"
-                    (onChange)="responseTypeChange(definitionGridData?.Criteria)"
+                    (onChange)="responseTypeChange(definitionGridData)"
                     [disabled]="isResponseTypeDisabled(definitionGridData)"
                     (onFocus)="getpreviousResponseType(definitionGridData?.ResponseValidation['Name'])"
                     panelStyleClass="tabFieldsDropDown"

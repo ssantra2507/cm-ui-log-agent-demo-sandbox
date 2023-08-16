@@ -502,19 +502,31 @@ export class FieldsTabComponent
   }
   /**
    * This method is used to update response type
-   * @param fieldName corresponding field name
+   * @param selectedRowData Selected row data
    */
-  responseTypeChange(fieldName) {
-    this.updateFieldMemberOfListData(fieldName);
+  responseTypeChange(selectedRowData) {
+    this.updateFieldMemberOfListData(selectedRowData?.Criteria);
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
       let isNoMemberOfAvailable = false;
       this.fieldsData?.forEach((data) => {
-        if (data?.MemberOf?.Name === fieldName) {
+        if (data?.MemberOf?.Name === selectedRowData?.Criteria) {
           isNoMemberOfAvailable = true;
         }
       });
       if (isNoMemberOfAvailable) {
-        this.showResponseTypeChangeWarning(this.previousResponseType, fieldName);
+        this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
+      } else {
+        if (
+          this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')
+        ) {
+          this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
+        }
+      }
+    } else {
+      if (
+        this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')
+      ) {
+        this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
       }
     }
   }
@@ -522,13 +534,13 @@ export class FieldsTabComponent
   /**
    * This method is used for showing warning message for customer when changing tab/grop response type to some other.
    * @param previousResponseType - Saved form data
-   * @param fieldName - Editing field name
+   * @param selectedRowData - Selected Row Data
    */
-  showResponseTypeChangeWarning(previousResponseType, fieldName) {
+  showResponseTypeChangeWarning(previousResponseType, selectedRowData) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Caution',
-        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        message: warningMessages.warningStart + selectedRowData?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
         cancelbuttontext: 'Cancel',
         cancelstyle: 'btn-light',
@@ -547,11 +559,11 @@ export class FieldsTabComponent
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.removeMemberOfDataFromField(fieldName);
+            this.removeMemberOfDataFromField(selectedRowData?.Criteria);
           }
         } else {
           this.fieldsData.forEach((data) => {
-            if (data.Criteria === fieldName) {
+            if (data.Criteria === selectedRowData?.Criteria) {
               data.ResponseValidation.Name = previousResponseType;
             }
           });
@@ -645,5 +657,17 @@ export class FieldsTabComponent
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
     return this.formDefinitionService?.checkValidity(resType, filterList);
+  }
+
+  /**
+   * This method is used to update mandatory status to false when response type is not support Mandatory
+   * @param fieldName : Field name of the particular selected row
+   */
+  private updateMandatoryBasedOnResponseType(fieldName: string) {
+    this.fieldsData?.forEach((data) => {
+      if (data?.Criteria === fieldName) {
+        data.Mandatory = false;
+      }
+    });
   }
 }
