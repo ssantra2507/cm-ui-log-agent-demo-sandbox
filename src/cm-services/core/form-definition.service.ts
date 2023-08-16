@@ -8,7 +8,7 @@ import {
   RDEParameters,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { ExcludeGridFromListedResponseType } from 'src/cm-model/form-definition';
+import { ExcludeGridFromListedResponseType, ExcludeList } from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -159,5 +159,16 @@ export class FormDefinitionService {
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return result;
+  }
+
+  /**
+   * This method is used to check whether the value exist in array or not
+   * @param resType : Response Type
+   * @param filterList : Filter array
+   * @returns True/False based on condition
+   */
+  public checkValidity(resType: string, filterList: string): boolean {
+    const status: boolean = ExcludeList[filterList].includes(resType);
+    return status;
   }
 }

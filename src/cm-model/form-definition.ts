@@ -288,3 +288,20 @@ export const ExcludeGridFromListedResponseType = [
   'HTML CODE',
   'GROUP',
 ];
+export const ExcludeList = {
+  ExcludeFromMandatory: [
+    'CHECKBOX',
+    'COMPUTED',
+    'CATEGORICAL',
+    'ELAPSED DAYS',
+    'ELAPSED COMBINE DAYS/TIME',
+    'ELAPSED TIME',
+    'GROUP',
+    'HTML CODE',
+    'IMAGE',
+    'LABEL',
+    'LINE',
+    'SPACE',
+    'TAB',
+  ],
+};

@@ -434,3 +434,7 @@ span.hasTexError.text-invalid {
     border-top: none !important;
   }
 }
+
+.disabled-font-color {
+  color: var(--alloy-alias-color-text-subtle);
+}

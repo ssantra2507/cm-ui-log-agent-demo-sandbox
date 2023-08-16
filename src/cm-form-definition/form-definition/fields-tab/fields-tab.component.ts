@@ -636,4 +636,14 @@ export class FieldsTabComponent
   public rezise() {
     this.onScroll();
   }
+
+  /**
+   * This method is used to check whether the value exist in array or not
+   * @param resType : Response Type
+   * @param filterList : Filter array
+   * @returns True/False based on condition
+   */
+  private isReadOnlyDisabled(resType: string, filterList: string): boolean {
+    return this.formDefinitionService?.checkValidity(resType, filterList);
+  }
 }

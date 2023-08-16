@@ -202,8 +202,26 @@
                   <div class="header-Customizations">Customizations</div>
                   <div>
                     <div class="checkbox-text">
-                      <input type="checkbox" class="custom-control-input" id="defultChecked" />
-                      <label class="custom-control-label-M" for="defultChecked">Mandatory</label>
+                      <input
+                        type="checkbox"
+                        class="custom-control-input"
+                        id="defultChecked"
+                        [checked]="definitionGridData?.Mandatory"
+                        [(ngModel)]="definitionGridData.Mandatory"
+                        [disabled]="
+                          isReadOnlyDisabled(definitionGridData?.ResponseValidation['Name'], 'ExcludeFromMandatory')
+                        "
+                      />
+                      <label
+                        class="custom-control-label-M"
+                        [ngClass]="
+                          isReadOnlyDisabled(definitionGridData?.ResponseValidation['Name'], 'ExcludeFromMandatory')
+                            ? 'disabled-font-color'
+                            : ''
+                        "
+                        for="defultChecked"
+                        >Mandatory</label
+                      >
                     </div>
                     <tabset class="tab-div">
                       <tab heading="Instructions" class="tab-head-text-customize"
