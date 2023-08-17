@@ -38,6 +38,7 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -57,6 +58,7 @@ export class FieldsTabComponent
   @Input() theModel;
   @Input() theType;
   @Input() displayDeactivatedItems;
+  @Input() screenModeValue;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
 
@@ -98,7 +100,8 @@ export class FieldsTabComponent
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    protected authenticationService: AuthenticationService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
