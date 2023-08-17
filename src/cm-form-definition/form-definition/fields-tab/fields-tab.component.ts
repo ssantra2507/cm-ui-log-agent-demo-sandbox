@@ -656,7 +656,15 @@ export class FieldsTabComponent
   public rezise() {
     this.onScroll();
   }
+  /*
+   * This method will be called when rows are reordered.
+   * @param event event will contain the drag(initial posstion) and drop(final position) Index
+   */
 
+  onRowReorder(event) {
+    // This line will update the selectedIndex when we select and drag it to another index.
+    this.selectedIndex = event?.dropIndex;
+  }
   /**
    * This method is used to check whether the value exist in array or not
    * @param resType : Response Type
@@ -677,14 +685,5 @@ export class FieldsTabComponent
         data.Mandatory = false;
       }
     });
-  }
-  /*
-   * This method will be called when rows are reordered.
-   * @param event event will contain the drag(initial posstion) and drop(final position) Index
-   */
-
-  onRowReorder(event) {
-    // This line will update the selectedIndex when we select and drag it to another index.
-    this.selectedIndex = event?.dropIndex;
   }
 }
