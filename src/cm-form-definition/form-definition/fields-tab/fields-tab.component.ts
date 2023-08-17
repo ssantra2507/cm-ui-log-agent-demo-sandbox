@@ -509,7 +509,11 @@ export class FieldsTabComponent
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
       let isNoMemberOfAvailable = false;
       this.fieldsData?.forEach((data) => {
-        if (data?.MemberOf?.Name === selectedRowData?.Criteria) {
+        if (
+          data?.MemberOf?.Name !== '' &&
+          selectedRowData?.Criteria !== '' &&
+          data?.MemberOf?.Name === selectedRowData?.Criteria
+        ) {
           isNoMemberOfAvailable = true;
         }
       });
