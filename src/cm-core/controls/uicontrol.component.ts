@@ -13,6 +13,9 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
   /** Flag indicating that component has been initialized */
   public hasBeenInitialized = false;
 
+  //** Count char passing value from child to parent in text area  */
+  @Output() protected inputChange: EventEmitter<T> = new EventEmitter<T>();
+
   /** cleared event used for handling external events when clicking the X button */
   @Output() protected cleared: EventEmitter<T> = new EventEmitter<T>();
 
@@ -179,7 +182,6 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
 
   /** value setter */
   public abstract set value(val: T);
-
 
   private _isFocused: boolean = false;
 
