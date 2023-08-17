@@ -560,17 +560,17 @@ export class FieldsTabComponent
 
     this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
       if (this.responseTypeChangeModelRef) {
-        this.responseTypeChangeModelRef.hide();
+        this.responseTypeChangeModelRef?.hide();
         if (this.cancelSubscription) {
-          this.cancelSubscription.unsubscribe();
+          this.cancelSubscription?.unsubscribe();
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.removeMemberOfDataFromField(selectedRowData?.Criteria);
           }
         } else {
-          this.fieldsData.forEach((data) => {
-            if (data.Criteria === selectedRowData?.Criteria) {
+          this.fieldsData?.forEach((data) => {
+            if (data?.Criteria === selectedRowData?.Criteria) {
               data.ResponseValidation.Name = previousResponseType;
             }
           });
@@ -584,7 +584,7 @@ export class FieldsTabComponent
    * @param fieldName - Edited field name
    */
   removeMemberOfDataFromField(fieldName: string) {
-    this.fieldsData.forEach((data) => {
+    this.fieldsData?.forEach((data) => {
       if (data?.MemberOf?.Name === fieldName) {
         data.MemberOf = {};
       }

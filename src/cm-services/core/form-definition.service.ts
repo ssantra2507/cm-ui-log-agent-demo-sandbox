@@ -150,7 +150,7 @@ export class FormDefinitionService {
   }
 
   private extractDataFromTheList(type, selectedRowData, memberList, fieldData, checkCondition: boolean = false) {
-    let result = memberList.filter((data) => {
+    let result = memberList?.filter((data) => {
       if (checkCondition) {
         return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
       } else {
@@ -168,7 +168,7 @@ export class FormDefinitionService {
    * @returns True/False based on condition
    */
   public checkValidity(resType: string, filterList: string): boolean {
-    const status: boolean = ExcludeList[filterList].includes(resType);
+    const status: boolean = ExcludeList[filterList]?.includes(resType);
     return status;
   }
 }
