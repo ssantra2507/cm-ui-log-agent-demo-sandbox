@@ -1363,6 +1363,7 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldsData[initialFieldsDataLength]).toEqual(newRow);
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
+
   it('should add a new row at the beginning when rowIndex is 0', () => {
     // Arrange
     const rowIndex = 0;
@@ -2038,5 +2039,16 @@ describe('FieldsTabComponent', () => {
     spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
     spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
     expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
+  });
+
+  it('should update selectedIndex when event is provided', () => {
+    // Arrange
+    const mockEvent = {
+      dropIndex: 2,
+    };
+    // Act
+    component.onRowReorder(mockEvent);
+    // Assert
+    expect(component.selectedIndex).toBe(2);
   });
 });

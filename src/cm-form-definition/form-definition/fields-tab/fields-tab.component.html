@@ -19,6 +19,7 @@
         compareSelectionBy="equals"
         [reorderableColumns]="true"
         dataKey="Criteria"
+        (onRowReorder)="onRowReorder($event)"
       >
         <ng-template pTemplate="header" let-columns pReorderableColumn>
           <tr>

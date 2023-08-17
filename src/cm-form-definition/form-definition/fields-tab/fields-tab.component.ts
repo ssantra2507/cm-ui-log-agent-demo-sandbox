@@ -203,6 +203,7 @@ export class FieldsTabComponent
   }
   removeRow(rowIndex) {
     this.fieldsData.splice(rowIndex, 1);
+    this.unselected();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -676,5 +677,14 @@ export class FieldsTabComponent
         data.Mandatory = false;
       }
     });
+  }
+  /*
+   * This method will be called when rows are reordered.
+   * @param event event will contain the drag(initial posstion) and drop(final position) Index
+   */
+
+  onRowReorder(event) {
+    // This line will update the selectedIndex when we select and drag it to another index.
+    this.selectedIndex = event?.dropIndex;
   }
 }
