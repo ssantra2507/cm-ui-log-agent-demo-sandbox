@@ -48,6 +48,7 @@
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="definitionGridData"
             [pReorderableRow]="index"
+            [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
           >
             <td class="p-1 re-order-icon-column">
               <span pReorderableRowHandle class="reorderHandler"
@@ -195,12 +196,12 @@
         </ng-template>
         <ng-template pTemplate="rowexpansion" let-definitionGridData let-index="rowIndex">
           <div>
-            <div class="tab-row-wrapper" #rowExpansionContent>
+            <div class="tab-row-wrapper tab-height" #rowExpansionContent>
               <div class="grid p-fluid" class="customize">
                 <div class="grid">
-                  <div class="header-Customizations">Customizations</div>
+                  <div class="header-Customizations pt-1 pl-3">Customizations</div>
                   <div>
-                    <div class="checkbox-text">
+                    <div class="checkbox-text Mandatory-checkbox">
                       <input
                         type="checkbox"
                         class="custom-control-input"
@@ -227,21 +228,25 @@
                         ><p class="pt-3 px-3">Instructions</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Instructions"></label>
-                          <textarea class="form-control" id="InstructionsTextarea" rows="4"></textarea>
+                          <textarea
+                            class="form-control customize-textarea"
+                            id="InstructionsTextarea"
+                            rows="4"
+                          ></textarea>
                         </div>
                       </tab>
                       <tab heading="Prompt" class="tab-head-text-customize"
                         ><p class="pt-3 px-3">Prompt</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Prompt"></label>
-                          <textarea class="form-control" id="PromptTextarea" rows="4"></textarea>
+                          <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
                         </div>
                       </tab>
                       <tab heading="Layout" class="tab-head-text-customize"
                         ><p class="pt-3 px-3">Layout</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Layout"></label>
-                          <textarea class="form-control" id="LayoutTextarea" rows="4"></textarea>
+                          <textarea class="form-control customize-textarea" id="LayoutTextarea" rows="4"></textarea>
                         </div>
                       </tab>
                     </tabset>

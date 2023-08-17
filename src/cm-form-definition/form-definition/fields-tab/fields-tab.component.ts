@@ -326,6 +326,7 @@ export class FieldsTabComponent
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
+        this.selectedField = rowIndex;
         return;
     }
   }
@@ -335,6 +336,8 @@ export class FieldsTabComponent
     const elementValue: HTMLElement = document.querySelector(btnSelector);
     elementValue.click();
     this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
+    //to select the row for which the Customize button is clicked
+    this.selectedField = rowInd;
   }
 
   addtop() {
