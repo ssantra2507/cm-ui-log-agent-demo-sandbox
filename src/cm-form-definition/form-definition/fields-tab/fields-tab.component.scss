@@ -349,6 +349,12 @@ span.hasTexError.text-invalid {
   background-color: var(--alloy-alias-color-background-primary-light) !important;
   padding-left: 0%;
   text-align: left;
+  border: 1px solid #c0c7cf !important;
+  border-top: 0 !important;
+}
+
+.customize-textarea {
+  resize: none;
 }
 
 .tab-container {
@@ -357,15 +363,9 @@ span.hasTexError.text-invalid {
 }
 
 .header-Customizations {
-  font-family: Lato;
   color: var(--alloy-comp-color-table-strong);
-  font-size: 16px;
-  font-weight: 400;
   line-height: 36px;
-  letter-spacing: 0em;
   text-align: left;
-  width: 109px;
-  padding-left: 18px;
   background-color: var(--alloy-alias-color-background-primary-light) !important;
 }
 
@@ -377,7 +377,7 @@ span.hasTexError.text-invalid {
   font-size: 16px;
 }
 .btncustomize {
-  opacity: 0;
+  display: none;
 }
 
 .checkbox-text {
@@ -396,11 +396,27 @@ span.hasTexError.text-invalid {
     height: 18px;
     position: relative;
     left: 1px;
-    top: 3px;
+    top: 4px;
   }
   control label {
     width: 18px;
     height: 18px;
+  }
+  label {
+    font-weight: 400;
+  }
+}
+
+.tab-height {
+  height: 310px;
+}
+
+.Mandatory-checkbox {
+  display: flex;
+  padding: 4.5px 0px;
+  .custom-control-label-M {
+    padding: 3px 19px 0px 9px;
+    margin-bottom: 5px !important;
   }
 }
 
@@ -435,5 +451,16 @@ span.hasTexError.text-invalid {
     border-right: none !important;
     border-left: none !important;
     border-top: none !important;
+  }
+  li {
+    text-align: center;
+    max-width: 20%;
+    a {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  li:first-child {
+    max-width: 28%;
   }
 }
