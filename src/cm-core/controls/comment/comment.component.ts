@@ -72,9 +72,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
-  public maxlen: number = 32500;
-  public charachtersCount: number;
-  public counter: string = `0/${this.maxlen} characters`;
+  private maxlen: number = 32500;
+  private charachtersCount: number;
+  private counter: string = `0/${this.maxlen} characters`;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
