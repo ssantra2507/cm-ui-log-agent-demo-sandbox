@@ -814,7 +814,7 @@ export class Utilities {
       }
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       if (user?.Preferences?.CheckSpellingAsYouType) {
-        timer(200).subscribe(()=>{
+        timer(200).subscribe(() => {
           anyWindow.rapidSpell.ayt_aytEnabled = true;
           anyWindow.rsw_suppressWarnings = true;
           anyWindow.rsw_logToConsole = false;
@@ -878,6 +878,15 @@ export class Utilities {
    */
   public static filterArrayWithFlag(items: Array<object>, flag: boolean, propToCheck: string) {
     return items.filter((x) => flag || x[propToCheck]);
+  }
+
+  /** Function to Validate URL passed as parameter
+   * @param url can pass the url required for testing
+   */
+  public static isValidURL(url: string) {
+    const urlRegex =
+      /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
+    return urlRegex.test(url);
   }
 }
 
