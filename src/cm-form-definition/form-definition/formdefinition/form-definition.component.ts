@@ -669,7 +669,6 @@ export class FormDefinitionComponent
 
   /** To count the char length */
   updateCounter(event) {
-    console.log('log: ', event);
     this.counter = event;
   }
 }
