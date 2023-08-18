@@ -108,6 +108,7 @@ export class FormDefinitionComponent
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
+
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -665,18 +666,9 @@ export class FormDefinitionComponent
       this.spellCheckerInit = true;
     }
   }
-  /** To count the char length and validate it */
-  public onCharChange($event): boolean {
-    // Trigger change detection manually, ipad textarea cutting the text is not reducing count
-    this.cd.detectChanges();
-    this.charachtersCount = $event.target?.value?.length;
 
-    if (this.charachtersCount - 1 >= this.maxlen) {
-      this.counter = `${this.maxlen}/${this.maxlen} characters`;
-      return false;
-    } else {
-      this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
-      return true;
-    }
+  /** To count the char length */
+  updateCounter(event) {
+    this.counter = event;
   }
 }

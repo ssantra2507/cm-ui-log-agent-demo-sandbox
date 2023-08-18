@@ -69,6 +69,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   /** Array of original comment texts */
   public comments: Array<string>;
 
+  /** Below 4 variables are used for Qualifying Criteria */
+  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
+  spellCheckerInit = false;
+  private maxlen: number = 32500;
+  private charachtersCount: number;
+  private counter: string = `0/${this.maxlen} characters`;
+
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
     NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
@@ -652,6 +659,23 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     ) {
       const newComment = ref.controls[index].get('CommentText').value.substring(0, startAmount);
       ref.controls[index].get('CommentText').setValue(newComment);
+    }
+  }
+
+  /** To count the char length and validate it */
+  public onCharChange($event): boolean {
+    // Trigger change detection manually, ipad textarea cutting the text is not reducing count
+    this.cdRef.detectChanges();
+    this.charachtersCount = $event.target?.value?.length;
+
+    if (this.charachtersCount - 1 >= this.maxlen) {
+      this.counter = `${this.maxlen}/${this.maxlen} characters`;
+      this.inputChange.emit(this.counter);
+      return false;
+    } else {
+      this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
+      this.inputChange.emit(this.counter);
+      return true;
     }
   }
 }

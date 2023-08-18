@@ -33,7 +33,7 @@
         }"
       >
         <div class="col d-xs-none d-sm-flex d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11 bg-white form-area pr-0 pt-3 pb-3 border-radius-4 border">
+        <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11 bg-white form-area p-3 border-radius-4 border">
           <div id="readBInfo" *ngIf="!isEditBInfo">
             <div class="col-lg-12 p-relative">
               <div class="row">
@@ -62,8 +62,8 @@
                     </div>
                   </div>
                 </div>
-                <div class="col-3 row-cols-2 gx-4 px-4 mt-2 d-flex align-items-center justify-content-end">
-                  <div class="enableEditBInfo px-2 col-auto">
+                <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
+                  <div class="enableEditBInfo px-4 col-auto">
                     <sympl-icon-button
                       id="editbasiclnk"
                       (click)="enableEditBInfo()"
@@ -72,18 +72,18 @@
                     >
                     </sympl-icon-button>
                   </div>
-                  <div class="quick-action-menu col-auto">
+                  <div class="quick-action-menu px-0 col-auto">
                     <i class="si-more-horizontal alloyMenu-More"></i>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-          <div class="ps-2 form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
+          <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
             <div class="col-12">
-              <div class="row mb-2">
-                <div class="col-5">
-                  <label class="label-style required">{{ constantRDE.Name }}</label>
+              <div class="row pb-3">
+                <div class="col-6 pr-0">
+                  <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
                   <cm-text
                     [placeholder]="'Form name here'"
                     name="name"
@@ -93,9 +93,9 @@
                     [readonly]="isEsd"
                   ></cm-text>
                 </div>
-                <div class="col-5">
-                  <label class="label-style required" *ngIf="functionCode !== 'ESD'">Type</label>
-                  <div>
+                <div class="col-4 pl-3">
+                  <label class="pb-1 label-style-formdef required" *ngIf="functionCode !== 'ESD'">Type</label>
+                  <div class="drop-down-align">
                     <p-dropdown
                       *ngIf="functionCode !== 'ESD'"
                       [options]="fdList"
@@ -106,64 +106,64 @@
                     ></p-dropdown>
                   </div>
                 </div>
-                <div class="col-2 pr-3">
+                <div class="col-2 pr-2">
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
                     <i class="si-more-horizontal alloyMenu-More"></i>
                   </div>
                 </div>
               </div>
               <div class="row d-flex align-items-center">
-                <div class="col">
-                  <label class="label-style">Options</label>
+                <div class="col mt-1 pb-1">
+                  <label class="label-style-formdef">Options</label>
                 </div>
               </div>
-              <div class="row d-flex align-items-center p-relative">
-                <div class="col-auto d-flex justify-content-center">
+              <div class="row d-flex align-items-center p-relative col-gap">
+                <div class="checkbox-layout pr-0 col-auto d-flex justify-content-center">
                   <input
-                    class="checkbox mt-1"
+                    class="checkbox-input-style"
                     type="checkbox"
                     name="chkDraft"
                     id="chkDraft"
                     value="draft"
                     formControlName="draft"
                   />
-                  <label class="pl-1 checkboxinput" for="chkDraft">Draft</label>
+                  <label class="checkbox-label-style" for="chkDraft">Draft</label>
                 </div>
-                <div class="col-auto d-flex justify-content-center">
+                <div class="check-layout col-auto d-flex justify-content-center">
                   <input
-                    class="checkbox mt-1"
+                    class="checkbox-input-style"
                     type="checkbox"
                     name="chkAuthentication"
                     id="chkAuthentication"
                     [value]="authentication"
                     formControlName="authentication"
                   />
-                  <label class="pl-1 checkboxinput" for="chkAuthentication">Authentication</label>
+                  <label class="checkbox-label-style" for="chkAuthentication">Authentication</label>
                 </div>
-                <div class="col-auto d-flex justify-content-center">
+                <div class="check-layout col-auto d-flex justify-content-center">
                   <input
-                    class="checkbox mt-1"
+                    class="checkbox-input-style"
                     type="checkbox"
                     name="chkDisplayDeactivatedItems"
                     id="chkDisplayDeactivatedItems"
                     [value]="displayDeactivatedItems"
                     formControlName="displayDeactivatedItems"
                   />
-                  <label class="pl-1 checkboxinput" for="chkDisplayDeactivatedItems">Display deactivated items</label>
+                  <label class="checkbox-label-style" for="chkDisplayDeactivatedItems">Display deactivated items</label>
                 </div>
-                <div class="col-auto d-flex justify-content-center">
+                <div class="check-layout col-auto d-flex justify-content-center">
                   <input
-                    class="checkbox mt-1"
+                    class="checkbox-input-style"
                     type="checkbox"
                     name="chkPreview"
                     id="chkPreview"
                     [value]="preview"
                     formControlName="preview"
                   />
-                  <label class="pl-1 checkboxinput" for="chkPreview">Disable rules in preview</label>
+                  <label class="checkbox-label-style" for="chkPreview">Disable rules in preview</label>
                 </div>
                 <div class="col border-0">
-                  <div class="d-flex justify-content-end applybtn pr-0 mt-1">
+                  <div class="d-flex justify-content-end applybtn pr-0 mt-0">
                     <sympl-secondary-button
                       id="applychangebasiclnk"
                       (click)="applyChange()"
@@ -294,6 +294,7 @@
                 <cm-app-fields-tab
                   [theModel]="fieldsTabData"
                   [displayDeactivatedItems]="displayDeactivatedItems"
+                  [screenModeValue]="screenMode"
                 ></cm-app-fields-tab>
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
@@ -306,7 +307,7 @@
                   [commentRows]="30"
                   [maxlength]="maxlen"
                   (change)="checkSpelling()"
-                  (input)="onCharChange($event)"
+                  (inputChange)="updateCounter($event)"
                   [ngClass]="textareaQulifying"
                 ></cm-comment>
                 <div class="row ps-3 counter-qualifying">
@@ -317,7 +318,9 @@
               </sympl-tab>
               <sympl-tab name="Form"> Form </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
-              <sympl-tab *ngIf="isRDE" name="Save Options">Save Options </sympl-tab>
+              <sympl-tab *ngIf="isRDE" name="Save Options">
+                <cm-app-rde-save-options-tab></cm-app-rde-save-options-tab>
+              </sympl-tab>
             </sympl-tabs>
           </div>
 

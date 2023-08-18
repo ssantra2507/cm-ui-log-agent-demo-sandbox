@@ -44,6 +44,7 @@
               (keyup)="onKeyUp()"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
+              (input)="onCharChange($event)"
             ></textarea>
             <span
               *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
@@ -84,6 +85,7 @@
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
+              (input)="onCharChange($event)"
             ></textarea>
             <span
               *ngIf="secure"
@@ -130,6 +132,7 @@ once the form is saved."
         (keyup)="onKeyUp()"
         (change)="onValueChange(seq)"
         [placeholder]="placeHolder"
+        (input)="onCharChange($event)"
       ></textarea>
     </div>
   </div>

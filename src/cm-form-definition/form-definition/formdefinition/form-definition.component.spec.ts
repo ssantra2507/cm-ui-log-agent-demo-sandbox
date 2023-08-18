@@ -544,8 +544,8 @@ describe('FormDefinitionComponent', () => {
     const event = { target: { value: 'test' } };
     component.maxlen = 10;
     const result = component.onCharChange(event);
-    expect(component.charachtersCount).toBe(4);
-    expect(component.counter).toBe('4/10 characters');
+    expect(component.charachtersCount).toBe(3);
+    expect(component.counter).toBe('3/10 characters');
     expect(result).toBe(true);
   });
 
