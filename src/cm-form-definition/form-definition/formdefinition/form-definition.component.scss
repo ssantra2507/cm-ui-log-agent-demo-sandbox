@@ -195,8 +195,8 @@
 }
 .applybtn {
   position: absolute;
-  top: -17px;
-  right: 25px;
+  top: -13px;
+  right: 12px;
 }
 body .p-dropdown {
   background: $inactive-footerpill-bg-color !important;
@@ -294,7 +294,6 @@ input[type='checkbox'] {
 .label-style-formdef {
   font-size: 12px;
   font-weight: 700;
-  line-height: 16px;
   color: var(--alloy-alias-color-text-strong);
 }
 
@@ -307,7 +306,6 @@ input[type='checkbox'] {
 .checkbox-label-style {
   font-size: 14px;
   font-weight: 400;
-  line-height: 18px;
   color: var(--alloy-alias-color-text-default);
 }
 .checkbox-input-style {
@@ -323,6 +321,10 @@ input[type='checkbox'] {
 
 .col-gap {
   column-gap: 16px;
+}
+
+.drop-down-align {
+  width: 60% !important;
 }
 /* End */
 @media only screen and (min-device-width: 1060px) and (max-device-width: 1106px) {
