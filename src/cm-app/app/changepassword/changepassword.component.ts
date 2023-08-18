@@ -217,8 +217,8 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
     let oldEncryptedPwd: string;
     let newEncryptedPwd: string;
     this.createErrorMessage();
-    let encOldPwd = this.authenticationService.encryptString(this.cpPasswordForm.controls.oldPassword.value);
-    let encNewPwd = this.authenticationService.encryptString(this.cpPasswordForm.controls.newPassword.value);
+    let encOldPwd = this.authenticationService.encryptString(this.cpPasswordForm?.controls?.oldPassword?.value);
+    let encNewPwd = this.authenticationService.encryptString(this.cpPasswordForm?.controls?.newPassword?.value);
 
     this.subSink.sink = forkJoin([encOldPwd, encNewPwd]).subscribe((result) => {
       if (result[0] != null && result[1] != null) {
