@@ -28,6 +28,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -100,15 +101,14 @@ export class FormDefinitionComponent
   public disabledAddabove: boolean = true;
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  spellCheckerInit = false;
-  public maxlen: number = 32500;
-  public charachtersCount: number;
-  public counter: string = `0/${this.maxlen} characters`;
+  // spellCheckerInit = false;
+  // public maxlen: number = 32500;
+  // public charachtersCount: number;
+  // private counter: string = `0/${this.maxlen} characters`;
 
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
-
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -319,7 +319,7 @@ export class FormDefinitionComponent
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
-          } else if (this.functionCode === MidasFunctions.FD) {
+          } else {
             this.deftype = response.Type;
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
@@ -363,7 +363,7 @@ export class FormDefinitionComponent
   togglePreviewClass(className) {
     this.formDefinitionService.updateClassNameprev(className);
   }
-  textareaQulifying = 'textarea-comment';
+  textareaQulifying = 'textarea-comment1';
   containerClass = 'container-height';
   public applyChange(): void {
     this.name = this.theForm.value.name;
@@ -380,7 +380,7 @@ export class FormDefinitionComponent
     this.containerClass = 'container-height';
     this.toggleFieldWrapperClass('field-wrapper');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
-    this.textareaQulifying = 'textarea-comment';
+    this.textareaQulifying = 'textarea-comment1';
     this.setBreadCrumbValues();
   }
   public enableEditBInfo(): void {
@@ -412,12 +412,6 @@ export class FormDefinitionComponent
       this.isEdit = true;
     } else {
       this.isEdit = false;
-
-      /** theData may required to be changed for the new form once the save functionality is implemented. */
-      this.theData = {
-        OID: this.formOID,
-        Name: this.theForm.value.name,
-      };
     }
     this.theForm?.get('name')?.setValue(this.userSelectedValue);
   }
@@ -660,15 +654,22 @@ export class FormDefinitionComponent
   }
 
   /** check spelling */
-  checkSpelling() {
-    if (!this.spellCheckerInit) {
-      Utilities.refreshKeyotiControls();
-      this.spellCheckerInit = true;
-    }
-  }
+  // checkSpelling() {
+  //   if (!this.spellCheckerInit) {
+  //     Utilities.refreshKeyotiControls();
+  //     this.spellCheckerInit = true;
+  //   }
+  // }
+  /** To count the char length and validate it */
+  // public onCharChange($event): boolean {
+  //   this.charachtersCount = $event.target?.value?.length;
 
-  /** To count the char length */
-  updateCounter(event) {
-    this.counter = event;
-  }
+  //   if (this.charachtersCount - 1 >= this.maxlen) {
+  //     this.counter = `${this.maxlen}/${this.maxlen} characters`;
+  //     return false;
+  //   } else {
+  //     this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
+  //     return true;
+  //   }
+  // }
 }
