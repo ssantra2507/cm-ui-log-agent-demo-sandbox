@@ -523,19 +523,10 @@ export class FieldsTabComponent
       });
       if (isNoMemberOfAvailable) {
         this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
-      } else {
-        if (
-          this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')
-        ) {
-          this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
-        }
       }
-    } else {
-      if (
-        this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')
-      ) {
-        this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
-      }
+    }
+    if (this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')) {
+      this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
     }
   }
 
