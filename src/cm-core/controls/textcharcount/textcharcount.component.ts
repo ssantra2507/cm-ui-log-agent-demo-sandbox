@@ -1,5 +1,6 @@
-import { Component, Input, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
+// import { UIControlComponent } from '../uicontrol.component';
 
 @Component({
   selector: 'cm-app-textcharcount',
@@ -8,7 +9,11 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 })
 export class TextcharcountComponent {
   /** Variable declaration */
-  @Input() editClickChange: string = 'textarea-comment';
+  // @Input() editClickChange: string = 'textarea-comment';
+
+  @Output() childStyles = new EventEmitter<string[]>();
+
+  styleChanges: string[] = ['textarea-comment', 'textarea-comment-small'];
   public maxlen: number = 32500;
   @Input() placeHolder = '';
 
@@ -26,5 +31,10 @@ export class TextcharcountComponent {
   /** To count the char length */
   updateCounter(event) {
     this.counter = event;
+  }
+
+  emitstyleClasses() {
+    console.log('hi');
+    this.childStyles.emit(this.styleChanges);
   }
 }

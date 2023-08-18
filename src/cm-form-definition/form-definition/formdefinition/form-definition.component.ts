@@ -106,6 +106,12 @@ export class FormDefinitionComponent
   // public charachtersCount: number;
   // private counter: string = `0/${this.maxlen} characters`;
 
+  parentstyleClasses: string[] = [];
+  receiveCustomClasses(childClasses: string[]) {
+    console.log('receiveCustomClasses');
+    this.parentstyleClasses = childClasses;
+  }
+
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
@@ -187,7 +193,7 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-
+    console.log('style 1 : ', this.parentstyleClasses);
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isTabDevice) {
       this.tabPanelContentValue = 'Preview';
@@ -363,7 +369,9 @@ export class FormDefinitionComponent
   togglePreviewClass(className) {
     this.formDefinitionService.updateClassNameprev(className);
   }
-  textareaQulifying = 'textarea-comment1';
+  // textareaQulifying = 'textarea-comment1';
+  //textareaQulifying = this.parentstyleClasses[0].toString();
+
   containerClass = 'container-height';
   public applyChange(): void {
     this.name = this.theForm.value.name;
@@ -380,14 +388,17 @@ export class FormDefinitionComponent
     this.containerClass = 'container-height';
     this.toggleFieldWrapperClass('field-wrapper');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
-    this.textareaQulifying = 'textarea-comment1';
+    // this.textareaQulifying = 'textarea-comment1';
+    // this.textareaQulifying = this.parentstyleClasses[0].toString();
+    console.log('style 0 : ', this.parentstyleClasses);
     this.setBreadCrumbValues();
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = 'container-height-small';
-    this.textareaQulifying = 'textarea-comment-small';
+    // this.textareaQulifying = 'textarea-comment-small';
+    // this.textareaQulifying = this.parentstyleClasses[1].toString();
     this.toggleFieldWrapperClass('field-wrapper-small');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
