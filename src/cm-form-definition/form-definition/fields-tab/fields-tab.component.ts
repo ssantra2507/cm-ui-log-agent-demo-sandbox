@@ -514,16 +514,14 @@ export class FieldsTabComponent
   responseTypeChange(selectedRowData) {
     this.updateFieldMemberOfListData(selectedRowData?.Criteria);
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
-      let isNoMemberOfAvailable = false;
-      this.fieldsData?.forEach((data) => {
-        if (
-          data?.MemberOf?.Name !== '' &&
-          selectedRowData?.Criteria !== '' &&
-          data?.MemberOf?.Name === selectedRowData?.Criteria
-        ) {
-          isNoMemberOfAvailable = true;
-        }
-      });
+      let isNoMemberOfAvailable =
+        this.fieldsData?.some(
+          (data) =>
+            data.MemberOf?.Name !== '' &&
+            selectedRowData.Criteria !== '' &&
+            data.MemberOf?.Name === selectedRowData.Criteria
+        ) ?? false;
+
       if (isNoMemberOfAvailable) {
         this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
       }
@@ -533,6 +531,16 @@ export class FieldsTabComponent
     }
   }
 
+  private checkIsNoMemberOfAvailable(selectedRowData): boolean {
+    return (
+      this.fieldsData?.some(
+        (data) =>
+          data.MemberOf?.Name !== '' &&
+          selectedRowData.Criteria !== '' &&
+          data.MemberOf?.Name === selectedRowData.Criteria
+      ) ?? false
+    );
+  }
   /**
    * This method is used for showing warning message for customer when changing tab/grop response type to some other.
    * @param previousResponseType - Saved form data
