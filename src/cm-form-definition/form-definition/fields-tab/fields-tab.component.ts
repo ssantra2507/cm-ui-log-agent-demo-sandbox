@@ -509,33 +509,37 @@ export class FieldsTabComponent
   }
   /**
    * This method is used to update response type
-   * @param fieldName corresponding field name
+   * @param selectedRowData Selected row data
    */
-  responseTypeChange(fieldName) {
-    this.updateFieldMemberOfListData(fieldName);
+  responseTypeChange(selectedRowData) {
+    this.updateFieldMemberOfListData(selectedRowData?.Criteria);
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
-      let isNoMemberOfAvailable = false;
-      this.fieldsData?.forEach((data) => {
-        if (data?.MemberOf?.Name === fieldName) {
-          isNoMemberOfAvailable = true;
-        }
-      });
+      let isNoMemberOfAvailable =
+        this.fieldsData?.some(
+          (data) =>
+            data.MemberOf?.Name !== '' &&
+            selectedRowData.Criteria !== '' &&
+            data.MemberOf?.Name === selectedRowData.Criteria
+        ) ?? false;
       if (isNoMemberOfAvailable) {
-        this.showResponseTypeChangeWarning(this.previousResponseType, fieldName);
+        this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
       }
+    }
+    if (this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')) {
+      this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
     }
   }
 
   /**
    * This method is used for showing warning message for customer when changing tab/grop response type to some other.
    * @param previousResponseType - Saved form data
-   * @param fieldName - Editing field name
+   * @param selectedRowData - Selected Row Data
    */
-  showResponseTypeChangeWarning(previousResponseType, fieldName) {
+  showResponseTypeChangeWarning(previousResponseType, selectedRowData) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Caution',
-        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        message: warningMessages.warningStart + selectedRowData?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
         cancelbuttontext: 'Cancel',
         cancelstyle: 'btn-light',
@@ -548,17 +552,17 @@ export class FieldsTabComponent
 
     this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
       if (this.responseTypeChangeModelRef) {
-        this.responseTypeChangeModelRef.hide();
+        this.responseTypeChangeModelRef?.hide();
         if (this.cancelSubscription) {
-          this.cancelSubscription.unsubscribe();
+          this.cancelSubscription?.unsubscribe();
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.removeMemberOfDataFromField(fieldName);
+            this.removeMemberOfDataFromField(selectedRowData?.Criteria);
           }
         } else {
-          this.fieldsData.forEach((data) => {
-            if (data.Criteria === fieldName) {
+          this.fieldsData?.forEach((data) => {
+            if (data?.Criteria === selectedRowData?.Criteria) {
               data.ResponseValidation.Name = previousResponseType;
             }
           });
@@ -572,7 +576,7 @@ export class FieldsTabComponent
    * @param fieldName - Edited field name
    */
   removeMemberOfDataFromField(fieldName: string) {
-    this.fieldsData.forEach((data) => {
+    this.fieldsData?.forEach((data) => {
       if (data?.MemberOf?.Name === fieldName) {
         data.MemberOf = {};
       }
@@ -643,8 +647,7 @@ export class FieldsTabComponent
   public rezise() {
     this.onScroll();
   }
-
-  /**
+  /*
    * This method will be called when rows are reordered.
    * @param event event will contain the drag(initial posstion) and drop(final position) Index
    */
@@ -652,5 +655,26 @@ export class FieldsTabComponent
   onRowReorder(event) {
     // This line will update the selectedIndex when we select and drag it to another index.
     this.selectedIndex = event?.dropIndex;
+  }
+  /**
+   * This method is used to check whether the value exist in array or not
+   * @param resType : Response Type
+   * @param filterList : Filter array
+   * @returns True/False based on condition
+   */
+  private isReadOnlyDisabled(resType: string, filterList: string): boolean {
+    return this.formDefinitionService?.checkValidity(resType, filterList);
+  }
+
+  /**
+   * This method is used to update mandatory status to false when response type is not support Mandatory
+   * @param fieldName : Field name of the particular selected row
+   */
+  private updateMandatoryBasedOnResponseType(fieldName: string) {
+    this.fieldsData?.forEach((data) => {
+      if (data?.Criteria === fieldName) {
+        data.Mandatory = false;
+      }
+    });
   }
 }

@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { TypeAheadServiceService } from './typeahead.service';
+import { TypeaheadService } from './typeahead.service';
 
-describe('TypeAheadServiceService', () => {
-  let service: TypeAheadServiceService;
+describe('TypeaheadService', () => {
+  let service: TypeaheadService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(TypeAheadServiceService);
+    service = TestBed.inject(TypeaheadService);
   });
 
   it('should be created', () => {

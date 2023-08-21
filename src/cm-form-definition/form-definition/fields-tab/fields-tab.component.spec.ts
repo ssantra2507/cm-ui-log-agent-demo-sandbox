@@ -1255,6 +1255,17 @@ describe('FieldsTabComponent', () => {
 
       expect(component.removeRow).toBeTruthy();
     });
+
+    it('should trigger the oncontextMenuClick method with Customize', () => {
+      const event = 'Customize';
+      const menu = createSpyObj('menu', ['nativeElement']);
+      component.menu = menu;
+      component.menu.nativeElement = { show: () => undefined };
+      spyOn(component, 'onClickCustomize');
+      component.fieldsData = fieldsData;
+      component.oncontextMenuClick(event, rowindex, eventdata);
+      expect(component.onClickCustomize).toHaveBeenCalled();
+    });
   });
 
   it('should have the initial value for fieldClassName', () => {
@@ -1438,7 +1449,6 @@ describe('FieldsTabComponent', () => {
   it('should show response type change warning when previous response type is ConditionalMemberOf and field name exists in fieldsData', () => {
     component.previousResponseType = 'GROUP';
     spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
-    const fieldName = 'TEXT';
     const MockfieldsData = [
       {
         MemberOf: {
@@ -1451,20 +1461,25 @@ describe('FieldsTabComponent', () => {
         },
       },
     ];
-
+    const rowObject = {
+      Criteria: 'TEXT',
+    };
     component.fieldsData = MockfieldsData;
-    component.responseTypeChange('TEXT');
-    expect(component.showResponseTypeChangeWarning).toHaveBeenCalledWith(component.previousResponseType, fieldName);
+    component.responseTypeChange(rowObject);
+
+    expect(component.showResponseTypeChangeWarning).toHaveBeenCalledWith(component.previousResponseType, rowObject);
   });
   it('Should call showResponseTypeChangeWarning - OK', fakeAsync(() => {
     component.previousResponseType = 'GROUP';
     spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
     spyOn(component, 'removeMemberOfDataFromField').and.callThrough();
-    const fieldName = 'GROUP-NAME';
+    const rowObject = {
+      Criteria: 'GROUP-NAME',
+    };
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Unsaved Changes',
-        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        message: warningMessages.warningStart + rowObject?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
         cancelbuttontext: 'Cancel',
         cancelstyle: 'btn-light',
@@ -1492,7 +1507,7 @@ describe('FieldsTabComponent', () => {
         },
       },
     ];
-    component.showResponseTypeChangeWarning(component.previousResponseType, fieldName);
+    component.showResponseTypeChangeWarning(component.previousResponseType, rowObject);
     component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
 
     component.fieldsData = MockfieldsData;
@@ -1508,11 +1523,14 @@ describe('FieldsTabComponent', () => {
     component.previousResponseType = 'GROUP';
     spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
     spyOn(component, 'removeMemberOfDataFromField').and.callThrough();
-    const fieldName = 'GROUP-NAME';
+
+    const rowObject = {
+      Criteria: 'GROUP-NAME',
+    };
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: 'Unsaved Changes',
-        message: warningMessages.warningStart + fieldName + warningMessages.responseTypeChangeWarning,
+        message: warningMessages.warningStart + rowObject?.Criteria + warningMessages.responseTypeChangeWarning,
         icon: MessageIcon.warning,
         cancelbuttontext: 'Cancel',
         cancelstyle: 'btn-light',
@@ -1540,7 +1558,7 @@ describe('FieldsTabComponent', () => {
         },
       },
     ];
-    component.showResponseTypeChangeWarning(component.previousResponseType, fieldName);
+    component.showResponseTypeChangeWarning(component.previousResponseType, rowObject);
     component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
 
     component.fieldsData = MockfieldsData;
@@ -1552,7 +1570,9 @@ describe('FieldsTabComponent', () => {
 
   it('should not show response type change warning when previous response type is ConditionalMemberOf but field name does not exist in fieldsData', () => {
     component.previousResponseType = 'ConditionalMemberOf';
-    const fieldName = 'NonExistingFieldName';
+    const rowObject = {
+      Criteria: 'NonExistingFieldName',
+    };
     const fieldsData = [
       {
         MemberOf: {
@@ -1562,13 +1582,15 @@ describe('FieldsTabComponent', () => {
     ];
     component.fieldsData = fieldsData;
     spyOn(component, 'showResponseTypeChangeWarning');
-    component.responseTypeChange(fieldName);
+    component.responseTypeChange(rowObject);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
 
   it('should not show response type change warning when previous response type is empty', () => {
     component.previousResponseType = '';
-    const fieldName = 'FieldName';
+    const rowObject = {
+      Criteria: 'NonExistingFieldName',
+    };
     const fieldsData = [
       {
         MemberOf: {
@@ -1578,7 +1600,7 @@ describe('FieldsTabComponent', () => {
     ];
     component.fieldsData = fieldsData;
     spyOn(component, 'showResponseTypeChangeWarning');
-    component.responseTypeChange(fieldName);
+    component.responseTypeChange(rowObject);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
 
@@ -1951,17 +1973,72 @@ describe('FieldsTabComponent', () => {
     // Assert
     expect(customizeSpy).not.toHaveBeenCalled();
   });
-  it('should call onClickCustomize() when menuItemKey is "Customize"', () => {
-    // Arrange
-    const rowIndex = 0;
-    const menuItemKey = 'Customize';
-    const customizeSpy = spyOn(component, 'onClickCustomize');
 
-    // Act
-    component.oncontextMenuClick(menuItemKey, rowIndex, {});
+  it('should return false if checkValidity returns false', () => {
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(false);
+    const result = component['isReadOnlyDisabled']('resourceType', 'filterList');
+    expect(result).toBe(false);
+    expect(formDefinitionService.checkValidity).toHaveBeenCalledWith('resourceType', 'filterList');
+  });
 
-    // Assert
-    expect(customizeSpy).toHaveBeenCalledWith(rowIndex);
+  it('should update mandatory fields based on response type', () => {
+    // Mock data
+    const fieldName = 'SomeField';
+    component.fieldsData = [
+      { Criteria: 'SomeField', Mandatory: true },
+      { Criteria: 'AnotherField', Mandatory: true },
+    ];
+    component['updateMandatoryBasedOnResponseType'](fieldName);
+    expect(component.fieldsData[0].Mandatory).toBe(false);
+    expect(component.fieldsData[1].Mandatory).toBe(true);
+  });
+
+  it('should call update mandatory method when user change response type', () => {
+    component.previousResponseType = 'GROUP';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT-123',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+      },
+    ];
+    const rowObject = {
+      Criteria: 'TEXT',
+    };
+    component.fieldsData = MockfieldsData;
+    spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
+    expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
+  });
+
+  it('should call update mandatory method when user change response type when response type null', () => {
+    component.previousResponseType = '';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    const MockfieldsData = [
+      {
+        MemberOf: {
+          Name: 'TEXT-123',
+        },
+      },
+      {
+        MemberOf: {
+          Name: 'NUMERIC',
+        },
+      },
+    ];
+    const rowObject = {
+      Criteria: 'TEXT',
+    };
+    component.fieldsData = MockfieldsData;
+    spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
+    expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
   });
 
   it('should update selectedIndex when event is provided', () => {
