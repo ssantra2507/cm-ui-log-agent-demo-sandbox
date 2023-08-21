@@ -137,16 +137,18 @@ export class AuthService {
 
 
 
-        let headers = this.defaultHeaders;
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (userName !== undefined && userName !== null) {
-            headers = headers.set('userName', String(userName));
+            queryParameters = queryParameters.set('userName', <any>userName);
         }
         if (oldPassword !== undefined && oldPassword !== null) {
-            headers = headers.set('oldPassword', String(oldPassword));
+            queryParameters = queryParameters.set('oldPassword', <any>oldPassword);
         }
         if (newPassword !== undefined && newPassword !== null) {
-            headers = headers.set('newPassword', String(newPassword));
+            queryParameters = queryParameters.set('newPassword', <any>newPassword);
         }
+
+        let headers = this.defaultHeaders;
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -170,6 +172,7 @@ export class AuthService {
 
         return this.httpClient.request<PasswordChangeResult>('post',`${this.basePath}/api/Auth/ChangeExpiredPassword`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -193,13 +196,15 @@ export class AuthService {
 
 
 
-        let headers = this.defaultHeaders;
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (oldPassword !== undefined && oldPassword !== null) {
-            headers = headers.set('oldPassword', String(oldPassword));
+            queryParameters = queryParameters.set('oldPassword', <any>oldPassword);
         }
         if (newPassword !== undefined && newPassword !== null) {
-            headers = headers.set('newPassword', String(newPassword));
+            queryParameters = queryParameters.set('newPassword', <any>newPassword);
         }
+
+        let headers = this.defaultHeaders;
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -223,6 +228,7 @@ export class AuthService {
 
         return this.httpClient.request<PasswordChangeResult>('post',`${this.basePath}/api/Auth/ChangePassword`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -244,10 +250,12 @@ export class AuthService {
     public encryptString(data?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
-        let headers = this.defaultHeaders;
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
         if (data !== undefined && data !== null) {
-            headers = headers.set('data', String(data));
+            queryParameters = queryParameters.set('data', <any>data);
         }
+
+        let headers = this.defaultHeaders;
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -271,6 +279,7 @@ export class AuthService {
 
         return this.httpClient.request<string>('get',`${this.basePath}/api/Auth/EncryptString`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
