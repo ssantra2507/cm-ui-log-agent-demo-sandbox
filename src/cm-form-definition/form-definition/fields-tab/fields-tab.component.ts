@@ -521,7 +521,6 @@ export class FieldsTabComponent
             selectedRowData.Criteria !== '' &&
             data.MemberOf?.Name === selectedRowData.Criteria
         ) ?? false;
-
       if (isNoMemberOfAvailable) {
         this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
       }
