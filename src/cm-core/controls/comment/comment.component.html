@@ -39,7 +39,7 @@
                   : 'form-control w-100' + (item.get('CommentText').invalid ? ' form-icon-field-invalid' : '')
               "
               formControlName="CommentText"
-              class="w-100 min-h-10-vh"
+              class="w-100 min-h-10-vh textarea-size"
               [rows]="commentRows"
               (keyup)="onKeyUp()"
               (change)="onValueChange(seq)"
@@ -71,7 +71,7 @@
             <textarea
               #inp
               #textarea
-              class="form-control w-100"
+              class="form-control w-100 textarea-size"
               (blur)="updateValues()"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"
@@ -118,7 +118,7 @@ once the form is saved."
     <!-- Inquiry Mode Comment -->
     <div *ngIf="getOldComment().length < 1 && disabled">
       <textarea
-        class="form-control w-100"
+        class="form-control w-100 textarea-size"
         [maxlength]="maximumCharacters(-1)"
         formControlName="NewComment"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"

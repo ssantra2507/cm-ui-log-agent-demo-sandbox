@@ -12,6 +12,7 @@ import {
   Output,
   QueryList,
   ViewChildren,
+  ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
 import { filter } from 'rxjs/operators';
@@ -36,6 +37,7 @@ import { UIControlComponent } from '../uicontrol.component';
   ],
   templateUrl: './comment.component.html',
   styleUrls: ['./comment.component.scss'],
+  encapsulation: ViewEncapsulation.None, // Set encapsulation mode here
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */

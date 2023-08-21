@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   selector: 'cm-app-textcharcount',
   templateUrl: './textcharcount.component.html',
   styleUrls: ['./textcharcount.component.scss'],
+  // encapsulation: ViewEncapsulation.None,
 })
 export class TextcharcountComponent {
   /** Variable declaration */
@@ -13,7 +14,7 @@ export class TextcharcountComponent {
 
   @Output() childStyles = new EventEmitter<string[]>();
 
-  styleChanges: string[] = ['textarea-comment', 'textarea-comment-small'];
+  //styleChanges: string[] = ['textarea-comment', 'textarea-comment-small'];
   public maxlen: number = 32500;
   @Input() placeHolder = '';
 
@@ -33,8 +34,8 @@ export class TextcharcountComponent {
     this.counter = event;
   }
 
-  emitstyleClasses() {
-    console.log('hi');
-    this.childStyles.emit(this.styleChanges);
-  }
+  // emitstyleClasses() {
+  //   console.log('hi');
+  //   this.childStyles.emit(this.styleChanges);
+  // }
 }
