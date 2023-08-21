@@ -168,7 +168,6 @@ export class FormDefinitionService {
    * @returns True/False based on condition
    */
   public checkValidity(resType: string, filterList: string): boolean {
-    const status: boolean = ExcludeList[filterList]?.includes(resType);
-    return status;
+    return ExcludeList[filterList]?.includes(resType) as boolean;
   }
 }
