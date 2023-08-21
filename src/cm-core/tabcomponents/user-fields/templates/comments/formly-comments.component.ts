@@ -107,7 +107,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
       if (this.commentModalRef.content.savedComment) {
         if (this.formControl?.value !== null) {
           this.formControl.setValue(this.formControl.value);
-          this.secureCommentsDisplay = this.formControl.value.split('---')[2];
+          this.secureCommentsDisplay = this.formControl.value.split('---')[2] ?? this.formControl.value;
         }
       }
       finishedSubscriber.unsubscribe();
