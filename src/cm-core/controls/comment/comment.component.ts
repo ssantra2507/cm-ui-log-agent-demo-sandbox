@@ -673,10 +673,14 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (this.charachtersCount - 1 >= this.maxlen) {
       this.counter = `${this.maxlen}/${this.maxlen} characters`;
       this.inputChange.emit(this.counter);
+      this.cutChange.emit(this.counter);
+      this.pasteChange.emit(this.counter);
       return false;
     } else {
       this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
       this.inputChange.emit(this.counter);
+      this.cutChange.emit(this.counter);
+      this.pasteChange.emit(this.counter);
       return true;
     }
   }

@@ -15,7 +15,8 @@ export abstract class UIControlComponent<T> extends CleanUpComponent implements 
 
   //** Count char passing value from child to parent in text area  */
   @Output() protected inputChange: EventEmitter<T> = new EventEmitter<T>();
-  @Output() public styleChange: EventEmitter<T> = new EventEmitter<T>();
+  @Output() public cutChange: EventEmitter<T> = new EventEmitter<T>();
+  @Output() public pasteChange: EventEmitter<T> = new EventEmitter<T>();
 
   /** cleared event used for handling external events when clicking the X button */
   @Output() protected cleared: EventEmitter<T> = new EventEmitter<T>();

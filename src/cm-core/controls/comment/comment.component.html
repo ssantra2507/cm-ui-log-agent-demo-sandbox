@@ -45,6 +45,8 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
               (input)="onCharChange($event)"
+              (cut)="onCharChange($event)"
+              (paste)="onCharChange($event)"
             ></textarea>
             <span
               *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
@@ -87,6 +89,8 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
               (input)="onCharChange($event)"
+              (cut)="onCharChange($event)"
+              (paste)="onCharChange($event)"
             ></textarea>
             <span
               *ngIf="secure"
@@ -101,7 +105,7 @@ once the form is saved."
         </div>
         <span
           *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters') && !clikedsaveForm"
-          class="text-invalid pt-1"
+          class="text-invalid pt-1 ps-1"
           >{{ ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters'] }}</span
         >
         <span *ngIf="textOverflow" class="text-invalid pt-1">
@@ -134,6 +138,8 @@ once the form is saved."
         (change)="onValueChange(seq)"
         [placeholder]="placeHolder"
         (input)="onCharChange($event)"
+        (cut)="onCharChange($event)"
+        (paste)="onCharChange($event)"
       ></textarea>
     </div>
   </div>

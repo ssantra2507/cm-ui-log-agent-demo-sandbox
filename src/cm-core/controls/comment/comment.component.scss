@@ -167,9 +167,10 @@ textarea.h-500 {
 }
 
 .textarea-size {
-  height: 100% !important;
   width: 100% !important;
-  margin-top: 8px;
-  margin-left: 8px;
-  margin-right: 8px;
+  min-width: 100% !important;
+  height: calc(100vh - 436px) !important;
+  min-height: calc(100vh - 436px) !important;
+  // height: 100% !important;
+  // min-height: 100% !important;
 }

@@ -33,9 +33,4 @@ export class TextcharcountComponent {
   updateCounter(event) {
     this.counter = event;
   }
-
-  // emitstyleClasses() {
-  //   console.log('hi');
-  //   this.childStyles.emit(this.styleChanges);
-  // }
 }
