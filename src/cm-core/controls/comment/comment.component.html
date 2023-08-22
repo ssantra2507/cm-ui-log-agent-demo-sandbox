@@ -39,7 +39,7 @@
                   : 'form-control w-100' + (item.get('CommentText').invalid ? ' form-icon-field-invalid' : '')
               "
               formControlName="CommentText"
-              class="w-100 min-h-10-vh textarea-size"
+              class="w-100 min-h-10-vh"
               [rows]="commentRows"
               (keyup)="onKeyUp()"
               (change)="onValueChange(seq)"
@@ -65,7 +65,6 @@
     <!-- New Comment -->
     <div #newCommentView *ngIf="!viewonly && !disabled" class="row">
       <div class="col">
-        <!-- <span *ngIf="getOldComment().length > 0" class="textboxlabel">Add Comment<br /></span> -->
         <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
         <div class="anchor">
@@ -73,7 +72,7 @@
             <textarea
               #inp
               #textarea
-              class="form-control w-100 textarea-size"
+              class="form-control w-100"
               (blur)="updateValues()"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"
@@ -122,7 +121,7 @@ once the form is saved."
     <!-- Inquiry Mode Comment -->
     <div *ngIf="getOldComment().length < 1 && disabled">
       <textarea
-        class="form-control w-100 textarea-size"
+        class="form-control w-100"
         [maxlength]="maximumCharacters(-1)"
         formControlName="NewComment"
         id="newComment_{{ this.id }}_{{ spellCheckID }}"

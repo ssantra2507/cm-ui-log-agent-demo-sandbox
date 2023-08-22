@@ -1,24 +1,16 @@
-import { Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { Utilities } from 'src/cm-core/classes/utilities';
-// import { UIControlComponent } from '../uicontrol.component';
 
 @Component({
   selector: 'cm-app-textcharcount',
   templateUrl: './textcharcount.component.html',
   styleUrls: ['./textcharcount.component.scss'],
-  // encapsulation: ViewEncapsulation.None,
 })
 export class TextcharcountComponent {
-  /** Variable declaration */
-  // @Input() editClickChange: string = 'textarea-comment';
-
-  @Output() childStyles = new EventEmitter<string[]>();
-
-  //styleChanges: string[] = ['textarea-comment', 'textarea-comment-small'];
+  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   public maxlen: number = 32500;
   @Input() placeHolder = '';
 
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   spellCheckerInit = false;
   public counter: string = `0/${this.maxlen} characters`;
 
@@ -32,5 +24,9 @@ export class TextcharcountComponent {
   /** To count the char length */
   updateCounter(event) {
     this.counter = event;
+  }
+  /** ipad cut the char and update count */
+  cutCounter() {
+    document.execCommand('cut');
   }
 }

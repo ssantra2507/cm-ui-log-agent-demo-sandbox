@@ -28,7 +28,6 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
-import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -99,19 +98,6 @@ export class FormDefinitionComponent
   contextVisible: boolean = false;
   public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
-  /** Below 4 variables are used for Qualifying Criteria */
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  // spellCheckerInit = false;
-  // public maxlen: number = 32500;
-  // public charachtersCount: number;
-  // private counter: string = `0/${this.maxlen} characters`;
-
-  parentstyleClasses: string[] = [];
-  receiveCustomClasses(childClasses: string[]) {
-    console.log('receiveCustomClasses');
-    this.parentstyleClasses = childClasses;
-  }
-
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
@@ -193,7 +179,7 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-    console.log('style 1 : ', this.parentstyleClasses);
+    // console.log('style 1 : ', this.parentstyleClasses);
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isTabDevice) {
       this.tabPanelContentValue = 'Preview';
@@ -369,8 +355,7 @@ export class FormDefinitionComponent
   togglePreviewClass(className) {
     this.formDefinitionService.updateClassNameprev(className);
   }
-  // textareaQulifying = 'textarea-comment1';
-  //textareaQulifying = this.parentstyleClasses[0].toString();
+  textareaQulifying = 'textarea-comment';
 
   containerClass = 'container-height';
   public applyChange(): void {
@@ -388,17 +373,14 @@ export class FormDefinitionComponent
     this.containerClass = 'container-height';
     this.toggleFieldWrapperClass('field-wrapper');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
-    // this.textareaQulifying = 'textarea-comment1';
-    // this.textareaQulifying = this.parentstyleClasses[0].toString();
-    console.log('style 0 : ', this.parentstyleClasses);
+    this.textareaQulifying = 'textarea-comment';
     this.setBreadCrumbValues();
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = 'container-height-small';
-    // this.textareaQulifying = 'textarea-comment-small';
-    // this.textareaQulifying = this.parentstyleClasses[1].toString();
+    this.textareaQulifying = 'textarea-comment-small';
     this.toggleFieldWrapperClass('field-wrapper-small');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
@@ -663,24 +645,4 @@ export class FormDefinitionComponent
         return;
     }
   }
-
-  /** check spelling */
-  // checkSpelling() {
-  //   if (!this.spellCheckerInit) {
-  //     Utilities.refreshKeyotiControls();
-  //     this.spellCheckerInit = true;
-  //   }
-  // }
-  /** To count the char length and validate it */
-  // public onCharChange($event): boolean {
-  //   this.charachtersCount = $event.target?.value?.length;
-
-  //   if (this.charachtersCount - 1 >= this.maxlen) {
-  //     this.counter = `${this.maxlen}/${this.maxlen} characters`;
-  //     return false;
-  //   } else {
-  //     this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
-  //     return true;
-  //   }
-  // }
 }
