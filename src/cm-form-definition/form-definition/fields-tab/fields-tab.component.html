@@ -1,11 +1,5 @@
 <div class="focus-container pb-1 pt-2">
-  <div
-    class="container-width field-tab-wrapper"
-    [ngClass]="{
-      'sidebar-open': screenModeValue === 'expandFeild' && !authenticationService.getSideBarState(),
-      'sidebar-open-expandField': screenModeValue !== 'expandFeild' && !authenticationService.getSideBarState()
-    }"
-  >
+  <div class="container-width field-tab-wrapper">
     <div [class]="fieldClassName">
       <p-table
         #tableDrag
