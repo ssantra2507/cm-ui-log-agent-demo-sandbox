@@ -8,17 +8,14 @@ import { CCMService } from './api/cCM.service';
 import { CoreService } from './api/core.service';
 import { EncounterService } from './api/encounter.service';
 import { FocusService } from './api/focus.service';
-import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
-import { ICService } from './api/iC.service';
 import { IntegrationService } from './api/integration.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
 import { RapidSpellAPIService } from './api/rapidSpellAPI.service';
 import { RegistrationService } from './api/registration.service';
-import { ReportsService } from './api/reports.service';
 import { RiskService } from './api/risk.service';
 import { WorklistService } from './api/worklist.service';
 
@@ -32,17 +29,14 @@ import { WorklistService } from './api/worklist.service';
     CoreService,
     EncounterService,
     FocusService,
-    HCMService,
     HelpService,
     HomeService,
-    ICService,
     IntegrationService,
     PatientService,
     QMService,
     RDEService,
     RapidSpellAPIService,
     RegistrationService,
-    ReportsService,
     RiskService,
     WorklistService ]
 })

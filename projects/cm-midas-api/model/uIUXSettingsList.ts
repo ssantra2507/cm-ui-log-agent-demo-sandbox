@@ -9,11 +9,8 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { DictTerm } from './dictTerm';
+import { UIUXSettings } from './uIUXSettings';
 
-export interface HCMConcurrentReviewConcurrentReviewsMCAPQualityCodes { 
-    MCAPQualityCodes?: DictTerm;
-    Code?: string;
-    CategoryName?: string;
-    CategoryCode?: string;
+export interface UIUXSettingsList { 
+    SettingsList?: Array<UIUXSettings>;
 }

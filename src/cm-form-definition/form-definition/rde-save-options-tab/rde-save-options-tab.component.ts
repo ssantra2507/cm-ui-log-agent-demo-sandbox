@@ -39,4 +39,18 @@ export class RdeSaveOptionsTabComponent {
       this.InvalidUrl = false;
     }
   }
+  Items = [
+    {
+      id: 'CR',
+      text: 'Close RDE',
+    },
+    {
+      id: 'MAE',
+      text: 'Make Another Entry',
+    },
+    {
+      id: 'MAEC',
+      text: 'Make Another Entry & Close RDE',
+    },
+  ];
 }

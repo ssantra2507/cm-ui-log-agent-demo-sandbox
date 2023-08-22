@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, ViewChil
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DashboardService, WidgetOption, WidgetType } from 'src/cm-services/app/dashboard.service';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService, HomeService } from 'src/cm-services/public-api';
@@ -21,21 +20,21 @@ export class AddWidgetComponent implements OnInit {
   public selectedWidgetOptions: unknown;
   public formSaved = false;
   private rssFeed: DictTerm;
-  public widgetSettingModel: SmarTrackCompile;
-   /** object holding user's preferences */
-   midasUser: MidasUser;
-   /** local copy of user name for Clients Only website */
-   clientUsername = '';
-   /** local copy of password for Clients Only website */
-   clientPassword = '';
-   /** extra copy of password, used when saving new settings */
-   tmpPassword = '';
-   /** RSS blank */
-   rssBlank = '';
-   /** Flag indicating whether RSS feed should be displayed */
-   showFeed: boolean;
-   /** Filter parameter for RSS only dictionary lookup */
-   RSSFilter = '';
+  // public widgetSettingModel: SmarTrackCompile;
+  /** object holding user's preferences */
+  midasUser: MidasUser;
+  /** local copy of user name for Clients Only website */
+  clientUsername = '';
+  /** local copy of password for Clients Only website */
+  clientPassword = '';
+  /** extra copy of password, used when saving new settings */
+  tmpPassword = '';
+  /** RSS blank */
+  rssBlank = '';
+  /** Flag indicating whether RSS feed should be displayed */
+  showFeed: boolean;
+  /** Filter parameter for RSS only dictionary lookup */
+  RSSFilter = '';
 
   @ViewChild(IndicatorWidgetSettingsComponent) indicatorWidgetSetting: IndicatorWidgetSettingsComponent;
 
@@ -45,7 +44,7 @@ export class AddWidgetComponent implements OnInit {
     private dashboardService: DashboardService,
     private changeDetector: ChangeDetectorRef,
     private authenticationService: AuthenticationService,
-    private homeService: HomeService,
+    private homeService: HomeService
   ) {}
 
   /** Initialize current instance */
@@ -58,9 +57,6 @@ export class AddWidgetComponent implements OnInit {
       this.showFeed = this.midasUser?.Preferences?.Feed?.EnableFeed;
     }
     this.widgetsList = this.dashboardService.getWidgetsList();
-    if (this.selectedWidgetOptions) {
-      this.widgetSettingModel = this.selectedWidgetOptions;
-    }
   }
 
   /** Close Settings panel */
@@ -154,17 +150,17 @@ export class AddWidgetComponent implements OnInit {
     this.changeDetector.detectChanges();
     this.disableOK();
   }
-    /** Toggle flag that indicates whether RSS feed should be shown */
-    ToggleFeed() {
-      document.getElementById('ConfigSaveButton')?.removeAttribute('disabled');
-      if (!this.showFeed) {
-        if (this.rssFeed) {
-          if (this.rssFeed.OID < 1) {
-            document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
-          }
-        } else {
+  /** Toggle flag that indicates whether RSS feed should be shown */
+  ToggleFeed() {
+    document.getElementById('ConfigSaveButton')?.removeAttribute('disabled');
+    if (!this.showFeed) {
+      if (this.rssFeed) {
+        if (this.rssFeed.OID < 1) {
           document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
         }
+      } else {
+        document.getElementById('ConfigSaveButton')?.setAttribute('disabled', 'disabled');
       }
     }
+  }
 }
