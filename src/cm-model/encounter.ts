@@ -1,4 +1,4 @@
-import { DictTerm, Encounter as ApiEncounter, Observation, MidasFunctions, UserFormForm } from 'projects/cm-midas-api';
+import { DictTerm, Encounter as ApiEncounter, MidasFunctions, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -87,7 +87,6 @@ export interface EncounterStorageEntity extends PillEntity {
 }
 
 export interface ObservationStorageEntity extends PillEntity {
-  theData: Observation;
   extScreenData: UserFormForm;
   patient: Patient;
 }
