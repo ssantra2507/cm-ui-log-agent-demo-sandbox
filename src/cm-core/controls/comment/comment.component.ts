@@ -77,6 +77,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   private maxlen: number = 32500;
   private charachtersCount: number;
   private counter: string = `0/${this.maxlen} characters`;
+  private retrunVal: boolean = false;
 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -672,16 +673,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
     if (this.charachtersCount - 1 >= this.maxlen) {
       this.counter = `${this.maxlen}/${this.maxlen} characters`;
-      this.inputChange.emit(this.counter);
-      this.cutChange.emit(this.counter);
-      this.pasteChange.emit(this.counter);
-      return false;
+      this.retrunVal = false;
     } else {
       this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
-      this.inputChange.emit(this.counter);
-      this.cutChange.emit(this.counter);
-      this.pasteChange.emit(this.counter);
-      return true;
+      this.retrunVal = true;
     }
+    this.inputChange.emit(this.counter);
+    this.cutChange.emit(this.counter);
+    return this.retrunVal;
   }
 }

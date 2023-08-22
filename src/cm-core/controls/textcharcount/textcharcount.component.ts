@@ -27,6 +27,6 @@ export class TextcharcountComponent {
   }
   /** ipad cut the char and update count */
   cutCounter() {
-    document.execCommand('cut');
+    navigator.clipboard.writeText('cut');
   }
 }
