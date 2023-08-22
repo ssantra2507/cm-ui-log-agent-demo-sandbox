@@ -177,20 +177,8 @@ span.hasTexError.text-invalid {
   font-size: 14px;
 }
 
-.sidebar-open {
-  #tblFieldsTab .p-dropdown {
-    width: 100% !important;
-  }
-}
-
-.sidebar-open-expandField {
-  #tblFieldsTab .p-dropdown {
-    width: 89% !important;
-  }
-}
-
 #tblFieldsTab .p-dropdown {
-  width: 98% !important;
+  width: 100% !important;
   height: 34px;
   border: 1px solid $table-edit-item-border;
   color: $table-edit_content-color;
