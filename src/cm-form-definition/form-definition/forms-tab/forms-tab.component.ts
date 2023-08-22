@@ -1,8 +1,10 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 
 @Component({
   selector: 'cm-app-forms-tab',
@@ -47,5 +49,21 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.isAllowLastEntryData = this.allowLoadFromLastEntry;
       this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
     }
+  }
+
+  onClickFocusRestriction() {
+    const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
+      {
+        title: 'Focus restrictions dictionary',
+        cancelbuttontext: 'Cancel',
+        cancelstyle: 'btn-light',
+        responseButtons: [{ text: 'Select', value: 'Select', class: '' }],
+      },
+      'focus-restriction-dialog'
+    );
+    modalOptions.ignoreBackdropClick = false;
+
+    console.log('Hi clicled');
+    this.modalService.show(FocusRestrictionModalComponent, modalOptions);
   }
 }

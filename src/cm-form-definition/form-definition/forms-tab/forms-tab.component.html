@@ -10,12 +10,14 @@
       </div>
     </div>
   </div>
-  <div class="row pt-2 row-align" layout-align="center center" *ngIf="isFocusDefinition">
+  <div class="row pt-2 row-align" layout-align="center center">
     <div class="col-12 mt-2">
       <div class="row col-8">
         <div class="mt-2 pe-4">Focus Restriction:</div>
         <div class="col-4">
-          <cm-text type="text" [value]="focusRestrictionData" readonly="true"> </cm-text>
+          <span (click)="onClickFocusRestriction()">
+            <cm-text type="text" [value]="focusRestrictionData" readonly="true"> </cm-text>
+          </span>
         </div>
       </div>
     </div>
