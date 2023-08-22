@@ -50,5 +50,9 @@
         {{ validationError(saveOptionForm?.get('Label'), 'invalidCacheCharacters') }}
       </span>
     </div>
+    <div class="pb-1">Buttons</div>
+    <select class="form-icon-field form-select pb-2">
+      <option *ngFor="let field of Items" [value]="field.id">{{ field.text }}</option>
+    </select>
   </div>
 </form>
