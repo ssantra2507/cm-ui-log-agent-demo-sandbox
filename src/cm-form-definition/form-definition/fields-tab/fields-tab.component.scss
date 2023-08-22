@@ -369,15 +369,8 @@ span.hasTexError.text-invalid {
   background-color: var(--alloy-alias-color-background-primary-light) !important;
 }
 
-.tab-text {
-  letter-spacing: 0em;
-  text-align: left;
-}
 .customize {
   font-size: 16px;
-}
-.btncustomize {
-  display: none;
 }
 
 .checkbox-text {
@@ -385,22 +378,13 @@ span.hasTexError.text-invalid {
   top: 140px;
   color: var(--alloy-alias-color-border-default) !important;
   float: right;
-  border-bottom: 1px $border-bottom solid !important;
-  .custom-control-label-Mandatory {
-    padding-right: 16px;
-    padding-left: 8px;
-    font-weight: 400;
-  }
+  border-bottom: 1px var(--alloy-comp-color-table-border-default) solid !important;
   input {
     width: 18px;
     height: 18px;
     position: relative;
     left: 1px;
     top: 4px;
-  }
-  control label {
-    width: 18px;
-    height: 18px;
   }
   label {
     font-weight: 400;
@@ -420,33 +404,15 @@ span.hasTexError.text-invalid {
   }
 }
 
-.tab-h-text {
-  width: Fill (835px);
-  height: Fixed (70px);
-  padding: 8px;
-  font-size: 16px;
-  border-radius: 2px;
-  border: 1px;
-  margin-left: 2 px;
-  ul {
-    color: $tab-ul-color !important;
-  }
-}
-
 .tab-div {
   .active a {
     color: var(--alloy-alias-color-text-strong) !important;
     font-weight: 700;
     border-bottom: 2px solid !important;
   }
-  ul {
-    padding-top: 0px;
-    font-size: 16px;
-  }
-
   a {
     background-color: var(--alloy-alias-color-background-primary-light) !important;
-    border-color: rgba(var(--alloy-alias-color-text-default), 0.2) !important ;
+    border-color: var(--alloy-comp-color-table-border-default) !important ;
     color: var(--alloy-alias-color-text-subtle) !important;
     border-right: none !important;
     border-left: none !important;
@@ -454,14 +420,28 @@ span.hasTexError.text-invalid {
   }
   li {
     text-align: center;
-    max-width: 20%;
+    flex-grow: 0.15 !important;
+    width: 3%;
     a {
       overflow: hidden;
       text-overflow: ellipsis;
     }
   }
   li:first-child {
-    max-width: 28%;
+    width: 9%;
+    text-align: left;
+  }
+  ul {
+    border-color: var(--alloy-comp-color-table-border-default) !important;
+  }
+}
+
+.tab-expanded {
+  li {
+    max-width: 7.4% !important;
+  }
+  li:first-child {
+    max-width: 10.3% !important;
   }
 }
 

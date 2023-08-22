@@ -172,10 +172,14 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td (click)="onClickCustomize(index)" *ngIf="definitionGridData?.isCustomize" class="col-ecllipse-pad">
+            <td
+              (click)="onClickCustomize(index)"
+              *ngIf="definitionGridData?.isCustomize"
+              class="icon-column d-flex justify-content-center"
+            >
               <i class="si-x d-block"></i>
             </td>
-            <td *ngIf="!definitionGridData.isCustomize" class="icon-column">
+            <td *ngIf="!definitionGridData.isCustomize" class="icon-column quick-menu-align">
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu
@@ -184,7 +188,7 @@
                 (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
               ></sympl-quick-menu>
             </td>
-            <td class="btncustomize">
+            <td class="d-none">
               <button
                 [id]="'btnName' + index"
                 type="button"
@@ -224,8 +228,13 @@
                         >Mandatory</label
                       >
                     </div>
-                    <tabset class="tab-div">
-                      <tab heading="Instructions" class="tab-head-text-customize"
+                    <tabset
+                      class="tab-div"
+                      [ngClass]="{
+                        'tab-expanded': screenModeValue === 'expandFeild' && !authenticationService.getSideBarState()
+                      }"
+                    >
+                      <tab heading="Instructions"
                         ><p class="pt-3 px-3">Instructions</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Instructions"></label>
@@ -236,14 +245,14 @@
                           ></textarea>
                         </div>
                       </tab>
-                      <tab heading="Prompt" class="tab-head-text-customize"
+                      <tab heading="Prompt"
                         ><p class="pt-3 px-3">Prompt</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Prompt"></label>
                           <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
                         </div>
                       </tab>
-                      <tab heading="Layout" class="tab-head-text-customize"
+                      <tab heading="Layout"
                         ><p class="pt-3 px-3">Layout</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Layout"></label>
