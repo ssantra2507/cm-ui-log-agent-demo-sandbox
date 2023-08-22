@@ -17,7 +17,6 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
-import { ClaimsManagementExtendedScreenTuple } from '../model/claimsManagementExtendedScreenTuple';
 import { NonPatientDeleteModules } from '../model/nonPatientDeleteModules';
 import { PatientRelationsExtendedScreenTuple } from '../model/patientRelationsExtendedScreenTuple';
 import { RiskManagementExtendedScreenTuple } from '../model/riskManagementExtendedScreenTuple';
@@ -199,120 +198,6 @@ export class RiskService {
         return this.httpClient.request<string>('post',`${this.basePath}/api/Risk/patientepisodedelete/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
             {
                 params: queryParameters,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param encounterOID 
-     * @param episodeOID 
-     * @param inquiryMode 
-     * @param nonPatientName 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public getClaimsManagement(encounterOID: number, episodeOID: number, inquiryMode?: boolean, nonPatientName?: string, observe?: 'body', reportProgress?: boolean): Observable<ClaimsManagementExtendedScreenTuple>;
-    public getClaimsManagement(encounterOID: number, episodeOID: number, inquiryMode?: boolean, nonPatientName?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ClaimsManagementExtendedScreenTuple>>;
-    public getClaimsManagement(encounterOID: number, episodeOID: number, inquiryMode?: boolean, nonPatientName?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ClaimsManagementExtendedScreenTuple>>;
-    public getClaimsManagement(encounterOID: number, episodeOID: number, inquiryMode?: boolean, nonPatientName?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (encounterOID === null || encounterOID === undefined) {
-            throw new Error('Required parameter encounterOID was null or undefined when calling getClaimsManagement.');
-        }
-
-        if (episodeOID === null || episodeOID === undefined) {
-            throw new Error('Required parameter episodeOID was null or undefined when calling getClaimsManagement.');
-        }
-
-
-
-        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
-        if (inquiryMode !== undefined && inquiryMode !== null) {
-            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
-        }
-        if (nonPatientName !== undefined && nonPatientName !== null) {
-            queryParameters = queryParameters.set('nonPatientName', <any>nonPatientName);
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<ClaimsManagementExtendedScreenTuple>('get',`${this.basePath}/api/Risk/claim/${encodeURIComponent(String(encounterOID))}/${encodeURIComponent(String(episodeOID))}`,
-            {
-                params: queryParameters,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param episodeOID 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public getClaimsMgmtNumber(episodeOID?: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
-    public getClaimsMgmtNumber(episodeOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
-    public getClaimsMgmtNumber(episodeOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
-    public getClaimsMgmtNumber(episodeOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-
-        let headers = this.defaultHeaders;
-        if (episodeOID !== undefined && episodeOID !== null) {
-            headers = headers.set('episodeOID', String(episodeOID));
-        }
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<string>('post',`${this.basePath}/api/Risk/claim`,
-            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -654,62 +539,6 @@ export class RiskService {
      * 
      * 
      * @param episodeOID 
-     * @param claimNumber 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public isClaimsManagementClaimUnique(episodeOID: number, claimNumber?: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
-    public isClaimsManagementClaimUnique(episodeOID: number, claimNumber?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
-    public isClaimsManagementClaimUnique(episodeOID: number, claimNumber?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
-    public isClaimsManagementClaimUnique(episodeOID: number, claimNumber?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (episodeOID === null || episodeOID === undefined) {
-            throw new Error('Required parameter episodeOID was null or undefined when calling isClaimsManagementClaimUnique.');
-        }
-
-
-        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
-        if (claimNumber !== undefined && claimNumber !== null) {
-            queryParameters = queryParameters.set('claimNumber', <any>claimNumber);
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Risk/claim/${encodeURIComponent(String(episodeOID))}`,
-            {
-                params: queryParameters,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param episodeOID 
      * @param incidentNumber 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -858,60 +687,6 @@ export class RiskService {
 
         return this.httpClient.request<string>('get',`${this.basePath}/api/Risk/riskMgmtIncTypeClass/${encodeURIComponent(String(incTypeOID))}`,
             {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param body 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
-    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
-    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
-    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json-patch+json',
-            'application/json',
-            'text/json',
-            'application/_*+json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected != undefined) {
-            headers = headers.set('Content-Type', httpContentTypeSelected);
-        }
-
-        return this.httpClient.request<number>('post',`${this.basePath}/api/Risk/SetClaimsManagement`,
-            {
-                body: body,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

@@ -1,14 +1,4 @@
-import {
-  BloodBank,
-  CriticalCare,
-  DrugTherapy,
-  MidasFunctions,
-  Neonatal,
-  Obstetrics,
-  QualityManagement,
-  Surgery,
-  UserFormForm,
-} from 'projects/cm-midas-api';
+import { DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -131,34 +121,6 @@ export interface QMEventStorageEntity extends PillEntity {
 
 export interface DrugTherapyStorageEntity extends PillEntity {
   theData: DrugTherapy;
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-
-export interface CriticalCareStorageEntity extends PillEntity {
-  theData: CriticalCare;
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-export interface SurgeryStorageEntity extends PillEntity {
-  theData: Surgery;
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-export interface BloodBankStorageEntity extends PillEntity {
-  theData: BloodBank;
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-
-export interface NeonatalStorageEntity extends PillEntity {
-  theData: Neonatal;
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-
-export interface ObstetricsStorageEntity extends PillEntity {
-  theData: Obstetrics;
   extScreenData: UserFormForm;
   patient: Patient;
 }
