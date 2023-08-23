@@ -54,13 +54,13 @@
   line-height: 25px;
   padding: 10px 8px;
   white-space: nowrap;
-  height: 45px;
+  height: 2.8125rem;
   &.disabled {
     background-color: $table-disabled-cell-color;
   }
 
   &.p-cell-editing:not(.disabled) {
-    height: 62px;
+    height: 3.875rem;
     padding: 14px 8px !important;
   }
 }
