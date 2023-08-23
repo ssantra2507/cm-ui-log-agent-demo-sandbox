@@ -418,7 +418,9 @@ export class FormDefinitionComponent
    */
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
-      name: new FormControl(''),
+      name: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters()],
+      }),
       focusDefnType: new FormControl<string | null>(null),
       draft: new FormControl(true),
       authentication: new FormControl(false),

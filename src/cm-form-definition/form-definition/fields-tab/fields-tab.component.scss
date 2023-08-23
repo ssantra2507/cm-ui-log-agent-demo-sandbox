@@ -64,6 +64,13 @@
     padding: 14px 8px !important;
   }
 }
+p-cellEditor {
+  display: inline-block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 #tblFieldsTab .p-datatable-thead > tr {
   display: flex;
   flex-wrap: nowrap;
@@ -183,6 +190,9 @@ span.hasTexError.text-invalid {
     width: 100%;
     display: flex;
     justify-content: flex-end;
+  }
+  #tblFieldsTab .p-datatable-tbody > tr {
+    position: relative;
   }
 }
 #tblFieldsTab .p-dropdown-label {
