@@ -48,7 +48,6 @@
   font-family: 'Lato';
   font-style: normal;
   text-overflow: ellipsis;
-  position: relative;
   line-height: 18px;
   padding: 10px 8px;
   white-space: nowrap;
@@ -62,6 +61,7 @@
 #tblFieldsTab .p-datatable-thead > tr {
   display: flex;
   flex-wrap: nowrap;
+  position: relative;
 }
 
 #tblFieldsTab .p-datatable-thead > tr > th {
