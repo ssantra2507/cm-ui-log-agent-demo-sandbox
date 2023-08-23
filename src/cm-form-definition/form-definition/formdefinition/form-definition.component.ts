@@ -179,7 +179,6 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-    // console.log('style 1 : ', this.parentstyleClasses);
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isTabDevice) {
       this.tabPanelContentValue = 'Preview';
@@ -311,7 +310,7 @@ export class FormDefinitionComponent
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
-          } else {
+          } else if (this.functionCode === MidasFunctions.FD) {
             this.deftype = response.Type;
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
@@ -405,6 +404,11 @@ export class FormDefinitionComponent
       this.isEdit = true;
     } else {
       this.isEdit = false;
+      /** theData may required to be changed for the new form once the save functionality is implemented. */
+      this.theData = {
+        OID: this.formOID,
+        Name: this.theForm.value.name,
+      };
     }
     this.theForm?.get('name')?.setValue(this.userSelectedValue);
   }
