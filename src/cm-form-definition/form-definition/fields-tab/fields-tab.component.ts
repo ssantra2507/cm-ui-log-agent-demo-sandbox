@@ -587,10 +587,17 @@ export class FieldsTabComponent
    * @param fieldData - Completed selected field object
    * @returns if condtion match retuen true else false
    */
-  private isResponseTypeDisabled(fieldData) {
-    if (fieldData?.Saved && fieldData?.ResponseValidation?.Name === 'GRID') {
-      return true;
-    }
+  isResponseTypeDisabled(fieldData): boolean {
+    let isResponseDisable: boolean = false;
+    isResponseDisable =
+      fieldData.ReadOnly ||
+      (fieldData.LocationToStore &&
+        this.formDefinitionService?.checkValidity(
+          fieldData?.ResponseValidation?.Name,
+          'ExcludeFromActiveResponseType'
+        )) ||
+      this.fieldFacilityCheckForRDE(fieldData);
+    return isResponseDisable;
     /**To DO
      * Implement all coumn based read only rules here
      */
@@ -661,5 +668,26 @@ export class FieldsTabComponent
         data.Mandatory = false;
       }
     });
+  }
+
+  private isFieldNameDisabled(fieldRowData) {
+    return this.fieldFacilityCheckForRDE(fieldRowData);
+  }
+
+  private isActiveDisabled(fieldRowData): Boolean {
+    let isActiveDisable: boolean = false;
+    isActiveDisable =
+      fieldRowData.Readonly ||
+      (this.isRDE && fieldRowData.LocationToStore && fieldRowData.Mandatory) ||
+      this.fieldFacilityCheckForRDE(fieldRowData);
+    return isActiveDisable;
+  }
+
+  private fieldFacilityCheckForRDE(fieldRowData) {
+    return (
+      this.isRDE &&
+      fieldRowData?.Criteria === 'Facility' &&
+      fieldRowData?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT'
+    );
   }
 }

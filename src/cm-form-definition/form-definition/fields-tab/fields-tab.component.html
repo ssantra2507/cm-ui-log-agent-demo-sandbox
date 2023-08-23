@@ -52,7 +52,7 @@
             [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
           >
             <td class="p-1 re-order-icon-column">
-              <span pReorderableRowHandle class="reorderHandler"
+              <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
                 ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
               </span>
             </td>
@@ -67,9 +67,10 @@
               placement="top"
               [container]="isTabDevice ? null : 'body'"
               [isDisabled]="disableTooltip(Name)"
+              [ngClass]="isFieldNameDisabled(definitionGridData) ? 'disabled' : ''"
             >
               <span>
-                <p-cellEditor #Name>
+                <p-cellEditor #Name *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
                   <ng-template pTemplate="input">
                     <input
                       type="text"
@@ -94,6 +95,7 @@
                     }}</span>
                   </ng-template>
                 </p-cellEditor>
+                <ng-template #staticFieldNameTemplate> {{ definitionGridData.Criteria }} </ng-template>
               </span>
             </td>
             <td
@@ -106,9 +108,13 @@
               placement="top"
               [container]="isTabDevice ? null : 'body'"
               [isDisabled]="disableTooltip(ResponseType)"
+              [ngClass]="isResponseTypeDisabled(definitionGridData) ? 'disabled' : ''"
             >
               <span>
-                <p-cellEditor #ResponseType>
+                <p-cellEditor
+                  #ResponseType
+                  *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate"
+                >
                   <ng-template pTemplate="input">
                     <p-dropdown
                       appendTo="body"
@@ -125,9 +131,15 @@
                     {{ definitionGridData?.ResponseValidation['Name'] }}
                   </ng-template>
                 </p-cellEditor>
+                <ng-template #staticResponseTemplate>
+                  {{ definitionGridData?.ResponseValidation['Name'] }}
+                </ng-template>
               </span>
             </td>
-            <td class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding">
+            <td
+              class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding"
+              [ngClass]="isActiveDisabled(definitionGridData) ? 'disabled' : ''"
+            >
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -135,6 +147,7 @@
                   ng-true-value="true"
                   ng-false-value="false"
                   [(ngModel)]="definitionGridData.Active"
+                  [disabled]="isActiveDisabled(definitionGridData)"
                 />
                 <span class="ml-2 checkbox"></span>
               </label>
@@ -150,9 +163,10 @@
               [container]="isTabDevice ? null : 'body'"
               placement="top"
               [isDisabled]="disableTooltip(MemberOf)"
+              [ngClass]="isMemberDisabled(definitionGridData) ? 'disabled' : ''"
             >
               <span>
-                <p-cellEditor #MemberOf>
+                <p-cellEditor #MemberOf *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
                   <ng-template pTemplate="input">
                     <p-dropdown
                       [options]="filterMemberOfDataList(definitionGridData)"
@@ -167,6 +181,7 @@
                     {{ definitionGridData?.MemberOf['Name'] }}
                   </ng-template>
                 </p-cellEditor>
+                <ng-template #staticTemplate> {{ definitionGridData?.MemberOf['Name'] }} </ng-template>
               </span>
             </td>
             <td *ngIf="!definitionGridData?.MemberOf">
