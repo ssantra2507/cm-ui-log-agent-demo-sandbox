@@ -92,7 +92,7 @@
                     [disabled]="isEsd"
                     [readonly]="isEsd"
                     maxlength="35"
-                    [hasError]="theForm.controls.name?.errors"
+                    [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
                   <span class="text-invalid">
                     {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
@@ -174,7 +174,7 @@
                       (click)="applyChange()"
                       text="Apply"
                       icon="si-check-circle"
-                      [disabled]="!theForm.controls.name?.valid"
+                      [disabled]="!theForm?.controls?.name?.valid"
                       type="button"
                     >
                     </sympl-secondary-button>
