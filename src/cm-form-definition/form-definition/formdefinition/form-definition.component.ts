@@ -98,17 +98,9 @@ export class FormDefinitionComponent
   contextVisible: boolean = false;
   public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
-  /** Below 4 variables are used for Qualifying Criteria */
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  spellCheckerInit = false;
-  public maxlen: number = 32500;
-  public charachtersCount: number;
-  public counter: string = `0/${this.maxlen} characters`;
-
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
-
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -187,7 +179,6 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isTabDevice) {
       this.tabPanelContentValue = 'Preview';
@@ -364,6 +355,7 @@ export class FormDefinitionComponent
     this.formDefinitionService.updateClassNameprev(className);
   }
   textareaQulifying = 'textarea-comment';
+
   containerClass = 'container-height';
   public applyChange(): void {
     this.name = this.theForm.value.name;
@@ -412,7 +404,6 @@ export class FormDefinitionComponent
       this.isEdit = true;
     } else {
       this.isEdit = false;
-
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         OID: this.formOID,
@@ -659,18 +650,5 @@ export class FormDefinitionComponent
 
         return;
     }
-  }
-
-  /** check spelling */
-  checkSpelling() {
-    if (!this.spellCheckerInit) {
-      Utilities.refreshKeyotiControls();
-      this.spellCheckerInit = true;
-    }
-  }
-
-  /** To count the char length */
-  updateCounter(event) {
-    this.counter = event;
   }
 }
