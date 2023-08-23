@@ -14,6 +14,9 @@
 .form-check-input {
   width: 14px;
   height: 14px;
+  &:disabled {
+    opacity: 0;
+  }
 }
 
 .field-tab-wrapper {
@@ -48,17 +51,26 @@
   font-family: 'Lato';
   font-style: normal;
   text-overflow: ellipsis;
-  position: relative;
-  line-height: 18px;
+  line-height: 1.5625rem;
   padding: 10px 8px;
   white-space: nowrap;
-  p-cellEditor {
-    display: inline-block;
-    width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  height: 2.8125rem;
+  &.disabled {
+    background-color: $table-disabled-cell-color;
+  }
+
+  &.p-cell-editing:not(.disabled) {
+    height: 3.875rem;
+    padding: 14px 8px !important;
   }
 }
+p-cellEditor {
+  display: inline-block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 #tblFieldsTab .p-datatable-thead > tr {
   display: flex;
   flex-wrap: nowrap;
@@ -250,11 +262,6 @@ span.hasTexError.text-invalid {
 
 .p-dropdown-panel .p-dropdown-items-wrapper {
   max-height: 150px !important;
-}
-
-#tblFieldsTab .p-cell-editing {
-  height: 62px;
-  padding: 14px 8px !important;
 }
 
 .required-table-header-col::after {

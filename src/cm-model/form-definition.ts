@@ -304,4 +304,15 @@ export const ExcludeList = {
     'SPACE',
     'TAB',
   ],
+  ExcludeFromActiveResponseType: [
+    'GROUP',
+    'HTML CODE',
+    'IMAGE',
+    'LABEL',
+    'LINE',
+    'SPACE',
+    'TAB',
+    'SELECT SINGLE',
+    'DROP DOWN SINGLE SELECT',
+  ],
 };
