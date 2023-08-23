@@ -91,7 +91,12 @@
                     formControlName="name"
                     [disabled]="isEsd"
                     [readonly]="isEsd"
+                    maxlength="35"
+                    [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
+                  <span class="text-invalid">
+                    {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                  </span>
                 </div>
                 <div class="col-4 pl-3">
                   <label class="pb-1 label-style-formdef required" *ngIf="functionCode !== 'ESD'">Type</label>
@@ -169,7 +174,7 @@
                       (click)="applyChange()"
                       text="Apply"
                       icon="si-check-circle"
-                      disabled="false"
+                      [disabled]="!theForm?.controls?.name?.valid"
                       type="button"
                     >
                     </sympl-secondary-button>
