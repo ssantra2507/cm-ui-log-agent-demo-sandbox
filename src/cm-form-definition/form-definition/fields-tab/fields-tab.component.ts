@@ -693,7 +693,7 @@ export class FieldsTabComponent
     let isActiveDisable: boolean = false;
     isActiveDisable =
       fieldRowData.Readonly ||
-      (fieldRowData.LocationToStore && fieldRowData.Mandatory) ||
+      (this.isRDE && fieldRowData.LocationToStore && fieldRowData.Mandatory) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
   }
@@ -701,8 +701,8 @@ export class FieldsTabComponent
   private fieldFacilityCheckForRDE(fieldRowData) {
     return (
       this.isRDE &&
-      fieldRowData.Criteria === 'Facility' &&
-      fieldRowData.ResponseValidation.Name === 'DROP DOWN SINGLE SELECT'
+      fieldRowData?.Criteria === 'Facility' &&
+      fieldRowData?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT'
     );
   }
 }
