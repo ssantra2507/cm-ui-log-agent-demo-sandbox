@@ -745,8 +745,9 @@ export class FieldRulesService {
       }
       const modalOptions = Utilities.getModalOptions<FieldRulesMessageComponent>(
         {
-          title: `Field Rules - ${data.fieldName ?? data.Prompt ?? data.Name}`,
-          detailText: data.rulesDisplayDataHTML,
+          title: `Field Rules - ${data?.fieldName ?? data?.Prompt ?? data?.Name}`,
+          subTitle: `${data?.fieldName ?? data?.Prompt ?? data?.Name}`,
+          detailText: data?.rulesDisplayDataHTML,
         },
         'home-settings-modal'
       );
