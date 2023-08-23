@@ -10,7 +10,6 @@ import {
   OnDestroy,
   ViewChildren,
   QueryList,
-  HostListener,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -629,23 +628,9 @@ export class FieldsTabComponent
       return true;
     }
   }
-
-  tooltipSelected(elementRef) {
-    this.toolTipelement = elementRef;
-  }
-
-  public onScroll() {
-    if (this.toolTipelement?.isOpen) {
-      this.toolTipelement?.hide();
-    }
-  }
-  @HostListener('touchmove', ['$event'])
-  public touchmove() {
-    this.onScroll();
-  }
-  @HostListener('window:resize', ['$event'])
-  public rezise() {
-    this.onScroll();
+  disableTooltip(elementRef) {
+    const element = elementRef?.editableColumn?.el?.nativeElement?.children[0]?.children[0];
+    return element?.offsetWidth >= element?.scrollWidth;
   }
   /*
    * This method will be called when rows are reordered.
