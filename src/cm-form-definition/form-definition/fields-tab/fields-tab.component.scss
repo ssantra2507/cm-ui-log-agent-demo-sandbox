@@ -411,6 +411,7 @@ span.hasTexError.text-invalid {
   .custom-control-label-M {
     padding: 3px 19px 0px 9px;
     margin-bottom: 5px !important;
+    color: var(--alloy-alias-color-text-default);
   }
 }
 
@@ -423,7 +424,7 @@ span.hasTexError.text-invalid {
   a {
     background-color: var(--alloy-alias-color-background-primary-light) !important;
     border-color: var(--alloy-comp-color-table-border-default) !important ;
-    color: var(--alloy-alias-color-text-subtle) !important;
+    color: var(--alloy-alias-color-text-strong) !important;
     border-right: none !important;
     border-left: none !important;
     border-top: none !important;
