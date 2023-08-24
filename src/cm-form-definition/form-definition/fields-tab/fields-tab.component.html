@@ -181,7 +181,7 @@
             <td (click)="onClickCustomize(index)" *ngIf="definitionGridData?.isCustomize" class="col-ecllipse-pad">
               <i class="si-x d-block"></i>
             </td>
-            <td *ngIf="!definitionGridData.isCustomize" class="icon-column">
+            <td *ngIf="!definitionGridData.isCustomize" class="icon-column quick-menu">
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu

@@ -10,31 +10,68 @@
       </button>
     </div>
   </div>
-  <div class="row my-3">
-    <div class="col fs-lg">Table</div>
+
+  <div class="row my-3 p-0">
+    <div class="col-4" style="padding-left: 0px">
+      <cm-text type="text" [paddingTextBox]="'p-2'" [value]="'One'" readonly="false"> </cm-text>
+    </div>
+    <div class="col-4">
+      <cm-text type="text" [paddingTextBox]="'p-2'" [value]="'Two'" readonly="false"> </cm-text>
+    </div>
+    <div class="col-4" style="padding-right: 0px">
+      <select class="form-control form-select fs-md select-padding status-control p-2" name="status">
+        <option>Name</option>
+      </select>
+    </div>
   </div>
+
+  <div class="row my-3 p-0">
+    <div class="col-12 p-0">
+      <p-table [value]="tableData">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Code</th>
+            <th>Description</th>
+            <th>Actions</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-product>
+          <tr>
+            <td>{{ product.code }}</td>
+            <td>{{ product.description }}</td>
+            <td></td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+
+  <div class="row p-0">
+    <div class="col-7 p-0"></div>
+    <div class="col-4 pr-2 p-0">
+      <sympl-paginator page-size="10" total="100" current="1" compact="true" show-size-changer="false">
+      </sympl-paginator>
+    </div>
+  </div>
+
   <div class="col d-sm-flex d-xs-none d-md-flex height1"></div>
 
   <div class="row focus-restriction-modal-footer">
     <div class="col-2"></div>
     <div class="col-10">
-      <!-- <div class="container-fluid-pad">
-              
-            </div> -->
-
       <div class="row">
-        <div class="col-6 px-0 pt-3 text-right">
-          <sympl-tertiary-button class="button-pad" size="sm" text="Add to dictionary" icon="" disabled="false">
-          </sympl-tertiary-button>
-        </div>
-        <div class="col-6 text-right">
+        <div class="col-3 px-0 pt-3"></div>
+        <div class="col-9 focus-text-right">
           <div class="row">
-            <div class="col-3" style="padding-right: 0px"></div>
-            <div class="col-3 text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
+            <div class="col-6 focus-text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
+              <sympl-tertiary-button class="button-pad" size="sm" text="Add to dictionary" icon="" disabled="false">
+              </sympl-tertiary-button>
+            </div>
+            <div class="col-3 focus-text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
               <sympl-secondary-button class="button-pad secondary" size="sm" text="Cancel" icon="" disabled="false">
               </sympl-secondary-button>
             </div>
-            <div class="col-6 text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
+            <div class="col-3 focus-text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
               <sympl-primary-button size="sm" text="Select" icon="" disabled="false"></sympl-primary-button>
             </div>
           </div>

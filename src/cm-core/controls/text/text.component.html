@@ -14,7 +14,10 @@
     class="form-control form-icon-field"
     autocomplete="off"
     [value]="value"
-    [ngClass]="cmclass"
+    [ngClass]="{
+      cmclass,
+      'p-2':paddingTextBox
+    }"
     [type]="type"
     [placeholder]="placeholder"
     [tabindex]="tabIDX"
