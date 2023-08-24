@@ -43,7 +43,9 @@
 }
 
 /* New Grid styles */
-
+#tblFieldsTab .p-datatable-tbody > tr {
+  position: relative;
+}
 #tblFieldsTab .p-datatable-tbody > tr > td {
   overflow: hidden !important;
   font-size: 14px !important;
