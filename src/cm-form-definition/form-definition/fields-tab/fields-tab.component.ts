@@ -37,7 +37,6 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -99,8 +98,7 @@ export class FieldsTabComponent
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
-    protected route: ActivatedRoute,
-    protected authenticationService: AuthenticationService
+    protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -195,6 +193,7 @@ export class FieldsTabComponent
   cloneRow(rowIndex, definitionGridData) {
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
+    newData.FieldID = this.generateUniqueFieldID();
     newData.ResponseValidation = {
       OID: null,
       Name: definitionGridData.ResponseValidation.Name,
@@ -346,6 +345,7 @@ export class FieldsTabComponent
   addtop() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowTop = {
+        FieldID: this.generateUniqueFieldID(),
         Criteria: '',
         ResponseValidation: { OID: null, Name: '', Code: '' },
         Active: true,
@@ -370,6 +370,7 @@ export class FieldsTabComponent
   addbottom() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowBottom = {
+        FieldID: this.generateUniqueFieldID(),
         Criteria: '',
         ResponseValidation: { OID: null, Name: '', Code: '' },
         Active: true,
@@ -399,6 +400,7 @@ export class FieldsTabComponent
   addselected(rowIndex) {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowSelected = {
+        FieldID: this.generateUniqueFieldID(),
         Criteria: '',
         ResponseValidation: { OID: null, Name: '', Code: '' },
         Active: true,
@@ -689,5 +691,12 @@ export class FieldsTabComponent
       fieldRowData?.Criteria === 'Facility' &&
       fieldRowData?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT'
     );
+  }
+
+  /**
+   * This method is used to get the uniqueFieldID when we create a new row
+   */
+  generateUniqueFieldID() {
+    return this.formDefinitionService.ReturnMax(this.fieldsData);
   }
 }
