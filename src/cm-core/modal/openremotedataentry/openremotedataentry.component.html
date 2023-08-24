@@ -56,6 +56,7 @@
                   (addRemoteDataEntryButton || functionCodeFocusDefinition) && theForm.controls.rdeName.errors
                 "
                 maxlength="35"
+                [showMaxLengthError]="false"
                 ngDefaultControl
                 (input)="cmFunction?.FunctionCode === 'FD' ? cmTextInputVal() : false"
                 (cleared)="cmFunction?.FunctionCode === 'FD' ? cmTextCleared() : false"
@@ -82,10 +83,13 @@
               ></cm-dictionary>
             </div>
           </div>
-          <div class="col align-self-start ms-3"
+          <div
+            class="col align-self-start ms-3"
             [ngClass]="{
-              'width-add-content':cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition,
-              'col-md-2': !(cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition)}">
+              'width-add-content': cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition,
+              'col-md-2': !(cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition)
+            }"
+          >
             <button
               type="button"
               [tooltip]="'Add'"

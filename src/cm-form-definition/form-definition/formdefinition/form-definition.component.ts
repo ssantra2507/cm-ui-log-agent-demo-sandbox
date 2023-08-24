@@ -101,6 +101,7 @@ export class FormDefinitionComponent
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
+  public isUserFieldDefinition = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -315,6 +316,9 @@ export class FormDefinitionComponent
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
           this.type = response.Type;
+          if (this.functionCode === MidasFunctions.ESD) {
+            this.isUserFieldDefinition = true;
+          }
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
           this.rDESaveText = response.RDESaveText;
