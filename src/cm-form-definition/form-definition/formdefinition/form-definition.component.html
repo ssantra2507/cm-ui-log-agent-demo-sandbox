@@ -39,23 +39,34 @@
               <div class="row">
                 <div class="col-9">
                   <div class="row">
-                    <div class="col-auto definition-name">
+                    <div class="col-auto definition-name pe-2 p-ps-2">
                       {{ name }}
                     </div>
-                    <div class="col-auto secondary-content" *ngIf="functionCode !== 'ESD'">|</div>
-                    <div class="col-auto secondary-content" *ngIf="functionCode !== 'ESD'">
+                    <div class="col-auto secondary-content pt-2 pr-2 pb-0 pl-2" *ngIf="functionCode !== 'ESD'">|</div>
+                    <div
+                      class="col-auto secondary-content pt-2 pr-0 pb-0 pl-0 ps-0 pe-0"
+                      *ngIf="functionCode !== 'ESD'"
+                    >
                       {{ deftype }}
                     </div>
-                    <div class="col-auto pl-4">
+                    <div class="col-auto">
                       <div class="row row-cols-4">
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="draft">Draft</div>
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="authentication">
+                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
+                          Draft
+                        </div>
+                        <div
+                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                          *ngIf="authentication"
+                        >
                           Authorization
                         </div>
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="displayDeactivatedItems">
+                        <div
+                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                          *ngIf="displayDeactivatedItems"
+                        >
                           Display deactivated items
                         </div>
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="preview">
+                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="preview">
                           Disable rules in preview
                         </div>
                       </div>
@@ -63,7 +74,7 @@
                   </div>
                 </div>
                 <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
-                  <div class="enableEditBInfo px-4 col-auto">
+                  <div class="enableEditBInfo px-4 p-pe-4 col-auto">
                     <sympl-icon-button
                       id="editbasiclnk"
                       (click)="enableEditBInfo()"
