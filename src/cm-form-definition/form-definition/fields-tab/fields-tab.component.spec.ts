@@ -29,7 +29,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-fdescribe('FieldsTabComponent', () => {
+describe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
@@ -1640,14 +1640,14 @@ fdescribe('FieldsTabComponent', () => {
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
 
-  // it('should return true if fieldData is saved and of type GRID', () => {
-  //   const fieldData = {
-  //     Saved: true,
-  //     ResponseValidation: { Name: 'GRID' },
-  //   };
-  //   const result = component['isResponseTypeDisabled'](fieldData);
-  //   expect(result).toBe(true);
-  // });
+  it('should return true if fieldData is saved and of type GRID', () => {
+    const fieldData = {
+      Saved: true,
+      ResponseValidation: { Name: 'GRID' },
+    };
+    const result = component['isResponseTypeDisabled'](fieldData);
+    expect(result).toBe(true);
+  });
 
   it('should remove MemberOf data from the field if fieldName matches', () => {
     const fieldName = 'FieldName1';
@@ -1963,39 +1963,39 @@ fdescribe('FieldsTabComponent', () => {
     expect(result).toBe(true);
   });
 
-  // it('should toggle isCustomize property to true and trigger click', () => {
-  //   // Arrange
-  //   component.fieldsData = [{ isCustomize: false }, { isCustomize: false }];
-  //   const rowInd = 0;
-  //   const btnName = 'btnName' + rowInd;
-  //   const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-  //   spyOn(document, 'getElementById').and.returnValue(eleMock);
+  it('should toggle isCustomize property to true and trigger click', () => {
+    // Arrange
+    component.fieldsData = [{ isCustomize: false }, { isCustomize: false }];
+    const rowInd = 0;
+    const btnName = 'btnName' + rowInd;
+    const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    spyOn(document, 'getElementById').and.returnValue(eleMock);
 
-  //   // Act
-  //   component.onClickCustomize(rowInd);
+    // Act
+    component.onClickCustomize(rowInd);
 
-  //   // Assert
-  //   expect(document.getElementById).toHaveBeenCalledWith(btnName);
-  //   expect(eleMock.click).toHaveBeenCalled();
-  //   expect(component.fieldsData[rowInd].isCustomize).toBe(true);
-  // });
+    // Assert
+    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(eleMock.click).toHaveBeenCalled();
+    expect(component.fieldsData[rowInd].isCustomize).toBe(true);
+  });
 
-  // it('should toggle isCustomize property to false and trigger click', () => {
-  //   // Arrange
-  //   component.fieldsData = [{ isCustomize: true }, { isCustomize: true }];
-  //   const rowInd = 1;
-  //   const btnName = 'btnName' + rowInd;
-  //   const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-  //   spyOn(document, 'getElementById').and.returnValue(eleMock);
+  it('should toggle isCustomize property to false and trigger click', () => {
+    // Arrange
+    component.fieldsData = [{ isCustomize: true }, { isCustomize: true }];
+    const rowInd = 1;
+    const btnName = 'btnName' + rowInd;
+    const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    spyOn(document, 'getElementById').and.returnValue(eleMock);
 
-  //   // Act
-  //   component.onClickCustomize(rowInd);
+    // Act
+    component.onClickCustomize(rowInd);
 
-  //   // Assert
-  //   expect(document.getElementById).toHaveBeenCalledWith(btnName);
-  //   expect(eleMock.click).toHaveBeenCalled();
-  //   expect(component.fieldsData[rowInd].isCustomize).toBe(false);
-  // });
+    // Assert
+    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(eleMock.click).toHaveBeenCalled();
+    expect(component.fieldsData[rowInd].isCustomize).toBe(false);
+  });
 
   it('should not call onClickCustomize() for an unknown menuItemKey', () => {
     // Arrange
