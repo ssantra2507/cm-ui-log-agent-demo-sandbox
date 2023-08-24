@@ -21,6 +21,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { fieldsTabComponentText, warningMessages } from 'src/cm-core/classes/constant';
 import { SelectItem } from 'primeng/api';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 class TestFieldsTabComponent extends FieldsTabComponent {
   public addTopsubscription = this.addTopsubscription;
@@ -861,6 +862,27 @@ describe('FieldsTabComponent', () => {
       expect(component.isRDE).toBe(true);
     });
 
+    it('should set FD is true ', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'FD';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isFD).toEqual(true);
+    });
+    it('should set ESD is true ', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'ESD';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isESD).toEqual(true);
+    });
+
     it(`Should call add bottom If its a new form`, () => {
       component.fieldsData = [];
       spyOn(component, 'addbottom');
@@ -1105,6 +1127,20 @@ describe('FieldsTabComponent', () => {
 
       // Assert
       expect(component.checkDuplicateEntry).toBeTruthy();
+    });
+    it('should checkDuplicateEntry with empty data', () => {
+      component.fieldsData = [];
+      const obj = {
+        Criteria: 'test',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+      };
+      spyOn(component, 'updateFieldMemberOfListData');
+      component.checkDuplicateEntry(obj);
+      expect(component.updateFieldMemberOfListData).toHaveBeenCalled();
     });
   });
   describe(`check noInvalidCacheCharacters `, () => {
@@ -2050,5 +2086,27 @@ describe('FieldsTabComponent', () => {
     component.onRowReorder(mockEvent);
     // Assert
     expect(component.selectedIndex).toBe(2);
+  });
+
+  it('active disbaled: its should retrun false, if field not mandatory', () => {
+    component.isRDE = true;
+    const fieldRowData = {
+      LocationToStore: '132',
+      Mandatory: false,
+      Readonly: false,
+    };
+    const active = component['isActiveDisabled'](fieldRowData);
+    expect(active).toEqual(false);
+  });
+  it('fieldFacilityCheck: its should retrun false, if response type is not equal to DROP DOWN SINGLE SELECT', () => {
+    component.isRDE = true;
+    const fieldRowData = {
+      Criteria: 'Facility',
+      ResponseValidation: {
+        Name: 'TEXT',
+      },
+    };
+    const active = component['fieldFacilityCheckForRDE'](fieldRowData);
+    expect(active).toEqual(false);
   });
 });
