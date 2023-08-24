@@ -679,7 +679,24 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       this.retrunVal = true;
     }
     this.inputChange.emit(this.counter);
-    this.cutChange.emit(this.counter);
     return this.retrunVal;
+  }
+
+  /** cut method to change the char count in ipad */
+  public cutCharChange($event) {
+    const textArea = $event.target?.value;
+    const selectedText = textArea.value.substring(textArea.selectionStart, textArea.selectionEnd);
+
+    // Use Clipboard API to write data to clipboard
+    navigator.clipboard
+      .writeText(selectedText)
+      .then(() => {
+        // Remove the selected text from the textarea
+        textArea.setRangeText('', textArea.selectionStart, textArea.selectionEnd, 'end');
+      })
+      .catch((error) => {
+        console.error('Error copying text: ', error);
+      });
+    this.cutChange.emit(this.counter);
   }
 }

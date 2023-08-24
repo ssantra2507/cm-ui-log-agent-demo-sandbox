@@ -9,8 +9,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 export class TextcharcountComponent {
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   public maxlen: number = 32500;
-  @Input() placeHolder = '';
-
+  @Input() textHolder = '';
   spellCheckerInit = false;
   public counter: string = `0/${this.maxlen} characters`;
 
