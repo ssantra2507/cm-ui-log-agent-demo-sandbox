@@ -2318,10 +2318,11 @@ export class WorklistComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  /** Loads Help Documentation */
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+   /** Loads Help Documentation */
+   loadHelpDocument() {
+    this.helpService.loadHelpDocument('Worklist_SmartTrackWorklist');
   }
+
 
   /** Formats Patient Name for display purposes
    * @param worklist is the worklist item

@@ -345,6 +345,6 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
    * Loads Help Documentation
    */
   public loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('ChangePassword_ChangePW');
   }
 }

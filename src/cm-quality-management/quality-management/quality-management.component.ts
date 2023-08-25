@@ -1426,4 +1426,10 @@ export class QualityManagementComponent
       this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog);
     }
   }
+  /**
+   * Loads Help Documentation
+   */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('QualityManagement_QM');
+  }
 }

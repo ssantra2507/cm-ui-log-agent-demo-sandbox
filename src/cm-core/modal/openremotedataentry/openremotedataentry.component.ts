@@ -352,7 +352,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
 
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
   /** Adding list of focus definition types to a variable to select */
   private getFocusDefinitionType() {

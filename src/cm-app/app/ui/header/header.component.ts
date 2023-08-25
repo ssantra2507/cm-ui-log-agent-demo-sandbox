@@ -349,7 +349,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           icon: PrimeIcons.QUESTION_CIRCLE,
           tooltip: 'Show Online Help',
           command: () => {
-            this.helpService.loadHelpDocument('', '', 'CareMgmt');
+            this.helpService.loadHelpDocument('');
           },
         },
         {

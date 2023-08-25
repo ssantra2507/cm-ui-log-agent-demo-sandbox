@@ -833,4 +833,10 @@ export class QualityReviewComponent
       return null;
     };
   }
+   /**
+   * Loads Help Documentation
+   */
+   public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('QMReview_QMReview');
+  }
 }

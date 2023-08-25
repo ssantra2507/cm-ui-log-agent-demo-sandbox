@@ -544,7 +544,7 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
 
   /** Loads Help Documentation */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('FocusProcess_ProcessFocusEpisodeLookup');
   }
 
   /** Returns the control type needed to service a provided focus control

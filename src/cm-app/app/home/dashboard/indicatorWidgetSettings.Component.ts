@@ -230,7 +230,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
 
   /** Loads Help Documentation*/
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
 
   /**Refrence to validationError method from Utilities to be used from template */

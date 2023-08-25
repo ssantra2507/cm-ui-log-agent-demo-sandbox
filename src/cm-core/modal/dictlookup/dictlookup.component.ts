@@ -540,12 +540,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.dictLookupRef.hide();
   }
 
-  /**
-   * Loads Help Documentation
-   */
-  public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
-  }
+  
 
   /**
    * Get scrollable grid height

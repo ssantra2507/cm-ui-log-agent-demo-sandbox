@@ -36,6 +36,6 @@ export class FieldRulesMessageComponent implements OnInit {
 
   /** Loads Help Documentation */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
 }

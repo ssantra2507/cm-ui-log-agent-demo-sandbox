@@ -577,7 +577,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('FileLink_LinkFiles');
   }
 
   private validateFileType(fileList: FileList) {
