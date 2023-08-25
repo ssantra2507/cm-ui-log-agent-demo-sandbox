@@ -431,10 +431,10 @@ export class FormEntryComponent
     });
   }
 
-  /** Loads Help Documentation */
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
-  }
+ /** Loads Help Documentation */
+ loadHelpDocument() {
+  this.helpService.loadHelpDocument('Entry');
+}
 
   /** attachFiles */
   AttachFiles() {

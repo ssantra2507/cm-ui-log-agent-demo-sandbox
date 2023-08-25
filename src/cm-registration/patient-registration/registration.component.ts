@@ -1178,4 +1178,10 @@ export class RegistrationComponent
   public insuranceDependentGridClicked(twistyIconClicked: boolean): void {
     this.isInsuranceDependentGridExpanded = twistyIconClicked;
   }
+   /**
+   * Loads Help Documentation
+   */
+   loadHelpDocument() {
+    this.helpService.loadHelpDocument('PatientRegistration_PatReg');
+  }
 }

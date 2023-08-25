@@ -130,7 +130,7 @@ export class AddWidgetComponent implements OnInit {
   /** Loads Help Documentation*/
 
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
   /** Validates the Widget Setting form and disable the OK button if the Widget Setting Form is  not Valid */
   public disableOK(): boolean {

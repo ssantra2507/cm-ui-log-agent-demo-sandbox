@@ -189,4 +189,10 @@ export class DrugTherapyComponent extends ModuleComponent<DrugTherapy, DrugThera
     this.extScreenData = storedData.extScreenData;
     this.patient = storedData.patient;
   }
+   /**
+   * Loads Help Documentation
+   */
+   public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('QualityManagement_QM');
+  }
 }

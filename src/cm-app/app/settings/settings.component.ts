@@ -154,7 +154,7 @@ export class SettingsComponent implements OnInit {
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('Options_Options');
   }
   /** encrypt the password string
    @param data : Clients only Web site (COW) password.
