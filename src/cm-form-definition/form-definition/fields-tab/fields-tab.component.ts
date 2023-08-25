@@ -636,7 +636,9 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    const element = elementRef?.editableColumn?.el?.nativeElement?.children[0]?.children[0];
+    console.log(elementRef);
+
+    const element = elementRef?.children[0]?.children[0];
     return element?.offsetWidth >= element?.scrollWidth;
   }
   /*

@@ -68,9 +68,10 @@
               [container]="isTabDevice ? null : 'body'"
               [isDisabled]="disableTooltip(Name)"
               [ngClass]="isFieldNameDisabled(definitionGridData) ? 'disabled' : ''"
+              #Name
             >
               <span>
-                <p-cellEditor #Name *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
+                <p-cellEditor *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
                   <ng-template pTemplate="input">
                     <input
                       type="text"
@@ -109,12 +110,10 @@
               [container]="isTabDevice ? null : 'body'"
               [isDisabled]="disableTooltip(ResponseType)"
               [ngClass]="isResponseTypeDisabled(definitionGridData) ? 'disabled' : ''"
+              #ResponseType
             >
               <span>
-                <p-cellEditor
-                  #ResponseType
-                  *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate"
-                >
+                <p-cellEditor *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate">
                   <ng-template pTemplate="input">
                     <p-dropdown
                       appendTo="body"
@@ -168,9 +167,10 @@
               placement="top"
               [isDisabled]="disableTooltip(MemberOf)"
               [ngClass]="isMemberDisabled(definitionGridData) ? 'disabled' : ''"
+              #MemberOf
             >
               <span>
-                <p-cellEditor #MemberOf *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
+                <p-cellEditor *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
                   <ng-template pTemplate="input">
                     <p-dropdown
                       [options]="filterMemberOfDataList(definitionGridData)"
