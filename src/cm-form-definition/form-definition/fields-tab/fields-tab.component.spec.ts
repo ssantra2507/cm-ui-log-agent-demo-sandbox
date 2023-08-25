@@ -1973,7 +1973,8 @@ describe('FieldsTabComponent', () => {
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
     spyOn(document, 'querySelector').and.returnValue(eleMock);
     // Act
-    component.onClickCustomize(rowInd);
+    component.onClickCustomize(rowInd, false);
+
     // Assert
     expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
@@ -1990,7 +1991,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'querySelector').and.returnValue(eleMock);
 
     // Act
-    component.onClickCustomize(rowInd);
+    component.onClickCustomize(rowInd, false);
 
     // Assert
     expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);

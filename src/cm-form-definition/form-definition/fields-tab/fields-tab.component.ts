@@ -327,19 +327,35 @@ export class FieldsTabComponent
 
         return;
       case 'Customize':
-        this.onClickCustomize(rowIndex);
+        this.onClickCustomize(rowIndex, false);
         this.selectedField = rowIndex;
         return;
     }
   }
-  onClickCustomize(rowInd) {
+
+  onClickCustomize(rowInd, methodType: boolean) {
+    let expandedRowIndexNum;
+    let checkIsCustomize = this.fieldsData.some((fieldsValue, index) => {
+      expandedRowIndexNum = index;
+      return fieldsValue.isCustomize === true;
+    });
+
+    if (checkIsCustomize && !methodType) {
+      delete this.fieldsData[expandedRowIndexNum].isCustomize;
+      this.onClickOfToggleBtn(expandedRowIndexNum);
+    }
+
+    this.onClickOfToggleBtn(rowInd);
+    this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
+    //to select the row for which the Customize button is clicked
+    this.selectedField = rowInd;
+  }
+
+  onClickOfToggleBtn(rowInd) {
     let strBtnName: string = 'btnName' + rowInd;
     const btnSelector = `#${strBtnName}`;
     const elementValue: HTMLElement = document.querySelector(btnSelector);
     elementValue.click();
-    this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
-    //to select the row for which the Customize button is clicked
-    this.selectedField = rowInd;
   }
 
   addtop() {
