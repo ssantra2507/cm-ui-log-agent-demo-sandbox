@@ -636,8 +636,6 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    console.log(elementRef);
-
     const element = elementRef?.children[0]?.children[0];
     return element?.offsetWidth >= element?.scrollWidth;
   }
