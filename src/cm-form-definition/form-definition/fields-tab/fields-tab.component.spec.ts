@@ -1936,7 +1936,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'getElementById').and.returnValue(eleMock);
 
     // Act
-    component.onClickCustomize(rowInd);
+    component.onClickCustomize(rowInd, false);
 
     // Assert
     expect(document.getElementById).toHaveBeenCalledWith(btnName);
@@ -1953,7 +1953,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'getElementById').and.returnValue(eleMock);
 
     // Act
-    component.onClickCustomize(rowInd);
+    component.onClickCustomize(rowInd, true);
 
     // Assert
     expect(document.getElementById).toHaveBeenCalledWith(btnName);
