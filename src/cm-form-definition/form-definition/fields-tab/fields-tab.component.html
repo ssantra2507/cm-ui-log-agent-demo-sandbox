@@ -61,6 +61,7 @@
               pEditableColumn
               class="col-field-name-width"
               [tooltip]="definitionGridData?.Criteria"
+              containerClass="customTooltip"
               [isTextControl]="true"
               [adaptivePosition]="false"
               appLongPress
@@ -102,6 +103,7 @@
               pEditableColumn
               class="col-response-type-width responseTypeColor"
               [tooltip]="definitionGridData?.ResponseValidation['Name']"
+              containerClass="customTooltip"
               [isTextControl]="true"
               [adaptivePosition]="false"
               appLongPress
@@ -161,6 +163,7 @@
               *ngIf="definitionGridData?.MemberOf"
               class="col-member-of-width"
               [tooltip]="definitionGridData?.MemberOf['Name']"
+              containerClass="customTooltip"
               [isTextControl]="true"
               [adaptivePosition]="false"
               appLongPress

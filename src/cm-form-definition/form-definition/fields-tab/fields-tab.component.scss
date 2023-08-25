@@ -468,3 +468,16 @@ span.hasTexError.text-invalid {
 .disabled-font-color {
   color: var(--alloy-alias-color-text-subtle);
 }
+
+.customTooltip {
+  top: 17px !important;
+  .tooltip-inner {
+    background-color: $tooltip-background-color !important;
+    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 2px;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
+}
