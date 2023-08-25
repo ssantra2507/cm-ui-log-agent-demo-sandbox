@@ -92,7 +92,7 @@
           </div>
           <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
             <div class="col-12">
-              <div class="row pb-3">
+              <div class="row pb-0">
                 <div class="col-6 pr-0">
                   <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
                   <cm-text
@@ -103,6 +103,7 @@
                     [disabled]="isEsd"
                     [readonly]="isEsd"
                     maxlength="35"
+                    [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
                   <span class="text-invalid">
@@ -185,7 +186,7 @@
                       (click)="applyChange()"
                       text="Apply"
                       icon="si-check-circle"
-                      [disabled]="!theForm?.controls?.name?.valid"
+                      [disabled]="!theForm?.controls?.name?.valid && !isUserFieldDefinition"
                       type="button"
                     >
                     </sympl-secondary-button>

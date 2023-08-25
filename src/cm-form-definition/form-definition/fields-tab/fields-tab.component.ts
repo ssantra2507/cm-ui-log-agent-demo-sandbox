@@ -592,7 +592,7 @@ export class FieldsTabComponent
     isResponseDisable =
       fieldData.ReadOnly ||
       (fieldData.LocationToStore &&
-        this.formDefinitionService?.checkValidity(
+        !this.formDefinitionService?.checkValidity(
           fieldData?.ResponseValidation?.Name,
           'ExcludeFromActiveResponseType'
         )) ||
