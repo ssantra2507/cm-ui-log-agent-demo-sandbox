@@ -1542,6 +1542,12 @@ $typeahead-z: var(--typeahead-z);
     height: 16vh;
     width: 100% !important;
     min-width: 100% !important;
+    resize: none;
+  }
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid $mediumgrey !important;
+    box-shadow: none;
   }
 }
 
@@ -1560,5 +1566,6 @@ $typeahead-z: var(--typeahead-z);
     height: 16vh;
     width: 100% !important;
     min-width: 100% !important;
+    resize: none;
   }
 }
