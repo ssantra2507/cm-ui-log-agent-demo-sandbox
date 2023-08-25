@@ -321,7 +321,7 @@
               <sympl-tab name="Form"> Form </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
-                <cm-app-rde-save-options-tab></cm-app-rde-save-options-tab>
+                <cm-app-rde-save-options-tab [ngClass]="scrollbarRDE"></cm-app-rde-save-options-tab>
               </sympl-tab>
             </sympl-tabs>
           </div>

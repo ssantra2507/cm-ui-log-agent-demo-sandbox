@@ -359,6 +359,7 @@ export class FormDefinitionComponent
     this.formDefinitionService.updateClassNameprev(className);
   }
   textareaQulifying = 'textarea-comment';
+  scrollbarRDE = 'textarea-overflow';
 
   containerClass = 'container-height';
   public applyChange(): void {
@@ -377,6 +378,7 @@ export class FormDefinitionComponent
     this.toggleFieldWrapperClass('field-wrapper');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.textareaQulifying = 'textarea-comment';
+    this.scrollbarRDE = 'textarea-overflow';
     this.setBreadCrumbValues();
   }
   public enableEditBInfo(): void {
@@ -384,6 +386,7 @@ export class FormDefinitionComponent
     this.isEditBInfo = true;
     this.containerClass = 'container-height-small';
     this.textareaQulifying = 'textarea-comment-small';
+    this.scrollbarRDE = 'textarea-overflow-small';
     this.toggleFieldWrapperClass('field-wrapper-small');
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
