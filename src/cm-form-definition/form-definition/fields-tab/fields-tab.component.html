@@ -121,8 +121,8 @@
                       [options]="getResponseTypes(definitionGridData)"
                       [(ngModel)]="definitionGridData.ResponseValidation['Name']"
                       [placeholder]="
-                        definitionGridData.ResponseValidation['Name']
-                          ? definitionGridData.ResponseValidation['Name']
+                        definitionGridData?.ResponseValidation['Name']
+                          ? definitionGridData?.ResponseValidation['Name']
                           : 'Response Type'
                       "
                       (onChange)="responseTypeChange(definitionGridData)"
@@ -177,7 +177,7 @@
                       appendTo="body"
                       [(ngModel)]="definitionGridData.MemberOf['Name']"
                       [placeholder]="
-                        definitionGridData.MemberOf['Name'] ? definitionGridData.MemberOf['Name'] : 'Member of'
+                        definitionGridData?.MemberOf['Name'] ? definitionGridData?.MemberOf['Name'] : 'Member of'
                       "
                       panelStyleClass="tabFieldsDropDown"
                       [disabled]="isMemberDisabled(definitionGridData)"
