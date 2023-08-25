@@ -1953,7 +1953,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'getElementById').and.returnValue(eleMock);
 
     // Act
-    component.onClickCustomize(rowInd, true);
+    component.onClickCustomize(rowInd, false);
 
     // Assert
     expect(document.getElementById).toHaveBeenCalledWith(btnName);
