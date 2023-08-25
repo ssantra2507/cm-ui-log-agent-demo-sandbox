@@ -711,4 +711,18 @@ describe('RdeDefinitionService', () => {
     const result = service.checkValidity(resType, filterList);
     expect(result).toBe(false);
   });
+
+  describe('ReturnMax', () => {
+    it('should return the max FieldID + 1', () => {
+      const fieldsData = [{ FieldID: 1 }, { FieldID: 5 }, { FieldID: 3 }];
+      const result = service.ReturnMax(fieldsData);
+      expect(result).toEqual(6);
+    });
+
+    it('should return the max FieldID + 1 when IDs are not sequential', () => {
+      const fieldsData = [{ FieldID: 100 }, { FieldID: 53 }, { FieldID: 200 }];
+      const result = service.ReturnMax(fieldsData);
+      expect(result).toEqual(201);
+    });
+  });
 });

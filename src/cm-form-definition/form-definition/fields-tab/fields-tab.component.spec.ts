@@ -1363,6 +1363,7 @@ describe('FieldsTabComponent', () => {
   it('should add a new row at the top of fieldsData array', () => {
     // Arrange
     const newRow = {
+      FieldID: component.generateUniqueFieldID(),
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
       Active: true,
@@ -1383,6 +1384,7 @@ describe('FieldsTabComponent', () => {
   it('should add a new row at the bottom of fieldsData array', () => {
     // Arrange
     const newRow = {
+      FieldID: component.generateUniqueFieldID(),
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
       Active: true,
@@ -1400,10 +1402,10 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
 
-  it('should add a new row at the beginning when rowIndex is 0', () => {
+  it('should add a new row at the beginning when fieldsData is empty', () => {
     // Arrange
-    const rowIndex = 0;
-    const newRow = {
+    const newRowTop = {
+      FieldID: 1,
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
       Active: true,
@@ -1414,10 +1416,10 @@ describe('FieldsTabComponent', () => {
     const initialFieldsDataLength = component.fieldsData.length;
 
     // Act
-    component.addselected(rowIndex);
+    component.addtop();
 
     // Assert
-    expect(component.fieldsData[rowIndex]).toEqual(newRow);
+    expect(component.fieldsData[0]).toEqual(newRowTop);
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
 
@@ -1963,38 +1965,38 @@ describe('FieldsTabComponent', () => {
     expect(result).toBe(true);
   });
 
-  it('should toggle isCustomize property to true and trigger click', () => {
+  it('should toggle isCustomize property to true, trigger click, and update selectedField', () => {
     // Arrange
     component.fieldsData = [{ isCustomize: false }, { isCustomize: false }];
     const rowInd = 0;
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-    spyOn(document, 'getElementById').and.returnValue(eleMock);
-
+    spyOn(document, 'querySelector').and.returnValue(eleMock);
     // Act
     component.onClickCustomize(rowInd);
-
     // Assert
-    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
     expect(component.fieldsData[rowInd].isCustomize).toBe(true);
+    expect(component.selectedField).toBe(rowInd);
   });
 
-  it('should toggle isCustomize property to false and trigger click', () => {
+  it('should toggle isCustomize property and trigger click', () => {
     // Arrange
-    component.fieldsData = [{ isCustomize: true }, { isCustomize: true }];
+    component.fieldsData = [{ isCustomize: false }, { isCustomize: true }];
     const rowInd = 1;
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-    spyOn(document, 'getElementById').and.returnValue(eleMock);
+    spyOn(document, 'querySelector').and.returnValue(eleMock);
 
     // Act
     component.onClickCustomize(rowInd);
 
     // Assert
-    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
     expect(component.fieldsData[rowInd].isCustomize).toBe(false);
+    expect(component.selectedField).toBe(rowInd);
   });
 
   it('should not call onClickCustomize() for an unknown menuItemKey', () => {
