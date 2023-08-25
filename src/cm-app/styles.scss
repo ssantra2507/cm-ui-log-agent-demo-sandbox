@@ -1478,6 +1478,17 @@ body .p-dropdown .p-dropdown-trigger {
     min-width: 100% !important;
     height: calc(100vh - 436px) !important;
     min-height: calc(100vh - 436px) !important;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+      @media (orientation: portrait), (orientation: landscape) {
+        height: calc(100vh - 467px) !important;
+        min-height: calc(100vh - 467px) !important;
+      }
+    }
+  }
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid $mediumgrey !important;
+    box-shadow: none;
   }
 }
 
@@ -1488,6 +1499,12 @@ body .p-dropdown .p-dropdown-trigger {
     min-width: 100% !important;
     height: calc(100vh - 495px) !important;
     min-height: calc(100vh - 495px) !important;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+      @media (orientation: portrait), (orientation: landscape) {
+        height: calc(100vh - 528px) !important;
+        min-height: calc(100vh - 528px) !important;
+      }
+    }
   }
 }
 .quick-menu-align {
@@ -1508,4 +1525,40 @@ $typeahead-z: var(--typeahead-z);
 
 .typeahead-dropdown-menu {
   transform: translate3d($typeahead-x, $typeahead-y, $typeahead-z) !important;
+}
+
+.textarea-overflow {
+  overflow-y: scroll;
+  position: relative;
+  height: 55vh;
+  display: block;
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    @media (orientation: portrait), (orientation: landscape) {
+      height: 46vh !important;
+    }
+  }
+  textarea,
+  iframe {
+    height: 16vh;
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+}
+
+.textarea-overflow-small {
+  overflow-y: scroll;
+  position: relative;
+  height: 48vh;
+  display: block;
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    @media (orientation: portrait), (orientation: landscape) {
+      height: 38vh !important;
+    }
+  }
+  textarea,
+  iframe {
+    height: 16vh;
+    width: 100% !important;
+    min-width: 100% !important;
+  }
 }

@@ -21,6 +21,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { fieldsTabComponentText, warningMessages } from 'src/cm-core/classes/constant';
 import { SelectItem } from 'primeng/api';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 class TestFieldsTabComponent extends FieldsTabComponent {
   public addTopsubscription = this.addTopsubscription;
@@ -861,6 +862,27 @@ describe('FieldsTabComponent', () => {
       expect(component.isRDE).toBe(true);
     });
 
+    it('should set FD is true ', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'FD';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isFD).toEqual(true);
+    });
+    it('should set ESD is true ', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'ESD';
+        }
+      });
+      component.ngOnInit();
+      expect(component.isESD).toEqual(true);
+    });
+
     it(`Should call add bottom If its a new form`, () => {
       component.fieldsData = [];
       spyOn(component, 'addbottom');
@@ -1106,6 +1128,20 @@ describe('FieldsTabComponent', () => {
       // Assert
       expect(component.checkDuplicateEntry).toBeTruthy();
     });
+    it('should checkDuplicateEntry with empty data', () => {
+      component.fieldsData = [];
+      const obj = {
+        Criteria: 'test',
+        ResponseValidation: { OID: null, Name: '', Code: '' },
+        Active: true,
+        MemberOf: { Name: '' },
+        IsNew: true,
+        IsValid: false,
+      };
+      spyOn(component, 'updateFieldMemberOfListData');
+      component.checkDuplicateEntry(obj);
+      expect(component.updateFieldMemberOfListData).toHaveBeenCalled();
+    });
   });
   describe(`check noInvalidCacheCharacters `, () => {
     it('should  check noInvalidCacheCharacters', () => {
@@ -1327,6 +1363,7 @@ describe('FieldsTabComponent', () => {
   it('should add a new row at the top of fieldsData array', () => {
     // Arrange
     const newRow = {
+      FieldID: component.generateUniqueFieldID(),
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
       Active: true,
@@ -1347,6 +1384,7 @@ describe('FieldsTabComponent', () => {
   it('should add a new row at the bottom of fieldsData array', () => {
     // Arrange
     const newRow = {
+      FieldID: component.generateUniqueFieldID(),
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
       Active: true,
@@ -1364,10 +1402,10 @@ describe('FieldsTabComponent', () => {
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
 
-  it('should add a new row at the beginning when rowIndex is 0', () => {
+  it('should add a new row at the beginning when fieldsData is empty', () => {
     // Arrange
-    const rowIndex = 0;
-    const newRow = {
+    const newRowTop = {
+      FieldID: 1,
       Criteria: '',
       ResponseValidation: { OID: null, Name: '', Code: '' },
       Active: true,
@@ -1378,10 +1416,10 @@ describe('FieldsTabComponent', () => {
     const initialFieldsDataLength = component.fieldsData.length;
 
     // Act
-    component.addselected(rowIndex);
+    component.addtop();
 
     // Assert
-    expect(component.fieldsData[rowIndex]).toEqual(newRow);
+    expect(component.fieldsData[0]).toEqual(newRowTop);
     expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
   });
 
@@ -1927,38 +1965,39 @@ describe('FieldsTabComponent', () => {
     expect(result).toBe(true);
   });
 
-  it('should toggle isCustomize property to true and trigger click', () => {
+  it('should toggle isCustomize property to true, trigger click, and update selectedField', () => {
     // Arrange
     component.fieldsData = [{ isCustomize: false }, { isCustomize: false }];
     const rowInd = 0;
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-    spyOn(document, 'getElementById').and.returnValue(eleMock);
-
+    spyOn(document, 'querySelector').and.returnValue(eleMock);
     // Act
     component.onClickCustomize(rowInd, false);
 
     // Assert
-    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
     expect(component.fieldsData[rowInd].isCustomize).toBe(true);
+    expect(component.selectedField).toBe(rowInd);
   });
 
-  it('should toggle isCustomize property to false and trigger click', () => {
+  it('should toggle isCustomize property and trigger click', () => {
     // Arrange
-    component.fieldsData = [{ isCustomize: true }, { isCustomize: true }];
+    component.fieldsData = [{ isCustomize: false }, { isCustomize: true }];
     const rowInd = 1;
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
-    spyOn(document, 'getElementById').and.returnValue(eleMock);
+    spyOn(document, 'querySelector').and.returnValue(eleMock);
 
     // Act
     component.onClickCustomize(rowInd, false);
 
     // Assert
-    expect(document.getElementById).toHaveBeenCalledWith(btnName);
+    expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
     expect(component.fieldsData[rowInd].isCustomize).toBe(false);
+    expect(component.selectedField).toBe(rowInd);
   });
 
   it('should not call onClickCustomize() for an unknown menuItemKey', () => {
@@ -2050,5 +2089,27 @@ describe('FieldsTabComponent', () => {
     component.onRowReorder(mockEvent);
     // Assert
     expect(component.selectedIndex).toBe(2);
+  });
+
+  it('active disbaled: its should retrun false, if field not mandatory', () => {
+    component.isRDE = true;
+    const fieldRowData = {
+      LocationToStore: '132',
+      Mandatory: false,
+      Readonly: false,
+    };
+    const active = component['isActiveDisabled'](fieldRowData);
+    expect(active).toEqual(false);
+  });
+  it('fieldFacilityCheck: its should retrun false, if response type is not equal to DROP DOWN SINGLE SELECT', () => {
+    component.isRDE = true;
+    const fieldRowData = {
+      Criteria: 'Facility',
+      ResponseValidation: {
+        Name: 'TEXT',
+      },
+    };
+    const active = component['fieldFacilityCheckForRDE'](fieldRowData);
+    expect(active).toEqual(false);
   });
 });
