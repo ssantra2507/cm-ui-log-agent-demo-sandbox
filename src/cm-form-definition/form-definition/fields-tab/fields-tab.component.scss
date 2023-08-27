@@ -399,17 +399,16 @@ span.hasTexError.text-invalid {
     width: 18px;
     height: 18px;
     position: relative;
-    left: 1px;
-    top: 3px;
+    left: 0.1rem;
+    top: 0.2rem;
   }
   .custom-control-label-M {
     font-weight: 400;
-    padding: 5px 19px 0px 9px;
     color: var(--alloy-alias-color-text-default);
   }
 }
 .customizeborder {
-  border-radius: 2px 2px 0 0 !important;
+  border-radius: 0.13rem 0.13rem 0 0 !important;
 }
 
 .tab-height {
