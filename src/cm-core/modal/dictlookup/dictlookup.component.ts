@@ -540,8 +540,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.dictLookupRef.hide();
   }
 
-  
-
   /**
    * Get scrollable grid height
    * @returns string scrollable div height
