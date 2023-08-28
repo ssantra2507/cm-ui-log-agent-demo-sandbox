@@ -121,11 +121,6 @@ export class FieldsTabComponent
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
-    this.items = [
-      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-      { text: 'Customize row', icon: 'pi si-edit', key: 'Customize' },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-    ];
     this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = className;
     });
@@ -216,6 +211,21 @@ export class FieldsTabComponent
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
     }
+    if (!this.fieldsData.find((fieldData) => fieldData.quickMenuItems)) {
+      this.setQuickMenuItems();
+    }
+  }
+  // Context Menu value are setting here.
+  private setQuickMenuItems() {
+    let newquickMenuItems = [];
+    this.fieldsData.forEach((each, index) => {
+      newquickMenuItems = [
+        { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+        { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: this.isResponseTypeDisabled(each) },
+        { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+      ];
+      this.fieldsData[index]['quickMenuItems'] = newquickMenuItems;
+    });
   }
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
