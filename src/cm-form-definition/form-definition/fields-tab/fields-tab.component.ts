@@ -184,13 +184,14 @@ export class FieldsTabComponent
   // Context Menu value are setting here.
   private setQuickMenuItems() {
     let newquickMenuItems = [];
+    let quickMenuItems = 'quickMenuItems';
     this.fieldsData.forEach((each, index) => {
       newquickMenuItems = [
         { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
         { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: this.isResponseTypeDisabled(each) },
         { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
       ];
-      this.fieldsData[index]['quickMenuItems'] = newquickMenuItems;
+      this.fieldsData[index][quickMenuItems] = newquickMenuItems;
     });
   }
 
