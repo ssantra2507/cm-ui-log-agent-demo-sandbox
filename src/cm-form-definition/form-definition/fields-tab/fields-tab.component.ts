@@ -664,7 +664,7 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    const element = elementRef?.children[0]?.children[0];
+    const element = elementRef?.querySelector('p-cellEditor');
     return element?.offsetWidth >= element?.scrollWidth;
   }
   /*
