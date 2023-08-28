@@ -49,6 +49,7 @@
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="definitionGridData"
             [pReorderableRow]="index"
+            [ngClass]="definitionGridData.isCustomize ? 'customizeborder' : ''"
             [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
           >
             <td class="p-1 re-order-icon-column">
@@ -231,7 +232,7 @@
                 <div class="grid">
                   <div class="header-Customizations pt-1 pl-3">Customizations</div>
                   <div>
-                    <div class="checkbox-text Mandatory-checkbox">
+                    <div class="checkbox-text pt-1">
                       <input
                         type="checkbox"
                         class="custom-control-input"
@@ -243,7 +244,7 @@
                         "
                       />
                       <label
-                        class="custom-control-label-M"
+                        class="pt-1 pl-2 pb-0 pr-3 mr-1 custom-control-label-M"
                         [ngClass]="
                           isReadOnlyDisabled(definitionGridData?.ResponseValidation['Name'], 'ExcludeFromMandatory')
                             ? 'disabled-font-color'
