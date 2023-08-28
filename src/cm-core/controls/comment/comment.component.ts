@@ -6,6 +6,7 @@ import {
   EventEmitter,
   forwardRef,
   HostBinding,
+  HostListener,
   Input,
   NgZone,
   OnInit,
@@ -645,31 +646,32 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   public onValueChange(index: number = 0): void {
     let startAmount = 32500;
-    if (this.commentForm.get('NewComment').value === '') {
+    if (this.commentForm?.get('NewComment')?.value === '') {
       this.valueChange = true;
     }
     if (
-      this.commentForm.get('NewComment').value !== '' &&
-      this.commentForm.get('NewComment').value.length >= startAmount
+      this.commentForm?.get('NewComment')?.value !== '' &&
+      this.commentForm?.get('NewComment')?.value?.length >= startAmount
     ) {
-      const newComment = this.commentForm.get('NewComment').value.substring(0, startAmount);
-      this.commentForm.get('NewComment').setValue(newComment);
+      const newComment = this.commentForm?.get('NewComment')?.value?.substring(0, startAmount);
+      this.commentForm?.get('NewComment')?.setValue(newComment);
     }
-    const ref = this.commentForm.get('OldComment') as FormArray;
+    const ref = this.commentForm?.get('OldComment') as FormArray;
     if (
-      ref.controls[index].get('CommentText').value !== '' &&
-      ref.controls[index].get('CommentText').value.length >= startAmount
+      ref?.controls[index]?.get('CommentText')?.value !== '' &&
+      ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
-      const newComment = ref.controls[index].get('CommentText').value.substring(0, startAmount);
-      ref.controls[index].get('CommentText').setValue(newComment);
+      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
+      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
   }
 
   /** To count the char length and validate it */
+
   public onCharChange($event): boolean {
     // Trigger change detection manually, ipad textarea cutting the text is not reducing count
     this.cdRef.detectChanges();
-    this.charachtersCount = $event.target?.value?.length;
+    this.charachtersCount = $event?.target?.value?.length;
 
     if (this.charachtersCount - 1 >= this.maxlen) {
       this.counter = `${this.maxlen}/${this.maxlen} characters`;
@@ -683,20 +685,16 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   /** cut method to change the char count in ipad */
+  @HostListener('cut', ['$event'])
   public cutCharChange($event) {
-    const textArea = $event.target?.value;
-    const selectedText = textArea.value.substring(textArea.selectionStart, textArea.selectionEnd);
+    const textArea = $event?.target?.value;
+    const selectedText = textArea?.value?.substring(textArea?.selectionStart, textArea?.selectionEnd);
 
     // Use Clipboard API to write data to clipboard
-    navigator.clipboard
-      .writeText(selectedText)
-      .then(() => {
-        // Remove the selected text from the textarea
-        textArea.setRangeText('', textArea.selectionStart, textArea.selectionEnd, 'end');
-      })
-      .catch((error) => {
-        console.error('Error copying text: ', error);
-      });
+    navigator?.clipboard?.writeText(selectedText)?.then(() => {
+      // Remove the selected text from the textarea
+      textArea?.setRangeText('', textArea?.selectionStart, textArea?.selectionEnd, 'end');
+    });
     this.cutChange.emit(this.counter);
   }
 }

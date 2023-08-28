@@ -492,10 +492,10 @@ export class WorklistOptionsComponent extends CleanUpComponent implements OnInit
     }
     return false;
   }
-  /**
+   /**
    * Loads Help Documentation
    */
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+   loadHelpDocument() {
+    this.helpService.loadHelpDocument('Worklist_SmartTrackWorklist');
   }
 }

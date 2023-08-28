@@ -1460,9 +1460,8 @@ export class RiskEventComponent
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('Risk Event', 'RiskMgmt', 'CareMgmt');
+    this.helpService.loadHelpDocument('RiskEvent_RiskMgmt');
   }
-
   /** take the button status from referrals component */
   public viewMoreLessReferralsBtnClicked(buttonClicked: boolean): void {
     this.referralsTabBtnClicked = buttonClicked;

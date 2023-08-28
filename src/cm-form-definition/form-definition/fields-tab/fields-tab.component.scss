@@ -202,6 +202,7 @@ span.hasTexError.text-invalid {
 }
 
 #tblFieldsTab .p-dropdown {
+  align-items: center;
   width: 100% !important;
   height: 34px;
   border: 1px solid $table-edit-item-border;
@@ -393,35 +394,26 @@ span.hasTexError.text-invalid {
 }
 
 .checkbox-text {
-  // position: relative;
-  top: 140px;
-  color: var(--alloy-alias-color-border-default) !important;
-  float: right;
-  border-bottom: 1px var(--alloy-comp-color-table-border-default) solid !important;
+  position: absolute;
+  right: 0;
   input {
     width: 18px;
     height: 18px;
     position: relative;
-    left: 1px;
-    top: 4px;
+    left: 0.1rem;
+    top: 0.2rem;
   }
-  label {
+  .custom-control-label-M {
     font-weight: 400;
+    color: var(--alloy-alias-color-text-default);
   }
+}
+.customizeborder {
+  border-radius: 0.13rem 0.13rem 0 0 !important;
 }
 
 .tab-height {
   height: 310px;
-}
-
-.Mandatory-checkbox {
-  display: flex;
-  padding: 4.5px 0px;
-  .custom-control-label-M {
-    padding: 3px 19px 0px 9px;
-    margin-bottom: 5px !important;
-    color: var(--alloy-alias-color-text-default);
-  }
 }
 
 .tab-div {
@@ -467,4 +459,17 @@ span.hasTexError.text-invalid {
 
 .disabled-font-color {
   color: var(--alloy-alias-color-text-subtle);
+}
+
+.customTooltip {
+  top: 1.05rem !important;
+  .tooltip-inner {
+    background-color: $tooltip-background-color !important;
+    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 2px;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
 }

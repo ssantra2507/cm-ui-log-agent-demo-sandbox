@@ -1486,7 +1486,7 @@ export class EncounterComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Encounter', 'Encounter', 'CareMgmt');
+    this.helpService.loadHelpDocument('Encounter_Encounter');
   }
 
   /** maintain button state for contacts grid */

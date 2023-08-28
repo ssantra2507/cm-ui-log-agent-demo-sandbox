@@ -49,6 +49,7 @@
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="definitionGridData"
             [pReorderableRow]="index"
+            [ngClass]="definitionGridData.isCustomize ? 'customizeborder' : ''"
             [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
           >
             <td class="p-1 re-order-icon-column">
@@ -61,6 +62,7 @@
               pEditableColumn
               class="col-field-name-width"
               [tooltip]="definitionGridData?.Criteria"
+              containerClass="customTooltip"
               [isTextControl]="true"
               [adaptivePosition]="false"
               appLongPress
@@ -103,6 +105,7 @@
               pEditableColumn
               class="col-response-type-width responseTypeColor"
               [tooltip]="definitionGridData?.ResponseValidation['Name']"
+              containerClass="customTooltip"
               [isTextControl]="true"
               [adaptivePosition]="false"
               appLongPress
@@ -160,6 +163,7 @@
               *ngIf="definitionGridData?.MemberOf"
               class="col-member-of-width"
               [tooltip]="definitionGridData?.MemberOf['Name']"
+              containerClass="customTooltip"
               [isTextControl]="true"
               [adaptivePosition]="false"
               appLongPress
@@ -198,7 +202,7 @@
               </p-cellEditor>
             </td>
             <td
-              (click)="onClickCustomize(index)"
+              (click)="onClickCustomize(index, true)"
               *ngIf="definitionGridData?.isCustomize"
               class="icon-column d-flex justify-content-center"
             >
@@ -208,7 +212,7 @@
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu
-                [items]="items"
+                [items]="definitionGridData.quickMenuItems"
                 directional-hint="bottom-end"
                 (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
               ></sympl-quick-menu>
@@ -231,7 +235,7 @@
                 <div class="grid">
                   <div class="header-Customizations pt-1 pl-3">Customizations</div>
                   <div>
-                    <div class="checkbox-text Mandatory-checkbox">
+                    <div class="checkbox-text pt-1">
                       <input
                         type="checkbox"
                         class="custom-control-input"
@@ -243,7 +247,7 @@
                         "
                       />
                       <label
-                        class="custom-control-label-M"
+                        class="pt-1 pl-2 pb-0 pr-3 mr-1 custom-control-label-M"
                         [ngClass]="
                           isReadOnlyDisabled(definitionGridData?.ResponseValidation['Name'], 'ExcludeFromMandatory')
                             ? 'disabled-font-color'
@@ -256,7 +260,7 @@
                     <tabset
                       class="tab-div"
                       [ngClass]="{
-                        'tab-expanded': screenModeValue === 'expandFeild' && !authenticationService.getSideBarState()
+                        'tab-expanded': screenModeValue === 'expandFeild'
                       }"
                     >
                       <tab heading="Instructions"

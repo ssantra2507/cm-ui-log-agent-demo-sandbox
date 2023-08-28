@@ -170,4 +170,13 @@ export class FormDefinitionService {
   public checkValidity(resType: string, filterList: string): boolean {
     return ExcludeList[filterList]?.includes(resType) as boolean;
   }
+
+  /**
+   * This method is used to return the max value of FieldsID +1 all the fieldsData, return 1 if fieldsdata=0
+   * @param fieldData : Data with all FieldsData
+   */
+  public ReturnMax(fieldsData) {
+    const maxFieldID: number = fieldsData?.reduce((max, obj) => Math.max(max, obj?.FieldID ?? 0), 0);
+    return maxFieldID + 1;
+  }
 }

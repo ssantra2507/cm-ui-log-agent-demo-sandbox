@@ -278,7 +278,7 @@ export class SelectfocusComponent extends CleanUpComponent implements OnInit {
 
   /** Loads Help Documentation */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
 
   /** Return Privacy Style

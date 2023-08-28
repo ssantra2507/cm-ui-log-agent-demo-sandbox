@@ -1542,6 +1542,12 @@ $typeahead-z: var(--typeahead-z);
     height: 16vh;
     width: 100% !important;
     min-width: 100% !important;
+    resize: none;
+  }
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid $mediumgrey !important;
+    box-shadow: none;
   }
 }
 
@@ -1560,5 +1566,15 @@ $typeahead-z: var(--typeahead-z);
     height: 16vh;
     width: 100% !important;
     min-width: 100% !important;
+    resize: none;
   }
+}
+
+//  For Alloy Context Menu disabled property was common for whole app . So writing here.
+.sympl-contextual-menu .ms-ContextualMenu-link .is-disabled {
+  opacity: 0.5 !important;
+}
+
+.is-disabled > .ms-ContextualMenu-linkContent .ms-ContextualMenu-itemText {
+  opacity: 0.5 !important;
 }

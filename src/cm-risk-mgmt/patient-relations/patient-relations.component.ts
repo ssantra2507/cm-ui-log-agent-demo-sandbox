@@ -1722,7 +1722,8 @@ export class PatientRelationsComponent
   /*
    * Loads Help Documentation
    */
+
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('PatientRelations', 'PatRelations', 'CareMgmt');
+    this.helpService.loadHelpDocument('PatientRelations_PatRelations');
   }
 }

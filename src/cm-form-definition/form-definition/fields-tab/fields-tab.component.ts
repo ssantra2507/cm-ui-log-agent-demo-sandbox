@@ -37,7 +37,6 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -99,8 +98,7 @@ export class FieldsTabComponent
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
-    protected route: ActivatedRoute,
-    protected authenticationService: AuthenticationService
+    protected route: ActivatedRoute
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -123,11 +121,6 @@ export class FieldsTabComponent
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
-    this.items = [
-      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-      { text: 'Customize row', icon: 'pi si-edit', key: 'Customize' },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-    ];
     this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = className;
     });
@@ -195,6 +188,7 @@ export class FieldsTabComponent
   cloneRow(rowIndex, definitionGridData) {
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
+    newData.FieldID = this.generateUniqueFieldID();
     newData.ResponseValidation = {
       OID: null,
       Name: definitionGridData.ResponseValidation.Name,
@@ -217,6 +211,21 @@ export class FieldsTabComponent
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.updateFieldMemberOfListData();
     }
+    if (!this.fieldsData.find((fieldData) => fieldData.quickMenuItems)) {
+      this.setQuickMenuItems();
+    }
+  }
+  // Context Menu value are setting here.
+  private setQuickMenuItems() {
+    let newquickMenuItems = [];
+    this.fieldsData.forEach((each, index) => {
+      newquickMenuItems = [
+        { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+        { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: this.isResponseTypeDisabled(each) },
+        { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+      ];
+      this.fieldsData[index].quickMenuItems = newquickMenuItems;
+    });
   }
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
@@ -328,24 +337,41 @@ export class FieldsTabComponent
 
         return;
       case 'Customize':
-        this.onClickCustomize(rowIndex);
+        this.onClickCustomize(rowIndex, false);
         this.selectedField = rowIndex;
         return;
     }
   }
-  onClickCustomize(rowInd) {
-    let strBtnName: string = 'btnName' + rowInd;
-    const btnSelector = `#${strBtnName}`;
-    const elementValue: HTMLElement = document.querySelector(btnSelector);
-    elementValue.click();
+
+  onClickCustomize(rowInd, methodType: boolean) {
+    let expandedRowIndexNum;
+    let checkIsCustomize = this.fieldsData.some((fieldsValue, index) => {
+      expandedRowIndexNum = index;
+      return fieldsValue.isCustomize === true;
+    });
+
+    if (checkIsCustomize && !methodType) {
+      delete this.fieldsData[expandedRowIndexNum].isCustomize;
+      this.onClickOfToggleBtn(expandedRowIndexNum);
+    }
+
+    this.onClickOfToggleBtn(rowInd);
     this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
     //to select the row for which the Customize button is clicked
     this.selectedField = rowInd;
   }
 
+  onClickOfToggleBtn(rowInd) {
+    let strBtnName: string = 'btnName' + rowInd;
+    const btnSelector = `#${strBtnName}`;
+    const elementValue: HTMLElement = document.querySelector(btnSelector);
+    elementValue.click();
+  }
+
   addtop() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowTop = {
+        FieldID: this.generateUniqueFieldID(),
         Criteria: '',
         ResponseValidation: { OID: null, Name: '', Code: '' },
         Active: true,
@@ -370,6 +396,7 @@ export class FieldsTabComponent
   addbottom() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowBottom = {
+        FieldID: this.generateUniqueFieldID(),
         Criteria: '',
         ResponseValidation: { OID: null, Name: '', Code: '' },
         Active: true,
@@ -399,6 +426,7 @@ export class FieldsTabComponent
   addselected(rowIndex) {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowSelected = {
+        FieldID: this.generateUniqueFieldID(),
         Criteria: '',
         ResponseValidation: { OID: null, Name: '', Code: '' },
         Active: true,
@@ -629,7 +657,7 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      selectedRowData?.Saved &&
+      selectedRowData?.LocationToStore &&
       this.formDefinitionService?.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, this.fieldsData, 'GRID')
     ) {
       return true;
@@ -689,5 +717,12 @@ export class FieldsTabComponent
       fieldRowData?.Criteria === 'Facility' &&
       fieldRowData?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT'
     );
+  }
+
+  /**
+   * This method is used to get the uniqueFieldID when we create a new row
+   */
+  generateUniqueFieldID() {
+    return this.formDefinitionService.ReturnMax(this.fieldsData);
   }
 }

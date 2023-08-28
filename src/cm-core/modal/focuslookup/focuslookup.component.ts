@@ -196,7 +196,6 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
       );
     } else {
       if (this.focus.OID !== 0) {
-
         const getParams = {
           BasicInfoOnly: true,
           FormOID: this.focus.OID,
@@ -511,9 +510,5 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
           return 'FPRE';
       }
     }
-  }
-  /** Loads Help Documentation */
-  loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
   }
 }

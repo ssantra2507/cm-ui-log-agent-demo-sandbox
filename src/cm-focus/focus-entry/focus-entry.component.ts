@@ -15,7 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, FileDictTerm, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
+import { AccessLogAction, FileDictTerm, MidasFunctions, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -813,5 +813,32 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
 
   protected getTabReferences(): { ByField; ByTab? } {
     return null;
+  }
+   /**
+   * Loads Help Documentation
+   */
+   loadHelpDocument() {
+    switch (this.functionCode) {
+      case MidasFunctions.FEE:
+        this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
+        break;
+      case MidasFunctions.FPE:
+        this.helpService.loadHelpDocument('FocusPatient_WebFocusEntry');
+        break;
+      case MidasFunctions.FCI:
+        if (this?.theData?.Type === 'Patient') {
+          this.helpService.loadHelpDocument('FocusPatient_WebFocusEntry');
+        } else if (this?.theData?.Type === 'Encounter') {
+          this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
+        }
+        break;
+      case MidasFunctions.FPRE:
+      case MidasFunctions.FPRI:
+        this.helpService.loadHelpDocument('FocusProcess_WebFocusEntry');
+        break;
+      default:
+        this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
+        break;
+    }
   }
 }
