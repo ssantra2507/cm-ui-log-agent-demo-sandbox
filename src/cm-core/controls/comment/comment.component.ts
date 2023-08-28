@@ -248,6 +248,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     private cdRef: ChangeDetectorRef
   ) {
     super();
+    this.rulesService.getQualifyingCret().subscribe((data) => {
+      this.commentForm.patchValue({
+        NewComment: data,
+      });
+    });
   }
 
   ngOnInit(): void {
