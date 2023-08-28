@@ -657,7 +657,7 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      selectedRowData?.Saved &&
+      selectedRowData?.LocationToStore &&
       this.formDefinitionService?.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, this.fieldsData, 'GRID')
     ) {
       return true;
