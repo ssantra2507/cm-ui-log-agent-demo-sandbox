@@ -432,16 +432,15 @@ span.hasTexError.text-invalid {
   }
   li {
     text-align: center;
-    flex-grow: 0.15 !important;
-    width: 3%;
+    flex-grow: 0.14 !important;
+    width: 0%;
     a {
       overflow: hidden;
       text-overflow: ellipsis;
     }
   }
   li:first-child {
-    width: 9%;
-    text-align: left;
+    width: 4%;
   }
   ul {
     border-color: var(--alloy-comp-color-table-border-default) !important;
@@ -450,10 +449,10 @@ span.hasTexError.text-invalid {
 
 .tab-expanded {
   li {
-    max-width: 7.4% !important;
+    max-width: 7% !important;
   }
   li:first-child {
-    max-width: 10.3% !important;
+    max-width: 9.1% !important;
   }
 }
 
