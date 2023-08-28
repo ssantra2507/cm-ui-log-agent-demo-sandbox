@@ -1569,3 +1569,12 @@ $typeahead-z: var(--typeahead-z);
     resize: none;
   }
 }
+
+//  For Alloy Context Menu disabled property was common for whole app . So writing here.
+.sympl-contextual-menu .ms-ContextualMenu-link .is-disabled {
+  opacity: 0.5 !important;
+}
+
+.is-disabled > .ms-ContextualMenu-linkContent .ms-ContextualMenu-itemText {
+  opacity: 0.5 !important;
+}
