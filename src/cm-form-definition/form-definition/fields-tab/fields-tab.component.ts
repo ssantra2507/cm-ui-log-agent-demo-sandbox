@@ -224,7 +224,7 @@ export class FieldsTabComponent
         { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: this.isResponseTypeDisabled(each) },
         { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
       ];
-      this.fieldsData[index]['quickMenuItems'] = newquickMenuItems;
+      this.fieldsData[index].quickMenuItems = newquickMenuItems;
     });
   }
 
