@@ -92,11 +92,13 @@
                         (blur)="checkDuplicateEntry(definitionGridData)"
                         (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
-                        (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.invalid)"
+                        (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
                       <span
                         [class]="
-                          definitionGridData?.get('Criteria')?.invalid ? 'd-block hasTexError text-invalid' : 'd-none'
+                          definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
+                            ? 'd-block hasTexError text-invalid'
+                            : 'd-none'
                         "
                       >
                         {{
