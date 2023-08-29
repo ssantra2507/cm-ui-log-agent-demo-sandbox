@@ -144,6 +144,10 @@ export class RulesService {
    */
   readonly completedStatus$ = this.completedStatus.asObservable();
 
+  private qualifyingCrtSub = new Subject<boolean>();
+
+  readonly qualifyingCrt$ = this.qualifyingCrtSub.asObservable();
+
   /** warnings */
   private warnings = [];
 
@@ -2204,6 +2208,14 @@ export class RulesService {
    */
   public setCompleted(isCompleted: boolean) {
     this.completedStatus.next(isCompleted);
+  }
+
+  public setQualifyingCret(value) {
+    this.qualifyingCrtSub.next(value);
+  }
+
+  public getQualifyingCret() {
+    return this.qualifyingCrtSub;
   }
 
   /**
