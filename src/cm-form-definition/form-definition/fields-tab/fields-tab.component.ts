@@ -218,10 +218,10 @@ export class FieldsTabComponent
   // Context Menu value are setting here.
   private setQuickMenuItems() {
     let newquickMenuItems = [];
-    this.fieldsData.forEach((each, index) => {
+    this.fieldsData.forEach((fieldData, index) => {
       newquickMenuItems = [
         { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-        { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: this.isResponseTypeDisabled(each) },
+        { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: false },
         { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
       ];
       this.fieldsData[index].quickMenuItems = newquickMenuItems;
@@ -378,6 +378,11 @@ export class FieldsTabComponent
         MemberOf: { Name: '' },
         IsNew: true,
         IsValid: false,
+        quickMenuItems: [
+          { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+          { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
+          { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+        ],
       };
       const nextIndex = 0;
       if (this.fieldsData.length) {
@@ -403,6 +408,11 @@ export class FieldsTabComponent
         MemberOf: { Name: '' },
         IsNew: true,
         IsValid: false,
+        quickMenuItems: [
+          { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+          { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
+          { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+        ],
       };
       const nextIndex = this.fieldsData?.length ? this.fieldsData?.length : 0;
       if (this.fieldsData.length) {
@@ -433,6 +443,11 @@ export class FieldsTabComponent
         MemberOf: { Name: '' },
         IsNew: true,
         IsValid: false,
+        quickMenuItems: [
+          { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+          { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
+          { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+        ],
       };
       this.fieldsData?.splice(rowIndex, 0, newRowSelected);
 
@@ -555,6 +570,11 @@ export class FieldsTabComponent
     if (this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')) {
       this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
     }
+    this.fieldsData.forEach((fieldData) => {
+      if (fieldData.FieldID === selectedRowData.FieldID) {
+        fieldData.quickMenuItems[1].disabled = false;
+      }
+    });
   }
 
   /**
