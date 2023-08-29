@@ -569,7 +569,7 @@ export class FieldsTabComponent
     this.fieldsData.forEach((fieldData) => {
       if (fieldData?.FieldID === selectedRowData?.FieldID) {
         let indexNumber = fieldData?.quickMenuItems?.findIndex((menuItem) => menuItem.key === 'Customize');
-        fieldData!.quickMenuItems[indexNumber]!.disabled = false;
+        fieldData.quickMenuItems[indexNumber].disabled = false;
       }
     });
   }
