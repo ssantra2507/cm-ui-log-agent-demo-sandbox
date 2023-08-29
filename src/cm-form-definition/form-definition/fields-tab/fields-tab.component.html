@@ -137,8 +137,10 @@
                     {{ definitionGridData?.ResponseValidation['Name'] }}
                   </ng-template>
                 </p-cellEditor>
-                <ng-template #staticResponseTemplate>
-                  {{ definitionGridData?.ResponseValidation['Name'] }}
+                <ng-template #staticResponseTemplate class="desableContainer">
+                  <div>
+                    <div class="desabletype">{{ definitionGridData?.ResponseValidation['Name'] }}</div>
+                  </div>
                 </ng-template>
               </span>
             </td>
