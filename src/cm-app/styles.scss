@@ -1478,6 +1478,7 @@ body .p-dropdown .p-dropdown-trigger {
     min-width: 100% !important;
     height: calc(100vh - 436px) !important;
     min-height: calc(100vh - 436px) !important;
+    resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       @media (orientation: portrait), (orientation: landscape) {
         height: calc(100vh - 467px) !important;

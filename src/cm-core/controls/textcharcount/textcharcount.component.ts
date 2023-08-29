@@ -25,7 +25,8 @@ export class TextcharcountComponent {
     this.counter = event;
   }
   /** ipad cut the char and update count */
-  cutCounter() {
+  cutCounter(event) {
     navigator.clipboard.writeText('cut');
+    this.counter = event;
   }
 }

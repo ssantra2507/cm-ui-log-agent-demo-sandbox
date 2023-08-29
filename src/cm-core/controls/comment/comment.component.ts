@@ -681,11 +681,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       this.retrunVal = true;
     }
     this.inputChange.emit(this.counter);
+    this.touchChange.emit(this.counter);
     return this.retrunVal;
   }
 
   /** cut method to change the char count in ipad */
-  @HostListener('cut', ['$event'])
+  @HostListener('window:input', ['$event.target'])
   public cutCharChange($event) {
     const textArea = $event?.target?.value;
     const selectedText = textArea?.value?.substring(textArea?.selectionStart, textArea?.selectionEnd);
@@ -695,6 +696,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // Remove the selected text from the textarea
       textArea?.setRangeText('', textArea?.selectionStart, textArea?.selectionEnd, 'end');
     });
+
+    console.log(`onAnything ${$event.type}`);
     this.cutChange.emit(this.counter);
   }
 }
