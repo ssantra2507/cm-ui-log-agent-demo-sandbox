@@ -7,7 +7,8 @@
     (change)="checkSpelling()"
     textareaVal="commentsVal"
     (inputChange)="updateCounter($event)"
-    (cutChange)="cutCounter()"
+    (cutChange)="cutCounter($event)"
+    (touchChange)="cutCounter($event)"
   ></cm-comment>
   <div class="row ps-1 counter-qualifying">
     <div class="col-lg-12 col-md-12 ms-auto">
