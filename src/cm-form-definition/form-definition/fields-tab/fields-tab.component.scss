@@ -309,17 +309,16 @@ span.hasTexError.text-invalid {
 
 .field-wrapper {
   height: calc(100vh - 24.06rem);
-
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-    height: calc(100vh - 25.93rem);
-  }
+}
+.field-wrapper-ipad {
+  height: calc(100vh - 25.93rem);
 }
 
 .field-wrapper-small {
   height: calc(100vh - 29.12rem);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-    height: calc(100vh - 31.06rem);
-  }
+}
+.field-wrapper-small-ipad {
+  height: calc(100vh - 31.06rem);
 }
 
 .reorderHandler {

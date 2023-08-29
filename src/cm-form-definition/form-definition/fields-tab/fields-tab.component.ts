@@ -86,7 +86,7 @@ export class FieldsTabComponent
   dragging = false;
   currentRowIndex: number;
   currentRowIndexDragging: number;
-  fieldClassName: string = 'field-wrapper';
+  fieldClassName: string;
   itemsbtn: ISymplContextualMenuItem[] = [];
   selectedIndex: number;
   duplicateWarningRef;
@@ -127,7 +127,7 @@ export class FieldsTabComponent
       { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
     ];
     this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
-      this.fieldClassName = className;
+      this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
     this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
       this.addtop();
