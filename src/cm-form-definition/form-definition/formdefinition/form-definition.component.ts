@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -307,9 +307,7 @@ export class FormDefinitionComponent
       (response: FocusCriteriaDefn) => {
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
-          const storedData = this.getStoredData();
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData ? '' : (this.fieldsTabData = response.Criteria);
+          this.fieldsTabData = response.Criteria;
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -447,7 +445,6 @@ export class FormDefinitionComponent
           this.customValidators.noInvalidCacheCharacters(),
         ],
       }),
-      fieldsTab: new FormArray([]),
     });
   }
 
@@ -492,7 +489,6 @@ export class FormDefinitionComponent
         this.formOID = storedData.formOID;
         this.isDirty = storedData.isDirty;
         this.userSelectedValue = storedData.formName;
-        this.fieldsTabData = storedData.fielDataTable;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -608,7 +604,6 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
-      fielDataTable: this.theForm.value.fieldsTab,
     };
   }
 
