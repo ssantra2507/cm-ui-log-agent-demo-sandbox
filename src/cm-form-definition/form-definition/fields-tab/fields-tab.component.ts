@@ -368,6 +368,14 @@ export class FieldsTabComponent
     elementValue.click();
   }
 
+  setDefaultMenuItems() {
+    return [
+      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+      { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
+      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+    ];
+  }
+
   addtop() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const newRowTop = {
@@ -378,11 +386,7 @@ export class FieldsTabComponent
         MemberOf: { Name: '' },
         IsNew: true,
         IsValid: false,
-        quickMenuItems: [
-          { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-          { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
-          { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-        ],
+        quickMenuItems: this.setDefaultMenuItems(),
       };
       const nextIndex = 0;
       if (this.fieldsData.length) {
@@ -408,11 +412,7 @@ export class FieldsTabComponent
         MemberOf: { Name: '' },
         IsNew: true,
         IsValid: false,
-        quickMenuItems: [
-          { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-          { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
-          { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-        ],
+        quickMenuItems: this.setDefaultMenuItems(),
       };
       const nextIndex = this.fieldsData?.length ? this.fieldsData?.length : 0;
       if (this.fieldsData.length) {
@@ -443,11 +443,7 @@ export class FieldsTabComponent
         MemberOf: { Name: '' },
         IsNew: true,
         IsValid: false,
-        quickMenuItems: [
-          { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-          { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
-          { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-        ],
+        quickMenuItems: this.setDefaultMenuItems(),
       };
       this.fieldsData?.splice(rowIndex, 0, newRowSelected);
 
@@ -571,8 +567,9 @@ export class FieldsTabComponent
       this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
     }
     this.fieldsData.forEach((fieldData) => {
-      if (fieldData.FieldID === selectedRowData.FieldID) {
-        fieldData.quickMenuItems[1].disabled = false;
+      if (fieldData?.FieldID === selectedRowData?.FieldID) {
+        let indexNumber = fieldData.quickMenuItems.findIndex((menuItem) => menuItem.key === 'Customize');
+        fieldData!.quickMenuItems[indexNumber]!.disabled = false;
       }
     });
   }
