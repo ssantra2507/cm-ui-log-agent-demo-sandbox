@@ -635,8 +635,9 @@ export class FieldsTabComponent
   isResponseTypeDisabled(fieldData): boolean {
     let isResponseDisable: boolean = false;
     isResponseDisable =
-      fieldData.ReadOnly ||
-      (fieldData.LocationToStore &&
+      fieldData?.ReadOnly ||
+      this.disableRowForInfectionControlField(fieldData) ||
+      (fieldData?.LocationToStore &&
         !this.formDefinitionService?.checkValidity(
           fieldData?.ResponseValidation?.Name,
           'ExcludeFromActiveResponseType'
@@ -674,8 +675,9 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      selectedRowData?.LocationToStore &&
-      this.formDefinitionService?.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, this.fieldsData, 'GRID')
+      this.disableRowForInfectionControlField(selectedRowData) ||
+      (selectedRowData?.LocationToStore &&
+        this.formDefinitionService?.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, this.fieldsData, 'GRID'))
     ) {
       return true;
     }
@@ -722,7 +724,8 @@ export class FieldsTabComponent
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
-      fieldRowData.Readonly ||
+      fieldRowData?.Readonly ||
+      this.disableRowForInfectionControlField(fieldRowData) ||
       (this.isRDE && fieldRowData.LocationToStore && fieldRowData.Mandatory) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
@@ -741,5 +744,11 @@ export class FieldsTabComponent
    */
   generateUniqueFieldID() {
     return this.formDefinitionService.ReturnMax(this.fieldsData);
+  }
+
+  private disableRowForInfectionControlField(rowData) {
+    let isFieldDisabled = false;
+    isFieldDisabled = this.isESD && rowData?.SystemField;
+    return isFieldDisabled;
   }
 }
