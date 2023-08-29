@@ -696,8 +696,6 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       // Remove the selected text from the textarea
       textArea?.setRangeText('', textArea?.selectionStart, textArea?.selectionEnd, 'end');
     });
-
-    console.log(`onAnything ${$event.type}`);
     this.cutChange.emit(this.counter);
   }
 }
