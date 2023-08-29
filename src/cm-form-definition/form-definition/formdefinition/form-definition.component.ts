@@ -102,6 +102,8 @@ export class FormDefinitionComponent
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
   public isUserFieldDefinition = false;
+  containerClass: string;
+  fieldClass: string;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -200,6 +202,7 @@ export class FormDefinitionComponent
         }
       });
     });
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -362,7 +365,6 @@ export class FormDefinitionComponent
   textareaQulifying = 'textarea-comment';
   scrollbarRDE = 'textarea-overflow';
 
-  containerClass = 'container-height';
   public applyChange(): void {
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
@@ -375,8 +377,9 @@ export class FormDefinitionComponent
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
     this.isEditBInfo = false;
-    this.containerClass = 'container-height';
-    this.toggleFieldWrapperClass('field-wrapper');
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.toggleFieldWrapperClass(this.fieldClass);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.textareaQulifying = 'textarea-comment';
     this.scrollbarRDE = 'textarea-overflow';
@@ -385,10 +388,11 @@ export class FormDefinitionComponent
   public enableEditBInfo(): void {
     this.getDefinitionType();
     this.isEditBInfo = true;
-    this.containerClass = 'container-height-small';
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.textareaQulifying = 'textarea-comment-small';
     this.scrollbarRDE = 'textarea-overflow-small';
-    this.toggleFieldWrapperClass('field-wrapper-small');
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    this.toggleFieldWrapperClass(this.fieldClass);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
   /** getFormDetails will check the url changes and call data */

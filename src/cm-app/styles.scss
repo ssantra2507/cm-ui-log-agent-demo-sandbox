@@ -824,22 +824,11 @@ input:active {
   height: calc(100vh - 215px);
 }
 .main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 391px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 419px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 419px);
-  }
+  height: calc(100vh - 26.43rem);
 }
+
 .main-content-pt-header-expanded-without-patient-small {
-  height: calc(100vh - 451px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 480px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 480px);
-  }
+  height: calc(100vh - 31.56rem);
 }
 
 .main-content-pt-header-collapsed {

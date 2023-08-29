@@ -86,7 +86,7 @@ export class FieldsTabComponent
   dragging = false;
   currentRowIndex: number;
   currentRowIndexDragging: number;
-  fieldClassName: string = 'field-wrapper';
+  fieldClassName: string;
   itemsbtn: ISymplContextualMenuItem[] = [];
   selectedIndex: number;
   duplicateWarningRef;
@@ -122,7 +122,7 @@ export class FieldsTabComponent
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
-      this.fieldClassName = className;
+      this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
     this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
       this.addtop();

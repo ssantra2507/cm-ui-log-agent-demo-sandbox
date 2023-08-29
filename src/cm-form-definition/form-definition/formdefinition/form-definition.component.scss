@@ -125,22 +125,16 @@
 
 /* Form Height */
 .container-height {
-  height: calc(100vh - 307px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 337px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 337px);
-  }
+  height: calc(100vh - 19.18rem);
+}
+.container-height-Ipad {
+  height: calc(100vh - 21.06rem);
 }
 .container-height-small {
-  height: calc(100vh - 366px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 398px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 398px);
-  }
+  height: calc(100vh - 24.25rem);
+}
+.container-height-Ipad-small {
+  height: calc(100vh - 26.18rem);
 }
 /* End */
 
