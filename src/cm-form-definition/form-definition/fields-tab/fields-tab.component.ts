@@ -666,7 +666,7 @@ export class FieldsTabComponent
   disableTooltip(elementRef) {
     let element = elementRef?.querySelector('p-cellEditor')
       ? elementRef?.querySelector('p-cellEditor')
-      : elementRef?.querySelector('.desabletype');
+      : elementRef?.querySelector('.rt_disabled_type');
 
     return element?.offsetWidth >= element?.scrollWidth;
   }
