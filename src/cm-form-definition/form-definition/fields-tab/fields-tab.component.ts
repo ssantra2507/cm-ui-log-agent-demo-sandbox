@@ -124,6 +124,7 @@ export class FieldsTabComponent
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
+
     this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
@@ -179,22 +180,8 @@ export class FieldsTabComponent
       this.updateFieldMemberOfListData();
       this.populateData();
     }
-    if (!this.fieldsData.find((fieldData) => fieldData.quickMenuItems)) {
-      this.setQuickMenuItems();
-    }
   }
   // Context Menu value are setting here.
-  private setQuickMenuItems() {
-    let newquickMenuItems = [];
-    this.fieldsData.forEach((fieldData, index) => {
-      newquickMenuItems = [
-        { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-        { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: false },
-        { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-      ];
-      this.fieldsData[index].quickMenuItems = newquickMenuItems;
-    });
-  }
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
@@ -309,8 +296,8 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    this.fieldsTab?.value.forEach((element, index) => {
-      if (element.isCustomize && rowInd !== index) {
+    this.fieldsTab?.controls.forEach((element, index) => {
+      if (element.get('isCustomize').value && rowInd !== index) {
         let Btn: string = 'btnName' + index;
         const btnSelct = `#${Btn}`;
         const eleValue: HTMLElement = document.querySelector(btnSelct);
@@ -321,13 +308,21 @@ export class FieldsTabComponent
     let strBtnName: string = 'btnName' + rowInd;
     const btnSelector = `#${strBtnName}`;
     const elementValue: HTMLElement = document.querySelector(btnSelector);
+    this.fieldsTab?.controls[rowInd]
+      ?.get('isCustomize')
+      ?.setValue(!this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
     elementValue.click();
   }
 
-  setDefaultMenuItems() {
+  setDefaultMenuItems(definitionGridData) {
     return [
       { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-      { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
+      {
+        text: 'Customize row',
+        icon: 'pi si-edit',
+        key: 'Customize',
+        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
+      },
       { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
     ];
   }
@@ -335,11 +330,14 @@ export class FieldsTabComponent
   addtop() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const nextIndex = 0;
+      const FieldID = this.generateUniqueFieldID();
       if (this.fieldsData.length) {
         this.fieldsTab?.controls?.splice(nextIndex, 0, this.populateDatatableForm());
         this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(true);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
       }
       //Scroll to the top
       this.FormsTable.scrollTo({
@@ -351,12 +349,15 @@ export class FieldsTabComponent
 
   addbottom() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
+      const FieldID = this.generateUniqueFieldID();
       const nextIndex = this.fieldsData?.length ? this.fieldsData?.length : 0;
       if (this.fieldsData.length) {
         this.fieldsTab?.controls?.splice(nextIndex, 0, this.populateDatatableForm());
         this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(true);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
       }
       //let the new row load
       of({})
@@ -373,7 +374,11 @@ export class FieldsTabComponent
   }
   addselected(rowIndex) {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
-      this.fieldsTab.push(this.populateDatatableForm());
+      const FieldID = this.generateUniqueFieldID();
+      this.fieldsTab?.controls?.splice(rowIndex, 0, this.populateDatatableForm());
+      this.fieldsTab?.controls[rowIndex]?.get('Active')?.setValue(true);
+      this.fieldsTab?.controls[rowIndex]?.get('FieldID').setValue(FieldID);
+      //this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
 
       // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
       of({})
