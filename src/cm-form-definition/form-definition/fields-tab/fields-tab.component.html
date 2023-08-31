@@ -219,8 +219,12 @@
                       {{ definitionGridData?.get('MemberOf')?.get('Name')?.value }}
                     </ng-template>
                   </p-cellEditor>
-                  <ng-template #staticTemplate>
-                    {{ definitionGridData?.get('MemberOf')?.get('Name')?.value }}
+                  <ng-template #staticTemplate class="rt_disable_container">
+                    <div>
+                      <div class="rt_disabled_type">
+                        {{ definitionGridData?.get('MemberOf')?.get('Name')?.value }}
+                      </div>
+                    </div>
                   </ng-template>
                 </span>
               </td>
