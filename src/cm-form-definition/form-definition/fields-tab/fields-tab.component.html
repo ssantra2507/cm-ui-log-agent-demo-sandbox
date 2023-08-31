@@ -1,11 +1,5 @@
 <div class="focus-container pb-1 pt-2">
-  <div
-    class="container-width field-tab-wrapper"
-    [ngClass]="{
-      'sidebar-open': screenModeValue === 'expandFeild' && !authenticationService.getSideBarState(),
-      'sidebar-open-expandField': screenModeValue !== 'expandFeild' && !authenticationService.getSideBarState()
-    }"
-  >
+  <div class="container-width field-tab-wrapper">
     <div [class]="fieldClassName">
       <p-table
         #tableDrag
@@ -24,7 +18,7 @@
         selectionMode="single"
         compareSelectionBy="equals"
         [reorderableColumns]="true"
-        dataKey="Criteria"
+        dataKey="FieldID"
         (onRowReorder)="onRowReorder($event)"
       >
         <ng-template pTemplate="header" let-columns pReorderableColumn>
@@ -55,83 +49,103 @@
             [pSelectableRowIndex]="rowIndex"
             [pSelectableRow]="definitionGridData"
             [pReorderableRow]="index"
+            [ngClass]="definitionGridData.isCustomize ? 'customizeborder' : ''"
             [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
           >
             <td class="p-1 re-order-icon-column">
-              <span pReorderableRowHandle class="reorderHandler"
+              <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
                 ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
               </span>
             </td>
 
-            <td pEditableColumn class="col-field-name-width">
-              <p-cellEditor
-                [tooltip]="definitionGridData?.Criteria"
-                (longPress)="Name.show()"
-                (hideTooltip)="Name.hide()"
-                [isTextControl]="true"
-                [adaptivePosition]="false"
-                [triggers]="isTabDevice ? 'focus' : 'mouseenter:mouseleave'"
-                placement="top"
-                [container]="'body'"
-                #Name="bs-tooltip"
-                (click)="tooltipSelected(Name)"
-              >
-                <ng-template pTemplate="input">
-                  <input
-                    type="text"
-                    [(ngModel)]="definitionGridData.Criteria"
-                    [placeholder]="'Field name'"
-                    maxlength="80"
-                    minlength="1"
-                    required="true"
-                    (keyup)="noInvalidCacheCharacters($event, index)"
-                    (blur)="checkDuplicateEntry(definitionGridData)"
-                    (keydown.enter)="checkDuplicateEntry(definitionGridData)"
-                    [ngClass]="definitionGridData?.IsValid ? 'form-icon-field-invalid' : ''"
-                    (focus)="getpreviousFieldName(definitionGridData?.Criteria)"
-                  />
-                  <span [ngClass]="definitionGridData?.IsValid ? 'd-block hasTexError text-invalid' : 'd-none'"
-                    >Cannot contain{{ splChar }}</span
-                  >
-                </ng-template>
-                <ng-template pTemplate="output">
-                  <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : ''">{{
-                    definitionGridData?.Criteria
-                  }}</span>
-                </ng-template>
-              </p-cellEditor>
+            <td
+              pEditableColumn
+              class="col-field-name-width"
+              [tooltip]="definitionGridData?.Criteria"
+              containerClass="customTooltip"
+              [isTextControl]="true"
+              [adaptivePosition]="false"
+              appLongPress
+              placement="top"
+              [container]="isTabDevice ? null : 'body'"
+              [isDisabled]="disableTooltip(Name)"
+              [ngClass]="isFieldNameDisabled(definitionGridData) ? 'disabled' : ''"
+              #Name
+            >
+              <span>
+                <p-cellEditor *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
+                  <ng-template pTemplate="input">
+                    <input
+                      type="text"
+                      [(ngModel)]="definitionGridData.Criteria"
+                      [placeholder]="'Field name'"
+                      maxlength="80"
+                      minlength="1"
+                      required="true"
+                      (keyup)="noInvalidCacheCharacters($event, index)"
+                      (blur)="checkDuplicateEntry(definitionGridData)"
+                      (keydown.enter)="checkDuplicateEntry(definitionGridData)"
+                      [ngClass]="definitionGridData?.IsValid ? 'form-icon-field-invalid' : ''"
+                      (focus)="getpreviousFieldName(definitionGridData?.Criteria)"
+                    />
+                    <span [ngClass]="definitionGridData?.IsValid ? 'd-block hasTexError text-invalid' : 'd-none'"
+                      >Cannot contain{{ splChar }}</span
+                    >
+                  </ng-template>
+                  <ng-template pTemplate="output">
+                    <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : ''">{{
+                      definitionGridData?.Criteria
+                    }}</span>
+                  </ng-template>
+                </p-cellEditor>
+                <ng-template #staticFieldNameTemplate> {{ definitionGridData.Criteria }} </ng-template>
+              </span>
             </td>
-            <td pEditableColumn class="col-response-type-width responseTypeColor">
-              <p-cellEditor
-                [tooltip]="definitionGridData?.ResponseValidation['Name']"
-                (longPress)="Name.show()"
-                (hideTooltip)="Name.hide()"
-                [triggers]="isTabDevice ? 'focus' : 'mouseenter:mouseleave'"
-                [isTextControl]="true"
-                [adaptivePosition]="false"
-                placement="top"
-                [container]="'body'"
-                #ResponseType="bs-tooltip"
-                (click)="tooltipSelected(ResponseType)"
-              >
-                <ng-template pTemplate="input">
-                  <p-dropdown
-                    appendTo="body"
-                    [options]="getResponseTypes(definitionGridData)"
-                    [(ngModel)]="definitionGridData.ResponseValidation['Name']"
-                    placeholder="Response type"
-                    (onChange)="responseTypeChange(definitionGridData)"
-                    [disabled]="isResponseTypeDisabled(definitionGridData)"
-                    (onFocus)="getpreviousResponseType(definitionGridData?.ResponseValidation['Name'])"
-                    panelStyleClass="tabFieldsDropDown"
-                  ></p-dropdown>
-                </ng-template>
-                <ng-template pTemplate="output">
+            <td
+              pEditableColumn
+              class="col-response-type-width responseTypeColor"
+              [tooltip]="definitionGridData?.ResponseValidation['Name']"
+              containerClass="customTooltip"
+              [isTextControl]="true"
+              [adaptivePosition]="false"
+              appLongPress
+              placement="top"
+              [container]="isTabDevice ? null : 'body'"
+              [isDisabled]="disableTooltip(ResponseType)"
+              [ngClass]="isResponseTypeDisabled(definitionGridData) ? 'disabled' : ''"
+              #ResponseType
+            >
+              <span>
+                <p-cellEditor *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate">
+                  <ng-template pTemplate="input">
+                    <p-dropdown
+                      appendTo="body"
+                      [options]="getResponseTypes(definitionGridData)"
+                      [(ngModel)]="definitionGridData.ResponseValidation['Name']"
+                      [placeholder]="
+                        definitionGridData?.ResponseValidation['Name']
+                          ? definitionGridData?.ResponseValidation['Name']
+                          : 'Response Type'
+                      "
+                      (onChange)="responseTypeChange(definitionGridData)"
+                      [disabled]="isResponseTypeDisabled(definitionGridData)"
+                      (onFocus)="getpreviousResponseType(definitionGridData?.ResponseValidation['Name'])"
+                      panelStyleClass="tabFieldsDropDown"
+                    ></p-dropdown>
+                  </ng-template>
+                  <ng-template pTemplate="output">
+                    {{ definitionGridData?.ResponseValidation['Name'] }}
+                  </ng-template>
+                </p-cellEditor>
+                <ng-template #staticResponseTemplate>
                   {{ definitionGridData?.ResponseValidation['Name'] }}
                 </ng-template>
-              </p-cellEditor>
+              </span>
             </td>
-            <td class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding">
+            <td
+              class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding"
+              [ngClass]="isActiveDisabled(definitionGridData) ? 'disabled' : ''"
+            >
               <label class="checkboxinput">
                 <input
                   class="form-check-input"
@@ -139,37 +153,46 @@
                   ng-true-value="true"
                   ng-false-value="false"
                   [(ngModel)]="definitionGridData.Active"
+                  [disabled]="isActiveDisabled(definitionGridData)"
                 />
                 <span class="ml-2 checkbox"></span>
               </label>
             </td>
-            <td pEditableColumn *ngIf="definitionGridData?.MemberOf" class="col-member-of-width">
-              <p-cellEditor
-                [tooltip]="definitionGridData?.MemberOf['Name']"
-                (longPress)="Name.show()"
-                (hideTooltip)="Name.hide()"
-                [isTextControl]="true"
-                [adaptivePosition]="false"
-                [triggers]="isTabDevice ? 'focus' : 'mouseenter:mouseleave'"
-                placement="top"
-                [container]="'body'"
-                #MemberOf="bs-tooltip"
-                (click)="tooltipSelected(MemberOf)"
-              >
-                <ng-template pTemplate="input">
-                  <p-dropdown
-                    [options]="filterMemberOfDataList(definitionGridData)"
-                    appendTo="body"
-                    [(ngModel)]="definitionGridData.MemberOf['Name']"
-                    placeholder="Member of"
-                    panelStyleClass="tabFieldsDropDown"
-                    [disabled]="isMemberDisabled(definitionGridData)"
-                  ></p-dropdown>
-                </ng-template>
-                <ng-template pTemplate="output">
-                  {{ definitionGridData?.MemberOf['Name'] }}
-                </ng-template>
-              </p-cellEditor>
+            <td
+              pEditableColumn
+              *ngIf="definitionGridData?.MemberOf"
+              class="col-member-of-width"
+              [tooltip]="definitionGridData?.MemberOf['Name']"
+              containerClass="customTooltip"
+              [isTextControl]="true"
+              [adaptivePosition]="false"
+              appLongPress
+              [container]="isTabDevice ? null : 'body'"
+              placement="top"
+              [isDisabled]="disableTooltip(MemberOf)"
+              [ngClass]="isMemberDisabled(definitionGridData) ? 'disabled' : ''"
+              #MemberOf
+            >
+              <span>
+                <p-cellEditor *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
+                  <ng-template pTemplate="input">
+                    <p-dropdown
+                      [options]="filterMemberOfDataList(definitionGridData)"
+                      appendTo="body"
+                      [(ngModel)]="definitionGridData.MemberOf['Name']"
+                      [placeholder]="
+                        definitionGridData?.MemberOf['Name'] ? definitionGridData?.MemberOf['Name'] : 'Member of'
+                      "
+                      panelStyleClass="tabFieldsDropDown"
+                      [disabled]="isMemberDisabled(definitionGridData)"
+                    ></p-dropdown>
+                  </ng-template>
+                  <ng-template pTemplate="output">
+                    {{ definitionGridData?.MemberOf['Name'] }}
+                  </ng-template>
+                </p-cellEditor>
+                <ng-template #staticTemplate> {{ definitionGridData?.MemberOf['Name'] }} </ng-template>
+              </span>
             </td>
             <td *ngIf="!definitionGridData?.MemberOf">
               <p-cellEditor>
@@ -178,19 +201,23 @@
                 </ng-template>
               </p-cellEditor>
             </td>
-            <td (click)="onClickCustomize(index)" *ngIf="definitionGridData?.isCustomize" class="col-ecllipse-pad">
+            <td
+              (click)="onClickCustomize(index, true)"
+              *ngIf="definitionGridData?.isCustomize"
+              class="icon-column d-flex justify-content-center"
+            >
               <i class="si-x d-block"></i>
             </td>
-            <td *ngIf="!definitionGridData.isCustomize" class="icon-column quick-menu">
+            <td *ngIf="!definitionGridData.isCustomize" class="icon-column quick-menu-align">
               <sympl-quick-menu
                 [target]="contextMenuTarget"
                 #menu
-                [items]="items"
+                [items]="definitionGridData.quickMenuItems"
                 directional-hint="bottom-end"
                 (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
               ></sympl-quick-menu>
             </td>
-            <td class="btncustomize">
+            <td class="d-none">
               <button
                 [id]="'btnName' + index"
                 type="button"
@@ -208,7 +235,7 @@
                 <div class="grid">
                   <div class="header-Customizations pt-1 pl-3">Customizations</div>
                   <div>
-                    <div class="checkbox-text Mandatory-checkbox">
+                    <div class="checkbox-text pt-1">
                       <input
                         type="checkbox"
                         class="custom-control-input"
@@ -220,7 +247,7 @@
                         "
                       />
                       <label
-                        class="custom-control-label-M"
+                        class="pt-1 pl-2 pb-0 pr-3 mr-1 custom-control-label-M"
                         [ngClass]="
                           isReadOnlyDisabled(definitionGridData?.ResponseValidation['Name'], 'ExcludeFromMandatory')
                             ? 'disabled-font-color'
@@ -230,8 +257,13 @@
                         >Mandatory</label
                       >
                     </div>
-                    <tabset class="tab-div">
-                      <tab heading="Instructions" class="tab-head-text-customize"
+                    <tabset
+                      class="tab-div"
+                      [ngClass]="{
+                        'tab-expanded': screenModeValue === 'expandFeild'
+                      }"
+                    >
+                      <tab heading="Instructions"
                         ><p class="pt-3 px-3">Instructions</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Instructions"></label>
@@ -242,14 +274,14 @@
                           ></textarea>
                         </div>
                       </tab>
-                      <tab heading="Prompt" class="tab-head-text-customize"
+                      <tab heading="Prompt"
                         ><p class="pt-3 px-3">Prompt</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Prompt"></label>
                           <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
                         </div>
                       </tab>
-                      <tab heading="Layout" class="tab-head-text-customize"
+                      <tab heading="Layout"
                         ><p class="pt-3 px-3">Layout</p>
                         <div class="form-group px-3 pb-3">
                           <label for="Layout"></label>

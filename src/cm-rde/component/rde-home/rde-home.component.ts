@@ -749,7 +749,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
   /** Loads Help Documentation */
   protected loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('Forms');
   }
 
   /** Used by DOM to close any open modals when timeout expires

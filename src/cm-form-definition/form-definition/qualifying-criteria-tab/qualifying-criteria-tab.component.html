@@ -1,14 +1,8 @@
 <form [formGroup]="theForm">
-  <div class="container-fluid pt-3 container-width over-flow-x-auto">
-    <div class="row mb-lg-md-sm-2 mt-1">
-      <div class="col-lg-1 col-md-12 control-line-height">
-        <label class="mb-0">Qualifying <br />Criteria:</label>
-      </div>
-      <div class="col-lg-11 col-md-12 pe-3">
-        <span class="anchor">
-          <cm-comment formControlName="qualifyingCriteria" id="qualifyingCriteria" [value]="description"></cm-comment>
-        </span>
-      </div>
-    </div>
+  <div class="p-3 pt-4 pr-2 pl-5 pb-2 p-md-3 pt-md-4 pr-md-2 pl-md-5 pb-md-2">
+    <cm-app-textcharcount
+      [textHolder]="'Add the qualifying criteria for your focus study'"
+      class="bg-white form-area br-1 px-0 p-relative col-lg-6"
+    ></cm-app-textcharcount>
   </div>
 </form>

@@ -1412,7 +1412,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /**
    * Loads Help Documentation
    */
-  public loadHelpDocument(): void {
+ /* public loadHelpDocument(): void {
     if (this.functionDefinition) {
       this.helpService.loadHelpDocument(this.functionDefinition.FunctionText, this.formName, 'CareMgmt');
     } else {

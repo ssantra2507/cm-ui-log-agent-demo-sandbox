@@ -128,6 +128,6 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
 
   /** Loads Help Documentation */
   public loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
 }

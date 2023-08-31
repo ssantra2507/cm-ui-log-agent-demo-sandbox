@@ -26,8 +26,8 @@ import { ReminderNoteUserNotes } from '../model/reminderNoteUserNotes';
 import { ReportList } from '../model/reportList';
 import { SessionMessage } from '../model/sessionMessage';
 import { StdReport } from '../model/stdReport';
-import { UIUXDashboardList } from '../model/uIUXDashboardList';
-import { UIUXDashboardsDashboard } from '../model/uIUXDashboardsDashboard';
+import { UIUXSettings } from '../model/uIUXSettings';
+import { UIUXSettingsList } from '../model/uIUXSettingsList';
 import { UserPreferences } from '../model/userPreferences';
 import { UserReportProc } from '../model/userReportProc';
 
@@ -70,17 +70,19 @@ export class HomeService {
     /**
      * 
      * 
-     * @param dashboardOID 
+     * @param deleteImages 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public deleteDashboard(dashboardOID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
-    public deleteDashboard(dashboardOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
-    public deleteDashboard(dashboardOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
-    public deleteDashboard(dashboardOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public deleteDraft(deleteImages?: boolean, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public deleteDraft(deleteImages?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public deleteDraft(deleteImages?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public deleteDraft(deleteImages?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
-        if (dashboardOID === null || dashboardOID === undefined) {
-            throw new Error('Required parameter dashboardOID was null or undefined when calling deleteDashboard.');
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (deleteImages !== undefined && deleteImages !== null) {
+            queryParameters = queryParameters.set('deleteImages', <any>deleteImages);
         }
 
         let headers = this.defaultHeaders;
@@ -105,8 +107,9 @@ export class HomeService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<string>('post',`${this.basePath}/api/Home/DeleteDashboard/${encodeURIComponent(String(dashboardOID))}`,
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Home/DeleteDraftHomePageSettings`,
             {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -166,49 +169,6 @@ export class HomeService {
     /**
      * 
      * 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public getDashboards(observe?: 'body', reportProgress?: boolean): Observable<UIUXDashboardList>;
-    public getDashboards(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UIUXDashboardList>>;
-    public getDashboards(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UIUXDashboardList>>;
-    public getDashboards(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<UIUXDashboardList>('get',`${this.basePath}/api/Home/GetDashboards`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
      * @param reviewerId 
      * @param product 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -250,6 +210,103 @@ export class HomeService {
         ];
 
         return this.httpClient.request<HomePageUpdate>('get',`${this.basePath}/api/Home/homepage/${encodeURIComponent(String(reviewerId))}/${encodeURIComponent(String(product))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param setting 
+     * @param type 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getHomePageImage(setting: string, type: string, observe?: 'body', reportProgress?: boolean): Observable<Blob>;
+    public getHomePageImage(setting: string, type: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Blob>>;
+    public getHomePageImage(setting: string, type: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Blob>>;
+    public getHomePageImage(setting: string, type: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (setting === null || setting === undefined) {
+            throw new Error('Required parameter setting was null or undefined when calling getHomePageImage.');
+        }
+
+        if (type === null || type === undefined) {
+            throw new Error('Required parameter type was null or undefined when calling getHomePageImage.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request('get',`${this.basePath}/api/Home/GetHomePageImage/${encodeURIComponent(String(setting))}/${encodeURIComponent(String(type))}`,
+            {
+                responseType: "blob",
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getHomePageSettings(observe?: 'body', reportProgress?: boolean): Observable<UIUXSettingsList>;
+    public getHomePageSettings(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UIUXSettingsList>>;
+    public getHomePageSettings(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UIUXSettingsList>>;
+    public getHomePageSettings(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UIUXSettingsList>('get',`${this.basePath}/api/Home/settings`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
@@ -674,113 +731,6 @@ export class HomeService {
     /**
      * 
      * 
-     * @param dashboardOID 
-     * @param newTitle 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public renameDashboard(dashboardOID: number, newTitle: string, observe?: 'body', reportProgress?: boolean): Observable<string>;
-    public renameDashboard(dashboardOID: number, newTitle: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
-    public renameDashboard(dashboardOID: number, newTitle: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
-    public renameDashboard(dashboardOID: number, newTitle: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-        if (dashboardOID === null || dashboardOID === undefined) {
-            throw new Error('Required parameter dashboardOID was null or undefined when calling renameDashboard.');
-        }
-
-        if (newTitle === null || newTitle === undefined) {
-            throw new Error('Required parameter newTitle was null or undefined when calling renameDashboard.');
-        }
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-        ];
-
-        return this.httpClient.request<string>('post',`${this.basePath}/api/Home/RenameDashboard/${encodeURIComponent(String(dashboardOID))}/${encodeURIComponent(String(newTitle))}`,
-            {
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
-     * @param body 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     */
-    public setDashboard(body?: UIUXDashboardsDashboard, observe?: 'body', reportProgress?: boolean): Observable<string>;
-    public setDashboard(body?: UIUXDashboardsDashboard, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
-    public setDashboard(body?: UIUXDashboardsDashboard, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
-    public setDashboard(body?: UIUXDashboardsDashboard, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
-
-
-        let headers = this.defaultHeaders;
-
-        // authentication (Bearer) required
-        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
-            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
-        }
-
-        // to determine the Accept header
-        let httpHeaderAccepts: string[] = [
-            'text/plain',
-            'application/json',
-            'text/json'
-        ];
-        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
-        if (httpHeaderAcceptSelected != undefined) {
-            headers = headers.set('Accept', httpHeaderAcceptSelected);
-        }
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json-patch+json',
-            'application/json',
-            'text/json',
-            'application/_*+json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected != undefined) {
-            headers = headers.set('Content-Type', httpContentTypeSelected);
-        }
-
-        return this.httpClient.request<string>('post',`${this.basePath}/api/Home/SetDashboard`,
-            {
-                body: body,
-                withCredentials: this.configuration.withCredentials,
-                headers: headers,
-                observe: observe,
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * 
-     * 
      * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -822,6 +772,60 @@ export class HomeService {
         }
 
         return this.httpClient.request<FunctionListFavorites>('post',`${this.basePath}/api/Home/favorites`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setHomePageSettings(body?: UIUXSettings, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public setHomePageSettings(body?: UIUXSettings, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public setHomePageSettings(body?: UIUXSettings, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public setHomePageSettings(body?: UIUXSettings, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Home/SetHomePageSettings`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,

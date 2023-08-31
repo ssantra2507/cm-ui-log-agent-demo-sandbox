@@ -125,22 +125,16 @@
 
 /* Form Height */
 .container-height {
-  height: calc(100vh - 307px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 337px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 337px);
-  }
+  height: calc(100vh - 19.31rem);
+}
+.container-height-Ipad {
+  height: calc(100vh - 21.31rem);
 }
 .container-height-small {
-  height: calc(100vh - 366px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 398px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 398px);
-  }
+  height: calc(100vh - 24.25rem);
+}
+.container-height-Ipad-small {
+  height: calc(100vh - 26.18rem);
 }
 /* End */
 
@@ -171,16 +165,13 @@
 .definition-name {
   font-weight: 700 !important;
   font-size: 18px !important;
-  padding-top: 6px;
 }
 .secondary-content {
-  padding-top: 6px;
   font-weight: 400;
   font-size: 16px;
 }
 .option {
   padding: 4px 8px;
-  margin: 4px;
   background: $table-hover-color;
   border: 2px solid $iconBorderColor;
   border-radius: 8px;

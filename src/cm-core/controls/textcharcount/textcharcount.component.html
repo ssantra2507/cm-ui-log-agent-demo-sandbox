@@ -1,0 +1,18 @@
+<div>
+  <cm-comment
+    [placeHolder]="textHolder"
+    fullheight="true"
+    [commentRows]="28"
+    [maxlength]="maxlen"
+    (change)="checkSpelling()"
+    textareaVal="commentsVal"
+    (inputChange)="updateCounter($event)"
+    (cutChange)="cutCounter($event)"
+    (touchChange)="cutCounter($event)"
+  ></cm-comment>
+  <div class="row ps-1 counter-qualifying">
+    <div class="col-lg-12 col-md-12 ms-auto">
+      <span class="ps-md-2 ps-lg-0"> {{ counter }} </span>
+    </div>
+  </div>
+</div>

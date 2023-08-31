@@ -541,13 +541,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   }
 
   /**
-   * Loads Help Documentation
-   */
-  public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
-  }
-
-  /**
    * Get scrollable grid height
    * @returns string scrollable div height
    */

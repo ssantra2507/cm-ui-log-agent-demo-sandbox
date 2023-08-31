@@ -6,7 +6,11 @@
   spellcheck="false"
   class="bg-alloy"
 >
-  <div class="col-lg-12 col-md-12 d-flex flex-column p-3 customLinkWidth">
+  <div class="col-lg-12 col-md-12 p-3 d-flex flex-column">
+    <div class="pt-2 Subheading pb-1">Save message text</div>
+    <cm-app-textcharcount></cm-app-textcharcount>
+  </div>
+  <div class="col-lg-12 col-md-12 d-flex flex-column pl-3 customLinkWidth">
     <div class="Subheading-head">Custom Link</div>
     <div class="pt-3 Subheading pb-1">URL</div>
     <div class="pb-1 position-relative">
@@ -50,5 +54,9 @@
         {{ validationError(saveOptionForm?.get('Label'), 'invalidCacheCharacters') }}
       </span>
     </div>
+    <div class="pb-1">Buttons</div>
+    <select class="form-icon-field form-select pb-2">
+      <option *ngFor="let field of Items" [value]="field.id">{{ field.text }}</option>
+    </select>
   </div>
 </form>

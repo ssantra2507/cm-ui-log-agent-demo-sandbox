@@ -987,7 +987,7 @@ export class PtExplorerComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Patient Explorer', 'PatExplorer', 'CareMgmt');
+    this.helpService.loadHelpDocument('PatientExplorer_PatExplorer');
   }
 
   /** Go to form */

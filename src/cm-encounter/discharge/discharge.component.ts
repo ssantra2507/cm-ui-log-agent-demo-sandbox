@@ -871,7 +871,7 @@ export class DischargeComponent
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('Discharge', 'Disch', 'CareMgmt');
+    this.helpService.loadHelpDocument('Discharge_Disch');
   }
 
   /** maintain button state for contacts grid */

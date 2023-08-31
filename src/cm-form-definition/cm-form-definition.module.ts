@@ -14,6 +14,7 @@ import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng'
 import { ContextMenuModule } from 'primeng/contextmenu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.component';
+import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
@@ -48,6 +49,7 @@ import { FocusRestrictionModalComponent } from './form-definition/focus-restrict
     BreadCrumbComponent,
     RdeSaveOptionsTabComponent,
     FocusRestrictionModalComponent,
+    TextcharcountComponent,
   ],
   imports: [
     CommonModule,

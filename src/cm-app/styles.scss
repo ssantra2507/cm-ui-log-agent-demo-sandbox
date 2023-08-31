@@ -824,22 +824,11 @@ input:active {
   height: calc(100vh - 215px);
 }
 .main-content-pt-header-expanded-without-patient {
-  height: calc(100vh - 391px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 419px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 419px);
-  }
+  height: calc(100vh - 26.43rem);
 }
+
 .main-content-pt-header-expanded-without-patient-small {
-  height: calc(100vh - 451px);
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 480px);
-  }
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 480px);
-  }
+  height: calc(100vh - 31.56rem);
 }
 
 .main-content-pt-header-collapsed {
@@ -964,7 +953,6 @@ input:active {
   }
 }
 
-
 .item-name {
   overflow: hidden;
   white-space: nowrap;
@@ -974,7 +962,6 @@ input:active {
 .item-name-column {
   padding-left: 5px;
   padding-right: 0px;
-
 }
 
 .item-code {
@@ -983,7 +970,6 @@ input:active {
   text-overflow: ellipsis;
   padding-left: 5px;
   padding-right: 5px;
-
 }
 
 // View more less buttons background mask
@@ -1475,35 +1461,18 @@ body .p-dropdown .p-dropdown-trigger {
 }
 
 .textarea-comment {
-  form {
-    padding-left: 16px;
-    padding-top: 28px;
-  }
-  textarea {
-    height: calc(100vh - 436px) !important;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 467px) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 467px) !important;
-    }
-  }
-  .new-comment {
-    padding-right: 16px !important;
-  }
+  textarea,
   iframe {
     width: 100% !important;
     min-width: 100% !important;
     height: calc(100vh - 436px) !important;
     min-height: calc(100vh - 436px) !important;
-
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 467px) !important;
-      min-height: calc(100vh - 467px) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 467px) !important;
-      min-height: calc(100vh - 467px) !important;
+    resize: none;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+      @media (orientation: portrait), (orientation: landscape) {
+        height: calc(100vh - 467px) !important;
+        min-height: calc(100vh - 467px) !important;
+      }
     }
   }
   .form-control:focus,
@@ -1514,45 +1483,20 @@ body .p-dropdown .p-dropdown-trigger {
 }
 
 .textarea-comment-small {
-  form {
-    padding-left: 16px;
-    padding-top: 28px;
-  }
-  textarea {
-    height: calc(100vh - 495px) !important;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 528px) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 528px) !important;
-    }
-  }
-  .new-comment {
-    padding-right: 16px !important;
-  }
+  textarea,
   iframe {
+    width: 100% !important;
+    min-width: 100% !important;
     height: calc(100vh - 495px) !important;
     min-height: calc(100vh - 495px) !important;
-    min-width: 100% !important;
-    width: 100% !important;
-
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 528px) !important;
-      min-height: calc(100vh - 528px) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 528px) !important;
-      min-height: calc(100vh - 528px) !important;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+      @media (orientation: portrait), (orientation: landscape) {
+        height: calc(100vh - 528px) !important;
+        min-height: calc(100vh - 528px) !important;
+      }
     }
   }
 }
-.counter-qualifying span {
-  color: var(--alloy-alias-color-text-midtone) !important;
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    padding-left: 0px !important;
-  }
-}
-
 .quick-menu-align {
   .sympl-callout {
     text-align: start;
@@ -1571,4 +1515,56 @@ $typeahead-z: var(--typeahead-z);
 
 .typeahead-dropdown-menu {
   transform: translate3d($typeahead-x, $typeahead-y, $typeahead-z) !important;
+}
+
+.textarea-overflow {
+  overflow-y: scroll;
+  position: relative;
+  height: 55vh;
+  display: block;
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    @media (orientation: portrait), (orientation: landscape) {
+      height: 46vh !important;
+    }
+  }
+  textarea,
+  iframe {
+    height: 16vh;
+    width: 100% !important;
+    min-width: 100% !important;
+    resize: none;
+  }
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid $mediumgrey !important;
+    box-shadow: none;
+  }
+}
+
+.textarea-overflow-small {
+  overflow-y: scroll;
+  position: relative;
+  height: 48vh;
+  display: block;
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    @media (orientation: portrait), (orientation: landscape) {
+      height: 38vh !important;
+    }
+  }
+  textarea,
+  iframe {
+    height: 16vh;
+    width: 100% !important;
+    min-width: 100% !important;
+    resize: none;
+  }
+}
+
+//  For Alloy Context Menu disabled property was common for whole app . So writing here.
+.sympl-contextual-menu .ms-ContextualMenu-link .is-disabled {
+  opacity: 0.5 !important;
+}
+
+.is-disabled > .ms-ContextualMenu-linkContent .ms-ContextualMenu-itemText {
+  opacity: 0.5 !important;
 }

@@ -39,23 +39,34 @@
               <div class="row">
                 <div class="col-9">
                   <div class="row">
-                    <div class="col-auto definition-name">
+                    <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
                       {{ name }}
                     </div>
-                    <div class="col-auto secondary-content" *ngIf="functionCode !== 'ESD'">|</div>
-                    <div class="col-auto secondary-content" *ngIf="functionCode !== 'ESD'">
+                    <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">|</div>
+                    <div
+                      class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
+                      *ngIf="functionCode !== 'ESD'"
+                    >
                       {{ deftype }}
                     </div>
-                    <div class="col-auto pl-4">
-                      <div class="row row-cols-4">
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="draft">Draft</div>
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="authentication">
+                    <div class="col-auto">
+                      <div class="row row-cols-4 pt-1">
+                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
+                          Draft
+                        </div>
+                        <div
+                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                          *ngIf="authentication"
+                        >
                           Authorization
                         </div>
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="displayDeactivatedItems">
+                        <div
+                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                          *ngIf="displayDeactivatedItems"
+                        >
                           Display deactivated items
                         </div>
-                        <div class="col-auto option d-flex justify-content-center" *ngIf="preview">
+                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="preview">
                           Disable rules in preview
                         </div>
                       </div>
@@ -63,7 +74,7 @@
                   </div>
                 </div>
                 <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
-                  <div class="enableEditBInfo px-4 col-auto">
+                  <div class="enableEditBInfo px-4 p-pe-4 col-auto">
                     <sympl-icon-button
                       id="editbasiclnk"
                       (click)="enableEditBInfo()"
@@ -81,7 +92,7 @@
           </div>
           <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
             <div class="col-12">
-              <div class="row pb-3">
+              <div class="row" [ngClass]="isUserFieldDefinition ? 'pb-3' : 'pb-0'">
                 <div class="col-6 pr-0">
                   <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
                   <cm-text
@@ -91,7 +102,13 @@
                     formControlName="name"
                     [disabled]="isEsd"
                     [readonly]="isEsd"
+                    maxlength="35"
+                    [showMaxLengthError]="false"
+                    [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
+                  <span class="text-invalid" *ngIf="!isUserFieldDefinition">
+                    {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                  </span>
                 </div>
                 <div class="col-4 pl-3">
                   <label class="pb-1 label-style-formdef required" *ngIf="functionCode !== 'ESD'">Type</label>
@@ -169,7 +186,7 @@
                       (click)="applyChange()"
                       text="Apply"
                       icon="si-check-circle"
-                      disabled="false"
+                      [disabled]="!theForm?.controls?.name?.valid && !isUserFieldDefinition"
                       type="button"
                     >
                     </sympl-secondary-button>
@@ -299,29 +316,14 @@
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
               <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
-                <cm-comment
-                  formControlName="formControlComment"
-                  [placeHolder]="'Add the qualifying criteria for your focus study'"
-                  fullheight="true"
-                  [id]="formControlComment"
-                  [commentRows]="30"
-                  [maxlength]="maxlen"
-                  (change)="checkSpelling()"
-                  (inputChange)="updateCounter($event)"
-                  [ngClass]="textareaQulifying"
-                ></cm-comment>
-                <div class="row ps-3 counter-qualifying">
-                  <div class="col-lg-12 col-md-12 ms-auto">
-                    <span class="ps-md-2 ps-lg-0"> {{ counter }} </span>
-                  </div>
-                </div>
+                <cm-app-qualifying-criteria-tab [ngClass]="textareaQulifying"></cm-app-qualifying-criteria-tab>
               </sympl-tab>
               <sympl-tab name="Form">
                 <cm-app-forms-tab></cm-app-forms-tab>
               </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
-                <cm-app-rde-save-options-tab></cm-app-rde-save-options-tab>
+                <cm-app-rde-save-options-tab [ngClass]="scrollbarRDE"></cm-app-rde-save-options-tab>
               </sympl-tab>
             </sympl-tabs>
           </div>

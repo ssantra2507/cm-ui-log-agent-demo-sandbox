@@ -1,22 +1,11 @@
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  EventEmitter,
-  Input,
-  OnInit,
-  Output,
-} from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AbstractControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { SmarTrackCompileTrend } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DropdownDataItem } from 'src/cm-model/core';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { WidgetOption, WidgetType } from 'src/cm-services/app/dashboard.service';
 
 /** Component Declarator for Settings component */
@@ -29,15 +18,10 @@ import { WidgetOption, WidgetType } from 'src/cm-services/app/dashboard.service'
 export class IndicatorWidgetSettingsComponent extends CleanUpComponent implements OnInit, AfterViewInit {
   public widgetsList: Array<WidgetOption>;
   public selectedWidgetType: WidgetType;
-  public selectedWidgetOptions: SmarTrackCompile;
   public formSaved = false;
   @Input() isEditMode: boolean;
 
-  public trend: SmarTrackCompileTrend = SmarTrackCompileTrend.Monthly;
-
-  public trends: Array<string> = Object.keys(SmarTrackCompileTrend);
   public widgetSettingForm: UntypedFormGroup;
-  public indicatorWidgetSettingModel: SmarTrackCompile = {};
   public _predefinedPeriods: Array<DropdownDataItem>;
   public predefinedPeriods: Array<DropdownDataItem> = [
     { value: 'Last 3 Months', key: 'Last3Months' },
@@ -90,7 +74,6 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
   facilityParamTemplate = { Facility: [''], FacilityName: [''] };
 
   /** Notify parent of action */
-  @Output() savedSettings = new EventEmitter<SmarTrackCompile>();
   emptyDictEntry = { OID: 0, Code: '', Name: '' };
 
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
@@ -115,11 +98,9 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
   /**Initialize current instance */
   ngOnInit() {
     this._predefinedPeriods = [...this.predefinedPeriods];
-    this.updateWidgetSettingsForm();
 
     this.subSink.sink = this.widgetSettingForm.get('chartType').valueChanges.subscribe((val: string) => {
       if (val?.startsWith('Polar_')) {
-        this.widgetSettingForm.get('Trend').setValue(SmarTrackCompileTrend.Monthly);
         this.widgetSettingForm.get('predefinedPeriod').setValue(null);
       }
       this.setTrendBasedOnChartType(val);
@@ -224,70 +205,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
       chartTitle: null,
     });
   } /**  method to load the saved Widget Settings on load of the widget settings form */
-  public updateWidgetSettingsForm() {
-    const indicatorArray = this.widgetSettingForm?.get('WidgetIndicators').value as UntypedFormArray;
 
-    if (this.indicatorWidgetSettingModel?.Indicators) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < this.indicatorWidgetSettingModel.Indicators.length; i++) {
-        indicatorArray.push(this.fb.group(this.indicatorParamTemplate));
-      }
-    }
-
-    const facArray = this.widgetSettingForm?.get('WidgetFacilities').value as UntypedFormArray;
-    if (this.indicatorWidgetSettingModel?.Facilities) {
-      // eslint-disable-next-line @typescript-eslint/prefer-for-of
-      for (let i = 0; i < this.indicatorWidgetSettingModel.Facilities?.Facilities?.length; i++) {
-        facArray.push(this.fb.group(this.facilityParamTemplate));
-      }
-    }
-
-    this.indicatorWidgetSettingModel.WidgetIndicators = [];
-
-    if (this.indicatorWidgetSettingModel.Indicators?.length) {
-      for (let indicator of this.indicatorWidgetSettingModel.Indicators) {
-        this.indicatorWidgetSettingModel.WidgetIndicators.push({ Indicator: indicator });
-      }
-    }
-    this.indicatorWidgetSettingModel.WidgetFacilities = [];
-
-    if (this.indicatorWidgetSettingModel.Facilities?.Facilities?.length) {
-      for (let facility of this.indicatorWidgetSettingModel.Facilities.Facilities) {
-        this.indicatorWidgetSettingModel.WidgetFacilities.push({ Facility: facility });
-      }
-    }
-
-    this.widgetSettingForm?.patchValue(this.indicatorWidgetSettingModel);
-    this.widgetSettingForm?.updateValueAndValidity();
-  }
-
-  /** Set the Indicator Widget Setting Model with the form control values
-   * @returns Indicator Widget Setting Model
-   */
-  public setIndicatorWidgetModel(): SmarTrackCompile {
-    const formValue = this.widgetSettingForm.getRawValue();
-
-    this.indicatorWidgetSettingModel = { ...this.indicatorWidgetSettingModel, ...formValue };
-
-    this.indicatorWidgetSettingModel.Indicators = [];
-
-    for (let indicator of this.indicatorWidgetSettingModel.WidgetIndicators) {
-      if (indicator.Indicator) {
-        this.indicatorWidgetSettingModel.Indicators.push(indicator.Indicator);
-      }
-    }
-
-    this.indicatorWidgetSettingModel.Facilities = { Facilities: [] };
-
-    for (let facility of this.indicatorWidgetSettingModel.WidgetFacilities) {
-      this.indicatorWidgetSettingModel.Facilities.Facilities.push(facility.Facility);
-    }
-
-    this.indicatorWidgetSettingModel.Facilities.AllFacilities =
-      this.indicatorWidgetSettingModel.Facilities.Facilities.length === 0;
-
-    return this.indicatorWidgetSettingModel;
-  }
   /** Close Settings panel */
   public close(): void {
     this.settingsRef.hide();
@@ -295,9 +213,6 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
   /** Method to Apply the changed settings to the dashboard */
   public applySettings(): void {
     if (this.widgetSettingForm?.valid) {
-      this.indicatorWidgetSettingModel = this.setIndicatorWidgetModel();
-      this.selectedWidgetOptions = this.indicatorWidgetSettingModel;
-      this.savedSettings.emit(this.selectedWidgetOptions);
       this.modalRef?.hide();
     }
   }
@@ -315,7 +230,7 @@ export class IndicatorWidgetSettingsComponent extends CleanUpComponent implement
 
   /** Loads Help Documentation*/
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
 
   /**Refrence to validationError method from Utilities to be used from template */

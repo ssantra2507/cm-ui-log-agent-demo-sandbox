@@ -37,16 +37,16 @@ export class HelpService extends CleanUpComponent {
   }
   /** getTopicMapID will return the  Map ID for a given Topic Name
    * by reading and parsing the CareMgmt.h file provided by the Help Documentation team. This file exists under Help Folder
-   * @param topicName is the topic received from getFieldAPI response. For ex: PatientExplorer_PatExplorer
+   * @param topicName is the topic Name. For ex: PatientExplorer_PatExplorer
    * This wll be Concatenation of FunctionName_FormName. In the above ex, PatientExplorer is Function Name and PatExplorer is the Form Name
-   * @return MapID which is a number.
+   * @return TopicID which is a number.
    */
   public getTopicMapID(topicName: string): Observable<number> {
     return this.apiHelpService.getTopicMapID(topicName);
   }
   /**This method will navigate the Users to the Help Documentaion
    *based on the Topic and MapID provided by the Help documentation team
-   * @param topic is the topic received from getFieldAPI response. For ex: PatientExplorer_PatExplorer
+   * @param topic is the topic Name in the CareMgmt.h file For ex: PatientExplorer_PatExplorer
    * This wll be Concatenation of FunctionName_FormName
    * 'noreferrer' parameter is used in windown.open to avoid freezing up of Angular Application after navigating to Help URL
    * Angular app is freezing as it is opening the help Window in the same process.
@@ -54,7 +54,7 @@ export class HelpService extends CleanUpComponent {
    * */
   public navigatetoHelpDoc(topic: string): void {
     if (topic) {
-      this.subSink.sink = this.getTopicMapID(topic).subscribe((response) => {
+      this.getTopicMapID(topic).subscribe((response) => {
         if (response) {
           window.open(
             this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}?rhmapno=${response}`),
@@ -67,24 +67,14 @@ export class HelpService extends CleanUpComponent {
       window.open(this.sanitizer.sanitize(SecurityContext.URL, this.helpDocBaseURL), '_blank', 'noreferrer');
     }
   }
-  /** This Method will do two things
-   * 1) Get the fieldHelp for a given Function and Form and the return response will include Context and Topic
-   * 2) Based on the Context and Topic received, will navigate to the help documentation
-   * @param functionaName is the Function Name. ex Patient Explorer or Risk Event Entry etc
-   * @param formName is the Form Name. ex, PatExplorer or RiskMgmt or PatientLookup etc
-   * @param product is the MidasPlusProduct
+
+  /** Method to navigate to the Help Documentation for a given topic Name
+   * @param topicName is the Topic Name from CareMgmt.h file. This file is under wwwroot\help folder in the Web API Project
+   * For ex In a line in the CareMgmt.h file #define RiskEvent_RiskMgmt 19, RiskEvent_RiskMgmt indicates the topic name for a Risk Event entry
+   *  and the numeric value 19 represents the TopicID which will be passed as rhmapno parameter to the help index.html file in the helpdocbaseurl
    */
-  public loadHelpDocument(functionName: string, formName: string, product: MidasPlusProduct): void {
-    if (functionName && formName) {
-      this.subSink.sink = this.getFieldHelp(functionName, formName, product).subscribe((response) => {
-        if (response?.OID > 0 && response?.Topic) {
-          this.navigatetoHelpDoc(response.Topic);
-        } else {
-          window.open(this.sanitizer.sanitize(SecurityContext.URL, this.helpDocBaseURL), '_blank', 'noreferrer');
-        }
-      });
-    } else {
-      window.open(this.sanitizer.sanitize(SecurityContext.URL, this.helpDocBaseURL), '_blank', 'noreferrer');
-    }
+  public loadHelpDocument(topicName: string): void {
+    this.navigatetoHelpDoc(topicName);
   }
-}
+
+  }

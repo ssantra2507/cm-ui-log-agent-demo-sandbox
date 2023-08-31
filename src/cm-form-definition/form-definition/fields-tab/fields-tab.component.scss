@@ -14,6 +14,9 @@
 .form-check-input {
   width: 14px;
   height: 14px;
+  &:disabled {
+    opacity: 0;
+  }
 }
 
 .field-tab-wrapper {
@@ -40,7 +43,9 @@
 }
 
 /* New Grid styles */
-
+#tblFieldsTab .p-datatable-tbody > tr {
+  position: relative;
+}
 #tblFieldsTab .p-datatable-tbody > tr > td {
   overflow: hidden !important;
   font-size: 14px !important;
@@ -48,10 +53,26 @@
   font-family: 'Lato';
   font-style: normal;
   text-overflow: ellipsis;
-  line-height: 18px;
+  line-height: 1.5625rem;
   padding: 10px 8px;
   white-space: nowrap;
+  height: 2.8125rem;
+  &.disabled {
+    background-color: $table-disabled-cell-color;
+  }
+
+  &.p-cell-editing:not(.disabled) {
+    height: 4.875rem;
+    padding: 14px 8px !important;
+  }
 }
+p-cellEditor {
+  display: inline-block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 #tblFieldsTab .p-datatable-thead > tr {
   display: flex;
   flex-wrap: nowrap;
@@ -172,25 +193,17 @@ span.hasTexError.text-invalid {
     display: flex;
     justify-content: flex-end;
   }
+  #tblFieldsTab .p-datatable-tbody > tr {
+    position: relative;
+  }
 }
 #tblFieldsTab .p-dropdown-label {
   font-size: 14px;
 }
 
-.sidebar-open {
-  #tblFieldsTab .p-dropdown {
-    width: 100% !important;
-  }
-}
-
-.sidebar-open-expandField {
-  #tblFieldsTab .p-dropdown {
-    width: 89% !important;
-  }
-}
-
 #tblFieldsTab .p-dropdown {
-  width: 98% !important;
+  align-items: center;
+  width: 100% !important;
   height: 34px;
   border: 1px solid $table-edit-item-border;
   color: $table-edit_content-color;
@@ -254,11 +267,6 @@ span.hasTexError.text-invalid {
   max-height: 150px !important;
 }
 
-#tblFieldsTab .p-cell-editing {
-  height: 62px;
-  padding: 14px 8px !important;
-}
-
 .required-table-header-col::after {
   content: '*';
   color: $error;
@@ -300,27 +308,17 @@ span.hasTexError.text-invalid {
 }
 
 .field-wrapper {
-  height: calc(100vh - 381px);
-
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 411px);
-  }
-
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 411px);
-  }
+  height: calc(100vh - 24.18rem);
+}
+.field-wrapper-ipad {
+  height: calc(100vh - 26.18rem);
 }
 
 .field-wrapper-small {
-  height: calc(100vh - 440px);
-
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: calc(100vh - 472px);
-  }
-
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: calc(100vh - 472px);
-  }
+  height: calc(100vh - 29.12rem);
+}
+.field-wrapper-small-ipad {
+  height: calc(100vh - 31.06rem);
 }
 
 .reorderHandler {
@@ -381,68 +379,31 @@ span.hasTexError.text-invalid {
   background-color: var(--alloy-alias-color-background-primary-light) !important;
 }
 
-.tab-text {
-  letter-spacing: 0em;
-  text-align: left;
-}
 .customize {
   font-size: 16px;
 }
-.btncustomize {
-  display: none;
-}
 
 .checkbox-text {
-  // position: relative;
-  top: 140px;
-  color: var(--alloy-alias-color-border-default) !important;
-  float: right;
-  border-bottom: 1px $border-bottom solid !important;
-  .custom-control-label-Mandatory {
-    padding-right: 16px;
-    padding-left: 8px;
-    font-weight: 400;
-  }
+  position: absolute;
+  right: 0;
   input {
     width: 18px;
     height: 18px;
     position: relative;
-    left: 1px;
-    top: 4px;
+    left: 0.1rem;
+    top: 0.2rem;
   }
-  control label {
-    width: 18px;
-    height: 18px;
-  }
-  label {
+  .custom-control-label-M {
     font-weight: 400;
+    color: var(--alloy-alias-color-text-default);
   }
+}
+.customizeborder {
+  border-radius: 0.13rem 0.13rem 0 0 !important;
 }
 
 .tab-height {
   height: 310px;
-}
-
-.Mandatory-checkbox {
-  display: flex;
-  padding: 4.5px 0px;
-  .custom-control-label-M {
-    padding: 3px 19px 0px 9px;
-    margin-bottom: 5px !important;
-  }
-}
-
-.tab-h-text {
-  width: Fill (835px);
-  height: Fixed (70px);
-  padding: 8px;
-  font-size: 16px;
-  border-radius: 2px;
-  border: 1px;
-  margin-left: 2 px;
-  ul {
-    color: $tab-ul-color !important;
-  }
 }
 
 .tab-div {
@@ -451,32 +412,53 @@ span.hasTexError.text-invalid {
     font-weight: 700;
     border-bottom: 2px solid !important;
   }
-  ul {
-    padding-top: 0px;
-    font-size: 16px;
-  }
-
   a {
     background-color: var(--alloy-alias-color-background-primary-light) !important;
-    border-color: rgba(var(--alloy-alias-color-text-default), 0.2) !important ;
-    color: var(--alloy-alias-color-text-subtle) !important;
+    border-color: var(--alloy-comp-color-table-border-default) !important ;
+    color: var(--alloy-alias-color-text-strong) !important;
     border-right: none !important;
     border-left: none !important;
     border-top: none !important;
   }
   li {
     text-align: center;
-    max-width: 20%;
+    flex-grow: 0.14 !important;
+    width: 0%;
     a {
       overflow: hidden;
       text-overflow: ellipsis;
     }
   }
   li:first-child {
-    max-width: 28%;
+    width: 4%;
+  }
+  ul {
+    border-color: var(--alloy-comp-color-table-border-default) !important;
+  }
+}
+
+.tab-expanded {
+  li {
+    max-width: 7% !important;
+  }
+  li:first-child {
+    max-width: 9.1% !important;
   }
 }
 
 .disabled-font-color {
   color: var(--alloy-alias-color-text-subtle);
+}
+
+.customTooltip {
+  top: 1.05rem !important;
+  .tooltip-inner {
+    background-color: $tooltip-background-color !important;
+    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 2px;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
 }

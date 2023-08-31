@@ -316,7 +316,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
   }
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
   /** closeAccessLog - called from unsubscribeHandler -
    * adds accesslog when moving from openitem to openitem

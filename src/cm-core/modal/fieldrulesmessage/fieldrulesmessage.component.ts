@@ -22,6 +22,7 @@ export class FieldRulesMessageComponent implements OnInit {
    * @param modalRef is the NGX Bootstrap Modal dialog object
    * @param helpService is the instance of Help Service.
    */
+  subTitle='';
   constructor(public modalRef: BsModalRef, private helpService: HelpService, private sanitizer: DomSanitizer) {}
 
   /** ngOnInit method for FieldRulesMessageComponent */
@@ -35,6 +36,6 @@ export class FieldRulesMessageComponent implements OnInit {
 
   /** Loads Help Documentation */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
 }

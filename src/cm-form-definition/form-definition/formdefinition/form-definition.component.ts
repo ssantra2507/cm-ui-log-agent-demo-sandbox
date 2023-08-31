@@ -98,17 +98,12 @@ export class FormDefinitionComponent
   contextVisible: boolean = false;
   public fieldsTab: FieldsTabComponent;
   public disabledAddabove: boolean = true;
-  /** Below 4 variables are used for Qualifying Criteria */
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  spellCheckerInit = false;
-  public maxlen: number = 32500;
-  public charachtersCount: number;
-  public counter: string = `0/${this.maxlen} characters`;
-
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
-
+  public isUserFieldDefinition = false;
+  containerClass: string;
+  fieldClass: string;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -187,7 +182,6 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isTabDevice) {
       this.tabPanelContentValue = 'Preview';
@@ -208,6 +202,7 @@ export class FormDefinitionComponent
         }
       });
     });
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -324,6 +319,9 @@ export class FormDefinitionComponent
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
           this.type = response.Type;
+          if (this.functionCode === MidasFunctions.ESD) {
+            this.isUserFieldDefinition = true;
+          }
           this.rulesTabData = response.Rules;
           this.description = response.QualifyingCriteria;
           this.rDESaveText = response.RDESaveText;
@@ -334,6 +332,7 @@ export class FormDefinitionComponent
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
+          this.rulesService.setQualifyingCret(this.description);
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
@@ -364,7 +363,8 @@ export class FormDefinitionComponent
     this.formDefinitionService.updateClassNameprev(className);
   }
   textareaQulifying = 'textarea-comment';
-  containerClass = 'container-height';
+  scrollbarRDE = 'textarea-overflow';
+
   public applyChange(): void {
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
@@ -377,18 +377,22 @@ export class FormDefinitionComponent
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
     this.isEditBInfo = false;
-    this.containerClass = 'container-height';
-    this.toggleFieldWrapperClass('field-wrapper');
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.toggleFieldWrapperClass(this.fieldClass);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.textareaQulifying = 'textarea-comment';
+    this.scrollbarRDE = 'textarea-overflow';
     this.setBreadCrumbValues();
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();
     this.isEditBInfo = true;
-    this.containerClass = 'container-height-small';
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.textareaQulifying = 'textarea-comment-small';
-    this.toggleFieldWrapperClass('field-wrapper-small');
+    this.scrollbarRDE = 'textarea-overflow-small';
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    this.toggleFieldWrapperClass(this.fieldClass);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
   /** getFormDetails will check the url changes and call data */
@@ -412,7 +416,6 @@ export class FormDefinitionComponent
       this.isEdit = true;
     } else {
       this.isEdit = false;
-
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         OID: this.formOID,
@@ -427,7 +430,9 @@ export class FormDefinitionComponent
    */
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
-      name: new FormControl(''),
+      name: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters()],
+      }),
       focusDefnType: new FormControl<string | null>(null),
       draft: new FormControl(true),
       authentication: new FormControl(false),
@@ -657,18 +662,5 @@ export class FormDefinitionComponent
 
         return;
     }
-  }
-
-  /** check spelling */
-  checkSpelling() {
-    if (!this.spellCheckerInit) {
-      Utilities.refreshKeyotiControls();
-      this.spellCheckerInit = true;
-    }
-  }
-
-  /** To count the char length */
-  updateCounter(event) {
-    this.counter = event;
   }
 }

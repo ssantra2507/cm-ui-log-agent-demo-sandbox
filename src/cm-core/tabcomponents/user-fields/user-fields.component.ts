@@ -1871,6 +1871,9 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
                 case BaseFieldTypes.Grid:
                   //if condition above handles this case
                   break;
+                case BaseFieldTypes.Comments:
+                  currField = this.buildCommentsInput(childField, false);
+                  break;
                 default:
                   currField = this.buildDefaultInput(childField, false);
                   break;

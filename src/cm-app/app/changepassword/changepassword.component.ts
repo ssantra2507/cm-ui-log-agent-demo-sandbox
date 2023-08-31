@@ -8,6 +8,7 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 import { HelpService } from 'src/cm-help/service/help.service';
 import { PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { forkJoin } from 'rxjs';
 
 /** component declarator for the change password control. */
 @Component({
@@ -213,49 +214,57 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
    * @return handle to authentication service
    */
   public savePassword(): void {
+    let oldEncryptedPwd: string;
+    let newEncryptedPwd: string;
     this.createErrorMessage();
-    if (this.passwordMessage !== '') {
-      this.passwordError = true;
-    } else {
-      if (this.midasUser) {
-        this.subSink.sink = this.authenticationService
-          .saveChangedPassword(
-            this.cpPasswordForm.controls.oldPassword.value,
-            this.cpPasswordForm.controls.newPassword.value
-          )
-          .subscribe(
-            (response) => {
-              this.handlePasswordChangeResult(response);
-            },
-            (err) => {
-              this.passwordMessage = 'Error while updating password';
-              this.passwordSaveMessage = this.passwordMessage;
-              this.passwordError = this.passwordMessage.length > 0;
-              this.errorMessage = err;
-              console.log(err);
-            }
-          );
+    let encOldPwd = this.authenticationService.encryptString(this.cpPasswordForm?.controls?.oldPassword?.value);
+    let encNewPwd = this.authenticationService.encryptString(this.cpPasswordForm?.controls?.newPassword?.value);
+
+    this.subSink.sink = forkJoin([encOldPwd, encNewPwd]).subscribe((result) => {
+      if (result[0] != null && result[1] != null) {
+        oldEncryptedPwd = result[0];
+        newEncryptedPwd = result[1];
+        if (this.passwordMessage !== '') {
+          this.passwordError = true;
+        } else {
+          if (this.midasUser) {
+            this.subSink.sink = this.authenticationService
+              .saveChangedPassword(oldEncryptedPwd, newEncryptedPwd)
+              .subscribe(
+                (response) => {
+                  this.handlePasswordChangeResult(response);
+                },
+                (err) => {
+                  this.passwordMessage = 'Error while updating password';
+                  this.passwordSaveMessage = this.passwordMessage;
+                  this.passwordError = this.passwordMessage.length > 0;
+                  this.errorMessage = err;
+                }
+              );
+          } else {
+            this.subSink.sink = this.authenticationService
+              .saveChangedExpiredPassword(this.username, oldEncryptedPwd, newEncryptedPwd)
+              .subscribe(
+                (response) => {
+                  this.handlePasswordChangeResult(response);
+                },
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                (err) => {
+                  this.passwordMessage = 'Error while updating password';
+                  this.passwordSaveMessage = this.passwordMessage;
+                  this.passwordError = true;
+                  this.errorMessage = this.passwordSaveMessage;
+                }
+              );
+          }
+        }
       } else {
-        this.subSink.sink = this.authenticationService
-          .saveChangedExpiredPassword(
-            this.username,
-            this.cpPasswordForm.controls.oldPassword.value,
-            this.cpPasswordForm.controls.newPassword.value
-          )
-          .subscribe(
-            (response) => {
-              this.handlePasswordChangeResult(response);
-            },
-            (err) => {
-              this.passwordMessage = 'Error while updating password';
-              this.passwordSaveMessage = this.passwordMessage;
-              this.passwordError = true;
-              this.errorMessage = this.passwordSaveMessage;
-              console.log(err);
-            }
-          );
+        this.passwordMessage = 'Error while Encrypt password';
+        this.passwordSaveMessage = this.passwordMessage;
+        this.passwordError = true;
+        this.errorMessage = this.passwordSaveMessage;
       }
-    }
+    });
   }
 
   private handlePasswordChangeResult(response: PasswordChangeResult): void {
@@ -336,6 +345,6 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
    * Loads Help Documentation
    */
   public loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('ChangePassword_ChangePW');
   }
 }

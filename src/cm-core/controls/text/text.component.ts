@@ -116,6 +116,9 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
     return this._maxLength;
   }
 
+  /**To display Maxlength Error or not */
+  @Input() showMaxLengthError: boolean = true;
+
   /** control on change event */
   public onChange(event) {
     this.value = event.srcElement.value;

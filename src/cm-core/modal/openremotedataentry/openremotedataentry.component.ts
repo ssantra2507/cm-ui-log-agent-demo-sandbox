@@ -1,4 +1,4 @@
-import { AccessLog, AccessLogAction, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, DictFilter, DictTerm, MidasFunctions, UserFieldItem } from 'projects/cm-midas-api';
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -188,7 +188,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
       }
       case MidasFunctions.FD: {
         this.title = `${this.cmFunction.DisplayName}`;
-        this.filterparam = 'FocusLookup';
+        this.filterparam = DictFilter.FocusDefnFocusCM;
         this.labelInfoToolTip = constantFocusDefinition.FocusDefinitionToolTip;
         this.labelInfo = constantFocusDefinition.PrimaryLabel;
         this.toloadFocusdictUserFocusPermission(user);
@@ -352,7 +352,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
 
   /** Loads Help Documentation */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    this.helpService.loadHelpDocument('');
   }
   /** Adding list of focus definition types to a variable to select */
   private getFocusDefinitionType() {

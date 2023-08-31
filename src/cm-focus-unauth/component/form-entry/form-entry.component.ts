@@ -637,7 +637,11 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
    * Loads Help Documentation
    */
   loadHelpDocument() {
-    this.helpService.loadHelpDocument('', '', 'CareMgmt');
+    if (this.focusType === FocusDefnType.Process) {
+      this.helpService.loadHelpDocument('Functions_FocusEntryProcess');
+    } else {
+      this.helpService.loadHelpDocument('Functions_FocusEntry');
+    }
   }
   /**
    * After View Checked lifecycle event

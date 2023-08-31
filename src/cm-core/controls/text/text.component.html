@@ -51,6 +51,9 @@
   ></button>
 </ng-template>
 
-<span *ngIf="this.maxlength <= value?.length && value?.length > 0 && this.maxlength > 0" class="text-invalid pt-1">
+<span
+  *ngIf="this.maxlength <= value?.length && value?.length > 0 && this.maxlength > 0 && showMaxLengthError ? value : ''"
+  class="text-invalid pt-1"
+>
   Cannot exceed {{ this.maxlength }} characters.</span
 >
