@@ -422,7 +422,7 @@ export class FieldsTabComponent
       }
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
     } else {
-      this.updateFieldMemberOfListData(fieldObj.Criteria);
+      this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
     }
   }
 
@@ -486,7 +486,6 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData) {
-    this.updateFieldMemberOfListData(selectedRowData?.Criteria);
     this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes?.includes(this.previousResponseType)) {
       const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
@@ -509,12 +508,6 @@ export class FieldsTabComponent
     ) {
       this.updateMandatoryBasedOnResponseType(selectedRowData?.get('Criteria')?.value);
     }
-    this.fieldsData.forEach((fieldData) => {
-      if (fieldData?.FieldID === selectedRowData?.FieldID) {
-        let indexNumber = fieldData?.quickMenuItems?.findIndex((menuItem) => menuItem.key === 'Customize');
-        fieldData.quickMenuItems[indexNumber].disabled = false;
-      }
-    });
   }
 
   /**
