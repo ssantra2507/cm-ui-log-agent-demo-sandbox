@@ -92,7 +92,7 @@
                         required="true"
                         (blur)="checkDuplicateEntry(definitionGridData)"
                         (keydown.enter)="checkDuplicateEntry(definitionGridData)"
-                        [ngClass]="definitionGridData?.IsValid ? 'form-icon-field-invalid' : ''"
+                        [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
                       <span

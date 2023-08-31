@@ -393,11 +393,10 @@ export class FieldsTabComponent
   }
 
   checkDuplicateEntry(fieldObj) {
-    fieldObj.value.Criteria = fieldObj?.value?.Criteria.trim();
     const matched =
       this.fieldsTab?.value?.length > 1
-        ? this.fieldsTab?.value.filter(
-            (rowData) => rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
+        ? this.fieldsTab?.controls.filter(
+            (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
           )
         : [];
     if (matched.length > 1) {
@@ -406,7 +405,7 @@ export class FieldsTabComponent
           title: 'Caution',
           message:
             fieldsTabComponentText.getModalOptionsMessage1 +
-            matched[1]?.Criteria +
+            matched[1]?.get('Criteria')?.value +
             fieldsTabComponentText.getModalOptionsMessage2,
           icon: MessageIcon.warning,
           cancelbuttontext: 'OK',
@@ -418,7 +417,7 @@ export class FieldsTabComponent
       if (fieldObj?.get('FieldID')?.value) {
         fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
       } else {
-        matched[0].Criteria = '';
+        matched[0]?.get('Criteria')?.setValue('');
       }
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
     } else {
@@ -488,13 +487,13 @@ export class FieldsTabComponent
   responseTypeChange(selectedRowData) {
     this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes?.includes(this.previousResponseType)) {
-      const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+      const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
       let isNoMemberOfAvailable =
         memberOfData?.some(
           (data) =>
-            data.MemberOf?.Name !== '' &&
+            data?.get('MemberOf')?.get('Name')?.value !== '' &&
             selectedRowData?.get('Criteria')?.value !== '' &&
-            data.MemberOf?.Name === selectedRowData?.get('Criteria')?.value
+            data?.get('MemberOf')?.get('Name')?.value === selectedRowData?.get('Criteria')?.value
         ) ?? false;
       if (isNoMemberOfAvailable) {
         this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
