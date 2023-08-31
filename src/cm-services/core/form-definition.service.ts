@@ -113,20 +113,20 @@ export class FormDefinitionService {
    */
   validateMemberOfList(selectedRowData, memberList, fieldData) {
     let filteredData: SelectItem[] = [];
-    if (selectedRowData?.Saved) {
+    if (selectedRowData?.value?.Saved) {
       /*For saved fields*/
       filteredData = memberList.filter((data) => {
         if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
           /*Return GRID items*/
-          return data === selectedRowData?.MemberOf?.Name;
+          return data === selectedRowData?.value?.MemberOf?.Name;
         } else {
           /*Eleminating GRID items*/
-          return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
+          return data !== selectedRowData?.value?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
         }
       });
     } else {
       /*For newly added fields*/
-      filteredData = ExcludeGridFromListedResponseType.includes(selectedRowData?.ResponseValidation?.Name)
+      filteredData = ExcludeGridFromListedResponseType.includes(selectedRowData?.value?.ResponseValidation?.Name)
         ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
         : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
     }
@@ -152,9 +152,9 @@ export class FormDefinitionService {
   private extractDataFromTheList(type, selectedRowData, memberList, fieldData, checkCondition: boolean = false) {
     let result = memberList?.filter((data) => {
       if (checkCondition) {
-        return data !== selectedRowData?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
+        return data !== selectedRowData?.values?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
       } else {
-        return data !== selectedRowData?.Criteria;
+        return data !== selectedRowData?.values?.Criteria;
       }
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
