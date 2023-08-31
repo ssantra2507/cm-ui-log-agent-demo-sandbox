@@ -190,7 +190,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
 
-    this.setInquiryMode(this.theData, this.moduleFunction.IDView, this.moduleFunction.IDEdit, this.theForm);
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
@@ -968,7 +968,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                   } else if (!theForm.get(appVar) && appVar === 'Outcome') {
                     // checking if no control and appvar === outcome, then accessing the control and passing them as parameters to the below method
                     this.subscribeAppVar(theForm.get('Outcomes'), 'Outcomes', respAppVar?.ColumnPropertyName);
-                  }else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
+                  } else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
                     this.subscribeAppVar(theForm.get('PatientIDNumbers'), appVar, respAppVar?.ColumnPropertyName);
                   }
                 });
@@ -1412,7 +1412,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /**
    * Loads Help Documentation
    */
- /* public loadHelpDocument(): void {
+  /* public loadHelpDocument(): void {
     if (this.functionDefinition) {
       this.helpService.loadHelpDocument(this.functionDefinition.FunctionText, this.formName, 'CareMgmt');
     } else {

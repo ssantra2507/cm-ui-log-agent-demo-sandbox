@@ -167,7 +167,7 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
   }
   removeRow(rowIndex) {
-    this.fieldsTab?.controls?.splice(rowIndex, 1);
+    this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
   }
 
