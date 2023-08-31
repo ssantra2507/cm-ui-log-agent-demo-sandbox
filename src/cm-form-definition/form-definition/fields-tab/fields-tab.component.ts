@@ -192,7 +192,7 @@ export class FieldsTabComponent
         this.previousFieldName !== '' &&
         rowData?.MemberOf?.Name !== '' &&
         newMemberOfName?.trim() !== '' &&
-        rowData?.MemberOf.Name === this.previousFieldName
+        rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
         this.fieldsTab.controls[index].get('MemberOf').get('Name').setValue(newMemberOfName);
