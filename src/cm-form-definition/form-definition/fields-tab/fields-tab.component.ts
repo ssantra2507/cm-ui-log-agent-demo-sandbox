@@ -164,7 +164,7 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
-    this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
+    this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
   }
   removeRow(rowIndex) {
     this.fieldsTab?.controls?.splice(rowIndex, 1);
@@ -195,7 +195,7 @@ export class FieldsTabComponent
         rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
-        this.fieldsTab.controls[index].get('MemberOf').get('Name').setValue(newMemberOfName);
+        this.fieldsTab.controls[index]?.get('MemberOf')?.get('Name')?.setValue(newMemberOfName);
       }
 
       if (
