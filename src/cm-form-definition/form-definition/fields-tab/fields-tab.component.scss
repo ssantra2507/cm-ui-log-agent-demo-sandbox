@@ -46,7 +46,8 @@
 #tblFieldsTab .p-datatable-tbody > tr {
   position: relative;
 }
-#tblFieldsTab .p-datatable-tbody > tr > td {
+#tblFieldsTab .p-datatable-tbody > tr > td,
+.rt_disable_container {
   overflow: hidden !important;
   font-size: 14px !important;
   color: $table-content-color;
@@ -66,7 +67,8 @@
     padding: 14px 8px !important;
   }
 }
-p-cellEditor {
+p-cellEditor,
+.rt_disabled_type {
   display: inline-block;
   width: 100%;
   overflow: hidden;
