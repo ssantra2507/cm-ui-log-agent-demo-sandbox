@@ -125,7 +125,7 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
       useFactory: () =>
         new Configuration({
           // eslint-disable-next-line @typescript-eslint/dot-notation
-          basePath: window['_distEnv']['apiUrl'],
+          basePath: 'https://q97mdhidbcm02.midasnet.local/MidasWeb/Q97MDHIDBCM02.MIDASNET.LOCAL/QA11-1/WebAPI',
         }),
       multi: false,
     },

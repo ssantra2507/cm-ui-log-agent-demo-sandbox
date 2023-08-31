@@ -161,7 +161,8 @@ export class FieldsTabComponent
     const FieldID = this.generateUniqueFieldID();
 
     const nextIndex = rowIndex + 1;
-    this.fieldsTab?.controls?.splice(nextIndex, 0, this.populateDatatableForm());
+    this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
   }
@@ -185,13 +186,13 @@ export class FieldsTabComponent
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
-    const memberOfData = newMemberOfName !== null ? this.fieldsTab.value : this.fieldsData;
+    const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
     memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
         rowData?.MemberOf?.Name !== '' &&
         newMemberOfName?.trim() !== '' &&
-        rowData?.MemberOf?.Name === this.previousFieldName
+        rowData?.MemberOf.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
         this.fieldsTab.controls[index].get('MemberOf').get('Name').setValue(newMemberOfName);
@@ -330,14 +331,16 @@ export class FieldsTabComponent
   addtop() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const nextIndex = 0;
-      const FieldID = this.generateUniqueFieldID();
+      const newFieldID = this.generateUniqueFieldID();
+
       if (this.fieldsData.length) {
-        this.fieldsTab?.controls?.splice(nextIndex, 0, this.populateDatatableForm());
+        this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+
         this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(true);
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
       }
       //Scroll to the top
       this.FormsTable.scrollTo({
@@ -349,15 +352,17 @@ export class FieldsTabComponent
 
   addbottom() {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const FieldID = this.generateUniqueFieldID();
-      const nextIndex = this.fieldsData?.length ? this.fieldsData?.length : 0;
+      const newFieldID = this.generateUniqueFieldID();
+
+      const nextIndex = this.fieldsTab?.value.length ? this.fieldsTab?.value.length : 0;
       if (this.fieldsData.length) {
-        this.fieldsTab?.controls?.splice(nextIndex, 0, this.populateDatatableForm());
+        this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+
         this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(true);
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
       }
       //let the new row load
       of({})
@@ -565,9 +570,9 @@ export class FieldsTabComponent
         data.MemberOf = {};
       }
     });
-    const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
-      if (rowData?.MemberOf?.Name === fieldName) {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
         this.fieldsTab?.controls[index]?.get('MemberOf').get('Name').setValue('');
         this.fieldsTab?.controls[index]?.get('MemberOf').get('OID').setValue('');
         this.fieldsTab?.controls[index]?.get('MemberOf').get('Code').setValue('');
@@ -613,7 +618,7 @@ export class FieldsTabComponent
   private filterMemberOfDataList(selectedRowData) {
     if (selectedRowData && this.memberoFList?.length) {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return this.formDefinitionService?.validateMemberOfList(selectedRowData, this.memberoFList, this.fieldsData);
+      return this.formDefinitionService?.validateMemberOfList(selectedRowData, this.memberoFList, this.fieldsTab.value);
     }
   }
   /**
@@ -698,12 +703,12 @@ export class FieldsTabComponent
    * This method is used to get the uniqueFieldID when we create a new row
    */
   generateUniqueFieldID() {
-    return this.formDefinitionService.ReturnMax(this.fieldsData);
+    return this.formDefinitionService.ReturnMax(this.fieldsTab.value);
   }
 
   private disableRowForInfectionControlField(rowData) {
     let isFieldDisabled = false;
-    isFieldDisabled = this.isESD && rowData?.SystemField;
+    isFieldDisabled = this.isESD && rowData?.value?.SystemField;
     return isFieldDisabled;
   }
   get fieldsTab(): FormArray {
@@ -732,6 +737,7 @@ export class FieldsTabComponent
       LocationToStore: new FormControl(''),
       isCustomize: new FormControl(false),
       Mandatory: new FormControl(false),
+      SystemField: new FormControl(false),
     });
   }
 
