@@ -1792,6 +1792,7 @@ describe('FieldsTabComponent', () => {
     const fieldObj = {
       Criteria: 'Unique Value',
       FieldID: 1234,
+      Active: true,
     };
     spyOn(component, 'updateFieldMemberOfListData');
     component.fieldsData = [
