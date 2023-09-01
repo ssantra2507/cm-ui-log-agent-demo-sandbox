@@ -115,7 +115,7 @@ export class FormDefinitionService {
     let filteredData: SelectItem[] = [];
     memberList.unshift('');
     memberList = [...new Set(memberList)];
-    if (selectedRowData?.value?.Saved) {
+    if (selectedRowData?.value?.LocationToStore !== '') {
       /*For saved fields*/
       filteredData = memberList.filter((data) => {
         if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
@@ -154,9 +154,9 @@ export class FormDefinitionService {
   private extractDataFromTheList(type, selectedRowData, memberList, fieldData, checkCondition: boolean = false) {
     let result = memberList?.filter((data) => {
       if (checkCondition) {
-        return data !== selectedRowData?.values?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
+        return data !== selectedRowData?.value?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
       } else {
-        return data !== selectedRowData?.values?.Criteria;
+        return data !== selectedRowData?.value?.Criteria;
       }
     });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
