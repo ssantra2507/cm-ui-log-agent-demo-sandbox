@@ -30,6 +30,7 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
 import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
+import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 <<<<<<< HEAD
 
 =======
@@ -52,11 +53,8 @@ import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-c
     ButtonsTabComponent,
     BreadCrumbComponent,
     RdeSaveOptionsTabComponent,
-<<<<<<< HEAD
     TextcharcountComponent,
-=======
     TextareaCharacterCountComponent,
->>>>>>> 2e2f9130 (char count POC for ipad)
   ],
   imports: [
     CommonModule,
