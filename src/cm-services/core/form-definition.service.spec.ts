@@ -670,8 +670,18 @@ describe('RdeDefinitionService', () => {
       },
     ];
     const checkCondition = false;
-    const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
-    expect(result).toEqual(['GROUP1', 'TAB1']);
+
+    const result: SelectItem<any>[] = service['extractDataFromTheList'](
+      type,
+      selectedRowData,
+      memberList,
+      fieldData,
+      checkCondition
+    );
+    expect(result).toEqual([
+      { label: 'GROUP1', value: 'GROUP1' },
+      { label: 'TAB1', value: 'TAB1' },
+    ]);
   });
 
   it('should return filtered data when checkCondition is true', () => {
@@ -693,8 +703,17 @@ describe('RdeDefinitionService', () => {
       },
     ];
     const checkCondition = true;
-    const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
-    expect(result).toEqual(['GROUP', 'TAB']);
+    const result: SelectItem<any>[] = service['extractDataFromTheList'](
+      type,
+      selectedRowData,
+      memberList,
+      fieldData,
+      checkCondition
+    );
+    expect(result).toEqual([
+      { label: 'GROUP', value: 'GROUP' },
+      { label: 'TAB', value: 'TAB' },
+    ]);
   });
 
   it('should return true if resType is in the exclude list', () => {

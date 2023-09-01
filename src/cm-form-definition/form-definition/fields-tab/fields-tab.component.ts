@@ -201,7 +201,8 @@ export class FieldsTabComponent
       if (
         MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
         this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
-        rowData?.Criteria?.trim() !== ''
+        rowData?.Criteria?.trim() !== '' &&
+        rowData?.Active
       ) {
         this.memberoFList?.push(rowData?.Criteria);
       }
