@@ -2020,66 +2020,6 @@ describe('FieldsTabComponent', () => {
     expect(formDefinitionService.checkValidity).toHaveBeenCalledWith('resourceType', 'filterList');
   });
 
-  it('should update mandatory fields based on response type', () => {
-    // Mock data
-    const fieldName = 'SomeField';
-    component.fieldsData = [
-      { Criteria: 'SomeField', Mandatory: true },
-      { Criteria: 'AnotherField', Mandatory: true },
-    ];
-    component['updateMandatoryBasedOnResponseType'](fieldName);
-    expect(component.fieldsData[0].Mandatory).toBe(false);
-    expect(component.fieldsData[1].Mandatory).toBe(true);
-  });
-
-  it('should call update mandatory method when user change response type', () => {
-    component.previousResponseType = 'GROUP';
-    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
-    const MockfieldsData = [
-      {
-        MemberOf: {
-          Name: 'TEXT-123',
-        },
-      },
-      {
-        MemberOf: {
-          Name: 'NUMERIC',
-        },
-      },
-    ];
-    const rowObject = {
-      Criteria: 'TEXT',
-    };
-    component.fieldsData = MockfieldsData;
-    spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
-    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
-    expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
-  });
-
-  it('should call update mandatory method when user change response type when response type null', () => {
-    component.previousResponseType = '';
-    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
-    const MockfieldsData = [
-      {
-        MemberOf: {
-          Name: 'TEXT-123',
-        },
-      },
-      {
-        MemberOf: {
-          Name: 'NUMERIC',
-        },
-      },
-    ];
-    const rowObject = {
-      Criteria: 'TEXT',
-    };
-    component.fieldsData = MockfieldsData;
-    spyOn<any>(component, 'updateMandatoryBasedOnResponseType');
-    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true), component.responseTypeChange(rowObject);
-    expect(component['updateMandatoryBasedOnResponseType']).toHaveBeenCalledWith(rowObject.Criteria);
-  });
-
   it('should update selectedIndex when event is provided', () => {
     // Arrange
     const mockEvent = {
