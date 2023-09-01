@@ -505,16 +505,21 @@ export class FieldsTabComponent
         this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
       }
     }
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.formDefinitionService?.checkValidity(
-      selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-      'ExcludeFromMandatory'
-    ) || this.disableRowForInfectionControlField(selectedRowData)
-      ? (selectedRowData?.get('Mandatory')?.setValue(false), selectedRowData?.get('Mandatory')?.disable())
-      : // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      !isNoMemberOfAvailable
-      ? selectedRowData?.get('Mandatory')?.enable()
-      : '';
+
+    if (
+      this.formDefinitionService?.checkValidity(
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+        'ExcludeFromMandatory'
+      ) ||
+      this.disableRowForInfectionControlField(selectedRowData)
+    ) {
+      selectedRowData?.get('Mandatory')?.setValue(false);
+      selectedRowData?.get('Mandatory')?.disable();
+    } else {
+      if (!isNoMemberOfAvailable) {
+        selectedRowData?.get('Mandatory')?.enable();
+      }
+    }
   }
 
   /**
@@ -549,11 +554,14 @@ export class FieldsTabComponent
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-            this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-            this.disableRowForInfectionControlField(selectedRowData)
-              ? selectedRowData?.get('Mandatory')?.disable()
-              : selectedRowData?.get('Mandatory')?.enable();
+            if (
+              this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
+              this.disableRowForInfectionControlField(selectedRowData)
+            ) {
+              selectedRowData?.get('Mandatory')?.disable();
+            } else {
+              selectedRowData?.get('Mandatory')?.enable();
+            }
           }
         } else {
           const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
@@ -742,11 +750,14 @@ export class FieldsTabComponent
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-        this.disableRowForInfectionControlField(this.fieldsTab?.controls[index])
-          ? this.fieldsTab?.controls[index]?.get('Mandatory')?.disable()
-          : '';
+        if (
+          this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
+          this.disableRowForInfectionControlField(this.fieldsTab?.controls[index])
+        ) {
+          this.fieldsTab?.controls[index]?.get('Mandatory')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Mandatory')?.enable();
+        }
       }
     });
   }

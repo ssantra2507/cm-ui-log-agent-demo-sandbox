@@ -400,10 +400,10 @@ span.hasTexError.text-invalid {
     color: var(--alloy-alias-color-text-default);
   }
 }
-.customizeborder {
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.customizeborder {
   border-radius: 0.13rem 0.13rem 0 0 !important;
+  border-bottom: none !important;
 }
-
 .tab-height {
   height: 310px;
 }
