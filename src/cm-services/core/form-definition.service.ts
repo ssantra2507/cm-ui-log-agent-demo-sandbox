@@ -113,6 +113,8 @@ export class FormDefinitionService {
    */
   validateMemberOfList(selectedRowData, memberList, fieldData) {
     let filteredData: SelectItem[] = [];
+    memberList.unshift('');
+    memberList = [...new Set(memberList)];
     if (selectedRowData?.value?.Saved) {
       /*For saved fields*/
       filteredData = memberList.filter((data) => {
