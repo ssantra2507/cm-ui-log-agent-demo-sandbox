@@ -76,8 +76,10 @@
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
                 [isDisabled]="disableTooltip(Name)"
-                [ngClass]="isFieldNameDisabled(definitionGridData) ? 'disabled pt-3 pb-0' : ''"
-                [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'trhasError pt-3 pb-0' : ''"
+                [ngClass]="[
+                  isFieldNameDisabled(definitionGridData) ? 'disabled' : '',
+                  definitionGridData?.get('Criteria')?.invalid ? 'trhasError pt-3 pb-0' : ''
+                ]"
                 #Name
               >
                 <span>
