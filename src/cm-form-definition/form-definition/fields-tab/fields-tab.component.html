@@ -56,8 +56,8 @@
               [pSelectableRowIndex]="rowIndex"
               [pSelectableRow]="definitionGridData"
               [pReorderableRow]="index"
-              [ngClass]="definitionGridData.isCustomize ? 'customizeborder' : ''"
-              [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
+              [ngClass]="definitionGridData?.get('isCustomize')?.value ? 'customizeborder' : ''"
+              [style.border-bottom]="definitionGridData?.get('isCustomize')?.value ? 'none !important' : ''"
               formGroupName="{{ index }}"
             >
               <td class="p-1 re-order-icon-column">
