@@ -28,6 +28,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -101,9 +102,14 @@ export class FormDefinitionComponent
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
+<<<<<<< HEAD
   public isUserFieldDefinition = false;
   containerClass: string;
   fieldClass: string;
+=======
+
+  // QulifyingCriteriacontrol = this.theForm;
+>>>>>>> 2e2f9130 (char count POC for ipad)
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -444,6 +450,7 @@ export class FormDefinitionComponent
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
+<<<<<<< HEAD
       formControlComment: new FormControl('', {
         validators: [
           Validators.required,
@@ -452,7 +459,18 @@ export class FormDefinitionComponent
         ],
       }),
       fieldsTab: new FormArray([]),
+=======
+      textareaChar: this.getChildtextarea(),
+>>>>>>> 2e2f9130 (char count POC for ipad)
     });
+  }
+  getChildtextarea() {
+    // return this.fb.group({
+    //   validators: [Validators.required, Validators.maxLength(32500), this.customValidators.noInvalidCacheCharacters()],
+    // }) as FormGroup<any>;
+  }
+  gettextareaControl() {
+    this.theForm.get('textareaChar') as FormGroup;
   }
 
   get previewScreen() {
