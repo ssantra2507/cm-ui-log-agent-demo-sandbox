@@ -102,14 +102,9 @@ export class FormDefinitionComponent
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
-<<<<<<< HEAD
   public isUserFieldDefinition = false;
   containerClass: string;
   fieldClass: string;
-=======
-
-  // QulifyingCriteriacontrol = this.theForm;
->>>>>>> 2e2f9130 (char count POC for ipad)
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -450,7 +445,6 @@ export class FormDefinitionComponent
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
-<<<<<<< HEAD
       formControlComment: new FormControl('', {
         validators: [
           Validators.required,
@@ -459,9 +453,7 @@ export class FormDefinitionComponent
         ],
       }),
       fieldsTab: new FormArray([]),
-=======
       textareaChar: this.getChildtextarea(),
->>>>>>> 2e2f9130 (char count POC for ipad)
     });
   }
   getChildtextarea() {
