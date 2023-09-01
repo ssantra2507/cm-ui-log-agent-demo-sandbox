@@ -491,9 +491,10 @@ export class FieldsTabComponent
    */
   responseTypeChange(selectedRowData) {
     this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+    let isNoMemberOfAvailable = false;
     if (this.previousResponseType !== '' && ConditionalMemberOfTypes?.includes(this.previousResponseType)) {
       const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
-      let isNoMemberOfAvailable =
+      isNoMemberOfAvailable =
         memberOfData?.some(
           (data) =>
             data?.get('MemberOf')?.get('Name')?.value !== '' &&
@@ -504,14 +505,16 @@ export class FieldsTabComponent
         this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
       }
     }
-    if (
-      this.formDefinitionService?.checkValidity(
-        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-        'ExcludeFromMandatory'
-      )
-    ) {
-      this.updateMandatoryBasedOnResponseType(selectedRowData?.get('Criteria')?.value);
-    }
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.formDefinitionService?.checkValidity(
+      selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+      'ExcludeFromMandatory'
+    )
+      ? (selectedRowData?.get('Mandatory')?.setValue(false), selectedRowData?.get('Mandatory')?.disable())
+      : // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      !isNoMemberOfAvailable
+      ? selectedRowData?.get('Mandatory')?.enable()
+      : '';
   }
 
   /**
@@ -546,6 +549,10 @@ export class FieldsTabComponent
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+            this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory')
+              ? selectedRowData?.get('Mandatory')?.disable()
+              : selectedRowData?.get('Mandatory')?.enable();
           }
         } else {
           const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
@@ -664,19 +671,6 @@ export class FieldsTabComponent
     return this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
-  /**
-   * This method is used to update mandatory status to false when response type is not support Mandatory
-   * @param fieldName : Field name of the particular selected row
-   */
-  private updateMandatoryBasedOnResponseType(fieldName: string) {
-    this.fieldsData?.forEach((data) => {
-      if (data?.value?.Criteria === fieldName) {
-        data.value.Mandatory = false;
-        data?.get('Mandatory')?.setValue(false);
-      }
-    });
-  }
-
   private isFieldNameDisabled(fieldRowData) {
     return this.fieldFacilityCheckForRDE(fieldRowData);
   }
@@ -707,13 +701,13 @@ export class FieldsTabComponent
   }
 
   private disableRowForInfectionControlField(rowData) {
-    let isFieldDisabled = false;
-    isFieldDisabled = this.isESD && rowData?.value?.SystemField;
-    return isFieldDisabled;
+    return this.isESD && rowData?.value?.SystemField ? true : false;
   }
+
   get fieldsTab(): FormArray {
     return this.theForm.get('fieldsTab') as FormArray;
   }
+
   populateDatatableForm(): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
@@ -747,6 +741,10 @@ export class FieldsTabComponent
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory')
+          ? this.fieldsTab?.controls[index]?.get('Mandatory')?.disable()
+          : '';
       }
     });
   }
