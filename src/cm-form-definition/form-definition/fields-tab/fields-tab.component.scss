@@ -63,11 +63,7 @@
   }
 
   &.p-cell-editing:not(.disabled) {
-    height: 3.875rem;
-    padding: 14px 8px !important;
-  }
-  &.trhasError {
-    height: 4.875rem !important;
+    height: 4.875rem;
     padding: 14px 8px !important;
   }
 }
@@ -132,6 +128,9 @@ p-cellEditor,
   height: 34px;
 }
 
+span.hasTexError.text-invalid {
+  font-size: 14px;
+}
 .p-dropdown {
   font-size: 14px;
   padding: 6px;
