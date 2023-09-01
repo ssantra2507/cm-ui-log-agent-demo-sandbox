@@ -56,8 +56,7 @@
               [pSelectableRowIndex]="rowIndex"
               [pSelectableRow]="definitionGridData"
               [pReorderableRow]="index"
-              [ngClass]="definitionGridData.isCustomize ? 'customizeborder' : ''"
-              [style.border-bottom]="definitionGridData.isCustomize ? 'none !important' : ''"
+              [ngClass]="definitionGridData?.get('isCustomize')?.value ? 'customizeborder' : ''"
               formGroupName="{{ index }}"
             >
               <td class="p-1 re-order-icon-column">
@@ -270,12 +269,6 @@
                           id="defaultChecked"
                           [checked]="definitionGridData?.get('Mandatory')?.value"
                           formControlName="Mandatory"
-                          [disabled]="
-                            isReadOnlyDisabled(
-                              definitionGridData?.get('ResponseValidation')?.get('Name')?.value,
-                              'ExcludeFromMandatory'
-                            )
-                          "
                         />
                         <label
                           class="pt-1 pl-2 pb-0 pr-3 mr-1 custom-control-label-M"
