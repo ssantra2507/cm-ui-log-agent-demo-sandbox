@@ -634,7 +634,6 @@ export class FieldsTabComponent
    */
   private filterMemberOfDataList(selectedRowData) {
     if (selectedRowData && this.memberoFList?.length) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return this.formDefinitionService?.validateMemberOfList(selectedRowData, this.memberoFList, this.fieldsTab.value);
     }
   }
