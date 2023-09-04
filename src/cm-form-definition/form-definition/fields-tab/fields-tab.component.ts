@@ -216,7 +216,7 @@ export class FieldsTabComponent
           }
         }
       });
-    } else if (selectedField?.value.Active === true && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+    } else if (selectedField?.value?.Active === true && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
       this.activateDeactivate(selectedField, true);
     } else if (
       selectedField?.value?.Active === true &&
