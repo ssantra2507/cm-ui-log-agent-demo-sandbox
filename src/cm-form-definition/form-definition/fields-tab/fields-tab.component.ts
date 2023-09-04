@@ -182,6 +182,40 @@ export class FieldsTabComponent
       this.populateData();
     }
   }
+  selectDeselectActiveItem(selectedField) {
+    if (this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Caution',
+          message:
+            warningMessages.warningStart +
+            selectedField?.get('Criteria')?.value +
+            warningMessages.responseTypeChangeWarning,
+
+          icon: MessageIcon.warning,
+          cancelbuttontext: 'OK',
+          cancelstyle: 'btn-primary',
+          responseButtons: [],
+        },
+        'message-dialog'
+      );
+      modalOptions.ignoreBackdropClick = true;
+      this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+        if (this.responseTypeChangeModelRef) {
+          this.responseTypeChangeModelRef?.hide();
+          if (this.cancelSubscription) {
+            this.cancelSubscription?.unsubscribe();
+          }
+          if (this.responseTypeChangeModelRef?.content?.formsaved) {
+            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+            }
+          }
+        }
+      });
+    }
+  }
   // Context Menu value are setting here.
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {

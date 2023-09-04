@@ -310,9 +310,13 @@ export class FormDefinitionComponent
       (response: FocusCriteriaDefn) => {
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
+
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData ? '' : (this.fieldsTabData = response.Criteria);
+          storedData
+            ? ''
+            : ((this.fieldsTabData = response.Criteria),
+              this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems));
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
