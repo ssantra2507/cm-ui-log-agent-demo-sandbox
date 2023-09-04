@@ -183,7 +183,7 @@ export class FieldsTabComponent
     }
   }
   selectDeselectActiveItem(selectedField) {
-    if (this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+    if (selectedField?.value.Active === false && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
           title: 'Caution',
@@ -193,9 +193,9 @@ export class FieldsTabComponent
             warningMessages.responseTypeChangeWarning,
 
           icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
+          cancelbuttontext: 'Cancel',
           cancelstyle: 'btn-primary',
-          responseButtons: [],
+          responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
         },
         'message-dialog'
       );
@@ -208,13 +208,32 @@ export class FieldsTabComponent
           if (this.cancelSubscription) {
             this.cancelSubscription?.unsubscribe();
           }
-          if (this.responseTypeChangeModelRef?.content?.formsaved) {
-            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            }
+
+          if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+            this.activateDeactivate(selectedField, false);
+          } else {
+            selectedField.get('Active').setValue(true);
           }
         }
       });
+    } else if (selectedField?.value.Active === true && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+      this.activateDeactivate(selectedField, true);
+    } else if (
+      selectedField?.value.Active === true &&
+      !this.memberoFList?.includes(selectedField?.value?.Criteria) &&
+      this.memberoFList?.includes(selectedField?.value?.MemberOf?.Name)
+    ) {
+      this.fieldsTab.controls?.forEach((rowData) => {
+        rowData.get('Active').setValue(false);
+      });
     }
+  }
+  private activateDeactivate(selectedField, setValue) {
+    this.fieldsTab.controls?.forEach((rowData) => {
+      if (rowData?.get('MemberOf').get('Name').value === selectedField?.value?.Criteria) {
+        rowData.get('Active').setValue(setValue);
+      }
+    });
   }
   // Context Menu value are setting here.
 
