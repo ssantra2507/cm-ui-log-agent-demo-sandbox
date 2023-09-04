@@ -188,11 +188,11 @@ export class FieldsTabComponent
         {
           title: 'Caution',
           message:
-            warningMessages.warningStart +
+            warningMessages?.warningStart +
             selectedField?.get('Criteria')?.value +
-            warningMessages.responseTypeChangeWarning,
+            warningMessages?.activeChangeWarning,
 
-          icon: MessageIcon.warning,
+          icon: MessageIcon?.warning,
           cancelbuttontext: 'Cancel',
           cancelstyle: 'btn-primary',
           responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
@@ -219,19 +219,19 @@ export class FieldsTabComponent
     } else if (selectedField?.value.Active === true && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
       this.activateDeactivate(selectedField, true);
     } else if (
-      selectedField?.value.Active === true &&
+      selectedField?.value?.Active === true &&
       !this.memberoFList?.includes(selectedField?.value?.Criteria) &&
       this.memberoFList?.includes(selectedField?.value?.MemberOf?.Name)
     ) {
-      this.fieldsTab.controls?.forEach((rowData) => {
-        rowData.get('Active').setValue(false);
+      this.fieldsTab?.controls?.forEach((rowData) => {
+        rowData?.get('Active')?.setValue(false);
       });
     }
   }
   private activateDeactivate(selectedField, setValue) {
-    this.fieldsTab.controls?.forEach((rowData) => {
-      if (rowData?.get('MemberOf').get('Name').value === selectedField?.value?.Criteria) {
-        rowData.get('Active').setValue(setValue);
+    this.fieldsTab?.controls?.forEach((rowData) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
+        rowData?.get('Active')?.setValue(setValue);
       }
     });
   }
