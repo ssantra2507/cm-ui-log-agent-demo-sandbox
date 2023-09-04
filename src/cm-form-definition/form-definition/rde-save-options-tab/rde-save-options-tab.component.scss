@@ -1,3 +1,5 @@
+@import 'src/cm-app/variables.scss';
+
 .customLinkWidth {
   width: 70% !important;
 }
@@ -27,3 +29,24 @@
   width: 14px;
   height: 14px;
 }
+.fs-lg {
+  font-size: 14px;
+}
+option:hover,
+option:checked,
+option:active {
+  background: linear-gradient($activeLink, $activeLink);
+  color: $alloyMenuhoverTextColor !important;
+}
+select:focus > option:checked:hover {
+  background: linear-gradient($activeLink, $activeLink);
+  color: $alloyMenuhoverTextColor !important;
+  position: absolute;
+}
+option:hover {
+  background: $alloyMenuhoverColor !important;
+}
+// select option:checked [aria-selected='true'] {
+//   background: linear-gradient($activeLink, $activeLink);
+//   color: $alloyMenuhoverTextColor !important;
+// }
