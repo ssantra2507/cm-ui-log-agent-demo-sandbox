@@ -485,7 +485,7 @@ export class FieldsTabComponent
   getpreviousResponseType(previousValue) {
     this.previousResponseType = previousValue;
   }
-  clasupdate(definitionGridData) {
+  private setClassUpdate(definitionGridData) {
     return definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
       : this.isFieldNameDisabled(definitionGridData)
