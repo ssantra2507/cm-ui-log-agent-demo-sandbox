@@ -389,7 +389,6 @@ export class FieldsTabComponent
       if (this.fieldsData.length) {
         this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
-        this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(true);
         this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
@@ -411,7 +410,6 @@ export class FieldsTabComponent
       if (this.fieldsData.length) {
         this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
-        this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(true);
         this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
@@ -537,6 +535,9 @@ export class FieldsTabComponent
    */
   getpreviousResponseType(previousValue) {
     this.previousResponseType = previousValue;
+  }
+  private makeActive(selectedRowData) {
+    selectedRowData?.get('Active')?.setValue(true);
   }
   /**
    * This method is used to update response type
