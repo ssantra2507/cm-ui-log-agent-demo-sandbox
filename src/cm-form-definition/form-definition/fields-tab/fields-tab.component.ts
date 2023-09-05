@@ -392,6 +392,7 @@ export class FieldsTabComponent
         this.fieldsTab.push(this.populateDatatableForm());
       }
       this.setFieldData(index, 'FieldID', newFieldID);
+      this.setFieldData(index, 'Active', true);
       //Scroll to the top
 
       of({})
@@ -495,9 +496,7 @@ export class FieldsTabComponent
   getpreviousResponseType(previousValue) {
     this.previousResponseType = previousValue;
   }
-  private makeActive(selectedRowData) {
-    selectedRowData?.get('Active')?.setValue(true);
-  }
+
   private setClassUpdate(definitionGridData) {
     return definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
