@@ -433,7 +433,6 @@ export class FieldsTabComponent
       const FieldID = this.generateUniqueFieldID();
       this.fieldsTab?.controls?.splice(rowIndex, 0, this.populateDatatableForm());
       this.fieldsTab?.controls[rowIndex]?.get('FieldID')?.setValue(FieldID);
-      //this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
 
       // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
       of({})
