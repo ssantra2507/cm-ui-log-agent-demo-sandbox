@@ -745,12 +745,11 @@ export class FieldsTabComponent
       this.FunctionCode === MidasFunctions.RDEDR
         ? RDERemoteDataEntryMandatoryDBFields
         : RDEPatientRelationDataMandatoryDBFields;
-    const checkRDEMatch = dbConfigData.filter((item) =>
-      (item.criteria === rowData.value ? rowData?.value?.Criteria : rowData.Criteria) &&
-      item.responseType === rowData.value
-        ? rowData?.value?.ResponseValidation?.Name
-        : rowData?.ResponseValidation?.Name
+    const checkRDEMatch = dbConfigData.filter(
+      (item) =>
+        item.criteria === rowData?.value?.Criteria && item.responseType === rowData?.value?.ResponseValidation?.Name
     );
+
     return this.isRDE && checkRDEMatch.length > 0;
   }
 
@@ -814,7 +813,7 @@ export class FieldsTabComponent
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
           this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
-          this.isMandatoryFieldDisabled(data)
+          this.isMandatoryFieldDisabled(this.fieldsTab?.controls[index])
         ) {
           this.fieldsTab?.controls[index]?.get('Mandatory')?.disable();
         } else {
