@@ -113,7 +113,7 @@ export class FormDefinitionService {
    */
   validateMemberOfList(selectedRowData, memberList, fieldData) {
     let filteredData: SelectItem[] = [];
-    memberList.unshift('');
+    memberList?.unshift('');
     memberList = [...new Set(memberList)];
     if (selectedRowData?.value?.LocationToStore !== '') {
       /*For saved fields - If LocationToStore is empty then its a newly added or drafte mode added field,

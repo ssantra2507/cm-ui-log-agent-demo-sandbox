@@ -634,7 +634,11 @@ export class FieldsTabComponent
    */
   private filterMemberOfDataList(selectedRowData) {
     if (selectedRowData && this.memberoFList?.length) {
-      return this.formDefinitionService?.validateMemberOfList(selectedRowData, this.memberoFList, this.fieldsTab.value);
+      return this.formDefinitionService?.validateMemberOfList(
+        selectedRowData,
+        this.memberoFList,
+        this.fieldsTab?.value
+      );
     }
   }
   /**
