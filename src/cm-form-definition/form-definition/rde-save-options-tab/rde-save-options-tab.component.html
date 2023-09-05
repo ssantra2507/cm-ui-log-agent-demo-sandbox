@@ -16,10 +16,7 @@
         class="bg-white form-area br-1 px-0 p-relative col-lg-6"
       ></cm-app-textarea-character-count>
       <span
-        *ngIf="
-          textareaCharGroup.get('textareaChar').hasError('invalidCacheCharacters') &&
-          textareaCharGroup.get('textareaChar').touched
-        "
+        *ngIf="textareaCharGroup.get('textareaChar').hasError('invalidCacheCharacters')"
         class="text-invalid pt-0 ps-0"
         >{{ ' Cannot contain ' + textareaCharGroup.get('textareaChar').errors['invalidCacheCharacters'] }}</span
       >

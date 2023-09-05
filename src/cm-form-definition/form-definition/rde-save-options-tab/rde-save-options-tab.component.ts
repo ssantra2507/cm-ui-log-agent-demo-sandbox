@@ -12,7 +12,7 @@ export class RdeSaveOptionsTabComponent {
   InvalidUrl: boolean;
   enableCheck: boolean = true;
   showError: boolean;
-  private maxlen: number = 50;
+  private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;
   public saveOptionForm = this.getDefaultFormDefinition();
   public validationError = Utilities.validationError;
