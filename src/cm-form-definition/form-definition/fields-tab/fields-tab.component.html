@@ -76,7 +76,7 @@
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
                 [isDisabled]="disableTooltip(Name)"
-                [ngClass]="isFieldNameDisabled(definitionGridData) ? 'disabled' : ''"
+                [ngClass]="setClassUpdate(definitionGridData)"
                 #Name
               >
                 <span>
@@ -96,13 +96,13 @@
                       />
                       <span
                         [class]="
-                          definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
-                            ? 'd-block hasTexError text-invalid'
-                            : 'd-none'
+                          definitionGridData?.get('Criteria')?.invalid ? 'd-block hasTexError text-invalid' : 'd-none'
                         "
                       >
                         {{
-                          ' Cannot contain ' + definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
+                          definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
+                            ? ' Cannot contain ' + definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
+                            : 'Required'
                         }}</span
                       >
                     </ng-template>
