@@ -1568,3 +1568,11 @@ $typeahead-z: var(--typeahead-z);
 .is-disabled > .ms-ContextualMenu-linkContent .ms-ContextualMenu-itemText {
   opacity: 0.5 !important;
 }
+
+.sym-context-menu-istab {
+  .sympl-contextual-menu {
+    .sympl-callout {
+      top: 24px !important;
+    }
+  }
+}

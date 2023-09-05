@@ -236,6 +236,7 @@
                 </sympl-icon-button>
                 <sympl-contextual-menu
                   #contextualMenu
+                  [ngClass]="{ 'sym-context-menu-istab': isTabDevice }"
                   [target]="Addrow1"
                   [items]="items"
                   directional-hint="bottom-end"
