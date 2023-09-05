@@ -388,11 +388,10 @@ export class FieldsTabComponent
 
       if (this.fieldsData.length) {
         this.fieldsTab?.insert(index, this.populateDatatableForm());
-        this.setFieldData(index, 'FieldID', newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.setFieldData(index, 'FieldID', newFieldID);
       }
+      this.setFieldData(index, 'FieldID', newFieldID);
       //Scroll to the top
 
       of({})
