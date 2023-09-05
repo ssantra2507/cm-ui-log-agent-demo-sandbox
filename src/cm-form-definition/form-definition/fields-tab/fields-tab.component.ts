@@ -183,8 +183,8 @@ export class FieldsTabComponent
     }
   }
   selectDeselectActiveItem(selectedField) {
-    if (selectedField?.value.Active === false && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+    if (selectedField?.value?.Active === false && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+      const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
           title: 'Caution',
           message:
@@ -202,7 +202,7 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+      this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
           if (this.cancelSubscription) {
@@ -212,7 +212,7 @@ export class FieldsTabComponent
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.activateDeactivate(selectedField, false);
           } else {
-            selectedField.get('Active').setValue(true);
+            selectedField?.get('Active')?.setValue(true);
           }
         }
       });
@@ -538,6 +538,13 @@ export class FieldsTabComponent
   }
   private makeActive(selectedRowData) {
     selectedRowData?.get('Active')?.setValue(true);
+  }
+  private setClassUpdate(definitionGridData) {
+    return definitionGridData?.get('Criteria')?.invalid
+      ? 'trhasError pt-3 pb-0'
+      : this.isFieldNameDisabled(definitionGridData)
+      ? 'disabled'
+      : '';
   }
   /**
    * This method is used to update response type

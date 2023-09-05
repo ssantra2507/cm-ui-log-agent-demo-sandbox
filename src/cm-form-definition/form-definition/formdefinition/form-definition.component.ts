@@ -315,8 +315,8 @@ export class FormDefinitionComponent
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           storedData
             ? ''
-            : ((this.fieldsTabData = response.Criteria),
-              this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems));
+            : ((this.fieldsTabData = response?.Criteria),
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
