@@ -389,10 +389,10 @@ export class FieldsTabComponent
       if (this.fieldsData.length) {
         this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
       }
       //Scroll to the top
       this.FormsTable.scrollTo({
@@ -410,10 +410,10 @@ export class FieldsTabComponent
       if (this.fieldsData.length) {
         this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(newFieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
       }
       //let the new row load
       of({})
@@ -432,8 +432,7 @@ export class FieldsTabComponent
     if (this.FieldNameResponseTypeMandatoryCheck()) {
       const FieldID = this.generateUniqueFieldID();
       this.fieldsTab?.controls?.splice(rowIndex, 0, this.populateDatatableForm());
-      this.fieldsTab?.controls[rowIndex]?.get('Active')?.setValue(true);
-      this.fieldsTab?.controls[rowIndex]?.get('FieldID').setValue(FieldID);
+      this.fieldsTab?.controls[rowIndex]?.get('FieldID')?.setValue(FieldID);
       //this.fieldsTab?.controls[nextIndex]?.get('FieldID').setValue(FieldID);
 
       // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
