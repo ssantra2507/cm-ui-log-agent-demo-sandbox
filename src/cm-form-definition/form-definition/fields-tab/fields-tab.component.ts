@@ -29,6 +29,8 @@ import {
   RDEResponseTypes,
   MemberOfTypes,
   ConditionalMemberOfTypes,
+  RDERemoteDataEntryMandatoryDBFields,
+  RDEPatientRelationDataMandatoryDBFields,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -96,6 +98,7 @@ export class FieldsTabComponent
   mandatoryWarningModalRef;
   toolTipelement;
   public isTabDevice: boolean = false;
+  private FunctionCode: string;
 
   constructor(
     protected modalService: BsModalService,
@@ -114,6 +117,8 @@ export class FieldsTabComponent
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
       this.addNewRow(0);
     }
+
+    this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
 
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
@@ -718,7 +723,7 @@ export class FieldsTabComponent
   }
 
   private isFieldNameDisabled(fieldRowData) {
-    return this.fieldFacilityCheckForRDE(fieldRowData);
+    return this.fieldFacilityCheckForRDE(fieldRowData) || this.disableRowForInfectionControlField(fieldRowData);
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
@@ -726,16 +731,35 @@ export class FieldsTabComponent
     isActiveDisable =
       fieldRowData?.get('Readonly')?.value ||
       this.disableRowForInfectionControlField(fieldRowData) ||
-      (this.isRDE && fieldRowData?.get('LocationToStore')?.value && fieldRowData?.get('Mandatory')?.value) ||
+      this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
+  }
+
+  private isMandatoryFieldDisabled(rowData) {
+    return this.checkRDEDBFormFields(rowData);
+  }
+
+  private checkRDEDBFormFields(rowData): boolean {
+    const dbConfigData =
+      this.FunctionCode === MidasFunctions.RDEDR
+        ? RDERemoteDataEntryMandatoryDBFields
+        : RDEPatientRelationDataMandatoryDBFields;
+    const checkRDEMatch = dbConfigData.filter((item) =>
+      (item.criteria === rowData.value ? rowData?.value?.Criteria : rowData.Criteria) &&
+      item.responseType === rowData.value
+        ? rowData?.value?.ResponseValidation?.Name
+        : rowData?.ResponseValidation?.Name
+    );
+    return this.isRDE && checkRDEMatch.length > 0;
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {
     return (
       this.isRDE &&
       fieldRowData?.value?.Criteria === 'Facility' &&
-      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT'
+      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
+      fieldRowData?.value?.Mandatory === true
     );
   }
 
@@ -789,7 +813,8 @@ export class FieldsTabComponent
         this.fieldsTab?.controls[index].patchValue(data);
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-          this.disableRowForInfectionControlField(this.fieldsTab?.controls[index])
+          this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
+          this.isMandatoryFieldDisabled(data)
         ) {
           this.fieldsTab?.controls[index]?.get('Mandatory')?.disable();
         } else {

@@ -277,7 +277,7 @@
                             isReadOnlyDisabled(
                               definitionGridData?.get('ResponseValidation')?.get('Name')?.value,
                               'ExcludeFromMandatory'
-                            )
+                            ) || isMandatoryFieldDisabled(definitionGridData)
                               ? 'disabled-font-color'
                               : ''
                           "
