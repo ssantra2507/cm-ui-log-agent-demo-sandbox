@@ -14,6 +14,7 @@ import { SymplBindingModule, SymplFormBindingModule } from '@symplr-ux/alloy-ng'
 import { ContextMenuModule } from 'primeng/contextmenu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.component';
+import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
@@ -30,12 +31,6 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
 import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
-import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
-<<<<<<< HEAD
-
-=======
-import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
->>>>>>> 2e2f9130 (char count POC for ipad)
 @NgModule({
   declarations: [
     FormDefinitionComponent,

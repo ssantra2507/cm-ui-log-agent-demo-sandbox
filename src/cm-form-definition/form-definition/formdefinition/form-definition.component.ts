@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -28,7 +28,6 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
-import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -445,24 +444,8 @@ export class FormDefinitionComponent
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
-      formControlComment: new FormControl('', {
-        validators: [
-          Validators.required,
-          Validators.maxLength(32500),
-          this.customValidators.noInvalidCacheCharacters(),
-        ],
-      }),
       fieldsTab: new FormArray([]),
-      textareaChar: this.getChildtextarea(),
     });
-  }
-  getChildtextarea() {
-    // return this.fb.group({
-    //   validators: [Validators.required, Validators.maxLength(32500), this.customValidators.noInvalidCacheCharacters()],
-    // }) as FormGroup<any>;
-  }
-  gettextareaControl() {
-    this.theForm.get('textareaChar') as FormGroup;
   }
 
   get previewScreen() {

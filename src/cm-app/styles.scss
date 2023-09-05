@@ -1465,8 +1465,8 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 436px) !important;
-    min-height: calc(100vh - 436px) !important;
+    height: calc(100vh - 440px) !important;
+    min-height: calc(100vh - 440px) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       @media (orientation: portrait), (orientation: landscape) {
@@ -1475,11 +1475,6 @@ body .p-dropdown .p-dropdown-trigger {
       }
     }
   }
-  .form-control:focus,
-  .form-control:active {
-    border: 1px solid $mediumgrey !important;
-    box-shadow: none;
-  }
 }
 
 .textarea-comment-small {
@@ -1487,12 +1482,13 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 495px) !important;
-    min-height: calc(100vh - 495px) !important;
+    height: calc(100vh - 520px) !important;
+    min-height: calc(100vh - 520px) !important;
+    resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       @media (orientation: portrait), (orientation: landscape) {
-        height: calc(100vh - 528px) !important;
-        min-height: calc(100vh - 528px) !important;
+        height: calc(100vh - 545px) !important;
+        min-height: calc(100vh - 545px) !important;
       }
     }
   }
@@ -1519,8 +1515,9 @@ $typeahead-z: var(--typeahead-z);
 
 .textarea-overflow {
   overflow-y: scroll;
+  overflow-x: hidden;
   position: relative;
-  height: 55vh;
+  height: 50vh;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     @media (orientation: portrait), (orientation: landscape) {
@@ -1534,17 +1531,13 @@ $typeahead-z: var(--typeahead-z);
     min-width: 100% !important;
     resize: none;
   }
-  .form-control:focus,
-  .form-control:active {
-    border: 1px solid $mediumgrey !important;
-    box-shadow: none;
-  }
 }
 
 .textarea-overflow-small {
   overflow-y: scroll;
+  overflow-x: hidden;
   position: relative;
-  height: 48vh;
+  height: 39vh;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     @media (orientation: portrait), (orientation: landscape) {
