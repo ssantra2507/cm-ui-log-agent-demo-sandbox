@@ -112,7 +112,7 @@ export class FieldsTabComponent
   public addAboveSelectedsubscription: Subscription;
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
-      this.addbottom();
+      this.addNewRow(0);
     }
 
     this.isRDE =
@@ -129,14 +129,14 @@ export class FieldsTabComponent
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
     this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
-      this.addtop();
+      this.addNewRow(0);
       this.selectedIndex += 1;
     });
     this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
-      this.addbottom();
+      this.addNewRow(this.fieldsTab?.value.length ? this.fieldsTab?.value.length : 0);
     });
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
-      this.addselected(this.selectedIndex);
+      this.addNewRow(this.selectedIndex);
     });
   }
 
@@ -164,13 +164,12 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
-    this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+    this.setFieldData(nextIndex, 'FieldID', FieldID);
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
   }
-
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
@@ -355,16 +354,15 @@ export class FieldsTabComponent
         let Btn: string = 'btnName' + index;
         const btnSelct = `#${Btn}`;
         const eleValue: HTMLElement = document.querySelector(btnSelct);
-        this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(false);
+        this.setFieldData(index, 'isCustomize', false);
         eleValue.click();
       }
     });
     let strBtnName: string = 'btnName' + rowInd;
     const btnSelector = `#${strBtnName}`;
     const elementValue: HTMLElement = document.querySelector(btnSelector);
-    this.fieldsTab?.controls[rowInd]
-      ?.get('isCustomize')
-      ?.setValue(!this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
+    this.setFieldData(rowInd, 'isCustomize', !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
+
     elementValue.click();
   }
 
@@ -380,67 +378,31 @@ export class FieldsTabComponent
       { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
     ];
   }
-
-  addtop() {
+  /**
+   *
+   * @param index index to add new row
+   */
+  addNewRow(index) {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const nextIndex = 0;
       const newFieldID = this.generateUniqueFieldID();
 
       if (this.fieldsData.length) {
-        this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
-
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
+        this.fieldsTab?.insert(index, this.populateDatatableForm());
+        this.setFieldData(index, 'FieldID', newFieldID);
       } else {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
+        this.setFieldData(index, 'FieldID', newFieldID);
       }
       //Scroll to the top
-      this.FormsTable.scrollTo({
-        top: 0,
-        behavior: 'smooth',
-      });
-    }
-  }
 
-  addbottom() {
-    if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const newFieldID = this.generateUniqueFieldID();
-
-      const nextIndex = this.fieldsTab?.value.length ? this.fieldsTab?.value.length : 0;
-      if (this.fieldsData.length) {
-        this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
-
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
-      } else {
-        this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(newFieldID);
-      }
-      //let the new row load
       of({})
         .pipe(
           delay(0) // Use delay operator to introduce a delay of 0 milliseconds
         )
         .subscribe(() => {
-          const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${nextIndex + 1})`);
+          const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
           if (lastRow) {
             lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          }
-        });
-    }
-  }
-  addselected(rowIndex) {
-    if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const FieldID = this.generateUniqueFieldID();
-      this.fieldsTab?.controls?.splice(rowIndex, 0, this.populateDatatableForm());
-      this.fieldsTab?.controls[rowIndex]?.get('FieldID')?.setValue(FieldID);
-
-      // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
-      of({})
-        .pipe(delay(0))
-        .subscribe(() => {
-          const specificRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1})`);
-          if (specificRow) {
-            specificRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         });
     }
@@ -819,5 +781,14 @@ export class FieldsTabComponent
         }
       }
     });
+  }
+  /**
+   *
+   * @param index field controller index
+   * @param fieldName string to get field name
+   * @param value particular controller value
+   */
+  private setFieldData(index, fieldName, value) {
+    this.fieldsTab?.controls[index]?.get(fieldName)?.setValue(value);
   }
 }
