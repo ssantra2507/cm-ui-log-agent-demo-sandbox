@@ -195,11 +195,11 @@ export class FieldsTabComponent
         rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
-        this.fieldsTab.controls[index]?.get('MemberOf')?.get('Name')?.setValue(newMemberOfName);
+        this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.setValue(newMemberOfName);
       }
 
       if (
-        MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
+        MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
         this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
         rowData?.Criteria?.trim() !== '' &&
         rowData?.Active
@@ -224,7 +224,7 @@ export class FieldsTabComponent
     this.checkValidTab();
 
     const selectedRow = this.selectedField;
-    this.selectedIndex = this.fieldsTab.value?.findIndex((row) => row?.Criteria === selectedRow?.value?.Criteria);
+    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.Criteria === selectedRow?.value?.Criteria);
     this.subtabList = [];
     this.cdRef.detectChanges();
     if (this.selectedField?.value?.ResponseValidation?.Name) {
