@@ -364,6 +364,7 @@ export class FieldsTabComponent
     this.setFieldData(rowInd, 'isCustomize', !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
 
     elementValue.click();
+    this.scrollToSelectedRow(rowInd);
   }
 
   setDefaultMenuItems(definitionGridData) {
@@ -405,6 +406,19 @@ export class FieldsTabComponent
           }
         });
     }
+  }
+
+  scrollToSelectedRow(Index) {
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${Index})`);
+        if (lastRow) {
+          lastRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
   }
 
   checkDuplicateEntry(fieldObj) {
