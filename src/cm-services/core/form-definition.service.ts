@@ -118,7 +118,7 @@ export class FormDefinitionService {
     if (selectedRowData?.value?.LocationToStore !== '') {
       /*For saved fields - If LocationToStore is empty then its a newly added or drafte mode added field,
       if its not empty then its a saved row*/
-      filteredData = memberList.filter((data) => {
+      filteredData = memberList?.filter((data) => {
         if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
           /*Return GRID items*/
           return data === selectedRowData?.value?.MemberOf?.Name;
@@ -129,7 +129,7 @@ export class FormDefinitionService {
       });
     } else {
       /*For newly added fields*/
-      filteredData = ExcludeGridFromListedResponseType.includes(selectedRowData?.value?.ResponseValidation?.Name)
+      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
         ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
         : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
     }
