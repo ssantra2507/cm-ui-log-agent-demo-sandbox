@@ -814,15 +814,13 @@ export class AuthService {
 
 
 
-        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        let headers = this.defaultHeaders;
         if (token !== undefined && token !== null) {
-            queryParameters = queryParameters.set('token', <any>token);
+            headers = headers.set('token', String(token));
         }
         if (userId !== undefined && userId !== null) {
-            queryParameters = queryParameters.set('userId', <any>userId);
+            headers = headers.set('userId', String(userId));
         }
-
-        let headers = this.defaultHeaders;
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -846,7 +844,6 @@ export class AuthService {
 
         return this.httpClient.request<AuthResult>('post',`${this.basePath}/api/Auth/ValidateIntegrationToken`,
             {
-                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -868,12 +865,10 @@ export class AuthService {
     public validateWinAuthToken(token?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
-        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
-        if (token !== undefined && token !== null) {
-            queryParameters = queryParameters.set('token', <any>token);
-        }
-
         let headers = this.defaultHeaders;
+        if (token !== undefined && token !== null) {
+            headers = headers.set('token', String(token));
+        }
 
         // authentication (Bearer) required
         if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
@@ -897,7 +892,6 @@ export class AuthService {
 
         return this.httpClient.request<AuthResult>('post',`${this.basePath}/api/Auth/ValidateWinAuthToken`,
             {
-                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

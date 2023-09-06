@@ -1465,20 +1465,17 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 436px) !important;
-    min-height: calc(100vh - 436px) !important;
+    height: 33em !important;
+    min-height: 33em !important;
     resize: none;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      @media (orientation: portrait), (orientation: landscape) {
-        height: calc(100vh - 467px) !important;
-        min-height: calc(100vh - 467px) !important;
-      }
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+      height: 49em !important;
+      min-height: 49em !important;
     }
-  }
-  .form-control:focus,
-  .form-control:active {
-    border: 1px solid $mediumgrey !important;
-    box-shadow: none;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+      height: 26em !important;
+      min-height: 26em !important;
+    }
   }
 }
 
@@ -1487,13 +1484,16 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 495px) !important;
-    min-height: calc(100vh - 495px) !important;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      @media (orientation: portrait), (orientation: landscape) {
-        height: calc(100vh - 528px) !important;
-        min-height: calc(100vh - 528px) !important;
-      }
+    height: 27em !important;
+    min-height: 27em !important;
+    resize: none;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+      height: 43em !important;
+      min-height: 43em !important;
+    }
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+      height: 20em !important;
+      min-height: 20em !important;
     }
   }
 }
@@ -1519,8 +1519,9 @@ $typeahead-z: var(--typeahead-z);
 
 .textarea-overflow {
   overflow-y: scroll;
+  overflow-x: hidden;
   position: relative;
-  height: 55vh;
+  height: 37em !important;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     @media (orientation: portrait), (orientation: landscape) {
@@ -1534,17 +1535,13 @@ $typeahead-z: var(--typeahead-z);
     min-width: 100% !important;
     resize: none;
   }
-  .form-control:focus,
-  .form-control:active {
-    border: 1px solid $mediumgrey !important;
-    box-shadow: none;
-  }
 }
 
 .textarea-overflow-small {
   overflow-y: scroll;
+  overflow-x: hidden;
   position: relative;
-  height: 48vh;
+  height: 31em !important;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     @media (orientation: portrait), (orientation: landscape) {
@@ -1567,4 +1564,14 @@ $typeahead-z: var(--typeahead-z);
 
 .is-disabled > .ms-ContextualMenu-linkContent .ms-ContextualMenu-itemText {
   opacity: 0.5 !important;
+}
+
+.sym-context-menu-istab {
+  .sympl-contextual-menu {
+    .sympl-callout {
+      top: 1.25rem !important;
+      right: 1.25rem !important;
+      min-width: 9rem !important;
+    }
+  }
 }

@@ -113,9 +113,12 @@ export class FormDefinitionService {
    */
   validateMemberOfList(selectedRowData, memberList, fieldData) {
     let filteredData: SelectItem[] = [];
-    if (selectedRowData?.value?.Saved) {
-      /*For saved fields*/
-      filteredData = memberList.filter((data) => {
+    memberList?.unshift('');
+    memberList = [...new Set(memberList)];
+    if (selectedRowData?.value?.LocationToStore !== '') {
+      /*For saved fields - If LocationToStore is empty then its a newly added or drafte mode added field,
+      if its not empty then its a saved row*/
+      filteredData = memberList?.filter((data) => {
         if (this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID')) {
           /*Return GRID items*/
           return data === selectedRowData?.value?.MemberOf?.Name;
@@ -126,7 +129,7 @@ export class FormDefinitionService {
       });
     } else {
       /*For newly added fields*/
-      filteredData = ExcludeGridFromListedResponseType.includes(selectedRowData?.value?.ResponseValidation?.Name)
+      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
         ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
         : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
     }
@@ -148,16 +151,23 @@ export class FormDefinitionService {
     });
     return status;
   }
-
+  /**
+   *
+   * @param type GRID/TAB/GROUP
+   * @param selectedRowData - Selected field data
+   * @param memberList - Member list array
+   * @param fieldData  Fileda data - selected row
+   * @param checkCondition True/False
+   * @returns Return filtered member of list
+   */
   private extractDataFromTheList(type, selectedRowData, memberList, fieldData, checkCondition: boolean = false) {
-    let result = memberList?.filter((data) => {
+    const result: SelectItem[] = memberList?.filter((data) => {
       if (checkCondition) {
-        return data !== selectedRowData?.values?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
+        return data !== selectedRowData?.value?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, type);
       } else {
-        return data !== selectedRowData?.values?.Criteria;
+        return data !== selectedRowData?.value?.Criteria;
       }
     });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return result;
   }
 

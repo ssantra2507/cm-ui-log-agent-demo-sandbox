@@ -213,6 +213,8 @@ export class FormDefinitionComponent
       });
     });
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.toggleFieldWrapperClass(this.fieldClass);
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -320,9 +322,13 @@ export class FormDefinitionComponent
       (response: FocusCriteriaDefn) => {
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
+
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData ? '' : (this.fieldsTabData = response.Criteria);
+          storedData
+            ? ''
+            : ((this.fieldsTabData = response?.Criteria),
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -454,13 +460,6 @@ export class FormDefinitionComponent
       completed: new FormControl(false),
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
-      }),
-      formControlComment: new FormControl('', {
-        validators: [
-          Validators.required,
-          Validators.maxLength(32500),
-          this.customValidators.noInvalidCacheCharacters(),
-        ],
       }),
       fieldsTab: new FormArray([]),
     });

@@ -63,8 +63,11 @@
   }
 
   &.p-cell-editing:not(.disabled) {
-    height: 4.875rem;
-    padding: 14px 8px !important;
+    height: 3.875rem;
+    padding: 0.875rem 0.5rem !important;
+  }
+  &.trhasError {
+    height: 4.875rem !important;
   }
 }
 p-cellEditor,
@@ -406,10 +409,10 @@ span.hasTexError.text-invalid {
     color: var(--alloy-alias-color-text-default);
   }
 }
-.customizeborder {
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.customizeborder {
   border-radius: 0.13rem 0.13rem 0 0 !important;
+  border-bottom: none !important;
 }
-
 .tab-height {
   height: 310px;
 }
@@ -455,7 +458,7 @@ span.hasTexError.text-invalid {
 }
 
 .disabled-font-color {
-  color: var(--alloy-alias-color-text-subtle);
+  color: var(--alloy-alias-color-text-subtle) !important;
 }
 
 .customTooltip {
