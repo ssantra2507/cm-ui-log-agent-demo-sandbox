@@ -375,7 +375,15 @@ export class FieldsTabComponent
 
   setDefaultMenuItems(definitionGridData) {
     return [
-      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
+            ? false
+            : true,
+      },
       {
         text: 'Customize row',
         icon: 'pi si-edit',
@@ -464,9 +472,6 @@ export class FieldsTabComponent
   private FieldNameResponseTypeMandatoryCheck() {
     let warningMessage: string = '';
 
-    if (!this.fieldsData || !this.fieldsData?.length) {
-      return true;
-    }
     // eslint-disable-next-line no-unsafe-optional-chaining
     for (let rowObj of this.fieldsTab?.controls) {
       if (rowObj?.value?.Criteria === '') {
