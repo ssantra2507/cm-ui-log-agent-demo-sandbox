@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -447,13 +447,6 @@ export class FormDefinitionComponent
       completed: new FormControl(false),
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
-      }),
-      formControlComment: new FormControl('', {
-        validators: [
-          Validators.required,
-          Validators.maxLength(32500),
-          this.customValidators.noInvalidCacheCharacters(),
-        ],
       }),
       fieldsTab: new FormArray([]),
     });
