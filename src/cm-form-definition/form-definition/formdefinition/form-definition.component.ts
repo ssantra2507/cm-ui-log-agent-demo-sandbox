@@ -686,14 +686,14 @@ export class FormDefinitionComponent
         delay(0) // Adjust the delay time as needed (in milliseconds)
       )
       .subscribe(() => {
-        const elementHeight = this.myElementRef.nativeElement.offsetHeight;
-        if (elementHeight > 80 && !this.isEditBInfo) {
-          this.containerClass = this.isTabDevice
+        const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
+        if (elementHeight > 80) {
+          this.containerClass = this?.isTabDevice
             ? 'container-height-Ipad-header-small'
             : 'container-height-header-small';
-          this.fieldClass = this.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
+          this.fieldClass = this?.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
         }
-        this.toggleFieldWrapperClass(this.fieldClass);
+        this.toggleFieldWrapperClass(this?.fieldClass);
       });
   }
 }
