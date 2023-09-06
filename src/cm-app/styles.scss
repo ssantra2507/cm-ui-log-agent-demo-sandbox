@@ -1572,7 +1572,9 @@ $typeahead-z: var(--typeahead-z);
 .sym-context-menu-istab {
   .sympl-contextual-menu {
     .sympl-callout {
-      top: 1.5rem !important;
+      top: 1.25rem !important;
+      right: 1.25rem !important;
+      min-width: 9rem !important;
     }
   }
 }
