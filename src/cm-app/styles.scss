@@ -1465,8 +1465,8 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: 27em !important;
-    min-height: 27em !important;
+    height: 33em !important;
+    min-height: 33em !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
       height: 49em !important;
@@ -1484,8 +1484,8 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: 21em !important;
-    min-height: 21em !important;
+    height: 27em !important;
+    min-height: 27em !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
       height: 43em !important;
@@ -1521,7 +1521,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-y: scroll;
   overflow-x: hidden;
   position: relative;
-  height: 50vh;
+  height: 37em !important;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     @media (orientation: portrait), (orientation: landscape) {
@@ -1541,7 +1541,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-y: scroll;
   overflow-x: hidden;
   position: relative;
-  height: 39vh;
+  height: 31em;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     @media (orientation: portrait), (orientation: landscape) {
