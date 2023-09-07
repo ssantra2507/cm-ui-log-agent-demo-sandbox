@@ -186,8 +186,17 @@ export class FieldsTabComponent
       this.populateData();
     }
   }
+
+  /**
+   * This method is used to update active/inactive field
+   * @param selectedField - Selected row controller
+   */
   selectDeselectActiveItem(selectedField) {
-    if (selectedField?.value?.Active === false && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+    if (
+      selectedField?.value?.Active === false &&
+      this.isItContainerField(selectedField) &&
+      this.memberoFList?.includes(selectedField?.value?.Criteria)
+    ) {
       const modalOptions = Utilities?.getModalOptions<MessageComponent>(
         {
           title: 'Caution',
@@ -212,26 +221,66 @@ export class FieldsTabComponent
           if (this.cancelSubscription) {
             this.cancelSubscription?.unsubscribe();
           }
-
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.activateDeactivate(selectedField, false);
           } else {
-            selectedField?.get('Active')?.setValue(true);
+            this.setFieldValue(selectedField, 'Active', true);
           }
         }
       });
-    } else if (selectedField?.value?.Active === true && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-      this.activateDeactivate(selectedField, true);
-    } else if (
-      selectedField?.value?.Active === true &&
-      !this.memberoFList?.includes(selectedField?.value?.Criteria) &&
-      this.memberoFList?.includes(selectedField?.value?.MemberOf?.Name)
-    ) {
-      this.fieldsTab?.controls?.forEach((rowData) => {
-        rowData?.get('Active')?.setValue(false);
-      });
+    } else if (selectedField?.value?.Active === true) {
+      if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+        this.activateDeactivate(selectedField, true);
+      }
+      if (this.isParentDeactivated(selectedField)) {
+        this.setFieldValue(selectedField, 'Active', false);
+      }
     }
   }
+  /**
+   * This method is used to check whethe the container field is associated with any other member field
+   * @param selectedField - Selected row controller
+   * @returns True/False Based on condition
+   */
+  isItContainerField(selectedField) {
+    let isNoMemberOfAvailable = false;
+    const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
+    isNoMemberOfAvailable =
+      memberOfData?.some(
+        (data) =>
+          data?.get('MemberOf')?.get('Name')?.value !== '' &&
+          selectedField?.get('Criteria')?.value !== '' &&
+          data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
+      ) ?? false;
+    return isNoMemberOfAvailable;
+  }
+  /**
+   * This method is used to set value for a form control object
+   * @param selectedField - Selected row controller
+   * @param fieldName - Specific field name
+   * @param value - Field value
+   */
+  private setFieldValue(selectedField, fieldName, value) {
+    selectedField?.get(fieldName)?.setValue(value);
+  }
+  /**
+   * This method is used to check whether the member of the field is disabled or not
+   * @param selectedField - Selected row controller
+   * @returns True/False based on condition
+   */
+  private isParentDeactivated(selectedField): boolean {
+    let isParentDeactivated: boolean = false;
+    this.fieldsTab?.controls?.forEach((rowData) => {
+      if (
+        rowData?.get('Criteria')?.value === selectedField?.value?.MemberOf?.Name &&
+        rowData?.get('Active').value === false
+      ) {
+        isParentDeactivated = true;
+      }
+    });
+    return isParentDeactivated;
+  }
+
   private activateDeactivate(selectedField, setValue) {
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
@@ -239,7 +288,6 @@ export class FieldsTabComponent
       }
     });
   }
-  // Context Menu value are setting here.
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
@@ -457,7 +505,9 @@ export class FieldsTabComponent
       }
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
     } else {
-      this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+      if (fieldObj?.value?.Criteria !== '') {
+        this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+      }
     }
   }
 
@@ -529,20 +579,16 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData) {
-    this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-    let isNoMemberOfAvailable = false;
-    if (this.previousResponseType !== '' && ConditionalMemberOfTypes?.includes(this.previousResponseType)) {
-      const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
-      isNoMemberOfAvailable =
-        memberOfData?.some(
-          (data) =>
-            data?.get('MemberOf')?.get('Name')?.value !== '' &&
-            selectedRowData?.get('Criteria')?.value !== '' &&
-            data?.get('MemberOf')?.get('Name')?.value === selectedRowData?.get('Criteria')?.value
-        ) ?? false;
-      if (isNoMemberOfAvailable) {
-        this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
-      }
+    if (selectedRowData?.get('Criteria')?.value !== '') {
+      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+    }
+
+    if (
+      this.previousResponseType !== '' &&
+      ConditionalMemberOfTypes?.includes(this.previousResponseType) &&
+      this.isItContainerField(selectedRowData)
+    ) {
+      this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
     }
 
     if (
@@ -555,7 +601,7 @@ export class FieldsTabComponent
       selectedRowData?.get('Mandatory')?.setValue(false);
       selectedRowData?.get('Mandatory')?.disable();
     } else {
-      if (!isNoMemberOfAvailable) {
+      if (!this.isItContainerField(selectedRowData)) {
         selectedRowData?.get('Mandatory')?.enable();
       }
     }
