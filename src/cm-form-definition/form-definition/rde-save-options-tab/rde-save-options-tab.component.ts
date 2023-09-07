@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -9,6 +9,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   selector: 'cm-app-rde-save-options-tab',
   templateUrl: './rde-save-options-tab.component.html',
   styleUrls: ['./rde-save-options-tab.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class RdeSaveOptionsTabComponent {
   InvalidUrl: boolean;
@@ -16,7 +17,6 @@ export class RdeSaveOptionsTabComponent {
   showError: boolean;
   public saveOptionForm = this.getDefaultFormDefinition();
   public validationError = Utilities.validationError;
-
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
 
   protected getDefaultFormDefinition(): FormGroup {
@@ -39,7 +39,7 @@ export class RdeSaveOptionsTabComponent {
       this.InvalidUrl = false;
     }
   }
-  Items = [
+  Item = [
     {
       id: 'CR',
       text: 'Close RDE',

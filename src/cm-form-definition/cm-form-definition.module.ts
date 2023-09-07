@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { NgSelectModule } from '@ng-select/ng-select';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule } from 'ngx-spinner';
@@ -15,6 +16,7 @@ import { ContextMenuModule } from 'primeng/contextmenu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
+
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
@@ -55,6 +57,7 @@ import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-t
     cmFormDefinitionRoutingModule,
     ReactiveFormsModule,
     FormsModule,
+    NgSelectModule,
     RadioButtonModule,
     CmCoreModule,
     TableModule,

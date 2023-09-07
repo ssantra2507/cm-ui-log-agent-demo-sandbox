@@ -51,11 +51,16 @@
       </span>
     </div>
 
-    <div class="pt-3 Subheading pb-1">Buttons</div>
-    <select class="pt-2 pb-2" onfocus="this.size=3;" onblur="this.size=0;" onchange="this.size=1; this.blur();">
-      <option class="fs-lg" select="true" *ngFor="let field of Items" [value]="field.id">
-        {{ field.text }}
-      </option>
-    </select>
+    <div class="pt-2 Subheading pb-1">Buttons</div>
+    <ng-select
+      class="fs-lg"
+      id="btndropdown"
+      [searchable]="false"
+      [items]="Item"
+      bindLabel="text"
+      [placeholder]="'Choose Entry'"
+      bindValue="id"
+      [clearable]="false"
+    ></ng-select>
   </div>
 </form>

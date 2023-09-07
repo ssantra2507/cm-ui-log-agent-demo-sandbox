@@ -29,24 +29,21 @@
   width: 14px;
   height: 14px;
 }
-.fs-lg {
-  font-size: 14px;
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
+  color: var(--alloy-alias-color-text-default);
+
+  background-color: var(--alloy-alias-color-background-secondary-default);
 }
-option:hover,
-option:checked,
-option:active {
-  background: linear-gradient($activeLink, $activeLink);
-  color: $alloyMenuhoverTextColor !important;
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  color: var(--alloy-alias-color-text-default);
+
+  background-color: var(--alloy-alias-color-background-secondary-subtle);
 }
-select:focus > option:checked:hover {
-  background: linear-gradient($activeLink, $activeLink);
-  color: $alloyMenuhoverTextColor !important;
-  position: absolute;
+.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+  border: 1px solid rgba(98, 115, 136, 1);
+  outline: none;
+  box-shadow: none;
+  font-weight: 400;
+  padding: 1px;
 }
-option:hover {
-  background: $alloyMenuhoverColor !important;
-}
-// select option:checked [aria-selected='true'] {
-//   background: linear-gradient($activeLink, $activeLink);
-//   color: $alloyMenuhoverTextColor !important;
-// }
