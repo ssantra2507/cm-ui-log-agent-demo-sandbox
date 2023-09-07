@@ -399,7 +399,6 @@ export class FieldsTabComponent
    */
   addNewRow(index) {
     const newFieldID = this.generateUniqueFieldID();
-
     if (this.fieldsData.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
     } else {
@@ -408,7 +407,6 @@ export class FieldsTabComponent
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
     //Scroll to the top
-
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
