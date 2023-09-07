@@ -191,7 +191,7 @@ export class FieldsTabComponent
    * This method is used to update active/inactive field
    * @param selectedField - Selected row controller
    */
-  selectDeselectActiveItem(selectedField) {
+  selectDeselectActiveItem(selectedField, IsChained: boolean = false) {
     if (
       selectedField?.value?.Active === false &&
       this.isItContainerField(selectedField) &&
@@ -213,8 +213,11 @@ export class FieldsTabComponent
         'message-dialog'
       );
       modalOptions.ignoreBackdropClick = true;
-      this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-
+      if (!IsChained) {
+        this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+      } else {
+        this.activateDeactivate(selectedField, false);
+      }
       this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
@@ -286,7 +289,7 @@ export class FieldsTabComponent
       if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
         rowData?.get('Active')?.setValue(setValue);
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
-          this.activateDeactivate(rowData, setValue);
+          this.selectDeselectActiveItem(rowData, true);
         }
       }
     });
