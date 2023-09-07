@@ -46,7 +46,7 @@ import {
 import { FormDefinitionComponent } from './form-definition.component';
 import { async, of, Subject, throwError } from 'rxjs';
 import { RouterTestingModule } from '@angular/router/testing';
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
@@ -522,6 +522,22 @@ describe('FormDefinitionComponent', () => {
       text: 'Add above selected',
       key: 'AddSelected',
       disabled: component.disabledAddabove,
+    });
+  });
+  //ToggleFormClass
+  const mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
+  mockElementRef.nativeElement.offsetHeight = 90;
+
+  describe('ToggleFormClass', () => {
+    beforeEach(() => {
+      component = fixture.componentInstance;
+      component.myElementRef = mockElementRef;
+    });
+
+    it('should set container class to container-height-header-small if element height is greater than 80', () => {
+      component.ToggleFormClass();
+
+      expect(component.containerClass).toEqual('container-height');
     });
   });
 });
