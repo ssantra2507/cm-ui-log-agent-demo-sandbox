@@ -203,6 +203,8 @@ export class FormDefinitionComponent
       });
     });
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.toggleFieldWrapperClass(this.fieldClass);
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
