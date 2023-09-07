@@ -367,7 +367,15 @@ export class FieldsTabComponent
 
   setDefaultMenuItems(definitionGridData) {
     return [
-      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
+            ? false
+            : true,
+      },
       {
         text: 'Customize row',
         icon: 'pi si-edit',
@@ -382,30 +390,25 @@ export class FieldsTabComponent
    * @param index index to add new row
    */
   addNewRow(index) {
-    if (this.FieldNameResponseTypeMandatoryCheck()) {
-      this.closingCustomizeSection(index);
-      const newFieldID = this.generateUniqueFieldID();
-
-      if (this.fieldsData.length) {
-        this.fieldsTab?.insert(index, this.populateDatatableForm());
-      } else {
-        this.fieldsTab.push(this.populateDatatableForm());
-      }
-      this.setFieldData(index, 'FieldID', newFieldID);
-      this.setFieldData(index, 'Active', true);
-      //Scroll to the top
-
-      of({})
-        .pipe(
-          delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-        )
-        .subscribe(() => {
-          const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
-          if (lastRow) {
-            lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          }
-        });
+    const newFieldID = this.generateUniqueFieldID();
+    if (this.fieldsData.length) {
+      this.fieldsTab?.insert(index, this.populateDatatableForm());
+    } else {
+      this.fieldsTab.push(this.populateDatatableForm());
     }
+    this.setFieldData(index, 'FieldID', newFieldID);
+    this.setFieldData(index, 'Active', true);
+    //Scroll to the top
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
+        if (lastRow) {
+          lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+      });
   }
 
   closingCustomizeSection(index) {
@@ -466,36 +469,6 @@ export class FieldsTabComponent
     }
   }
 
-  private FieldNameResponseTypeMandatoryCheck() {
-    let warningMessage: string = '';
-
-    if (!this.fieldsData || !this.fieldsData?.length) {
-      return true;
-    }
-    // eslint-disable-next-line no-unsafe-optional-chaining
-    for (let rowObj of this.fieldsTab?.controls) {
-      if (rowObj?.value?.Criteria === '') {
-        warningMessage = fieldsTabComponentText?.criteriaWarningMessage;
-      } else if (rowObj?.value?.ResponseValidation?.Name === '') {
-        warningMessage = fieldsTabComponentText?.responseWarningMessage;
-      }
-    }
-    if (warningMessage) {
-      const modalOptions = Utilities.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message: warningMessage,
-          icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
-          cancelstyle: 'btn-primary',
-          responseButtons: [],
-        },
-        'message-dialog'
-      );
-      this.mandatoryWarningModalRef = this.modalService.show(MessageComponent, modalOptions);
-    }
-    return warningMessage === '';
-  }
   /*
    * This method is used to return its RDE form or not
    * @param functionCode : MidasFunctioncode
