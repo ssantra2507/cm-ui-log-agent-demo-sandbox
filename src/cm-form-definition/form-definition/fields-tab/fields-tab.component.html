@@ -213,7 +213,7 @@
                         "
                         panelStyleClass="tabFieldsDropDown"
                         [disabled]="isMemberDisabled(definitionGridData)"
-                        (onChange)="selectDeselectActiveItem(definitionGridData)"
+                        (onChange)="isMemberChained(definitionGridData); selectDeselectActiveItem(definitionGridData)"
                       ></p-dropdown>
                     </ng-template>
                     <ng-template pTemplate="output">

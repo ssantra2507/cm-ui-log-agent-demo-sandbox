@@ -285,6 +285,9 @@ export class FieldsTabComponent
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
         rowData?.get('Active')?.setValue(setValue);
+        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
+          this.activateDeactivate(rowData, setValue);
+        }
       }
     });
   }
@@ -850,5 +853,47 @@ export class FieldsTabComponent
    */
   private setFieldData(index, fieldName, value) {
     this.fieldsTab?.controls[index]?.get(fieldName)?.setValue(value);
+  }
+
+  /**
+   * This method is used to check whether chaining happen between member of
+   * @param selectedField - Selected row object
+   */
+  private isMemberChained(selectedField) {
+    this.fieldsTab?.value?.forEach((data) => {
+      if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name').value) {
+        if (data?.MemberOf?.Name === selectedField.get('Criteria').value) {
+          const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+            {
+              title: 'Caution',
+              message:
+                selectedField?.get('Criteria')?.value +
+                ' cannot be a member of ' +
+                data?.Criteria +
+                ',' +
+                data?.Criteria +
+                ' already a member of ' +
+                selectedField?.get('Criteria')?.value,
+              icon: MessageIcon?.warning,
+              cancelbuttontext: 'OK',
+              cancelstyle: 'btn-primary',
+              responseButtons: [],
+            },
+            'message-dialog'
+          );
+          modalOptions.ignoreBackdropClick = true;
+          this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+          this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+            if (this.responseTypeChangeModelRef) {
+              this.responseTypeChangeModelRef?.hide();
+              if (this.cancelSubscription) {
+                this.cancelSubscription?.unsubscribe();
+              }
+              selectedField.get('MemberOf')?.get('Name').setValue('');
+            }
+          });
+        }
+      }
+    });
   }
 }
