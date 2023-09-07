@@ -343,13 +343,13 @@
               </span>
             </span>
 
-            <div *ngIf="colnumber === 0" class="btn-group float-end" dropdown placement="bottom left">
+            <div *ngIf="colnumber === 0" class="btn-group float-end dropstart">
               <button
                 (click)="menuButtonClick()"
                 [hidden]="!hasSpecialInstructions(i)"
                 class="fas fa-ellipsis-v fa-sm ps-2 pe-2 bg-transparent border-0 worklist-special-instruction-menu-button"
                 id="extra-menu-button{{ i }}"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded="false"
