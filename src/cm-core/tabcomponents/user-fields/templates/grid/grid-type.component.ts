@@ -147,7 +147,7 @@ enum minWidth {
                 id="userFormGrid{{ rowIndex }}"
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
                 type="button"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(rowIndex)"

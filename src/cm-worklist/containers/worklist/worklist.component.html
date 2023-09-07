@@ -195,7 +195,11 @@
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
-            <span *ngSwitchDefault class="worklist-section-header text-nowrap worklist-section-header-row-header" [style.width.px]="colitem?.Width">
+            <span
+              *ngSwitchDefault
+              class="worklist-section-header text-nowrap worklist-section-header-row-header"
+              [style.width.px]="colitem?.Width"
+            >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
             </span>
             <span
@@ -243,7 +247,7 @@
               [style.width.px]="colitem?.Width"
             >
               {{ columnlookup.GetItemWithRow(worklist, colitem.ColumnType, true) }}
-          </div>
+            </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
               class="text-lightgrey fs-md fw-normal"
@@ -278,7 +282,11 @@
             class="px-1 text-nowrap pointer worklist-section-data-row-header bg-white"
             [ngClass]="isLast ? 'frozen-border' : ''"
           >
-            <span *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]" [style.width.px]="colitem?.Width"><br /><br /></span>
+            <span
+              *ngIf="colnumber === 0 && reviewDateErrorText[i] !== '' && reviewDateErrorText[i]"
+              [style.width.px]="colitem?.Width"
+              ><br /><br
+            /></span>
             <span *ngSwitchCase="SmarTrackWorklistColumnType.AdmitStatus">
               <select
                 class="form-control form-select fs-md select-padding status-control"
@@ -291,7 +299,11 @@
                 <option *ngFor="let stat of worklist.statuslist" [value]="stat.OID">{{ stat.Name }}</option>
               </select>
             </span>
-            <span *ngSwitchCase="SmarTrackWorklistColumnType.NextReview" class="input-group-custom w-120-px" [style.width.px]="colitem?.Width">
+            <span
+              *ngSwitchCase="SmarTrackWorklistColumnType.NextReview"
+              class="input-group-custom w-120-px"
+              [style.width.px]="colitem?.Width"
+            >
               <cm-date
                 [(ngModel)]="worklist.NextReviewDate"
                 name="2date{{ i }}"
