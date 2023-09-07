@@ -192,51 +192,62 @@ export class FieldsTabComponent
    * @param selectedField - Selected row controller
    */
   selectDeselectActiveItem(selectedField, IsChained: boolean = false) {
-    if (
-      selectedField?.value?.Active === false &&
-      this.isItContainerField(selectedField) &&
-      this.memberoFList?.includes(selectedField?.value?.Criteria)
-    ) {
-      const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message:
-            warningMessages?.warningStart +
-            selectedField?.get('Criteria')?.value +
-            warningMessages?.activeChangeWarning,
-
-          icon: MessageIcon?.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-primary',
-          responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
-        },
-        'message-dialog'
-      );
-      modalOptions.ignoreBackdropClick = true;
-      if (!IsChained) {
-        this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-      } else {
-        this.activateDeactivate(selectedField, false);
-      }
-      this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-        if (this.responseTypeChangeModelRef) {
-          this.responseTypeChangeModelRef?.hide();
-          if (this.cancelSubscription) {
-            this.cancelSubscription?.unsubscribe();
-          }
-          if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.activateDeactivate(selectedField, false);
-          } else {
-            this.setFieldValue(selectedField, 'Active', true);
-          }
-        }
-      });
-    } else if (selectedField?.value?.Active === true) {
-      if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-        this.activateDeactivate(selectedField, true);
-      }
+    if (IsChained) {
       if (this.isParentDeactivated(selectedField)) {
         this.setFieldValue(selectedField, 'Active', false);
+      }
+      this.activateDeactivate(selectedField, false);
+    } else {
+      if (
+        selectedField?.value?.Active === false &&
+        this.isItContainerField(selectedField) &&
+        this.memberoFList?.includes(selectedField?.value?.Criteria)
+      ) {
+        const modalOptions = Utilities?.getModalOptions<MessageComponent>(
+          {
+            title: 'Caution',
+            message:
+              warningMessages?.warningStart +
+              selectedField?.get('Criteria')?.value +
+              warningMessages?.activeChangeWarning,
+
+            icon: MessageIcon?.warning,
+            cancelbuttontext: 'Cancel',
+            cancelstyle: 'btn-primary',
+            responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+          },
+          'message-dialog'
+        );
+        modalOptions.ignoreBackdropClick = true;
+        // if (!IsChained) {
+        this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+          if (this.responseTypeChangeModelRef) {
+            this.responseTypeChangeModelRef?.hide();
+            if (this.cancelSubscription) {
+              this.cancelSubscription?.unsubscribe();
+            }
+            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+              this.activateDeactivate(selectedField, false);
+            } else {
+              this.setFieldValue(selectedField, 'Active', true);
+            }
+          }
+        });
+      } else if (selectedField?.value?.Active === true) {
+        if (
+          this.isItContainerField(selectedField) &&
+          this.memberoFList?.includes(selectedField?.value?.Criteria) &&
+          !this.isParentDeactivated(selectedField)
+        ) {
+          this.activateDeactivate(selectedField, true);
+        }
+        if (this.isParentDeactivated(selectedField)) {
+          this.setFieldValue(selectedField, 'Active', false);
+        }
+      } else {
+        this.activateDeactivate(selectedField, false);
       }
     }
   }
@@ -276,7 +287,7 @@ export class FieldsTabComponent
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (
         rowData?.get('Criteria')?.value === selectedField?.value?.MemberOf?.Name &&
-        rowData?.get('Active').value === false
+        rowData?.get('Active')?.value === false
       ) {
         isParentDeactivated = true;
       }
