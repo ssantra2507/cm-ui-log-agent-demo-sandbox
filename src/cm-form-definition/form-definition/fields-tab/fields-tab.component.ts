@@ -355,15 +355,7 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    this.fieldsTab?.controls.forEach((element, index) => {
-      if (element.get('isCustomize').value && rowInd !== index) {
-        let Btn: string = 'btnName' + index;
-        const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = document.querySelector(btnSelct);
-        this.setFieldData(index, 'isCustomize', false);
-        eleValue.click();
-      }
-    });
+    this.closingCustomizeSection(rowInd);
     let strBtnName: string = 'btnName' + rowInd;
     const btnSelector = `#${strBtnName}`;
     const elementValue: HTMLElement = document.querySelector(btnSelector);
@@ -391,6 +383,7 @@ export class FieldsTabComponent
    */
   addNewRow(index) {
     if (this.FieldNameResponseTypeMandatoryCheck()) {
+      this.closingCustomizeSection(index);
       const newFieldID = this.generateUniqueFieldID();
 
       if (this.fieldsData.length) {
@@ -413,6 +406,18 @@ export class FieldsTabComponent
           }
         });
     }
+  }
+
+  closingCustomizeSection(index) {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value && index !== fieldIndex) {
+        let Btn: string = 'btnName' + fieldIndex;
+        const btnSelct = `#${Btn}`;
+        const eleValue: HTMLElement = document.querySelector(btnSelct);
+        this.setFieldData(fieldIndex, 'isCustomize', false);
+        eleValue.click();
+      }
+    });
   }
 
   scrollToSelectedRow(Index) {
