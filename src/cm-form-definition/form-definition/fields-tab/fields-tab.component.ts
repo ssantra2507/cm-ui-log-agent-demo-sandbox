@@ -875,8 +875,8 @@ export class FieldsTabComponent
    */
   private isMemberChained(selectedField) {
     this.fieldsTab?.value?.forEach((data) => {
-      if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name').value) {
-        if (data?.MemberOf?.Name === selectedField.get('Criteria').value) {
+      if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
+        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
           const modalOptions = Utilities?.getModalOptions<MessageComponent>(
             {
               title: 'Caution',
@@ -903,7 +903,7 @@ export class FieldsTabComponent
               if (this.cancelSubscription) {
                 this.cancelSubscription?.unsubscribe();
               }
-              selectedField.get('MemberOf')?.get('Name').setValue('');
+              selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
         }
