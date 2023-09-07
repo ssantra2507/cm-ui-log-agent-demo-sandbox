@@ -1469,12 +1469,12 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: 29em !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: 43em !important;
-      min-height: 43em !important;
+      height: 41em !important;
+      min-height: 41em !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: 22em !important;
-      min-height: 22em !important;
+      height: 21em !important;
+      min-height: 21em !important;
     }
   }
 }
@@ -1488,12 +1488,12 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: 23em !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: 36em !important;
-      min-height: 36em !important;
+      height: 35em !important;
+      min-height: 35em !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: 17em !important;
-      min-height: 17em !important;
+      height: 15em !important;
+      min-height: 15em !important;
     }
   }
 }
@@ -1523,25 +1523,18 @@ $typeahead-z: var(--typeahead-z);
   position: relative;
   height: 37em !important;
   display: block;
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-    // @media (orientation: portrait), (orientation: landscape) {
-    height: 60vh !important;
-    //  }
-  }
 
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: 60vh !important;
-    min-height: 60vh !important;
+    height: 62vh !important;
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: 46vh !important;
-    min-height: 46vh !important;
+    height: 42vh !important;
   }
   textarea,
   iframe {
     height: 16vh !important;
-    width: 67vh !important;
-    min-width: 67vh !important;
+    width: 100% !important;
+    min-width: 100% !important;
     resize: none;
   }
 }
@@ -1553,16 +1546,16 @@ $typeahead-z: var(--typeahead-z);
   height: 31em !important;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    height: 52vh !important;
+    height: 49vh !important;
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-    height: 36vh !important;
+    height: 32vh !important;
   }
   textarea,
   iframe {
     height: 16vh !important;
-    width: 67vh !important;
-    min-width: 67vh !important;
+    width: 100% !important;
+    min-width: 100% !important;
     resize: none;
   }
 }
