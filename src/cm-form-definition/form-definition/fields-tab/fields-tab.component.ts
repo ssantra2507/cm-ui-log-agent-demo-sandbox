@@ -774,12 +774,7 @@ export class FieldsTabComponent
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {
-    return (
-      this.isRDE &&
-      fieldRowData?.value?.Criteria === 'Facility' &&
-      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
-      fieldRowData?.value?.Mandatory === true
-    );
+    return this.isRDE && this.fieldTabService.fieldFacilityCheckForRDE(fieldRowData);
   }
 
   /**

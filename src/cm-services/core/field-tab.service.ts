@@ -77,4 +77,12 @@ export class FieldTabService {
     });
     return isParentDeactivated;
   }
+
+  public fieldFacilityCheckForRDE(fieldRowData) {
+    return (
+      fieldRowData?.value?.Criteria === 'Facility' &&
+      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
+      fieldRowData?.value?.Mandatory === true
+    );
+  }
 }
