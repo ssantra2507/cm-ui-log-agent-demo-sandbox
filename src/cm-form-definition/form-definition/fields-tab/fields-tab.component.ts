@@ -773,16 +773,7 @@ export class FieldsTabComponent
   }
 
   private checkRDEDBFormFields(rowData): boolean {
-    const dbConfigData =
-      this.FunctionCode === MidasFunctions.RDEDR
-        ? RDERemoteDataEntryMandatoryDBFields
-        : RDEPatientRelationDataMandatoryDBFields;
-    const checkRDEMatch = dbConfigData.filter(
-      (item) =>
-        item.criteria === rowData?.value?.Criteria && item.responseType === rowData?.value?.ResponseValidation?.Name
-    );
-
-    return this.isRDE && checkRDEMatch.length > 0;
+    return this.fieldTabService.checkRDEDBFormFields(rowData, this.functionCode, this.isRDE);
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {

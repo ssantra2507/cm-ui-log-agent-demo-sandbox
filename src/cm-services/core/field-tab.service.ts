@@ -1,6 +1,11 @@
 import { Injectable } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import {
+  RDEPatientRelationDataMandatoryDBFields,
+  RDERemoteDataEntryMandatoryDBFields,
+} from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -45,5 +50,18 @@ export class FieldTabService {
           data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
       ) ?? false;
     return isNoMemberOfAvailable;
+  }
+
+  public checkRDEDBFormFields(rowData, functionCode, isRDE): boolean {
+    const dbConfigData =
+      functionCode === MidasFunctions.RDEDR
+        ? RDERemoteDataEntryMandatoryDBFields
+        : RDEPatientRelationDataMandatoryDBFields;
+    const checkRDEMatch = dbConfigData.filter(
+      (item) =>
+        item.criteria === rowData?.value?.Criteria && item.responseType === rowData?.value?.ResponseValidation?.Name
+    );
+
+    return isRDE && checkRDEMatch.length > 0;
   }
 }
