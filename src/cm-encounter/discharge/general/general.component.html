@@ -63,10 +63,7 @@
           <div class="col-lg-2 col-md-12"><label for="dischargephys">Discharge Phys.</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <!--  setup formControl for cm-dictionary -->
-            <cm-dictionary
-              formControlName="DischPhysician"
-              dictionary="Providers"
-            ></cm-dictionary>
+            <cm-dictionary formControlName="DischPhysician" dictionary="Providers"></cm-dictionary>
           </div>
         </div>
         <div class="row validation-row">
@@ -131,9 +128,7 @@
                 [cmclass]="item.get('Dx').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
                 [readonly]="isInquiry"
                 [displayFields]="['Code', 'Name']"
-                (onfocus)="
-                  setCurrentRow(i);
-                "
+                (onfocus)="setCurrentRow(i)"
                 (changed)="errorCheck(item, diagnosesTemplate)"
                 container="body"
                 fieldLabelText="Diagnosis"
@@ -194,7 +189,7 @@
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
