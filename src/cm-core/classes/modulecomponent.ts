@@ -21,6 +21,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   AccessLog,
   AccessLogAction,
+  AccessLogApplication,
   ExtendedScreenAppVar,
   FunctionDefn,
   MidasFunctions,
@@ -834,6 +835,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     accessLog.FunctionCode = functionCode;
     accessLog.NonPatientName = theData.NonPTName;
     accessLog.FocusName = theData.Name;
+    /* US 784589 - Create Flag for Usage Report */
+    accessLog.Application = AccessLogApplication.Web;
 
     /* Function Specific AccessLog Configuration */
     switch (functionCode) {
