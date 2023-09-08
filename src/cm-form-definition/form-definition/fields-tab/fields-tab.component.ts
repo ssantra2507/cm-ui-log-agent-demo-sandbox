@@ -340,9 +340,9 @@ export class FieldsTabComponent
   }
 
   getResponseTypes(definitionRowData) {
-    return definitionRowData.Saved &&
-      (definitionRowData?.ResponseValidation.Name === 'SELECT SINGLE' ||
-        definitionRowData?.ResponseValidation.Name === 'DROP DOWN SINGLE SELECT')
+    return definitionRowData.get('Saved')?.value &&
+      (definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
+        definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'DROP DOWN SINGLE SELECT')
       ? ResponseSingleSelectDropDownType
       : this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))
       ? RDEResponseTypes
