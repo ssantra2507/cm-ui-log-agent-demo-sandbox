@@ -21,8 +21,18 @@ export class TextareaCharacterCountComponent {
   onCharupdates(event) {
     this.updateCharacterCount(event);
   }
+
   private updateCharacterCount(event) {
-    this.characterCount = event?.target?.value?.length;
+    const screenWidth = window.outerWidth;
+    const isIPad = screenWidth >= 768 && screenWidth < 1024; // Typical iPad screen width range
+    const textareaValue = event?.target?.value;
+    this.characterCount = textareaValue?.length;
+    if (isIPad) {
+      this.characterCount += (textareaValue.match(/\n/g) || []).length;
+      this.counter = `${this.characterCount}/${this.maxlen} characters`;
+      this.updateCharCount.emit(this.counter);
+      return;
+    }
     this.counter = `${this.characterCount}/${this.maxlen} characters`;
     this.updateCharCount.emit(this.counter);
   }
