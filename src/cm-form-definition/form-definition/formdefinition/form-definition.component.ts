@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit } from '@angular/core';
-import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  AfterViewInit,
+  ViewChild,
+  ElementRef,
+} from '@angular/core';
+import { delay, of } from 'rxjs';
+import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -104,6 +113,8 @@ export class FormDefinitionComponent
   public isUserFieldDefinition = false;
   containerClass: string;
   fieldClass: string;
+  @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
+  @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -203,6 +214,8 @@ export class FormDefinitionComponent
       });
     });
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.toggleFieldWrapperClass(this.fieldClass);
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -310,9 +323,13 @@ export class FormDefinitionComponent
       (response: FocusCriteriaDefn) => {
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
+
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData ? '' : (this.fieldsTabData = response.Criteria);
+          storedData
+            ? ''
+            : ((this.fieldsTabData = response?.Criteria),
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
           this.assignTypeforRDE(this.functionCode);
           if (this.functionCode === MidasFunctions.FD && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -379,13 +396,15 @@ export class FormDefinitionComponent
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
     this.isEditBInfo = false;
-    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
-    this.toggleFieldWrapperClass(this.fieldClass);
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.ToggleFormClass();
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.textareaQulifying = 'textarea-comment';
     this.scrollbarRDE = 'textarea-overflow';
     this.setBreadCrumbValues();
+    this.toggleFieldWrapperClass(this.fieldClass);
+    this.fieldsTabComponent.resetCustomize();
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();
@@ -443,13 +462,6 @@ export class FormDefinitionComponent
       completed: new FormControl(false),
       previewScreen: this.fb.group({
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
-      }),
-      formControlComment: new FormControl('', {
-        validators: [
-          Validators.required,
-          Validators.maxLength(32500),
-          this.customValidators.noInvalidCacheCharacters(),
-        ],
       }),
       fieldsTab: new FormArray([]),
     });
@@ -667,5 +679,23 @@ export class FormDefinitionComponent
 
         return;
     }
+  }
+
+  /**This function toggles class of form according to header height */
+  ToggleFormClass() {
+    of({})
+      .pipe(
+        delay(0) // Adjust the delay time as needed (in milliseconds)
+      )
+      .subscribe(() => {
+        const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
+        if (elementHeight > 80) {
+          this.containerClass = this?.isTabDevice
+            ? 'container-height-Ipad-header-small'
+            : 'container-height-header-small';
+          this.fieldClass = this?.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
+        }
+        this.toggleFieldWrapperClass(this?.fieldClass);
+      });
   }
 }
