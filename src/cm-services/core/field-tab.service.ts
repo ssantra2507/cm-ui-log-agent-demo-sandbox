@@ -85,4 +85,46 @@ export class FieldTabService {
       fieldRowData?.value?.Mandatory === true
     );
   }
+
+  public disableTooltip(elementRef) {
+    let element = elementRef?.querySelector('p-cellEditor')
+      ? elementRef?.querySelector('p-cellEditor')
+      : elementRef?.querySelector('.rt_disabled_type');
+    return element?.offsetWidth >= element?.scrollWidth;
+  }
+
+  public setDefaultMenuItems(definitionGridData) {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
+            ? false
+            : true,
+      },
+      {
+        text: 'Customize row',
+        icon: 'pi si-edit',
+        key: 'Customize',
+        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
+      },
+      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+    ];
+  }
+
+  public isRDEForm(functionCode: string): boolean {
+    let isRDEForm: boolean = false;
+    if (
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP
+    ) {
+      isRDEForm = true;
+    } else if (functionCode === MidasFunctions.ESD || functionCode === MidasFunctions.FD) {
+      isRDEForm = false;
+    }
+    return isRDEForm;
+  }
 }

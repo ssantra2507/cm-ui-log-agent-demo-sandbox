@@ -16,7 +16,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 import { Table } from 'primeng/table';
-import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   FieldSubTabsUFD,
@@ -309,7 +309,7 @@ export class FieldsTabComponent
         rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
-        this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.setValue(newMemberOfName);
+        this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
       }
 
       if (
@@ -336,7 +336,6 @@ export class FieldsTabComponent
 
   getSubtabList() {
     this.checkValidTab();
-
     const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.Criteria === selectedRow?.value?.Criteria);
     this.subtabList = [];
@@ -398,11 +397,9 @@ export class FieldsTabComponent
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-
         return;
       case 'Delete':
         this.removeRow(rowIndex);
-
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -425,30 +422,12 @@ export class FieldsTabComponent
     const btnSelector = `#${strBtnName}`;
     const elementValue: HTMLElement = document.querySelector(btnSelector);
     this.setFieldData(rowInd, 'isCustomize', !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
-
     elementValue.click();
     this.scrollToSelectedRow(rowInd);
   }
 
   setDefaultMenuItems(definitionGridData) {
-    return [
-      {
-        text: 'Copy & paste row',
-        icon: 'pi si-copy',
-        key: 'CloneRow',
-        disabled:
-          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
-            ? false
-            : true,
-      },
-      {
-        text: 'Customize row',
-        icon: 'pi si-edit',
-        key: 'Customize',
-        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
-      },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-    ];
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData);
   }
   /**
    *
@@ -530,17 +509,7 @@ export class FieldsTabComponent
    * @returns true or false based on form type
    */
   private isRDEForm(functionCode: string): boolean {
-    let isRDEForm: boolean = false;
-    if (
-      functionCode === MidasFunctions.RDEDR ||
-      functionCode === MidasFunctions.RDEEHE ||
-      functionCode === MidasFunctions.RDEDP
-    ) {
-      isRDEForm = true;
-    } else if (functionCode === MidasFunctions.ESD || functionCode === MidasFunctions.FD) {
-      isRDEForm = false;
-    }
-    return isRDEForm;
+    return this.fieldTabService.isRDEForm(functionCode);
   }
   /**
    * This method is used to hold previously selected response type
@@ -657,13 +626,23 @@ export class FieldsTabComponent
     const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
-        this.fieldsTab?.controls[index]?.get('MemberOf').get('Name').setValue('');
-        this.fieldsTab?.controls[index]?.get('MemberOf').get('OID').setValue('');
-        this.fieldsTab?.controls[index]?.get('MemberOf').get('Code').setValue('');
+        this.setFieldDataObject(index, 'MemberOf', 'Name', '');
+        this.setFieldDataObject(index, 'MemberOf', 'OID', '');
+        this.setFieldDataObject(index, 'MemberOf', 'Code', '');
       }
     });
   }
 
+  /**
+   *
+   * @param index field controller index
+   * @param fieldName string to get field name
+   * @param objectName inner object name
+   * @param value particular controller value
+   */
+  private setFieldDataObject(index, fieldName, objectName, value) {
+    this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
+  }
   /**
    *
    * @param fieldData - Completed selected field object
@@ -727,10 +706,7 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    let element = elementRef?.querySelector('p-cellEditor')
-      ? elementRef?.querySelector('p-cellEditor')
-      : elementRef?.querySelector('.rt_disabled_type');
-    return element?.offsetWidth >= element?.scrollWidth;
+    return this.fieldTabService.disableTooltip(elementRef);
   }
   /*
    * This method will be called when rows are reordered.
