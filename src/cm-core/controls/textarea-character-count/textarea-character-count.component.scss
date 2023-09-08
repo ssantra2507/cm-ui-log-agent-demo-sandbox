@@ -1,0 +1,10 @@
+@import 'src/cm-app/variables.scss';
+
+.disable-outline {
+  outline: none;
+}
+
+.textarea-font {
+  font-family: $alloy-font-family;
+  font-size: 14px;
+}

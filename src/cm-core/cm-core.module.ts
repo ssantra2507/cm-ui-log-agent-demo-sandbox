@@ -253,6 +253,7 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
     CommonIconsComponent,
     RemoveCharsPipe,
     SanitizeHtmlPipe,
+    ReactiveFormsModule,
   ],
   providers: [
     FormGroupDirective,

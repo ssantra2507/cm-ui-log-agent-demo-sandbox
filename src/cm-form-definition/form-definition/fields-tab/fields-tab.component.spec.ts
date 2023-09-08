@@ -1143,129 +1143,7 @@ describe('FieldsTabComponent', () => {
       expect(component.updateFieldMemberOfListData).toHaveBeenCalled();
     });
   });
-  describe(`check noInvalidCacheCharacters `, () => {
-    it('should  check noInvalidCacheCharacters', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: '',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      component.fieldsData = newRow;
-      //spyOn(component, 'noInvalidCacheCharacters');
-      const event = { target: { value: 'test' } };
-      // Act
-      component.noInvalidCacheCharacters(event, 0);
 
-      // Assert
-      expect(component.fieldsData[0].IsValid).toEqual(false);
-    });
-    it('should noInvalidCacheCharacters ~', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: '',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      component.fieldsData = newRow;
-      const event = { target: { value: 'test~' }, preventDefault: () => null };
-      // Act
-      component.noInvalidCacheCharacters(event, 0);
-
-      // Assert
-      expect(component.fieldsData[0].IsValid).toEqual(true);
-    });
-    it('should noInvalidCacheCharacters \\', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: '',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      component.fieldsData = newRow;
-      const event = { target: { value: 'test\\' }, preventDefault: () => null };
-      // Act
-      component.noInvalidCacheCharacters(event, 0);
-
-      // Assert
-      expect(component.fieldsData[0].IsValid).toEqual(true);
-    });
-    it('should noInvalidCacheCharacters ^', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: '',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      component.fieldsData = newRow;
-      const event = { target: { value: 'test^' }, preventDefault: () => null };
-      // Act
-      component.noInvalidCacheCharacters(event, 0);
-
-      // Assert
-      expect(component.fieldsData[0].IsValid).toEqual(true);
-    });
-    it('should noInvalidCacheCharacters \\^', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: '',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      component.fieldsData = newRow;
-      const event = { target: { value: 'test^\\' }, preventDefault: () => null };
-      // Act
-      component.noInvalidCacheCharacters(event, 0);
-
-      // Assert
-      expect(component.fieldsData[0].IsValid).toEqual(true);
-    });
-    it('should noInvalidCacheCharacters \\^~', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: '',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      component.fieldsData = newRow;
-      const event = { target: { value: 'test^\\~' }, preventDefault: () => null };
-      // Act
-      component.noInvalidCacheCharacters(event, 0);
-
-      // Assert
-      expect(component.fieldsData[0].IsValid).toEqual(true);
-    });
-  });
   describe(`UI Tab component `, () => {
     it('should trigger the oncontextMenuClick method with cloneRow', () => {
       const event = 'CloneRow';
@@ -1792,6 +1670,7 @@ describe('FieldsTabComponent', () => {
     const fieldObj = {
       Criteria: 'Unique Value',
       FieldID: 1234,
+      Active: true,
     };
     spyOn(component, 'updateFieldMemberOfListData');
     component.fieldsData = [
@@ -1973,7 +1852,7 @@ describe('FieldsTabComponent', () => {
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
     spyOn(document, 'querySelector').and.returnValue(eleMock);
     // Act
-    component.onClickCustomize(rowInd, false);
+    component.onClickCustomize(rowInd);
 
     // Assert
     expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
@@ -1991,7 +1870,7 @@ describe('FieldsTabComponent', () => {
     spyOn(document, 'querySelector').and.returnValue(eleMock);
 
     // Act
-    component.onClickCustomize(rowInd, false);
+    component.onClickCustomize(rowInd);
 
     // Assert
     expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);

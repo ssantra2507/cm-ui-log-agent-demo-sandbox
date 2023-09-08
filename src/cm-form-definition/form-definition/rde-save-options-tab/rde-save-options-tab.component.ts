@@ -3,8 +3,6 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
-// import { handleSymplValidation } from 'src/cm-form-definition/form-definition/formdefinition/form-definition.component.ts';
-
 @Component({
   selector: 'cm-app-rde-save-options-tab',
   templateUrl: './rde-save-options-tab.component.html',
@@ -15,6 +13,8 @@ export class RdeSaveOptionsTabComponent {
   InvalidUrl: boolean;
   enableCheck: boolean = true;
   showError: boolean;
+  private maxlen: number = 32500;
+  public charCounter: string = `0/${this.maxlen} characters`;
   public saveOptionForm = this.getDefaultFormDefinition();
   public validationError = Utilities.validationError;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
@@ -25,7 +25,17 @@ export class RdeSaveOptionsTabComponent {
       Label: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters()],
       }),
+      textareaCharGroup: this.fb.group({
+        textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      }),
     });
+  }
+
+  get textareaCharGroup() {
+    return this.saveOptionForm.get('textareaCharGroup') as FormGroup;
+  }
+  updateCharCount($event) {
+    this.charCounter = $event;
   }
 
   handleUrlValidation() {

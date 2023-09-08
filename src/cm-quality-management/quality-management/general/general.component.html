@@ -87,11 +87,7 @@
             <label for="description">Info Source</label>
           </div>
           <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
-            <cm-dictionary
-              dictionary="InfoSources"
-              formControlName="InfoSource"
-              [readonly]="isInquiry"
-            ></cm-dictionary>
+            <cm-dictionary dictionary="InfoSources" formControlName="InfoSource" [readonly]="isInquiry"></cm-dictionary>
           </div>
         </div>
         <div class="row validation-row"></div>
@@ -227,7 +223,7 @@
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setEventGridCurrentRow(i)"
@@ -289,9 +285,7 @@
             <div>
               <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
               <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-                <div
-                  class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header pt-0"
-                >
+                <div class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 margin-header pt-0">
                   <div class="form-row row ms-0 me-0 p-0 border-dep text-wrap">
                     <div class="col event-header px-1">Provider</div>
                     <div
