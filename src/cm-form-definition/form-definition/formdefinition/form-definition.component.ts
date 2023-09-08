@@ -114,6 +114,7 @@ export class FormDefinitionComponent
   containerClass: string;
   fieldClass: string;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
+  @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -403,6 +404,7 @@ export class FormDefinitionComponent
     this.scrollbarRDE = 'textarea-overflow';
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
+    this.fieldsTabComponent.resetCustomize();
   }
   public enableEditBInfo(): void {
     this.getDefinitionType();

@@ -139,6 +139,18 @@ export class FieldsTabComponent
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.addNewRow(this.selectedIndex);
     });
+    this.resetCustomize();
+  }
+  resetCustomize() {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value) {
+        let Btn: string = 'btnName' + fieldIndex;
+        const btnSelct = `#${Btn}`;
+        const eleValue: HTMLElement = document.querySelector(btnSelct);
+        this.setFieldData(fieldIndex, 'isCustomize', false);
+        eleValue.click();
+      }
+    });
   }
 
   ngOnDestroy(): void {
