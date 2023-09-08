@@ -36,11 +36,12 @@ import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -104,7 +105,8 @@ export class FieldsTabComponent
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private fieldTabService: FieldTabService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -816,30 +818,7 @@ export class FieldsTabComponent
   }
 
   populateDatatableForm(): FormGroup {
-    return new FormGroup({
-      Criteria: new FormControl('', {
-        validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
-      }),
-      ResponseValidation: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Active: new FormControl(''),
-      MemberOf: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Saved: new FormControl(''),
-      Draft: new FormControl(''),
-      FieldID: new FormControl(''),
-      Readonly: new FormControl(''),
-      LocationToStore: new FormControl(''),
-      isCustomize: new FormControl(false),
-      Mandatory: new FormControl(false),
-      SystemField: new FormControl(false),
-    });
+    return this.fieldTabService.populateFieldTable();
   }
 
   private populateData() {
