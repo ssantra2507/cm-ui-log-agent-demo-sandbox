@@ -34,4 +34,16 @@ export class FieldTabService {
       SystemField: new FormControl(false),
     });
   }
+
+  public isItContainerField(selectedField, memberOfData): boolean {
+    let isNoMemberOfAvailable = false;
+    isNoMemberOfAvailable =
+      memberOfData?.some(
+        (data) =>
+          data?.get('MemberOf')?.get('Name')?.value !== '' &&
+          selectedField?.get('Criteria')?.value !== '' &&
+          data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
+      ) ?? false;
+    return isNoMemberOfAvailable;
+  }
 }
