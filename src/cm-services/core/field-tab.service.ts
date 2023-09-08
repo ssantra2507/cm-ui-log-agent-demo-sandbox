@@ -77,6 +77,15 @@ export class FieldTabService {
     });
     return isParentDeactivated;
   }
+  public isChild(selectedField, fieldsTab): boolean {
+    let ischild: boolean = false;
+    fieldsTab?.controls?.forEach((rowData) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
+        ischild = true;
+      }
+    });
+    return ischild;
+  }
 
   public fieldFacilityCheckForRDE(fieldRowData) {
     return (

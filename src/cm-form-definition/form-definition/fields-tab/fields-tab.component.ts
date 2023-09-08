@@ -194,7 +194,19 @@ export class FieldsTabComponent
       this.populateData();
     }
   }
-
+  private modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        cancelbuttontext: canButton ? 'Cancel' : 'OK',
+        cancelstyle: 'btn-primary',
+        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+      },
+      'message-dialog'
+    );
+  }
   /**
    * This method is used to update active/inactive field
    * @param selectedField - Selected row controller
@@ -204,30 +216,19 @@ export class FieldsTabComponent
       if (this.isParentDeactivated(selectedField)) {
         this.setFieldValue(selectedField, 'Active', false);
       }
-      this.activateDeactivate(selectedField, false);
+      if (!this.isChild(selectedField)) {
+        this.activateDeactivate(selectedField, false);
+      }
     } else {
       if (
         selectedField?.value?.Active === false &&
         this.isItContainerField(selectedField) &&
         this.memberoFList?.includes(selectedField?.value?.Criteria)
       ) {
-        const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-          {
-            title: 'Caution',
-            message:
-              warningMessages?.warningStart +
-              selectedField?.get('Criteria')?.value +
-              warningMessages?.activeChangeWarning,
-
-            icon: MessageIcon?.warning,
-            cancelbuttontext: 'Cancel',
-            cancelstyle: 'btn-primary',
-            responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
-          },
-          'message-dialog'
-        );
+        const message =
+          warningMessages?.warningStart + selectedField?.get('Criteria')?.value + warningMessages?.activeChangeWarning;
+        const modalOptions = this.modelWindow(message, true);
         modalOptions.ignoreBackdropClick = true;
-        // if (!IsChained) {
         this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
         this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
@@ -286,7 +287,9 @@ export class FieldsTabComponent
   private isParentDeactivated(selectedField): boolean {
     return this.fieldTabService.isParentDeactivated(selectedField, this.fieldsTab);
   }
-
+  private isChild(selectedField): boolean {
+    return this.fieldTabService.isChild(selectedField, this.fieldsTab);
+  }
   private activateDeactivate(selectedField, setValue) {
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
@@ -476,20 +479,12 @@ export class FieldsTabComponent
           )
         : [];
     if (matched.length > 1) {
-      const modalOptions = Utilities.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message:
-            fieldsTabComponentText.getModalOptionsMessage1 +
-            matched[1]?.get('Criteria')?.value +
-            fieldsTabComponentText.getModalOptionsMessage2,
-          icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
-          cancelstyle: 'btn-primary',
-          responseButtons: [],
-        },
-        'message-dialog'
-      );
+      const message =
+        fieldsTabComponentText.getModalOptionsMessage1 +
+        matched[1]?.get('Criteria')?.value +
+        fieldsTabComponentText.getModalOptionsMessage2;
+      const modalOptions = this.modelWindow(message, false);
+
       if (fieldObj?.get('FieldID')?.value) {
         fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
       } else {
@@ -565,20 +560,12 @@ export class FieldsTabComponent
    * @param selectedRowData - Selected Row Data
    */
   showResponseTypeChangeWarning(previousResponseType, selectedRowData) {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Caution',
-        message:
-          warningMessages.warningStart +
-          selectedRowData?.get('Criteria')?.value +
-          warningMessages.responseTypeChangeWarning,
-        icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
-      },
-      'message-dialog'
-    );
+    const message =
+      warningMessages.warningStart +
+      selectedRowData?.get('Criteria')?.value +
+      warningMessages.responseTypeChangeWarning;
+    const modalOptions = this.modelWindow(message, true);
+
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
@@ -808,24 +795,16 @@ export class FieldsTabComponent
     this.fieldsTab?.value?.forEach((data) => {
       if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
-          const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-            {
-              title: 'Caution',
-              message:
-                selectedField?.get('Criteria')?.value +
-                ' cannot be a member of ' +
-                data?.Criteria +
-                ',' +
-                data?.Criteria +
-                ' already a member of ' +
-                selectedField?.get('Criteria')?.value,
-              icon: MessageIcon?.warning,
-              cancelbuttontext: 'OK',
-              cancelstyle: 'btn-primary',
-              responseButtons: [],
-            },
-            'message-dialog'
-          );
+          const message =
+            selectedField?.get('Criteria')?.value +
+            ' cannot be a member of ' +
+            data?.Criteria +
+            ',' +
+            data?.Criteria +
+            ' already a member of ' +
+            selectedField?.get('Criteria')?.value;
+          const modalOptions = this.modelWindow(message, false);
+
           modalOptions.ignoreBackdropClick = true;
           this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
           this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
