@@ -245,6 +245,7 @@ export class FieldsTabComponent
         }
         if (this.isParentDeactivated(selectedField)) {
           this.setFieldValue(selectedField, 'Active', false);
+          this.activateDeactivate(selectedField, false);
         }
       } else {
         this.activateDeactivate(selectedField, false);
