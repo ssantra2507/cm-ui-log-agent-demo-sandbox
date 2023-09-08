@@ -29,8 +29,6 @@ import {
   RDEResponseTypes,
   MemberOfTypes,
   ConditionalMemberOfTypes,
-  RDERemoteDataEntryMandatoryDBFields,
-  RDEPatientRelationDataMandatoryDBFields,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
