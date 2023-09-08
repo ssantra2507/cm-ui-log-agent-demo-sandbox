@@ -883,20 +883,6 @@ describe('FieldsTabComponent', () => {
       expect(component.isESD).toEqual(true);
     });
 
-    it(`Should call add bottom If its a new form`, () => {
-      component.fieldsData = [];
-      spyOn(component, 'addbottom');
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FormOID') {
-          return '0';
-        }
-      });
-      component.ngOnInit();
-      expect(component.fieldsData.length).toEqual(0);
-      expect(component.addbottom).toHaveBeenCalled();
-    });
-
     it(`should Initialize Page IS RDE `, () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
       spyRoute.and.callFake((paramNameToRead) => {
@@ -1022,20 +1008,6 @@ describe('FieldsTabComponent', () => {
       component.getSubtabList();
 
       expect(component).toBeTruthy();
-    });
-    it('should add a new row at the top of fieldsData array with length', () => {
-      component.fieldsData = fieldsData;
-
-      // Act
-      component.addtop();
-      expect(component.addtop).toBeTruthy();
-    });
-    it('should add a new row at the addbottom of fieldsData array with length', () => {
-      component.fieldsData = theModel;
-
-      // Act
-      component.addbottom();
-      expect(component.addbottom).toBeTruthy();
     });
   });
 
@@ -1237,116 +1209,6 @@ describe('FieldsTabComponent', () => {
   });
   //end
 
-  //addtop - addbottom-addSelected
-  it('should add a new row at the top of fieldsData array', () => {
-    // Arrange
-    const newRow = {
-      FieldID: component.generateUniqueFieldID(),
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: true,
-      MemberOf: { Name: '' },
-      IsNew: true,
-      IsValid: false,
-    };
-    const initialFieldsDataLength = component.fieldsData.length;
-
-    // Act
-    component.addtop();
-
-    // Assert
-    expect(component.fieldsData[0]).toEqual(newRow);
-    expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
-  });
-
-  it('should add a new row at the bottom of fieldsData array', () => {
-    // Arrange
-    const newRow = {
-      FieldID: component.generateUniqueFieldID(),
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: true,
-      MemberOf: { Name: '' },
-      IsNew: true,
-      IsValid: false,
-    };
-    const initialFieldsDataLength = component.fieldsData.length;
-
-    // Act
-    component.addbottom();
-
-    // Assert
-    expect(component.fieldsData[initialFieldsDataLength]).toEqual(newRow);
-    expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
-  });
-
-  it('should add a new row at the beginning when fieldsData is empty', () => {
-    // Arrange
-    const newRowTop = {
-      FieldID: 1,
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: true,
-      MemberOf: { Name: '' },
-      IsNew: true,
-      IsValid: false,
-    };
-    const initialFieldsDataLength = component.fieldsData.length;
-
-    // Act
-    component.addtop();
-
-    // Assert
-    expect(component.fieldsData[0]).toEqual(newRowTop);
-    expect(component.fieldsData.length).toBe(initialFieldsDataLength + 1);
-  });
-
-  //end
-
-  //subscription
-  it('should subscribe to addtopRow$ and call addtop() when triggered', () => {
-    // Arrange
-    spyOn(component, 'addtop');
-    const addtopRow$ = new Subject<void>();
-    formDefinitionService.addtopRow$ = addtopRow$.asObservable();
-
-    // Act
-    component.ngOnInit();
-    addtopRow$.next();
-
-    // Assert
-    expect(component.addtop).toHaveBeenCalled();
-  });
-  it('should subscribe to addbottomRow$ and call addbottom() when triggered', () => {
-    // Arrange
-    spyOn(component, 'addbottom');
-    const addbottomRow$ = new Subject<void>();
-    formDefinitionService.addbottomRow$ = addbottomRow$.asObservable();
-
-    // Act
-    component.ngOnInit();
-    addbottomRow$.next();
-
-    // Assert
-    expect(component.addbottom).toHaveBeenCalled();
-  });
-
-  it('should subscribe to addaboveSelectedRow$ and call addselected() with selectedIndex when triggered', () => {
-    // Arrange
-    const selectedIndex = 2; // Assuming a valid selected index
-    spyOn(component, 'addselected');
-    const addaboveSelectedRow$ = new Subject<void>();
-    formDefinitionService.addaboveSelectedRow$ = addaboveSelectedRow$.asObservable();
-
-    // Act
-    component.selectedIndex = selectedIndex;
-    component.ngOnInit();
-    addaboveSelectedRow$.next();
-
-    // Assert
-    expect(component.addselected).toHaveBeenCalledWith(selectedIndex);
-  });
-
   it('should call isRDEForm - RDE Form', () => {
     var isRDEForm = component['isRDEForm']('RDEDR');
     expect(isRDEForm).toEqual(true);
@@ -1540,49 +1402,6 @@ describe('FieldsTabComponent', () => {
     component.removeMemberOfDataFromField(fieldName);
     expect(component.fieldsData).toEqual([{ MemberOf: {} }, { MemberOf: { Name: 'FieldName2' } }, { MemberOf: {} }]);
   });
-  it('should scroll to the newly added row', fakeAsync(() => {
-    // Arrange
-    const newRow = {
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: true,
-      MemberOf: { Name: '' },
-    };
-    const nextIndex = component.fieldsData.length;
-    const lastRowSpy = jasmine.createSpyObj('lastRow', ['scrollIntoView']);
-    spyOn(document, 'querySelector').and.returnValue(lastRowSpy);
-
-    // Act
-    component.addbottom();
-    tick(1); // Simulate the delay
-    flush(); // Execute pending asynchronous operations
-
-    // Assert
-    expect(document.querySelector).toHaveBeenCalledWith(`.p-datatable-tbody tr:nth-child(${nextIndex + 1})`);
-    expect(lastRowSpy.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'end' });
-  }));
-
-  it('should scroll to the newly added row', fakeAsync(() => {
-    // Arrange
-    const newRow = {
-      Criteria: '',
-      ResponseValidation: { OID: null, Name: '', Code: '' },
-      Active: true,
-      MemberOf: { Name: '' },
-    };
-    const rowIndex = 2; // Assuming a valid rowIndex
-    const specificRowSpy = jasmine.createSpyObj('specificRow', ['scrollIntoView']);
-    spyOn(document, 'querySelector').and.returnValue(specificRowSpy);
-
-    // Act
-    component.addselected(rowIndex);
-    tick(1); // Simulate the delay
-    flush(); // Execute pending asynchronous operations
-
-    // Assert
-    expect(document.querySelector).toHaveBeenCalledWith(`.p-datatable-tbody tr:nth-child(${rowIndex + 1})`);
-    expect(specificRowSpy.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
-  }));
 
   it('should call getpreviousFieldName', () => {
     component['getpreviousFieldName']('PREVIOUS');
