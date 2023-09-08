@@ -64,4 +64,17 @@ export class FieldTabService {
 
     return isRDE && checkRDEMatch.length > 0;
   }
+
+  public isParentDeactivated(selectedField, fieldsTab): boolean {
+    let isParentDeactivated: boolean = false;
+    fieldsTab?.controls?.forEach((rowData) => {
+      if (
+        rowData?.get('Criteria')?.value === selectedField?.value?.MemberOf?.Name &&
+        rowData?.get('Active')?.value === false
+      ) {
+        isParentDeactivated = true;
+      }
+    });
+    return isParentDeactivated;
+  }
 }

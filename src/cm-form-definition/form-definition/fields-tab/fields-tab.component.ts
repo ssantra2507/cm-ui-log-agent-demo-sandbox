@@ -88,14 +88,10 @@ export class FieldsTabComponent
   memberoFList: SelectItem[] = [];
   items: ISymplContextualMenuItem[] = [];
   dragging = false;
-  currentRowIndex: number;
-  currentRowIndexDragging: number;
   fieldClassName: string;
   itemsbtn: ISymplContextualMenuItem[] = [];
   selectedIndex: number;
   duplicateWarningRef;
-  mandatoryWarningModalRef;
-  toolTipelement;
   public isTabDevice: boolean = false;
   private FunctionCode: string;
 
@@ -276,16 +272,7 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isParentDeactivated(selectedField): boolean {
-    let isParentDeactivated: boolean = false;
-    this.fieldsTab?.controls?.forEach((rowData) => {
-      if (
-        rowData?.get('Criteria')?.value === selectedField?.value?.MemberOf?.Name &&
-        rowData?.get('Active')?.value === false
-      ) {
-        isParentDeactivated = true;
-      }
-    });
-    return isParentDeactivated;
+    return this.fieldTabService.isParentDeactivated(selectedField, this.fieldsTab);
   }
 
   private activateDeactivate(selectedField, setValue) {
