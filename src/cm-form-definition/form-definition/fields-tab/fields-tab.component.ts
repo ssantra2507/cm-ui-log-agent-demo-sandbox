@@ -130,13 +130,16 @@ export class FieldsTabComponent
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
     this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
+      this.setCustomizeRowReset();
       this.addNewRow(0);
       this.selectedIndex += 1;
     });
     this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
+      this.setCustomizeRowReset();
       this.addNewRow(this.fieldsTab?.value.length ? this.fieldsTab?.value.length : 0);
     });
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
+      this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
     });
     this.resetCustomize();
@@ -149,6 +152,14 @@ export class FieldsTabComponent
         const eleValue: HTMLElement = document.querySelector(btnSelct);
         this.setFieldData(fieldIndex, 'isCustomize', false);
         eleValue.click();
+      }
+    });
+  }
+
+  setCustomizeRowReset() {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value) {
+        this.toggleBtnClick(fieldIndex, false);
       }
     });
   }
@@ -410,23 +421,26 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    this.fieldsTab?.controls.forEach((element, index) => {
-      if (element.get('isCustomize').value && rowInd !== index) {
-        let Btn: string = 'btnName' + index;
-        const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = document.querySelector(btnSelct);
-        this.setFieldData(index, 'isCustomize', false);
-        eleValue.click();
-      }
-    });
-    let strBtnName: string = 'btnName' + rowInd;
-    const btnSelector = `#${strBtnName}`;
-    const elementValue: HTMLElement = document.querySelector(btnSelector);
-    this.setFieldData(rowInd, 'isCustomize', !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
-    elementValue.click();
+    this.closingCustomizeSection(rowInd);
+    this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
     this.scrollToSelectedRow(rowInd);
   }
 
+  closingCustomizeSection(index) {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value && index !== fieldIndex) {
+        this.toggleBtnClick(fieldIndex, false);
+      }
+    });
+  }
+
+  toggleBtnClick(fieldIndex, value) {
+    let Btn: string = 'btnName' + fieldIndex;
+    const btnSelct = `#${Btn}`;
+    const eleValue: HTMLElement = document.querySelector(btnSelct);
+    this.setFieldData(fieldIndex, 'isCustomize', value);
+    eleValue.click();
+  }
   setDefaultMenuItems(definitionGridData) {
     return this.fieldTabService.setDefaultMenuItems(definitionGridData);
   }
@@ -449,7 +463,7 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
+        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 2})`);
         if (lastRow) {
           lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
