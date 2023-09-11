@@ -29,9 +29,6 @@ export class TextareaCharacterCountComponent {
     this.characterCount = textareaValue?.length;
     if (isIPad) {
       this.characterCount += (textareaValue.match(/\n/g) || []).length;
-      this.counter = `${this.characterCount}/${this.maxlen} characters`;
-      this.updateCharCount.emit(this.counter);
-      return;
     }
     this.counter = `${this.characterCount}/${this.maxlen} characters`;
     this.updateCharCount.emit(this.counter);
