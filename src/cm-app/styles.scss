@@ -1465,16 +1465,16 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: 29em !important;
-    min-height: 29em !important;
+    height: calc(100vh - 27.43rem) !important;
+    min-height: calc(100vh - 27.43rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
       height: 41em !important;
       min-height: 41em !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: 21em !important;
-      min-height: 21em !important;
+      height: 17em !important;
+      min-height: 17em !important;
     }
   }
 }
@@ -1484,12 +1484,12 @@ body .p-dropdown .p-dropdown-trigger {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: 23em !important;
-    min-height: 23em !important;
+    height: calc(100vh - 32.5rem) !important;
+    min-height: calc(100vh - 32.5rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: 35em !important;
-      min-height: 35em !important;
+      height: 38em !important;
+      min-height: 38em !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
       height: 15em !important;
@@ -1521,7 +1521,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-y: scroll;
   overflow-x: hidden;
   position: relative;
-  height: 37em !important;
+  height: calc(100vh - 32em) !important;
   display: block;
 
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
@@ -1543,7 +1543,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-y: scroll;
   overflow-x: hidden;
   position: relative;
-  height: 31em !important;
+  height: calc(100vh - 39em) !important;
   display: block;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
     height: 49vh !important;
