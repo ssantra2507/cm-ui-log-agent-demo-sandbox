@@ -1,3 +1,5 @@
+@import 'src/cm-app/variables.scss';
+
 .customLinkWidth {
   width: 70% !important;
 }
@@ -26,4 +28,22 @@
 .checkbox-size {
   width: 14px;
   height: 14px;
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
+  color: var(--alloy-alias-color-text-default);
+
+  background-color: var(--alloy-alias-color-background-secondary-default);
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  color: var(--alloy-alias-color-text-default);
+
+  background-color: var(--alloy-alias-color-background-secondary-subtle);
+}
+.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+  border: 1px solid rgba(98, 115, 136, 1);
+  outline: none;
+  box-shadow: none;
+  font-weight: 400;
+  padding: 1px;
 }

@@ -16,7 +16,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 import { Table } from 'primeng/table';
-import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   FieldSubTabsUFD,
@@ -29,18 +29,17 @@ import {
   RDEResponseTypes,
   MemberOfTypes,
   ConditionalMemberOfTypes,
-  RDERemoteDataEntryMandatoryDBFields,
-  RDEPatientRelationDataMandatoryDBFields,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -89,14 +88,10 @@ export class FieldsTabComponent
   memberoFList: SelectItem[] = [];
   items: ISymplContextualMenuItem[] = [];
   dragging = false;
-  currentRowIndex: number;
-  currentRowIndexDragging: number;
   fieldClassName: string;
   itemsbtn: ISymplContextualMenuItem[] = [];
   selectedIndex: number;
   duplicateWarningRef;
-  mandatoryWarningModalRef;
-  toolTipelement;
   public isTabDevice: boolean = false;
   private FunctionCode: string;
 
@@ -104,7 +99,8 @@ export class FieldsTabComponent
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private fieldTabService: FieldTabService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -145,6 +141,18 @@ export class FieldsTabComponent
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
+    });
+    this.resetCustomize();
+  }
+  resetCustomize() {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value) {
+        let Btn: string = 'btnName' + fieldIndex;
+        const btnSelct = `#${Btn}`;
+        const eleValue: HTMLElement = document.querySelector(btnSelct);
+        this.setFieldData(fieldIndex, 'isCustomize', false);
+        eleValue.click();
+      }
     });
   }
 
@@ -197,60 +205,110 @@ export class FieldsTabComponent
       this.populateData();
     }
   }
-  selectDeselectActiveItem(selectedField) {
-    if (selectedField?.value?.Active === false && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-      const modalOptions = Utilities?.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message:
-            warningMessages?.warningStart +
-            selectedField?.get('Criteria')?.value +
-            warningMessages?.activeChangeWarning,
+  private modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        cancelbuttontext: canButton ? 'Cancel' : 'OK',
+        cancelstyle: 'btn-primary',
+        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+      },
+      'message-dialog'
+    );
+  }
+  /**
+   * This method is used to update active/inactive field
+   * @param selectedField - Selected row controller
+   */
+  selectDeselectActiveItem(selectedField, IsChained: boolean = false) {
+    if (IsChained) {
+      if (this.isParentDeactivated(selectedField)) {
+        this.setFieldValue(selectedField, 'Active', false);
+      }
+      this.activateDeactivate(selectedField, false);
+    } else {
+      if (
+        selectedField?.value?.Active === false &&
+        this.isItContainerField(selectedField) &&
+        this.memberoFList?.includes(selectedField?.value?.Criteria)
+      ) {
+        const message =
+          warningMessages?.warningStart + selectedField?.get('Criteria')?.value + warningMessages?.activeChangeWarning;
+        const modalOptions = this.modelWindow(message, true);
+        modalOptions.ignoreBackdropClick = true;
+        this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-          icon: MessageIcon?.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-primary',
-          responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
-        },
-        'message-dialog'
-      );
-      modalOptions.ignoreBackdropClick = true;
-      this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-
-      this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
-        if (this.responseTypeChangeModelRef) {
-          this.responseTypeChangeModelRef?.hide();
-          if (this.cancelSubscription) {
-            this.cancelSubscription?.unsubscribe();
+        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+          if (this.responseTypeChangeModelRef) {
+            this.responseTypeChangeModelRef?.hide();
+            if (this.cancelSubscription) {
+              this.cancelSubscription?.unsubscribe();
+            }
+            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+              this.activateDeactivate(selectedField, false);
+            } else {
+              this.setFieldValue(selectedField, 'Active', true);
+            }
           }
-
-          if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.activateDeactivate(selectedField, false);
-          } else {
-            selectedField?.get('Active')?.setValue(true);
-          }
+        });
+      } else if (selectedField?.value?.Active === true) {
+        if (
+          this.isItContainerField(selectedField) &&
+          this.memberoFList?.includes(selectedField?.value?.Criteria) &&
+          !this.isParentDeactivated(selectedField)
+        ) {
+          this.activateDeactivate(selectedField, true);
         }
-      });
-    } else if (selectedField?.value?.Active === true && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-      this.activateDeactivate(selectedField, true);
-    } else if (
-      selectedField?.value?.Active === true &&
-      !this.memberoFList?.includes(selectedField?.value?.Criteria) &&
-      this.memberoFList?.includes(selectedField?.value?.MemberOf?.Name)
-    ) {
-      this.fieldsTab?.controls?.forEach((rowData) => {
-        rowData?.get('Active')?.setValue(false);
-      });
+        if (this.isParentDeactivated(selectedField)) {
+          this.setFieldValue(selectedField, 'Active', false);
+          this.activateDeactivate(selectedField, false);
+        }
+      } else {
+        this.activateDeactivate(selectedField, false);
+      }
     }
+  }
+  /**
+   * This method is used to check whethe the container field is associated with any other member field
+   * @param selectedField - Selected row controller
+   * @returns True/False Based on condition
+   */
+  isItContainerField(selectedField) {
+    const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
+    return this.fieldTabService.isItContainerField(selectedField, memberOfData);
+  }
+  /**
+   * This method is used to set value for a form control object
+   * @param selectedField - Selected row controller
+   * @param fieldName - Specific field name
+   * @param value - Field value
+   */
+  private setFieldValue(selectedField, fieldName, value) {
+    selectedField?.get(fieldName)?.setValue(value);
+  }
+  /**
+   * This method is used to check whether the member of the field is disabled or not
+   * @param selectedField - Selected row controller
+   * @returns True/False based on condition
+   */
+  private isParentDeactivated(selectedField): boolean {
+    return this.fieldTabService.isParentDeactivated(selectedField, this.fieldsTab);
+  }
+  private isChild(selectedField): boolean {
+    return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
   private activateDeactivate(selectedField, setValue) {
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
         rowData?.get('Active')?.setValue(setValue);
+        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
+          this.selectDeselectActiveItem(rowData, true);
+        }
       }
     });
   }
-  // Context Menu value are setting here.
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
@@ -263,7 +321,7 @@ export class FieldsTabComponent
         rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
-        this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.setValue(newMemberOfName);
+        this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
       }
 
       if (
@@ -290,7 +348,6 @@ export class FieldsTabComponent
 
   getSubtabList() {
     this.checkValidTab();
-
     const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.Criteria === selectedRow?.value?.Criteria);
     this.subtabList = [];
@@ -339,9 +396,9 @@ export class FieldsTabComponent
   }
 
   getResponseTypes(definitionRowData) {
-    return definitionRowData.Saved &&
-      (definitionRowData?.ResponseValidation.Name === 'SELECT SINGLE' ||
-        definitionRowData?.ResponseValidation.Name === 'DROP DOWN SINGLE SELECT')
+    return definitionRowData.get('Saved')?.value &&
+      (definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
+        definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'DROP DOWN SINGLE SELECT')
       ? ResponseSingleSelectDropDownType
       : this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))
       ? RDEResponseTypes
@@ -352,11 +409,9 @@ export class FieldsTabComponent
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-
         return;
       case 'Delete':
         this.removeRow(rowIndex);
-
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -387,24 +442,7 @@ export class FieldsTabComponent
     eleValue.click();
   }
   setDefaultMenuItems(definitionGridData) {
-    return [
-      {
-        text: 'Copy & paste row',
-        icon: 'pi si-copy',
-        key: 'CloneRow',
-        disabled:
-          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
-            ? false
-            : true,
-      },
-      {
-        text: 'Customize row',
-        icon: 'pi si-edit',
-        key: 'Customize',
-        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
-      },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-    ];
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData);
   }
   /**
    *
@@ -453,20 +491,12 @@ export class FieldsTabComponent
           )
         : [];
     if (matched.length > 1) {
-      const modalOptions = Utilities.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message:
-            fieldsTabComponentText.getModalOptionsMessage1 +
-            matched[1]?.get('Criteria')?.value +
-            fieldsTabComponentText.getModalOptionsMessage2,
-          icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
-          cancelstyle: 'btn-primary',
-          responseButtons: [],
-        },
-        'message-dialog'
-      );
+      const message =
+        fieldsTabComponentText.getModalOptionsMessage1 +
+        matched[1]?.get('Criteria')?.value +
+        fieldsTabComponentText.getModalOptionsMessage2;
+      const modalOptions = this.modelWindow(message, false);
+
       if (fieldObj?.get('FieldID')?.value) {
         fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
       } else {
@@ -474,7 +504,9 @@ export class FieldsTabComponent
       }
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
     } else {
-      this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+      if (fieldObj?.value?.Criteria !== '') {
+        this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+      }
     }
   }
 
@@ -484,17 +516,7 @@ export class FieldsTabComponent
    * @returns true or false based on form type
    */
   private isRDEForm(functionCode: string): boolean {
-    let isRDEForm: boolean = false;
-    if (
-      functionCode === MidasFunctions.RDEDR ||
-      functionCode === MidasFunctions.RDEEHE ||
-      functionCode === MidasFunctions.RDEDP
-    ) {
-      isRDEForm = true;
-    } else if (functionCode === MidasFunctions.ESD || functionCode === MidasFunctions.FD) {
-      isRDEForm = false;
-    }
-    return isRDEForm;
+    return this.fieldTabService.isRDEForm(functionCode);
   }
   /**
    * This method is used to hold previously selected response type
@@ -516,20 +538,16 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData) {
-    this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-    let isNoMemberOfAvailable = false;
-    if (this.previousResponseType !== '' && ConditionalMemberOfTypes?.includes(this.previousResponseType)) {
-      const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
-      isNoMemberOfAvailable =
-        memberOfData?.some(
-          (data) =>
-            data?.get('MemberOf')?.get('Name')?.value !== '' &&
-            selectedRowData?.get('Criteria')?.value !== '' &&
-            data?.get('MemberOf')?.get('Name')?.value === selectedRowData?.get('Criteria')?.value
-        ) ?? false;
-      if (isNoMemberOfAvailable) {
-        this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
-      }
+    if (selectedRowData?.get('Criteria')?.value !== '') {
+      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+    }
+
+    if (
+      this.previousResponseType !== '' &&
+      ConditionalMemberOfTypes?.includes(this.previousResponseType) &&
+      this.isItContainerField(selectedRowData)
+    ) {
+      this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
     }
 
     if (
@@ -542,7 +560,7 @@ export class FieldsTabComponent
       selectedRowData?.get('Mandatory')?.setValue(false);
       selectedRowData?.get('Mandatory')?.disable();
     } else {
-      if (!isNoMemberOfAvailable) {
+      if (!this.isItContainerField(selectedRowData)) {
         selectedRowData?.get('Mandatory')?.enable();
       }
     }
@@ -554,20 +572,12 @@ export class FieldsTabComponent
    * @param selectedRowData - Selected Row Data
    */
   showResponseTypeChangeWarning(previousResponseType, selectedRowData) {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Caution',
-        message:
-          warningMessages.warningStart +
-          selectedRowData?.get('Criteria')?.value +
-          warningMessages.responseTypeChangeWarning,
-        icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
-      },
-      'message-dialog'
-    );
+    const message =
+      warningMessages.warningStart +
+      selectedRowData?.get('Criteria')?.value +
+      warningMessages.responseTypeChangeWarning;
+    const modalOptions = this.modelWindow(message, true);
+
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
@@ -615,13 +625,23 @@ export class FieldsTabComponent
     const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
-        this.fieldsTab?.controls[index]?.get('MemberOf').get('Name').setValue('');
-        this.fieldsTab?.controls[index]?.get('MemberOf').get('OID').setValue('');
-        this.fieldsTab?.controls[index]?.get('MemberOf').get('Code').setValue('');
+        this.setFieldDataObject(index, 'MemberOf', 'Name', '');
+        this.setFieldDataObject(index, 'MemberOf', 'OID', '');
+        this.setFieldDataObject(index, 'MemberOf', 'Code', '');
       }
     });
   }
 
+  /**
+   *
+   * @param index field controller index
+   * @param fieldName string to get field name
+   * @param objectName inner object name
+   * @param value particular controller value
+   */
+  private setFieldDataObject(index, fieldName, objectName, value) {
+    this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
+  }
   /**
    *
    * @param fieldData - Completed selected field object
@@ -685,10 +705,7 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    let element = elementRef?.querySelector('p-cellEditor')
-      ? elementRef?.querySelector('p-cellEditor')
-      : elementRef?.querySelector('.rt_disabled_type');
-    return element?.offsetWidth >= element?.scrollWidth;
+    return this.fieldTabService.disableTooltip(elementRef);
   }
   /*
    * This method will be called when rows are reordered.
@@ -728,25 +745,11 @@ export class FieldsTabComponent
   }
 
   private checkRDEDBFormFields(rowData): boolean {
-    const dbConfigData =
-      this.FunctionCode === MidasFunctions.RDEDR
-        ? RDERemoteDataEntryMandatoryDBFields
-        : RDEPatientRelationDataMandatoryDBFields;
-    const checkRDEMatch = dbConfigData.filter(
-      (item) =>
-        item.criteria === rowData?.value?.Criteria && item.responseType === rowData?.value?.ResponseValidation?.Name
-    );
-
-    return this.isRDE && checkRDEMatch.length > 0;
+    return this.fieldTabService.checkRDEDBFormFields(rowData, this.functionCode, this.isRDE);
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {
-    return (
-      this.isRDE &&
-      fieldRowData?.value?.Criteria === 'Facility' &&
-      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
-      fieldRowData?.value?.Mandatory === true
-    );
+    return this.isRDE && this.fieldTabService.fieldFacilityCheckForRDE(fieldRowData);
   }
 
   /**
@@ -765,30 +768,7 @@ export class FieldsTabComponent
   }
 
   populateDatatableForm(): FormGroup {
-    return new FormGroup({
-      Criteria: new FormControl('', {
-        validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
-      }),
-      ResponseValidation: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Active: new FormControl(''),
-      MemberOf: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
-      Saved: new FormControl(''),
-      Draft: new FormControl(''),
-      FieldID: new FormControl(''),
-      Readonly: new FormControl(''),
-      LocationToStore: new FormControl(''),
-      isCustomize: new FormControl(false),
-      Mandatory: new FormControl(false),
-      SystemField: new FormControl(false),
-    });
+    return this.fieldTabService.populateFieldTable();
   }
 
   private populateData() {
@@ -817,5 +797,39 @@ export class FieldsTabComponent
    */
   private setFieldData(index, fieldName, value) {
     this.fieldsTab?.controls[index]?.get(fieldName)?.setValue(value);
+  }
+
+  /**
+   * This method is used to check whether chaining happen between member of
+   * @param selectedField - Selected row object
+   */
+  private isMemberChained(selectedField) {
+    this.fieldsTab?.value?.forEach((data) => {
+      if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
+        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
+          const message =
+            selectedField?.get('Criteria')?.value +
+            ' cannot be a member of ' +
+            data?.Criteria +
+            ',' +
+            data?.Criteria +
+            ' already a member of ' +
+            selectedField?.get('Criteria')?.value;
+          const modalOptions = this.modelWindow(message, false);
+
+          modalOptions.ignoreBackdropClick = true;
+          this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+          this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+            if (this.responseTypeChangeModelRef) {
+              this.responseTypeChangeModelRef?.hide();
+              if (this.cancelSubscription) {
+                this.cancelSubscription?.unsubscribe();
+              }
+              selectedField.get('MemberOf')?.get('Name')?.setValue('');
+            }
+          });
+        }
+      }
+    });
   }
 }
