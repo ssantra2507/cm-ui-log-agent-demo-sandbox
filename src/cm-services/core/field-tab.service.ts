@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { delay, of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
   RDEPatientRelationDataMandatoryDBFields,
@@ -135,5 +136,20 @@ export class FieldTabService {
       isRDEForm = false;
     }
     return isRDEForm;
+  }
+
+  public focusFieldNameToSelectedRow(rowIndex) {
+    const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria`);
+    (SpecificRow as HTMLElement).click();
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        const InputField = document?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+        );
+        (InputField as HTMLElement).focus();
+      });
   }
 }
