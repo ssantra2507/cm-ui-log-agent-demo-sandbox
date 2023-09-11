@@ -21,7 +21,6 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { fieldsTabComponentText, warningMessages } from 'src/cm-core/classes/constant';
 import { SelectItem } from 'primeng/api';
-import { AuthenticationService } from 'src/cm-services/public-api';
 
 class TestFieldsTabComponent extends FieldsTabComponent {
   public addTopsubscription = this.addTopsubscription;
@@ -1650,16 +1649,16 @@ describe('FieldsTabComponent', () => {
     component.fieldsData = MockfieldsData;
     expect(component.memberoFList.length).toBe(3);
   });
-  it('should return true if fieldData is saved and selected member is a GRID', () => {
-    const fieldData = {
-      Saved: true,
-      MemberOf: {
-        Name: 'Grid',
+
+  it('should return true when isSelectedMemberOfIsGrid returns true', () => {
+    spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
+    const selectedRowData = {
+      value: {
+        MemberOf: { Name: 'GRID' },
+        LocationToStore: 'MEMORY',
       },
     };
-
-    spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
-    const result = component['isMemberDisabled'](fieldData);
+    const result = component['isMemberDisabled'](selectedRowData);
     expect(result).toBe(true);
   });
 
@@ -1749,5 +1748,27 @@ describe('FieldsTabComponent', () => {
     };
     const active = component['fieldFacilityCheckForRDE'](fieldRowData);
     expect(active).toEqual(false);
+  });
+
+  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - true', () => {
+    const rowData = {
+      value: {
+        SystemField: true,
+      },
+    };
+    component.isESD = true;
+    const result = component['disableRowForInfectionControlField'](rowData);
+    expect(result).toBe(true);
+  });
+
+  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - false', () => {
+    const rowData = {
+      value: {
+        SystemField: false,
+      },
+    };
+    component.isESD = true;
+    const result = component['disableRowForInfectionControlField'](rowData);
+    expect(result).toBe(false);
   });
 });
