@@ -26,6 +26,9 @@ export class ModalOptions<T> {
   class: string;
 }
 
+/** Max width constant for ipad for resolution below 900px */
+export const MAX_WINDOW_WIDTH_IPAD: number = 900;
+
 /** Export class Utilities. Contains generic helper functions for use on Care Management forms. */
 @Injectable()
 export class Utilities {
@@ -405,6 +408,10 @@ export class Utilities {
     }
     //old-code
     //return Math.max((clientWidth ?? 0) - 50, 270);
+  }
+
+  public static isIPadScreen(winwidth: number): boolean {
+    return winwidth < MAX_WINDOW_WIDTH_IPAD;
   }
 
   /**
@@ -1040,9 +1047,6 @@ export const getStyledText = (text: string = '', query: string[]) => {
   return text;
 };
 
-/** Max width constant for ipad for resolution below 900px */
-export const MAX_WINDOW_WIDTH_IPAD: number = 900;
-
 /** check whether the device is ipad or not */
 export const isIOSDevice = (): boolean => {
   return /(iPad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1121,4 +1125,3 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
-

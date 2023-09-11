@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ControlContainer, FormGroup } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-textarea-character-count',
@@ -23,11 +24,9 @@ export class TextareaCharacterCountComponent {
   }
 
   private updateCharacterCount(event) {
-    const screenWidth = window.outerWidth;
-    const isIPad = screenWidth >= 768 && screenWidth < 1024; // Typical iPad screen width range
     const textareaValue = event?.target?.value;
     this.characterCount = textareaValue?.length;
-    if (isIPad) {
+    if (Utilities.isIPadScreen(window.outerWidth)) {
       this.characterCount += (textareaValue.match(/\n/g) || []).length;
     }
     this.counter = `${this.characterCount}/${this.maxlen} characters`;
