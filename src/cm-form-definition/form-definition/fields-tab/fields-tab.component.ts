@@ -151,11 +151,7 @@ export class FieldsTabComponent
   setCustomizeRowReset() {
     this.fieldsTab?.controls.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value) {
-        let Btn: string = 'btnName' + fieldIndex;
-        const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = document.querySelector(btnSelct);
-        this.setFieldData(fieldIndex, 'isCustomize', false);
-        eleValue.click();
+        this.toggleBtnClick(fieldIndex, false);
       }
     });
   }
@@ -371,27 +367,25 @@ export class FieldsTabComponent
 
   onClickCustomize(rowInd) {
     this.closingCustomizeSection(rowInd);
-    let strBtnName: string = 'btnName' + rowInd;
-    const btnSelector = `#${strBtnName}`;
-    const elementValue: HTMLElement = document.querySelector(btnSelector);
-    this.setFieldData(rowInd, 'isCustomize', !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
-
-    elementValue.click();
+    this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
     this.scrollToSelectedRow(rowInd);
   }
 
   closingCustomizeSection(index) {
     this.fieldsTab?.controls.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value && index !== fieldIndex) {
-        let Btn: string = 'btnName' + fieldIndex;
-        const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = document.querySelector(btnSelct);
-        this.setFieldData(fieldIndex, 'isCustomize', false);
-        eleValue.click();
+        this.toggleBtnClick(fieldIndex, false);
       }
     });
   }
 
+  toggleBtnClick(fieldIndex, value) {
+    let Btn: string = 'btnName' + fieldIndex;
+    const btnSelct = `#${Btn}`;
+    const eleValue: HTMLElement = document.querySelector(btnSelct);
+    this.setFieldData(fieldIndex, 'isCustomize', value);
+    eleValue.click();
+  }
   setDefaultMenuItems(definitionGridData) {
     return [
       {
