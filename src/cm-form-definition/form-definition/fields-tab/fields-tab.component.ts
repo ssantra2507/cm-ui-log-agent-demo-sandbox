@@ -450,7 +450,7 @@ export class FieldsTabComponent
    */
   addNewRow(index) {
     const newFieldID = this.generateUniqueFieldID();
-    if (this.fieldsData.length) {
+    if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
     } else {
       this.fieldsTab.push(this.populateDatatableForm());
