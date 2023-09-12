@@ -500,12 +500,12 @@ export class FieldsTabComponent
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
+      this.handleRowButtonClick('save');
     } else {
       this.fieldsTab.push(this.populateDatatableForm());
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
-    this.handleRowButtonClick('save');
     //Scroll to the top
     of({})
       .pipe(
