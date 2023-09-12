@@ -94,6 +94,8 @@ export class FieldsTabComponent
   duplicateWarningRef;
   public isTabDevice: boolean = false;
   private FunctionCode: string;
+  rowCounters: object = {};
+  editRow: number = 0;
 
   constructor(
     protected modalService: BsModalService,
@@ -183,16 +185,49 @@ export class FieldsTabComponent
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
-
     const nextIndex = rowIndex + 1;
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
 
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
-    this.setFieldData(nextIndex, 'FieldID', FieldID);
+    this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+
+    // Get current counter for this row
+    const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
+    // Use a regular expression to check if fieldName ends with 2 digits
+    let originalRowName = originalRow;
+    const regex = /\d{2}$/;
+    if (regex.test(originalRowName)) {
+      // Extract the text before the digits
+      const text = originalRowName.slice(0, -3);
+      originalRowName = text;
+    }
+    let counter = this?.rowCounters[originalRowName] || 0;
+
+    // Increment counter
+    counter++;
+
+    // Update counter for this row
+    this.rowCounters[originalRowName] = counter;
+
+    // Format counter
+    const formattedCount = String(counter).padStart(2, '0');
+    const copyrow = originalRowName + ' ' + formattedCount;
+    // Set Criteria to formatted counter
+    this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
+
+    //Added a delay so that the new row can be rendered
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        this.fieldTabService?.focusFieldNameToSelectedRow(rowIndex + 1);
+      });
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
+    this.editRow = 0;
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -349,7 +384,7 @@ export class FieldsTabComponent
   getSubtabList() {
     this.checkValidTab();
     const selectedRow = this.selectedField;
-    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.Criteria === selectedRow?.value?.Criteria);
+    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
     this.subtabList = [];
     this.cdRef.detectChanges();
     if (this.selectedField?.value?.ResponseValidation?.Name) {
@@ -434,6 +469,19 @@ export class FieldsTabComponent
     });
   }
 
+  handleRowButtonClick(action) {
+    this.selectedIndex = this.fieldsTab?.value?.findIndex(
+      (row) => row?.FieldID === this?.selectedField?.value?.FieldID
+    );
+    if (action === 'edit' && this.editRow !== this?.selectedIndex) {
+      this.handleRowButtonClick('save');
+      this.editRow = this?.selectedIndex;
+    }
+    let btnName = action === 'edit' ? 'btnEdit' : 'btnEditSave';
+    btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
+    const btnElement: HTMLElement = document.querySelector(`#${btnName}`);
+    btnElement.click();
+  }
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
     const btnSelct = `#${Btn}`;
@@ -457,6 +505,7 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
+    this.handleRowButtonClick('save');
     //Scroll to the top
     of({})
       .pipe(
@@ -467,6 +516,11 @@ export class FieldsTabComponent
         if (lastRow) {
           lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
+      });
+    of({}) //Added another delay so that scrolling in the previous delay can be completed
+      .pipe(delay(200))
+      .subscribe(() => {
+        this.fieldTabService.focusFieldNameToSelectedRow(index);
       });
   }
 
@@ -715,6 +769,7 @@ export class FieldsTabComponent
   onRowReorder(event) {
     // This line will update the selectedIndex when we select and drag it to another index.
     this.selectedIndex = event?.dropIndex;
+    this.editRow = this?.selectedIndex;
   }
   /**
    * This method is used to check whether the value exist in array or not
@@ -810,7 +865,6 @@ export class FieldsTabComponent
       if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
           isMemberChained = false;
-
           const message =
             selectedField?.get('Criteria')?.value +
             ' cannot be a member of ' +
@@ -819,13 +873,9 @@ export class FieldsTabComponent
             data?.Criteria +
             ' already a member of ' +
             selectedField?.get('Criteria')?.value;
-
           const modalOptions = this.modelWindow(message, false);
-
           modalOptions.ignoreBackdropClick = true;
-
           this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-
           this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
             if (this.responseTypeChangeModelRef) {
               this.responseTypeChangeModelRef?.hide();
@@ -833,7 +883,6 @@ export class FieldsTabComponent
               if (this.cancelSubscription) {
                 this.cancelSubscription?.unsubscribe();
               }
-
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
@@ -844,5 +893,9 @@ export class FieldsTabComponent
     if (isMemberChained) {
       this.selectDeselectActiveItem(selectedField, true);
     }
+  }
+  //Added Stoppropogation to stop click on Row Field to close the rowEdit State
+  stopPropogation(event): void {
+    event?.stopPropagation();
   }
 }

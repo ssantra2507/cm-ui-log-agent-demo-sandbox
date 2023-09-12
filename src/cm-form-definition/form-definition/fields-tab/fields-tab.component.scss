@@ -66,9 +66,6 @@
     height: 3.875rem;
     padding: 0.875rem 0.5rem !important;
   }
-  &.trhasError {
-    height: 4.875rem !important;
-  }
 }
 p-cellEditor,
 .rt_disabled_type {
@@ -111,7 +108,7 @@ p-cellEditor,
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  max-height: 65px;
+  max-height: 4.125rem;
 }
 
 .p-inputtext:enabled:focus {
@@ -121,7 +118,7 @@ p-cellEditor,
   border-color: #2196f3;
 }
 
-#tblFieldsTab .p-datatable .p-editable-column input {
+#tblFieldsTab .p-datatable .p-criteria input {
   font-size: 14px;
   border-radius: 2px !important;
   width: 98%;
@@ -172,6 +169,16 @@ span.hasTexError.text-invalid {
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
   background-color: $table-hover-color !important;
   border: 1px solid $table-row-border-color !important;
+  height: 4.125rem;
+  .editable {
+    padding-top: 0.313rem !important;
+  }
+  .disabled {
+    padding-top: 0.6rem !important;
+  }
+  td.trhasError {
+    height: 3.875rem !important;
+  }
 }
 
 .checkbox {
