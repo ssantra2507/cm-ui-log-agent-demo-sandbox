@@ -463,7 +463,7 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 2})`);
+        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
         if (lastRow) {
           lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
