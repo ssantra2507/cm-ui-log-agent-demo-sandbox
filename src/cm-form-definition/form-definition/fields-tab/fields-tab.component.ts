@@ -469,23 +469,18 @@ export class FieldsTabComponent
     });
   }
 
-  onClickRowEdit() {
-    const selectedRow = this?.selectedField;
-    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
-    if (this.editRow !== this?.selectedIndex) {
-      this.onClickRowSave();
+  handleRowButtonClick(action) {
+    this.selectedIndex = this.fieldsTab?.value?.findIndex(
+      (row) => row?.FieldID === this?.selectedField?.value?.FieldID
+    );
+    if (action === 'edit' && this.editRow !== this?.selectedIndex) {
+      this.handleRowButtonClick('save');
+      this.editRow = this?.selectedIndex;
     }
-    this.editRow = this?.selectedIndex;
-    let strBtnName: string = 'btnEdit' + this.selectedIndex;
-    const btnSelector = `#${strBtnName}`;
-    const elementValue: HTMLElement = document?.querySelector(btnSelector);
-    elementValue.click();
-  }
-  onClickRowSave() {
-    let strBtnName: string = 'btnEditSave' + this?.editRow;
-    const btnSelector = `#${strBtnName}`;
-    const elementValue: HTMLElement = document?.querySelector(btnSelector);
-    elementValue.click();
+    let btnName = action === 'edit' ? 'btnEdit' : 'btnEditSave';
+    btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
+    const btnElement: HTMLElement = document.querySelector(`#${btnName}`);
+    btnElement.click();
   }
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
@@ -510,7 +505,7 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
-    this.onClickRowSave();
+    this.handleRowButtonClick('save');
     //Scroll to the top
     of({})
       .pipe(
