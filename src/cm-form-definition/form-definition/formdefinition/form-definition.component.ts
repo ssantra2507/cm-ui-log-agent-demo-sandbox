@@ -697,6 +697,7 @@ export class FormDefinitionComponent
             ? 'container-height-Ipad-header-small'
             : 'container-height-header-small';
           this.fieldClass = this?.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
+          this.textareaQulifying = 'textear-qualifying';
         }
         this.toggleFieldWrapperClass(this?.fieldClass);
       });
