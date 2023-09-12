@@ -77,10 +77,10 @@
       class="fs-lg"
       id="btndropdown"
       [searchable]="false"
-      [items]="Item"
-      bindLabel="text"
-      [placeholder]="'Choose Entry'"
-      bindValue="id"
+      formControlName="RDESaveButtonDisplay"
+      [items]="searchSelectors"
+      bindLabel="label"
+      bindValue="value"
       [clearable]="false"
     ></ng-select>
   </div>

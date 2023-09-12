@@ -32,12 +32,11 @@
 .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
 .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
   color: var(--alloy-alias-color-text-default);
-
+  font-weight: 400;
   background-color: var(--alloy-alias-color-background-secondary-default);
 }
 .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
   color: var(--alloy-alias-color-text-default);
-
   background-color: var(--alloy-alias-color-background-secondary-subtle);
 }
 .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
@@ -46,4 +45,15 @@
   box-shadow: none;
   font-weight: 400;
   padding: 1px;
+}
+
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
+  font-weight: 400;
+}
+
+.ng-dropdown-panel {
+  border-radius: 2px;
+  border: 1px solid var(--alloy-alias-color-border-default);
+  background: var(--alloy-comp-color-action-primarycta-text-default);
 }
