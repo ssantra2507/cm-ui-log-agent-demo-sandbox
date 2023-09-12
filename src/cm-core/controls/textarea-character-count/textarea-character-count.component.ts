@@ -10,6 +10,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 export class TextareaCharacterCountComponent {
   private characterCount: number = 0;
   public maxlen: number = 32500;
+  private constLen: number = this.maxlen;
   private counter: string = `0/${this.maxlen} characters`;
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   @Input() placeHolder = '';
@@ -27,9 +28,15 @@ export class TextareaCharacterCountComponent {
     const textareaValue = event?.target?.value;
     this.characterCount = textareaValue?.length;
     if (Utilities.isIPadScreen(window.outerWidth)) {
+      event.target.value = textareaValue.replace(/\n+/g, '\n');
+      this.characterCount = event?.target?.value?.length;
+      const lineCount = textareaValue?.match(/\n/g)?.length || 0;
+      this.maxlen = this.constLen + lineCount;
       this.characterCount += (textareaValue.match(/\n/g) || []).length;
+      this.counter = `${this.characterCount - lineCount}/${this.constLen} characters`;
+    } else {
+      this.counter = `${this.characterCount}/${this.maxlen} characters`;
     }
-    this.counter = `${this.characterCount}/${this.maxlen} characters`;
     this.updateCharCount.emit(this.counter);
   }
 }
