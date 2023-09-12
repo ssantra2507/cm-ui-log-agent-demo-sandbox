@@ -841,6 +841,12 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Mandatory')?.enable();
         }
+
+        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Active')?.enable();
+        }
       }
     });
   }
