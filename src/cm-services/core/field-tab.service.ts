@@ -91,7 +91,7 @@ export class FieldTabService {
     return (
       fieldRowData?.value?.Criteria === 'Facility' &&
       fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
-      fieldRowData?.value?.Mandatory === true
+      fieldRowData?.get('Mandatory')?.value === true
     );
   }
 
