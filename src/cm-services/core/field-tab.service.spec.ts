@@ -8,7 +8,7 @@ import {
   RDEPatientRelationDataMandatoryDBFields,
   RDERemoteDataEntryMandatoryDBFields,
 } from 'src/cm-model/form-definition';
-fdescribe('FieldTabService', () => {
+describe('FieldTabService', () => {
   let service: FieldTabService;
 
   beforeEach(() => {
