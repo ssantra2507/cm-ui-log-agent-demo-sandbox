@@ -1,5 +1,6 @@
 export * from './accessLog';
 export * from './accessLogAction';
+export * from './accessLogApplication';
 export * from './addParameters';
 export * from './authResult';
 export * from './badWordWrapper';
