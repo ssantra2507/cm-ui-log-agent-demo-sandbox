@@ -254,6 +254,7 @@ export class FormDefinitionComponent
     }
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
+    this.ToggleFormClass(true);
   }
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
@@ -398,7 +399,7 @@ export class FormDefinitionComponent
     this.isEditBInfo = false;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
-    this.ToggleFormClass();
+    this.ToggleFormClass(false);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.textareaQulifying = 'textarea-comment';
     this.scrollbarRDE = 'textarea-overflow';
@@ -682,10 +683,12 @@ export class FormDefinitionComponent
   }
 
   /**This function toggles class of form according to header height */
-  ToggleFormClass() {
+  ToggleFormClass(delayT) {
+    let delaytime;
+    delaytime = delayT ? (this.isTabDevice ? 1500 : 1200) : 0;
     of({})
       .pipe(
-        delay(0) // Adjust the delay time as needed (in milliseconds)
+        delay(delaytime) // Adjust the delay time as needed (in milliseconds)
       )
       .subscribe(() => {
         const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
