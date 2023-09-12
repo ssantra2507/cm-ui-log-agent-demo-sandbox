@@ -226,8 +226,8 @@ export class FieldsTabComponent
     if (IsChained) {
       if (this.isParentDeactivated(selectedField)) {
         this.setFieldValue(selectedField, 'Active', false);
+        this.activateDeactivate(selectedField, false);
       }
-      this.activateDeactivate(selectedField, false);
     } else {
       if (
         selectedField?.value?.Active === false &&
@@ -804,9 +804,13 @@ export class FieldsTabComponent
    * @param selectedField - Selected row object
    */
   private isMemberChained(selectedField) {
+    let isMemberChained = true;
+
     this.fieldsTab?.value?.forEach((data) => {
       if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
+          isMemberChained = false;
+
           const message =
             selectedField?.get('Criteria')?.value +
             ' cannot be a member of ' +
@@ -815,21 +819,30 @@ export class FieldsTabComponent
             data?.Criteria +
             ' already a member of ' +
             selectedField?.get('Criteria')?.value;
+
           const modalOptions = this.modelWindow(message, false);
 
           modalOptions.ignoreBackdropClick = true;
+
           this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
           this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
             if (this.responseTypeChangeModelRef) {
               this.responseTypeChangeModelRef?.hide();
+
               if (this.cancelSubscription) {
                 this.cancelSubscription?.unsubscribe();
               }
+
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
         }
       }
     });
+
+    if (isMemberChained) {
+      this.selectDeselectActiveItem(selectedField, true);
+    }
   }
 }
