@@ -517,7 +517,7 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 2})`);
+        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
         if (lastRow) {
           lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
@@ -895,13 +895,5 @@ export class FieldsTabComponent
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
   stopPropogation(event): void {
     event?.stopPropagation();
-  }
-  //Called on initialization of RowEdit
-  onRowEditInit() {
-    return;
-  }
-  //Called on to Save the changes made to row during RowEdit
-  onRowEditSave() {
-    return;
   }
 }

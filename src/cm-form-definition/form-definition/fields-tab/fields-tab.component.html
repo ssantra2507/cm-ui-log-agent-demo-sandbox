@@ -260,22 +260,10 @@
                 ></button>
               </td>
               <td class="d-none">
-                <button
-                  [id]="'btnEdit' + index"
-                  pButton
-                  type="button"
-                  pInitEditableRow
-                  (click)="onRowEditInit(definitionGridData)"
-                ></button>
+                <button [id]="'btnEdit' + index" pButton type="button" pInitEditableRow></button>
               </td>
               <td class="d-none">
-                <button
-                  [id]="'btnEditSave' + index"
-                  pButton
-                  type="button"
-                  pSaveEditableRow
-                  (click)="onRowEditSave(definitionGridData)"
-                ></button>
+                <button [id]="'btnEditSave' + index" pButton type="button" pSaveEditableRow></button>
               </td>
             </tr>
           </ng-template>
