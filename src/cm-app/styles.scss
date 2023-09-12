@@ -1469,12 +1469,31 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: calc(100vh - 27.43rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 27.43rem) !important;
-      min-height: calc(100vh - 27.43rem) !important;
+      height: calc(100vh - 29.5rem) !important;
+      min-height: calc(100vh - 29.5rem) !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 36em) !important;
-      min-height: calc(100vh - 36em) !important;
+      height: calc(100vh - 34em) !important;
+      min-height: calc(100vh - 34em) !important;
+    }
+  }
+}
+
+.textear-qualifying {
+  textarea,
+  iframe {
+    width: 100% !important;
+    min-width: 100% !important;
+    height: calc(100vh - 29.43rem) !important;
+    min-height: calc(100vh - 29.43rem) !important;
+    resize: none;
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+      height: calc(100vh - 32rem) !important;
+      min-height: calc(100vh - 32rem) !important;
+    }
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+      height: calc(100vh - 36.5em) !important;
+      min-height: calc(100vh - 36.5em) !important;
     }
   }
 }
@@ -1488,15 +1507,16 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: calc(100vh - 32.5rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 32.43rem) !important;
-      min-height: calc(100vh - 32.43rem) !important;
+      height: calc(100vh - 34.43rem) !important;
+      min-height: calc(100vh - 34.43rem) !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 41.5em) !important;
-      min-height: calc(100vh - 41.5em) !important;
+      height: calc(100vh - 39.5em) !important;
+      min-height: calc(100vh - 39.5em) !important;
     }
   }
 }
+
 .quick-menu-align {
   .sympl-callout {
     text-align: start;
