@@ -428,7 +428,7 @@
                     id="chkRiskMgmt"
                     value="Risk Management"
                     formControlName="riskmanagement"
-                    [attr.disabled]="isInquiry"
+                    [attr.disabled]="isInquiry ? true : null"
                   />
                   <span class="checkbox"></span>
                 </label>
@@ -449,7 +449,7 @@
                     id="chkPhysicianNotified"
                     value="Physician Notified"
                     formControlName="physiciannotified"
-                    [attr.disabled]="isInquiry"
+                    [attr.disabled]="isInquiry ? true : null"
                   />
                   <span class="checkbox"></span>
                 </label>
