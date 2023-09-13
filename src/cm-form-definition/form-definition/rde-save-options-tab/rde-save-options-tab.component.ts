@@ -37,7 +37,6 @@ export class RdeSaveOptionsTabComponent implements OnInit {
       },
     ];
     this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
-    console.log('hey', this.saveOptionForm?.value);
   }
 
   protected getDefaultFormDefinition(): FormGroup {
