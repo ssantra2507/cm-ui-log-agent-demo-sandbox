@@ -130,8 +130,8 @@ button.open-button:disabled span {
 
 $dictionary-left: var(--dictionary-left);
 
-::ng-deep .dropdown-menu {
-  left: $dictionary-left !important;
+ul.dropdown-menu {
+  right:0px!important;
 }
 ::ng-deep .dropdown-menu.dictionary-no-results {
   left: -9px !important;
@@ -142,6 +142,7 @@ $dictionary-left: var(--dictionary-left);
 }
 .my-1-action {
   margin: 0.35rem 0 !important;
+  position: relative;
 }
 .border-bottom-none {
   border-bottom: none;
