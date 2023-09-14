@@ -109,7 +109,7 @@
             <select
               class="form-icon-field form-select form-control"
               formControlName="NonPTSex"
-              [attr.disabled]="disableNonpatientForm"
+              [attr.disabled]="disableNonpatientForm ? true : null"
             >
               <option value="Male">Male</option>
               <option value="Female">Female</option>

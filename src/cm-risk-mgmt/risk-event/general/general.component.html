@@ -333,7 +333,7 @@
                 id="chkPhysicianNotified"
                 value="Physician Notified"
                 formControlName="physiciannotified"
-                [attr.disabled]="isInquiry"
+                [attr.disabled]="isInquiry ? true : null"
               />
               <span class="checkbox"></span>
             </label>
@@ -380,7 +380,7 @@
                 id="chkPotentialLiability"
                 value="Potential Liability"
                 formControlName="potentialliability"
-                [attr.disabled]="isInquiry"
+                [attr.disabled]="isInquiry ? true : null"
               />
               <span class="checkbox"></span>
             </label>

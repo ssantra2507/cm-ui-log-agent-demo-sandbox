@@ -101,6 +101,10 @@ export class PatientRelationsComponent
   /** information about dependant grids for this form */
   gridData = [{ grid: 'Types' }];
 
+  hideNonPatientTab: boolean = false;
+
+  afterViewInitPassed: boolean = false;
+
   /**View More Less Button Status for general button */
   public generalTabBtnClicked = false;
   /**View More Less Button Status for referrals button */
@@ -214,7 +218,9 @@ export class PatientRelationsComponent
 
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
+    this.removeNonPatientTab();
     super.ngAfterViewInit(this.patientRelationsForm, this.patientRelationsEvent);
+    this.afterViewInitPassed = true;
   }
 
   /** Check for dirty form */
@@ -234,6 +240,8 @@ export class PatientRelationsComponent
         this.patient = response;
         this.patient.Info.EpisodeOID = Number(this.episodeOID);
         this.patientService.setPatient(this.patient);
+        this.hideNonPatientTab = true;
+        this.removeNonPatientTab();
         let desc = '';
         let encStartDate = '';
         let encType = '';
@@ -597,13 +605,9 @@ export class PatientRelationsComponent
       this.patientRelationsForm.controls.NonPTName.setValidators([]);
       this.patientRelationsForm.controls.NonPTID.disable();
       this.patientRelationsForm.controls.NonPTID.setValidators([]);
+      this.hideNonPatientTab = true;
+      if(this.afterViewInitPassed) this.removeNonPatientTab();
 
-      if (this.formTabs) {
-        const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.NonPatient);
-        if (npINdex > 0) {
-          this.formTabs.tabs.splice(npINdex, 1);
-        }
-      }
     } else {
       if (this.patientOID === 0) {
         this.patientRelationsForm.controls.PatientOID.setValue(0);
@@ -1725,5 +1729,14 @@ export class PatientRelationsComponent
 
   loadHelpDocument() {
     this.helpService.loadHelpDocument('PatientRelations_PatRelations');
+  }
+
+  removeNonPatientTab() {
+    if (this.formTabs && this.hideNonPatientTab) {
+      const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === TabHeaders.NonPatient);
+      if (npINdex > 0) {
+        this.formTabs.tabs.splice(npINdex, 1);
+      }
+    }
   }
 }
