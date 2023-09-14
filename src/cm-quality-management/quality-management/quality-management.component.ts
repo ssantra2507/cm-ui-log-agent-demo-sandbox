@@ -1220,10 +1220,10 @@ export class QualityManagementComponent
     const eventsGridArr = [];
     if (this.qmEvent.Events) {
       const ref = this.qualityManagementForm.get('Events') as UntypedFormArray;
-      for (let i1 = 0; i1 < this.qmEvent.Events.length; i1++) {
-        if (!this.isEmpty(this.qmEvent.Events[i1])) {
+      for (let i1 = 0; i1 < this.qmEvent?.Events.length; i1++) {
+        if (!this.isEmpty(this.qmEvent?.Events[i1])) {
           const physiciansArray = [];
-          if (this.qmEvent.Events[i1].Physicians) {
+          if (this.qmEvent.Events[i1]?.Physicians) {
             for (const action of this.qmEvent.Events[i1].Physicians) {
               if (!this.isEmpty(action)) {
                 // This is a special sceneario where user clears the Physician row/rows manually
