@@ -300,7 +300,7 @@ export class FieldsTabComponent
           this.setFieldValue(selectedField, 'Active', false);
           this.activateDeactivate(selectedField, false);
         }
-      } else {
+      } else if (selectedField?.value?.Criteria) {
         this.activateDeactivate(selectedField, false);
       }
     }
