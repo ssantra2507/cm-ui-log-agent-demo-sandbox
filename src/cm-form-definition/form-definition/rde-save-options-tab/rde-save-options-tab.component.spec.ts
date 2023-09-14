@@ -8,9 +8,8 @@ describe('RdeSaveOptionsTabComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ RdeSaveOptionsTabComponent ]
-    })
-    .compileComponents();
+      declarations: [RdeSaveOptionsTabComponent],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(RdeSaveOptionsTabComponent);
     component = fixture.componentInstance;
