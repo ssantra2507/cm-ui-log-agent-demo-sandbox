@@ -288,7 +288,9 @@ export class Utilities {
     if (field.hasError('invalid')) {
       return field.errors?.invalid + '' ?? 'invalid field';
     }
-
+    if (field.hasError('required')) {
+      return 'Required';
+    }
     if (field.hasError('invalidName')) {
       return 'Enter in LastName,FirstName format';
     }

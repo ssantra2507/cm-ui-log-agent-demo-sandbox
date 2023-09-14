@@ -17,7 +17,12 @@ export class FieldTabService {
   public populateFieldTable(): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
-        validators: [Validators.required, this.customValidators.noInvalidCacheCharacters()],
+        validators: [
+          Validators.required,
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(80),
+          Validators.minLength(1),
+        ],
       }),
       ResponseValidation: new FormGroup({
         Name: new FormControl(''),
