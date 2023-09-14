@@ -100,12 +100,8 @@
                           definitionGridData?.get('Criteria')?.invalid ? 'd-block hasTexError text-invalid' : 'd-none'
                         "
                       >
-                        {{
-                          definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
-                            ? ' Cannot contain ' + definitionGridData?.get('Criteria')?.errors?.invalidCacheCharacters
-                            : 'Required'
-                        }}</span
-                      >
+                        {{ validationError(definitionGridData?.get('Criteria'), '') }}
+                      </span>
                     </ng-template>
                     <ng-template pTemplate="output">
                       <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : ''">{{
