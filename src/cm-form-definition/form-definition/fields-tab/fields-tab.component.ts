@@ -211,33 +211,22 @@ export class FieldsTabComponent
     let count = 0;
     let copyrow;
     // Extract the text before the digits
+
     const match = originalRowName.match(/\d{2}$/);
+    let rowName = originalRowName;
     if (match) {
-      let originalRowNamesplice = originalRowName.slice(0, -2); // Remove the number from the originalRowName if needed
-      if (originalRowNamesplice.charAt(originalRowNamesplice.length - 1) === ' ') {
-        // If the last character is a space, remove it
-        originalRowNamesplice = originalRowNamesplice.slice(0, originalRowNamesplice.length - 1);
+      rowName = originalRowName.slice(0, -2);
+      if (rowName.charAt(rowName.length - 1) === ' ') {
+        rowName = rowName.slice(0, -1);
       }
-      if (originalRowNamesplice in this.rowCounters) {
-        count = this?.rowCounters[originalRowNamesplice];
-        count++;
-        this.rowCounters[originalRowNamesplice] = count;
-        const formattedCount = String(count).padStart(2, '0');
-        copyrow = originalRowNamesplice + ' ' + formattedCount;
-      } else {
-        count = this?.rowCounters[originalRowName] || 0;
-        count++;
-        this.rowCounters[originalRowName] = count;
-        const formattedCount = String(count).padStart(2, '0');
-        copyrow = originalRowName + ' ' + formattedCount;
-      }
-    } else {
-      count = this?.rowCounters[originalRowName] || 0;
-      count++;
-      this.rowCounters[originalRowName] = count;
-      const formattedCount = String(count).padStart(2, '0');
-      copyrow = originalRowName + ' ' + formattedCount;
+      rowName = rowName in this.rowCounters ? rowName : originalRowName;
     }
+    count = this?.rowCounters[rowName] || 0;
+    count++;
+    this.rowCounters[rowName] = count;
+
+    const formattedCount = String(count).padStart(2, '0');
+    copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
   }
   removeRow(rowIndex) {
