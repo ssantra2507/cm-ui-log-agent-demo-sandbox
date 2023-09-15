@@ -110,6 +110,8 @@ export class Navigation {
         case FeatureLevel.Episode: {
           if (globref === 'MIDMR') {
             lockCheckID = this.episodeOID;
+          } else if (globref === 'MIDPFC' || globref === 'MIDRSKE' || globref === 'MIDCRE' || globref === 'MIDEMPE') {
+            lockCheckID = this.formOID;
           } else {
             lockCheckID = this.episodeOID || this.encounterOID;
           }
