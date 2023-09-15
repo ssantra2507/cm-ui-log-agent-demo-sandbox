@@ -917,11 +917,9 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index?): void {
-    if (index >= 0) {
-      if (index === this.selectedIndex) {
-        event?.stopPropagation();
-      }
+  stopPropogation(event, index): void {
+    if (index >= 0 && index === this.selectedIndex) {
+      event?.stopPropagation();
     }
   }
 }
