@@ -469,18 +469,47 @@ export class FieldsTabComponent
     });
   }
 
-  handleRowButtonClick(action) {
+  handleRowButtonClick(action, isNewrow: boolean = false) {
     this.selectedIndex = this.fieldsTab?.value?.findIndex(
       (row) => row?.FieldID === this?.selectedField?.value?.FieldID
     );
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
-      this.handleRowButtonClick('save');
+      //this.handleRowButtonClick('save');
+
       this.editRow = this?.selectedIndex;
     }
-    let btnName = action === 'edit' ? 'btnEdit' : 'btnEditSave';
-    btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
-    const btnElement: HTMLElement = document.querySelector(`#${btnName}`);
-    btnElement.click();
+    if (!isNewrow) {
+      this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+        let btuttonName = 'btnEditSave';
+        btuttonName += fieldIndex;
+        let btuttonNameElement: HTMLElement = document.querySelector(`#${btuttonName}`);
+
+        if (field.get('Criteria').value !== '') {
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
+            ? btuttonNameElement?.parentElement?.parentElement?.classList.remove('errordata')
+            : '';
+          btuttonNameElement.click();
+        } else {
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
+            ? ''
+            : btuttonNameElement?.parentElement?.parentElement?.classList.add('errordata');
+        }
+      });
+      this.selectedIndex = this?.selectedIndex === -1 ? this.editRow : this?.selectedIndex;
+    }
+    if (this.selectedIndex !== -1 && action !== 'save') {
+      let btnName =
+        action === 'edit'
+          ? 'btnEdit'
+          : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria').value === ''
+          ? 'btnEdit'
+          : 'btnEditSave';
+      btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
+      const btnElement: HTMLElement = document.querySelector(`#${btnName}`);
+      btnElement.click();
+    }
   }
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
@@ -500,12 +529,12 @@ export class FieldsTabComponent
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
-      this.handleRowButtonClick('save');
     } else {
       this.fieldsTab.push(this.populateDatatableForm());
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
+    this.handleRowButtonClick('save', true);
     //Scroll to the top
     of({})
       .pipe(
@@ -538,28 +567,30 @@ export class FieldsTabComponent
   }
 
   checkDuplicateEntry(fieldObj) {
-    const matched =
-      this.fieldsTab?.value?.length > 1
-        ? this.fieldsTab?.controls.filter(
-            (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
-          )
-        : [];
-    if (matched.length > 1) {
-      const message =
-        fieldsTabComponentText.getModalOptionsMessage1 +
-        matched[1]?.get('Criteria')?.value +
-        fieldsTabComponentText.getModalOptionsMessage2;
-      const modalOptions = this.modelWindow(message, false);
+    if (fieldObj?.value?.Criteria !== '') {
+      const matched =
+        this.fieldsTab?.value?.length > 1
+          ? this.fieldsTab?.controls.filter(
+              (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
+            )
+          : [];
+      if (matched.length > 1) {
+        const message =
+          fieldsTabComponentText.getModalOptionsMessage1 +
+          matched[1]?.get('Criteria')?.value +
+          fieldsTabComponentText.getModalOptionsMessage2;
+        const modalOptions = this.modelWindow(message, false);
 
-      if (fieldObj?.get('FieldID')?.value) {
-        fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
+        if (fieldObj?.get('FieldID')?.value) {
+          fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
+        } else {
+          matched[0]?.get('Criteria')?.setValue('');
+        }
+        this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        matched[0]?.get('Criteria')?.setValue('');
-      }
-      this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    } else {
-      if (fieldObj?.value?.Criteria !== '') {
-        this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        if (fieldObj?.value?.Criteria !== '') {
+          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        }
       }
     }
   }

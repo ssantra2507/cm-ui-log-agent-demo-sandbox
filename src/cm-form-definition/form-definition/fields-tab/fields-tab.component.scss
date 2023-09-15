@@ -126,6 +126,7 @@ p-cellEditor,
   color: $table-edit_content-color;
   border: 1px solid $table-edit-item-border !important;
   height: 34px;
+  box-shadow: none;
 }
 
 span.hasTexError.text-invalid {
@@ -170,17 +171,37 @@ span.hasTexError.text-invalid {
   background-color: $table-hover-color !important;
   border: 1px solid $table-row-border-color !important;
   height: 4.125rem;
+
   .editable {
     padding-top: 0.313rem !important;
   }
   .disabled {
     padding-top: 0.6rem !important;
   }
-  td.trhasError {
-    height: 3.875rem !important;
+}
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
+  height: 4.125rem;
+  td {
+    padding-top: 0.313rem !important;
   }
 }
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
+tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid {
+  background-color: #ffffff;
+  max-height: 5.5rem !important;
+  height: 5.1rem;
+  .editable {
+    padding-top: 0.313rem !important;
+  }
+  td {
+    height: 3.875rem !important;
 
+    input {
+      border: 1px solid !important;
+      border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+  }
+}
 .checkbox {
   display: inline-block;
   height: 14px;
