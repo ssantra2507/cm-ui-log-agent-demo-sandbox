@@ -187,34 +187,10 @@ export class FieldsTabComponent
     const FieldID = this.generateUniqueFieldID();
     const nextIndex = rowIndex + 1;
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
-
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
 
-    // Get current counter for this row
-    const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
-    // Use a regular expression to check if fieldName ends with 2 digits
-    let originalRowName = originalRow;
-    const regex = /\d{2}$/;
-    if (regex.test(originalRowName)) {
-      // Extract the text before the digits
-      const text = originalRowName.slice(0, -3);
-      originalRowName = text;
-    }
-    let counter = this?.rowCounters[originalRowName] || 0;
-
-    // Increment counter
-    counter++;
-
-    // Update counter for this row
-    this.rowCounters[originalRowName] = counter;
-
-    // Format counter
-    const formattedCount = String(counter).padStart(2, '0');
-    const copyrow = originalRowName + ' ' + formattedCount;
-    // Set Criteria to formatted counter
-    this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
-
+    this.ClonerowFunctionality(rowIndex, nextIndex);
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
@@ -223,6 +199,46 @@ export class FieldsTabComponent
       .subscribe(() => {
         this.fieldTabService?.focusFieldNameToSelectedRow(rowIndex + 1);
       });
+  }
+  /**
+   * This method is used to get the value of new copied Row and update the rowCounter.
+   */
+  ClonerowFunctionality(rowIndex, nextIndex) {
+    // Get current counter for this row
+    const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
+    // Use a regular expression to check if fieldName ends with 2 digits
+    let originalRowName = originalRow;
+    let count = 0;
+    let copyrow;
+    // Extract the text before the digits
+    const match = originalRowName.match(/\d{2}$/);
+    if (match) {
+      let originalRowNamesplice = originalRowName.slice(0, -2); // Remove the number from the originalRowName if needed
+      if (originalRowNamesplice.charAt(originalRowNamesplice.length - 1) === ' ') {
+        // If the last character is a space, remove it
+        originalRowNamesplice = originalRowNamesplice.slice(0, originalRowNamesplice.length - 1);
+      }
+      if (originalRowNamesplice in this.rowCounters) {
+        count = this?.rowCounters[originalRowNamesplice];
+        count++;
+        this.rowCounters[originalRowNamesplice] = count;
+        const formattedCount = String(count).padStart(2, '0');
+        copyrow = originalRowNamesplice + ' ' + formattedCount;
+      } else {
+        count = this?.rowCounters[originalRowName] || 0;
+        count++;
+        this.rowCounters[originalRowName] = count;
+        const formattedCount = String(count).padStart(2, '0');
+        copyrow = originalRowName + ' ' + formattedCount;
+      }
+    } else {
+      count = this?.rowCounters[originalRowName] || 0;
+      count++;
+      this.rowCounters[originalRowName] = count;
+      const formattedCount = String(count).padStart(2, '0');
+      copyrow = originalRowName + ' ' + formattedCount;
+    }
+    this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
@@ -901,7 +917,11 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event): void {
-    event?.stopPropagation();
+  stopPropogation(event, index?): void {
+    if (index >= 0) {
+      if (index === this.selectedIndex) {
+        event?.stopPropagation();
+      }
+    }
   }
 }
