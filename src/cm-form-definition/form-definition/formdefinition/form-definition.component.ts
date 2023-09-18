@@ -13,7 +13,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, FocusCriteriaDefn, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -115,6 +115,8 @@ export class FormDefinitionComponent
   fieldClass: string;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
+  entryCode: MidasFunctions;
+  inquiryCode: MidasFunctions;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -230,13 +232,13 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
     ];
-    if (this.functionCode === MidasFunctions.FD) {
+    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
       this.isFD = true;
       this.formDefinitionService.disableAddaboveFD$.subscribe((value: boolean) => {
         this.disabledAddabove = value;
         this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
       });
-    } else if (this.functionCode === MidasFunctions.ESD) {
+    } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === MidasFunctions.ESDI) {
       this.isEsd = true;
       this.formDefinitionService.disableAddaboveESD$.subscribe((value: boolean) => {
         this.disabledAddabove = value;
@@ -302,14 +304,17 @@ export class FormDefinitionComponent
 
   protected assignTypeforRDE(functionCode: string): void {
     switch (functionCode) {
-      case MidasFunctions.RDEDR: {
+      case MidasFunctions.RDEDR:
+      case MidasFunctions.RDEDRI: {
         this.deftype = 'Risk';
         break;
       }
-      case MidasFunctions.RDEEHE: {
+      case MidasFunctions.RDEEHE:
+      case MidasFunctions.RDEEHEI: {
         this.deftype = 'Employee Health';
         break;
       }
+      case MidasFunctions.RDEDPI:
       case MidasFunctions.RDEDP: {
         this.deftype = 'Patient Relations';
         break;
@@ -332,14 +337,14 @@ export class FormDefinitionComponent
             : ((this.fieldsTabData = response?.Criteria),
               this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
           this.assignTypeforRDE(this.functionCode);
-          if (this.functionCode === MidasFunctions.FD && !response.Type) {
+          if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
-          } else if (this.functionCode === MidasFunctions.FD) {
+          } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
             this.deftype = response.Type;
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
           this.type = response.Type;
-          if (this.functionCode === MidasFunctions.ESD) {
+          if (this.functionCode === MidasFunctions.ESD || this.functionCode === MidasFunctions.ESDI) {
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
@@ -367,6 +372,9 @@ export class FormDefinitionComponent
           this.preview = response.Preview;
           this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
+          if (this.isEdit) {
+            this.assignFields(false);
+          }
           this.spinner.hide();
         }
       },
@@ -556,32 +564,42 @@ export class FormDefinitionComponent
   public getDefinitionName(functionCode: string): string {
     let definitionName = '';
     switch (functionCode) {
-      case MidasFunctions.RDEDR: {
+      case MidasFunctions.RDEDR:
+      case MidasFunctions.RDEDRI: {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
         this.formTitle = 'Risk Remote Data Entry Definition';
+        this.setEntryInquiryCodes(MidasFunctions.RDEDR, MidasFunctions.RDEDRI);
         break;
       }
-      case MidasFunctions.RDEEHE: {
+      case MidasFunctions.RDEEHE:
+      case MidasFunctions.RDEEHEI: {
         this.isRDE = true;
         definitionName = constantRDE.employeeHealthRDE;
         this.formTitle = 'Employee Health Remote Data Entry Definition';
+        this.setEntryInquiryCodes(MidasFunctions.RDEEHE, MidasFunctions.RDEEHEI);
         break;
       }
-      case MidasFunctions.RDEDP: {
+      case MidasFunctions.RDEDP:
+      case MidasFunctions.RDEDPI: {
         this.isRDE = true;
         definitionName = constantRDE.patrelRDE;
         this.formTitle = 'Pat Rel Remote Data Entry Definition';
+        this.setEntryInquiryCodes(MidasFunctions.RDEDP, MidasFunctions.RDEDPI);
         break;
       }
-      case MidasFunctions.ESD: {
+      case MidasFunctions.ESD:
+      case MidasFunctions.ESDI: {
         definitionName = constantRDE.UserFieldDefinition;
         this.formTitle = 'User Fields Definition';
+        this.setEntryInquiryCodes(MidasFunctions.ESD, MidasFunctions.ESDI);
         break;
       }
-      case MidasFunctions.FD: {
+      case MidasFunctions.FD:
+      case MidasFunctions.FDI: {
         definitionName = constantRDE.FocusDefinition;
         this.formTitle = 'Focus Definition';
+        this.setEntryInquiryCodes(MidasFunctions.FD, MidasFunctions.FDI);
         break;
       }
       default: {
@@ -701,5 +719,17 @@ export class FormDefinitionComponent
         }
         this.toggleFieldWrapperClass(this?.fieldClass);
       });
+  }
+
+  /** onAssignedField sets the form field values from the data. */
+  protected onAssignedField(fromStorage?: boolean): void {
+    this.setInquiryMode(this.theData, this.inquiryCode, this.entryCode, this.theForm, this.formTitle + '- Read-Only');
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+  }
+  private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
+    this.entryCode = EC;
+    this.inquiryCode = IC;
   }
 }
