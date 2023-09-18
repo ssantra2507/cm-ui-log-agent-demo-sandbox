@@ -474,8 +474,6 @@ export class FieldsTabComponent
       (row) => row?.FieldID === this?.selectedField?.value?.FieldID
     );
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
-      //this.handleRowButtonClick('save');
-
       this.editRow = this?.selectedIndex;
     }
     if (!isNewrow) {
