@@ -20,8 +20,10 @@ import { DeviceDetectorService } from 'ngx-device-detector';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { RdeFormStateParameters } from 'src/cm-services/core/rde.service';
 import { DictionaryColumn, DictionaryEnum } from '../../classes/dictionaries';
 import { TextComponent } from '../../controls/text/text.component';
+
 
 /**
  * The dictionary Lookup component is used for all dictionary lookups across nearly every function in the application.
@@ -351,6 +353,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
     if (this.functionCode) {
       additionalParameters.FunctionCode = this.functionCode;
+    }
+     // Need to pass this FacilityOID in Dictionary Lookup for UnAuthenticated RDE to honor
+    // Facility Restrictions for Locations. Bug #800116
+    const rdeFormParams = JSON.parse(sessionStorage.getItem('RdeFormParams')) as RdeFormStateParameters;
+    if (rdeFormParams) {
+      additionalParameters.FacilityOID = rdeFormParams?.FacilityOID;
     }
     if (this.filter) {
       additionalParameters.Filter = this.filter;
