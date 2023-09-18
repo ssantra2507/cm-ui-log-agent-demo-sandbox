@@ -63,6 +63,7 @@ export class FieldsTabComponent
   @Input() screenModeValue;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
+  @Input() isInquiryMode: boolean;
 
   @ViewChild('datatable') pTable: Table;
 
@@ -490,7 +491,7 @@ export class FieldsTabComponent
     eleValue.click();
   }
   setDefaultMenuItems(definitionGridData) {
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData);
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode);
   }
   /**
    *
