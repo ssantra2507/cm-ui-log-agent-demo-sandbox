@@ -680,6 +680,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       FormOID: formOID,
       EpisodeOID: 0,
       ProviderOID: 0,
+      FacilityOID:facilityOID,
+      EventDate:eventDate,
       OrganizationOID: 0,
       WorkID: 0,
     };
@@ -705,7 +707,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
           encounterOID,
           eventDate,
           facilityOID,
-          initResponse?.LockID
+          initResponse?.LockID,
+          initResponse?.WorkID
         );
         this.rdeService.setFormStateParams(rdeParams, true);
         this.router.navigate(['/rde/forms', this.rdeForm.controls.selectedForm.value.OID], { replaceUrl: true });
@@ -726,7 +729,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     encounterOID: number,
     eventDate: string,
     facilityOID: number,
-    lockId = 0
+    lockId = 0,
+    workID:number
   ): RdeFormStateParameters {
     return {
       PatientOID: patientOID,
@@ -735,7 +739,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       FacilityOID: facilityOID,
       FormName: this.rdeForm.controls.selectedForm.value.Name,
       FormOrigin: this.rdeForm.controls.selectedForm.value.Origin,
-      WorkOID: 0,
+      WorkOID: workID,
       SearchType: this.rdeForm.controls.searchType ? this.rdeForm.controls.searchType.value : '',
       LastNameSearch: this.rdeForm.controls.LastName ? this.rdeForm.controls.LastName.value : '',
       FirstNameSearch: this.rdeForm.controls.FirstName ? this.rdeForm.controls.FirstName.value : '',

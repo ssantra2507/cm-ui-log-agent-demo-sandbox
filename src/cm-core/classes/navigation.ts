@@ -181,7 +181,7 @@ export class Navigation {
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
-    if (!checkLock || !lockCheckID) {
+    if (this.functioncode?.substring(this.functioncode?.length - 1) === 'I' || !checkLock ) {
       this.router.navigate(routeparams, {
         state: { navParams: this.navParams },
       });

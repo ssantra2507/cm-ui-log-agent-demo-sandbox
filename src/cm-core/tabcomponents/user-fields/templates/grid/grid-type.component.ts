@@ -399,7 +399,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     const fieldHeight: number = fieldData?.data?.field?.FieldHeight
       ? fieldData.data.field.FieldHeight
       : fieldData?.data?.rows;
-    this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
+       if (this?.table?.bodyComponent?._bodyHeight) {
+      this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
+    }
     /**Ends */
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
@@ -550,8 +552,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   clearItem(item) {
     // eslint-disable-next-line guard-for-in
-    for (const o in item.value) {
-      item.get(o).setValue('');
+    for (const o in item?.value) {
+      item?.get(o)?.setValue('');
     }
   }
 

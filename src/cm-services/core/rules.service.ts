@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 import { Injectable } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { FormlyFieldConfig, FormlyTemplateOptions } from '@ngx-formly/core';
 import _each from 'lodash/each';
 import _find from 'lodash/find';
@@ -1767,6 +1767,7 @@ export class RulesService {
     if (action?.FieldIDs) {
       action.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
+        this.visibilityTabCheck(fieldID, !conditionMet);
         if (conditionMet && this.context.theForm.get(fieldID)) {
           this.deleteElementItems(this.context.theForm.get(fieldID), fieldID);
         }
@@ -2032,9 +2033,9 @@ export class RulesService {
               }
             }
 
-            fieldForm.setValue(value);
+            fieldForm?.setValue(value);
           }
-        } else {
+        } else if (fieldForm instanceof FormControl) {
           fieldForm.setValue(fieldForm?.value ?? null);
         }
       }
