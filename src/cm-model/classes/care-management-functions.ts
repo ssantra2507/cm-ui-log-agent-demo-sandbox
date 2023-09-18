@@ -360,7 +360,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 11,
-    GlobalReference: ['MIDRSKE', 'MIDRSK'],
+    GlobalReference: ['MIDPFC', 'MIDRSKE', 'MIDRSK'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -388,7 +388,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 36,
-    GlobalReference: ['MIDCRE', 'MIDCR'],
+    GlobalReference: ['MIDPFC', 'MIDCRE', 'MIDCR'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
@@ -416,7 +416,7 @@ export class CMFunctionsTree {
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
     MidFMNumber: 40,
-    GlobalReference: ['MIDEMPE', 'MIDEMP'],
+    GlobalReference: ['MIDPFC', 'MIDEMPE', 'MIDEMP'],
     GetPillKey: (
       functionCode: MidasFunctions,
       patientOID: number,
