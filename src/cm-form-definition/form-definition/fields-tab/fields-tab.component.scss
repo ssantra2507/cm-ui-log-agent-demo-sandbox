@@ -191,10 +191,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
-tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid {
+tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   background-color: #ffffff;
   max-height: 5.5rem !important;
-  height: 5.1rem;
+  height: 5.1rem !important;
   .editable {
     padding-top: 0.313rem !important;
   }

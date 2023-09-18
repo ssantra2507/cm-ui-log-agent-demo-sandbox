@@ -215,6 +215,7 @@ export class FieldsTabComponent
     // Set Criteria to formatted counter
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
 
+    this.fieldsTab.controls[nextIndex]?.markAsTouched();
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
@@ -477,35 +478,35 @@ export class FieldsTabComponent
       this.editRow = this?.selectedIndex;
     }
     if (!isNewrow) {
-      this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
         let btuttonName = 'btnEditSave';
         btuttonName += fieldIndex;
-        let btuttonNameElement: HTMLElement = document.querySelector(`#${btuttonName}`);
+        let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
 
-        if (field.get('Criteria').value !== '') {
+        if (field?.get('Criteria')?.value !== '') {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
-            ? btuttonNameElement?.parentElement?.parentElement?.classList.remove('errordata')
+            ? btuttonNameElement?.parentElement?.parentElement?.classList?.remove('errordata')
             : '';
           btuttonNameElement.click();
         } else {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
             ? ''
-            : btuttonNameElement?.parentElement?.parentElement?.classList.add('errordata');
+            : btuttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
         }
       });
-      this.selectedIndex = this?.selectedIndex === -1 ? this.editRow : this?.selectedIndex;
+      this.selectedIndex = this?.selectedIndex === -1 ? this?.editRow : this?.selectedIndex;
     }
     if (this.selectedIndex !== -1 && action !== 'save') {
       let btnName =
         action === 'edit'
           ? 'btnEdit'
-          : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria').value === ''
+          : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.value === ''
           ? 'btnEdit'
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
-      const btnElement: HTMLElement = document.querySelector(`#${btnName}`);
+      const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
     }
   }
