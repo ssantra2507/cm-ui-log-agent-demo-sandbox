@@ -779,6 +779,9 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
+    if (this.isInquiryMode) {
+      return true;
+    }
     return this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
@@ -793,10 +796,16 @@ export class FieldsTabComponent
       this.disableRowForInfectionControlField(fieldRowData) ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
+    if (this.isInquiryMode) {
+      isActiveDisable = true;
+    }
     return isActiveDisable;
   }
 
   private isMandatoryFieldDisabled(rowData) {
+    if (this.isInquiryMode) {
+      return true;
+    }
     return this.checkRDEDBFormFields(rowData);
   }
 
