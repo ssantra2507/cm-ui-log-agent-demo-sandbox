@@ -22,7 +22,6 @@
       border-bottom: none;
       border-left: 1px solid $greyback;
       border-right: 1px solid $greyback;
-      height: 100vh;
       display: block;
       overflow-y: auto;
       overflow-x: hidden;
@@ -107,9 +106,6 @@
   background: rgb(193, 196, 196);
   background: linear-gradient(180deg, rgba(193, 196, 196, 1) 0%, rgba(218, 221, 220, 1) 100%);
 
-  h3 {
-    line-height: 55px;
-  }
 }
 
 .pt-explorer-topbar__title {

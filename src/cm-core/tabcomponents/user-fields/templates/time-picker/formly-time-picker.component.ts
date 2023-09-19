@@ -8,8 +8,8 @@ import { FormlyBaseComponent } from '../formly-base.component';
   selector: 'app-user-fields-time',
   template: `
     <div class="col">
-      <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col pl-0 form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid, 'pr-1': !fieldData.inGrid }">
+      <div class="row flex-nowrap ps-2" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
+        <div class="col ps-1 pe-0 form-icon-wrapper">
           <cm-time
             [formControl]="formControl"
             [attr.grid-name]="gridName"
@@ -29,7 +29,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
             {{ validationError(formControl, '', false) }}
           </span>
         </div>
-        <div *ngIf="!this.fieldData.inGrid" class="col-3 pt-2 pl-3">
+        <div *ngIf="!this.fieldData.inGrid" class="col-3 pt-2 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>

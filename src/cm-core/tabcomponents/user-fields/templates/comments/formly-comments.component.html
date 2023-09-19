@@ -1,6 +1,6 @@
 <div class="col ps-0">
   <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-    <div class="col form-icon-wrapper" [ngClass]="{ 'pr-0': fieldData.inGrid }">
+    <div class="col form-icon-wrapper">
       <cm-comment
         *ngIf="!fieldData.inGrid"
         [formControl]="formControl"

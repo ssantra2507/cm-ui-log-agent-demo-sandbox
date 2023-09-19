@@ -11,7 +11,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   template: `
     <div class="col" *ngIf="to.options | formlySelectOptions : field | async; let list">
       <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col pl-0 pr-0 d-flex flex-wrap">
+        <div class="col pe-0 d-flex flex-wrap">
           <p-radioButton
             *ngFor="let option of to.options | formlySelectOptions : field | async"
             [class.ng-dirty]="showError"
