@@ -180,10 +180,25 @@ span.hasTexError.text-invalid {
     height: 3.875rem !important;
   }
 }
-.readonly .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
-  color: #c0c7cf !important;
-}
 
+.readonly {
+  #tblFieldsTab {
+    .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
+      color: #c0c7cf !important;
+    }
+    .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
+      border-color: #aaafb9 !important;
+      display: inline-block;
+      height: 18px;
+      width: 18px;
+      border-radius: 1px;
+      border: 1px solid #aaafb9 !important;
+      line-height: 16px;
+      box-sizing: border-box;
+      background: #ffff;
+    }
+  }
+}
 .checkbox {
   display: inline-block;
   height: 14px;
