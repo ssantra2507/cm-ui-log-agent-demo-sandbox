@@ -61,8 +61,11 @@
               formGroupName="{{ index }}"
             >
               <td class="p-1 re-order-icon-column">
-                <span pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+                <span *ngIf="!isInquiryMode" pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"
                   ><i pReorderableRowHandle class="icon-example si-grip-vertical si-sm"></i>
+                </span>
+                <span *ngIf="isInquiryMode" class="reorderHandler pt-2 pb-2 pl-0 pr-0"
+                  ><i class="icon-example si-grip-vertical si-sm"></i>
                 </span>
               </td>
 
