@@ -180,6 +180,9 @@ span.hasTexError.text-invalid {
     height: 3.875rem !important;
   }
 }
+.readonly .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
+  color: #c0c7cf !important;
+}
 
 .checkbox {
   display: inline-block;
