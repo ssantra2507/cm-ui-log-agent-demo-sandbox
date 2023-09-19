@@ -137,7 +137,7 @@
                         appendTo="body"
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
-                        (click)="stopPropogation($event)"
+                        (click)="stopPropogation($event, index)"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                             ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -172,7 +172,7 @@
                   <input
                     class="form-check-input"
                     type="checkbox"
-                    (click)="stopPropogation($event)"
+                    (click)="stopPropogation($event, index)"
                     ng-true-value="true"
                     ng-false-value="false"
                     formControlName="Active"
@@ -203,7 +203,7 @@
                         [options]="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
                         formControlName="Name"
-                        (click)="stopPropogation($event)"
+                        (click)="stopPropogation($event, index)"
                         [placeholder]="
                           definitionGridData?.get('MemberOf')?.get('Name')?.value
                             ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -229,7 +229,7 @@
               </td>
 
               <td
-                (click)="onClickCustomize(index)"
+                (click)="onClickCustomize(index); stopPropogation($event, index)"
                 *ngIf="definitionGridData?.get('isCustomize')?.value"
                 class="icon-column d-flex justify-content-center"
               >
@@ -242,6 +242,7 @@
                   [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
+                  (click)="stopPropogation($event, index)"
                 ></sympl-quick-menu>
               </td>
               <td class="d-none">
