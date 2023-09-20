@@ -74,6 +74,9 @@ p-cellEditor,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.rt_disabled_type {
+  margin-top: -0.313rem;
+}
 
 #tblFieldsTab .p-datatable-thead > tr {
   display: flex;
@@ -126,6 +129,7 @@ p-cellEditor,
   color: $table-edit_content-color;
   border: 1px solid $table-edit-item-border !important;
   height: 34px;
+  box-shadow: none;
 }
 
 span.hasTexError.text-invalid {
@@ -165,22 +169,45 @@ span.hasTexError.text-invalid {
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr:hover {
   background: $table-hover-color !important;
 }
-
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
   background-color: $table-hover-color !important;
   border: 1px solid $table-row-border-color !important;
   height: 4.125rem;
+
   .editable {
     padding-top: 0.313rem !important;
+    .rt_disabled_type {
+      margin-top: 0;
+    }
   }
   .disabled {
     padding-top: 0.6rem !important;
   }
-  td.trhasError {
-    height: 3.875rem !important;
+}
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
+  height: 4.125rem;
+  td {
+    padding-top: 0.313rem !important;
   }
 }
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
+tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
+  background-color: #ffffff;
+  max-height: 5.5rem !important;
+  height: 5.1rem !important;
+  .editable {
+    padding-top: 0.313rem !important;
+  }
+  td {
+    height: 3.875rem !important;
 
+    input {
+      border: 1px solid !important;
+      border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+  }
+}
 .checkbox {
   display: inline-block;
   height: 14px;
@@ -479,4 +506,9 @@ span.hasTexError.text-invalid {
   .tooltip-arrow {
     display: none !important;
   }
+}
+#tblFieldsTab .p-dropdown.p-disabled {
+  background: #e0e3e7 !important;
+  color: #5f6268 !important;
+  opacity: 0.8;
 }
