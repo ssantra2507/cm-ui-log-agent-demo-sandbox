@@ -318,66 +318,8 @@ export const ExcludeList = {
   ],
 };
 
-// Constant used for map RDE Remote Data Entry Definition relationship DB fields.
-export const RDERemoteDataEntryMandatoryDBFields = [
-  {
-    criteria: 'Event Date',
-    responseType: 'DATE',
-  },
-  {
-    criteria: 'Event No.',
-    responseType: 'TEXT',
-  },
-  {
-    criteria: 'Event Type',
-    responseType: 'DROP DOWN SINGLE SELECT',
-  },
-  {
-    criteria: 'Facility',
-    responseType: 'DROP DOWN SINGLE SELECT',
-  },
-  {
-    criteria: 'Location',
-    responseType: 'SELECT SINGLE',
-  },
-  {
-    criteria: 'Non-Patient ID',
-    responseType: 'SELECT SINGLE',
-  },
-  {
-    criteria: 'Non-Patient Name',
-    responseType: 'TEXT',
-  },
-];
-
-// Constant used for map RDE Patient Relation Data  relationship DB fields.
-export const RDEPatientRelationDataMandatoryDBFields = [
-  {
-    criteria: 'Event Date',
-    responseType: 'DATE',
-  },
-  {
-    criteria: 'Event No.',
-    responseType: 'TEXT',
-  },
-  {
-    criteria: 'Event Type',
-    responseType: 'DROP DOWN SINGLE SELECT',
-  },
-  {
-    criteria: 'Facility',
-    responseType: 'DROP DOWN SINGLE SELECT',
-  },
-  {
-    criteria: 'Event Location',
-    responseType: 'SELECT SINGLE',
-  },
-  {
-    criteria: 'Non-Patient ID',
-    responseType: 'SELECT SINGLE',
-  },
-  {
-    criteria: 'Non-Patient Name',
-    responseType: 'TEXT',
-  },
-];
+export const RDEFormTypeWithMandatory = {
+  RDEDR: 11,
+  RDEDP: 36,
+  RDEEHE: 40,
+};

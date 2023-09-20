@@ -36,6 +36,8 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
+import { RdeService } from 'src/cm-services/core/rde.service';
+import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 
 @Component({
@@ -113,6 +115,7 @@ export class FormDefinitionComponent
   public isUserFieldDefinition = false;
   containerClass: string;
   fieldClass: string;
+  cmFunctions;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   /** Constructor for current instance.
@@ -159,7 +162,8 @@ export class FormDefinitionComponent
     protected loaderService: LoaderService,
     private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
-    private openService: OpenitemsService
+    private openService: OpenitemsService,
+    private rdeService: RdeService
   ) {
     super(
       authenticationService,
@@ -181,6 +185,7 @@ export class FormDefinitionComponent
       spinner
     );
     this.isTabDevice = isIOSDevice();
+    this.cmFunctions = new CareManagementFunctions();
   }
 
   ngOnInit(): void {
@@ -216,6 +221,9 @@ export class FormDefinitionComponent
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
     this.toggleFieldWrapperClass(this.fieldClass);
+    if (this.isRDE) {
+      this.getUserFormRDEMandatoryFields();
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -545,6 +553,11 @@ export class FormDefinitionComponent
         this.router.navigate([decodeURIComponent(this.getReturnRoute())]);
       }
     });
+  }
+
+  private getUserFormRDEMandatoryFields() {
+    let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functionCode);
+    this.rdeService.getRDEFOrmMandatoryFields(moduleFunction.MidFMNumber).subscribe();
   }
 
   /*
