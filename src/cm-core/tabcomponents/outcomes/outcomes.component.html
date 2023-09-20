@@ -114,6 +114,7 @@
               [cmclass]="hasError(item.get('Intervention')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [disabled]="isInquiry || disableOutcomesForm"
               fieldLabelText="Intervention"
+              (keydown)="onKeyPress($event)"
             ></cm-dictionarylocal>
           </div>
           <div class="col-auto pe-1 ps-0 my-1">
