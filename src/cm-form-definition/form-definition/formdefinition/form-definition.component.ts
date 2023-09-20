@@ -643,7 +643,7 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
-      fielDataTable: this.theForm.value.fieldsTab,
+      fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
     };
   }
 
