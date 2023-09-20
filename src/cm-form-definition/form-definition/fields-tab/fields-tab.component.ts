@@ -737,6 +737,9 @@ export class FieldsTabComponent
    * @returns if condtion match retuen true else false
    */
   isResponseTypeDisabled(fieldData): boolean {
+    if (this.isInquiryMode) {
+      return true;
+    }
     let isResponseDisable: boolean = false;
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
@@ -781,6 +784,9 @@ export class FieldsTabComponent
    * @returns if condtion match retuen true else false
    */
   private isMemberDisabled(selectedRowData) {
+    if (this.isInquiryMode) {
+      return true;
+    }
     if (
       this.disableRowForInfectionControlField(selectedRowData) ||
       (selectedRowData?.value?.LocationToStore &&
@@ -820,19 +826,22 @@ export class FieldsTabComponent
   }
 
   private isFieldNameDisabled(fieldRowData) {
+    if (this.isInquiryMode) {
+      return true;
+    }
     return this.fieldFacilityCheckForRDE(fieldRowData) || this.disableRowForInfectionControlField(fieldRowData);
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
+    if (this.isInquiryMode) {
+      return true;
+    }
     let isActiveDisable: boolean = false;
     isActiveDisable =
       fieldRowData?.get('Readonly')?.value ||
       this.disableRowForInfectionControlField(fieldRowData) ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
-    if (this.isInquiryMode) {
-      isActiveDisable = true;
-    }
     return isActiveDisable;
   }
 
