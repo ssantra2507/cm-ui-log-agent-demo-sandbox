@@ -130,7 +130,6 @@
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
                 [isDisabled]="disableTooltip(ResponseType)"
-                [ngClass]="isResponseTypeDisabled(definitionGridData) ? 'disabled' : ''"
                 #ResponseType
               >
                 <span>
@@ -161,7 +160,18 @@
                   <ng-template #staticResponseTemplate class="rt_disable_container">
                     <div>
                       <div class="rt_disabled_type">
-                        {{ definitionGridData?.get('ResponseValidation')?.get('Name')?.value }}
+                        <p-dropdown
+                          appendTo="body"
+                          [options]="getResponseTypes(definitionGridData)"
+                          (click)="stopPropogation($event)"
+                          [placeholder]="
+                            definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                              ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                              : 'Response Type'
+                          "
+                          [disabled]="true"
+                          panelStyleClass="tabFieldsDropDown"
+                        ></p-dropdown>
                       </div>
                     </div>
                   </ng-template>
@@ -196,7 +206,6 @@
                 [container]="isTabDevice ? null : 'body'"
                 placement="top"
                 [isDisabled]="disableTooltip(MemberOf)"
-                [ngClass]="isMemberDisabled(definitionGridData) ? 'disabled' : ''"
                 #MemberOf
               >
                 <span>
@@ -224,7 +233,18 @@
                   <ng-template #staticTemplate class="rt_disable_container">
                     <div>
                       <div class="rt_disabled_type">
-                        {{ definitionGridData?.get('MemberOf')?.get('Name')?.value }}
+                        <p-dropdown
+                          [options]="filterMemberOfDataList(definitionGridData)"
+                          appendTo="body"
+                          (click)="stopPropogation($event)"
+                          [placeholder]="
+                            definitionGridData?.get('MemberOf')?.get('Name')?.value
+                              ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                              : 'Member of'
+                          "
+                          panelStyleClass="tabFieldsDropDown"
+                          [disabled]="true"
+                        ></p-dropdown>
                       </div>
                     </div>
                   </ng-template>
