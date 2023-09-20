@@ -468,8 +468,8 @@ export class PtExplorerComponent
           // ** Add children nodes and corresponding icons when available */
           if (eachNode.Nodes) {
             treeNode.children = eachNode.Nodes as TreeNode[];
-            treeNode.collapsedIcon = 'text-conduentblue far fa-plus-square pr-2';
-            treeNode.expandedIcon = 'text-conduentblue far fa-minus-square pr-2';
+            treeNode.collapsedIcon = 'text-conduentblue far fa-plus-square pe-2';
+            treeNode.expandedIcon = 'text-conduentblue far fa-minus-square pe-2';
             treeNode.styleClass = 'text-dark font-weight-bold';
             treeNode.expanded = true;
             for (const eachChild of eachNode.Nodes) {
@@ -503,12 +503,12 @@ export class PtExplorerComponent
 
               childTreeNode.label = eachChild.Description;
               childTreeNode.children = eachChild.Nodes as TreeNode[];
-              childTreeNode.collapsedIcon = 'text-grey far fa-plus-square pr-2';
+              childTreeNode.collapsedIcon = 'text-grey far fa-plus-square pe-2';
               childTreeNode.styleClass = 'font-weight-normal';
               childTreeNode.key = this.getUniqueId();
               if (eachChild.Nodes) {
-                childTreeNode.collapsedIcon = 'text-conduentblue far fa-plus-square pr-2';
-                childTreeNode.expandedIcon = 'text-conduentblue far fa-minus-square pr-2';
+                childTreeNode.collapsedIcon = 'text-conduentblue far fa-plus-square pe-2';
+                childTreeNode.expandedIcon = 'text-conduentblue far fa-minus-square pe-2';
                 childTreeNode.styleClass = 'encounters';
                 for (const eachGrandChild of eachChild.Nodes) {
                   let grandChildTreeNode = eachGrandChild as TreeNode;

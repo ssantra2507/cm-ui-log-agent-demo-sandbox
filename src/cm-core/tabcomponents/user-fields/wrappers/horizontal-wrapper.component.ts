@@ -36,7 +36,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         [style.min-width]="fieldData.fieldType !== 'CheckBox' ? calcWidth(fieldData.promptWidth) : ''"
         [ngClass]="{
           'col-12': fieldData.fieldType !== 'CheckBox',
-          'pl-3 custom-checkbox-padding': fieldData.fieldType === 'CheckBox'
+          'ps-3 custom-checkbox-padding': fieldData.fieldType === 'CheckBox'
         }"
       >
         <div *ngIf="fieldData.fieldType === 'CheckBox'" [ngClass]="{ 'no-prompt': to.label === '' }">
@@ -52,7 +52,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
           class="col-form-label-span"
           [ngClass]="{
             required: (to.required || to.dictionaryRequired) && to.hideRequiredMarker !== true,
-            'pl-2': (to.required || to.dictionaryRequired) && to.hideRequiredMarker !== true
+            'ps-2': (to.required || to.dictionaryRequired) && to.hideRequiredMarker !== true
           }"
           [ngStyle]="{ 'max-width': fieldData.fieldType === 'CheckBox' ? 'fit-content' : '' }"
         ></div>
@@ -72,12 +72,12 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         <ng-template #fieldComponent> </ng-template>
       </div>
     </div>
-    <div class="row validation-row pl-2" *ngIf="hasValidationError | async">
-      <div class="col-form-label pl-0 pr-1" [ngClass]="fieldData.promptWidth" *ngIf="to.label"></div>
+    <div class="row validation-row ps-2" *ngIf="hasValidationError | async">
+      <div class="col-form-label ps-0 pe-1" [ngClass]="fieldData.promptWidth" *ngIf="to.label"></div>
 
       <div
         *ngIf="!field.formControl.valid && !to.disabled"
-        class="col-12 pl-4 invalid-feedback formly-text-invalid d-block"
+        class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"
       >
         <formly-validation-message [field]="field"></formly-validation-message>
         <div *ngIf="!field.formControl.errors">This field is invalid</div>

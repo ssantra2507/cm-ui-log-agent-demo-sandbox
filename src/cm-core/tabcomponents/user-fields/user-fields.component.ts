@@ -855,7 +855,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   private buildCheckBoxInput(field: RuleField, inGrid: boolean, inGroup: boolean) {
     this.setModelFieldProperties(field);
     return {
-      className: !inGrid ? (field.Row ? ' pl-3 my-n3' : 'col-12') : '',
+      className: !inGrid ? (field.Row ? ' ps-3 my-n3' : 'col-12') : '',
       data: {
         fieldType: field.Type,
         inGrid,

@@ -39,7 +39,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           class="col-form-label-span"
           [ngClass]="{
             required: to.required && to.hideRequiredMarker !== true,
-            'pl-2': to.required && to.hideRequiredMarker !== true
+            'ps-2': to.required && to.hideRequiredMarker !== true
           }"
         ></div>
         <i
@@ -68,7 +68,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         <div class="row flex-nowrap">
           <div class="col-6">
             <span
-              class="invalid-feedback pl-2 text-invalid d-block"
+              class="invalid-feedback ps-2 text-invalid d-block"
               *ngIf="
                 ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) &&
                   !to.disabled &&
@@ -80,7 +80,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
             </span>
             <span
               *ngIf="this.dateFC.value && !this.dateFC.valid && !to.disabled"
-              class="invalid-feedback pl-2 text-invalid d-block"
+              class="invalid-feedback ps-2 text-invalid d-block"
             >
               <span *ngIf="hasError(this.dateFC)">{{ validationError(this.dateFC, '', false) }}</span>
             </span>
@@ -88,7 +88,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           <div class="col-6 align-error">
             <span
               *ngIf="this.timeFC.value && !this.timeFC.valid && !to.disabled"
-              class="invalid-feedback pl-2 text-invalid d-block"
+              class="invalid-feedback ps-2 text-invalid d-block"
               >Invalid Time.</span
             >
           </div>

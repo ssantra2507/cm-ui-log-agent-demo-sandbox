@@ -95,7 +95,7 @@ enum minWidth {
                 container="body"
                 [innerText]="col?.name"
               ></div>
-              <cm-common-icons class="pl-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
+              <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
             </div>
           </ng-template>
           <ng-template
