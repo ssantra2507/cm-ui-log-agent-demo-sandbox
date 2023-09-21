@@ -1,3 +1,18 @@
-.labelStyle {
-  font-weight: bold;
+@import 'src/cm-app/variables.scss';
+
+.text-size {
+  font-family: $alloy-font-family;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--text-charcoal-blue-100, #2d4460);
+}
+.req_field::after {
+  padding-left: 2px;
+  content: '*';
+  color: $error;
+  display: inline;
+  margin-right: 2px;
+  position: relative;
 }

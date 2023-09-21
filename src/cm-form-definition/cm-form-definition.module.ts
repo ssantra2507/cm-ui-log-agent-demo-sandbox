@@ -16,6 +16,7 @@ import { ContextMenuModule } from 'primeng/contextmenu';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.component';
 import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
+import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt-width/default-prompt-width.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
@@ -52,6 +53,7 @@ import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-t
     RdeSaveOptionsTabComponent,
     TextcharcountComponent,
     TextareaCharacterCountComponent,
+    DefaultPromptWidthComponent,
   ],
   imports: [
     CommonModule,
