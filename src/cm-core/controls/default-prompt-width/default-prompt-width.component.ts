@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
@@ -11,6 +12,8 @@ export class DefaultPromptWidthComponent implements OnInit {
   // Define the form group and a default value
   form: FormGroup;
   defaultValue: number = 120;
+  /** constantRDE - constant file for constant values */
+  constantRDE = constantRDE;
 
   constructor(private fb: FormBuilder, protected customValidators: CMValidators) {}
 
@@ -28,6 +31,11 @@ export class DefaultPromptWidthComponent implements OnInit {
         ],
       ],
     });
+  }
+
+  onInputChange(event) {
+    const inputValue = event?.target?.value;
+    event.target.value = inputValue?.slice(0, 3);
   }
 
   get defaultPromptWidth() {

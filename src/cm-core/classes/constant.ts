@@ -17,6 +17,8 @@ export class constantRDE {
   static defaultPromptValue = 120;
   static RdeNameToolTip =
     '(Mandatory) To select an existing RDE Definition, click the ellipsis button and select the RDE Definition you want to edit.';
+  static patterns = 'Please enter only positive numbers';
+  static required = 'Required';
 }
 
 /** constants for RDE Parameter */

@@ -2,17 +2,17 @@
 
 .text-size {
   font-family: $alloy-font-family;
-  font-size: 12px;
+  font-size: 0.75rem !important;
   font-style: normal;
   font-weight: 700;
-  line-height: 16px;
-  color: var(--text-charcoal-blue-100, #2d4460);
+  line-height: 1rem !important;
+  color: var(--alloy-comp-color-action-iconcta-text-default);
 }
 .req_field::after {
-  padding-left: 2px;
+  padding-left: 0.125rem;
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 2px;
+  margin-right: 0.125rem;
   position: relative;
 }

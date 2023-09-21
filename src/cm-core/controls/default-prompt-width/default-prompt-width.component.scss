@@ -2,7 +2,7 @@
 
 .text-invalid {
   display: inline-block;
-  font-size: 14px;
+  font-size: 0.875rem;
   word-wrap: break-word;
 }
 
@@ -13,13 +13,13 @@
   background: #fff;
   display: flex;
   padding: 0.25rem !important;
-  border: 1px solid var(--full-palette-charcoal-blue-tint-75, #627388) !important;
+  border: 0.063rem solid var(--alloy-alias-color-border-default) !important;
   outline: none;
 }
 .number-input {
   width: 26% !important;
   min-width: 26% !important;
-  color: var(--text-amost-black, #292e35);
+  color: var(--alloy-alias-color-text-default) !important;
   font-family: Lato;
   font-style: normal;
   font-weight: 400;
