@@ -24,7 +24,7 @@ export class RdeSaveOptionsTabComponent implements OnInit {
   ngOnInit(): void {
     this.searchSelectors = [
       {
-        label: 'CloseRDE',
+        label: 'Close RDE',
         value: 'Close RDE',
       },
       {
