@@ -208,18 +208,18 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
 .readonly {
   #tblFieldsTab {
     .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
-      color: #c0c7cf !important;
+      color: $table-row-border-color !important;
     }
     .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
-      border-color: #aaafb9 !important;
+      border-color: $disabledgrey !important;
       display: inline-block;
       height: 18px;
       width: 18px;
       border-radius: 1px;
-      border: 1px solid #aaafb9 !important;
+      border: 1px solid $disabledgrey !important;
       line-height: 16px;
       box-sizing: border-box;
-      background: #ffff;
+      background: $bg-white;
     }
   }
 }
