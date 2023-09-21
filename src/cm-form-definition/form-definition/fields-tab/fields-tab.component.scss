@@ -543,3 +543,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   border-radius: 2px;
   padding-left: 0.3rem;
 }
+
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
+  .editable {
+    .mt-adjust {
+      margin-top: -5px !important;
+    }
+  }
+}
