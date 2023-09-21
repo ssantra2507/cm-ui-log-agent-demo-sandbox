@@ -205,8 +205,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   td {
     height: 3.875rem !important;
 
-    input.ng-invalid,
-    p-dropdown.ng-invalid .p-dropdown {
+    input.ng-invalid.Criteria,
+    p-dropdown.ng-invalid.ResponseValidation .p-dropdown {
       border: 1px solid !important;
       border-color: var(--alloy-alias-color-status-critical-strong) !important;
     }

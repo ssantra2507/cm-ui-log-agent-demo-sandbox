@@ -90,6 +90,7 @@
                         maxlength="80"
                         minlength="1"
                         required="true"
+                        class="Criteria"
                         (blur)="checkDuplicateEntry(definitionGridData)"
                         (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
@@ -134,6 +135,7 @@
                     <ng-template pTemplate="input">
                       <p-dropdown
                         appendTo="body"
+                        class="ResponseValidation"
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
                         (click)="stopPropogation($event, index)"
