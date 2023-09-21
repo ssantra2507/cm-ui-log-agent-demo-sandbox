@@ -229,7 +229,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   width: 14px;
   border-radius: 1px;
   border: 1px solid #2d4460;
-  line-height: 10px;
+  line-height: 0.625rem;
   box-sizing: border-box;
   background: #ffff;
 }
@@ -443,8 +443,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   font-size: 16px;
 
   .checkbox {
-    width: 14px;
-    height: 14px;
+    width: 0.875rem;
+    height: 0.875rem;
   }
 }
 
@@ -550,4 +550,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
       margin-top: -5px !important;
     }
   }
+}
+
+.rt_disabled_criteria {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 !important;
 }
