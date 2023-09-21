@@ -137,6 +137,7 @@
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
                         (click)="stopPropogation($event, index)"
+                        required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                             ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -149,6 +150,15 @@
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
+                      <span
+                        [class]="
+                          definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid
+                            ? 'd-block hasTexError text-invalid'
+                            : 'd-none'
+                        "
+                      >
+                        {{ validationError(definitionGridData?.get('ResponseValidation')?.get('Name'), '') }}
+                      </span>
                     </ng-template>
                     <ng-template pTemplate="output">
                       {{ definitionGridData?.get('ResponseValidation')?.get('Name')?.value }}

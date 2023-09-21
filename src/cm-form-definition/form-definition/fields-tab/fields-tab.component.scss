@@ -190,6 +190,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     padding-top: 0.313rem !important;
   }
 }
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
+  padding-top: 0.625rem !important;
+}
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
 tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
 tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
@@ -202,7 +205,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   td {
     height: 3.875rem !important;
 
-    input {
+    input.ng-invalid,
+    p-dropdown.ng-invalid .p-dropdown {
       border: 1px solid !important;
       border-color: var(--alloy-alias-color-status-critical-strong) !important;
     }
