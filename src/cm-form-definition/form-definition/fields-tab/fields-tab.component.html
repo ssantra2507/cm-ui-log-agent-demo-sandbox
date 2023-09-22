@@ -152,7 +152,7 @@
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
                       <span
-                        *ngIf="definitionGridData?.get('Criteria')?.invalid"
+                        *ngIf="definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid"
                         class="d-block hasTexError text-invalid"
                       >
                         {{ validationError(definitionGridData?.get('ResponseValidation')?.get('Name'), '') }}
