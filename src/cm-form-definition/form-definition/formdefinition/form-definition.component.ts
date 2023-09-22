@@ -390,6 +390,7 @@ export class FormDefinitionComponent
   scrollbarRDE = 'textarea-overflow';
 
   public applyChange(): void {
+    this.fieldsTabData = this.theForm.value.fieldsTab;
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
     if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
@@ -409,9 +410,9 @@ export class FormDefinitionComponent
     this.scrollbarRDE = 'textarea-overflow';
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
-    this.fieldsTabComponent.resetCustomize();
   }
   public enableEditBInfo(): void {
+    this.getDataToStore();
     this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
