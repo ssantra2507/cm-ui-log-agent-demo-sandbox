@@ -230,6 +230,7 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
+    this.checkOrientation();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -756,5 +757,13 @@ export class FormDefinitionComponent
   private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
     this.entryCode = EC;
     this.inquiryCode = IC;
+  }
+
+  //** This function toggles class(if needed) when we change orientation of Ipad */
+  private checkOrientation(): void {
+    const orientationChange = () => {
+      this.ToggleFormClass(0);
+    };
+    window.addEventListener('resize', orientationChange);
   }
 }
