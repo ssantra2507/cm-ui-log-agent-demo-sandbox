@@ -538,19 +538,8 @@ export class FieldsTabComponent
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
     this.handleRowButtonClick('save', true);
-    //Scroll to the top
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
-        if (lastRow) {
-          lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }
-      });
     of({}) //Added another delay so that scrolling in the previous delay can be completed
-      .pipe(delay(200))
+      .pipe(delay(0))
       .subscribe(() => {
         this.fieldTabService.focusFieldNameToSelectedRow(index);
       });
