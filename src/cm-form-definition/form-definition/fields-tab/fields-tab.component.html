@@ -97,9 +97,8 @@
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
                       <span
-                        [class]="
-                          definitionGridData?.get('Criteria')?.invalid ? 'd-block hasTexError text-invalid' : 'd-none'
-                        "
+                        *ngIf="definitionGridData?.get('Criteria')?.invalid"
+                        class="d-block hasTexError text-invalid"
                       >
                         {{ validationError(definitionGridData?.get('Criteria'), '') }}
                       </span>
@@ -153,11 +152,8 @@
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
                       <span
-                        [class]="
-                          definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid
-                            ? 'd-block hasTexError text-invalid'
-                            : 'd-none'
-                        "
+                        *ngIf="definitionGridData?.get('Criteria')?.invalid"
+                        class="d-block hasTexError text-invalid"
                       >
                         {{ validationError(definitionGridData?.get('ResponseValidation')?.get('Name'), '') }}
                       </span>

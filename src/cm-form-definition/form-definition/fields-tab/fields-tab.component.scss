@@ -190,6 +190,10 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     padding-top: 0.313rem !important;
   }
 }
+.checkbox:focus,
+.checkboxinput input:focus ~ .checkbox {
+  box-shadow: none !important;
+}
 tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
   padding-top: 0.625rem !important;
 }
@@ -214,11 +218,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
 }
 .checkbox {
   display: inline-block;
-  height: 14px;
-  width: 14px;
+  height: 1rem;
+  width: 1rem;
   border-radius: 1px;
   border: 1px solid #2d4460;
-  line-height: 18px;
+  line-height: 0.625rem;
   box-sizing: border-box;
   background: #ffff;
 }
