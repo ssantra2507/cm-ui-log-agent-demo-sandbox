@@ -25,6 +25,9 @@ export class NumericOnlyDirective {
     const inputValue = inputElement?.value;
     const keyCode = event?.keyCode;
 
+    if (keyCode === 37 || keyCode === 39) {
+      return;
+    }
     // Allow only numeric keys, backspace, and delete keys
     if (
       (keyCode >= 48 && keyCode <= 57) || // Numeric keys
