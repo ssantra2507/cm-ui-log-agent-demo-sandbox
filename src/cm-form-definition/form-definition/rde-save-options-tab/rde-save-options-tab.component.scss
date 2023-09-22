@@ -39,7 +39,7 @@
   color: var(--alloy-comp-color-action-iconcta-text-hover);
   background-color: var(--alloy-alias-color-background-secondary-subtle);
 }
-.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+.ng-select .ng-select-focused:not(.ng-select-opened) > .ng-select-container {
   border: 1px solid var(--alloy-alias-color-border-default) !important;
   color: var(--alloy-comp-color-action-iconcta-text-default) !important;
   outline: none;
