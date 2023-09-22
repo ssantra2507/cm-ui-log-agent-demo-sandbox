@@ -1,5 +1,6 @@
 import { Component, ViewEncapsulation, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
@@ -18,6 +19,8 @@ export class RdeSaveOptionsTabComponent implements OnInit {
   public charCounter: string = `0/${this.maxlen} characters`;
   public saveOptionForm = this.getDefaultFormDefinition();
   public validationError = Utilities.validationError;
+  /** constantRDE - constant file for constant values */
+  constantRDE = constantRDE;
   searchSelectors = [];
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
 

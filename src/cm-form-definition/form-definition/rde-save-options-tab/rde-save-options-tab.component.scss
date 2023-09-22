@@ -1,7 +1,7 @@
 @import 'src/cm-app/variables.scss';
 
 .customLinkWidth {
-  width: 70% !important;
+  width: 65% !important;
 }
 .Subheading-head {
   font-size: 16px;
@@ -24,14 +24,17 @@
 .checkbox-label {
   font-size: 14px;
   font-weight: 400;
+  position: relative;
+  top: -2px !important;
 }
 .checkbox-size {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
 .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
   color: var(--alloy-alias-color-text-default);
+  font-weight: 400;
   font-weight: 400;
   background-color: var(--alloy-alias-color-background-secondary-default);
 }
@@ -41,8 +44,18 @@
 }
 .ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
   border: 1px solid var(--alloy-alias-color-border-default) !important;
+  border: 1px solid var(--alloy-alias-color-border-default) !important;
   outline: none;
   box-shadow: none;
+  border-radius: 2px;
+  font-weight: 400;
+  position: relative;
+}
+.ng-select .ng-select-container {
+  border: none !important;
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
   border-radius: 2px;
   font-weight: 400;
   position: relative;
@@ -94,4 +107,37 @@
   font-size: 12px;
   padding-left: 5px;
   padding-bottom: 2px;
+}
+
+.linkInput,
+.linkInput:focus,
+.linkInput:active {
+  font-size: 0.875rem;
+  height: 34px;
+  border-radius: 2px !important;
+  border: 1px solid var(--line-charcoal-blue-tint-75, #627388) !important;
+}
+
+.input-invalid {
+  font-size: 0.875rem;
+  height: 34px;
+  border-radius: 2px !important;
+  border: 1px solid var(--semantic-error, #9c4527) !important;
+}
+
+.text-invalid-error {
+  color: var(--semantic-error, #9c4527);
+  top: 33px;
+  left: -3px;
+}
+
+.invalid-icon::before {
+  background-color: var(--semantic-error, #9c4527) !important;
+  width: 1rem !important;
+  height: 1rem !important;
+  left: 5px;
+}
+
+.invalid-text {
+  padding-top: 5px !important;
 }
