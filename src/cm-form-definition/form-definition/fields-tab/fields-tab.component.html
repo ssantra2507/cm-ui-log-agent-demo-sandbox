@@ -93,15 +93,15 @@
                         maxlength="80"
                         minlength="1"
                         required="true"
+                        class="Criteria"
                         (blur)="checkDuplicateEntry(definitionGridData)"
                         (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
                       <span
-                        [class]="
-                          definitionGridData?.get('Criteria')?.invalid ? 'd-block hasTexError text-invalid' : 'd-none'
-                        "
+                        *ngIf="definitionGridData?.get('Criteria')?.invalid"
+                        class="d-block hasTexError text-invalid"
                       >
                         {{ validationError(definitionGridData?.get('Criteria'), '') }}
                       </span>
@@ -140,9 +140,11 @@
                     <ng-template pTemplate="input">
                       <p-dropdown
                         appendTo="body"
+                        class="ResponseValidation"
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
                         (click)="stopPropogation($event, index)"
+                        required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                             ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -155,6 +157,12 @@
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
+                      <span
+                        *ngIf="definitionGridData?.get('ResponseValidation')?.get('Name')?.invalid"
+                        class="d-block hasTexError text-invalid"
+                      >
+                        {{ validationError(definitionGridData?.get('ResponseValidation')?.get('Name'), '') }}
+                      </span>
                     </ng-template>
                     <ng-template pTemplate="output">
                       {{ definitionGridData?.get('ResponseValidation')?.get('Name')?.value }}

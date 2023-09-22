@@ -21,7 +21,7 @@ export class FieldTabService {
         ],
       }),
       ResponseValidation: new FormGroup({
-        Name: new FormControl(''),
+        Name: new FormControl('', [Validators.required]),
         OID: new FormControl(''),
         Code: new FormControl(''),
       }),

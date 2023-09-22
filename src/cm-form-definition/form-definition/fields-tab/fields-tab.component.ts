@@ -498,7 +498,7 @@ export class FieldsTabComponent
         btuttonName += fieldIndex;
         let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
 
-        if (field?.get('Criteria')?.value !== '') {
+        if (field?.get('Criteria')?.value !== '' && field?.get('ResponseValidation')?.get('Name')?.value !== '') {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
             ? btuttonNameElement?.parentElement?.parentElement?.classList?.remove('errordata')
@@ -517,7 +517,8 @@ export class FieldsTabComponent
       let btnName =
         action === 'edit'
           ? 'btnEdit'
-          : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.value === ''
+          : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.value === '' ||
+            this.fieldsTab?.controls[this.selectedIndex]?.get('ResponseValidation')?.get('Name')?.value === ''
           ? 'btnEdit'
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
