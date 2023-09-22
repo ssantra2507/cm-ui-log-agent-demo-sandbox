@@ -26,6 +26,9 @@ export class FormDefinitionService {
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
+  public FavouriteClass = new Subject<void>();
+
+  FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
@@ -93,6 +96,9 @@ export class FormDefinitionService {
   }
   triggerAddaboveselectedRow() {
     this.addaboveSelectedRow.next();
+  }
+  triggerClassToggleFav() {
+    this.FavouriteClass.next();
   }
 
   toggleAddAboveFD(newValue: boolean): void {

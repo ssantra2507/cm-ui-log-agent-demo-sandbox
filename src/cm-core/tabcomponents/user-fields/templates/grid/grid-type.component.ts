@@ -399,7 +399,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     const fieldHeight: number = fieldData?.data?.field?.FieldHeight
       ? fieldData.data.field.FieldHeight
       : fieldData?.data?.rows;
-       if (this?.table?.bodyComponent?._bodyHeight) {
+    if (this?.table?.bodyComponent?._bodyHeight) {
       this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
     }
     /**Ends */
@@ -588,8 +588,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           JSON.stringify(this.defaultFieldData).replace('"#"', 'null') !==
             this.getJsonForComparison(items[items.length - 1].value))
       ) {
-        this.add(items.length, this.defaultFieldData);
         this.addGridMandatoryFields(items.length - 1);
+        this.add(items.length, this.defaultFieldData);
         this.ruleService.processAppVarRuleByFieldId(this.field?.key as string);
         this.ruleService.processRuleByAffectedFieldID(this.field?.key as string);
       } else if (index === items.length - 1) {
@@ -777,7 +777,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this.fieldData?.gridFields?.length > 0 && this.fieldData?.model?.isMandatory) {
       for (const field of this.fieldData.gridFields) {
         if (this.gridMandatoryFields.get(field)) {
-          if (index) {
+          if (index && this.ruleService.getGridFieldsState(this.fieldId, 0, field) !== undefined) {
             this.ruleService.setGridFieldsState(this.fieldId, index, field, 'mandatory', true);
           } else {
             // eslint-disable-next-line @typescript-eslint/prefer-for-of

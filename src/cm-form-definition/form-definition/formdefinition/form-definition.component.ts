@@ -75,7 +75,7 @@ export class FormDefinitionComponent
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
   /** isEditBInfo to check the for is edit mode or create mode */
-  public isEditBInfo: boolean;
+  public isEditBInfo: boolean = false;
   public defaultPromptWidth: number;
   public fieldsTabData;
   /**type will find the form type eg: encounter,patient */
@@ -187,6 +187,7 @@ export class FormDefinitionComponent
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
   }
+  public favourite: Subscription;
 
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
@@ -224,6 +225,9 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
+    this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
+      this.ToggleFormClass(0);
+    });
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -698,19 +702,26 @@ export class FormDefinitionComponent
   /**This function toggles class of form according to header height */
   ToggleFormClass(delayT) {
     let delaytime;
-    delaytime = delayT ? (this.isTabDevice ? 1500 : 1200) : 0;
+    delaytime = delayT ? (this.isTabDevice ? 2000 : 1200) : 0;
     of({})
       .pipe(
         delay(delaytime) // Adjust the delay time as needed (in milliseconds)
       )
       .subscribe(() => {
         const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
-        if (elementHeight > 80) {
+        if (elementHeight > 80 && this.isEditBInfo === false) {
           this.containerClass = this?.isTabDevice
             ? 'container-height-Ipad-header-small'
             : 'container-height-header-small';
           this.fieldClass = this?.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
           this.textareaQulifying = 'textear-qualifying';
+        } else if (elementHeight > 80 && this.isEditBInfo === true) {
+          this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
+          this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+        } else {
+          this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+          this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+          this.textareaQulifying = 'textarea-comment';
         }
         this.toggleFieldWrapperClass(this?.fieldClass);
       });

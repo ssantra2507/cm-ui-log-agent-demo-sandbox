@@ -128,6 +128,11 @@ describe('RdeDefinitionService', () => {
     service.triggerAddaboveselectedRow();
     expect(service.addaboveSelectedRow.next).toHaveBeenCalled();
   });
+  it('should trigger FavouriteClass', () => {
+    spyOn(service.FavouriteClass, 'next');
+    service.triggerClassToggleFav();
+    expect(service.FavouriteClass.next).toHaveBeenCalled();
+  });
 
   // it('should toggle addAbove', () => {
   //   spyOn(service.disableAddabove, 'next');
