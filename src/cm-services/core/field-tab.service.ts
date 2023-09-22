@@ -3,10 +3,6 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { delay, of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import {
-  RDEPatientRelationDataMandatoryDBFields,
-  RDERemoteDataEntryMandatoryDBFields,
-} from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -58,17 +54,13 @@ export class FieldTabService {
     return isNoMemberOfAvailable;
   }
 
-  public checkRDEDBFormFields(rowData, functionCode, isRDE): boolean {
-    const dbConfigData =
-      functionCode === MidasFunctions.RDEDR
-        ? RDERemoteDataEntryMandatoryDBFields
-        : RDEPatientRelationDataMandatoryDBFields;
-    const checkRDEMatch = dbConfigData.filter(
-      (item) =>
-        item.criteria === rowData?.value?.Criteria && item.responseType === rowData?.value?.ResponseValidation?.Name
-    );
-
-    return isRDE && checkRDEMatch.length > 0;
+  public checkRDEDBFormFields(rowData, isRDE, RDEMandatoryFields): boolean {
+    if (RDEMandatoryFields?.Fields && RDEMandatoryFields?.Fields.length > 0) {
+      const checkRDEMatch = RDEMandatoryFields?.Fields.filter(
+        (item) => item?.LocatationToStore === rowData?.value?.LocationToStore
+      );
+      return isRDE && checkRDEMatch.length > 0;
+    }
   }
 
   public isParentDeactivated(selectedField, fieldsTab): boolean {
@@ -108,14 +100,16 @@ export class FieldTabService {
     return element?.offsetWidth >= element?.scrollWidth;
   }
 
-  public setDefaultMenuItems(definitionGridData) {
+  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false) {
     return [
       {
         text: 'Copy & paste row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:
-          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
+          !isInquiryMode &&
+          definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
+          definitionGridData.get('Criteria')?.value
             ? false
             : true,
       },
@@ -125,7 +119,7 @@ export class FieldTabService {
         key: 'Customize',
         disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
       },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete', disabled: isInquiryMode ? true : false },
     ];
   }
 

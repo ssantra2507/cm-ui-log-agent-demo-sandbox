@@ -82,7 +82,7 @@
                       id="editbasiclnk"
                       (click)="enableEditBInfo()"
                       name="si-edit si-sm"
-                      disabled="false"
+                      [disabled]="isInquiryMode ? true : false"
                     >
                     </sympl-icon-button>
                   </div>
@@ -233,7 +233,7 @@
                   text="Add row"
                   size="sm"
                   type="button"
-                  disabled="false"
+                  [disabled]="isInquiryMode ? true : false"
                   (click)="contextVisible = !contextVisible"
                 >
                 </sympl-icon-button>
@@ -317,13 +317,15 @@
                   [theForm]="theForm"
                   [displayDeactivatedItems]="displayDeactivatedItems"
                   [screenModeValue]="screenMode"
+                  [isInquiryMode]="isInquiryMode"
                 ></cm-app-fields-tab>
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
               <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
                 <cm-app-qualifying-criteria-tab [ngClass]="textareaQulifying"></cm-app-qualifying-criteria-tab>
               </sympl-tab>
-              <sympl-tab name="Form"> Form </sympl-tab>
+              <sympl-tab *ngIf="isFD" name="Form"> Form </sympl-tab>
+              <sympl-tab *ngIf="isRDE || isEsd" name="Form"> <cm-app-forms-tab></cm-app-forms-tab> </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
                 <cm-app-rde-save-options-tab [ngClass]="scrollbarRDE"></cm-app-rde-save-options-tab>

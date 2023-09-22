@@ -110,6 +110,8 @@ export class Navigation {
         case FeatureLevel.Episode: {
           if (globref === 'MIDMR') {
             lockCheckID = this.episodeOID;
+          } else if (globref === 'MIDPFC') {
+            lockCheckID = this.formOID;
           } else {
             lockCheckID = this.episodeOID || this.encounterOID;
           }
@@ -181,7 +183,7 @@ export class Navigation {
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
-    if (this.functioncode?.substring(this.functioncode?.length - 1) === 'I' || !checkLock ) {
+    if (this.functioncode?.substring(this.functioncode?.length - 1) === 'I' || !checkLock) {
       this.router.navigate(routeparams, {
         state: { navParams: this.navParams },
       });

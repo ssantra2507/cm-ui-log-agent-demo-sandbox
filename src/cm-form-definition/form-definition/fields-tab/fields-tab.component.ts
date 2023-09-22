@@ -40,6 +40,7 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { FormArray, FormGroup } from '@angular/forms';
+import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -55,6 +56,7 @@ export class FieldsTabComponent
   cancelSubscription;
   previousResponseType: string = '';
   previousFieldName: string = '';
+  rdeFormMandatoryFields;
 
   @Input() theModel;
   @Input() theType;
@@ -63,6 +65,7 @@ export class FieldsTabComponent
   @Input() screenModeValue;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
+  @Input() isInquiryMode: boolean;
 
   @ViewChild('datatable') pTable: Table;
 
@@ -102,7 +105,8 @@ export class FieldsTabComponent
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
     protected route: ActivatedRoute,
-    private fieldTabService: FieldTabService
+    private fieldTabService: FieldTabService,
+    private rdeService: RdeService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -145,6 +149,10 @@ export class FieldsTabComponent
       this.addNewRow(this.selectedIndex);
     });
     this.resetCustomize();
+  }
+
+  getRDEFormMandatoryFields() {
+    return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
   resetCustomize() {
     this.fieldsTab?.controls.forEach((field, fieldIndex) => {
@@ -241,6 +249,9 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      if (this.isRDE) {
+        this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+      }
       this.updateFieldMemberOfListData();
       this.populateData();
     }
@@ -523,7 +534,7 @@ export class FieldsTabComponent
     eleValue.click();
   }
   setDefaultMenuItems(definitionGridData) {
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData);
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode);
   }
   /**
    *
@@ -731,6 +742,14 @@ export class FieldsTabComponent
   private setFieldDataObject(index, fieldName, objectName, value) {
     this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
   }
+
+  /**
+   * @returns if the form in inquirymode it will return true else false
+   */
+  private isFormInquiryModeEnabled(): boolean {
+    return this.isInquiryMode;
+  }
+
   /**
    *
    * @param fieldData - Completed selected field object
@@ -740,6 +759,7 @@ export class FieldsTabComponent
     let isResponseDisable: boolean = false;
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
+      this.isFormInquiryModeEnabled() ||
       this.disableRowForInfectionControlField(fieldData) ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
@@ -788,7 +808,8 @@ export class FieldsTabComponent
           selectedRowData?.value?.MemberOf?.Name,
           this.fieldsData,
           'GRID'
-        ))
+        )) ||
+      this.isFormInquiryModeEnabled()
     ) {
       return true;
     }
@@ -813,17 +834,22 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
-    return this.formDefinitionService?.checkValidity(resType, filterList);
+    return this.isFormInquiryModeEnabled() || this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
   private isFieldNameDisabled(fieldRowData) {
-    return this.fieldFacilityCheckForRDE(fieldRowData) || this.disableRowForInfectionControlField(fieldRowData);
+    return (
+      this.isFormInquiryModeEnabled() ||
+      this.fieldFacilityCheckForRDE(fieldRowData) ||
+      this.disableRowForInfectionControlField(fieldRowData)
+    );
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
       fieldRowData?.get('Readonly')?.value ||
+      this.isFormInquiryModeEnabled() ||
       this.disableRowForInfectionControlField(fieldRowData) ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
@@ -831,11 +857,11 @@ export class FieldsTabComponent
   }
 
   private isMandatoryFieldDisabled(rowData) {
-    return this.checkRDEDBFormFields(rowData);
+    return this.isFormInquiryModeEnabled() || this.checkRDEDBFormFields(rowData);
   }
 
   private checkRDEDBFormFields(rowData): boolean {
-    return this.fieldTabService.checkRDEDBFormFields(rowData, this.functionCode, this.isRDE);
+    return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {
