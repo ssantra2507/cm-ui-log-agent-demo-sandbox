@@ -65,6 +65,7 @@ export class FieldsTabComponent
   @Input() screenModeValue;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
+  @Input() isInquiryMode: boolean;
 
   @ViewChild('datatable') pTable: Table;
 
@@ -532,7 +533,7 @@ export class FieldsTabComponent
     eleValue.click();
   }
   setDefaultMenuItems(definitionGridData) {
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData);
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode);
   }
   /**
    *
@@ -740,6 +741,14 @@ export class FieldsTabComponent
   private setFieldDataObject(index, fieldName, objectName, value) {
     this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
   }
+
+  /**
+   * @returns if the form in inquirymode it will return true else false
+   */
+  private isFormInquiryModeEnabled(): boolean {
+    return this.isInquiryMode;
+  }
+
   /**
    *
    * @param fieldData - Completed selected field object
@@ -749,6 +758,7 @@ export class FieldsTabComponent
     let isResponseDisable: boolean = false;
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
+      this.isFormInquiryModeEnabled() ||
       this.disableRowForInfectionControlField(fieldData) ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
@@ -797,7 +807,8 @@ export class FieldsTabComponent
           selectedRowData?.value?.MemberOf?.Name,
           this.fieldsData,
           'GRID'
-        ))
+        )) ||
+      this.isFormInquiryModeEnabled()
     ) {
       return true;
     }
@@ -822,17 +833,22 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
-    return this.formDefinitionService?.checkValidity(resType, filterList);
+    return this.isFormInquiryModeEnabled() || this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
   private isFieldNameDisabled(fieldRowData) {
-    return this.fieldFacilityCheckForRDE(fieldRowData) || this.disableRowForInfectionControlField(fieldRowData);
+    return (
+      this.isFormInquiryModeEnabled() ||
+      this.fieldFacilityCheckForRDE(fieldRowData) ||
+      this.disableRowForInfectionControlField(fieldRowData)
+    );
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
       fieldRowData?.get('Readonly')?.value ||
+      this.isFormInquiryModeEnabled() ||
       this.disableRowForInfectionControlField(fieldRowData) ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
@@ -840,7 +856,7 @@ export class FieldsTabComponent
   }
 
   private isMandatoryFieldDisabled(rowData) {
-    return this.checkRDEDBFormFields(rowData);
+    return this.isFormInquiryModeEnabled() || this.checkRDEDBFormFields(rowData);
   }
 
   private checkRDEDBFormFields(rowData): boolean {

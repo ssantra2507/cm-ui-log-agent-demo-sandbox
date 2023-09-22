@@ -58,9 +58,6 @@
   padding: 10px 8px;
   white-space: nowrap;
   height: 2.8125rem;
-  &.disabled {
-    background-color: $table-disabled-cell-color;
-  }
 
   &.p-cell-editing:not(.disabled) {
     height: 3.875rem;
@@ -201,10 +198,28 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   }
   td {
     height: 3.875rem !important;
-
     input {
       border: 1px solid !important;
       border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+  }
+}
+
+.readonly {
+  #tblFieldsTab {
+    .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
+      color: $table-row-border-color !important;
+    }
+    .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
+      border-color: $disabledgrey !important;
+      display: inline-block;
+      height: 18px;
+      width: 18px;
+      border-radius: 1px;
+      border: 1px solid $disabledgrey !important;
+      line-height: 16px;
+      box-sizing: border-box;
+      background: $bg-white;
     }
   }
 }
@@ -214,7 +229,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   width: 14px;
   border-radius: 1px;
   border: 1px solid #2d4460;
-  line-height: 18px;
+  line-height: 0.625rem;
   box-sizing: border-box;
   background: #ffff;
 }
@@ -380,6 +395,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   .p-datatable-table {
     display: contents !important;
   }
+  .fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
+    color: $table-row-border-color !important;
+  }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
@@ -426,6 +444,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
 
 .customize {
   font-size: 16px;
+
+  .checkbox {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 }
 
 .checkbox-text {
@@ -508,7 +531,33 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   }
 }
 #tblFieldsTab .p-dropdown.p-disabled {
-  background: #e0e3e7 !important;
-  color: #5f6268 !important;
+  background: $table-disabled-bg-color !important;
+  color: $table-disabled-color !important;
   opacity: 0.8;
+}
+
+.rt_disabled_field_name_type {
+  background: $table-disabled-bg-color !important;
+  color: $table-disabled-color !important;
+  opacity: 0.8;
+  margin-top: -0.313rem;
+  height: 2.125rem;
+  line-height: 2.125rem;
+  border-radius: 2px;
+  padding-left: 0.3rem;
+}
+
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
+  .editable {
+    .mt-adjust {
+      margin-top: -5px !important;
+    }
+  }
+}
+
+.rt_disabled_criteria {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 !important;
 }

@@ -82,7 +82,7 @@
                       id="editbasiclnk"
                       (click)="enableEditBInfo()"
                       name="si-edit si-sm"
-                      disabled="false"
+                      [disabled]="isInquiryMode ? true : false"
                     >
                     </sympl-icon-button>
                   </div>
@@ -233,7 +233,7 @@
                   text="Add row"
                   size="sm"
                   type="button"
-                  disabled="false"
+                  [disabled]="isInquiryMode ? true : false"
                   (click)="contextVisible = !contextVisible"
                 >
                 </sympl-icon-button>
@@ -317,6 +317,7 @@
                   [theForm]="theForm"
                   [displayDeactivatedItems]="displayDeactivatedItems"
                   [screenModeValue]="screenMode"
+                  [isInquiryMode]="isInquiryMode"
                 ></cm-app-fields-tab>
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>

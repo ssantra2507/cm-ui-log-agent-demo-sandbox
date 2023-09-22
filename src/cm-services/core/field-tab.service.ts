@@ -100,14 +100,16 @@ export class FieldTabService {
     return element?.offsetWidth >= element?.scrollWidth;
   }
 
-  public setDefaultMenuItems(definitionGridData) {
+  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false) {
     return [
       {
         text: 'Copy & paste row',
         icon: 'pi si-copy',
         key: 'CloneRow',
         disabled:
-          definitionGridData.get('ResponseValidation')?.get('Name')?.value && definitionGridData.get('Criteria')?.value
+          !isInquiryMode &&
+          definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
+          definitionGridData.get('Criteria')?.value
             ? false
             : true,
       },
@@ -117,7 +119,7 @@ export class FieldTabService {
         key: 'Customize',
         disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
       },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete', disabled: isInquiryMode ? true : false },
     ];
   }
 
