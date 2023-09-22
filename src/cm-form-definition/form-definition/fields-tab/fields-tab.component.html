@@ -18,7 +18,7 @@
           [class.dragging]="dragging"
           selectionMode="single"
           compareSelectionBy="equals"
-          [reorderableColumns]="true"
+          [reorderableColumns]="isInquiryMode ? false : true"
           dataKey="value.FieldID"
           (onRowReorder)="onRowReorder($event)"
           [editMode]="isInquiryMode ? '' : 'row'"
@@ -56,7 +56,7 @@
               [pEditableRow]="definitionGridData"
               [pSelectableRowIndex]="rowIndex"
               [pSelectableRow]="definitionGridData"
-              [pReorderableRow]="index"
+              [pReorderableRow]="!isInquiryMode ? index : ''"
               [ngClass]="definitionGridData?.get('isCustomize')?.value ? 'customizeborder' : ''"
               formGroupName="{{ index }}"
             >
