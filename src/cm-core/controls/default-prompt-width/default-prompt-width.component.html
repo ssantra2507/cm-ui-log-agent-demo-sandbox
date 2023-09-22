@@ -1,0 +1,22 @@
+<form [formGroup]="form">
+  <div class="form-group">
+    <input
+      type="number"
+      id="defaultPromptWidth"
+      formControlName="defaultPromptWidth"
+      #inpnumber
+      [value]="120"
+      class="number-input number-border"
+      appNumericOnly
+    />
+    <div class="row ps-0">
+      <div class="col-lg-13 col-md-13 ms-auto">
+        <span
+          *ngIf="defaultPromptWidth.hasError('required') || defaultPromptWidth.hasError('pattern')"
+          class="text-invalid pt-0 ps-0"
+          >{{ defaultPromptWidth.hasError('required') ? constantRDE.required : constantRDE.patterns }}</span
+        >
+      </div>
+    </div>
+  </div>
+</form>
