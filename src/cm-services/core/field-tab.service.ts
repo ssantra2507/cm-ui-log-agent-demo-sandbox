@@ -55,9 +55,8 @@ export class FieldTabService {
   }
 
   public checkRDEDBFormFields(rowData, isRDE, RDEMandatoryFields): boolean {
-    const mandatoryFields = RDEMandatoryFields?.Fields;
-    if (mandatoryFields && mandatoryFields.length > 0) {
-      const checkRDEMatch = mandatoryFields.filter(
+    if (RDEMandatoryFields?.Fields && RDEMandatoryFields?.Fields.length > 0) {
+      const checkRDEMatch = RDEMandatoryFields?.Fields.filter(
         (item) => item?.LocatationToStore === rowData?.value?.LocationToStore
       );
       return isRDE && checkRDEMatch.length > 0;
