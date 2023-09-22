@@ -395,6 +395,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   .p-datatable-table {
     display: contents !important;
   }
+  .fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
+    color: $table-row-border-color !important;
+  }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
