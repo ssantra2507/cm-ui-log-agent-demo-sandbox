@@ -148,7 +148,12 @@ export class FieldTabService {
         const InputField = document?.querySelector(
           `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
         );
+        const spanField = document?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
+        );
+
         (InputField as HTMLElement).focus();
+        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
   }
 }
