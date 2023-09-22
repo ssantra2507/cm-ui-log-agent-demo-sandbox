@@ -3,10 +3,6 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { delay, of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import {
-  RDEPatientRelationDataMandatoryDBFields,
-  RDERemoteDataEntryMandatoryDBFields,
-} from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -58,17 +54,13 @@ export class FieldTabService {
     return isNoMemberOfAvailable;
   }
 
-  public checkRDEDBFormFields(rowData, functionCode, isRDE): boolean {
-    const dbConfigData =
-      functionCode === MidasFunctions.RDEDR
-        ? RDERemoteDataEntryMandatoryDBFields
-        : RDEPatientRelationDataMandatoryDBFields;
-    const checkRDEMatch = dbConfigData.filter(
-      (item) =>
-        item.criteria === rowData?.value?.Criteria && item.responseType === rowData?.value?.ResponseValidation?.Name
-    );
-
-    return isRDE && checkRDEMatch.length > 0;
+  public checkRDEDBFormFields(rowData, isRDE, RDEMandatoryFields): boolean {
+    if (RDEMandatoryFields?.Fields && RDEMandatoryFields?.Fields.length > 0) {
+      const checkRDEMatch = RDEMandatoryFields?.Fields.filter(
+        (item) => item?.LocatationToStore === rowData?.value?.LocationToStore
+      );
+      return isRDE && checkRDEMatch.length > 0;
+    }
   }
 
   public isParentDeactivated(selectedField, fieldsTab): boolean {

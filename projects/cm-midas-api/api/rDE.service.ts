@@ -18,6 +18,7 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { FocusCriteriaDefnCheckName } from '../model/focusCriteriaDefnCheckName';
+import { FocusCriteriaDefnRDEMandatoryFields } from '../model/focusCriteriaDefnRDEMandatoryFields';
 import { RDEFormInfo } from '../model/rDEFormInfo';
 import { RDEParameters } from '../model/rDEParameters';
 import { UIUXSaveReturnValues } from '../model/uIUXSaveReturnValues';
@@ -204,6 +205,54 @@ export class RDEService {
         ];
 
         return this.httpClient.request<RDEParameters>('get',`${this.basePath}/api/RDE/form/options/${encodeURIComponent(String(formOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param RDETypeNumber 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getUserFormDefnRDEMandGet(RDETypeNumber: number, observe?: 'body', reportProgress?: boolean): Observable<FocusCriteriaDefnRDEMandatoryFields>;
+    public getUserFormDefnRDEMandGet(RDETypeNumber: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<FocusCriteriaDefnRDEMandatoryFields>>;
+    public getUserFormDefnRDEMandGet(RDETypeNumber: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<FocusCriteriaDefnRDEMandatoryFields>>;
+    public getUserFormDefnRDEMandGet(RDETypeNumber: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (RDETypeNumber === null || RDETypeNumber === undefined) {
+            throw new Error('Required parameter RDETypeNumber was null or undefined when calling getUserFormDefnRDEMandGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<FocusCriteriaDefnRDEMandatoryFields>('get',`${this.basePath}/api/RDE/form/UserFormDefnRDEMandFields/${RDETypeNumber}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

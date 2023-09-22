@@ -40,6 +40,7 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { FormArray, FormGroup } from '@angular/forms';
+import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -55,6 +56,7 @@ export class FieldsTabComponent
   cancelSubscription;
   previousResponseType: string = '';
   previousFieldName: string = '';
+  rdeFormMandatoryFields;
 
   @Input() theModel;
   @Input() theType;
@@ -102,7 +104,8 @@ export class FieldsTabComponent
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
     protected route: ActivatedRoute,
-    private fieldTabService: FieldTabService
+    private fieldTabService: FieldTabService,
+    private rdeService: RdeService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -145,6 +148,10 @@ export class FieldsTabComponent
       this.addNewRow(this.selectedIndex);
     });
     this.resetCustomize();
+  }
+
+  getRDEFormMandatoryFields() {
+    return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
   resetCustomize() {
     this.fieldsTab?.controls.forEach((field, fieldIndex) => {
@@ -241,6 +248,9 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      if (this.isRDE) {
+        this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+      }
       this.updateFieldMemberOfListData();
       this.populateData();
     }
@@ -834,7 +844,7 @@ export class FieldsTabComponent
   }
 
   private checkRDEDBFormFields(rowData): boolean {
-    return this.fieldTabService.checkRDEDBFormFields(rowData, this.functionCode, this.isRDE);
+    return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {
