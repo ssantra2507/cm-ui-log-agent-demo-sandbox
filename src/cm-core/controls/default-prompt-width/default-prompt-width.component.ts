@@ -32,39 +32,7 @@ export class DefaultPromptWidthComponent implements OnInit {
       ],
     });
   }
-
-  onInputChange(event) {
-    const inputValue = event?.target?.value;
-    event.target.value = inputValue?.slice(0, 3);
-  }
-
   get defaultPromptWidth() {
-    return this.form.get('defaultPromptWidth');
-  }
-
-  onKeyDown(event: KeyboardEvent) {
-    const inputElement = event.target as HTMLInputElement;
-    const inputValue = inputElement.value;
-    const keyCode = event.keyCode;
-    if (
-      (keyCode >= 48 && keyCode <= 57) || // Numeric keys
-      (keyCode >= 96 && keyCode <= 105) || // Numpad keys
-      keyCode === 8 || // Backspace
-      keyCode === 46 // Delete
-    ) {
-      // If the input value is already "0", allow entry of any digit except "0"
-      if (inputValue === '0' && keyCode >= 48 && keyCode <= 57) {
-        return;
-      }
-
-      // Ensure the input value does not exceed 3 characters
-      if (inputValue.length >= 3) {
-        if (keyCode !== 8 && keyCode !== 46) {
-          event.preventDefault(); // Prevent input if it's at the maximum length
-        }
-      }
-    } else {
-      event.preventDefault(); // Prevent other keys from being entered
-    }
+    return this.form?.get('defaultPromptWidth');
   }
 }
