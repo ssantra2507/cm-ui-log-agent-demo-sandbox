@@ -51,11 +51,15 @@
   border: none !important;
   color: var(--alloy-alias-color-text-midtone) !important;
 }
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+.saveoptiondropdown .ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
   color: var(--alloy-comp-color-action-iconcta-text-default) !important;
 }
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
+.saveoptiondropdown .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
+.saveoptiondropdown
+  .ng-dropdown-panel
+  .ng-dropdown-panel-items
+  .ng-option.ng-option-selected.ng-option-marked
+  .ng-option-label {
   font-weight: 400;
   color: var(--alloy-comp-color-action-iconcta-text-default) !important;
 }
