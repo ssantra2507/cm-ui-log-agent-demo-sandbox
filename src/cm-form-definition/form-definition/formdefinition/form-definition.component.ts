@@ -6,7 +6,6 @@ import {
   AfterViewInit,
   ViewChild,
   ElementRef,
-  HostListener,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
@@ -231,7 +230,7 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
-    this.onOrientationChange();
+    this.checkOrientation();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -761,8 +760,10 @@ export class FormDefinitionComponent
   }
 
   //** This function toggles class(if needed) when we change orientation of Ipad */
-  @HostListener('window:orientationchange')
-  onOrientationChange() {
-    this.ToggleFormClass(0);
+  private checkOrientation(): void {
+    const orientationChange = () => {
+      this.ToggleFormClass(0);
+    };
+    window.addEventListener('resize', orientationChange);
   }
 }
