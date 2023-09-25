@@ -563,8 +563,7 @@ export class FormDefinitionComponent
     });
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
-        this.openItemsService.removeItem(this.footerItemIndex);
-        this.router.navigate([decodeURIComponent(this.getReturnRoute())]);
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
   }
