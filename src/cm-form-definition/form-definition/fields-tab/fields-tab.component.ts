@@ -282,7 +282,7 @@ export class FieldsTabComponent
     } else {
       if (
         selectedField?.value?.Active === false &&
-        selectedField?.value?.ResponseValidation?.Name !== '' &&
+        selectedField?.value?.Criteria !== '' &&
         this.isItContainerField(selectedField) &&
         this.memberoFList?.includes(selectedField?.value?.Criteria)
       ) {
