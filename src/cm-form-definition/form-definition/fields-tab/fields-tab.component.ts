@@ -282,6 +282,7 @@ export class FieldsTabComponent
     } else {
       if (
         selectedField?.value?.Active === false &&
+        selectedField?.value?.ResponseValidation?.Name !== '' &&
         this.isItContainerField(selectedField) &&
         this.memberoFList?.includes(selectedField?.value?.Criteria)
       ) {
@@ -352,7 +353,10 @@ export class FieldsTabComponent
   }
   private activateDeactivate(selectedField, setValue) {
     this.fieldsTab?.controls?.forEach((rowData) => {
-      if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
+      if (
+        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
+        rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
+      ) {
         rowData?.get('Active')?.setValue(setValue);
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           this.selectDeselectActiveItem(rowData, true);
@@ -918,8 +922,8 @@ export class FieldsTabComponent
     let isMemberChained = true;
 
     this.fieldsTab?.value?.forEach((data) => {
-      if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
-        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
+      if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
+        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
           const message =
             selectedField?.get('Criteria')?.value +

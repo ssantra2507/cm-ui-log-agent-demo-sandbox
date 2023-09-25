@@ -67,6 +67,7 @@ export class FieldTabService {
     let isParentDeactivated: boolean = false;
     fieldsTab?.controls?.forEach((rowData) => {
       if (
+        selectedField?.value?.MemberOf?.Name !== '' &&
         rowData?.get('Criteria')?.value === selectedField?.value?.MemberOf?.Name &&
         rowData?.get('Active')?.value === false
       ) {
