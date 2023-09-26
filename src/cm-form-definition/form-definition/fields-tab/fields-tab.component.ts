@@ -406,6 +406,7 @@ export class FieldsTabComponent
     this.checkValidTab();
     const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
     if (this.selectedField?.value?.ResponseValidation?.Name) {
