@@ -196,8 +196,14 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   padding-top: 0.625rem !important;
 }
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
-tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
-tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   background-color: #ffffff;
   max-height: 5.5rem !important;
   height: 5.1rem !important;
