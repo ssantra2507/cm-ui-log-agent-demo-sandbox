@@ -88,7 +88,7 @@ export class FieldsTabComponent
   type: string = '';
   selectedTab = '';
   statuses: SelectItem[] = [];
-  memberoFList: SelectItem[] = [];
+  memberoFList = [];
   items: ISymplContextualMenuItem[] = [];
   dragging = false;
   fieldClassName: string;
@@ -368,6 +368,7 @@ export class FieldsTabComponent
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
+    console.log(memberOfData);
     memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
