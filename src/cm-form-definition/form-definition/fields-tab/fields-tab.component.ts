@@ -529,6 +529,9 @@ export class FieldsTabComponent
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
     }
+    if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex])) {
+      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex);
+    }
   }
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
