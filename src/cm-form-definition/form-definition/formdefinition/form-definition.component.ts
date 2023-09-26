@@ -407,7 +407,7 @@ export class FormDefinitionComponent
   scrollbarRDE = 'textarea-overflow';
 
   public applyChange(): void {
-    this.fieldsTabData = this.theForm?.value?.fieldsTab;
+    this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
     if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
