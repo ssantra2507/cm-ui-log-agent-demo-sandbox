@@ -203,6 +203,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
   height: 5.1rem !important;
   .editable {
     padding-top: 0.313rem !important;
+    .rt_disabled_type {
+      margin-top: 0;
+    }
   }
   .col-field-name-width {
     line-height: 1.4rem;
