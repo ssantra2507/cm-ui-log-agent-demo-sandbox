@@ -236,6 +236,7 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
+    this.handleRowButtonClick('save');
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
@@ -405,6 +406,7 @@ export class FieldsTabComponent
     this.checkValidTab();
     const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
     if (this.selectedField?.value?.ResponseValidation?.Name) {
@@ -502,12 +504,16 @@ export class FieldsTabComponent
         btuttonName += fieldIndex;
         let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
 
-        if (field?.get('Criteria')?.value !== '' && field?.get('ResponseValidation')?.get('Name')?.value !== '') {
+        if (
+          field?.get('Criteria')?.value !== '' &&
+          field?.get('ResponseValidation')?.get('Name')?.value !== '' &&
+          field?.get('Criteria')?.status !== 'INVALID'
+        ) {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
             ? btuttonNameElement?.parentElement?.parentElement?.classList?.remove('errordata')
             : '';
-          btuttonNameElement.click();
+          btuttonNameElement?.click();
         } else {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
@@ -522,7 +528,8 @@ export class FieldsTabComponent
         action === 'edit'
           ? 'btnEdit'
           : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.value === '' ||
-            this.fieldsTab?.controls[this.selectedIndex]?.get('ResponseValidation')?.get('Name')?.value === ''
+            this.fieldsTab?.controls[this.selectedIndex]?.get('ResponseValidation')?.get('Name')?.value === '' ||
+            this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.status === 'INVALID'
           ? 'btnEdit'
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
