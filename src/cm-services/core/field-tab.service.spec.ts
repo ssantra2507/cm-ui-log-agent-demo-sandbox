@@ -18,4 +18,16 @@ describe('FieldTabService', () => {
   it('should be created', () => {
     expect(service).toBeTruthy();
   });
+  it('should return true when isRDE is false', () => {
+    const responseType = 'GROUP';
+    const isRDE = false;
+    const result = service['isDBFields'](responseType, isRDE);
+    expect(result).toBeTrue();
+  });
+  it('should return true when isRDE is true', () => {
+    const responseType = 'GROUP';
+    const isRDE = true;
+    const result = service['isDBFields'](responseType, isRDE);
+    expect(result).toBeTrue();
+  });
 });

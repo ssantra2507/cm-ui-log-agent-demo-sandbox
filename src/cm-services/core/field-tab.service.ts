@@ -3,6 +3,7 @@ import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { delay, of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { RDEResponseTypes } from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -101,7 +102,7 @@ export class FieldTabService {
     return element?.offsetWidth >= element?.scrollWidth;
   }
 
-  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false) {
+  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false, isRDE: boolean = false) {
     return [
       {
         text: 'Copy & paste row',
@@ -109,6 +110,7 @@ export class FieldTabService {
         key: 'CloneRow',
         disabled:
           !isInquiryMode &&
+          this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE) &&
           definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
           definitionGridData.get('Criteria')?.value
             ? false
@@ -153,8 +155,21 @@ export class FieldTabService {
           `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
         );
 
-        (InputField as HTMLElement).focus();
-        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        (InputField as HTMLElement)?.focus();
+        (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
+  }
+
+  /**
+   *
+   * @param responseType - Selected row response type value
+   * @param isRDE - Is this RDE form or not - Boolean
+   * @returns return false if its a Dtabase field
+   */
+  private isDBFields(responseType, isRDE) {
+    if (isRDE) {
+      return RDEResponseTypes?.some((obj) => obj.value === responseType);
+    }
+    return true;
   }
 }
