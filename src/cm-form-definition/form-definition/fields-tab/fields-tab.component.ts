@@ -549,7 +549,7 @@ export class FieldsTabComponent
     eleValue.click();
   }
   setDefaultMenuItems(definitionGridData) {
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode);
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE);
   }
   /**
    *
