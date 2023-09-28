@@ -1,4 +1,4 @@
-import { AccessLog, AccessLogAction } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, AccessLogApplication } from 'projects/cm-midas-api';
 
 /** GetDefaultAccessLog returns the JSON object containing values for accesslog */
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
@@ -26,6 +26,7 @@ export function GetDefaultAccessLog(): AccessLog {
     DeletedID: '',
     GenericID: '0',
     DataDeletedUsingFunction: false,
+    Application: AccessLogApplication.Web,
   };
   return accessLog;
 }

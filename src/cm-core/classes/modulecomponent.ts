@@ -21,6 +21,7 @@ import { ToastrService } from 'ngx-toastr';
 import {
   AccessLog,
   AccessLogAction,
+  AccessLogApplication,
   ExtendedScreenAppVar,
   FunctionDefn,
   MidasFunctions,
@@ -190,7 +191,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   protected onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
 
-    this.setInquiryMode(this.theData, this.moduleFunction.IDView, this.moduleFunction.IDEdit, this.theForm);
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
@@ -809,14 +810,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     theData,
     newRegName?: string
   ): void {
-    // if (theData.OID === 0 && action !== AccessLogAction.CANCEL)
-    if ((!theData.OID || theData.OID === 0) && this.closeEvent !== 'Save') {
+      if ((!theData.OID || theData.OID === 0) && this.functionCode === MidasFunctions.REG && this.closeEvent !== 'Save') {
       action = AccessLogAction.Create;
-    } else if (theData.OID === 0 && this.functionCode === 'EE' && this.closeEvent === 'Save') {
+    } else if (theData.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
       action = AccessLogAction.Create;
     }
     // when openning a registration record for a patient OID is always 0
-    if (functionCode === 'REG') {
+    if (functionCode === MidasFunctions.REG) {
       if (!this.AccessLogSaved && theData.PatientOID > 0 && action !== AccessLogAction.Modify) {
         action = AccessLogAction.Access;
       }
@@ -834,26 +834,28 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     accessLog.FunctionCode = functionCode;
     accessLog.NonPatientName = theData.NonPTName;
     accessLog.FocusName = theData.Name;
+    /* US 784589 - Create Flag for Usage Report */
+    accessLog.Application = AccessLogApplication.Web;
 
     /* Function Specific AccessLog Configuration */
     switch (functionCode) {
-      case 'DC':
+      case MidasFunctions.DC:
         if (theData.OID > 0 && !theData.EndDate && action !== AccessLogAction.Modify) {
           accessLog.Action = AccessLogAction.Create;
         }
         break;
-      case 'REG':
+      case MidasFunctions.REG:
         if (theData?.OID > 0) {
           accessLog.NonPatientName = newRegName;
         }
         break;
-      case 'FCI':
+      case MidasFunctions.FCI:
         accessLog.EncounterOID = 0;
         break;
-      case 'RE':
-      case 'PRE':
-      case 'RI':
-      case 'PRI':
+      case MidasFunctions.RE:
+      case MidasFunctions.PRE:
+      case MidasFunctions.RI:
+      case MidasFunctions.PRI:
         if (theData.NonPTName) {
           // AccessLogs for Risk/Non Patient get an empty action
           accessLog.Action = null;
@@ -968,7 +970,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
                   } else if (!theForm.get(appVar) && appVar === 'Outcome') {
                     // checking if no control and appvar === outcome, then accessing the control and passing them as parameters to the below method
                     this.subscribeAppVar(theForm.get('Outcomes'), 'Outcomes', respAppVar?.ColumnPropertyName);
-                  }else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
+                  } else if (!theForm.get(appVar) && appVar === 'PatientIDType') {
                     this.subscribeAppVar(theForm.get('PatientIDNumbers'), appVar, respAppVar?.ColumnPropertyName);
                   }
                 });
@@ -1412,7 +1414,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /**
    * Loads Help Documentation
    */
- /* public loadHelpDocument(): void {
+  /* public loadHelpDocument(): void {
     if (this.functionDefinition) {
       this.helpService.loadHelpDocument(this.functionDefinition.FunctionText, this.formName, 'CareMgmt');
     } else {

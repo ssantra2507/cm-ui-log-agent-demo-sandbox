@@ -11,6 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { MegaMenuItem, MenuItem, PrimeIcons } from 'primeng/api';
@@ -72,8 +73,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public timeoutDisplay: string;
 
   private deleteDashboardMenu: MenuItem;
-    /** homePageMaintenanceAccess is a boolean to determine whether or not the user should have access to home page maintenance */
-    homePageMaintenanceAccess: boolean;
+  /** homePageMaintenanceAccess is a boolean to determine whether or not the user should have access to home page maintenance */
+  homePageMaintenanceAccess: boolean;
 
   /** constructor for the header component
    */
@@ -89,7 +90,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private desktopIconService: DesktopIconService,
     private localStorage: LocalStorageService,
     private dashboardService: DashboardService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    public formDefinitionservice: FormDefinitionService
   ) {}
 
   /** initialization routine for the header
@@ -169,6 +171,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** sidebar toggler change event, fires when the sidebar is expanded or collapsed */
   public sidebarTogglerChange(): void {
     this.sidebarTogglerClicked.emit(true);
+    this.formDefinitionservice.triggerClassToggleFav();
     if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
       this.tooltip.hide();
     }

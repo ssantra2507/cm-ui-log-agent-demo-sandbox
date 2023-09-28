@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import {
   FormBuilder,
   FormControl,
@@ -46,7 +46,7 @@ import {
 import { FormDefinitionComponent } from './form-definition.component';
 import { async, of, Subject, throwError } from 'rxjs';
 import { RouterTestingModule } from '@angular/router/testing';
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
@@ -522,6 +522,62 @@ describe('FormDefinitionComponent', () => {
       text: 'Add above selected',
       key: 'AddSelected',
       disabled: component.disabledAddabove,
+    });
+  });
+  //ToggleFormClass
+  const mockElementRef = jasmine.createSpyObj('ElementRef', ['nativeElement']);
+  mockElementRef.nativeElement.offsetHeight = 90;
+
+  describe('ToggleFormClass', () => {
+    beforeEach(() => {
+      component = fixture.componentInstance;
+      component.myElementRef = mockElementRef;
+    });
+
+    it('should toggle form class with delay when elementHeight > 80 and isEditBInfo is false', fakeAsync(() => {
+      component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
+      component.isEditBInfo = false;
+
+      component.ToggleFormClass(true); // Pass true to trigger the delay
+
+      tick(2000); // Advance the fakeAsync zone by the delay time
+
+      expect(component.containerClass).toBe('container-height-header-small');
+      expect(component.fieldClass).toBe('field-wrapper-header-small');
+    }));
+
+    it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
+      component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
+      component.isEditBInfo = false;
+      component.isTabDevice = true;
+
+      component.ToggleFormClass(false); // Pass false to skip the delay
+
+      expect(component.containerClass).toBe('container-height');
+      expect(component.fieldClass).toBe('field-wrapper');
+    });
+
+    it('should toggle form class with delay when elementHeight > 80 and isEditBInfo is true', fakeAsync(() => {
+      component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
+      component.isEditBInfo = true;
+      component.isTabDevice = true;
+
+      component.ToggleFormClass(true); // Pass true to trigger the delay
+
+      tick(2000); // Advance the fakeAsync zone by the delay time
+
+      expect(component.containerClass).toBe('container-height-Ipad-small');
+      expect(component.fieldClass).toBe('field-wrapper-small-ipad');
+    }));
+
+    it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
+      component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
+      component.isEditBInfo = true;
+
+      component.ToggleFormClass(false); // Pass false to skip the delay
+
+      expect(component.containerClass).toBe('container-height');
+      expect(component.fieldClass).toBe('field-wrapper');
     });
   });
 });

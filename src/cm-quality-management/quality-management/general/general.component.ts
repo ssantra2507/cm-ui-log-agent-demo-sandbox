@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import {
   AbstractControl,
+  FormArray,
   UntypedFormArray,
   UntypedFormBuilder,
   UntypedFormControl,
@@ -29,9 +30,7 @@ import {
   DictItem,
   DictProperty,
   DictTerm,
-  FileDictTerm,
   QualityManagementEvent,
-  QualityManagementEventPhysician,
 } from 'projects/cm-midas-api';
 import { OpenButtonDetails, QMEvent } from 'src/cm-model/public-api';
 import { CoreService, QMService } from 'src/cm-services/public-api';
@@ -933,35 +932,16 @@ export class GeneralComponent
   ): void {
     const pasteItem = this.clipboard[itemName] as UntypedFormControl;
     if (pasteItem) {
-      const fb = new UntypedFormBuilder();
-      const physiciansArr = item.get('Physicians') as UntypedFormArray;
-      const filesArr = item.get('Files') as UntypedFormArray;
-      while (physiciansArr?.length) {
-        physiciansArr.removeAt(0);
+      const fa = item.parent as FormArray;
+      try{
+        if(hasValue(item)){
+          fa.insert(index+1,pasteItem)
+        }else{
+          item.setValue(pasteItem.value);
+        }
+      }catch(err){
+        console.log(err)
       }
-      while (filesArr?.length) {
-        filesArr.removeAt(0);
-      }
-      pasteItem.value.Physicians.forEach((physician: QualityManagementEventPhysician) => {
-        physiciansArr.push(
-          fb.group({
-            ActionDate: [physician.ActionDate],
-            ExpectedDate: [physician.ExpectedDate, [this.customValidators.dateSyntaxValidator()]],
-            FinalDisposition: [physician.FinalDisposition],
-            MajorIssue: [physician.FinalDisposition],
-            OriginalIndexValue: [physician.OriginalIndexValue],
-            PhysType: [physician.PhysType],
-            Physician: [physician.Physician],
-            QMDisposition: [physician.QMDisposition],
-            ReviewsOID: [physician.ReviewsOID],
-            ServiceCommittee: [physician.ReviewsOID, [this.customValidators.conditionallyRequired()]],
-            StdOfCare: [physician.StdOfCare],
-            Template: [physician.Template],
-          })
-        );
-      });
-      pasteItem.value.Files.forEach((file: FileDictTerm) => filesArr.push(fb.group(file)));
-      item.setValue(pasteItem.value);
       this.fillLastItem(item, itemTemplate);
       this.setCurrentRow(index, gridName);
     }

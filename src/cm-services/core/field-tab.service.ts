@@ -1,0 +1,160 @@
+import { Injectable } from '@angular/core';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { delay, of } from 'rxjs';
+import { CMValidators } from 'src/cm-core/classes/validators';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class FieldTabService {
+  constructor(private customValidators: CMValidators) {}
+
+  public populateFieldTable(): FormGroup {
+    return new FormGroup({
+      Criteria: new FormControl('', {
+        validators: [
+          Validators.required,
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(80),
+          Validators.minLength(1),
+        ],
+      }),
+      ResponseValidation: new FormGroup({
+        Name: new FormControl('', [Validators.required]),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      Active: new FormControl(''),
+      MemberOf: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      Saved: new FormControl(''),
+      Draft: new FormControl(''),
+      FieldID: new FormControl(''),
+      Readonly: new FormControl(''),
+      LocationToStore: new FormControl(''),
+      isCustomize: new FormControl(false),
+      Mandatory: new FormControl(false),
+      SystemField: new FormControl(false),
+    });
+  }
+
+  public isItContainerField(selectedField, memberOfData): boolean {
+    let isNoMemberOfAvailable = false;
+    isNoMemberOfAvailable =
+      memberOfData?.some(
+        (data) =>
+          data?.get('MemberOf')?.get('Name')?.value !== '' &&
+          selectedField?.get('Criteria')?.value !== '' &&
+          data?.get('MemberOf')?.get('Name')?.value === selectedField?.get('Criteria')?.value
+      ) ?? false;
+    return isNoMemberOfAvailable;
+  }
+
+  public checkRDEDBFormFields(rowData, isRDE, RDEMandatoryFields): boolean {
+    if (RDEMandatoryFields?.Fields && RDEMandatoryFields?.Fields.length > 0) {
+      const checkRDEMatch = RDEMandatoryFields?.Fields.filter(
+        (item) => item?.LocatationToStore === rowData?.value?.LocationToStore
+      );
+      return isRDE && checkRDEMatch.length > 0;
+    }
+  }
+
+  public isParentDeactivated(selectedField, fieldsTab): boolean {
+    let isParentDeactivated: boolean = false;
+    fieldsTab?.controls?.forEach((rowData) => {
+      if (
+        selectedField?.value?.MemberOf?.Name !== '' &&
+        rowData?.get('Criteria')?.value === selectedField?.value?.MemberOf?.Name &&
+        rowData?.get('Active')?.value === false
+      ) {
+        isParentDeactivated = true;
+      }
+    });
+    return isParentDeactivated;
+  }
+  public isChild(selectedField, fieldsTab): boolean {
+    let ischild: boolean = false;
+    fieldsTab?.controls?.forEach((rowData) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
+        ischild = true;
+      }
+    });
+    return ischild;
+  }
+
+  public fieldFacilityCheckForRDE(fieldRowData) {
+    return (
+      fieldRowData?.value?.Criteria === 'Facility' &&
+      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
+      fieldRowData?.get('Mandatory')?.value === true
+    );
+  }
+
+  public disableTooltip(elementRef) {
+    let element = elementRef?.querySelector('p-cellEditor')
+      ? elementRef?.querySelector('p-cellEditor')
+      : elementRef?.querySelector('.rt_disabled_type');
+    return element?.offsetWidth >= element?.scrollWidth;
+  }
+
+  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false) {
+    return [
+      {
+        text: 'Copy & paste row',
+        icon: 'pi si-copy',
+        key: 'CloneRow',
+        disabled:
+          !isInquiryMode &&
+          definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
+          definitionGridData.get('Criteria')?.value
+            ? false
+            : true,
+      },
+      {
+        text: 'Customize row',
+        icon: 'pi si-edit',
+        key: 'Customize',
+        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
+      },
+      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete', disabled: isInquiryMode ? true : false },
+    ];
+  }
+
+  public isRDEForm(functionCode: string): boolean {
+    let isRDEForm: boolean = false;
+    if (
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP
+    ) {
+      isRDEForm = true;
+    } else if (functionCode === MidasFunctions.ESD || functionCode === MidasFunctions.FD) {
+      isRDEForm = false;
+    }
+    return isRDEForm;
+  }
+
+  public focusFieldNameToSelectedRow(rowIndex) {
+    const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria`);
+    (SpecificRow as HTMLElement).click();
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        const InputField = document?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+        );
+        const spanField = document?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
+        );
+
+        (InputField as HTMLElement).focus();
+        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+  }
+}

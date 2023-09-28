@@ -128,6 +128,11 @@ describe('RdeDefinitionService', () => {
     service.triggerAddaboveselectedRow();
     expect(service.addaboveSelectedRow.next).toHaveBeenCalled();
   });
+  it('should trigger FavouriteClass', () => {
+    spyOn(service.FavouriteClass, 'next');
+    service.triggerClassToggleFav();
+    expect(service.FavouriteClass.next).toHaveBeenCalled();
+  });
 
   // it('should toggle addAbove', () => {
   //   spyOn(service.disableAddabove, 'next');
@@ -174,6 +179,7 @@ describe('RdeDefinitionService', () => {
       Active: true,
       Criteria: 'yesno',
       CriteriaCode: 'YB01',
+      LocationToStore: 'locationStore',
       Mandatory: false,
       ResponseValidation: {
         OID: 19,
@@ -203,6 +209,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'yesno',
+        LocationToStore: 'locationStore',
         ResponseValidation: {
           OID: 19,
           Name: 'YES/NO',
@@ -218,6 +225,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'yesnoblank',
+        LocationToStore: 'locationStore',
         CriteriaCode: 'YA01',
         ResponseValidation: {
           OID: 20,
@@ -230,6 +238,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'yesnoNAblank',
+        LocationToStore: 'locationStore',
         CriteriaCode: 'YN01',
         Readonly: false,
         ResponseValidation: {
@@ -243,6 +252,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'yesnounknown',
+        LocationToStore: 'locationStore',
         CriteriaCode: 'UY01',
         ResponseValidation: {
           OID: 36,
@@ -255,6 +265,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'yesnounknownblank',
+        LocationToStore: 'locationStore',
         CriteriaCode: 'YU01',
         ResponseValidation: {
           OID: 35,
@@ -268,6 +279,7 @@ describe('RdeDefinitionService', () => {
         Active: true,
         Criteria: 'Grid',
         CriteriaCode: 'GD01',
+        LocationToStore: 'locationStore',
         ResponseValidation: {
           OID: 28,
           Name: 'GRID',
@@ -279,6 +291,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'Group',
+        LocationToStore: 'locationStore',
         CriteriaCode: 'GP01',
         ResponseValidation: {
           OID: 24,
@@ -291,6 +304,7 @@ describe('RdeDefinitionService', () => {
       {
         Active: true,
         Criteria: 'Tab',
+        LocationToStore: 'locationStore',
         CriteriaCode: 'TB01',
         ResponseValidation: {
           OID: 27,
@@ -303,7 +317,7 @@ describe('RdeDefinitionService', () => {
     ];
 
     const filteredData = service.validateMemberOfList(rowData, MockMemberoFList, MockfieldsData);
-    expect(filteredData.length).toEqual(3);
+    expect(filteredData.length).toEqual(4);
   });
   it('should filter memberList correctly when rowData is Saved', () => {
     const rowData = {
@@ -317,6 +331,7 @@ describe('RdeDefinitionService', () => {
         Code: 'YB',
       },
       Saved: true,
+      LocationToStore: 'locationStore',
       MemberOf: {
         OID: 6,
         Name: 'Grid',
@@ -345,6 +360,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YB',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {
           OID: 6,
           Name: 'Grid',
@@ -361,6 +377,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YA',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -374,6 +391,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YN',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -386,6 +404,7 @@ describe('RdeDefinitionService', () => {
           Code: 'UY',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -398,6 +417,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YU',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -410,6 +430,7 @@ describe('RdeDefinitionService', () => {
           Code: 'GD',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -422,6 +443,7 @@ describe('RdeDefinitionService', () => {
           Code: 'GP',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -434,6 +456,7 @@ describe('RdeDefinitionService', () => {
           Code: 'TB',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
     ];
@@ -453,6 +476,7 @@ describe('RdeDefinitionService', () => {
         Code: 'YB',
       },
       Saved: false,
+      LocationToStore: '',
       MemberOf: {
         OID: 6,
         Name: 'Grid',
@@ -481,6 +505,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YB',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {
           OID: 6,
           Name: 'Grid',
@@ -497,6 +522,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YA',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -510,6 +536,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YN',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -522,6 +549,7 @@ describe('RdeDefinitionService', () => {
           Code: 'UY',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -534,6 +562,7 @@ describe('RdeDefinitionService', () => {
           Code: 'YU',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -546,6 +575,7 @@ describe('RdeDefinitionService', () => {
           Code: 'GD',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -558,6 +588,7 @@ describe('RdeDefinitionService', () => {
           Code: 'GP',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
       {
@@ -570,6 +601,7 @@ describe('RdeDefinitionService', () => {
           Code: 'TB',
         },
         Saved: true,
+        LocationToStore: 'locationStore',
         MemberOf: {},
       },
     ];
@@ -654,7 +686,14 @@ describe('RdeDefinitionService', () => {
   it('should return filtered data when checkCondition is false', () => {
     const type = 'someType';
     const selectedRowData = { Criteria: 'criteriaValue' };
-    const memberList = ['GROUP1', 'TAB1'];
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'GROUP1',
+      },
+      {
+        value: 'TAB1',
+      },
+    ];
     const fieldData = [
       {
         Criteria: 'GROUP1',
@@ -670,14 +709,28 @@ describe('RdeDefinitionService', () => {
       },
     ];
     const checkCondition = false;
-    const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
-    expect(result).toEqual(['GROUP1', 'TAB1']);
+
+    const result: SelectItem<any>[] = service['extractDataFromTheList'](
+      type,
+      selectedRowData,
+      MockMemberoFList,
+      fieldData,
+      checkCondition
+    );
+    expect(result).toEqual([{ value: 'GROUP1' }, { value: 'TAB1' }]);
   });
 
   it('should return filtered data when checkCondition is true', () => {
     const type = 'GRID';
     const selectedRowData = { Criteria: 'Group1' };
-    const memberList = ['GROUP', 'TAB'];
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'GROUP',
+      },
+      {
+        value: 'TAB',
+      },
+    ];
     const fieldData = [
       {
         Criteria: 'Group1',
@@ -693,8 +746,14 @@ describe('RdeDefinitionService', () => {
       },
     ];
     const checkCondition = true;
-    const result = service['extractDataFromTheList'](type, selectedRowData, memberList, fieldData, checkCondition);
-    expect(result).toEqual(['GROUP', 'TAB']);
+    const result = service['extractDataFromTheList'](
+      type,
+      selectedRowData,
+      MockMemberoFList,
+      fieldData,
+      checkCondition
+    );
+    expect(result).toEqual([{ value: 'GROUP' }, { value: 'TAB' }]);
   });
 
   it('should return true if resType is in the exclude list', () => {

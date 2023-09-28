@@ -121,6 +121,10 @@ export class RiskEventComponent
   risktoQM = {} as RisktoQM;
   /** Navigation Params */
   navParams: {} = null;
+
+  hideNonPatientTab = false;
+
+  afterViewInitPassed: boolean = false;
   /** Flag to check if the Copyto QM button is clicked */
   public btnCopytoQMClicked: boolean = false;
   /** Flag to Indicated if traversing from Risk Management */
@@ -256,7 +260,9 @@ export class RiskEventComponent
 
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
+    this.removeNonPatientTab();
     super.ngAfterViewInit(this.riskEventForm, this.riskEvent);
+    this.afterViewInitPassed = true;
   }
 
   /** Check for dirty form */
@@ -289,6 +295,8 @@ export class RiskEventComponent
         // asp.net todo - is below needed?
         this.patient.Info.EpisodeOID = this.episodeOID;
         this.patientService.setPatient(this.patient);
+        this.hideNonPatientTab = true;
+        this.removeNonPatientTab();
         let desc = '';
         let encStartDate = '';
         let encType = '';
@@ -539,12 +547,8 @@ export class RiskEventComponent
       this.riskEventForm.controls.NonPTID.setValidators([]);
 
       // Had to wrap the "remove the nonpatient tab" becasue an error was thrown without it. JAV_Mar11
-      if (this.formTabs) {
-        const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.NonPatient);
-        if (npINdex > 0) {
-          this.formTabs.tabs.splice(npINdex, 1);
-        }
-      }
+      this.hideNonPatientTab = true;
+      if(this.afterViewInitPassed) this.removeNonPatientTab();
     } else {
       if (this.patientOID === 0) {
         this.riskEventForm.controls.PatientOID.setValue(0);
@@ -1756,6 +1760,15 @@ export class RiskEventComponent
   private validateNonPatientName(nonPatientName: string): string {
     if (nonPatientName) {
       return nonPatientName.indexOf('/') === -1 ? nonPatientName : encodeURIComponent(nonPatientName);
+    }
+  }
+
+  removeNonPatientTab() {
+    if (this.formTabs && this.hideNonPatientTab) {
+      const npINdex = this.formTabs.tabs.findIndex((tab) => tab.heading === RiskTabHeaders.NonPatient);
+      if (npINdex > 0) {
+        this.formTabs.tabs.splice(npINdex, 1);
+      }
     }
   }
 }

@@ -10,7 +10,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
   template: `
     <div class="col" *ngIf="!isLoading">
       <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
-        <div class="col-6 form-icon-wrapper pl-0 cmdatestyles pr-2" [ngClass]="{ 'pr-0': fieldData.inGrid }">
+        <div class="col-6 form-icon-wrapper cmdatestyles ps-3" [ngClass]="{ 'pe-0': fieldData.inGrid, 'pe-2': !fieldData.inGrid }">
           <cm-date
             id="{{ field.id }}-date"
             [attr.grid-name]="gridName"
@@ -29,7 +29,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-date>
         </div>
-        <div class="col-3 form-icon-wrapper pl-0 pr-2 cmtimestyles">
+        <div class="col-3 form-icon-wrapper ps-1 pe-0 cmtimestyles">
           <cm-time
             id="{{ field.id }}-time"
             [attr.grid-name]="gridName"
@@ -50,7 +50,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-time>
         </div>
-        <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 pl-3">
+        <div *ngIf="!fieldData.inGrid" class="col-3 pt-2 ps-3">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
       </div>

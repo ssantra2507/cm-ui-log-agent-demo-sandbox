@@ -1,3 +1,5 @@
+@import 'src/cm-app/variables.scss';
+
 .customLinkWidth {
   width: 70% !important;
 }
@@ -26,4 +28,81 @@
 .checkbox-size {
   width: 14px;
   height: 14px;
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
+  color: var(--alloy-comp-color-action-iconcta-text-hover);
+  font-weight: 400;
+  background-color: var(--alloy-alias-color-background-secondary-default);
+}
+.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+  color: var(--alloy-comp-color-action-iconcta-text-hover);
+  background-color: var(--alloy-alias-color-background-secondary-subtle);
+}
+.ng-select .ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+  border: 1px solid var(--alloy-alias-color-border-default) !important;
+  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
+  outline: none;
+  box-shadow: none;
+  font-weight: 400;
+  position: relative;
+}
+.saveoptiondropdown .ng-select-container {
+  border: none !important;
+  color: var(--alloy-alias-color-text-midtone) !important;
+}
+.saveoptiondropdown .ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
+}
+.saveoptiondropdown .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
+.saveoptiondropdown
+  .ng-dropdown-panel
+  .ng-dropdown-panel-items
+  .ng-option.ng-option-selected.ng-option-marked
+  .ng-option-label {
+  font-weight: 400;
+  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
+}
+
+.ng-dropdown-panel {
+  border: 1px solid #c8c8c8;
+  background: var(--alloy-comp-color-action-primarycta-text-default);
+  position: relative;
+  width: 100% !important;
+  border-top: 1px solid var(--alloy-alias-color-border-default) !important;
+  box-shadow: 0 3px 6px #00000029 !important;
+  color: var(--alloy-alias-color-text-midtone) !important;
+}
+
+.buttondropdown {
+  width: 100% !important;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-bottom: 28px;
+  resize: none;
+  color: var(--alloy-alias-color-text-midtone) !important;
+
+  .ng-select .ng-arrow-wrapper .ng-arrow {
+    border-color: none !important;
+    border-style: none !important;
+    border-width: 0 !important;
+  }
+  .ng-arrow-wrapper {
+    background-image: URL('assets/down-arrows.png');
+    background-repeat: no-repeat;
+    background-size: 15px 15.5px;
+  }
+}
+.DropdowncustomLink {
+  border: 1px solid var(--alloy-alias-color-border-default) !important;
+  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
+  // padding-right: 5px;
+}
+.btnheading {
+  font-size: 12px;
+  padding-left: 5px;
+  padding-bottom: 2px;
+}
+.btndropdown {
+  color: var(--alloy-comp-color-action-iconcta-text-pressed) !important;
 }

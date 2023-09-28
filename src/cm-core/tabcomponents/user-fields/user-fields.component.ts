@@ -24,7 +24,7 @@ import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/c
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { tap } from 'rxjs';
-import { htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
+import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
 // Type to store grid field state. For ex: <fieldid, {disabled,mandatory}>
@@ -855,7 +855,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   private buildCheckBoxInput(field: RuleField, inGrid: boolean, inGroup: boolean) {
     this.setModelFieldProperties(field);
     return {
-      className: !inGrid ? (field.Row ? ' pl-3 my-n3' : 'col-12') : '',
+      className: !inGrid ? (field.Row ? ' ps-3 my-n3' : 'col-12') : '',
       data: {
         fieldType: field.Type,
         inGrid,
@@ -2233,6 +2233,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param gridKey gridKey to find the model
    */
   public objectHasAnyValue(gridKey: string): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-shadow
     let hasValue = false;
     if (
       gridKey &&
@@ -2347,11 +2348,13 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   };
   /** Function to check if the FormlyGrid's member field is mandatory or required */
   private isFormlyGridFieldRequired: formlyFunction = (_model, _formState, field): boolean => {
-    return this.rulesService?.getGridFieldsState(
-      field.templateOptions.gridId,
-      field.templateOptions.rowIndex,
-      field.key as string
-    )?.mandatory;
+    return !hasValue(_model)
+      ? this.rulesService?.getGridFieldsState(
+          field.templateOptions.gridId,
+          field.templateOptions.rowIndex,
+          field.key as string
+        )?.mandatory
+      : false;
   };
 
   /**Function to check if the formly field is hidden */

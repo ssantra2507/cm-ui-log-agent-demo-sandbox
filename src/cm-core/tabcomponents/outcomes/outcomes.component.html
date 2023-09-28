@@ -114,6 +114,7 @@
               [cmclass]="hasError(item.get('Intervention')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [disabled]="isInquiry || disableOutcomesForm"
               fieldLabelText="Intervention"
+              (keydown)="onKeyPress($event)"
             ></cm-dictionarylocal>
           </div>
           <div class="col-auto pe-1 ps-0 my-1">
@@ -122,7 +123,7 @@
               class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
               type="button"
               [disabled]="isInquiry"
-              data-toggle="dropdown"
+              data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"

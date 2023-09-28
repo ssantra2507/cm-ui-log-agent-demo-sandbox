@@ -10,6 +10,7 @@
  * Do not edit the class manually.
  */
 import { AccessLogAction } from './accessLogAction';
+import { AccessLogApplication } from './accessLogApplication';
 import { Dictionary } from './dictionary';
 import { MidasFunctions } from './midasFunctions';
 
@@ -40,4 +41,5 @@ export interface AccessLog {
     DeletedID?: string;
     GenericID?: string;
     DataDeletedUsingFunction?: boolean;
+    Application?: AccessLogApplication;
 }

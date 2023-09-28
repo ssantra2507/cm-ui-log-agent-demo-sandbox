@@ -46,7 +46,8 @@
 #tblFieldsTab .p-datatable-tbody > tr {
   position: relative;
 }
-#tblFieldsTab .p-datatable-tbody > tr > td {
+#tblFieldsTab .p-datatable-tbody > tr > td,
+.rt_disable_container {
   overflow: hidden !important;
   font-size: 14px !important;
   color: $table-content-color;
@@ -57,20 +58,21 @@
   padding: 10px 8px;
   white-space: nowrap;
   height: 2.8125rem;
-  &.disabled {
-    background-color: $table-disabled-cell-color;
-  }
 
   &.p-cell-editing:not(.disabled) {
-    height: 4.875rem;
-    padding: 14px 8px !important;
+    height: 3.875rem;
+    padding: 0.875rem 0.5rem !important;
   }
 }
-p-cellEditor {
+p-cellEditor,
+.rt_disabled_type {
   display: inline-block;
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.rt_disabled_type {
+  margin-top: -0.313rem;
 }
 
 #tblFieldsTab .p-datatable-thead > tr {
@@ -106,7 +108,7 @@ p-cellEditor {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  max-height: 65px;
+  max-height: 4.125rem;
 }
 
 .p-inputtext:enabled:focus {
@@ -116,7 +118,7 @@ p-cellEditor {
   border-color: #2196f3;
 }
 
-#tblFieldsTab .p-datatable .p-editable-column input {
+#tblFieldsTab .p-datatable .p-criteria input {
   font-size: 14px;
   border-radius: 2px !important;
   width: 98%;
@@ -124,10 +126,11 @@ p-cellEditor {
   color: $table-edit_content-color;
   border: 1px solid $table-edit-item-border !important;
   height: 34px;
+  box-shadow: none;
 }
 
 span.hasTexError.text-invalid {
-  font-size: 14px;
+  font-size: 0.75rem;
 }
 .p-dropdown {
   font-size: 14px;
@@ -163,19 +166,92 @@ span.hasTexError.text-invalid {
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr:hover {
   background: $table-hover-color !important;
 }
-
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
   background-color: $table-hover-color !important;
   border: 1px solid $table-row-border-color !important;
+  height: 4.125rem;
+
+  .editable {
+    padding-top: 0.313rem !important;
+    .rt_disabled_type {
+      margin-top: 0;
+    }
+  }
+
+  .disabled {
+    padding-top: 0.6rem !important;
+  }
+}
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid {
+  height: 4.125rem;
+  td {
+    padding-top: 0.313rem !important;
+  }
+}
+.checkbox:focus,
+.checkboxinput input:focus ~ .checkbox {
+  box-shadow: none !important;
+}
+tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-valid td.col-active-width {
+  padding-top: 0.625rem !important;
+}
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
+  background-color: #ffffff;
+  max-height: 5.5rem !important;
+  height: 5.1rem !important;
+  .editable {
+    padding-top: 0.313rem !important;
+    .rt_disabled_type {
+      margin-top: 0;
+    }
+  }
+  .col-field-name-width {
+    line-height: 1.4rem;
+  }
+  td {
+    height: 3.875rem !important;
+
+    input.ng-invalid.Criteria,
+    p-dropdown.ng-invalid.ResponseValidation .p-dropdown {
+      border: 1px solid !important;
+      border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+  }
 }
 
+.readonly {
+  #tblFieldsTab {
+    .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
+      color: $table-row-border-color !important;
+    }
+    .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
+      border-color: $disabledgrey !important;
+      display: inline-block;
+      height: 18px;
+      width: 18px;
+      border-radius: 1px;
+      border: 1px solid $disabledgrey !important;
+      line-height: 16px;
+      box-sizing: border-box;
+      background: $bg-white;
+    }
+  }
+}
 .checkbox {
   display: inline-block;
-  height: 14px;
-  width: 14px;
+  height: 1rem;
+  width: 1rem;
   border-radius: 1px;
   border: 1px solid #2d4460;
-  line-height: 18px;
+  line-height: 0.625rem;
   box-sizing: border-box;
   background: #ffff;
 }
@@ -313,12 +389,18 @@ span.hasTexError.text-invalid {
 .field-wrapper-ipad {
   height: calc(100vh - 26.18rem);
 }
+.field-wrapper-header-small {
+  height: calc(100vh - 26.68rem);
+}
 
 .field-wrapper-small {
   height: calc(100vh - 29.12rem);
 }
 .field-wrapper-small-ipad {
   height: calc(100vh - 31.06rem);
+}
+.field-wrapper-header-ipad {
+  height: calc(100vh - 28.56rem);
 }
 
 .reorderHandler {
@@ -334,6 +416,9 @@ span.hasTexError.text-invalid {
 #tblFieldsTab {
   .p-datatable-table {
     display: contents !important;
+  }
+  .fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
+    color: $table-row-border-color !important;
   }
 }
 
@@ -381,6 +466,11 @@ span.hasTexError.text-invalid {
 
 .customize {
   font-size: 16px;
+
+  .checkbox {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
 }
 
 .checkbox-text {
@@ -398,10 +488,10 @@ span.hasTexError.text-invalid {
     color: var(--alloy-alias-color-text-default);
   }
 }
-.customizeborder {
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.customizeborder {
   border-radius: 0.13rem 0.13rem 0 0 !important;
+  border-bottom: none !important;
 }
-
 .tab-height {
   height: 310px;
 }
@@ -447,7 +537,7 @@ span.hasTexError.text-invalid {
 }
 
 .disabled-font-color {
-  color: var(--alloy-alias-color-text-subtle);
+  color: var(--alloy-alias-color-text-subtle) !important;
 }
 
 .customTooltip {
@@ -461,4 +551,35 @@ span.hasTexError.text-invalid {
   .tooltip-arrow {
     display: none !important;
   }
+}
+#tblFieldsTab .p-dropdown.p-disabled {
+  background: $table-disabled-bg-color !important;
+  color: $table-disabled-color !important;
+  opacity: 0.8;
+}
+
+.rt_disabled_field_name_type {
+  background: $table-disabled-bg-color !important;
+  color: $table-disabled-color !important;
+  opacity: 0.8;
+  margin-top: -0.313rem;
+  height: 2.125rem;
+  line-height: 2.125rem;
+  border-radius: 2px;
+  padding-left: 0.3rem;
+}
+
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
+  .editable {
+    .mt-adjust {
+      margin-top: -5px !important;
+    }
+  }
+}
+
+.rt_disabled_criteria {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 !important;
 }

@@ -1,5 +1,6 @@
 export * from './accessLog';
 export * from './accessLogAction';
+export * from './accessLogApplication';
 export * from './addParameters';
 export * from './authResult';
 export * from './badWordWrapper';
@@ -82,6 +83,8 @@ export * from './focusCriteriaDefnCriteriaRadioGroups';
 export * from './focusCriteriaDefnCriteriaSubCriteria';
 export * from './focusCriteriaDefnCriteriaSubCriteriaBeginWith';
 export * from './focusCriteriaDefnCriteriaSubCriteriaEndWith';
+export * from './focusCriteriaDefnRDEDatabaseField';
+export * from './focusCriteriaDefnRDEMandatoryFields';
 export * from './focusDefnCriteriaDictTermsToUse';
 export * from './focusDefnCriteriaDisplayOrder';
 export * from './focusDefnCriteriaOrigin';

@@ -37,6 +37,7 @@ export interface DictLookupParameters {
     UserOID?: number;
     ContextDate?: string;
     LookupPayerOID?: number;
+    FacilityOID?: number;
     SortColumn?: number;
     SortColumnDirection?: SortColumnDirection;
     SearchColumn?: string;

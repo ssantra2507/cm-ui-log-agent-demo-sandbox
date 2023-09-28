@@ -8,6 +8,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formOID: number;
   formName: string;
   encounterOID: number;
+  fielDataTable: [{}];
 }
 
 export enum UFDTabs {
@@ -315,4 +316,10 @@ export const ExcludeList = {
     'SELECT SINGLE',
     'DROP DOWN SINGLE SELECT',
   ],
+};
+
+export const RDEFormTypeWithMandatory = {
+  RDEDR: 11,
+  RDEDP: 36,
+  RDEEHE: 40,
 };

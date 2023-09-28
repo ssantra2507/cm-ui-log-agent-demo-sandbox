@@ -95,7 +95,7 @@ enum minWidth {
                 container="body"
                 [innerText]="col?.name"
               ></div>
-              <cm-common-icons class="pl-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
+              <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
             </div>
           </ng-template>
           <ng-template
@@ -147,7 +147,7 @@ enum minWidth {
                 id="userFormGrid{{ rowIndex }}"
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
                 type="button"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(rowIndex)"
@@ -399,7 +399,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     const fieldHeight: number = fieldData?.data?.field?.FieldHeight
       ? fieldData.data.field.FieldHeight
       : fieldData?.data?.rows;
-    this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
+    if (this?.table?.bodyComponent?._bodyHeight) {
+      this.table.bodyComponent._bodyHeight = fieldHeight + 'px';
+    }
     /**Ends */
   }
   /** function to reset the grid columns (hide/show) based on the rules logic
@@ -550,8 +552,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    */
   clearItem(item) {
     // eslint-disable-next-line guard-for-in
-    for (const o in item.value) {
-      item.get(o).setValue('');
+    for (const o in item?.value) {
+      item?.get(o)?.setValue('');
     }
   }
 
@@ -586,8 +588,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
           JSON.stringify(this.defaultFieldData).replace('"#"', 'null') !==
             this.getJsonForComparison(items[items.length - 1].value))
       ) {
-        this.add(items.length, this.defaultFieldData);
         this.addGridMandatoryFields(items.length - 1);
+        this.add(items.length, this.defaultFieldData);
         this.ruleService.processAppVarRuleByFieldId(this.field?.key as string);
         this.ruleService.processRuleByAffectedFieldID(this.field?.key as string);
       } else if (index === items.length - 1) {
@@ -775,7 +777,7 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
     if (this.fieldData?.gridFields?.length > 0 && this.fieldData?.model?.isMandatory) {
       for (const field of this.fieldData.gridFields) {
         if (this.gridMandatoryFields.get(field)) {
-          if (index) {
+          if (index && this.ruleService.getGridFieldsState(this.fieldId, 0, field) !== undefined) {
             this.ruleService.setGridFieldsState(this.fieldId, index, field, 'mandatory', true);
           } else {
             // eslint-disable-next-line @typescript-eslint/prefer-for-of

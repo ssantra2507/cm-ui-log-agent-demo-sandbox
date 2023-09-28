@@ -11,11 +11,12 @@ import {
   ViewChildren,
   QueryList,
 } from '@angular/core';
+
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 import { Table } from 'primeng/table';
-import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   FieldSubTabsUFD,
@@ -33,10 +34,13 @@ import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
+import { FormArray, FormGroup } from '@angular/forms';
+import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -52,13 +56,16 @@ export class FieldsTabComponent
   cancelSubscription;
   previousResponseType: string = '';
   previousFieldName: string = '';
+  rdeFormMandatoryFields;
 
   @Input() theModel;
   @Input() theType;
+  @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
+  @Input() isInquiryMode: boolean;
 
   @ViewChild('datatable') pTable: Table;
 
@@ -81,24 +88,25 @@ export class FieldsTabComponent
   type: string = '';
   selectedTab = '';
   statuses: SelectItem[] = [];
-  memberoFList: SelectItem[] = [];
+  memberoFList = [];
   items: ISymplContextualMenuItem[] = [];
   dragging = false;
-  currentRowIndex: number;
-  currentRowIndexDragging: number;
   fieldClassName: string;
   itemsbtn: ISymplContextualMenuItem[] = [];
   selectedIndex: number;
   duplicateWarningRef;
-  mandatoryWarningModalRef;
-  toolTipelement;
   public isTabDevice: boolean = false;
+  private FunctionCode: string;
+  rowCounters: object = {};
+  editRow: number = 0;
 
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private fieldTabService: FieldTabService,
+    private rdeService: RdeService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -109,8 +117,10 @@ export class FieldsTabComponent
   public addAboveSelectedsubscription: Subscription;
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
-      this.addbottom();
+      this.addNewRow(0);
     }
+
+    this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
 
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
@@ -121,55 +131,49 @@ export class FieldsTabComponent
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
+
     this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
     this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
-      this.addtop();
+      this.setCustomizeRowReset();
+      this.addNewRow(0);
       this.selectedIndex += 1;
     });
     this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
-      this.addbottom();
+      this.setCustomizeRowReset();
+      this.addNewRow(this.fieldsTab?.value.length ? this.fieldsTab?.value.length : 0);
     });
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
-      this.addselected(this.selectedIndex);
+      this.setCustomizeRowReset();
+      this.addNewRow(this.selectedIndex);
+    });
+    this.resetCustomize();
+  }
+
+  getRDEFormMandatoryFields() {
+    return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
+  }
+  resetCustomize() {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value) {
+        let Btn: string = 'btnName' + fieldIndex;
+        const btnSelct = `#${Btn}`;
+        const eleValue: HTMLElement = document.querySelector(btnSelct);
+        this.setFieldData(fieldIndex, 'isCustomize', false);
+        eleValue.click();
+      }
     });
   }
-  noInvalidCacheCharacters(event, index) {
-    const val = event?.target?.value;
-    const chars = [];
-    this.hasErrorindex = index;
-    if (val && typeof val === 'string') {
-      const regex = /^(?!.*[~^\\\\])/;
-      if (regex.exec(val)) {
-        this.splChar = '';
-        this.fieldsData[index].IsValid = false;
-      } else {
-        this.hasTexError = true;
-        this.fieldsData[index].IsValid = true;
-        this.splChar = event.key;
-        if (val.indexOf('^') >= 0) {
-          chars.push('^');
-        }
-        if (val.indexOf('~') >= 0) {
-          chars.push('~');
-        }
-        if (val.indexOf('\\') >= 0) {
-          chars.push('\\');
-        }
 
-        if (chars.length === 1) {
-          this.splChar = chars[0];
-        } else if (chars.length === 2) {
-          this.splChar = chars[0] + ' or ' + chars[1];
-        } else if (chars.length === 3) {
-          this.splChar = chars[0] + ', ' + chars[1] + ', or ' + chars[2];
-        }
-        event.preventDefault();
-        return false;
+  setCustomizeRowReset() {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value) {
+        this.toggleBtnClick(fieldIndex, false);
       }
-    }
+    });
   }
+
   ngOnDestroy(): void {
     if (this.previewSubscription) {
       this.previewSubscription.unsubscribe();
@@ -188,20 +192,57 @@ export class FieldsTabComponent
   cloneRow(rowIndex, definitionGridData) {
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
-    newData.FieldID = this.generateUniqueFieldID();
-    newData.ResponseValidation = {
-      OID: null,
-      Name: definitionGridData.ResponseValidation.Name,
-      Code: definitionGridData.ResponseValidation.Code,
-    };
+    const FieldID = this.generateUniqueFieldID();
     const nextIndex = rowIndex + 1;
-    this.fieldsData.splice(nextIndex, 0, newData);
+    this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+    this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
+    this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+    this.fieldsTab.controls[nextIndex]?.markAsTouched();
+    this.ClonerowFunctionality(rowIndex, nextIndex);
+    //Added a delay so that the new row can be rendered
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        this.fieldTabService?.focusFieldNameToSelectedRow(rowIndex + 1);
+      });
+  }
+  /**
+   * This method is used to get the value of new copied Row and update the rowCounter.
+   */
+  ClonerowFunctionality(rowIndex, nextIndex) {
+    // Get current counter for this row
+    const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
+    // Use a regular expression to check if fieldName ends with 2 digits
+    let originalRowName = originalRow;
+    let count = 0;
+    let copyrow;
+    // Extract the text before the digits
+
+    const match = originalRowName.match(/\d{2}$/);
+    let rowName = originalRowName;
+    if (match) {
+      rowName = originalRowName.slice(0, -2);
+      if (rowName.charAt(rowName.length - 1) === ' ') {
+        rowName = rowName.slice(0, -1);
+      }
+      rowName = rowName in this.rowCounters ? rowName : originalRowName;
+    }
+    count = this?.rowCounters[rowName] || 0;
+    count++;
+    this.rowCounters[rowName] = count;
+
+    const formattedCount = String(count).padStart(2, '0');
+    copyrow = `${rowName} ${formattedCount}`;
+    this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
+    this.handleRowButtonClick('save');
   }
   removeRow(rowIndex) {
-    this.fieldsData.splice(rowIndex, 1);
+    this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
+    this.editRow = 0;
   }
-
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
@@ -209,28 +250,127 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      if (this.isRDE) {
+        this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+      }
       this.updateFieldMemberOfListData();
-    }
-    if (!this.fieldsData.find((fieldData) => fieldData.quickMenuItems)) {
-      this.setQuickMenuItems();
+      this.populateData();
     }
   }
-  // Context Menu value are setting here.
-  private setQuickMenuItems() {
-    let newquickMenuItems = [];
-    this.fieldsData.forEach((fieldData, index) => {
-      newquickMenuItems = [
-        { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-        { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: false },
-        { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-      ];
-      this.fieldsData[index].quickMenuItems = newquickMenuItems;
+  private modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        cancelbuttontext: canButton ? 'Cancel' : 'OK',
+        cancelstyle: 'btn-primary',
+        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+      },
+      'message-dialog'
+    );
+  }
+  /**
+   * This method is used to update active/inactive field
+   * @param selectedField - Selected row controller
+   */
+  selectDeselectActiveItem(selectedField, IsChained: boolean = false) {
+    if (IsChained) {
+      if (this.isParentDeactivated(selectedField)) {
+        this.setFieldValue(selectedField, 'Active', false);
+        this.activateDeactivate(selectedField, false);
+      }
+    } else {
+      if (
+        selectedField?.value?.Active === false &&
+        selectedField?.value?.Criteria !== '' &&
+        this.isItContainerField(selectedField) &&
+        this.memberoFList?.includes(selectedField?.value?.Criteria)
+      ) {
+        const message =
+          warningMessages?.warningStart + selectedField?.get('Criteria')?.value + warningMessages?.activeChangeWarning;
+        const modalOptions = this.modelWindow(message, true);
+        modalOptions.ignoreBackdropClick = true;
+        this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+          if (this.responseTypeChangeModelRef) {
+            this.responseTypeChangeModelRef?.hide();
+            if (this.cancelSubscription) {
+              this.cancelSubscription?.unsubscribe();
+            }
+            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+              this.activateDeactivate(selectedField, false);
+            } else {
+              this.setFieldValue(selectedField, 'Active', true);
+            }
+          }
+        });
+      } else if (selectedField?.value?.Active === true) {
+        if (
+          this.isItContainerField(selectedField) &&
+          this.memberoFList?.includes(selectedField?.value?.Criteria) &&
+          !this.isParentDeactivated(selectedField)
+        ) {
+          this.activateDeactivate(selectedField, true);
+        }
+        if (this.isParentDeactivated(selectedField)) {
+          this.setFieldValue(selectedField, 'Active', false);
+          this.activateDeactivate(selectedField, false);
+        }
+      } else if (selectedField?.value?.Criteria) {
+        this.activateDeactivate(selectedField, false);
+      }
+    }
+  }
+  /**
+   * This method is used to check whethe the container field is associated with any other member field
+   * @param selectedField - Selected row controller
+   * @returns True/False Based on condition
+   */
+  isItContainerField(selectedField) {
+    const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
+    return this.fieldTabService.isItContainerField(selectedField, memberOfData);
+  }
+  /**
+   * This method is used to set value for a form control object
+   * @param selectedField - Selected row controller
+   * @param fieldName - Specific field name
+   * @param value - Field value
+   */
+  private setFieldValue(selectedField, fieldName, value) {
+    selectedField?.get(fieldName)?.setValue(value);
+  }
+  /**
+   * This method is used to check whether the member of the field is disabled or not
+   * @param selectedField - Selected row controller
+   * @returns True/False based on condition
+   */
+  private isParentDeactivated(selectedField): boolean {
+    return this.fieldTabService.isParentDeactivated(selectedField, this.fieldsTab);
+  }
+  private isChild(selectedField): boolean {
+    return this.fieldTabService.isChild(selectedField, this.fieldsTab);
+  }
+  private activateDeactivate(selectedField, setValue) {
+    this.fieldsTab?.controls?.forEach((rowData) => {
+      if (
+        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
+        rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
+      ) {
+        rowData?.get('Active')?.setValue(setValue);
+        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
+          this.selectDeselectActiveItem(rowData, true);
+        }
+      }
     });
   }
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
-    this.fieldsData?.forEach((rowData) => {
+    const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
+    console.log(memberOfData);
+    memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
         rowData?.MemberOf?.Name !== '' &&
@@ -238,28 +378,25 @@ export class FieldsTabComponent
         rowData?.MemberOf?.Name === this.previousFieldName
       ) {
         rowData.MemberOf.Name = newMemberOfName;
+        this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
       }
 
       if (
-        MemberOfTypes.includes(rowData?.ResponseValidation?.Name) &&
+        MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
         this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
-        rowData?.Criteria?.trim() !== ''
+        rowData?.Criteria?.trim() !== '' &&
+        rowData?.Active
       ) {
         this.memberoFList?.push(rowData?.Criteria);
       }
-    });
-    this.fieldsData = this.fieldsData?.map((rowData) => {
-      let rowObj: FocusCriteriaDefnCriteria = {};
-      rowObj = rowData.MemberOf ? rowData : { ...rowData, MemberOf: {} };
-      return rowObj;
     });
   }
 
   checkValidTab() {
     this.type = '';
-    if (this.selectedField?.MemberOf) {
+    if (this.selectedField?.value?.MemberOf?.Name) {
       this.fieldsData?.map((value) => {
-        if (value.Criteria === this.selectedField?.MemberOf?.Name) {
+        if (value.Criteria === this.selectedField?.value?.MemberOf?.Name) {
           this.type = value?.ResponseValidation?.Name;
         }
       });
@@ -268,31 +405,31 @@ export class FieldsTabComponent
 
   getSubtabList() {
     this.checkValidTab();
-
     const selectedRow = this.selectedField;
-    this.selectedIndex = this.fieldsData?.findIndex((row) => row === selectedRow);
+    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
-    if (this.selectedField?.ResponseValidation?.Name) {
+    if (this.selectedField?.value?.ResponseValidation?.Name) {
       if (this.isRDE) {
-        this.subtabList = FieldSubTabsRDE[this.selectedField?.ResponseValidation?.Name]?.split('|');
+        this.subtabList = FieldSubTabsRDE[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
       } else if (this.isFD) {
         if (this.theType === 'Process') {
-          this.subtabList = FocusSubTabProcess[this.selectedField?.ResponseValidation?.Name]?.split('|');
+          this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
             this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
           }
         } else {
           this.subtabList =
             this.theType === 'Patient'
-              ? FocusSubTabPatient[this.selectedField?.ResponseValidation?.Name]?.split('|')
-              : FocusSubTabEncounter[this.selectedField?.ResponseValidation?.Name]?.split('|');
+              ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
+              : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
             this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
           }
         }
       } else {
-        this.subtabList = FieldSubTabsUFD[this.selectedField?.ResponseValidation?.Name]?.split('|');
+        this.subtabList = FieldSubTabsUFD[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
       }
     }
   }
@@ -317,9 +454,9 @@ export class FieldsTabComponent
   }
 
   getResponseTypes(definitionRowData) {
-    return definitionRowData.Saved &&
-      (definitionRowData?.ResponseValidation.Name === 'SELECT SINGLE' ||
-        definitionRowData?.ResponseValidation.Name === 'DROP DOWN SINGLE SELECT')
+    return definitionRowData.get('Saved')?.value &&
+      (definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
+        definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'DROP DOWN SINGLE SELECT')
       ? ResponseSingleSelectDropDownType
       : this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))
       ? RDEResponseTypes
@@ -330,213 +467,160 @@ export class FieldsTabComponent
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-
         return;
       case 'Delete':
         this.removeRow(rowIndex);
-
         return;
       case 'Customize':
-        this.onClickCustomize(rowIndex, false);
+        this.onClickCustomize(rowIndex);
         this.selectedField = rowIndex;
         return;
     }
   }
 
-  onClickCustomize(rowInd, methodType: boolean) {
-    let expandedRowIndexNum;
-    let checkIsCustomize = this.fieldsData.some((fieldsValue, index) => {
-      expandedRowIndexNum = index;
-      return fieldsValue.isCustomize === true;
+  onClickCustomize(rowInd) {
+    this.closingCustomizeSection(rowInd);
+    this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
+    this.scrollToSelectedRow(rowInd);
+  }
+
+  closingCustomizeSection(index) {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+      if (field.get('isCustomize').value && index !== fieldIndex) {
+        this.toggleBtnClick(fieldIndex, false);
+      }
     });
+  }
 
-    if (checkIsCustomize && !methodType) {
-      delete this.fieldsData[expandedRowIndexNum].isCustomize;
-      this.onClickOfToggleBtn(expandedRowIndexNum);
+  handleRowButtonClick(action, isNewrow: boolean = false) {
+    this.selectedIndex = this.fieldsTab?.value?.findIndex(
+      (row) => row?.FieldID === this?.selectedField?.value?.FieldID
+    );
+    if (action === 'edit' && this.editRow !== this?.selectedIndex) {
+      this.editRow = this?.selectedIndex;
     }
+    if (!isNewrow) {
+      this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
+        let btuttonName = 'btnEditSave';
+        btuttonName += fieldIndex;
+        let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
 
-    this.onClickOfToggleBtn(rowInd);
-    this.fieldsData[rowInd].isCustomize = !this.fieldsData[rowInd].isCustomize;
-    //to select the row for which the Customize button is clicked
-    this.selectedField = rowInd;
-  }
-
-  onClickOfToggleBtn(rowInd) {
-    let strBtnName: string = 'btnName' + rowInd;
-    const btnSelector = `#${strBtnName}`;
-    const elementValue: HTMLElement = document.querySelector(btnSelector);
-    elementValue.click();
-  }
-
-  setDefaultMenuItems() {
-    return [
-      { text: 'Copy & paste row', icon: 'pi si-copy', key: 'CloneRow' },
-      { text: 'Customize row', icon: 'pi si-edit', key: 'Customize', disabled: true },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-    ];
-  }
-
-  addtop() {
-    if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const newRowTop = {
-        FieldID: this.generateUniqueFieldID(),
-        Criteria: '',
-        ResponseValidation: { OID: null, Name: '', Code: '' },
-        Active: true,
-        MemberOf: { Name: '' },
-        IsNew: true,
-        IsValid: false,
-        quickMenuItems: this.setDefaultMenuItems(),
-      };
-      const nextIndex = 0;
-      if (this.fieldsData.length) {
-        this.fieldsData?.splice(nextIndex, 0, newRowTop);
-      } else {
-        this.fieldsData.push(newRowTop);
-      }
-      //Scroll to the top
-      this.FormsTable.scrollTo({
-        top: 0,
-        behavior: 'smooth',
+        if (
+          field?.get('Criteria')?.value !== '' &&
+          field?.get('ResponseValidation')?.get('Name')?.value !== '' &&
+          field?.get('Criteria')?.status !== 'INVALID'
+        ) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
+            ? btuttonNameElement?.parentElement?.parentElement?.classList?.remove('errordata')
+            : '';
+          btuttonNameElement?.click();
+        } else {
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
+            ? ''
+            : btuttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
+        }
       });
+      this.selectedIndex = this?.selectedIndex === -1 ? this?.editRow : this?.selectedIndex;
+    }
+    if (this.selectedIndex !== -1 && action !== 'save') {
+      let btnName =
+        action === 'edit'
+          ? 'btnEdit'
+          : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.value === '' ||
+            this.fieldsTab?.controls[this.selectedIndex]?.get('ResponseValidation')?.get('Name')?.value === '' ||
+            this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.status === 'INVALID'
+          ? 'btnEdit'
+          : 'btnEditSave';
+      btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
+      const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
+      btnElement.click();
+    }
+    if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) && isNewrow === false) {
+      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex);
     }
   }
-
-  addbottom() {
-    if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const newRowBottom = {
-        FieldID: this.generateUniqueFieldID(),
-        Criteria: '',
-        ResponseValidation: { OID: null, Name: '', Code: '' },
-        Active: true,
-        MemberOf: { Name: '' },
-        IsNew: true,
-        IsValid: false,
-        quickMenuItems: this.setDefaultMenuItems(),
-      };
-      const nextIndex = this.fieldsData?.length ? this.fieldsData?.length : 0;
-      if (this.fieldsData.length) {
-        this.fieldsData?.splice(nextIndex, 0, newRowBottom);
-      } else {
-        this.fieldsData.push(newRowBottom);
-      }
-      //let the new row load
-      of({})
-        .pipe(
-          delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-        )
-        .subscribe(() => {
-          const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${nextIndex + 1})`);
-          if (lastRow) {
-            lastRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
-          }
-        });
-    }
+  toggleBtnClick(fieldIndex, value) {
+    let Btn: string = 'btnName' + fieldIndex;
+    const btnSelct = `#${Btn}`;
+    const eleValue: HTMLElement = document.querySelector(btnSelct);
+    this.setFieldData(fieldIndex, 'isCustomize', value);
+    eleValue.click();
   }
-  addselected(rowIndex) {
-    if (this.FieldNameResponseTypeMandatoryCheck()) {
-      const newRowSelected = {
-        FieldID: this.generateUniqueFieldID(),
-        Criteria: '',
-        ResponseValidation: { OID: null, Name: '', Code: '' },
-        Active: true,
-        MemberOf: { Name: '' },
-        IsNew: true,
-        IsValid: false,
-        quickMenuItems: this.setDefaultMenuItems(),
-      };
-      this.fieldsData?.splice(rowIndex, 0, newRowSelected);
-
-      // Use RxJS 'of' and 'delay' operators to wait for the new row to be rendered
-      of({})
-        .pipe(delay(0))
-        .subscribe(() => {
-          const specificRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1})`);
-          if (specificRow) {
-            specificRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        });
+  setDefaultMenuItems(definitionGridData) {
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode);
+  }
+  /**
+   *
+   * @param index index to add new row
+   */
+  addNewRow(index) {
+    const newFieldID = this.generateUniqueFieldID();
+    if (this.fieldsTab?.value?.length) {
+      this.fieldsTab?.insert(index, this.populateDatatableForm());
+    } else {
+      this.fieldsTab.push(this.populateDatatableForm());
     }
+    this.setFieldData(index, 'FieldID', newFieldID);
+    this.setFieldData(index, 'Active', true);
+    this.handleRowButtonClick('save', true);
+    of({}) //Added another delay so that scrolling in the previous delay can be completed
+      .pipe(delay(0))
+      .subscribe(() => {
+        this.fieldTabService.focusFieldNameToSelectedRow(index);
+      });
+  }
+
+  scrollToSelectedRow(Index) {
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${Index})`);
+        if (lastRow) {
+          lastRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
   }
 
   checkDuplicateEntry(fieldObj) {
-    fieldObj.Criteria = fieldObj.Criteria.trim();
-    const matched =
-      this.fieldsData?.length > 1
-        ? this.fieldsData?.filter((rowData) => rowData?.Criteria?.toLowerCase() === fieldObj.Criteria?.toLowerCase())
-        : [];
-    if (matched.length > 1) {
-      const modalOptions = Utilities.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message:
-            fieldsTabComponentText.getModalOptionsMessage1 +
-            matched[1]?.Criteria +
-            fieldsTabComponentText.getModalOptionsMessage2,
-          icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
-          cancelstyle: 'btn-primary',
-          responseButtons: [],
-        },
-        'message-dialog'
-      );
-      if (fieldObj.FieldID) {
-        fieldObj.Criteria = this.previousFieldName;
+    if (fieldObj?.value?.Criteria !== '') {
+      const matched =
+        this.fieldsTab?.value?.length > 1
+          ? this.fieldsTab?.controls.filter(
+              (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
+            )
+          : [];
+      if (matched.length > 1) {
+        const message =
+          fieldsTabComponentText.getModalOptionsMessage1 +
+          matched[1]?.get('Criteria')?.value +
+          fieldsTabComponentText.getModalOptionsMessage2;
+        const modalOptions = this.modelWindow(message, false);
+
+        if (fieldObj?.get('FieldID')?.value) {
+          fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
+        } else {
+          matched[0]?.get('Criteria')?.setValue('');
+        }
+        this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        matched[0].Criteria = '';
+        if (fieldObj?.value?.Criteria !== '') {
+          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        }
       }
-      this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
-    } else {
-      this.updateFieldMemberOfListData(fieldObj.Criteria);
     }
   }
 
-  private FieldNameResponseTypeMandatoryCheck() {
-    let warningMessage: string = '';
-    const name = 'Name';
-    if (!this.fieldsData || !this.fieldsData?.length) {
-      return true;
-    }
-    for (let rowObj of this.fieldsData) {
-      if (!rowObj?.Criteria) {
-        warningMessage = fieldsTabComponentText.criteriaWarningMessage;
-      } else if (!rowObj?.ResponseValidation[name]) {
-        warningMessage = fieldsTabComponentText.responseWarningMessage;
-      }
-    }
-    if (warningMessage) {
-      const modalOptions = Utilities.getModalOptions<MessageComponent>(
-        {
-          title: 'Caution',
-          message: warningMessage,
-          icon: MessageIcon.warning,
-          cancelbuttontext: 'OK',
-          cancelstyle: 'btn-primary',
-          responseButtons: [],
-        },
-        'message-dialog'
-      );
-      this.mandatoryWarningModalRef = this.modalService.show(MessageComponent, modalOptions);
-    }
-    return warningMessage === '';
-  }
   /*
    * This method is used to return its RDE form or not
    * @param functionCode : MidasFunctioncode
    * @returns true or false based on form type
    */
   private isRDEForm(functionCode: string): boolean {
-    let isRDEForm: boolean = false;
-    if (
-      functionCode === MidasFunctions.RDEDR ||
-      functionCode === MidasFunctions.RDEEHE ||
-      functionCode === MidasFunctions.RDEDP
-    ) {
-      isRDEForm = true;
-    } else if (functionCode === MidasFunctions.ESD || functionCode === MidasFunctions.FD) {
-      isRDEForm = false;
-    }
-    return isRDEForm;
+    return this.fieldTabService.isRDEForm(functionCode);
   }
   /**
    * This method is used to hold previously selected response type
@@ -545,33 +629,45 @@ export class FieldsTabComponent
   getpreviousResponseType(previousValue) {
     this.previousResponseType = previousValue;
   }
+
+  private setClassUpdate(definitionGridData) {
+    return definitionGridData?.get('Criteria')?.invalid
+      ? 'trhasError pt-3 pb-0'
+      : this.isFieldNameDisabled(definitionGridData)
+      ? 'disabled'
+      : '';
+  }
   /**
    * This method is used to update response type
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData) {
-    this.updateFieldMemberOfListData(selectedRowData?.Criteria);
-    if (this.previousResponseType !== '' && ConditionalMemberOfTypes.includes(this.previousResponseType)) {
-      let isNoMemberOfAvailable =
-        this.fieldsData?.some(
-          (data) =>
-            data.MemberOf?.Name !== '' &&
-            selectedRowData.Criteria !== '' &&
-            data.MemberOf?.Name === selectedRowData.Criteria
-        ) ?? false;
-      if (isNoMemberOfAvailable) {
-        this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
+    if (selectedRowData?.get('Criteria')?.value !== '') {
+      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+    }
+
+    if (
+      this.previousResponseType !== '' &&
+      ConditionalMemberOfTypes?.includes(this.previousResponseType) &&
+      this.isItContainerField(selectedRowData)
+    ) {
+      this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
+    }
+
+    if (
+      this.formDefinitionService?.checkValidity(
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+        'ExcludeFromMandatory'
+      ) ||
+      this.disableRowForInfectionControlField(selectedRowData)
+    ) {
+      selectedRowData?.get('Mandatory')?.setValue(false);
+      selectedRowData?.get('Mandatory')?.disable();
+    } else {
+      if (!this.isItContainerField(selectedRowData)) {
+        selectedRowData?.get('Mandatory')?.enable();
       }
     }
-    if (this.formDefinitionService?.checkValidity(selectedRowData?.ResponseValidation?.Name, 'ExcludeFromMandatory')) {
-      this.updateMandatoryBasedOnResponseType(selectedRowData?.Criteria);
-    }
-    this.fieldsData.forEach((fieldData) => {
-      if (fieldData?.FieldID === selectedRowData?.FieldID) {
-        let indexNumber = fieldData?.quickMenuItems?.findIndex((menuItem) => menuItem.key === 'Customize');
-        fieldData.quickMenuItems[indexNumber].disabled = false;
-      }
-    });
   }
 
   /**
@@ -580,17 +676,12 @@ export class FieldsTabComponent
    * @param selectedRowData - Selected Row Data
    */
   showResponseTypeChangeWarning(previousResponseType, selectedRowData) {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Caution',
-        message: warningMessages.warningStart + selectedRowData?.Criteria + warningMessages.responseTypeChangeWarning,
-        icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
-      },
-      'message-dialog'
-    );
+    const message =
+      warningMessages.warningStart +
+      selectedRowData?.get('Criteria')?.value +
+      warningMessages.responseTypeChangeWarning;
+    const modalOptions = this.modelWindow(message, true);
+
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
@@ -602,12 +693,22 @@ export class FieldsTabComponent
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.removeMemberOfDataFromField(selectedRowData?.Criteria);
+            this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+            if (
+              this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
+              this.disableRowForInfectionControlField(selectedRowData)
+            ) {
+              selectedRowData?.get('Mandatory')?.disable();
+            } else {
+              selectedRowData?.get('Mandatory')?.enable();
+            }
           }
         } else {
-          this.fieldsData?.forEach((data) => {
-            if (data?.Criteria === selectedRowData?.Criteria) {
+          const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+          memberOfData?.forEach((data) => {
+            if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
               data.ResponseValidation.Name = previousResponseType;
+              selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
             }
           });
         }
@@ -625,6 +726,32 @@ export class FieldsTabComponent
         data.MemberOf = {};
       }
     });
+    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
+    memberOfData?.forEach((rowData, index) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
+        this.setFieldDataObject(index, 'MemberOf', 'Name', '');
+        this.setFieldDataObject(index, 'MemberOf', 'OID', '');
+        this.setFieldDataObject(index, 'MemberOf', 'Code', '');
+      }
+    });
+  }
+
+  /**
+   *
+   * @param index field controller index
+   * @param fieldName string to get field name
+   * @param objectName inner object name
+   * @param value particular controller value
+   */
+  private setFieldDataObject(index, fieldName, objectName, value) {
+    this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
+  }
+
+  /**
+   * @returns if the form in inquirymode it will return true else false
+   */
+  private isFormInquiryModeEnabled(): boolean {
+    return this.isInquiryMode;
   }
 
   /**
@@ -635,11 +762,12 @@ export class FieldsTabComponent
   isResponseTypeDisabled(fieldData): boolean {
     let isResponseDisable: boolean = false;
     isResponseDisable =
-      fieldData?.ReadOnly ||
+      fieldData?.get('Readonly')?.value ||
+      this.isFormInquiryModeEnabled() ||
       this.disableRowForInfectionControlField(fieldData) ||
-      (fieldData?.LocationToStore &&
+      (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
-          fieldData?.ResponseValidation?.Name,
+          fieldData?.get('ResponseValidation')?.get('Name')?.value,
           'ExcludeFromActiveResponseType'
         )) ||
       this.fieldFacilityCheckForRDE(fieldData);
@@ -664,8 +792,11 @@ export class FieldsTabComponent
    */
   private filterMemberOfDataList(selectedRowData) {
     if (selectedRowData && this.memberoFList?.length) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return this.formDefinitionService?.validateMemberOfList(selectedRowData, this.memberoFList, this.fieldsData);
+      return this.formDefinitionService?.validateMemberOfList(
+        selectedRowData,
+        this.memberoFList,
+        this.fieldsTab?.value
+      );
     }
   }
   /**
@@ -676,15 +807,19 @@ export class FieldsTabComponent
   private isMemberDisabled(selectedRowData) {
     if (
       this.disableRowForInfectionControlField(selectedRowData) ||
-      (selectedRowData?.LocationToStore &&
-        this.formDefinitionService?.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, this.fieldsData, 'GRID'))
+      (selectedRowData?.value?.LocationToStore &&
+        this.formDefinitionService?.isSelectedMemberOfIsGrid(
+          selectedRowData?.value?.MemberOf?.Name,
+          this.fieldsData,
+          'GRID'
+        )) ||
+      this.isFormInquiryModeEnabled()
     ) {
       return true;
     }
   }
   disableTooltip(elementRef) {
-    const element = elementRef?.querySelector('p-cellEditor');
-    return element?.offsetWidth >= element?.scrollWidth;
+    return this.fieldTabService.disableTooltip(elementRef);
   }
   /*
    * This method will be called when rows are reordered.
@@ -694,6 +829,7 @@ export class FieldsTabComponent
   onRowReorder(event) {
     // This line will update the selectedIndex when we select and drag it to another index.
     this.selectedIndex = event?.dropIndex;
+    this.editRow = this?.selectedIndex;
   }
   /**
    * This method is used to check whether the value exist in array or not
@@ -702,53 +838,137 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
-    return this.formDefinitionService?.checkValidity(resType, filterList);
-  }
-
-  /**
-   * This method is used to update mandatory status to false when response type is not support Mandatory
-   * @param fieldName : Field name of the particular selected row
-   */
-  private updateMandatoryBasedOnResponseType(fieldName: string) {
-    this.fieldsData?.forEach((data) => {
-      if (data?.Criteria === fieldName) {
-        data.Mandatory = false;
-      }
-    });
+    return this.isFormInquiryModeEnabled() || this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
   private isFieldNameDisabled(fieldRowData) {
-    return this.fieldFacilityCheckForRDE(fieldRowData);
+    return (
+      this.isFormInquiryModeEnabled() ||
+      this.fieldFacilityCheckForRDE(fieldRowData) ||
+      this.disableRowForInfectionControlField(fieldRowData)
+    );
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
-      fieldRowData?.Readonly ||
+      fieldRowData?.get('Readonly')?.value ||
+      this.isFormInquiryModeEnabled() ||
       this.disableRowForInfectionControlField(fieldRowData) ||
-      (this.isRDE && fieldRowData.LocationToStore && fieldRowData.Mandatory) ||
+      this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
   }
 
+  private isMandatoryFieldDisabled(rowData) {
+    return this.isFormInquiryModeEnabled() || this.checkRDEDBFormFields(rowData);
+  }
+
+  private checkRDEDBFormFields(rowData): boolean {
+    return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
+  }
+
   private fieldFacilityCheckForRDE(fieldRowData) {
-    return (
-      this.isRDE &&
-      fieldRowData?.Criteria === 'Facility' &&
-      fieldRowData?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT'
-    );
+    return this.isRDE && this.fieldTabService.fieldFacilityCheckForRDE(fieldRowData);
   }
 
   /**
    * This method is used to get the uniqueFieldID when we create a new row
    */
   generateUniqueFieldID() {
-    return this.formDefinitionService.ReturnMax(this.fieldsData);
+    return this.formDefinitionService.ReturnMax(this.fieldsTab.value);
   }
 
   private disableRowForInfectionControlField(rowData) {
-    let isFieldDisabled = false;
-    isFieldDisabled = this.isESD && rowData?.SystemField;
-    return isFieldDisabled;
+    return this.isESD && rowData?.value?.SystemField ? true : false;
+  }
+
+  get fieldsTab(): FormArray {
+    return this.theForm.get('fieldsTab') as FormArray;
+  }
+
+  populateDatatableForm(): FormGroup {
+    return this.fieldTabService.populateFieldTable();
+  }
+
+  private populateData() {
+    this.fieldsTab.controls = [];
+    this.fieldsData?.forEach((data, index) => {
+      if (data?.Criteria?.light !== 1) {
+        this.fieldsTab.push(this.populateDatatableForm());
+        this.fieldsTab?.controls[index].patchValue(data);
+        if (
+          this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
+          this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
+          this.isMandatoryFieldDisabled(this.fieldsTab?.controls[index])
+        ) {
+          this.fieldsTab?.controls[index]?.get('Mandatory')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Mandatory')?.enable();
+        }
+
+        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Active')?.enable();
+        }
+      }
+    });
+  }
+  /**
+   *
+   * @param index field controller index
+   * @param fieldName string to get field name
+   * @param value particular controller value
+   */
+  private setFieldData(index, fieldName, value) {
+    this.fieldsTab?.controls[index]?.get(fieldName)?.setValue(value);
+  }
+
+  /**
+   * This method is used to check whether chaining happen between member of
+   * @param selectedField - Selected row object
+   */
+  private isMemberChained(selectedField) {
+    let isMemberChained = true;
+
+    this.fieldsTab?.value?.forEach((data) => {
+      if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
+        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
+          isMemberChained = false;
+          const message =
+            selectedField?.get('Criteria')?.value +
+            ' cannot be a member of ' +
+            data?.Criteria +
+            ',' +
+            data?.Criteria +
+            ' already a member of ' +
+            selectedField?.get('Criteria')?.value;
+          const modalOptions = this.modelWindow(message, false);
+          modalOptions.ignoreBackdropClick = true;
+          this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+          this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+            if (this.responseTypeChangeModelRef) {
+              this.responseTypeChangeModelRef?.hide();
+
+              if (this.cancelSubscription) {
+                this.cancelSubscription?.unsubscribe();
+              }
+              selectedField.get('MemberOf')?.get('Name')?.setValue('');
+            }
+          });
+        }
+      }
+    });
+
+    if (isMemberChained) {
+      this.selectDeselectActiveItem(selectedField, true);
+    }
+  }
+  //Added Stoppropogation to stop click on Row Field to close the rowEdit State
+  stopPropogation(event, index): void {
+    if (index >= 0 && index === this.selectedIndex) {
+      event?.stopPropagation();
+    }
   }
 }

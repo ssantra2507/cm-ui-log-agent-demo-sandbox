@@ -69,6 +69,7 @@
                 class="w-100"
                 [displayFields]="['Code', 'Name']"
                 fieldLabelText="Diagnosis"
+                (keydown)="onKeyPress($event)"
               ></cm-dictionary>
             </div>
             <div
@@ -84,6 +85,7 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="Present On Admission"
+                (keydown)="onKeyPress($event)"
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
@@ -92,7 +94,7 @@
                 class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
-                data-toggle="dropdown"
+                data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
@@ -180,6 +182,7 @@
           [displayFields]="['Code', 'Name']"
           [displayBoth]="false"
           (changed)="onUIControlValueChange('DiagnosticOrders', $event)"
+          (keydown)="onKeyPress($event)"
         ></cm-dictionarymultr>
       </div>
     </div>

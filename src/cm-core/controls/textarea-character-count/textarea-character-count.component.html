@@ -1,0 +1,14 @@
+<ng-container [formGroup]="getChildControls()" spellcheck="true">
+  <textarea
+    formControlName="textareaChar"
+    [placeholder]="placeHolder"
+    (cut)="onCharupdates($event)"
+    (change)="onCharupdates($event)"
+    (paste)="onCharupdates($event)"
+    (input)="onCharupdates($event)"
+    (touch)="onCharupdates($event)"
+    (keyup)="onCharupdates($event)"
+    [maxlength]="maxlen"
+    class="disable-outline textarea-font"
+  ></textarea>
+</ng-container>

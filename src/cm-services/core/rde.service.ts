@@ -4,6 +4,7 @@ import { SelectItem } from 'primeng/api';
 import {
   CoreService as ApiCoreService,
   FileDictTerm,
+  FocusCriteriaDefnRDEMandatoryFields,
   RDEFormInfo,
   RDEParameters,
   RDEService,
@@ -12,7 +13,8 @@ import {
   UserFormGetParams,
 } from 'projects/cm-midas-api';
 import { UIUXSaveReturnValues } from 'projects/cm-midas-api/model/uIUXSaveReturnValues';
-import { BehaviorSubject, interval, Observable, of, Subscription } from 'rxjs';
+import { BehaviorSubject, interval, Observable, of, Subscription, switchMap } from 'rxjs';
+import { RDEFormTypeWithMandatory } from 'src/cm-model/form-definition';
 import { Patient } from 'src/cm-model/public-api';
 import { AuthenticationService, PatientService } from '../public-api';
 import { SessionStorageService } from './session-storage.service';
@@ -47,6 +49,7 @@ export class RdeService {
   private rdeFormStateParams$ = new BehaviorSubject<RdeFormStateParameters>(null);
   private _isRdeAccessLoaded = false;
   private _rdeFormName = '';
+  private _rdeFormMandatoryObj = {};
 
   /** Public Members */
 
@@ -404,5 +407,35 @@ export class RdeService {
       this.sessionStorage.setItem<RdeFormStateParameters>('RdeFormParams', rdeFormStateParams);
     }
     this.rdeFormStateParams$.next(rdeFormStateParams);
+  }
+
+  /**
+   * Get RDE form mandatory fields info from DB.
+   * @param RDETypeIndex
+   */
+
+  public getRDEFOrmMandatoryFields(RDETypeIndex: number): Observable<FocusCriteriaDefnRDEMandatoryFields> {
+    if (!this._rdeFormMandatoryObj[RDETypeIndex]) {
+      return this.apiRdeService.getUserFormDefnRDEMandGet(RDETypeIndex).pipe(
+        switchMap((data) => {
+          this._rdeFormMandatoryObj[RDETypeIndex] = data;
+          return of(data);
+        })
+      );
+    } else {
+      return of(this._rdeFormMandatoryObj[RDETypeIndex] as FocusCriteriaDefnRDEMandatoryFields);
+    }
+  }
+
+  /**
+   * Get RDE form mandatory fields based on RDE Type.
+   * @param functionCode
+   */
+
+  getRDEFormTypeMandatoryFields(functionCode) {
+    const resultData: FocusCriteriaDefnRDEMandatoryFields[] = RDEFormTypeWithMandatory[functionCode]
+      ? this._rdeFormMandatoryObj[RDEFormTypeWithMandatory[functionCode]]
+      : [];
+    return resultData;
   }
 }

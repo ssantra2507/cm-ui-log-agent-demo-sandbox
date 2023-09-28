@@ -82,6 +82,7 @@ import { SanitizeUrlPipe } from './pipes/safeUrl.pipe';
 import { FileViewerComponent } from './modal/fileviewer/fileviewer.component';
 import { UserFieldsDefinitionComponent } from './modal/user-fields-definition/user-fields-definition.component';
 import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-parameter-lookup.component';
+import { NumericOnlyDirective } from './directives/numeric-only.directive';
 
 /** CORE module used for common application functionality */
 @NgModule({
@@ -145,6 +146,7 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
     FileViewerComponent,
     UserFieldsDefinitionComponent,
     RdeParameterLookupComponent,
+    NumericOnlyDirective,
   ],
   imports: [
     CommonModule,
@@ -253,6 +255,8 @@ import { RdeParameterLookupComponent } from './modal/rde-parameter-lookup/rde-pa
     CommonIconsComponent,
     RemoveCharsPipe,
     SanitizeHtmlPipe,
+    ReactiveFormsModule,
+    NumericOnlyDirective,
   ],
   providers: [
     FormGroupDirective,
