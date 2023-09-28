@@ -230,6 +230,7 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
+    this.checkOrientation();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -406,7 +407,7 @@ export class FormDefinitionComponent
   scrollbarRDE = 'textarea-overflow';
 
   public applyChange(): void {
-    this.fieldsTabData = this.theForm?.value?.fieldsTab;
+    this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
     if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
@@ -562,8 +563,7 @@ export class FormDefinitionComponent
     });
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
-        this.openItemsService.removeItem(this.footerItemIndex);
-        this.router.navigate([decodeURIComponent(this.getReturnRoute())]);
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
   }
@@ -756,5 +756,13 @@ export class FormDefinitionComponent
   private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
     this.entryCode = EC;
     this.inquiryCode = IC;
+  }
+
+  //** This function toggles class(if needed) when we change orientation of Ipad */
+  private checkOrientation(): void {
+    const orientationChange = () => {
+      this.ToggleFormClass(0);
+    };
+    window.addEventListener('resize', orientationChange);
   }
 }

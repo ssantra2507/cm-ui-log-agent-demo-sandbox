@@ -88,7 +88,7 @@ export class FieldsTabComponent
   type: string = '';
   selectedTab = '';
   statuses: SelectItem[] = [];
-  memberoFList: SelectItem[] = [];
+  memberoFList = [];
   items: ISymplContextualMenuItem[] = [];
   dragging = false;
   fieldClassName: string;
@@ -236,6 +236,7 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
+    this.handleRowButtonClick('save');
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
@@ -282,6 +283,7 @@ export class FieldsTabComponent
     } else {
       if (
         selectedField?.value?.Active === false &&
+        selectedField?.value?.Criteria !== '' &&
         this.isItContainerField(selectedField) &&
         this.memberoFList?.includes(selectedField?.value?.Criteria)
       ) {
@@ -352,7 +354,10 @@ export class FieldsTabComponent
   }
   private activateDeactivate(selectedField, setValue) {
     this.fieldsTab?.controls?.forEach((rowData) => {
-      if (rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria) {
+      if (
+        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
+        rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
+      ) {
         rowData?.get('Active')?.setValue(setValue);
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           this.selectDeselectActiveItem(rowData, true);
@@ -364,6 +369,7 @@ export class FieldsTabComponent
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
+    console.log(memberOfData);
     memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
@@ -401,6 +407,7 @@ export class FieldsTabComponent
     this.checkValidTab();
     const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
     if (this.selectedField?.value?.ResponseValidation?.Name) {
@@ -498,12 +505,16 @@ export class FieldsTabComponent
         btuttonName += fieldIndex;
         let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
 
-        if (field?.get('Criteria')?.value !== '' && field?.get('ResponseValidation')?.get('Name')?.value !== '') {
+        if (
+          field?.get('Criteria')?.value !== '' &&
+          field?.get('ResponseValidation')?.get('Name')?.value !== '' &&
+          field?.get('Criteria')?.status !== 'INVALID'
+        ) {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
             ? btuttonNameElement?.parentElement?.parentElement?.classList?.remove('errordata')
             : '';
-          btuttonNameElement.click();
+          btuttonNameElement?.click();
         } else {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
@@ -518,12 +529,16 @@ export class FieldsTabComponent
         action === 'edit'
           ? 'btnEdit'
           : this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.value === '' ||
-            this.fieldsTab?.controls[this.selectedIndex]?.get('ResponseValidation')?.get('Name')?.value === ''
+            this.fieldsTab?.controls[this.selectedIndex]?.get('ResponseValidation')?.get('Name')?.value === '' ||
+            this.fieldsTab?.controls[this.selectedIndex]?.get('Criteria')?.status === 'INVALID'
           ? 'btnEdit'
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
+    }
+    if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) && isNewrow === false) {
+      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex);
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -918,8 +933,8 @@ export class FieldsTabComponent
     let isMemberChained = true;
 
     this.fieldsTab?.value?.forEach((data) => {
-      if (data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
-        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value) {
+      if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
+        if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
           const message =
             selectedField?.get('Criteria')?.value +
