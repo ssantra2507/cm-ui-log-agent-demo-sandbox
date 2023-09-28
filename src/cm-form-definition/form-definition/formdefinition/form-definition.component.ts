@@ -487,6 +487,7 @@ export class FormDefinitionComponent
         reviewDate: ['', [this.customValidators.dateSyntaxValidator()]],
       }),
       fieldsTab: new FormArray([]),
+      rdeSaveOptions: new FormGroup({}),
     });
   }
 

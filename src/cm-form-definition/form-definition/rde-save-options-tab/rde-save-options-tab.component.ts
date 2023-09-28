@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, OnInit } from '@angular/core';
+import { Component, ViewEncapsulation, OnInit, Input } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -15,6 +15,8 @@ export class RdeSaveOptionsTabComponent implements OnInit {
   InvalidUrl: boolean;
   enableCheck: boolean = true;
   showError: boolean;
+  @Input() rdeSaveForm: FormGroup;
+
   private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;
   public saveOptionForm = this.getDefaultFormDefinition();
@@ -39,6 +41,7 @@ export class RdeSaveOptionsTabComponent implements OnInit {
         value: 'MakeAnotherEntryCloseRDE',
       },
     ];
+    this.rdeSaveOptions.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
     this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
   }
 
@@ -54,7 +57,9 @@ export class RdeSaveOptionsTabComponent implements OnInit {
       }),
     });
   }
-
+  get rdeSaveOptions() {
+    return this.rdeSaveForm.get('rdeSaveOptions') as FormGroup;
+  }
   get textareaCharGroup() {
     return this.saveOptionForm.get('textareaCharGroup') as FormGroup;
   }
