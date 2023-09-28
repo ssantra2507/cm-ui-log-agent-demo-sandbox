@@ -329,7 +329,7 @@
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
                 <cm-app-rde-save-options-tab
-                  [theModel]=""
+                  [theModel]="rdesaveOptionsData"
                   [ngClass]="scrollbarRDE"
                   [rdeSaveForm]="theForm"
                 ></cm-app-rde-save-options-tab>

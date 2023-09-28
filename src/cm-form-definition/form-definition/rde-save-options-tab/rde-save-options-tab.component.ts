@@ -16,6 +16,7 @@ export class RdeSaveOptionsTabComponent implements OnInit {
   enableCheck: boolean = true;
   showError: boolean;
   @Input() rdeSaveForm: FormGroup;
+  @Input() theModel;
 
   private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;

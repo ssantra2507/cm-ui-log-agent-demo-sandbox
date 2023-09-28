@@ -78,6 +78,7 @@ export class FormDefinitionComponent
   public isEditBInfo: boolean = false;
   public defaultPromptWidth: number;
   public fieldsTabData;
+  public rdesaveOptionsData: [{}];
   /**type will find the form type eg: encounter,patient */
   public deftype: string;
   /**type will find the form type eg: encounter,patient */
@@ -408,6 +409,7 @@ export class FormDefinitionComponent
 
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    this.rdesaveOptionsData = this.theForm?.getRawValue()?.rdeSaveOptions;
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
     if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
@@ -533,6 +535,7 @@ export class FormDefinitionComponent
         this.isDirty = storedData.isDirty;
         this.userSelectedValue = storedData.formName;
         this.fieldsTabData = storedData.fielDataTable;
+        this.rdesaveOptionsData = storedData.rdeSaveOptions;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -663,6 +666,7 @@ export class FormDefinitionComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions,
     };
   }
 
