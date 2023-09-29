@@ -369,7 +369,6 @@ export class FieldsTabComponent
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
-    console.log(memberOfData);
     memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
@@ -417,7 +416,7 @@ export class FieldsTabComponent
         if (this.theType === 'Process') {
           this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
+            this.subtabList = this.subtabList?.filter((element) => element !== 'Lookup');
           }
         } else {
           this.subtabList =
@@ -425,7 +424,7 @@ export class FieldsTabComponent
               ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
               : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+            this.subtabList = this.subtabList?.filter((element) => element !== 'Explorer');
           }
         }
       } else {
@@ -607,7 +606,7 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (fieldObj?.value?.Criteria !== '') {
+        if (fieldObj?.value?.Criteria !== '' && this.previousFieldName === '') {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
