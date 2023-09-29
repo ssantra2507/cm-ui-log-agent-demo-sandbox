@@ -322,7 +322,10 @@
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
               <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
-                <cm-app-qualifying-criteria-tab [ngClass]="textareaQulifying"></cm-app-qualifying-criteria-tab>
+                <cm-app-qualifying-criteria-tab [ngClass]="txtareaQualifying"></cm-app-qualifying-criteria-tab>
+              </sympl-tab>
+              <sympl-tab *ngIf="isRDE" name="Description">
+                <cm-app-description-tab [ngClass]="txtareaQualifying"></cm-app-description-tab>
               </sympl-tab>
               <sympl-tab *ngIf="isFD" name="Form"> Form </sympl-tab>
               <sympl-tab *ngIf="isRDE || isEsd" name="Form"> <cm-app-forms-tab></cm-app-forms-tab> </sympl-tab>

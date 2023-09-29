@@ -1,18 +1,20 @@
 <form [formGroup]="theForm">
-  <div class="container-fluid pt-3 container-width over-flow-x-auto">
-    <div class="row mb-lg-md-sm-2 mt-1">
-      <div class="col-lg-1 col-md-12 control-line-height">
-        <label class="mb-0 labelStyle">Description:</label>
-      </div>
-      <div class="col-lg-11 col-md-12 pe-3">
-        <span class="anchor">
-          <cm-comment
-            ngDefaultControl
-            formControlName="Description"
-            id="Description"
-            [value]="description"
-          ></cm-comment>
-        </span>
+  <div class="p-3 pt-4 pr-2 pl-5 pb-0 p-md-3 pt-md-4 pr-md-2 pl-md-5 pb-md-0">
+    <cm-app-textarea-character-count
+      [formGroup]="textareaCharGroup"
+      [placeHolder]="'Use this form for reporting of all patient and non-patient fall events.'"
+      spellcheck="true"
+      (updateCharCount)="updateCharCount($event)"
+      class="bg-white form-area br-1 px-0 p-relative col-lg-6"
+    ></cm-app-textarea-character-count>
+    <span
+      *ngIf="textareaCharGroup.get('textareaChar').hasError('invalidCacheCharacters')"
+      class="text-invalid pt-0 ps-0"
+      >{{ ' Cannot contain ' + textareaCharGroup.get('textareaChar').errors['invalidCacheCharacters'] }}</span
+    >
+    <div class="row ps-0 counter-qualifying">
+      <div class="col-lg-13 col-md-13 ms-auto">
+        <span class="ps-md-0 ps-lg-0"> {{ charCounter }}</span>
       </div>
     </div>
   </div>
