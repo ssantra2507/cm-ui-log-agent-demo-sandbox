@@ -369,7 +369,6 @@ export class FieldsTabComponent
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
-    console.log(memberOfData);
     memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
@@ -607,7 +606,7 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (fieldObj?.value?.Criteria !== '') {
+        if (fieldObj?.value?.Criteria !== '' && this.previousFieldName === '') {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
