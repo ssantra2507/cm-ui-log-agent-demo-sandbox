@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ControlContainer, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { RulesService } from 'src/cm-services/core/rules.service';
 
 @Component({
   selector: 'cm-app-textarea-character-count',
@@ -14,7 +15,16 @@ export class TextareaCharacterCountComponent {
   private counter: string = `0/${this.maxlen} characters`;
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   @Input() placeHolder = '';
-  constructor(public controlContainer: ControlContainer) {}
+  constructor(public controlContainer: ControlContainer, private rulesService: RulesService) {
+    this.rulesService.getQualifyingCret().subscribe((data) => {
+      this.getChildControls().patchValue({
+        textareaChar: data,
+      });
+      if (data) {
+        this.viewDataCharcount(data);
+      }
+    });
+  }
 
   getChildControls() {
     return this.controlContainer.control as FormGroup;
@@ -22,6 +32,19 @@ export class TextareaCharacterCountComponent {
 
   onCharupdates(event) {
     this.updateCharacterCount(event);
+  }
+
+  private viewDataCharcount(textAreaValue) {
+    textAreaValue = textAreaValue.trim();
+    let regex = /^\s*$(?:\r\n?|\n)/gm;
+    let removeEmptyLines = textAreaValue.replace(regex, '');
+    this.getChildControls().patchValue({
+      textareaChar: removeEmptyLines,
+    });
+    const lineCount = removeEmptyLines?.match(/\n/g)?.length || 0;
+    this.characterCount = removeEmptyLines?.length;
+    this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
+    this.updateCharCount.emit(this.counter);
   }
 
   private updateCharacterCount(event) {
