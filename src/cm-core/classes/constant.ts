@@ -19,7 +19,7 @@ export class constantRDE {
     '(Mandatory) To select an existing RDE Definition, click the ellipsis button and select the RDE Definition you want to edit.';
   static patterns = 'Please enter only positive numbers';
   static required = 'Required';
-  static InvalidURL = 'Invalid URL';
+  static invalidURL = 'Invalid URL';
 }
 
 /** constants for RDE Parameter */
