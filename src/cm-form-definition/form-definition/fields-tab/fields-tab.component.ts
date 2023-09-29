@@ -416,7 +416,7 @@ export class FieldsTabComponent
         if (this.theType === 'Process') {
           this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
+            this.subtabList = this.subtabList?.filter((element) => element !== 'Lookup');
           }
         } else {
           this.subtabList =
@@ -424,7 +424,7 @@ export class FieldsTabComponent
               ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
               : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+            this.subtabList = this.subtabList?.filter((element) => element !== 'Explorer');
           }
         }
       } else {
