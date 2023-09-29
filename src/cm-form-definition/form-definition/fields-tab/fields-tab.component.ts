@@ -206,8 +206,8 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (SpecificRow as HTMLElement).click();
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (specificRow as HTMLElement).click();
       });
   }
   /**
@@ -568,8 +568,8 @@ export class FieldsTabComponent
       .pipe(delay(0))
       .subscribe(() => {
         // this.fieldTabService.focusFieldNameToSelectedRow(index);
-        const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
-        (SpecificRow as HTMLElement).click();
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
+        (specificRow as HTMLElement).click();
       });
   }
 
