@@ -94,6 +94,7 @@
         id="btndropdown"
         [searchable]="false"
         formControlName="RDESaveButtonDisplay"
+        [dropdownPosition]="isIOSDevice() && capturePotrait() ? 'bottom' : 'top'"
         [items]="searchSelectors"
         bindLabel="label"
         bindValue="value"
