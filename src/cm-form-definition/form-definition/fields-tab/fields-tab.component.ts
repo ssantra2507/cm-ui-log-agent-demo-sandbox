@@ -199,13 +199,15 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
+
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        this.fieldTabService?.focusFieldNameToSelectedRow(rowIndex + 1);
+        const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (SpecificRow as HTMLElement).click();
       });
   }
   /**
@@ -236,12 +238,10 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
-    this.handleRowButtonClick('save');
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
-    this.editRow = 0;
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -416,7 +416,7 @@ export class FieldsTabComponent
         if (this.theType === 'Process') {
           this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList?.filter((element) => element !== 'Lookup');
+            this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
           }
         } else {
           this.subtabList =
@@ -424,7 +424,7 @@ export class FieldsTabComponent
               ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
               : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList?.filter((element) => element !== 'Explorer');
+            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
           }
         }
       } else {
@@ -492,9 +492,6 @@ export class FieldsTabComponent
   }
 
   handleRowButtonClick(action, isNewrow: boolean = false) {
-    this.selectedIndex = this.fieldsTab?.value?.findIndex(
-      (row) => row?.FieldID === this?.selectedField?.value?.FieldID
-    );
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
       this.editRow = this?.selectedIndex;
     }
@@ -536,7 +533,11 @@ export class FieldsTabComponent
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
     }
-    if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) && isNewrow === false) {
+    if (
+      !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
+      isNewrow === false &&
+      action === 'edit'
+    ) {
       this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex);
     }
   }
@@ -563,11 +564,12 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
-    this.handleRowButtonClick('save', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
-        this.fieldTabService.focusFieldNameToSelectedRow(index);
+        // this.fieldTabService.focusFieldNameToSelectedRow(index);
+        const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
+        (SpecificRow as HTMLElement).click();
       });
   }
 

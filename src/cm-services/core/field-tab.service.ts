@@ -141,8 +141,6 @@ export class FieldTabService {
   }
 
   public focusFieldNameToSelectedRow(rowIndex) {
-    const SpecificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria`);
-    (SpecificRow as HTMLElement).click();
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
