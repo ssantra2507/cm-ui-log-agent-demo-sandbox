@@ -202,6 +202,7 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
+
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
@@ -253,7 +254,6 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
-    this.handleRowButtonClick('save');
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
@@ -510,9 +510,6 @@ export class FieldsTabComponent
   }
 
   handleRowButtonClick(action, isNewrow: boolean = false) {
-    this.selectedIndex = this.fieldsTab?.value?.findIndex(
-      (row) => row?.FieldID === this?.selectedField?.value?.FieldID
-    );
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
       this.editRow = this?.selectedIndex;
     }
@@ -585,7 +582,6 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
-    this.handleRowButtonClick('save', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {

@@ -9,6 +9,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formName: string;
   encounterOID: number;
   fielDataTable: [{}];
+  rdeSaveOptions: [{}];
 }
 
 export enum UFDTabs {
