@@ -10,6 +10,7 @@ import {
   OnDestroy,
   ViewChildren,
   QueryList,
+  AfterContentChecked,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -50,7 +51,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges, OnDestroy
+  implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
   responseTypeChangeModelRef: BsModalRef;
   cancelSubscription;
@@ -99,6 +100,8 @@ export class FieldsTabComponent
   private FunctionCode: string;
   rowCounters: object = {};
   editRow: number = 0;
+  newRowAdded: boolean = false;
+  cloneRowvar: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -209,6 +212,20 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement).click();
       });
+    this.cloneRowvar = true;
+  }
+
+  ngAfterContentChecked() {
+    if (this.isTabDevice) {
+      if (this.newRowAdded) {
+        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        this.newRowAdded = false;
+      }
+      if (this.cloneRowvar) {
+        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        this.cloneRowvar = false;
+      }
+    }
   }
   /**
    * This method is used to get the value of new copied Row and update the rowCounter.
@@ -221,7 +238,6 @@ export class FieldsTabComponent
     let count = 0;
     let copyrow;
     // Extract the text before the digits
-
     const match = originalRowName.match(/\d{2}$/);
     let rowName = originalRowName;
     if (match) {
@@ -242,6 +258,8 @@ export class FieldsTabComponent
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
+    //on deletion of row set SelectedField = none
+    this.selectedField = [];
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -538,7 +556,7 @@ export class FieldsTabComponent
       isNewrow === false &&
       action === 'edit'
     ) {
-      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex);
+      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -567,10 +585,10 @@ export class FieldsTabComponent
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
-        // this.fieldTabService.focusFieldNameToSelectedRow(index);
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
       });
+    this.newRowAdded = true;
   }
 
   scrollToSelectedRow(Index) {
