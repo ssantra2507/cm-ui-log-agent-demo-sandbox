@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation, OnInit, Input, OnChanges } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
 @Component({
@@ -26,7 +26,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   constantRDE = constantRDE;
   searchSelectors = [];
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
-
+  isIOSDevice = isIOSDevice;
   ngOnInit(): void {
     this.searchSelectors = [
       {
@@ -48,7 +48,13 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.handleUrlValidation();
     console.log(this.enableCheck);
   }
-
+  capturePotrait() {
+    if (window.innerWidth < window.innerHeight) {
+      return true;
+    } else {
+      return false;
+    }
+  }
   ngOnChanges(): void {
     if (this.theModel) {
       this.saveOptionForm.patchValue(this.theModel?.rdeSaveOptions);
