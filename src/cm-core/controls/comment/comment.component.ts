@@ -581,7 +581,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }
 
     if (index === -1) {
-      currentLength = this.commentForm.get('NewComment')?.value?.length;
+      currentLength = this.commentForm.get('NewComment')?.value?.length - 1;
       this.textOverflow = currentLength > startAmount;
     }
     return startAmount;
@@ -686,16 +686,16 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   /** cut method to change the char count in ipad */
-  @HostListener('window:input', ['$event.target'])
-  public cutCharChange($event) {
-    const textArea = $event?.target?.value;
-    const selectedText = textArea?.value?.substring(textArea?.selectionStart, textArea?.selectionEnd);
+  // @HostListener('window:input', ['$event.target'])
+  // public cutCharChange($event) {
+  //   const textArea = $event?.target?.value;
+  //   const selectedText = textArea?.value?.substring(textArea?.selectionStart, textArea?.selectionEnd);
 
-    // Use Clipboard API to write data to clipboard
-    navigator?.clipboard?.writeText(selectedText)?.then(() => {
-      // Remove the selected text from the textarea
-      textArea?.setRangeText('', textArea?.selectionStart, textArea?.selectionEnd, 'end');
-    });
-    this.cutChange.emit(this.counter);
-  }
+  //   // Use Clipboard API to write data to clipboard
+  //   navigator?.clipboard?.writeText(selectedText)?.then(() => {
+  //     // Remove the selected text from the textarea
+  //     textArea?.setRangeText('', textArea?.selectionStart, textArea?.selectionEnd, 'end');
+  //   });
+  //   this.cutChange.emit(this.counter);
+  // }
 }

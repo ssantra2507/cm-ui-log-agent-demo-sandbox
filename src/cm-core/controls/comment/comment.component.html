@@ -44,9 +44,6 @@
               (keyup)="onKeyUp()"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
-              (input)="onCharChange($event)"
-              (cut)="cutCharChange($event)"
-              (paste)="onCharChange($event)"
             ></textarea>
             <span
               *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
