@@ -10,6 +10,7 @@ import {
   OnDestroy,
   ViewChildren,
   QueryList,
+  AfterContentChecked,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -50,7 +51,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges, OnDestroy
+  implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
   responseTypeChangeModelRef: BsModalRef;
   cancelSubscription;
@@ -99,6 +100,8 @@ export class FieldsTabComponent
   private FunctionCode: string;
   rowCounters: object = {};
   editRow: number = 0;
+  newRowAdded: boolean = false;
+  cloneRowvar: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -199,14 +202,30 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
+
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        this.fieldTabService?.focusFieldNameToSelectedRow(rowIndex + 1);
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (specificRow as HTMLElement).click();
       });
+    this.cloneRowvar = true;
+  }
+
+  ngAfterContentChecked() {
+    if (this.isTabDevice) {
+      if (this.newRowAdded) {
+        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        this.newRowAdded = false;
+      }
+      if (this.cloneRowvar) {
+        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        this.cloneRowvar = false;
+      }
+    }
   }
   /**
    * This method is used to get the value of new copied Row and update the rowCounter.
@@ -219,7 +238,6 @@ export class FieldsTabComponent
     let count = 0;
     let copyrow;
     // Extract the text before the digits
-
     const match = originalRowName.match(/\d{2}$/);
     let rowName = originalRowName;
     if (match) {
@@ -236,12 +254,12 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
-    this.handleRowButtonClick('save');
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
-    this.editRow = 0;
+    //on deletion of row set SelectedField = none
+    this.selectedField = [];
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -369,7 +387,6 @@ export class FieldsTabComponent
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
-    console.log(memberOfData);
     memberOfData?.forEach((rowData, index) => {
       if (
         this.previousFieldName !== '' &&
@@ -417,7 +434,7 @@ export class FieldsTabComponent
         if (this.theType === 'Process') {
           this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Lookup');
+            this.subtabList = this.subtabList?.filter((element) => element !== 'Lookup');
           }
         } else {
           this.subtabList =
@@ -425,7 +442,7 @@ export class FieldsTabComponent
               ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
               : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
           if (this.type === 'GRID') {
-            this.subtabList = this.subtabList.filter((element) => element !== 'Explorer');
+            this.subtabList = this.subtabList?.filter((element) => element !== 'Explorer');
           }
         }
       } else {
@@ -451,6 +468,8 @@ export class FieldsTabComponent
     } else if (this.isESD) {
       this.formDefinitionService?.toggleAddAboveESD(true);
     }
+    //To remove last selectedIndex Value on unselection
+    this.selectedIndex = null;
   }
 
   getResponseTypes(definitionRowData) {
@@ -493,9 +512,6 @@ export class FieldsTabComponent
   }
 
   handleRowButtonClick(action, isNewrow: boolean = false) {
-    this.selectedIndex = this.fieldsTab?.value?.findIndex(
-      (row) => row?.FieldID === this?.selectedField?.value?.FieldID
-    );
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
       this.editRow = this?.selectedIndex;
     }
@@ -537,8 +553,12 @@ export class FieldsTabComponent
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
     }
-    if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) && isNewrow === false) {
-      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex);
+    if (
+      !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
+      isNewrow === false &&
+      action === 'edit'
+    ) {
+      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -549,7 +569,7 @@ export class FieldsTabComponent
     eleValue.click();
   }
   setDefaultMenuItems(definitionGridData) {
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode);
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE);
   }
   /**
    *
@@ -564,12 +584,13 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
-    this.handleRowButtonClick('save', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
-        this.fieldTabService.focusFieldNameToSelectedRow(index);
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
+        (specificRow as HTMLElement).click();
       });
+    this.newRowAdded = true;
   }
 
   scrollToSelectedRow(Index) {
@@ -607,7 +628,7 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (fieldObj?.value?.Criteria !== '') {
+        if (fieldObj?.value?.Criteria !== '' && this.previousFieldName === '') {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }

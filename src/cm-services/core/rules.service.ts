@@ -144,7 +144,7 @@ export class RulesService {
    */
   readonly completedStatus$ = this.completedStatus.asObservable();
 
-  private qualifyingCrtSub = new Subject<boolean>();
+  private qualifyingCrtSub = new Subject<string>();
 
   readonly qualifyingCrt$ = this.qualifyingCrtSub.asObservable();
 
