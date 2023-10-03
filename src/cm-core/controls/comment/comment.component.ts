@@ -580,7 +580,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }
 
     if (index === -1) {
-      currentLength = this.commentForm.get('NewComment')?.value?.length - 1;
+      currentLength = this.commentForm.get('NewComment')?.value?.length;
       this.textOverflow = currentLength > startAmount;
     }
     return startAmount;
