@@ -18,8 +18,9 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   promtWidth: number = 0;
   isAllowLastEntryData: boolean = false;
   isFocusDefinition: boolean = false;
-  focusRestrictionData: string;
+  focusRestrictionData: string = '';
   isRDE: boolean = false;
+  public bsModalRef: BsModalRef;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -56,14 +57,13 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       {
         title: 'Focus restrictions dictionary',
         cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'Select', value: 'Select', class: '' }],
       },
-      'focus-restriction-dialog'
+      'focus-restriction-dialog modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = false;
-
-    console.log('Hi clicled');
-    this.modalService.show(FocusRestrictionModalComponent, modalOptions);
+    const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
+    modalRef.content.passEntry.subscribe((data) => {
+      this.focusRestrictionData = data.DisplayValue;
+    });
   }
 }

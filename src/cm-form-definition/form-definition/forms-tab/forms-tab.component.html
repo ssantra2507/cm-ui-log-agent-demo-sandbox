@@ -10,4 +10,15 @@
       </div>
     </div>
   </div>
+
+  <div class="row pt-2 row-align" layout-align="center center">
+    <div class="col-8">
+      <div class="text-size pb-1 pl-2 pb-md-1 req_field">Focus Restriction:</div>
+      <div class="col-12 focus-definition pl-2" (click)="onClickFocusRestriction()">
+        <!-- <cm-text type="text" [value]="focusRestrictionData" readonly="true"> </cm-text> -->
+        <input type="text" class="number-input number-border" [placeholder]="''" [value]="focusRestrictionData" />
+        <i class="si-search focus-def-search"></i>
+      </div>
+    </div>
+  </div>
 </div>

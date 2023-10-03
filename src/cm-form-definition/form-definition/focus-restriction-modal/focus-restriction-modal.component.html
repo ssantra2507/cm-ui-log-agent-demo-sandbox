@@ -1,33 +1,46 @@
 <div class="container-fluid">
   <div class="row focus-restriction-modal-header">
-    <div class="col-9 fw-bold fs-xxl p-0 pb-2">Focus restrictions dictionary</div>
+    <div class="col-9 fw-bold fs-xxl p-0 pb-2">{{ title }}</div>
     <div class="col-3 focus-restriction-modal-close text-end p-0">
       <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Help">
         <i class="si-help-circle"></i>
       </button>
-      <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Close">
+      <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Close" (click)="close()">
         <i class="si-x"></i>
       </button>
     </div>
   </div>
-
+  <form [formGroup]="mform">
+    <div class="row my-3 p-0">
+      <div class="col-4" style="padding-left: 0px">
+        <label>Begin With</label>
+        <!-- <input type="text" [placeholder]="''" formControlName="Begin" /> -->
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
+      </div>
+      <div class="col-4">
+        <label>Contains</label>
+        <!-- <input type="text" [placeholder]="''" formControlName="contains" /> -->
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
+      </div>
+      <div class="col-4" style="padding-right: 0px">
+        <label>Search By</label>
+        <select class="form-control form-select fs-md select-height" (change)="onChangeDropDown($event)">
+          <option [value]="'none'">None</option>
+          <option *ngFor="let stat of dropDownValues" [value]="stat.option">{{ stat.name }}</option>
+        </select>
+      </div>
+    </div>
+  </form>
   <div class="row my-3 p-0">
-    <div class="col-4" style="padding-left: 0px">
-      <cm-text type="text" [paddingTextBox]="'p-2'" [value]="'One'" readonly="false"> </cm-text>
-    </div>
-    <div class="col-4">
-      <cm-text type="text" [paddingTextBox]="'p-2'" [value]="'Two'" readonly="false"> </cm-text>
-    </div>
-    <div class="col-4" style="padding-right: 0px">
-      <select class="form-control form-select fs-md select-padding status-control p-2" name="status">
-        <option>Name</option>
-      </select>
-    </div>
-  </div>
-
-  <div class="row my-3 p-0">
-    <div class="col-12 p-0">
-      <p-table [value]="tableData">
+    <div class="col-12 p-0 table-wrapper">
+      <p-table
+        [value]="tableData"
+        [id]="'modal-table'"
+        [scrollable]="true"
+        scrollHeight="300px"
+        selectionMode="single"
+        (onRowSelect)="onSelectRow($event)"
+      >
         <ng-template pTemplate="header">
           <tr>
             <th>Code</th>
@@ -35,24 +48,31 @@
             <th>Actions</th>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-product>
+        <ng-template pTemplate="body" let-tableValue>
+          <tr [pSelectableRow]="tableValue">
+            <td>{{ tableValue.Code }}</td>
+            <td>{{ tableValue.Description }}</td>
+            <td>
+              <sympl-icon-button id="editbasiclnk" name="si-edit si-sm"> </sympl-icon-button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage" let-columns>
           <tr>
-            <td>{{ product.code }}</td>
-            <td>{{ product.description }}</td>
-            <td></td>
+            <td class="no-record" [attr.colspan]="3">No records found</td>
           </tr>
         </ng-template>
       </p-table>
     </div>
   </div>
 
-  <div class="row p-0">
+  <!-- <div class="row p-0">
     <div class="col-7 p-0"></div>
     <div class="col-4 pr-2 p-0">
       <sympl-paginator page-size="10" total="100" current="1" compact="true" show-size-changer="false">
       </sympl-paginator>
     </div>
-  </div>
+  </div> -->
 
   <div class="col d-sm-flex d-xs-none d-md-flex height1"></div>
 
@@ -68,11 +88,24 @@
               </sympl-tertiary-button>
             </div>
             <div class="col-3 focus-text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
-              <sympl-secondary-button class="button-pad secondary" size="sm" text="Cancel" icon="" disabled="false">
+              <sympl-secondary-button
+                class="button-pad secondary"
+                size="sm"
+                [text]="cancelbuttontext"
+                icon=""
+                (click)="close()"
+                disabled="false"
+              >
               </sympl-secondary-button>
             </div>
             <div class="col-3 focus-text-right pr-0 pl-0 pt-3" style="padding-right: 0px">
-              <sympl-primary-button size="sm" text="Select" icon="" disabled="false"></sympl-primary-button>
+              <sympl-primary-button
+                size="sm"
+                text="Select"
+                icon=""
+                disabled="false"
+                (click)="onClickSelect()"
+              ></sympl-primary-button>
             </div>
           </div>
         </div>
