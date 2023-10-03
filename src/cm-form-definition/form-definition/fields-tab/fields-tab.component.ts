@@ -468,6 +468,8 @@ export class FieldsTabComponent
     } else if (this.isESD) {
       this.formDefinitionService?.toggleAddAboveESD(true);
     }
+    //To remove last selectedIndex Value on unselection
+    this.selectedIndex = null;
   }
 
   getResponseTypes(definitionRowData) {
