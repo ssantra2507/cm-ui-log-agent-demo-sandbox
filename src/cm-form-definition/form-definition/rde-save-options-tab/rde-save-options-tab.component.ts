@@ -3,6 +3,7 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-rde-save-options-tab',
@@ -15,6 +16,10 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   InvalidUrl: boolean;
   enableCheck: boolean = false;
   showError: boolean;
+  PasteEvent: boolean = false;
+  isTabdevice: boolean;
+  checkboxContainer: string = '';
+  customLinkURL: string = '';
   @Input() rdeSaveForm: FormGroup;
   @Input() theModel;
 
@@ -25,8 +30,11 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDE;
   searchSelectors = [];
-  constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
+  constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {
+    this.isTabdevice = isIOSDevice();
+  }
   isIOSDevice = isIOSDevice;
+
   ngOnInit(): void {
     this.searchSelectors = [
       {
@@ -46,7 +54,13 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
 
     this.handleUrlValidation();
-    console.log(this.enableCheck);
+    if (this.isTabdevice) {
+      this.checkboxContainer = '';
+      this.customLinkURL = '';
+    } else {
+      this.checkboxContainer = 'checkbox-text-web';
+      this.customLinkURL = 'customLinkWidth-web';
+    }
   }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
@@ -59,6 +73,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     if (this.theModel) {
       this.saveOptionForm.patchValue(this.theModel?.rdeSaveOptions);
       this.enableCheck = this.theModel?.rdeSaveOptions.appendCheckbox;
+      console.log(this.enableCheck);
     }
     this.handleUrlValidation();
     this.showError = true;
@@ -74,7 +89,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       textareaCharGroup: this.fb.group({
         textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
       }),
-      appendCheckbox: new FormControl(false),
+      appendCheckbox: new FormControl(''),
     });
   }
   get rdeSaveOptions() {
@@ -103,5 +118,15 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
   checkbox(event) {
     this.saveOptionForm.get('appendCheckbox').setValue(event.currentTarget.checked);
+  }
+
+  handlePaste() {
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        this.handleUrlValidation();
+      });
   }
 }
