@@ -577,7 +577,6 @@ export class FieldsTabComponent
     eleValue.click();
     this.customizedRow = fieldIndex;
     this.isCustomize = value;
-    console.log(value);
   }
   setDefaultMenuItems(definitionGridData) {
     return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE);
