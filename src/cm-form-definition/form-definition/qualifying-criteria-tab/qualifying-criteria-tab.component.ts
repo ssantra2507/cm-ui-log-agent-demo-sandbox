@@ -16,23 +16,17 @@ export class QualifyingCriteriaTabComponent implements OnChanges {
   @Input() placeHolder: string;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
   spellCheckerInit = false;
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
       this.theForm.get('qualifyingCriteria')?.patchValue(this.theModel);
     }
-  }
-
-  get qualifyingC() {
-    return this.theForm.get('qualifyingTab') as FormGroup;
   }
   updateCharCount($event) {
     this.charCounter = $event;
   }
   /** check spelling */
   checkSpelling() {
-    if (!this.spellCheckerInit) {
-      Utilities.refreshKeyotiControls();
-      this.spellCheckerInit = true;
-    }
+    Utilities.refreshKeyotiControls();
   }
 }
