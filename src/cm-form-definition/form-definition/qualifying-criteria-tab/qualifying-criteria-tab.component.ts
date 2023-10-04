@@ -1,5 +1,5 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
@@ -7,29 +7,23 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   templateUrl: './qualifying-criteria-tab.component.html',
   styleUrls: ['./qualifying-criteria-tab.component.scss'],
 })
-export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
+export class QualifyingCriteriaTabComponent implements OnChanges {
   @Input() description: string;
   private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;
-  theForm = this.getDefaultFormDefinition();
+  @Input() theModel;
+  @Input() theForm: FormGroup;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
   spellCheckerInit = false;
-  ngOnInit(): void {}
+
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes?.description && this.description) {
-      this.theForm.get('qualifyingCriteria').setValue(this.description);
+    if (changes?.theModel) {
+      this.theForm.get('qualifyingCriteria')?.patchValue(this.theModel);
     }
   }
-  protected getDefaultFormDefinition(): FormGroup {
-    return this.fb.group({
-      qualifyingCriteria: new FormControl(''),
-      textareaCharGroup: this.fb.group({
-        textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      }),
-    });
-  }
-  get textareaCharGroup() {
-    return this.theForm.get('textareaCharGroup') as FormGroup;
+
+  get qualifyingC() {
+    return this.theForm.get('qualifyingTab') as FormGroup;
   }
   updateCharCount($event) {
     this.charCounter = $event;
