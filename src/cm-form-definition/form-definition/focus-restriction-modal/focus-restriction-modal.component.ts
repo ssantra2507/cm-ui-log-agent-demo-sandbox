@@ -1,10 +1,9 @@
 import { Component, OnInit, ViewEncapsulation, Input, Output, EventEmitter } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictDisplayFields } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictionaryObject } from 'projects/cm-midas-api';
 import { debounceTime } from 'rxjs';
-import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { ModalResponseButton } from 'src/cm-core/classes/utilities';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 
 @Component({
@@ -27,10 +26,10 @@ export class FocusRestrictionModalComponent implements OnInit {
   protected selectedDropValue = DictDisplayFields.DefaultValue;
   protected beginValue = '';
   protected containsValue = '';
-  @Output() passEntry: any = new EventEmitter();
-  protected mform: FormGroup;
+  @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
+  protected modalForm: FormGroup;
   protected securityCheck: boolean;
-  @Input() user;
+
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
@@ -38,7 +37,7 @@ export class FocusRestrictionModalComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    this.mform = new FormGroup({
+    this.modalForm = new FormGroup({
       Begin: new FormControl(),
       contains: new FormControl(),
       searchBy: new FormControl(),
@@ -53,54 +52,42 @@ export class FocusRestrictionModalComponent implements OnInit {
         }
       });
 
-    this.mform
+    this.modalForm
       .get('Begin')
       .valueChanges.pipe(debounceTime(500))
       .subscribe((data) => {
         this.beginValue = data;
-        const searchQuery = this.buildSearchQuery();
+        const searchQuery = this.buildSearchValue();
         this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
       });
-    this.mform
+    this.modalForm
       .get('contains')
       .valueChanges.pipe(debounceTime(500))
       .subscribe((data) => {
         this.containsValue = data;
-        console.log('contains', data);
 
-        const searchQuery = this.buildSearchQuery();
+        const searchQuery = this.buildSearchValue();
         this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-        console.log('containsValue', this.containsValue);
       });
-    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
-    console.log(this.securityCheck);
+    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FRRES', true, false, false);
   }
 
-  private buildSearchQuery(): string {
-    let searchQuery = '';
+  private buildSearchValue(): string {
+    let searchValue = '';
     if (this.beginValue) {
-      searchQuery = this.beginValue.trim();
+      searchValue = this.beginValue.trim();
     }
     if (this.containsValue) {
       if (!this.containsValue.startsWith('[')) {
-        searchQuery += '[';
+        searchValue += '[';
       }
-      searchQuery += this.containsValue.trim();
+      searchValue += this.containsValue.trim();
     }
 
-    return searchQuery;
+    return searchValue;
   }
 
-  private checkInputStatus() {
-    if (this.beginValue !== '') {
-      this.dictonaryLookServiceCall(this.beginValue, DictDisplayFields.DefaultValue);
-    }
-    if (this.containsValue !== '') {
-      this.dictonaryLookServiceCall(this.containsValue, DictDisplayFields.DefaultValue);
-    }
-  }
-
-  dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
@@ -121,13 +108,13 @@ export class FocusRestrictionModalComponent implements OnInit {
       });
   }
 
-  onSelectRow(event) {
+  protected onSelectRow(event) {
     this.selectedRowValue = event.data;
   }
 
-  onChangeDropDown(event) {
+  protected onChangeDropDown(event) {
     this.selectedDropValue = event.target.value;
-    const searchQuery = this.buildSearchQuery();
+    const searchQuery = this.buildSearchValue();
     if (event.target.value !== 'none') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
     } else {
@@ -141,7 +128,7 @@ export class FocusRestrictionModalComponent implements OnInit {
     this.close();
   }
 
-  public close(): void {
+  protected close(): void {
     this.modalRef.hide();
   }
 }
