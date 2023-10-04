@@ -683,9 +683,9 @@ export class FieldsTabComponent
       this.fieldsData.length === 0
     ) {
       const message =
-        warningMessages?.computaionstart +
+        warningMessages?.computaionStart +
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value +
-        warningMessages?.computaion;
+        warningMessages?.computaionChangeWarning;
       const modalOptions = this.modelWindow(message, false);
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
