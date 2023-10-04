@@ -556,15 +556,14 @@ export class FieldsTabComponent
     let allowfocus = true;
     let focusIndex = 0;
     const focusedElement = document?.querySelector(':focus');
-    allowfocus = focusedElement && focusedElement.tagName === 'I' ? false : true;
+    allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
       action === 'edit' &&
       allowfocus === true
     ) {
-      this.editRow = this.selectedIndex;
-      focusIndex = this.selectedIndex;
+      this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
     }
