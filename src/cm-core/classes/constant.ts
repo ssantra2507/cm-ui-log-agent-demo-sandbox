@@ -126,7 +126,7 @@ export class warningMessages {
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionstart = 'Cannot enter a ';
-  static computaion = ' entry for a new Focus Definition Save the Focus Definition first';
+  static computaion = ' entry for a new Focus Definition save the Focus Definition first';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1:
