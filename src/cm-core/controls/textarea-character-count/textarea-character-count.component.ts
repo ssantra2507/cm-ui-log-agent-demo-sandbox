@@ -445,6 +445,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
           newComment = lines.join('\n');
         }
       }
+      this.viewDataCharcount(newComment);
       this.commentForm.get('NewComment').setValue(newComment);
     }
   }
@@ -684,6 +685,15 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
       this.counter = `${this.characterCount}/${this.maxlen} characters`;
     }
     this.changed.emit(this.value);
+    this.updateCharCount.emit(this.counter);
+  }
+  private viewDataCharcount(textAreaValue) {
+    textAreaValue = textAreaValue.trim();
+    let regex = /^\s*$(?:\r\n?|\n)/gm;
+    let removeEmptyLines = textAreaValue.replace(regex, '');
+    const lineCount = removeEmptyLines?.match(/\n/g)?.length || 0;
+    this.characterCount = removeEmptyLines?.length;
+    this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
     this.updateCharCount.emit(this.counter);
   }
 }
