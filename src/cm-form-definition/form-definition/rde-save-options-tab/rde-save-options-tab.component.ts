@@ -30,6 +30,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDE;
   searchSelectors = [];
+  checkedCheckbox: boolean;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {
     this.isTabdevice = isIOSDevice();
   }
@@ -72,10 +73,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   ngOnChanges(): void {
     if (this.theModel) {
       this.saveOptionForm.patchValue(this.theModel?.rdeSaveOptions);
-      this.enableCheck = this.theModel?.rdeSaveOptions.appendCheckbox;
-      console.log(this.enableCheck);
+      this.checkedCheckbox = this.theModel?.rdeSaveOptions.appendCheckbox;
     }
-    this.handleUrlValidation();
     this.showError = true;
   }
 
@@ -107,8 +106,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
     const URL = Utilities?.isValidURL(enteredValue);
     this.enableCheck = !URL;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    URL ? this.saveOptionForm.get('appendCheckbox').enable() : this.saveOptionForm.get('appendCheckbox').disable();
     if (URL === false && enteredValue) {
       this.InvalidUrl = true;
     } else {
