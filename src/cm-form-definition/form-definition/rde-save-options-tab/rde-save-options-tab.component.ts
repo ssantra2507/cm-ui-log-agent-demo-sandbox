@@ -17,7 +17,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   enableCheck: boolean = false;
   showError: boolean;
   PasteEvent: boolean = false;
-  isTabdevice: boolean;
   checkboxContainer: string = '';
   customLinkURL: string = '';
   @Input() rdeSaveForm: FormGroup;
@@ -31,9 +30,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   constantRDE = constantRDE;
   searchSelectors = [];
   checkedCheckbox: boolean;
-  constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {
-    this.isTabdevice = isIOSDevice();
-  }
+  constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
   isIOSDevice = isIOSDevice;
 
   ngOnInit(): void {
@@ -55,13 +52,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
 
     this.handleUrlValidation();
-    if (this.isTabdevice) {
-      this.checkboxContainer = '';
-      this.customLinkURL = '';
-    } else {
-      this.checkboxContainer = 'checkbox-text-web';
-      this.customLinkURL = 'customLinkWidth-web';
-    }
+    this.classToggleRDE(this.isIOSDevice());
   }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
@@ -69,6 +60,10 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     } else {
       return false;
     }
+  }
+  classToggleRDE(tabdevice) {
+    this.checkboxContainer = tabdevice ? '' : 'checkbox-text-web';
+    this.customLinkURL = tabdevice ? '' : 'customLinkWidth-web';
   }
   ngOnChanges(): void {
     if (this.theModel) {
