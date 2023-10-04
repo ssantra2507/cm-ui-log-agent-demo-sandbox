@@ -1,5 +1,6 @@
 import { Component, ViewEncapsulation, OnInit, Input, OnChanges } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -54,6 +55,13 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     } else {
       return false;
     }
+  }
+  Closedropdown(select: NgSelectComponent) {
+    select.close();
+  }
+  onResize(orentation, select) {
+    select.close();
+    console.log(orentation);
   }
   ngOnChanges(): void {
     if (this.theModel) {

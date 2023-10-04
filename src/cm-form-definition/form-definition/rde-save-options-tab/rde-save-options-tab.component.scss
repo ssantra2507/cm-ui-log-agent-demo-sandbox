@@ -73,7 +73,7 @@
   position: relative;
   box-shadow: 0 3px 6px #00000029 !important;
   color: var(--alloy-alias-color-text-midtone) !important;
-  margin-bottom: 3px !important;
+  margin-bottom: 1px !important;
   margin-top: 1px !important;
 }
 
@@ -81,10 +81,9 @@
   height: calc(100vh - 23.7rem) !important;
 }
 .buttondropdown {
-  width: 100% !important;
+  max-width: 100% !important;
   padding-left: 16px;
-  padding-right: 7.5px !important;
-  padding-bottom: 28px;
+  padding-bottom: 52px;
   resize: none;
   color: var(--alloy-alias-color-text-midtone) !important;
 
@@ -98,6 +97,11 @@
     background-repeat: no-repeat;
     background-size: 20px 20.5px;
   }
+}
+.DropdowncustomLink.ng-dropdown-panel.ng-select-top{
+  border-top-right-radius: 0px !important;
+  border-top-left-radius: 0px !important;
+  border-bottom-color:none !important;
 }
 .DropdowncustomLink {
   border: 1px solid var(--alloy-alias-color-border-default) !important;
