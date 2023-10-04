@@ -2,10 +2,8 @@
   <div class="p-3 pt-4 pr-2 pl-5 pb-0 p-md-3 pt-md-4 pr-md-2 pl-md-5 pb-md-0">
     <cm-app-textarea-character-count
       formControlName="qualifyingCriteria"
-      [placeHolder]="'Add the qualifying criteria for your focus study'"
-      spellcheck="true"
+      [placeHolder]="placeHolder"
       (updateCharCount)="updateCharCount($event)"
-      (changed)="checkSpelling()"
       class="bg-white form-area br-1 px-0 p-relative col-lg-6"
     ></cm-app-textarea-character-count>
     <div class="row ps-0 counter-qualifying">

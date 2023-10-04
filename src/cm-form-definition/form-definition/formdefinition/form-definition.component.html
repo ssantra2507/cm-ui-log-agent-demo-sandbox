@@ -324,6 +324,7 @@
               <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
                 <cm-app-qualifying-criteria-tab
                   [theModel]="qualifyingCriteria"
+                  [placeHolder]="'Add the qualifying criteria for your focus study'"
                   [theForm]="theForm.get('qualifyingTab')"
                   [ngClass]="txtareaQualifying"
                 ></cm-app-qualifying-criteria-tab>
@@ -332,6 +333,7 @@
                 <cm-app-qualifying-criteria-tab
                   [theModel]="qualifyingCriteria"
                   [theForm]="theForm.get('qualifyingTab')"
+                  [placeHolder]="'Use this form for reporting of all patient and non-patient fall events.'"
                   [ngClass]="txtareaQualifying"
                 ></cm-app-qualifying-criteria-tab>
               </sympl-tab>

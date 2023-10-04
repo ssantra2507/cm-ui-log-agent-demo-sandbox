@@ -13,9 +13,9 @@ export class QualifyingCriteriaTabComponent implements OnChanges {
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() theModel;
   @Input() theForm: FormGroup;
+  @Input() placeHolder: string;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
   spellCheckerInit = false;
-
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
       this.theForm.get('qualifyingCriteria')?.patchValue(this.theModel);
