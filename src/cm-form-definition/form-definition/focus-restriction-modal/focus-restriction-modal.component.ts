@@ -29,7 +29,7 @@ export class FocusRestrictionModalComponent implements OnInit {
   protected containsValue = '';
   @Output() passEntry: any = new EventEmitter();
   protected mform: FormGroup;
-  value: string = '';
+  protected securityCheck: boolean;
   @Input() user;
   constructor(
     private dictionaryService: DictionaryService,
@@ -60,13 +60,6 @@ export class FocusRestrictionModalComponent implements OnInit {
         this.beginValue = data;
         const searchQuery = this.buildSearchQuery();
         this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-
-        // console.log('Begin', data);
-        // this.beginValue = '';
-        // this.beginValue = this.containsValue ? `${data}` + '[' + this.containsValue : data;
-        // console.log('beginValue', this.beginValue);
-
-        // this.dictonaryLookServiceCall(this.beginValue, this.selectedDropValue);
       });
     this.mform
       .get('contains')
@@ -74,22 +67,13 @@ export class FocusRestrictionModalComponent implements OnInit {
       .subscribe((data) => {
         this.containsValue = data;
         console.log('contains', data);
-        // if (data === '') {
-        //   this.containsValue = '';
-        //   this.checkInputStatus();
-        // } else {
-        //   this.containsValue = '';
-        //   this.containsValue = this.beginValue ? this.beginValue + `[${data}` : `[${data}`;
-        //   this.dictonaryLookServiceCall(this.containsValue, this.selectedDropValue);
-        // }
+
         const searchQuery = this.buildSearchQuery();
         this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
         console.log('containsValue', this.containsValue);
       });
-
-    // console.log(
-    //   this.authenticationService.hasFunctionOrWorklistFunctionSecurity(, true, false, false)
-    // );
+    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
+    console.log(this.securityCheck);
   }
 
   private buildSearchQuery(): string {

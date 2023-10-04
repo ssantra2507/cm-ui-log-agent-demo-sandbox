@@ -1,9 +1,11 @@
 @import 'src/cm-app/variables.scss';
 
 .focus-restriction-dialog {
-  max-width: 611px !important;
+  max-width: 660px !important;
   .modal-content {
     padding: 16px;
+    resize: none;
+    border-radius: 10px 10px 10px 10px !important;
   }
   .focus-restriction-modal-header {
     border-bottom: 1px solid #c0c7cf !important;
@@ -30,6 +32,18 @@
   .table-wrapper {
     min-height: 300px;
   }
+  #modal-table {
+    ::-webkit-scrollbar {
+      width: 13px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      border-radius: 0px;
+    }
+    .p-datatable-wrapper {
+      overflow-x: hidden;
+    }
+  }
   #modal-table .p-datatable-thead > tr > th {
     font-weight: 700;
     font-size: 12px;
@@ -53,6 +67,10 @@
     td {
       padding: 12px 8px 8px 8px !important;
     }
+    td > div {
+      width: 420px;
+      word-wrap: break-word;
+    }
     .no-record {
       text-align: center;
     }
@@ -62,20 +80,9 @@
     background: $table-hover-color !important;
   }
 
-  .search-filter input {
-    font-size: 14px;
-    border-radius: 2px !important;
-    width: 98%;
-    padding: 5px;
-    color: $table-edit_content-color;
-    border: 1px solid $table-edit-item-border !important;
-    height: 34px;
-    box-shadow: none;
-  }
-
   .select-height {
     height: 32px;
-    padding-bottom: 0px !important;
+    padding-top: 0px !important;
   }
 
   .Search {

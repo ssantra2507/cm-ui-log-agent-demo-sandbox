@@ -18,21 +18,55 @@
 }
 
 .focus-definition {
+  border: 0.063rem solid var(--alloy-alias-color-border-default) !important;
+  border-radius: 2px !important;
+  display: inline-block;
+  padding: 3px 20px 4px 3px;
+  height: 27px;
   input {
-    height: 27px !important;
+    height: auto;
     width: 100%;
-    border: 0.063rem solid var(--alloy-alias-color-border-default) !important;
-    border-radius: 2px !important;
+    border: 0;
+    background: transparent;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    -ms-appearance: none;
+    -o-appearance: none;
+    appearance: none;
   }
+  input:focus {
+    outline: 0;
+  }
+
   .si-search:before {
     width: 16px !important;
   }
   .focus-def-search {
-    bottom: 22px;
-    left: 26.7em;
+    top: 2px;
+    width: 0px;
     height: 16px !important;
   }
   &:before {
     width: 16px !important;
   }
+}
+
+input[type='checkbox'] {
+  accent-color: $checkbox-active-color;
+}
+
+.checkboxinput {
+  margin-left: 10px !important;
+}
+
+.checkbox-input-style {
+  width: 18px;
+  height: 18px;
+}
+
+.checkbox-label-style {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-default);
+  margin-left: 8px;
 }
