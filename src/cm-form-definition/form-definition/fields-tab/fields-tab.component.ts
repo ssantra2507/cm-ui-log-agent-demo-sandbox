@@ -688,12 +688,12 @@ export class FieldsTabComponent
         warningMessages?.computaionChangeWarning;
       const modalOptions = this.modelWindow(message, false);
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.previousResponseType
-        ? selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType)
-        : selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
+      if (this.previousResponseType) {
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType);
+      } else {
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
+      }
     }
-
     if (
       this.formDefinitionService?.checkValidity(
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
