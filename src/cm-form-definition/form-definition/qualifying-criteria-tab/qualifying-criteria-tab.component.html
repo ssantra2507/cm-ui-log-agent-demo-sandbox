@@ -5,6 +5,7 @@
       [placeHolder]="'Add the qualifying criteria for your focus study'"
       spellcheck="true"
       (updateCharCount)="updateCharCount($event)"
+      (changed)="checkSpelling()"
       class="bg-white form-area br-1 px-0 p-relative col-lg-6"
     ></cm-app-textarea-character-count>
     <span

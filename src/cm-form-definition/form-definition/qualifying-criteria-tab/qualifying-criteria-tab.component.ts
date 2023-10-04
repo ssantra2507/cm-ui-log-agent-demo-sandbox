@@ -1,5 +1,6 @@
 import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 @Component({
   selector: 'cm-app-qualifying-criteria-tab',
@@ -12,7 +13,7 @@ export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
   public charCounter: string = `0/${this.maxlen} characters`;
   theForm = this.getDefaultFormDefinition();
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
-
+  spellCheckerInit = false;
   ngOnInit(): void {}
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.description && this.description) {
@@ -32,5 +33,12 @@ export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
   }
   updateCharCount($event) {
     this.charCounter = $event;
+  }
+  /** check spelling */
+  checkSpelling() {
+    if (!this.spellCheckerInit) {
+      Utilities.refreshKeyotiControls();
+      this.spellCheckerInit = true;
+    }
   }
 }
