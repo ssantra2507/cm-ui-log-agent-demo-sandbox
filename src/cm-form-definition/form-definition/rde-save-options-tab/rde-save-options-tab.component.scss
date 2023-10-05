@@ -3,6 +3,9 @@
 .customLinkWidth {
   width: calc(100% - 11.75rem) !important;
 }
+.customLinkWidth-web {
+  width: calc(100% - 11.2rem) !important;
+}
 .Subheading-head {
   font-size: 16px;
   font-weight: 700;
@@ -205,4 +208,8 @@
     left: 1.1rem;
     top: 0rem;
   }
+}
+
+.checkbox-text-web {
+  right: 0.5rem;
 }

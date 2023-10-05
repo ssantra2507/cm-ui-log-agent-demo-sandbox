@@ -33,12 +33,12 @@
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
+          [ngClass]="customLinkURL"
           formControlName="URLinput"
           label="URLinput"
           placeholder="https://www.symplr.com"
           value=""
           [setTooltip]="false"
-          (keyup)="handleUrlValidation()"
           (onblur)="showError = true"
           (onfocus)="showError = false"
           [cmclass]="InvalidUrl && showError ? 'input-invalid' : 'linkInput'"
@@ -48,14 +48,17 @@
         <span class="text-invalid-error position-absolute d-flex" *ngIf="InvalidUrl && showError">
           <div class="invalid-text">{{ constantRDE.invalidURL }}</div>
         </span>
-        <div class="align-items-center checkbox-text fieldTab-custom-checkbox-style text-center">
+        <div
+          class="align-items-center checkbox-text fieldTab-custom-checkbox-style text-center"
+          [ngClass]="checkboxContainer"
+        >
           <label class="checkboxinput pt-1 pl-2 pb-0 pr-3 mr-1 d-flex" for="Append-Pt.name">
             <input
               class="checkbox-size custom-control-input form-check-input"
               type="checkbox"
               name="Append-Pt.name"
               id="Append-Pt.name"
-              value=""
+              [checked]="checkedCheckbox"
               (change)="checkbox($event)"
               [disabled]="enableCheck"
             />
@@ -87,7 +90,7 @@
       </div>
     </div>
     <div class="buttondropdown pt-1 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
-      <div class=" Subheading pb-1 btnheading">Buttons</div>
+      <div class="Subheading pb-1 btnheading">Buttons</div>
       <div class="DropdowncustomLink" (window:resize)="onResize($event, ButtonSelectdropdown)">
         <ng-select
           #ButtonSelectdropdown
