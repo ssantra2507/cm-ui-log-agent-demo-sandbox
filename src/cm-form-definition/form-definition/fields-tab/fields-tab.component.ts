@@ -203,15 +203,17 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
-
+    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    let focusIndex = rowIndex + 2;
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${focusIndex}) td.p-criteria`);
         (specificRow as HTMLElement).click();
+        this.fieldTabService.focusFieldNameToSelectedRow(rowIndex, this.isTabDevice);
       });
     this.cloneRowvar = true;
   }
@@ -556,12 +558,16 @@ export class FieldsTabComponent
     let allowfocus = true;
     let focusIndex = 0;
     const focusedElement = document?.querySelector(':focus');
-    allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
+    if (this.cloneRowvar === true) {
+      allowfocus = true;
+    } else {
+      allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
+    }
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
       action === 'edit' &&
-      allowfocus === true
+      allowfocus
     ) {
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
