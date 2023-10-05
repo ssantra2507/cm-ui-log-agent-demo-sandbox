@@ -21,8 +21,8 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { of } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
+import { of } from 'rxjs';
 
 /** component declaration for the dictionary common control */
 @Component({
@@ -44,7 +44,6 @@ import { UIControlComponent } from '../uicontrol.component';
 export class TextareaCharacterCountComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
-
   /** Override may change as viewonly changes */
   public originalOverride: boolean;
 
@@ -339,9 +338,11 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   public onKeyUp(): void {
     this.changed.emit();
-    setTimeout(() => {
-      this.validated.emit(this.commentForm.valid);
-    }, 10);
+    of({})
+      .pipe(delay(10))
+      .subscribe(() => {
+        this.validated.emit(this.commentForm.valid);
+      });
   }
 
   public onValueChange(): void {
@@ -375,13 +376,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     } else {
       this.counter = `${this.characterCount}/${this.maxlen} characters`;
     }
-    of({})
-      .pipe(delay(10))
-      .subscribe(() => {
-        if (this.commentForm?.get('NewComment')) {
-          this.value = this.commentForm.get('NewComment')?.value;
-        }
-      });
     this.updateCharCount.emit(this.counter);
   }
 

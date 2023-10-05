@@ -19,7 +19,7 @@
                 'textarea-default': !commentsCSS
               }"
               [rows]="commentRows"
-              (keyUp)="onKeyUp()"
+              (keyup.space)="onKeyUp()"
               (change)="onValueChange()"
               [placeholder]="placeHolder"
               (input)="onCharupdates($event)"
