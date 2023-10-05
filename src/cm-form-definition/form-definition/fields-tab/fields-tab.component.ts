@@ -102,6 +102,7 @@ export class FieldsTabComponent
   editRow: number = 0;
   newRowAdded: boolean = false;
   cloneRowvar: boolean = false;
+  customizedRow: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -552,12 +553,19 @@ export class FieldsTabComponent
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
     }
+    let allowfocus = true;
+    let focusIndex = 0;
+    const focusedElement = document?.querySelector(':focus');
+    allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
-      action === 'edit'
+      action === 'edit' &&
+      allowfocus === true
     ) {
-      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+      this.editRow = focusIndex = this.selectedIndex;
+      focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+      this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -566,6 +574,8 @@ export class FieldsTabComponent
     const eleValue: HTMLElement = document.querySelector(btnSelct);
     this.setFieldData(fieldIndex, 'isCustomize', value);
     eleValue.click();
+    this.customizedRow = fieldIndex;
+    this.isCustomize = value;
   }
   setDefaultMenuItems(definitionGridData) {
     return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE);
