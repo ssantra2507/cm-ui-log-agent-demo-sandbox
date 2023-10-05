@@ -60,7 +60,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   }
   onResize(orentation, select) {
     select.close();
-    console.log(orentation);
   }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
