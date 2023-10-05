@@ -83,7 +83,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       textareaCharGroup: this.fb.group({
         textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
       }),
-      appendCheckbox: new FormControl(''),
+      appendCheckbox: new FormControl(false),
     });
   }
   get rdeSaveOptions() {
