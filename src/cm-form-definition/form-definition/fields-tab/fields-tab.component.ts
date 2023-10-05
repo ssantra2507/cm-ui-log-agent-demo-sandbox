@@ -684,7 +684,26 @@ export class FieldsTabComponent
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
     }
-
+    if (
+      this.formDefinitionService?.checkValidity(
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+        'ExcludeFromNew'
+      ) &&
+      this.fieldsTab?.get('LocationToStore')?.value === undefined &&
+      this.fieldsData.length === 0
+    ) {
+      const message =
+        warningMessages?.computaionStart +
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value +
+        warningMessages?.computaionChangeWarning;
+      const modalOptions = this.modelWindow(message, false);
+      this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
+      if (this.previousResponseType) {
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType);
+      } else {
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
+      }
+    }
     if (
       this.formDefinitionService?.checkValidity(
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
