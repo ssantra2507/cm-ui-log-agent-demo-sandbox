@@ -21,8 +21,8 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { UIControlComponent } from '../uicontrol.component';
 import { of } from 'rxjs';
+import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the dictionary common control */
 @Component({

@@ -1,9 +1,9 @@
 <form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div id="{{ this.id }}">
-    <div #newCommentView *ngIf="!viewonly && !disabled" class="row">
+    <div #newCommentView class="row">
       <div class="col">
         <div class="anchor">
-          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-2">
+          <div class="new-comment-non-secure new-comment pe-2">
             <textarea
               #inp
               #textarea
