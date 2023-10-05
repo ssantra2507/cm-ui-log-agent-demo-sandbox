@@ -1,7 +1,7 @@
 import { Component, OnInit, ViewEncapsulation, Input, Output, EventEmitter } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictDisplayFields, DictionaryObject } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
 import { debounceTime } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
@@ -19,7 +19,7 @@ export class FocusRestrictionModalComponent implements OnInit {
     { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
   ];
-  protected tableData;
+  protected tableData: DictLookupResults[];
   protected noRecord: boolean;
   protected selectedRowValue;
   protected selectedField;
@@ -45,7 +45,7 @@ export class FocusRestrictionModalComponent implements OnInit {
     this.dictionaryService
       .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction }, false)
       .subscribe((response) => {
-        if (response.Results.Dict.length > 0) {
+        if (response?.Results?.Dict?.length > 0) {
           this.tableData = response.Results.Dict;
         } else {
           this.noRecord = true;
@@ -69,7 +69,7 @@ export class FocusRestrictionModalComponent implements OnInit {
         const searchQuery = this.buildSearchValue();
         this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
       });
-    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FRRES', true, false, false);
+    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
   }
 
   private buildSearchValue(): string {
@@ -99,7 +99,7 @@ export class FocusRestrictionModalComponent implements OnInit {
         false
       )
       .subscribe((response) => {
-        if (response.Results.Dict.length !== 0) {
+        if (response?.Results?.Dict?.length !== 0) {
           this.tableData = response.Results.Dict;
         } else {
           this.tableData = [];
