@@ -15,14 +15,14 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { filter } from 'rxjs/operators';
+import { delay, filter } from 'rxjs/operators';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { AuthenticationService } from 'src/cm-services/public-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponent } from '../uicontrol.component';
+import { of } from 'rxjs';
 
 /** component declaration for the dictionary common control */
 @Component({
@@ -84,14 +84,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
     NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
-    OldComment: this.fb.array([
-      this.fb.group({
-        Header: '',
-        OriginalHeader: '',
-        CommentText: ['', [this.customValidators.noInvalidCacheCharacters()]],
-        OriginalText: '',
-      }),
-    ]),
   });
 
   /** fullheight allows for a custom care management class. */
@@ -235,14 +227,12 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
    * @param customValidators - The custom validators class
-   * @param authenticationService - AuthenticationService for user credentialling
    * @param commonProperties is the instance of CommonPropertiesService
    * @param ngZone is the instance of ngZone
    */
   constructor(
     private fb: UntypedFormBuilder,
     private customValidators: CMValidators,
-    private authenticationService: AuthenticationService,
     private commonProperties: CommonPropertiesService,
     private ngZone: NgZone,
     public rulesService: RulesService,
@@ -323,15 +313,10 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
       return;
     }
 
-    const ref = this.commentForm.get('OldComment') as UntypedFormArray;
     if (this.firstTime === undefined) {
       this.commentForm.get('NewComment')?.setValue('');
     }
-    if (!fullText || fullText === '') {
-      ref.clear();
-    }
     let newComment = '';
-    ref.clear();
     if (fullText) {
       const lines = fullText.split('\n');
       if (lines) {
@@ -360,7 +345,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   }
 
   public onValueChange(): void {
-    let startAmount = 32500;
+    const startAmount = 32500;
     if (this.commentForm?.get('NewComment')?.value === '') {
       this.valueChange = true;
     }
@@ -390,11 +375,16 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     } else {
       this.counter = `${this.characterCount}/${this.maxlen} characters`;
     }
+    of({})
+      .pipe(delay(10))
+      .subscribe(() => {
+        if (this.commentForm?.get('NewComment')) {
+          this.value = this.commentForm.get('NewComment')?.value;
+        }
+      });
     this.updateCharCount.emit(this.counter);
-    if (this.commentForm?.get('NewComment')) {
-      this.value = this.commentForm.get('NewComment')?.value;
-    }
   }
+
   private viewDataCharcount(textAreaValue) {
     textAreaValue = textAreaValue.trim();
     let regex = /^\s*$(?:\r\n?|\n)/gm;
