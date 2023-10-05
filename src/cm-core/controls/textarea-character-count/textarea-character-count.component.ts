@@ -14,15 +14,15 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, Validators, AbstractControl } from '@angular/forms';
 import { delay, filter } from 'rxjs/operators';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { UIControlComponent } from '../uicontrol.component';
 import { of } from 'rxjs';
+import { UIControlComponent } from '../uicontrol.component';
 
 /** component declaration for the dictionary common control */
 @Component({
@@ -82,7 +82,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
-    NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
+    NewComment: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
   });
 
   /** fullheight allows for a custom care management class. */
@@ -346,15 +346,11 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   }
 
   public onValueChange(): void {
-    const startAmount = 32500;
-    if (this.commentForm?.get('NewComment')?.value === '') {
-      this.valueChange = true;
-    }
     if (
       this.commentForm?.get('NewComment')?.value !== '' &&
-      this.commentForm?.get('NewComment')?.value?.length >= startAmount
+      this.commentForm?.get('NewComment')?.value?.length >= this.maxlen
     ) {
-      const newComment = this.commentForm?.get('NewComment')?.value?.substring(0, startAmount);
+      const newComment = this.commentForm?.get('NewComment')?.value?.substring(0, this.maxlen);
       this.commentForm?.get('NewComment')?.setValue(newComment);
     }
   }
@@ -387,5 +383,8 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     this.characterCount = removeEmptyLines?.length;
     this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
     this.updateCharCount.emit(this.counter);
+  }
+  public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
   }
 }
