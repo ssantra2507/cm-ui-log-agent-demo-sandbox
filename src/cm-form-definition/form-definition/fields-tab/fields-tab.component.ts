@@ -103,6 +103,7 @@ export class FieldsTabComponent
   newRowAdded: boolean = false;
   cloneRowvar: boolean = false;
   customizedRow: number;
+  rowClone: boolean;
 
   constructor(
     protected modalService: BsModalService,
@@ -203,7 +204,8 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
-
+    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    this.rowClone = true;
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
@@ -212,6 +214,7 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement).click();
+        this.fieldTabService.focusFieldNameToSelectedRow(rowIndex, this.isTabDevice);
       });
     this.cloneRowvar = true;
   }
@@ -556,7 +559,12 @@ export class FieldsTabComponent
     let allowfocus = true;
     let focusIndex = 0;
     const focusedElement = document?.querySelector(':focus');
-    allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
+    if (this.rowClone === true) {
+      allowfocus = true;
+      this.rowClone = false;
+    } else {
+      allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
+    }
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
