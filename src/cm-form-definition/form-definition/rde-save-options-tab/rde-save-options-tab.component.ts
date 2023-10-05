@@ -3,7 +3,6 @@ import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { delay, of } from 'rxjs';
 
 @Component({
   selector: 'cm-app-rde-save-options-tab',
@@ -53,6 +52,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
     this.handleUrlValidation();
     this.classToggleRDE(this.isIOSDevice());
+    this?.saveOptionForm?.get('URLinput')?.valueChanges.subscribe(() => this.handleUrlValidation());
   }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
@@ -110,15 +110,5 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
   checkbox(event) {
     this.saveOptionForm.get('appendCheckbox').setValue(event.currentTarget.checked);
-  }
-
-  handlePaste() {
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        this.handleUrlValidation();
-      });
   }
 }
