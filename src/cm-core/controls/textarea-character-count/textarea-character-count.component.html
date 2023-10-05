@@ -1,10 +1,7 @@
 <form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div id="{{ this.id }}">
-    <!-- New Comment -->
     <div #newCommentView *ngIf="!viewonly && !disabled" class="row">
       <div class="col">
-        <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
-        <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
         <div class="anchor">
           <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-2">
             <textarea
@@ -23,7 +20,7 @@
               }"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
-              (change)="onValueChange(seq)"
+              (change)="onValueChange()"
               [placeholder]="placeHolder"
               (input)="onCharupdates($event)"
             ></textarea>
@@ -49,27 +46,6 @@ once the form is saved."
           length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
         >
       </div>
-    </div>
-    <!-- Inquiry Mode Comment -->
-    <div *ngIf="getOldComment().length < 1 && disabled">
-      <textarea
-        class="form-control w-100"
-        [maxlength]="32500"
-        formControlName="NewComment"
-        id="newComment_{{ this.id }}_{{ spellCheckID }}"
-        spellcheck="false"
-        [class]="commentsCSS"
-        [ngClass]="{
-          'form-icon-field-invalid': !commentsCSS && commentForm.get('NewComment').invalid,
-          'textarea-default': !commentsCSS
-        }"
-        [rows]="commentRows"
-        readonly="true"
-        (keyup)="onKeyUp()"
-        (change)="onValueChange(seq)"
-        [placeholder]="placeHolder"
-        (input)="onCharupdates($event)"
-      ></textarea>
     </div>
   </div>
 </form>

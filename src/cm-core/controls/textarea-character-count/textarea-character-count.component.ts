@@ -1,69 +1,3 @@
-// import { Component, EventEmitter, Input, Output } from '@angular/core';
-// import { ControlContainer, FormGroup } from '@angular/forms';
-// import { Utilities } from 'src/cm-core/classes/utilities';
-// import { RulesService } from 'src/cm-services/core/rules.service';
-
-// @Component({
-//   selector: 'cm-app-textarea-character-count',
-//   templateUrl: './textarea-character-count.component.html',
-//   styleUrls: ['./textarea-character-count.component.scss'],
-// })
-// export class TextareaCharacterCountComponent {
-//   private characterCount: number = 0;
-//   public maxlen: number = 32500;
-//   private constLen: number = this.maxlen;
-//   private counter: string = `0/${this.maxlen} characters`;
-//   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
-//   @Input() placeHolder = '';
-//   constructor(public controlContainer: ControlContainer, private rulesService: RulesService) {
-//     this.rulesService.getQualifyingCret().subscribe((data) => {
-//       this.getChildControls().patchValue({
-//         textareaChar: data,
-//       });
-//       if (data) {
-//         this.viewDataCharcount(data);
-//       }
-//     });
-//   }
-
-//   getChildControls() {
-//     return this.controlContainer.control as FormGroup;
-//   }
-
-//   onCharupdates(event) {
-//     this.updateCharacterCount(event);
-//   }
-
-//   private viewDataCharcount(textAreaValue) {
-//     textAreaValue = textAreaValue.trim();
-//     let regex = /^\s*$(?:\r\n?|\n)/gm;
-//     let removeEmptyLines = textAreaValue.replace(regex, '');
-//     this.getChildControls().patchValue({
-//       textareaChar: removeEmptyLines,
-//     });
-//     const lineCount = removeEmptyLines?.match(/\n/g)?.length || 0;
-//     this.characterCount = removeEmptyLines?.length;
-//     this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
-//     this.updateCharCount.emit(this.counter);
-//   }
-
-//   private updateCharacterCount(event) {
-//     const textareaValue = event?.target?.value;
-//     this.characterCount = textareaValue?.length;
-//     if (Utilities.isIPadScreen(window.outerWidth)) {
-//       event.target.value = textareaValue.replace(/\n+/g, '\n');
-//       this.characterCount = event?.target?.value?.length;
-//       const lineCount = textareaValue?.match(/\n/g)?.length || 0;
-//       this.maxlen = this.constLen + lineCount;
-//       this.characterCount += (textareaValue.match(/\n/g) || []).length;
-//       this.counter = `${this.characterCount - lineCount}/${this.constLen} characters`;
-//     } else {
-//       this.counter = `${this.characterCount}/${this.maxlen} characters`;
-//     }
-//     this.updateCharCount.emit(this.counter);
-//   }
-// }
-
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -80,7 +14,7 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, FormArray } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { filter } from 'rxjs/operators';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -396,284 +330,36 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     if (!fullText || fullText === '') {
       ref.clear();
     }
-    if (this.secure) {
-      let newComment = '';
-      if (fullText?.charCodeAt(0) === 4) {
-        const lines = fullText.split('\n');
-        for (let ii = 1; ii < lines.length; ii++) {
-          if (lines[ii].substr(0, 4) === '--- ') {
-            fullText = lines[ii];
-            for (let i2 = ii; i2 < lines.length; i2++) {
-              fullText += '\n' + lines[i2];
-            }
-            break;
-          } else {
-            if (newComment !== '') {
-              newComment += '\n';
-            }
-            newComment += lines[ii];
-          }
+    let newComment = '';
+    ref.clear();
+    if (fullText) {
+      const lines = fullText.split('\n');
+      if (lines) {
+        if (lines[0].charCodeAt(0) === 4) {
+          lines[0] = lines[0].substr(1);
         }
-        this.commentForm.get('NewComment').setValue(newComment);
-      } else if (fullText?.trim() !== '' && !fullText?.includes('---')) {
-        let newComment1 = '';
-        ref.clear();
-        if (fullText) {
-          const lines = fullText.split('\n');
-          if (lines) {
-            if (lines[0].charCodeAt(0) === 4) {
-              lines[0] = lines[0].substr(1);
-            }
-            newComment1 = lines.join('\n');
-          }
-        }
-        this.commentForm.get('NewComment').setValue(newComment1);
-      }
 
-      if (fullText && fullText !== '' && this.firstTime === undefined) {
-        if (!fullText.includes('Risk Comments') || !fullText.includes('Other Outcomes')) {
-          if (fullText.substr(0, 4) !== '--- ') {
-            fullText = '';
-          }
-        }
-        let header = '';
-        let areaText = '';
-        let count = -1;
-        if (this.firstTime === undefined) {
-          this.firstTime = true;
-          this.headers = new Array();
-          this.comments = new Array();
-        }
-        ref.clear();
-        if (fullText) {
-          const lines = fullText.split('\n');
-          for (let line of lines) {
-            const line1 = line.trim();
-            if (line.substr(0, 3) === '---') {
-              if (areaText.trim() !== '') {
-                count++;
-                if (this.firstTime) {
-                  if (!this.headers[count]) {
-                    this.headers[count] = header;
-                  }
-                  if (!this.comments[count]) {
-                    this.comments[count] = areaText;
-                  }
-                }
-                ref.push(
-                  this.fb.group({
-                    Header: header,
-                    OriginalHeader: this.headers[count],
-                    CommentText: [areaText, this.customValidators.noInvalidCacheCharacters()],
-                    OriginalText: this.comments[count],
-                  })
-                );
-                areaText = '';
-              }
-              header = line1.split('---')[1];
-            } else {
-              if (areaText !== '') {
-                areaText += '\n';
-              }
-              areaText += line1;
-            }
-          }
-          if (areaText.trim() !== '') {
-            count++;
-            if (this.firstTime) {
-              if (!this.headers[count]) {
-                this.headers[count] = header;
-              }
-              if (!this.comments[count]) {
-                this.comments[count] = areaText;
-              }
-            }
-            ref.push(
-              this.fb.group({
-                Header: header,
-                OriginalHeader: this.headers[count],
-                CommentText: [areaText, this.customValidators.noInvalidCacheCharacters()],
-                OriginalText: this.comments[count],
-              })
-            );
-          }
-        }
-        this.firstTime = false;
+        newComment = lines.join('\n');
       }
-    } else {
-      let newComment = '';
-      ref.clear();
-      if (fullText) {
-        const lines = fullText.split('\n');
-        if (lines) {
-          if (lines[0].charCodeAt(0) === 4) {
-            lines[0] = lines[0].substr(1);
-          }
-
-          newComment = lines.join('\n');
-        }
-      }
-      this.commentForm.get('NewComment').setValue(newComment);
-      this.viewDataCharcount(newComment);
     }
+    this.commentForm.get('NewComment').setValue(newComment);
+    this.viewDataCharcount(newComment);
   }
 
-  /** toggleTextArea: open only the requested area
-   * it also call Keyoti spell checker to enable it for newly visible Textareas
-   * @param index - number - The index in the text array to toggle
-   */
-  protected toggleTextArea(index: number): void {
-    this.valueChange = true;
-    this.onChangeFn(this.value);
-    this.changed.emit(this.value);
-    document.getElementById('Old_' + this.id + '_Text_' + index).style.display = 'none';
-    document.getElementById('Old_' + this.id + '_' + index).style.display = 'inline';
-    Utilities.refreshKeyotiControls();
-  }
-
-  /** getDisplayText - Display text
-   * @param item is the current object
-   * @returns the display text for the current object
-   */
-  protected getDisplayText(item): string {
-    let text: string = item.controls.CommentText.value;
-    text = text.replace(/\n/g, '<br/>');
-    return text;
-  }
-
-  /** updateValues - On blur of any component, rebuild the storable image */
   protected updateValues(): void {
-    if (this.secure) {
-      this.firstTime = false;
-      const timestamp = this.getTimeStamp();
-      let username = 'anonymous';
-      let spacer = '';
-      if (this.commonProperties.getMidasUser()) {
-        const user = this.authenticationService.getUser();
-        username = user.Code !== 'RRDE' ? user.Name : user.Employee.Name;
-      }
-      let newVal = '';
-      // This section pre-pends a control character to the "new comment".
-      // The Cache code ensures that this particular control character can never occur in the value of the comment.
-      // This control character signals to the Secure Comment initializer that we have entered a new comment.
-      // This is necessary to detect unsaved changes when switching between tabs in a form.
-      // Before saving the Secure Comment, this control character needs to be removed (if present).
-      if (this.commentForm.get('NewComment').value !== '') {
-        this.valueChange = true;
-        newVal = newVal + String.fromCharCode(4) + '--- ' + timestamp + ' by ' + username + ' ---\n';
-        newVal += this.commentForm.get('NewComment').value.trim();
-        spacer = '\n\n';
-      }
-      if (this.valueChange) {
-        // Something has changed at some point, either in the old comments or in the new comments.
-        const ref = this.commentForm.get('OldComment') as UntypedFormArray;
-        for (let control of ref.controls) {
-          newVal += spacer;
-          let hdr = control.get('OriginalHeader').value;
-          if (control.get('CommentText').value.trim() !== control.get('OriginalText').value.trim()) {
-            hdr = hdr.split(' -')[0];
-            hdr += ' - updated by ' + username + ' ' + timestamp;
-          }
-          newVal += '--- ' + hdr + ' ---\n';
-          newVal += control.get('CommentText').value.trim();
-          spacer = '\n\n';
-        }
-        this.value = newVal;
-      }
-    } else {
-      if (this.commentForm.get('NewComment')) {
-        this.value = this.commentForm.get('NewComment').value;
-      }
+    if (this.commentForm.get('NewComment')) {
+      this.value = this.commentForm.get('NewComment').value;
     }
   }
 
-  /** getTimeStamp - Timestamp for additions and modifications
-   * @return string - The Timestamp as a string
-   */
-  private getTimeStamp(): string {
-    const now = new Date();
-    let timestamp = now.getMonth() + 1 + '/' + now.getDate() + '/' + now.getFullYear();
-    let hour = now.getHours();
-    let ampm = 'AM';
-    if (hour === 0) {
-      hour = 12;
-    } else {
-      if (hour > 11) {
-        hour -= 12;
-        ampm = 'PM';
-      }
-    }
-    const minutes = now.getMinutes();
-    let hourString = '' + hour;
-    if (hourString.length < 2) {
-      hourString = '0' + hourString;
-    }
-    let minuteString = '' + minutes;
-    if (minuteString.length < 2) {
-      minuteString = '0' + minuteString;
-    }
-    timestamp = timestamp + ' ' + hourString + ':' + minuteString + ' ' + ampm;
-    return timestamp;
-  }
-
-  /** Determine whether the specified text-area is visible
-   * @param: index of text-area
-   * @returns: flag that indicates whether the box is visible
-   */
-  protected isBoxVisible(index: number): boolean {
-    let isVisible = false;
-    const box = document.getElementById('Old_' + this.id + '_' + index);
-    if (box) {
-      if (box.style.display === 'inline') {
-        isVisible = true;
-      }
-    }
-    return isVisible;
-  }
-
-  /** gets the old comment form array
-   * @return FormArray to match the OldComment
-   */
-  public getOldComment(): UntypedFormArray {
-    return this.commentForm.get('OldComment') as UntypedFormArray;
-  }
-
-  /** Determine whether there are any comments
-   *  if not, the text "No Comments" is displayed
-   * @returns flag that indicates that there are no comments
-   */
-  public noComment(): boolean {
-    let noComment = true;
-    const old = this.commentForm.get('OldComment') as UntypedFormArray;
-    if (old.length > 0) {
-      noComment = false;
-    }
-    if (this.commentForm.get('NewComment').value !== '') {
-      noComment = false;
-    }
-    if (this.disabled && !this.inquire) {
-      noComment = false;
-    }
-    return noComment;
-  }
-
-  /**
-   * Emits key up event
-   */
   public onKeyUp(): void {
     this.changed.emit();
-    // Timeout is necessary because the valid status of the commentForm is not updated quickly enough.
     setTimeout(() => {
       this.validated.emit(this.commentForm.valid);
     }, 10);
   }
 
-  /**
-   * Bug 353606: Patient relations/Risk event : Twisty Icon is retained value while user has removed value.
-   * Using change event we can resolve this
-   */
-
-  public onValueChange(index: number = 0): void {
+  public onValueChange(): void {
     let startAmount = 32500;
     if (this.commentForm?.get('NewComment')?.value === '') {
       this.valueChange = true;
@@ -684,14 +370,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     ) {
       const newComment = this.commentForm?.get('NewComment')?.value?.substring(0, startAmount);
       this.commentForm?.get('NewComment')?.setValue(newComment);
-    }
-    const ref = this.commentForm?.get('OldComment') as FormArray;
-    if (
-      ref?.controls[index]?.get('CommentText')?.value !== '' &&
-      ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
-    ) {
-      const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
-      ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
   }
 
