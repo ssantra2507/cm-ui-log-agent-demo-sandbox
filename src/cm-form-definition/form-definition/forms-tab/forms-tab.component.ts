@@ -1,8 +1,11 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { Dictionary } from 'projects/cm-midas-api';
+import { FocusRestrictionInnerModalComponent } from './focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 
 @Component({
   selector: 'cm-app-forms-tab',
@@ -18,10 +21,12 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   isFocusDefinition: boolean = false;
   focusRestrictionData: string;
   isRDE: boolean = false;
+
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private bsModalRef: BsModalRef
   ) {
     super(modalService, cdRef);
   }
@@ -47,5 +52,24 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.isAllowLastEntryData = this.allowLoadFromLastEntry;
       this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
     }
+  }
+
+  triggerModal() {
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: 'Add to dictionary',
+        restrictionData: {
+          desc: '',
+          code: '',
+          OID: 0
+        },
+        dictionaryType: Dictionary.FocusRestriction105,
+        dictionaryName: 'FOCUS RESTRICTION'
+      },
+      'focus-restriction-inner-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 }

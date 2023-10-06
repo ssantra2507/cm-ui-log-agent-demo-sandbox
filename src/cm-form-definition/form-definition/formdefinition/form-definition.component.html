@@ -327,9 +327,10 @@
               <sympl-tab *ngIf="isRDE" name="Description">
                 <cm-app-description-tab [ngClass]="txtareaQualifying"></cm-app-description-tab>
               </sympl-tab>
-              <sympl-tab *ngIf="isFD" name="Form"> Form </sympl-tab>
-              <sympl-tab *ngIf="isRDE || isEsd" name="Form"> <cm-app-forms-tab></cm-app-forms-tab> </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">Description </sympl-tab>
+              <sympl-tab *ngIf="isFD" name="Form">
+                <cm-app-forms-tab></cm-app-forms-tab>
+              </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
                 <cm-app-rde-save-options-tab
                   [theModel]="rdesaveOptionsData"

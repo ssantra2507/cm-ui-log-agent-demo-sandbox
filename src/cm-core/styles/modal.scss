@@ -342,8 +342,19 @@ cm-core-grid-comment {
 .specialInstructions-modal,
 .worklist-config-modal,
 .reAdmissionHistory--modal,
-.core-attachfile-modal {
+.core-attachfile-modal,
+.focus-restriction-inner-modal {
   @extend .modal-dialog-align-center;
+}
+
+.focus-restriction-inner-modal .modal-content {
+  min-height: 200px;
+  resize: none;
+  box-shadow: 0px 6px 30px $lightgrey;
+  border: 1px solid $whiteback;
+  border-radius: 10px;
+  opacity: 1;
+  min-width: 610px;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {

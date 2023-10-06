@@ -33,6 +33,7 @@ export * from './dictIndexExactMatch';
 export * from './dictItem';
 export * from './dictLookupParameters';
 export * from './dictLookupResults';
+export * from './dictMaint';
 export * from './dictProperty';
 export * from './dictSearchIndices';
 export * from './dictTerm';

@@ -20,6 +20,15 @@ textarea[readonly] {
   padding-right: 5px;
 }
 
+.required-after::after {
+  content: '*';
+  color: var(--alloy-alias-color-status-critical-strong);
+  display: inline;
+  margin-right: 4px;
+  position: relative;
+  padding-left: 3px;
+}
+
 .required-grid::before {
   content: '*';
   color: #c92500;
