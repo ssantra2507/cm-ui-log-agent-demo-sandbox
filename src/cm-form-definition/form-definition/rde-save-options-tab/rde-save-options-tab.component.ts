@@ -15,6 +15,9 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   InvalidUrl: boolean;
   enableCheck: boolean = false;
   showError: boolean;
+  PasteEvent: boolean = false;
+  checkboxContainer: string = '';
+  customLinkURL: string = '';
   @Input() rdeSaveForm: FormGroup;
   @Input() theModel;
 
@@ -25,8 +28,10 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   /** constantRDE - constant file for constant values */
   constantRDE = constantRDE;
   searchSelectors = [];
+  checkedCheckbox: boolean;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
   isIOSDevice = isIOSDevice;
+
   ngOnInit(): void {
     this.searchSelectors = [
       {
@@ -46,7 +51,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
 
     this.handleUrlValidation();
-    console.log(this.enableCheck);
+    this.classToggleRDE(this.isIOSDevice());
+    this?.saveOptionForm?.get('URLinput')?.valueChanges.subscribe(() => this.handleUrlValidation());
   }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
@@ -55,12 +61,15 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       return false;
     }
   }
+  classToggleRDE(tabdevice) {
+    this.checkboxContainer = tabdevice ? '' : 'checkbox-text-web';
+    this.customLinkURL = tabdevice ? '' : 'customLinkWidth-web';
+  }
   ngOnChanges(): void {
     if (this.theModel) {
       this.saveOptionForm.patchValue(this.theModel?.rdeSaveOptions);
-      this.enableCheck = this.theModel?.rdeSaveOptions.appendCheckbox;
+      this.checkedCheckbox = this.theModel?.rdeSaveOptions.appendCheckbox;
     }
-    this.handleUrlValidation();
     this.showError = true;
   }
 
@@ -92,8 +101,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
     const URL = Utilities?.isValidURL(enteredValue);
     this.enableCheck = !URL;
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    URL ? this.saveOptionForm.get('appendCheckbox').enable() : this.saveOptionForm.get('appendCheckbox').disable();
     if (URL === false && enteredValue) {
       this.InvalidUrl = true;
     } else {

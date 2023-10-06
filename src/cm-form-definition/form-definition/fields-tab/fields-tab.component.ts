@@ -102,6 +102,8 @@ export class FieldsTabComponent
   editRow: number = 0;
   newRowAdded: boolean = false;
   cloneRowvar: boolean = false;
+  customizedRow: number;
+  rowClone: boolean;
 
   constructor(
     protected modalService: BsModalService,
@@ -202,7 +204,8 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
-
+    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    this.rowClone = true;
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
@@ -211,6 +214,7 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement).click();
+        this.fieldTabService.focusFieldNameToSelectedRow(rowIndex, this.isTabDevice);
       });
     this.cloneRowvar = true;
   }
@@ -401,8 +405,7 @@ export class FieldsTabComponent
       if (
         MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
         this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
-        rowData?.Criteria?.trim() !== '' &&
-        rowData?.Active
+        rowData?.Criteria?.trim() !== ''
       ) {
         this.memberoFList?.push(rowData?.Criteria);
       }
@@ -553,12 +556,24 @@ export class FieldsTabComponent
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
       btnElement.click();
     }
+    let allowfocus = true;
+    let focusIndex = 0;
+    const focusedElement = document?.querySelector(':focus');
+    if (this.rowClone === true) {
+      allowfocus = true;
+      this.rowClone = false;
+    } else {
+      allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
+    }
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
-      action === 'edit'
+      action === 'edit' &&
+      allowfocus === true
     ) {
-      this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+      this.editRow = focusIndex = this.selectedIndex;
+      focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+      this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -567,6 +582,8 @@ export class FieldsTabComponent
     const eleValue: HTMLElement = document.querySelector(btnSelct);
     this.setFieldData(fieldIndex, 'isCustomize', value);
     eleValue.click();
+    this.customizedRow = fieldIndex;
+    this.isCustomize = value;
   }
   setDefaultMenuItems(definitionGridData) {
     return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE);
@@ -589,6 +606,7 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
+        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
       });
     this.newRowAdded = true;
   }
@@ -674,7 +692,26 @@ export class FieldsTabComponent
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
     }
-
+    if (
+      this.formDefinitionService?.checkValidity(
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+        'ExcludeFromNew'
+      ) &&
+      this.fieldsTab?.get('LocationToStore')?.value === undefined &&
+      this.fieldsData.length === 0
+    ) {
+      const message =
+        warningMessages?.computaionStart +
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value +
+        warningMessages?.computaionChangeWarning;
+      const modalOptions = this.modelWindow(message, false);
+      this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
+      if (this.previousResponseType) {
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType);
+      } else {
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
+      }
+    }
     if (
       this.formDefinitionService?.checkValidity(
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
