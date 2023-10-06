@@ -363,7 +363,7 @@ export class FormDefinitionComponent
           }
           this.rulesTabData = response.Rules;
           if (!storedData) {
-            this.qualifyingCriteria = response.QualifyingCriteria;
+            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
           }
           this.rDESaveText = response.RDESaveText;
           this.rDESaveLinkUrl = response.RDESaveLinkUrl;
