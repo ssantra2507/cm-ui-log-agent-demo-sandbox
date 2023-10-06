@@ -82,7 +82,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
-    NewComment: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
+    NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
   });
 
   /** fullheight allows for a custom care management class. */
@@ -263,14 +263,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     if (tb.id.startsWith('newComment_')) {
       this.commentForm.get('NewComment').setValue(tb.value);
     }
-    // id for old comment textarea is in the format "Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
-    else if (tb.id.startsWith('Comment_')) {
-      let idSubStr = tb.id.split('_');
-      if (idSubStr.length > 2 && !isNaN(+idSubStr[2])) {
-        let index = +idSubStr[2]; //getting the seq
-        (this.commentForm.get('OldComment') as UntypedFormArray)?.at(index)?.get('CommentText')?.setValue(tb.value);
-      }
-    }
   }
 
   ngAfterViewInit(): void {
@@ -370,7 +362,8 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
       this.characterCount += (textareaValue.match(/\n/g) || []).length;
       this.counter = `${this.characterCount - lineCount}/${this.constLen} characters`;
     } else {
-      this.counter = `${this.characterCount}/${this.maxlen} characters`;
+      const abc = textareaValue.replace(/\n+/g, '\n');
+      this.counter = `${abc}/${this.maxlen} characters`;
     }
     this.updateCharCount.emit(this.counter);
   }

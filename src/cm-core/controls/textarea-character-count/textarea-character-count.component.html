@@ -9,7 +9,7 @@
               #textarea
               class="form-control w-100"
               (blur)="updateValues()"
-              [maxlength]="32500"
+              maxlength="32500"
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
