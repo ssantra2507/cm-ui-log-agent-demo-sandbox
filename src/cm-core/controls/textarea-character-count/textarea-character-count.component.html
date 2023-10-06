@@ -38,11 +38,6 @@ once the form is saved."
         <span *ngIf="commentForm.get('NewComment')?.invalid" class="text-invalid pt-1 ps-1">
           {{ validationError(commentForm.get('NewComment'), '') }}
         </span>
-        <!-- <span *ngIf="textOverflow" class="text-invalid pt-1">
-          Total
-          {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
-          length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
-        > -->
       </div>
     </div>
   </div>
