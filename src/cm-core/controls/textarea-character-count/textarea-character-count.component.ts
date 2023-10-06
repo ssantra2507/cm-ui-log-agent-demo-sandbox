@@ -52,6 +52,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   /** Spell Check ID */
   protected spellCheckID = new Date();
+  private viewTextArea = false;
 
   /** Value Change tracks whether a user changed a value. */
   private valueChange = false;
@@ -249,6 +250,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
         this.updateModelOnSpellCorrection(tb);
       });
     this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+    this.viewTextArea = true;
   }
 
   @Input()
@@ -318,8 +320,13 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
         newComment = lines.join('\n');
       }
     }
+    // this.commentForm.get('NewComment').setValue(newComment);
+    // this.viewDataCharcount(newComment);
+    newComment = newComment.trim();
     this.commentForm.get('NewComment').setValue(newComment);
-    this.viewDataCharcount(newComment);
+    if (this.viewTextArea) {
+      this.viewDataCharcount(newComment);
+    }
   }
 
   protected updateValues(): void {
@@ -352,6 +359,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   }
 
   private updateCharacterCount(event) {
+    this.viewTextArea = false;
     const textareaValue = event?.target?.value;
     this.characterCount = textareaValue?.length;
     if (Utilities.isIPadScreen(window.outerWidth)) {
@@ -368,13 +376,25 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     this.updateCharCount.emit(this.counter);
   }
 
+  // private viewDataCharcount(textAreaValue) {
+  //   textAreaValue = textAreaValue.trim();
+  //   let regex = /^\s*$(?:\r\n?|\n)/gm;
+  //   let removeEmptyLines = textAreaValue.replace(regex, '');
+  //   const lineCount = removeEmptyLines?.match(/\n/g)?.length || 0;
+  //   this.characterCount = removeEmptyLines?.length;
+  //   this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
+  //   this.updateCharCount.emit(this.counter);
+  // }
+
   private viewDataCharcount(textAreaValue) {
-    textAreaValue = textAreaValue.trim();
+    console.log('Charcount before trim-Vcount', textAreaValue.length);
     let regex = /^\s*$(?:\r\n?|\n)/gm;
-    let removeEmptyLines = textAreaValue.replace(regex, '');
-    const lineCount = removeEmptyLines?.match(/\n/g)?.length || 0;
+    let removeEmptyLines = textAreaValue?.replace(regex, '');
     this.characterCount = removeEmptyLines?.length;
-    this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
+    this.counter = `${this.characterCount}/${this.maxlen} characters`;
+    this.commentForm.get('NewComment').setValue(removeEmptyLines);
+    console.log('Charcount after trim-Vcount', this.characterCount);
+    console.log('ViewCounter', this.counter);
     this.updateCharCount.emit(this.counter);
   }
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
