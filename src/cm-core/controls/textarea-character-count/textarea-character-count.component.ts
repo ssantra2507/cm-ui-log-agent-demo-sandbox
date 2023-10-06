@@ -14,7 +14,7 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, NG_VALUE_ACCESSOR, Validators, AbstractControl } from '@angular/forms';
+import { UntypedFormBuilder, NG_VALUE_ACCESSOR, Validators, AbstractControl } from '@angular/forms';
 import { delay, filter } from 'rxjs/operators';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -83,7 +83,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
-    NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
+    NewComment: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(this.maxlen)]],
   });
 
   /** fullheight allows for a custom care management class. */
