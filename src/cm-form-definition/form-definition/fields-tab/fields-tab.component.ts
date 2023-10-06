@@ -606,7 +606,9 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
-        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        if (!this.isTabDevice) {
+          this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        }
       });
     this.newRowAdded = true;
   }
