@@ -14,7 +14,7 @@ import {
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
-import { UntypedFormBuilder, NG_VALUE_ACCESSOR, Validators, AbstractControl } from '@angular/forms';
+import { UntypedFormBuilder, NG_VALUE_ACCESSOR, AbstractControl } from '@angular/forms';
 import { delay, filter } from 'rxjs/operators';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -23,8 +23,6 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { of } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
-
-/** component declaration for the dictionary common control */
 @Component({
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-app-textarea-character-count',
@@ -37,32 +35,16 @@ import { UIControlComponent } from '../uicontrol.component';
       multi: true,
     },
   ],
-  encapsulation: ViewEncapsulation.None, // Set encapsulation mode here
+  encapsulation: ViewEncapsulation.None,
 })
-
-/** TextComponent is a common component which allows for reuse of common styling in the CM application */
 export class TextareaCharacterCountComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
-  /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
-  /** Override may change as viewonly changes */
   public originalOverride: boolean;
-
-  /** Issue warning when maximum number of chaacters is exceeded */
   protected textOverflow = false;
-
-  /** Spell Check ID */
   protected spellCheckID = new Date();
   private viewTextArea = false;
-
-  /** Value Change tracks whether a user changed a value. */
   private valueChange = false;
-
-  /** Initial Value */
   private initialValue: string;
-
-  /** Flag that indicates whether this is the first time we parse the value of the complete string
-   * (we don't want to add multiple "updated by" string in one session)
-   */
   public firstTime: boolean;
 
   /** Array of original header texts */
@@ -83,7 +65,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
-    NewComment: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(this.maxlen)]],
+    NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
   });
 
   /** fullheight allows for a custom care management class. */
@@ -242,8 +224,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   }
 
   ngOnInit(): void {
-    //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
-    //subscribe to commentTextArea subject which pass the textarea
     this.subSink.sink = this.commonProperties.commentTextArea
       .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
       .subscribe((tb) => {
@@ -256,12 +236,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   @Input()
   public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
 
-  /**
-   * update the formcontrol value on spell correction
-   * @param tb - textarea which get corrected by RapidSpell check
-   */
   private updateModelOnSpellCorrection(tb: HTMLTextAreaElement) {
-    // id for new comment textarea is in the format "newComment_{{ this.id }}_{{ spellCheckID }}"
     if (tb.id.startsWith('newComment_')) {
       this.commentForm.get('NewComment').setValue(tb.value);
     }
@@ -298,34 +273,17 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
    * @param fullText - string - The full comment text to convert into an array
    */
   public createArray(fullText: string): void {
-    /** while creating QM events from Risk, check to see if the comments are copied from Risk to QM and notified,
-     * if yes, then directly set the comment field with the value**/
     if (fullText?.includes('QMCOMMENTS')) {
       const commentsText = fullText.split('|')?.[1]?.toString();
       this.commentForm.get('NewComment')?.setValue(commentsText);
       return;
     }
-
     if (this.firstTime === undefined) {
       this.commentForm.get('NewComment')?.setValue('');
     }
-    let newComment = '';
-    if (fullText) {
-      const lines = fullText.split('\n');
-      if (lines) {
-        if (lines[0].charCodeAt(0) === 4) {
-          lines[0] = lines[0].substr(1);
-        }
-
-        newComment = lines.join('\n');
-      }
-    }
-    // this.commentForm.get('NewComment').setValue(newComment);
-    // this.viewDataCharcount(newComment);
-    newComment = newComment.trim();
-    this.commentForm.get('NewComment').setValue(newComment);
+    this.commentForm.get('NewComment').setValue(fullText);
     if (this.viewTextArea) {
-      this.viewDataCharcount(newComment);
+      this.viewDataCharcount();
     }
   }
 
@@ -354,49 +312,15 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     }
   }
 
-  onCharupdates(event) {
-    this.updateCharacterCount(event);
+  onCharupdates() {
+    this.viewDataCharcount();
   }
 
-  private updateCharacterCount(event) {
-    this.viewTextArea = false;
-    const textareaValue = event?.target?.value;
-    this.characterCount = textareaValue?.length;
-    if (Utilities.isIPadScreen(window.outerWidth)) {
-      event.target.value = textareaValue.replace(/\n+/g, '\n');
-      this.characterCount = event?.target?.value?.length;
-      const lineCount = textareaValue?.match(/\n/g)?.length || 0;
-      this.maxlen = this.constLen + lineCount;
-      this.characterCount += (textareaValue.match(/\n/g) || []).length;
-      this.counter = `${this.characterCount - lineCount}/${this.constLen} characters`;
-    } else {
-      const abc = textareaValue.replace(/\n+/g, '\n');
-      this.counter = `${abc}/${this.maxlen} characters`;
-    }
-    this.updateCharCount.emit(this.counter);
+  private viewDataCharcount() {
+    this.onValueChange();
+    this.updateCharCount.emit(this.commentForm?.get('NewComment')?.value?.length + '/' + this.maxlen + ' characters');
   }
 
-  // private viewDataCharcount(textAreaValue) {
-  //   textAreaValue = textAreaValue.trim();
-  //   let regex = /^\s*$(?:\r\n?|\n)/gm;
-  //   let removeEmptyLines = textAreaValue.replace(regex, '');
-  //   const lineCount = removeEmptyLines?.match(/\n/g)?.length || 0;
-  //   this.characterCount = removeEmptyLines?.length;
-  //   this.counter = `${this.characterCount - lineCount}/${this.maxlen} characters`;
-  //   this.updateCharCount.emit(this.counter);
-  // }
-
-  private viewDataCharcount(textAreaValue) {
-    console.log('Charcount before trim-Vcount', textAreaValue.length);
-    let regex = /^\s*$(?:\r\n?|\n)/gm;
-    let removeEmptyLines = textAreaValue?.replace(regex, '');
-    this.characterCount = removeEmptyLines?.length;
-    this.counter = `${this.characterCount}/${this.maxlen} characters`;
-    this.commentForm.get('NewComment').setValue(removeEmptyLines);
-    console.log('Charcount after trim-Vcount', this.characterCount);
-    console.log('ViewCounter', this.counter);
-    this.updateCharCount.emit(this.counter);
-  }
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
     return Utilities.validationError(field, fieldLabel);
   }
