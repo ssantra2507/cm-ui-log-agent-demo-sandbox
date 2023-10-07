@@ -11,8 +11,8 @@
     </div>
   </div>
   <form [formGroup]="modalForm">
-    <div class="row my-3 p-0">
-      <div class="col-4 pl-0">
+    <div class="row my-3">
+      <div class="col-4 padding-left-zero">
         <label>Begin With</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
       </div>
@@ -20,7 +20,7 @@
         <label>Contains</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
       </div>
-      <div class="col-4" style="padding-right: 0px">
+      <div class="col-4 padding-right-zero">
         <label>Search By</label>
         <select
           class="form-control form-select fs-md select-height"
