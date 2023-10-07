@@ -363,7 +363,7 @@ export class FormDefinitionComponent
           }
           this.rulesTabData = response.Rules;
           if (!storedData) {
-            this.qualifyingCriteria = response.QualifyingCriteria;
+            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
           }
           this.rDESaveText = response.RDESaveText;
           this.rDESaveLinkUrl = response.RDESaveLinkUrl;
@@ -373,7 +373,6 @@ export class FormDefinitionComponent
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
-          //this.rulesService.setQualifyingCret(this.description);
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;

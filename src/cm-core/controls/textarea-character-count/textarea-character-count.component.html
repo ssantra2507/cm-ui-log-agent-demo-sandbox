@@ -7,9 +7,9 @@
             <textarea
               #inp
               #textarea
-              class="form-control w-100"
+              class="disable-outline"
               (blur)="updateValues()"
-              [maxlength]="32500"
+              maxlength="32500"
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
@@ -19,10 +19,10 @@
                 'textarea-default': !commentsCSS
               }"
               [rows]="commentRows"
-              (keyUp)="onKeyUp()"
+              (keyup.space)="onKeyUp()"
               (change)="onValueChange()"
               [placeholder]="placeHolder"
-              (input)="onCharupdates($event)"
+              (input)="onCharupdates()"
             ></textarea>
             <span
               *ngIf="secure"
@@ -35,16 +35,9 @@ once the form is saved."
             ></span>
           </div>
         </div>
-        <span
-          *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters') && !clikedsaveForm"
-          class="text-invalid pt-1 ps-1"
-          >{{ ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters'] }}</span
-        >
-        <span *ngIf="textOverflow" class="text-invalid pt-1">
-          Total
-          {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
-          length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
-        >
+        <span *ngIf="commentForm.get('NewComment')?.invalid" class="text-invalid pt-1 ps-1">
+          {{ validationError(commentForm.get('NewComment'), '') }}
+        </span>
       </div>
     </div>
   </div>
