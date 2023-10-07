@@ -208,7 +208,7 @@
               <span class="anchor">
                 <button
                   class="bg-transparent border-0 ps-0 file-attachment-lh-25"
-                  (click)="AttachFile(item, bsModalRef, isInquiry, formTitle)"
+                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, formTitle)"
                   tooltip="Attachments"
                   container="body"
                   type="button"
