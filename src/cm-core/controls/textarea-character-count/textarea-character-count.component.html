@@ -15,7 +15,7 @@
               spellcheck="false"
               [class]="commentsCSS"
               [ngClass]="{
-                'form-icon-field-invalid': !commentsCSS && commentForm.get('NewComment').invalid,
+                'form-icon-field-invalid': !commentsCSS && commentForm?.get('NewComment')?.invalid,
                 'textarea-default': !commentsCSS
               }"
               [rows]="commentRows"
@@ -35,8 +35,8 @@ once the form is saved."
             ></span>
           </div>
         </div>
-        <span *ngIf="commentForm.get('NewComment')?.invalid" class="text-invalid pt-1 ps-1">
-          {{ validationError(commentForm.get('NewComment'), '') }}
+        <span *ngIf="commentForm?.get('NewComment')?.invalid" class="text-invalid pt-1 ps-1">
+          {{ validationError(commentForm?.get('NewComment'), '') }}
         </span>
       </div>
     </div>
