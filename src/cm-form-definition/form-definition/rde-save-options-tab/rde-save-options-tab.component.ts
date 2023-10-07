@@ -58,9 +58,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   Closedropdown(select: NgSelectComponent) {
     select.close();
   }
-  onResize(orentation, select) {
-    select.close();
-  }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
       return true;

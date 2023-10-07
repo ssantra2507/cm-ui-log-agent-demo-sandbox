@@ -85,17 +85,6 @@ describe('RdeSaveOptionsTabComponent', () => {
     expect(mockSelect.close).toHaveBeenCalled();
   });
 
-  it('should close dropdown and log orientation on onResize', () => {
-    const mockOrientation = 'landscape';
-
-    spyOn(console, 'log'); // Mock console.log to check if it's called
-
-    component.onResize(mockOrientation, mockSelect);
-
-    expect(mockSelect.close).toHaveBeenCalled();
-    expect(console.log).toHaveBeenCalledWith(mockOrientation);
-  });
-
   it('should set showError to true when theModel is not provided', () => {
     component.theModel = null; // Simulating theModel not being provided
 
