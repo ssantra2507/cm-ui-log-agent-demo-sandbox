@@ -1,3 +1,4 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import 'src/cm-app/variables.scss';
 
 .disable-outline {
@@ -14,11 +15,11 @@
 @import 'src/cm-app/variables.scss';
 
 textarea {
-  height: 80px;
+  height: 5rem;
   min-height: 10vh;
   width: 100%;
   border-radius: 6px;
-  font-size: 14px;
+  font-size: 0.875rem;
   overflow: auto;
   overflow-wrap: anywhere;
   word-break: break-all;
@@ -59,15 +60,15 @@ textarea.h-500 {
 }
 
 .text-grey {
-  color: #aaafb9;
+  color: $mediumgrey;
 }
 
 .text-black {
-  color: black;
+  color: $black-color;
 }
 
 .text-red {
-  color: red;
+  color: $red-color;
 }
 
 .textboxlabel {
@@ -97,8 +98,8 @@ textarea.h-500 {
 }
 
 .greyed-out {
-  border: #aaafb9 solid 1px;
-  background-color: #f4f4f4;
+  border: $mediumgrey solid 1px;
+  background-color: $bgGrey;
   border-radius: 6px;
 }
 
@@ -144,12 +145,12 @@ textarea.h-500 {
 
 .secure-header {
   white-space: normal;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .pencil-icon {
   display: inline-block;
   top: -15px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .textarea-default {
   padding-right: 20px;
@@ -170,10 +171,10 @@ textarea.h-500 {
 }
 
 .blue-pencil {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .old-comments {
   display: inline-block;
-  font-size: 14px !important;
+  font-size: 0.875rem !important;
 }
