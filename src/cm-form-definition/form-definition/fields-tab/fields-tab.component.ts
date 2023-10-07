@@ -104,6 +104,7 @@ export class FieldsTabComponent
   cloneRowvar: boolean = false;
   customizedRow: number;
   rowClone: boolean;
+  ellipseClick: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -558,23 +559,22 @@ export class FieldsTabComponent
     }
     let allowfocus = true;
     let focusIndex = 0;
-    const focusedElement = document?.querySelector(':focus');
     if (this.rowClone === true) {
       allowfocus = true;
       this.rowClone = false;
-    } else {
-      allowfocus = focusedElement && focusedElement?.tagName === 'I' ? false : true;
     }
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
       action === 'edit' &&
-      allowfocus === true
+      allowfocus === true &&
+      this.ellipseClick === false
     ) {
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
     }
+    this.ellipseClick = false;
   }
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
@@ -606,7 +606,9 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
-        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        if (!this.isTabDevice) {
+          this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        }
       });
     this.newRowAdded = true;
   }
@@ -1027,6 +1029,7 @@ export class FieldsTabComponent
   stopPropogation(event, index): void {
     if (index >= 0 && index === this.selectedIndex) {
       event?.stopPropagation();
+      this.ellipseClick = false;
     }
   }
 }
