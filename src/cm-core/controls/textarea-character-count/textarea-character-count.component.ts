@@ -43,7 +43,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   protected textOverflow = false;
   protected spellCheckID = new Date();
   private viewTextArea = false;
-  private valueChange = false;
+  //private valueChange = false;
   private initialValue: string;
   public firstTime: boolean;
 
@@ -55,13 +55,8 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
-  spellCheckerInit = false;
+  private spellCheckerInit = false;
   private maxlen: number = 32500;
-  private charachtersCount: number;
-  private counter: string = `0/${this.maxlen} characters`;
-  private retrunVal: boolean = false;
-  private characterCount: number = 0;
-  private constLen: number = this.maxlen;
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   /** The form containing new and any pre-existing comments */
   public commentForm = this.fb.group({
@@ -225,20 +220,20 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   ngOnInit(): void {
     this.subSink.sink = this.commonProperties.commentTextArea
-      .pipe(filter((tb) => this.commentTextAreas.some((el) => el.nativeElement.id === tb.id)))
-      .subscribe((tb) => {
-        this.updateModelOnSpellCorrection(tb);
+      .pipe(filter((textboxarea) => this.commentTextAreas?.some((el) => el.nativeElement?.id === textboxarea.id)))
+      .subscribe((textboxarea) => {
+        this.updateModelOnSpellCorrection(textboxarea);
       });
-    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+    this.rulesService?.formsaveclickedStatus?.subscribe((data) => (this.clikedsaveForm = data));
     this.viewTextArea = true;
   }
 
   @Input()
   public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
 
-  private updateModelOnSpellCorrection(tb: HTMLTextAreaElement) {
-    if (tb.id.startsWith('newComment_')) {
-      this.commentForm.get('NewComment').setValue(tb.value);
+  private updateModelOnSpellCorrection(textboxarea: HTMLTextAreaElement) {
+    if (textboxarea.id.startsWith('newComment_')) {
+      this.commentForm?.get('NewComment')?.setValue(textboxarea.value);
     }
   }
 
@@ -249,7 +244,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
       component: this,
       zone: this.ngZone,
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      updateTBModel: (tb: HTMLTextAreaElement) => this.commonProperties.setCommentTextArea(tb),
+      updateTBModel: (textboxarea: HTMLTextAreaElement) => this.commonProperties?.setCommentTextArea(textboxarea),
     };
   }
 
@@ -275,21 +270,21 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   public createArray(fullText: string): void {
     if (fullText?.includes('QMCOMMENTS')) {
       const commentsText = fullText.split('|')?.[1]?.toString();
-      this.commentForm.get('NewComment')?.setValue(commentsText);
+      this.commentForm?.get('NewComment')?.setValue(commentsText);
       return;
     }
     if (this.firstTime === undefined) {
-      this.commentForm.get('NewComment')?.setValue('');
+      this.commentForm?.get('NewComment')?.setValue('');
     }
-    this.commentForm.get('NewComment').setValue(fullText);
+    this.commentForm?.get('NewComment')?.setValue(fullText);
     if (this.viewTextArea) {
       this.viewDataCharcount();
     }
   }
 
   protected updateValues(): void {
-    if (this.commentForm.get('NewComment')) {
-      this.value = this.commentForm.get('NewComment').value;
+    if (this.commentForm?.get('NewComment')) {
+      this.value = this.commentForm?.get('NewComment')?.value;
     }
   }
 
@@ -312,7 +307,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     }
   }
 
-  onCharupdates() {
+  public onCharupdates() {
     this.viewDataCharcount();
   }
 

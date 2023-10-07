@@ -11,9 +11,6 @@
   border: 1px solid var(--line-charcoal-blue-tint-75, #627388);
 }
 
-// Import Color Variables
-@import 'src/cm-app/variables.scss';
-
 textarea {
   height: 5rem;
   min-height: 10vh;
