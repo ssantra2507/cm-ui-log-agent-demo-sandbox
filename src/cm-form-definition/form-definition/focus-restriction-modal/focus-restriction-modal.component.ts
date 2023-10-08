@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewEncapsulation, Input, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, Output, EventEmitter } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
@@ -15,7 +15,7 @@ import { AuthenticationService, DictionaryService } from 'src/cm-services/public
 export class FocusRestrictionModalComponent implements OnInit {
   title: string;
   cancelbuttontext: string;
-  protected dropDownValues: any = [
+  protected dropDownValues = [
     { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
   ];

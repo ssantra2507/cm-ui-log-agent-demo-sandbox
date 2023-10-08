@@ -15,6 +15,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() defaultPromptWidth;
   @Input() allowLoadFromLastEntry;
   @Input() focusRestriction;
+  @Input() formDesignerType;
   promtWidth: number = 0;
   isAllowLastEntryData: boolean = false;
   isFocusDefinition: boolean = false;

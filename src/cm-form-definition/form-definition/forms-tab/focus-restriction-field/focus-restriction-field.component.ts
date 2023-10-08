@@ -7,9 +7,9 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 })
 export class FocusRestrictionFieldComponent {
   @Input() focusRestrictionValue;
-  @Output() onClickFocusRestrictionText = new EventEmitter();
+  @Output() ClickFocusRestrictionText = new EventEmitter<string>();
 
   onClickFocusRestriction() {
-    this.onClickFocusRestrictionText.emit();
+    this.ClickFocusRestrictionText.emit();
   }
 }
