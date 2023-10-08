@@ -52,17 +52,23 @@ export class FocusRestrictionModalComponent implements OnInit {
         }
       });
 
-    this.modalForm.get('Begin').valueChanges.subscribe((data) => {
-      this.beginValue = data;
-      const searchQuery = this.buildSearchValue();
-      this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-    });
-    this.modalForm.get('contains').valueChanges.subscribe((data) => {
-      this.containsValue = data;
+    this.modalForm
+      .get('Begin')
+      .valueChanges.pipe(debounceTime(100))
+      .subscribe((data) => {
+        this.beginValue = data;
+        const searchQuery = this.buildSearchValue();
+        this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
+      });
+    this.modalForm
+      .get('contains')
+      .valueChanges.pipe(debounceTime(100))
+      .subscribe((data) => {
+        this.containsValue = data;
 
-      const searchQuery = this.buildSearchValue();
-      this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-    });
+        const searchQuery = this.buildSearchValue();
+        this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
+      });
     this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
   }
 
