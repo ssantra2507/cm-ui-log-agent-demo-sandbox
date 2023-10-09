@@ -6,6 +6,7 @@ import {
   EventEmitter,
   HostBinding,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   QueryList,
@@ -34,7 +35,10 @@ import { UIControlComponent } from '../uicontrol.component';
   ],
   encapsulation: ViewEncapsulation.None,
 })
-export class TextareaCharacterCountComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
+export class TextareaCharacterCountComponent
+  extends UIControlComponent<string>
+  implements OnInit, AfterViewInit, OnDestroy
+{
   protected textOverflow = false;
   protected spellCheckID = new Date();
   private viewTextArea = false;
@@ -200,5 +204,9 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
     return Utilities.validationError(field, fieldLabel);
+  }
+
+  ngOnDestroy() {
+    this.subSink?.unsubscribe();
   }
 }
