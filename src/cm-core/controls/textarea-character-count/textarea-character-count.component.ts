@@ -267,12 +267,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   /** createArray - Create local array of comments from input string
    * @param fullText - string - The full comment text to convert into an array
    */
-  public createArray(fullText: string): void {
-    if (fullText?.includes('QMCOMMENTS')) {
-      const commentsText = fullText.split('|')?.[1]?.toString();
-      this.commentForm?.get('NewComment')?.setValue(commentsText);
-      return;
-    }
+  public createArray(fullText: string) {
     if (this.firstTime === undefined) {
       this.commentForm?.get('NewComment')?.setValue('');
     }
