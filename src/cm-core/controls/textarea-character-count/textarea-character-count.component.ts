@@ -31,7 +31,7 @@ import { UIControlComponent } from '../uicontrol.component';
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => TextareaCharacterCountComponent),
+      useExisting: TextareaCharacterCountComponent,
       multi: true,
     },
   ],
@@ -243,7 +243,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     (window as unknown)['angularComponentReference'] = {
       component: this,
       zone: this.ngZone,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       updateTBModel: (textboxarea: HTMLTextAreaElement) => this.commonProperties?.setCommentTextArea(textboxarea),
     };
   }
