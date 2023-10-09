@@ -1,8 +1,9 @@
-import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { SubSink } from 'subsink';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 
@@ -11,7 +12,7 @@ import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus
   templateUrl: './forms-tab.component.html',
   styleUrls: ['./forms-tab.component.scss'],
 })
-export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges {
+export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
   @Input() defaultPromptWidth;
   @Input() allowLoadFromLastEntry;
   @Input() focusRestriction;
@@ -22,6 +23,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   focusRestrictionData: string = '';
   isRDE: boolean = false;
   public bsModalRef: BsModalRef;
+  private subScription = new SubSink();
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -63,8 +65,12 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     );
     modalOptions.ignoreBackdropClick = false;
     const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
-    modalRef.content.passEntry.subscribe((data) => {
+    this.subScription.sink = modalRef.content.passEntry.subscribe((data) => {
       this.focusRestrictionData = data.DisplayValue;
     });
+  }
+
+  ngOnDestroy() {
+    this.subScription.sink.unsubscribe();
   }
 }

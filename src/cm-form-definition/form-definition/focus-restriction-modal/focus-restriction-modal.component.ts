@@ -1,8 +1,8 @@
-import { Component, OnInit, ViewEncapsulation, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
-import { Observable, Subscription, debounceTime, switchMap } from 'rxjs';
+import { debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
@@ -13,7 +13,7 @@ import { SubSink } from 'subsink';
   styleUrls: ['./focus-restriction-modal.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
-export class FocusRestrictionModalComponent implements OnInit {
+export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public title: string;
   public cancelbuttontext: string;
   protected dropDownValues = [
@@ -54,7 +54,7 @@ export class FocusRestrictionModalComponent implements OnInit {
         }
       });
 
-    this.modalForm
+    this.subSink.sink = this.modalForm
       .get('Begin')
       .valueChanges.pipe(
         debounceTime(300),
@@ -66,7 +66,7 @@ export class FocusRestrictionModalComponent implements OnInit {
         })
       )
       .subscribe();
-    this.modalForm
+    this.subSink.sink = this.modalForm
       .get('contains')
       .valueChanges.pipe(
         debounceTime(300),
