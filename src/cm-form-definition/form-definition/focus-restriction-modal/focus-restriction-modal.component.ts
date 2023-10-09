@@ -5,6 +5,7 @@ import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects
 import { Observable, Subscription, debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
+import { SubSink } from 'subsink';
 
 @Component({
   selector: 'cm-app-focus-restriction-modal',
@@ -29,7 +30,7 @@ export class FocusRestrictionModalComponent implements OnInit {
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
   protected modalForm: FormGroup;
   protected securityCheck: boolean;
-  private dictionarySubScrption: Subscription;
+  private subSink = new SubSink();
 
   constructor(
     private dictionaryService: DictionaryService,
@@ -43,7 +44,7 @@ export class FocusRestrictionModalComponent implements OnInit {
       contains: new FormControl(),
       searchBy: new FormControl(),
     });
-    this.dictionarySubScrption = this.dictionaryService
+    this.subSink.sink = this.dictionaryService
       .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction }, false)
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
@@ -96,7 +97,7 @@ export class FocusRestrictionModalComponent implements OnInit {
   }
 
   private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
-    this.dictionarySubScrption = this.dictionaryService
+    this.subSink.sink = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
         {
@@ -141,6 +142,6 @@ export class FocusRestrictionModalComponent implements OnInit {
   }
 
   ngOnDestroy() {
-    this.dictionarySubScrption.unsubscribe();
+    this.subSink.sink.unsubscribe();
   }
 }

@@ -43,8 +43,8 @@ describe('TextcharcountComponent', () => {
   });
 
   it('should call navigator.clipboard.writeText with "cut" when cutCounter is called', () => {
-    // spyOn(navigator.clipboard, 'writeText');
-    // component.cutCounter();
-    // expect(navigator.clipboard.writeText).toHaveBeenCalledWith('cut');
+    spyOn(navigator.clipboard, 'writeText');
+    component.cutCounter();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('cut');
   });
 });
