@@ -3,19 +3,19 @@
 .focus-restriction-dialog {
   max-width: 41.25rem !important;
   .modal-content {
-    padding: 16px;
+    padding: 1rem;
     resize: none;
-    border-radius: 10px 10px 10px 10px !important;
+    border-radius: 0.625rem 0.625rem 0.625rem 0.625rem !important;
   }
   .focus-restriction-modal-header {
     border-bottom: 1px solid $table-row-border-color !important;
   }
   .focus-restriction-modal-close {
-    padding-left: 0px;
-    padding-right: 7px;
+    padding-left: 0rem;
+    padding-right: 0.4375rem;
   }
   .si-x {
-    font-size: 24px !important;
+    font-size: 1.5rem !important;
   }
   // Tired to use gutter in html part but row css gets overwrited . So p-0 was not reflected there.
   .padding-left-zero {
@@ -40,11 +40,11 @@
   }
   #modal-table {
     ::-webkit-scrollbar {
-      width: 9px;
+      width: 0.5625rem;
     }
 
     ::-webkit-scrollbar-thumb {
-      border-radius: 0px;
+      border-radius: 0rem;
     }
     .p-datatable-wrapper {
       overflow-x: hidden;
@@ -52,9 +52,9 @@
   }
   #modal-table .p-datatable-thead > tr > th {
     color: $table-header-color;
-    height: 30px;
+    height: 1.875rem;
     background: $table-header-bg-color !important;
-    padding: 6px 6px;
+    padding: 0.375rem 0.375rem;
   }
   #modal-table .p-datatable .p-datatable-tbody .p-highlight {
     background-color: $table-hover-color !important;
@@ -63,8 +63,8 @@
     border-bottom: 1px solid $table-row-border-color !important;
     border-left: 1px solid $table-row-border-color !important;
     border-right: 1px solid $table-row-border-color !important;
-    border-radius: 2px;
-    font-size: 14px !important;
+    border-radius: 0.125rem;
+    font-size: 0.875rem !important;
     color: $table-content-color;
     max-height: 4.125rem;
 
@@ -72,7 +72,7 @@
       padding: 12px 8px 8px 8px !important;
     }
     td > div {
-      width: 420px;
+      width: 26.25rem;
       word-wrap: break-word;
     }
     .no-record {
@@ -86,14 +86,14 @@
 
   .select-height {
     height: 2rem;
-    padding-top: 0px !important;
+    padding-top: 0rem !important;
   }
 
   .Search {
     .p-dropdown-empty-message {
-      font-size: 14px;
-      line-height: 25px;
-      padding: 6px;
+      font-size: 0.875rem;
+      line-height: 1.5625rem;
+      padding: 0.375rem;
     }
     .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
     .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
@@ -107,8 +107,8 @@
   .Search {
     .p-dropdown {
       width: 100% !important;
-      height: 34px !important;
-      padding-top: 8px;
+      height: 2.125rem !important;
+      padding-top: 0.5rem;
     }
   }
 }

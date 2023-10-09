@@ -2,7 +2,7 @@ import { Component, OnInit, ViewEncapsulation, Output, EventEmitter } from '@ang
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
-import { debounceTime } from 'rxjs';
+import { Observable, Subscription, debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 
@@ -13,8 +13,8 @@ import { AuthenticationService, DictionaryService } from 'src/cm-services/public
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionModalComponent implements OnInit {
-  title: string;
-  cancelbuttontext: string;
+  public title: string;
+  public cancelbuttontext: string;
   protected dropDownValues = [
     { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
@@ -24,11 +24,12 @@ export class FocusRestrictionModalComponent implements OnInit {
   protected selectedRowValue;
   protected selectedField;
   protected selectedDropValue = DictDisplayFields.DefaultValue;
-  protected beginValue = '';
-  protected containsValue = '';
+  protected beginValue: string = '';
+  protected containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
   protected modalForm: FormGroup;
   protected securityCheck: boolean;
+  private dictionarySubScrption: Subscription;
 
   constructor(
     private dictionaryService: DictionaryService,
@@ -42,7 +43,7 @@ export class FocusRestrictionModalComponent implements OnInit {
       contains: new FormControl(),
       searchBy: new FormControl(),
     });
-    this.dictionaryService
+    this.dictionarySubScrption = this.dictionaryService
       .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction }, false)
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
@@ -54,21 +55,28 @@ export class FocusRestrictionModalComponent implements OnInit {
 
     this.modalForm
       .get('Begin')
-      .valueChanges.pipe(debounceTime(100))
-      .subscribe((data) => {
-        this.beginValue = data;
-        const searchQuery = this.buildSearchValue();
-        this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-      });
+      .valueChanges.pipe(
+        debounceTime(300),
+        switchMap((val: string) => {
+          this.beginValue = val;
+          const searchQuery = this.buildSearchValue();
+          this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
+          return val;
+        })
+      )
+      .subscribe();
     this.modalForm
       .get('contains')
-      .valueChanges.pipe(debounceTime(100))
-      .subscribe((data) => {
-        this.containsValue = data;
-
-        const searchQuery = this.buildSearchValue();
-        this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-      });
+      .valueChanges.pipe(
+        debounceTime(300),
+        switchMap((value: string) => {
+          this.containsValue = value;
+          const searchQuery = this.buildSearchValue();
+          this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
+          return value;
+        })
+      )
+      .subscribe();
     this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
   }
 
@@ -88,7 +96,7 @@ export class FocusRestrictionModalComponent implements OnInit {
   }
 
   private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
-    this.dictionaryService
+    this.dictionarySubScrption = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
         {
@@ -130,5 +138,9 @@ export class FocusRestrictionModalComponent implements OnInit {
 
   protected close(): void {
     this.modalRef.hide();
+  }
+
+  ngOnDestroy() {
+    this.dictionarySubScrption.unsubscribe();
   }
 }
