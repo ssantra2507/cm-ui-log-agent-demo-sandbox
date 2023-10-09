@@ -46,7 +46,7 @@
           [showMaxLengthError]="false"
         ></cm-text>
         <span class="text-invalid-error position-absolute d-flex" *ngIf="InvalidUrl && showError">
-          <div class="invalid-text">{{ constantRDE.invalidURL }}</div>
+          <div class="invalid-text">{{ constantRDE?.invalidURL }}</div>
         </span>
         <div
           class="align-items-center checkbox-text fieldTab-custom-checkbox-style text-center"
