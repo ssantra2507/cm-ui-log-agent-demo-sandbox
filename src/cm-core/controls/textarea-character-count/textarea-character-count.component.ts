@@ -6,7 +6,6 @@ import {
   EventEmitter,
   HostBinding,
   Input,
-  NgZone,
   OnInit,
   Output,
   QueryList,
@@ -143,13 +142,11 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
    * @param fb - FormBuilder
    * @param customValidators - The custom validators class
    * @param commonProperties is the instance of CommonPropertiesService
-   * @param ngZone is the instance of ngZone
    */
   constructor(
     private fb: UntypedFormBuilder,
     private customValidators: CMValidators,
     private commonProperties: CommonPropertiesService,
-    private ngZone: NgZone,
     public rulesService: RulesService,
     private cdRef: ChangeDetectorRef
   ) {
@@ -180,7 +177,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     // eslint-disable-next-line @typescript-eslint/dot-notation
     (window as unknown)['angularComponentReference'] = {
       component: this,
-      zone: this.ngZone,
       updateTBModel: (textboxarea: HTMLTextAreaElement) => this.commonProperties?.setCommentTextArea(textboxarea),
     };
   }
