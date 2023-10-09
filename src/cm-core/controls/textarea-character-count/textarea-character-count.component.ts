@@ -89,12 +89,9 @@ export class TextareaCharacterCountComponent
    * @param - val - value for component
    */
   public set value(val: string) {
-    if (this.initialValue === undefined || this.initialValue === null) {
-      this.initialValue = val;
-    }
     if (this._value !== val) {
       this._value = val;
-      if (this._value !== this.initialValue || this.commentForm.dirty) {
+      if (this.commentForm.dirty) {
         this.onChangeFn(val);
         this.changed.emit(val);
         if (!this.isFocused) {
