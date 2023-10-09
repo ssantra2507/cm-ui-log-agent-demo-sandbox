@@ -24,15 +24,6 @@
               [placeholder]="placeHolder"
               (input)="onCharupdates()"
             ></textarea>
-            <span
-              *ngIf="secure"
-              class="key-position"
-              tooltip="Secure Comment.
-Comments will not be editable
-once the form is saved."
-              placement="bottom"
-              ><i class="fas fa-key"></i
-            ></span>
           </div>
         </div>
         <span *ngIf="commentForm?.get('NewComment')?.invalid" class="text-invalid pt-1 ps-1">

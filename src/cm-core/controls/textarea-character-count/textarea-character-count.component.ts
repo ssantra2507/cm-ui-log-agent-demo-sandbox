@@ -93,24 +93,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   public get inquire(): boolean {
     return this._inquire;
   }
-
-  /** Secure indicates whether the comments are secure */
-  @HostBinding('attr.secure') private _secure: boolean = null;
-
-  /** Secure indicates whether the comments are secure */
-  @Input()
-  public set secure(value: boolean) {
-    this._secure = value;
-    this.createArray(this.value);
-  }
-
-  /** Secure indicates whether the comments are secure
-   * @return any - private variable for secure field
-   */
-  public get secure(): boolean {
-    return this._secure;
-  }
-
   /** Comment Rows */
   @Input() public commentRows = 2;
   /** Comments CSS */
