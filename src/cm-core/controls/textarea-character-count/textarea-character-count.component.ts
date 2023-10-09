@@ -4,7 +4,6 @@ import {
   Component,
   ElementRef,
   EventEmitter,
-  forwardRef,
   HostBinding,
   Input,
   NgZone,
@@ -77,49 +76,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
    */
   public get fullheight(): boolean {
     return this._fullHeight;
-  }
-
-  /**  Override indicates whether the end-user may modify older comments  */
-  @HostBinding('attr.override') private _override: boolean = null;
-
-  /** Override indicates whether the end-user may modify older comments */
-  @Input()
-  public set override(value: boolean) {
-    this._override = value;
-    this.originalOverride = value;
-    if (this.viewonly) {
-      this._override = false;
-    }
-  }
-
-  /** Override indicates whether the end-user may modify older comments
-   * @return any - private variable for override field
-   */
-  public get override(): boolean {
-    return this._override;
-  }
-
-  /**  ViewOnly indicates whether the end-user may enter any data  */
-  @HostBinding('attr.viewonly') private _viewOnly: boolean = null;
-
-  /** ViewOnly indicates whether the end-user may enter any data */
-  @Input()
-  public set viewonly(value: boolean) {
-    this._viewOnly = value;
-    if (this._viewOnly) {
-      this._override = false;
-    } else {
-      if (this.originalOverride) {
-        this._override = true;
-      }
-    }
-  }
-
-  /** ViewOnly indicates whether the end-user may enter any data
-   * @return any - private variable for viewonly field
-   */
-  public get viewonly(): boolean {
-    return this._viewOnly;
   }
 
   /**  Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled  */
