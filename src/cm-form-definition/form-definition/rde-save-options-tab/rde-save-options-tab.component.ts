@@ -1,5 +1,6 @@
 import { Component, ViewEncapsulation, OnInit, Input, OnChanges } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -53,6 +54,9 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.handleUrlValidation();
     this.classToggleRDE(this.isIOSDevice());
     this?.saveOptionForm?.get('URLinput')?.valueChanges.subscribe(() => this.handleUrlValidation());
+  }
+  Closedropdown(select: NgSelectComponent) {
+    select.close();
   }
   capturePotrait() {
     if (window.innerWidth < window.innerHeight) {
