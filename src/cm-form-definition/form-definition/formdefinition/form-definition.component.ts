@@ -116,6 +116,7 @@ export class FormDefinitionComponent
   public isUserFieldDefinition = false;
   containerClass: string;
   fieldClass: string;
+  scrollbarRDE: string;
   cmFunctions;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
@@ -224,6 +225,7 @@ export class FormDefinitionComponent
     });
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
     this.toggleFieldWrapperClass(this.fieldClass);
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
@@ -405,7 +407,6 @@ export class FormDefinitionComponent
     this.formDefinitionService.updateClassNameprev(className);
   }
   txtareaQualifying = 'textarea-comment';
-  scrollbarRDE = 'textarea-overflow';
 
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
@@ -426,7 +427,7 @@ export class FormDefinitionComponent
     this.ToggleFormClass(false);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.txtareaQualifying = 'textarea-comment';
-    this.scrollbarRDE = 'textarea-overflow';
+    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
   }
@@ -436,7 +437,7 @@ export class FormDefinitionComponent
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
-    this.scrollbarRDE = 'textarea-overflow-small';
+    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
     this.toggleFieldWrapperClass(this.fieldClass);
     this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
@@ -739,6 +740,7 @@ export class FormDefinitionComponent
             : 'container-height-header-small';
           this.fieldClass = this?.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
           this.txtareaQualifying = 'textear-qualifying';
+          this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
         } else if (elementHeight > 80 && this.isEditBInfo === true) {
           this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
           this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
@@ -746,6 +748,7 @@ export class FormDefinitionComponent
           this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
           this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
           this.txtareaQualifying = 'textarea-comment';
+          this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
         }
         this.toggleFieldWrapperClass(this?.fieldClass);
       });
