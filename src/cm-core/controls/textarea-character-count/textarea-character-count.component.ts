@@ -35,13 +35,10 @@ import { UIControlComponent } from '../uicontrol.component';
   encapsulation: ViewEncapsulation.None,
 })
 export class TextareaCharacterCountComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
-  public originalOverride: boolean;
   protected textOverflow = false;
   protected spellCheckID = new Date();
   private viewTextArea = false;
   private initialValue: string;
-  public headers: Array<string>;
-  public comments: Array<string>;
   private spellCheckerInit = false;
   private maxlen: number = 32500;
   public clikedsaveForm: boolean = false;
@@ -51,7 +48,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   });
 
   @Input()
-  public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
+  private fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
   @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
   @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
@@ -73,7 +70,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   /** control on change event
    * @param event - any
    */
-  public onChange(event) {
+  private onChange(event) {
     this.value = event.srcElement.value;
   }
 
