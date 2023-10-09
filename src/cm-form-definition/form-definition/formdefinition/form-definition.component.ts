@@ -15,7 +15,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE } from 'src/cm-core/classes/constant';
+import { constantRDE, placeHolderText } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -65,6 +65,7 @@ export class FormDefinitionComponent
   public formOID: number = 0;
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
+  placeHolderText = placeHolderText;
   /**   Tabs for UFD */
   public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for FD */
