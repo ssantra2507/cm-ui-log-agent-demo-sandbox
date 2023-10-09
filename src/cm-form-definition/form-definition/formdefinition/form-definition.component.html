@@ -189,7 +189,10 @@
                       (click)="applyChange()"
                       text="Apply"
                       icon="si-check-circle"
-                      [disabled]="!theForm?.controls?.name?.valid && !isUserFieldDefinition"
+                      [disabled]="
+                        !isUserFieldDefinition &&
+                        (theForm?.controls?.name?.value === '' || !theForm?.controls?.name?.valid)
+                      "
                       type="button"
                     >
                     </sympl-secondary-button>
