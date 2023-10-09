@@ -1,0 +1,37 @@
+@import 'src/cm-app/variables.scss';
+
+.focus-definition {
+  border: 0.063rem solid var(--alloy-alias-color-border-default) !important;
+  border-radius: 2px !important;
+  display: inline-block;
+  //   Tried at HTML bootstrap gutter but 3px it class was not there so , decalring here
+  padding-top: 0.1875rem;
+  padding-right: 1.2rem;
+  height: 1.6875rem;
+  input {
+    height: auto;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    -ms-appearance: none;
+    -o-appearance: none;
+    appearance: none;
+  }
+  input:focus {
+    outline: 0;
+  }
+
+  .si-search:before {
+    width: 1rem !important;
+  }
+  .focus-def-search {
+    top: 0.125rem;
+    width: 0rem;
+    height: 1rem !important;
+  }
+  &:before {
+    width: 1rem !important;
+  }
+}

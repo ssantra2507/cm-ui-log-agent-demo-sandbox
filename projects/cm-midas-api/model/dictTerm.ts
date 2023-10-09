@@ -15,3 +15,10 @@ export interface DictTerm {
     Name?: string;
     Code?: string;
 }
+
+export interface DictionaryObject { 
+    OID?: number;
+    Name?: string;
+    Code?: string;
+    DisplayValue?:string;
+}

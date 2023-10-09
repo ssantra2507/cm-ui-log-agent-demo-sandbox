@@ -33,6 +33,8 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
     this.replaceSelect = value;
   }
 
+  @Input() paddingTextBox: string;
+
   /** replaceSelect getter */
   public get replaceSelect() {
     return this._replaceSelect;
