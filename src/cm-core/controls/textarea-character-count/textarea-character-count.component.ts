@@ -40,7 +40,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   protected spellCheckID = new Date();
   private viewTextArea = false;
   private initialValue: string;
-  public firstTime: boolean;
   public headers: Array<string>;
   public comments: Array<string>;
   private spellCheckerInit = false;
@@ -159,13 +158,10 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
   }
 
   /** createArray - Create local array of comments from input string
-   * @param fullText - string - The full comment text to convert into an array
+   * @param comment - string - The full comment text to convert into an array
    */
-  public createArray(fullText: string) {
-    if (this.firstTime === undefined) {
-      this.commentForm?.get('NewComment')?.setValue('');
-    }
-    this.commentForm?.get('NewComment')?.setValue(fullText);
+  public createArray(comment: string) {
+    this.commentForm?.get('NewComment')?.setValue(comment);
     if (this.viewTextArea) {
       this.viewDataCharcount();
     }
