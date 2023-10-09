@@ -22,7 +22,6 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { of } from 'rxjs';
 import { UIControlComponent } from '../uicontrol.component';
 @Component({
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'cm-app-textarea-character-count',
   templateUrl: './textarea-character-count.component.html',
   styleUrls: ['./textarea-character-count.component.scss'],
@@ -36,68 +35,41 @@ import { UIControlComponent } from '../uicontrol.component';
   encapsulation: ViewEncapsulation.None,
 })
 export class TextareaCharacterCountComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
-  @Output() public validated: EventEmitter<boolean> = new EventEmitter();
   public originalOverride: boolean;
   protected textOverflow = false;
   protected spellCheckID = new Date();
   private viewTextArea = false;
-  //private valueChange = false;
   private initialValue: string;
   public firstTime: boolean;
-
-  /** Array of original header texts */
   public headers: Array<string>;
-
-  /** Array of original comment texts */
   public comments: Array<string>;
-
-  /** Below 4 variables are used for Qualifying Criteria */
-  /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
   private spellCheckerInit = false;
   private maxlen: number = 32500;
-  @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
-  /** The form containing new and any pre-existing comments */
+  public clikedsaveForm: boolean = false;
+
   public commentForm = this.fb.group({
     NewComment: ['', [this.customValidators.noInvalidCacheCharacters()]],
   });
 
-  /** fullheight allows for a custom care management class. */
-  @HostBinding('attr.fullheight') private _fullHeight = false;
-
-  /** fullheight allows for a custom care management class. */
   @Input()
-  public set fullheight(value: boolean) {
-    this._fullHeight = value;
-  }
-
-  /** fullheight getter
-   * @return string - private variable for fullheight
-   */
-  public get fullheight(): boolean {
-    return this._fullHeight;
-  }
-
-  /**  Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled  */
+  public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
+  @Output() public validated: EventEmitter<boolean> = new EventEmitter();
+  @Output() updateCharCount: EventEmitter<string> = new EventEmitter<string>();
+  @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
   @HostBinding('attr.inquire') private _inquire: boolean = null;
-
+  @Input() public commentRows = 2;
+  @Input() public placeHolder = '';
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled */
   @Input()
   public set inquire(value: boolean) {
     this._inquire = value;
   }
-
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled
    * @return any - private variable for inquire field
    */
   public get inquire(): boolean {
     return this._inquire;
   }
-  /** Comment Rows */
-  @Input() public commentRows = 2;
-  /** Comments CSS */
-  @Input() public commentsCSS = null;
-
-  @Input() public placeHolder = '';
 
   /** control on change event
    * @param event - any
@@ -134,9 +106,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     this.onTouchedFn();
   }
 
-  //get reference of all the texarea
-  @ViewChildren('textarea') commentTextAreas: QueryList<ElementRef>;
-  clikedsaveForm: boolean = false;
   /**
    * constructor for the comment control. Calls superclass constructor
    * @param fb - FormBuilder
@@ -163,9 +132,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
     this.viewTextArea = true;
   }
 
-  @Input()
-  public fieldDataType: BaseFieldTypes = BaseFieldTypes.Comments;
-
   private updateModelOnSpellCorrection(textboxarea: HTMLTextAreaElement) {
     if (textboxarea.id.startsWith('newComment_')) {
       this.commentForm?.get('NewComment')?.setValue(textboxarea.value);
@@ -174,11 +140,6 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
-    // eslint-disable-next-line @typescript-eslint/dot-notation
-    (window as unknown)['angularComponentReference'] = {
-      component: this,
-      updateTBModel: (textboxarea: HTMLTextAreaElement) => this.commonProperties?.setCommentTextArea(textboxarea),
-    };
   }
 
   /** onFocus - event emitter for onFocus event

@@ -1,5 +1,5 @@
 <form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div id="{{ this.id }}">
+  <div id="{{ this.id }}" class="comment-count">
     <div #newCommentView class="row">
       <div class="col">
         <div class="anchor">
@@ -7,16 +7,14 @@
             <textarea
               #inp
               #textarea
-              class="disable-outline"
+              class="disable-outline textarea-default font-adjust"
               (blur)="updateValues()"
               maxlength="32500"
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
-              [class]="commentsCSS"
               [ngClass]="{
-                'form-icon-field-invalid': !commentsCSS && commentForm?.get('NewComment')?.invalid,
-                'textarea-default': !commentsCSS
+                'form-icon-field-invalid': commentForm?.get('NewComment')?.invalid
               }"
               [rows]="commentRows"
               (keyup.space)="onKeyUp()"
