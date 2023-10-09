@@ -179,7 +179,7 @@ export class TextareaCharacterCountComponent extends UIControlComponent<string> 
 
   public onKeyUp(): void {
     this.changed.emit();
-    of({})
+    this.subSink.sink = of({})
       .pipe(delay(10))
       .subscribe(() => {
         this.validated.emit(this.commentForm.valid);
