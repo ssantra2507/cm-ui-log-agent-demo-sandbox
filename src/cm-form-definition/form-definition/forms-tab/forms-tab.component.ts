@@ -23,7 +23,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   focusRestrictionData: string = '';
   isRDE: boolean = false;
   public bsModalRef: BsModalRef;
-  private subScription = new SubSink();
+  private subsink = new SubSink();
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -65,12 +65,12 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     );
     modalOptions.ignoreBackdropClick = false;
     const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
-    this.subScription.sink = modalRef.content.passEntry.subscribe((data) => {
+    this.subsink.sink = modalRef.content.passEntry.subscribe((data) => {
       this.focusRestrictionData = data.DisplayValue;
     });
   }
 
   ngOnDestroy() {
-    this.subScription.unsubscribe();
+    this.subsink.unsubscribe();
   }
 }
