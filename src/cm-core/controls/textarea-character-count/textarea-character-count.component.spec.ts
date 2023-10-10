@@ -89,4 +89,19 @@ describe('TextareaCharacterCountComponent', () => {
     expect(emitSpy).toHaveBeenCalledWith(jasmine.any(Object));
     expect(component.isFocused).toBe(false);
   });
+
+  it('should update the value correctly when NewComment control exists', () => {
+    const newValue = 'New Value';
+    const commentForm = component.commentForm;
+    commentForm.get('NewComment')?.setValue(newValue);
+    component['updateValues']();
+    expect(component.value).toBe(newValue);
+  });
+
+  it('should not update the value when NewComment control does not exist', () => {
+    const commentForm = component.commentForm;
+    commentForm.removeControl('NewComment');
+    component['updateValues']();
+    expect(component.value).toBeNull();
+  });
 });
