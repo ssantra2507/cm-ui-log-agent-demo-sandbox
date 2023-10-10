@@ -1043,12 +1043,12 @@ export class FieldsTabComponent
   fieldTabStateChage() {
     this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
-        let btuttonName = 'btnEditSave';
-        btuttonName += fieldIndex;
-        let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
-        btuttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
+        let buttonName = 'btnEditSave';
+        buttonName += fieldIndex;
+        let buttonNameElement: HTMLElement = document?.querySelector(`#${buttonName}`);
+        buttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
         this.fieldsTab.controls[fieldIndex]?.markAsTouched();
-        btuttonNameElement?.parentElement?.parentElement?.click();
+        buttonNameElement?.parentElement?.parentElement?.click();
       }
     });
   }
