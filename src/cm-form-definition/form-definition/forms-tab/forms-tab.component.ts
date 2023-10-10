@@ -69,6 +69,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       'focus-restriction-inner-modal',
       false
     );
+    modalOptions.ignoreBackdropClick = true;
     this.bsModalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }

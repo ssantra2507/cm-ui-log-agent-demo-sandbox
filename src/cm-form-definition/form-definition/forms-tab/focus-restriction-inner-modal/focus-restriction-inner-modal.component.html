@@ -88,15 +88,15 @@
       <div class="col button-section lower-btn-section my-3 py-0">
         <div class="row ms-2 d-flex justify-content-end">
           <div class="col-3 px-0">
-            <sympl-tertiary-button type="button" text="Dictionary lookup" disabled="false">
+            <sympl-tertiary-button id="tertiary-btn" type="button" text="Dictionary lookup" disabled="false">
             </sympl-tertiary-button>
           </div>
           <div class="col-2 me-1">
-            <sympl-secondary-button type="button" text="Cancel" disabled="false" (click)="closeModal()">
+            <sympl-secondary-button id="secondary-btn" type="button" text="Cancel" disabled="false" (click)="closeModal()">
             </sympl-secondary-button>
           </div>
           <div class="col-3 px-0 me-2">
-            <sympl-primary-button type="button" text="Save to dictionary" [disabled]="restricionInnerForm?.invalid || !uniqueCode" (click)="saveDictData()">
+            <sympl-primary-button id="primary-btn" type="button" text="Save to dictionary" [disabled]="restricionInnerForm?.invalid || !uniqueCode" (click)="saveDictData()">
             </sympl-primary-button>
           </div>
         </div>

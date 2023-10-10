@@ -125,7 +125,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
    * @param formSaved flag to check if method is triggered from save or cancel
   */
   closeModal(formSaved: boolean = false): void {
-    if ((formSaved && this.restricionInnerForm.value?.code && this.autoAssignedCode !== this.restricionInnerForm.value?.code) || !formSaved) {
+    if ((formSaved && this.restricionInnerForm.value?.code && this.autoAssignedCode !== this.restricionInnerForm.value?.code) || (!formSaved && this.restricionInnerForm.get('description').value)) {
       this.cancelAutoAssignedCode();
     }
     this.focusResInnerRef.hide();
