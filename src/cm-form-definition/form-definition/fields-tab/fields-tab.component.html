@@ -148,7 +148,7 @@
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                             ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                            : 'Response Type'
+                            : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData)"
                         [disabled]="isResponseTypeDisabled(definitionGridData)"
@@ -178,7 +178,7 @@
                           [placeholder]="
                             definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                               ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                              : 'Response Type'
+                              : 'Response type'
                           "
                           [disabled]="true"
                           panelStyleClass="tabFieldsDropDown"
@@ -276,7 +276,7 @@
                   [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-                  (click)="stopPropogation($event, index)"
+                  (click)="ellipseClick = true; stopPropogation($event, index)"
                 ></sympl-quick-menu>
               </td>
 
@@ -287,6 +287,7 @@
                   pButton
                   pRipple
                   [pRowToggler]="definitionGridData"
+                  (click)="ellipseClick = true; stopPropogation($event, index)"
                 ></button>
               </td>
 

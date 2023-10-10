@@ -3,6 +3,9 @@
 .customLinkWidth {
   width: calc(100% - 11.75rem) !important;
 }
+.customLinkWidth-web {
+  width: calc(100% - 11.2rem) !important;
+}
 .Subheading-head {
   font-size: 16px;
   font-weight: 700;
@@ -73,18 +76,14 @@
   position: relative;
   box-shadow: 0 3px 6px #00000029 !important;
   color: var(--alloy-alias-color-text-midtone) !important;
-  margin-bottom: 3px !important;
-  margin-top: 1px !important;
+  margin-bottom: 0.063rem !important;
+  margin-top: 0.063rem !important;
 }
 
-.textarea-overflow {
-  height: calc(100vh - 23.7rem) !important;
-}
 .buttondropdown {
-  width: 100% !important;
+  max-width: 100% !important;
   padding-left: 16px;
-  padding-right: 7.5px !important;
-  padding-bottom: 28px;
+  padding-bottom: 52px;
   resize: none;
   color: var(--alloy-alias-color-text-midtone) !important;
 
@@ -99,14 +98,24 @@
     background-size: 20px 20.5px;
   }
 }
+.saveoptiondropdown .ng-dropdown-panel.ng-select-top {
+  border-top-right-radius: 0px !important;
+  border-top-left-radius: 0px !important;
+  border-bottom-color: none !important;
+}
+
+.saveoptiondropdown .ng-dropdown-panel.ng-select-bottom {
+  border-bottom-left-radius: 0px !important;
+  border-bottom-right-radius: 0px !important;
+}
 .DropdowncustomLink {
   border: 1px solid var(--alloy-alias-color-border-default) !important;
   color: var(--alloy-comp-color-action-iconcta-text-default) !important;
 }
 .btnheading {
-  font-size: 12px;
-  padding-left: 0.9px;
-  padding-bottom: 2px;
+  font-size: 0.75rem;
+  padding-left: 0.056rem;
+  padding-bottom: 0.125rem;
 }
 .btndropdown {
   color: var(--alloy-comp-color-action-iconcta-text-pressed) !important;
@@ -201,4 +210,8 @@
     left: 1.1rem;
     top: 0rem;
   }
+}
+
+.checkbox-text-web {
+  right: 0.5rem;
 }

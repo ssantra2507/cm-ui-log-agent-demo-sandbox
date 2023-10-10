@@ -1,14 +1,33 @@
-<ng-container [formGroup]="getChildControls()" spellcheck="true">
-  <textarea
-    formControlName="textareaChar"
-    [placeholder]="placeHolder"
-    (cut)="onCharupdates($event)"
-    (change)="onCharupdates($event)"
-    (paste)="onCharupdates($event)"
-    (input)="onCharupdates($event)"
-    (touch)="onCharupdates($event)"
-    (keyup)="onCharupdates($event)"
-    [maxlength]="maxlen"
-    class="disable-outline textarea-font"
-  ></textarea>
-</ng-container>
+<form [formGroup]="commentForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <div id="{{ this.id }}" class="comment-count">
+    <div #newCommentView class="row">
+      <div class="col">
+        <div class="anchor">
+          <div class="new-comment-non-secure new-comment pe-2">
+            <textarea
+              #inp
+              #textarea
+              class="disable-outline textarea-default font-adjust"
+              (blur)="updateValues()"
+              maxlength="32500"
+              formControlName="NewComment"
+              id="newComment_{{ this.id }}_{{ spellCheckID }}"
+              spellcheck="false"
+              [ngClass]="{
+                'form-icon-field-invalid': commentForm?.get('NewComment')?.invalid
+              }"
+              [rows]="commentRows"
+              (keyup.space)="onKeyUp()"
+              (change)="onValueChange()"
+              [placeholder]="placeHolder"
+              (input)="viewDataCharcount()"
+            ></textarea>
+          </div>
+        </div>
+        <span *ngIf="commentForm?.get('NewComment')?.invalid" class="text-invalid pt-1 ps-1">
+          {{ validationError(commentForm?.get('NewComment'), '') }}
+        </span>
+      </div>
+    </div>
+  </div>
+</form>

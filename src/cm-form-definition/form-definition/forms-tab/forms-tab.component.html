@@ -1,5 +1,5 @@
 <div class="container-fluid pt-3 container-width over-flow-x-auto">
-  <div class="row pt-2 row-align" layout-align="center center">
+  <div class="row pt-2 row-align">
     <div class="col-12">
       <span class="col-6"></span>
       <div class="row col-6 pl-2 pl-md-2">
@@ -9,6 +9,27 @@
         </div>
         <div class="pt-2">
           <button class="btn btn-primary" (click)="triggerModal()">click me</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row pt-2 row-align" layout-align="center center" *ngIf="formDesignerType">
+    <div class="col-8">
+      <div class="text-size pb-1 pl-2 pb-md-1 req_field">Focus Restriction:</div>
+      <cm-app-focus-restriction-field
+        [focusRestrictionValue]="focusRestrictionData"
+        (ClickFocusRestrictionText)="onClickFocusRestriction()"
+      ></cm-app-focus-restriction-field>
+    </div>
+  </div>
+
+  <div class="row pt-2 row-align" *ngIf="formDesignerType">
+    <div class="col-8">
+      <div class="col-12 pl-2">
+        <div class="check-layout col-auto">
+          <input class="checkbox-input-style" type="checkbox" name="chkDisplayDeactivatedItems" />
+          <label class="checkbox-label-style">Allow load of values from last entry</label>
         </div>
       </div>
     </div>

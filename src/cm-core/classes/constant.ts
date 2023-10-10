@@ -125,6 +125,8 @@ export class warningMessages {
     ' has members associated with it. If you change the response type, the data in the Member Of column will be removed for each member.';
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
+  static computaionStart = 'Cannot enter a ';
+  static computaionChangeWarning = ' entry for a new Focus Definition save the Focus Definition first';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1:
@@ -134,4 +136,8 @@ export const fieldsTabComponentText = {
     'You must make an entry in the Field Name before data saved. Any changes made to data on this form were not saved.',
   responseWarningMessage:
     'You must make an entry in the Response Type field before data saved. Any changes made to data on this form were not saved.',
+};
+export const placeHolderText = {
+  quality: 'Add the qualifying criteria for your focus study',
+  description: 'Use this form for reporting of all patient and non-patient fall events.',
 };
