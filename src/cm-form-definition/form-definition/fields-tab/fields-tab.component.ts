@@ -610,9 +610,9 @@ export class FieldsTabComponent
       .pipe(delay(0))
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
-        (specificRow as HTMLElement).click();
+        (specificRow as HTMLElement)?.click();
         if (!this.isTabDevice) {
-          this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+          this.fieldTabService?.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
         }
       });
     this.newRowAdded = true;
@@ -1043,12 +1043,12 @@ export class FieldsTabComponent
   fieldTabStateChage() {
     this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
-        let buttonName = 'btnEditSave';
-        buttonName += fieldIndex;
-        let buttonNameElement: HTMLElement = document?.querySelector(`#${buttonName}`);
-        buttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
+        let cmRowId = 'cm_rowId';
+        cmRowId += fieldIndex;
+        let buttonNameElement: HTMLElement = document?.querySelector(`#${cmRowId}`);
+        buttonNameElement?.classList?.add('errordata');
         this.fieldsTab.controls[fieldIndex]?.markAsTouched();
-        buttonNameElement?.parentElement?.parentElement?.click();
+        buttonNameElement?.click();
       }
     });
   }
