@@ -141,15 +141,8 @@ export class FieldTabService {
   }
 
   public focusFieldNameToSelectedRow(rowIndex, isTabDevice) {
-    let inputField;
-    //Create a dummy input to focus on(Ipad focus fix)
-    if (isTabDevice) {
-      inputField = document.createElement('input');
-      //Append the input element to the body
-      inputField.classList.add('hidden-element');
-      document.body.appendChild(inputField);
-      inputField.focus();
-    }
+    const elementsTofocus = document.querySelector('.hidden-element');
+    (elementsTofocus as HTMLElement)?.focus();
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds

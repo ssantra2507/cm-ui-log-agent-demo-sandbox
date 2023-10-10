@@ -11,6 +11,8 @@ import {
   ViewChildren,
   QueryList,
   AfterContentChecked,
+  Renderer2,
+  ElementRef,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -112,10 +114,13 @@ export class FieldsTabComponent
     private formDefinitionService: FormDefinitionService,
     protected route: ActivatedRoute,
     private fieldTabService: FieldTabService,
-    private rdeService: RdeService
+    private rdeService: RdeService,
+    private renderer: Renderer2,
+    private elementRef: ElementRef
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
+    // this.fieldTabService.renderer = this.renderer;
   }
   private previewSubscription: Subscription;
   public addTopsubscription: Subscription;
@@ -222,10 +227,20 @@ export class FieldsTabComponent
   ngAfterContentChecked() {
     if (this.isTabDevice) {
       if (this.newRowAdded) {
+        let inputField;
+        //Create a dummy input to focus on(Ipad focus fix)
+        inputField = this.renderer.createElement('input');
+        this.renderer.addClass(inputField, 'hidden-element');
+        this.renderer.appendChild(this.elementRef.nativeElement, inputField);
         this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
+        let inputField;
+        //Create a dummy input to focus on(Ipad focus fix)
+        inputField = this.renderer.createElement('input');
+        this.renderer.addClass(inputField, 'hidden-element');
+        this.renderer.appendChild(this.elementRef.nativeElement, inputField);
         this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex + 1, this.isTabDevice);
         this.cloneRowvar = false;
       }
@@ -572,6 +587,13 @@ export class FieldsTabComponent
     ) {
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+      let inputField;
+      //Create a dummy input to focus on(Ipad focus fix)
+      if (this.isTabDevice) {
+        inputField = this.renderer.createElement('input');
+        this.renderer.addClass(inputField, 'hidden-element');
+        this.renderer.appendChild(this.elementRef.nativeElement, inputField);
+      }
       this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
     }
     this.ellipseClick = false;
@@ -607,6 +629,11 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
         if (!this.isTabDevice) {
+          let inputField;
+          //Create a dummy input to focus on(Ipad focus fix)
+          inputField = this.renderer.createElement('input');
+          this.renderer.addClass(inputField, 'hidden-element');
+          this.renderer.appendChild(this.elementRef.nativeElement, inputField);
           this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
         }
       });
