@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { TextareaCharacterCountComponent } from './textarea-character-count.component';
-import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
+import { ReactiveFormsModule, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CoreService } from 'projects/cm-midas-api';
 
@@ -11,6 +11,7 @@ describe('TextareaCharacterCountComponent', () => {
   let component: TextareaCharacterCountComponent;
   let fixture: ComponentFixture<TextareaCharacterCountComponent>;
   let rulesService: RulesService;
+  let formBuilder: FormBuilder;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [TextareaCharacterCountComponent],
@@ -20,6 +21,13 @@ describe('TextareaCharacterCountComponent', () => {
 
     fixture = TestBed.createComponent(TextareaCharacterCountComponent);
     component = fixture.componentInstance;
+    formBuilder = TestBed.inject(FormBuilder);
+
+    // Initialize the commentForm in your component
+    component.commentForm = formBuilder.group({
+      NewComment: '',
+    });
+    component['maxlen'] = 10;
     fixture.detectChanges();
   });
 
@@ -103,5 +111,24 @@ describe('TextareaCharacterCountComponent', () => {
     commentForm.removeControl('NewComment');
     component['updateValues']();
     expect(component.value).toBeNull();
+  });
+
+  it('should not modify NewComment if its length is less than maxlen', () => {
+    component.commentForm.get('NewComment')?.setValue('short');
+    component.onValueChange();
+    expect(component.commentForm.get('NewComment')?.value).toBe('short');
+  });
+
+  it('should truncate NewComment to maxlen characters if its length exceeds maxlen', () => {
+    component.commentForm.get('NewComment')?.setValue('This is a long comment that exceeds maxlen');
+    component.onValueChange();
+    const actualValue = component.commentForm.get('NewComment')?.value.trim();
+    expect(actualValue).toBe('This is a');
+  });
+
+  it('should not modify NewComment if it is empty', () => {
+    component.commentForm.get('NewComment')?.setValue('');
+    component.onValueChange();
+    expect(component.commentForm.get('NewComment')?.value).toBe('');
   });
 });
