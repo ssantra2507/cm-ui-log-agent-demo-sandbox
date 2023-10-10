@@ -227,20 +227,12 @@ export class FieldsTabComponent
   ngAfterContentChecked() {
     if (this.isTabDevice) {
       if (this.newRowAdded) {
-        let inputField;
-        //Create a dummy input to focus on(Ipad focus fix)
-        inputField = this.renderer.createElement('input');
-        this.renderer.addClass(inputField, 'hidden-element');
-        this.renderer.appendChild(this.elementRef.nativeElement, inputField);
+        this.createInputElement();
         this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
-        let inputField;
-        //Create a dummy input to focus on(Ipad focus fix)
-        inputField = this.renderer.createElement('input');
-        this.renderer.addClass(inputField, 'hidden-element');
-        this.renderer.appendChild(this.elementRef.nativeElement, inputField);
+        this.createInputElement();
         this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex + 1, this.isTabDevice);
         this.cloneRowvar = false;
       }
@@ -587,16 +579,21 @@ export class FieldsTabComponent
     ) {
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-      let inputField;
-      //Create a dummy input to focus on(Ipad focus fix)
-      if (this.isTabDevice) {
-        inputField = this.renderer.createElement('input');
-        this.renderer.addClass(inputField, 'hidden-element');
-        this.renderer.appendChild(this.elementRef.nativeElement, inputField);
-      }
+      this.createInputElement();
       this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
     }
     this.ellipseClick = false;
+  }
+
+  //create input Element for Ipad Focus(fix)
+  createInputElement() {
+    let inputField;
+    //Create a dummy input to focus on(Ipad focus fix)
+    if (this.isTabDevice) {
+      inputField = this.renderer.createElement('input');
+      this.renderer.addClass(inputField, 'hidden-element');
+      this.renderer.appendChild(this.elementRef.nativeElement, inputField);
+    }
   }
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
@@ -629,11 +626,6 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
         if (!this.isTabDevice) {
-          let inputField;
-          //Create a dummy input to focus on(Ipad focus fix)
-          inputField = this.renderer.createElement('input');
-          this.renderer.addClass(inputField, 'hidden-element');
-          this.renderer.appendChild(this.elementRef.nativeElement, inputField);
           this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
         }
       });
