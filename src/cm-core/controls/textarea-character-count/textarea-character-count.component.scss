@@ -8,5 +8,7 @@
   }
   .disable-outline {
     outline: none;
+    border-radius: unset !important;
+    box-shadow: unset !important;
   }
 }
