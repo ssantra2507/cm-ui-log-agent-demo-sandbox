@@ -188,11 +188,7 @@ export class TextareaCharacterCountComponent
     }
   }
 
-  public onCharupdates() {
-    this.viewDataCharcount();
-  }
-
-  private viewDataCharcount() {
+  public viewDataCharcount() {
     this.onValueChange();
     this.updateCharCount.emit(this.commentForm?.get('NewComment')?.value?.length + '/' + this.maxlen + ' characters');
   }
