@@ -96,9 +96,12 @@ export class FieldTabService {
   }
 
   public disableTooltip(elementRef) {
-    let element = elementRef?.querySelector('p-cellEditor')
-      ? elementRef?.querySelector('p-cellEditor')
-      : elementRef?.querySelector('.rt_disabled_type');
+    let element = elementRef?.querySelector('.p-dropdown-label');
+    if (element === null) {
+      element = elementRef?.querySelector('p-cellEditor')
+        ? elementRef?.querySelector('p-cellEditor')
+        : elementRef?.querySelector('.rt_disabled_type');
+    }
     return element?.offsetWidth >= element?.scrollWidth;
   }
 

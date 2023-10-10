@@ -278,6 +278,11 @@ export class FieldsTabComponent
       }
       this.updateFieldMemberOfListData();
       this.populateData();
+      of({}) //Added another delay so that scrolling in the previous delay can be completed
+        .pipe(delay(10))
+        .subscribe(() => {
+          this.fieldTabStateChage();
+        });
     }
   }
   private modelWindow(windowMessage, canButton: boolean = false) {
@@ -648,7 +653,10 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (fieldObj?.value?.Criteria !== '' && this.previousFieldName === '') {
+        if (
+          fieldObj?.value?.Criteria !== '' &&
+          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+        ) {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
@@ -1031,5 +1039,17 @@ export class FieldsTabComponent
       event?.stopPropagation();
       this.ellipseClick = false;
     }
+  }
+  fieldTabStateChage() {
+    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
+      if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
+        let btuttonName = 'btnEditSave';
+        btuttonName += fieldIndex;
+        let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
+        btuttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
+        this.fieldsTab.controls[fieldIndex]?.markAsTouched();
+        btuttonNameElement?.parentElement?.parentElement?.click();
+      }
+    });
   }
 }
