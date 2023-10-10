@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
-import { delay, of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 
@@ -138,31 +137,6 @@ export class FieldTabService {
       isRDEForm = false;
     }
     return isRDEForm;
-  }
-
-  public focusFieldNameToSelectedRow(rowIndex, isTabDevice) {
-    const elementsTofocus = document.querySelector('.hidden-element');
-    (elementsTofocus as HTMLElement)?.focus();
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        const InputField = document?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
-        );
-        const spanField = document?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
-        );
-        (InputField as HTMLElement)?.focus();
-        (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        if (isTabDevice) {
-          const elementsToRemove = document.querySelectorAll('.hidden-element');
-          elementsToRemove?.forEach((element) => {
-            element?.parentNode?.removeChild(element);
-          });
-        }
-      });
   }
 
   /**

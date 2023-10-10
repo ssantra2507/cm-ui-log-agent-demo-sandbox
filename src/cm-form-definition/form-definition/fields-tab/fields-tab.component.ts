@@ -228,12 +228,12 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       if (this.newRowAdded) {
         this.createInputElement();
-        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        this.focusFieldNameToSelectedRow(this.selectedIndex);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
         this.createInputElement();
-        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex + 1, this.isTabDevice);
+        this.focusFieldNameToSelectedRow(this.selectedIndex + 1);
         this.cloneRowvar = false;
       }
     }
@@ -580,7 +580,7 @@ export class FieldsTabComponent
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      this.fieldTabService.focusFieldNameToSelectedRow(focusIndex, this.isTabDevice);
+      this.focusFieldNameToSelectedRow(focusIndex);
     }
     this.ellipseClick = false;
   }
@@ -626,7 +626,7 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement).click();
         if (!this.isTabDevice) {
-          this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+          this.focusFieldNameToSelectedRow(this.selectedIndex);
         }
       });
     this.newRowAdded = true;
@@ -1050,5 +1050,35 @@ export class FieldsTabComponent
       event?.stopPropagation();
       this.ellipseClick = false;
     }
+  }
+
+  //Focus to fieldName of SelectedRow
+  public focusFieldNameToSelectedRow(rowIndex) {
+    if (this.isTabDevice) {
+      const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
+      if (elementsToFocus) {
+        this.renderer?.selectRootElement(elementsToFocus).focus();
+      }
+    }
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+        );
+        const spanField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
+        );
+        this.renderer.selectRootElement(InputField)?.focus();
+        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (this.isTabDevice) {
+          const elementsToRemove = this.elementRef.nativeElement.querySelectorAll('.hidden-element');
+          elementsToRemove?.forEach((element) => {
+            element?.parentNode?.removeChild(element);
+          });
+        }
+      });
   }
 }
