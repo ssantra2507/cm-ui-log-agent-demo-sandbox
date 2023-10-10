@@ -142,6 +142,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    this.subSink.sink.unsubscribe();
+    this.subSink.unsubscribe();
   }
 }
