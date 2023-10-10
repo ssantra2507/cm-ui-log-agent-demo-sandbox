@@ -278,6 +278,11 @@ export class FieldsTabComponent
       }
       this.updateFieldMemberOfListData();
       this.populateData();
+      of({}) //Added another delay so that scrolling in the previous delay can be completed
+        .pipe(delay(10))
+        .subscribe(() => {
+          this.fieldTabStateChage();
+        });
     }
   }
   private modelWindow(windowMessage, canButton: boolean = false) {
@@ -605,9 +610,9 @@ export class FieldsTabComponent
       .pipe(delay(0))
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
-        (specificRow as HTMLElement).click();
+        (specificRow as HTMLElement)?.click();
         if (!this.isTabDevice) {
-          this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+          this.fieldTabService?.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
         }
       });
     this.newRowAdded = true;
@@ -648,7 +653,10 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (fieldObj?.value?.Criteria !== '' && this.previousFieldName === '') {
+        if (
+          fieldObj?.value?.Criteria !== '' &&
+          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+        ) {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
@@ -1031,5 +1039,17 @@ export class FieldsTabComponent
       event?.stopPropagation();
       this.ellipseClick = false;
     }
+  }
+  fieldTabStateChage() {
+    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
+      if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
+        let cmRowId = 'cm_rowId';
+        cmRowId += fieldIndex;
+        let buttonNameElement: HTMLElement = document?.querySelector(`#${cmRowId}`);
+        buttonNameElement?.classList?.add('errordata');
+        this.fieldsTab.controls[fieldIndex]?.markAsTouched();
+        buttonNameElement?.click();
+      }
+    });
   }
 }
