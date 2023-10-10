@@ -1,16 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { TextareaCharacterCountComponent } from './textarea-character-count.component';
+import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CoreService } from 'projects/cm-midas-api';
 
+import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
+import { RulesService } from 'src/cm-services/core/rules.service';
 describe('TextareaCharacterCountComponent', () => {
   let component: TextareaCharacterCountComponent;
   let fixture: ComponentFixture<TextareaCharacterCountComponent>;
-
+  let rulesService: RulesService;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ TextareaCharacterCountComponent ]
-    })
-    .compileComponents();
+      declarations: [TextareaCharacterCountComponent],
+      imports: [ReactiveFormsModule, HttpClientTestingModule],
+      providers: [BsModalService, CMValidators, CoreService],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(TextareaCharacterCountComponent);
     component = fixture.componentInstance;
@@ -19,5 +25,26 @@ describe('TextareaCharacterCountComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+  it('should set the value correctly when values are different', () => {
+    // Arrange
+    const newValue = 'New Value';
+    const newCommentControl = component.commentForm.get('NewComment');
+    newCommentControl.markAsDirty();
+    component.isFocused = false;
+    const onChangeFnSpy = spyOn(component, 'onChangeFn');
+    const changedEmitSpy = spyOn(component['changed'], 'emit');
+    const cdRefDetectChangesSpy = spyOn(component['cdRef'], 'detectChanges');
+    const createArraySpy = spyOn(component, 'createArray');
+    const onTouchedFnSpy = spyOn(component, 'onTouchedFn');
+
+    component.value = newValue;
+
+    expect(component.value).toBe(newValue);
+    expect(onChangeFnSpy).toHaveBeenCalledWith(newValue);
+    expect(changedEmitSpy).toHaveBeenCalledWith(newValue);
+    expect(cdRefDetectChangesSpy).toHaveBeenCalled();
+    expect(createArraySpy).toHaveBeenCalledWith(newValue);
+    expect(onTouchedFnSpy).toHaveBeenCalled();
   });
 });
