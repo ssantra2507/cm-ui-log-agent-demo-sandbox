@@ -63,4 +63,17 @@ describe('TextareaCharacterCountComponent', () => {
     component['updateModelOnSpellCorrection'](textareaElement);
     expect(component.commentForm.get('NewComment').value).toBe('Test Value');
   });
+
+  it('should emit the onFocus event and set isFocused to true', () => {
+    const eventMock = {
+      preventDefault: jasmine.createSpy('preventDefault'),
+      stopPropagation: jasmine.createSpy('stopPropagation'),
+      target: {},
+      type: 'focus',
+    };
+    const emitSpy = spyOn(component['onfocus'], 'emit');
+    component.onFocus(eventMock);
+    expect(emitSpy).toHaveBeenCalledWith(jasmine.any(Object));
+    expect(component.isFocused).toBe(true);
+  });
 });
