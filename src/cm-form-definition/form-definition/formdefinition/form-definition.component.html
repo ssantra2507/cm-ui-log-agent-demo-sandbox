@@ -325,10 +325,20 @@
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
               <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
-                <cm-app-qualifying-criteria-tab [ngClass]="txtareaQualifying"></cm-app-qualifying-criteria-tab>
+                <cm-app-qualifying-criteria-tab
+                  [theModel]="qualifyingCriteria"
+                  [placeHolder]="placeHolderText.quality"
+                  [theForm]="theForm.get('qualifyingTab')"
+                  [ngClass]="txtareaQualifying"
+                ></cm-app-qualifying-criteria-tab>
               </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">
-                <cm-app-description-tab [ngClass]="txtareaQualifying"></cm-app-description-tab>
+                <cm-app-qualifying-criteria-tab
+                  [theModel]="qualifyingCriteria"
+                  [theForm]="theForm.get('qualifyingTab')"
+                  [placeHolder]="placeHolderText.description"
+                  [ngClass]="txtareaQualifying"
+                ></cm-app-qualifying-criteria-tab>
               </sympl-tab>
               <sympl-tab name="Form"> <cm-app-forms-tab [formDesignerType]="isFD"></cm-app-forms-tab> </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
