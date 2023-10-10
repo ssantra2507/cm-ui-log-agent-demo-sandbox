@@ -126,6 +126,7 @@ export class FieldsTabComponent
   public addTopsubscription: Subscription;
   public addBottomsubscription: Subscription;
   public addAboveSelectedsubscription: Subscription;
+  private delaySubscriptions: Subscription;
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
       this.addNewRow(0);
@@ -198,6 +199,7 @@ export class FieldsTabComponent
     if (this.addAboveSelectedsubscription) {
       this.addAboveSelectedsubscription.unsubscribe();
     }
+    this.delaySubscriptions.unsubscribe();
   }
 
   cloneRow(rowIndex, definitionGridData) {
@@ -1080,7 +1082,7 @@ export class FieldsTabComponent
         this.renderer?.selectRootElement(elementsToFocus).focus();
       }
     }
-    of({})
+    this.delaySubscriptions = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
@@ -1100,5 +1102,6 @@ export class FieldsTabComponent
           });
         }
       });
+    // this.delaySubscriptions.push(subscription);
   }
 }
