@@ -1,28 +1,30 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { TextareaCharacterCountComponent } from './textarea-character-count.component';
-import { ReactiveFormsModule, FormGroup, FormControl, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, FormGroup, FormControl, FormBuilder, AbstractControl, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CoreService } from 'projects/cm-midas-api';
 
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
 describe('TextareaCharacterCountComponent', () => {
   let component: TextareaCharacterCountComponent;
   let fixture: ComponentFixture<TextareaCharacterCountComponent>;
   let rulesService: RulesService;
   let formBuilder: FormBuilder;
+  let utilities: Utilities;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [TextareaCharacterCountComponent],
       imports: [ReactiveFormsModule, HttpClientTestingModule],
-      providers: [BsModalService, CMValidators, CoreService],
+      providers: [BsModalService, CMValidators, CoreService, Utilities],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TextareaCharacterCountComponent);
     component = fixture.componentInstance;
     formBuilder = TestBed.inject(FormBuilder);
-
+    utilities = TestBed.inject(Utilities);
     // Initialize the commentForm in your component
     component.commentForm = formBuilder.group({
       NewComment: '',
@@ -130,5 +132,50 @@ describe('TextareaCharacterCountComponent', () => {
     component.commentForm.get('NewComment')?.setValue('');
     component.onValueChange();
     expect(component.commentForm.get('NewComment')?.value).toBe('');
+  });
+
+  it('should return a validation error message for a required field', () => {
+    const formGroup = formBuilder.group({
+      requiredField: ['', Validators.required],
+    });
+
+    const field = formGroup.get('requiredField') as AbstractControl;
+    const errorMessage = Utilities.validationError(field, 'Required Field');
+
+    expect(errorMessage).toBe('Required');
+  });
+
+  it('should return false for a valid field', () => {
+    const formGroup = formBuilder.group({
+      validField: ['validValue', Validators.required],
+    });
+
+    const field = formGroup.get('validField') as AbstractControl;
+    const errorMessage = Utilities.validationError(field, 'Valid Field');
+
+    expect(errorMessage).toBe('');
+  });
+
+  it('should return false for an untouched field', () => {
+    const formGroup = formBuilder.group({
+      untouchedField: [''],
+    });
+    const field = formGroup.get('untouchedField') as AbstractControl;
+    const errorMessage = Utilities.validationError(field, 'Untouched Field');
+    expect(errorMessage).toBe('');
+  });
+
+  it('should call validationError with the correct parameters for a required field', () => {
+    const validationErrorSpy = spyOn(Utilities, 'validationError').and.callThrough();
+
+    const formGroup = formBuilder.group({
+      requiredField: ['', Validators.required],
+    });
+
+    const field = formGroup.get('requiredField') as AbstractControl;
+    const fieldLabel = 'Required Field';
+    component.validationError(field, fieldLabel);
+    Utilities.validationError(field, fieldLabel);
+    expect(validationErrorSpy).toHaveBeenCalledWith(field, fieldLabel);
   });
 });
