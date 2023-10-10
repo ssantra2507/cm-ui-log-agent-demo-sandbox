@@ -583,3 +583,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   white-space: nowrap;
   margin: 0 !important;
 }
+
+.hidden-element {
+  position: absolute;
+  z-index: -99;
+  opacity: 0;
+}

@@ -145,7 +145,8 @@ export class FieldTabService {
     //Create a dummy input to focus on(Ipad focus fix)
     if (isTabDevice) {
       inputField = document.createElement('input');
-      // Append the input element to the body
+      //Append the input element to the body
+      inputField.classList.add('hidden-element');
       document.body.appendChild(inputField);
       inputField.focus();
     }
@@ -163,7 +164,10 @@ export class FieldTabService {
         (InputField as HTMLElement)?.focus();
         (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         if (isTabDevice) {
-          document.body.removeChild(inputField);
+          const elementsToRemove = document.querySelectorAll('.hidden-element');
+          elementsToRemove?.forEach((element) => {
+            element?.parentNode?.removeChild(element);
+          });
         }
       });
   }

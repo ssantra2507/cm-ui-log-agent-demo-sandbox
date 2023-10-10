@@ -103,7 +103,7 @@ export class FieldsTabComponent
   newRowAdded: boolean = false;
   cloneRowvar: boolean = false;
   customizedRow: number;
-  rowClone: boolean;
+  rowClone: boolean = false;
   ellipseClick: boolean = false;
 
   constructor(
@@ -215,7 +215,6 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement).click();
-        this.fieldTabService.focusFieldNameToSelectedRow(rowIndex, this.isTabDevice);
       });
     this.cloneRowvar = true;
   }
@@ -227,7 +226,7 @@ export class FieldsTabComponent
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
-        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex, this.isTabDevice);
+        this.fieldTabService.focusFieldNameToSelectedRow(this.selectedIndex + 1, this.isTabDevice);
         this.cloneRowvar = false;
       }
     }
@@ -562,13 +561,14 @@ export class FieldsTabComponent
     if (this.rowClone === true) {
       allowfocus = true;
       this.rowClone = false;
+    } else {
+      allowfocus = this.ellipseClick === false ? true : false;
     }
     if (
       !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
       isNewrow === false &&
       action === 'edit' &&
-      allowfocus === true &&
-      this.ellipseClick === false
+      allowfocus === true
     ) {
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
