@@ -42,8 +42,6 @@ export class TextareaCharacterCountComponent
   protected textOverflow = false;
   protected spellCheckID = new Date();
   private viewTextArea = false;
-  private initialValue: string;
-  private spellCheckerInit = false;
   private maxlen: number = 32500;
   public clikedsaveForm: boolean = false;
 
