@@ -96,11 +96,6 @@ export class FormDefinitionComponent
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: DictTerm;
   public qualifyingCriteria: string = '';
-  rDESaveText: string = '';
-  rDESaveLinkUrl: string;
-  rDESaveLinkLabel: string;
-  rDESaveLinkPtName: boolean = false;
-  rDESaveButtonDisplay: string;
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
   protected breadCrumbValues: ISymplrBreadCrumb[];
@@ -365,11 +360,6 @@ export class FormDefinitionComponent
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
-          this.rDESaveText = response.RDESaveText;
-          this.rDESaveLinkUrl = response.RDESaveLinkUrl;
-          this.rDESaveLinkLabel = response.RDESaveLinkLabel;
-          this.rDESaveLinkPtName = response.RDESaveLinkPtName;
-          this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
@@ -390,11 +380,11 @@ export class FormDefinitionComponent
           if (!storedData) {
             this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
             this.rdesaveOptionsData = {
-              URLinput: this.rDESaveLinkUrl,
-              Label: this.rDESaveLinkLabel,
-              RDESaveButtonDisplay: this.rDESaveButtonDisplay,
-              textareaChar: this.rDESaveText,
-              appendCheckbox: this.rDESaveLinkPtName,
+              URLinput: response?.RDESaveLinkUrl,
+              Label: response?.RDESaveLinkLabel,
+              RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+              textareaChar: response?.RDESaveText,
+              appendCheckbox: response?.RDESaveLinkPtName,
             };
           }
           if (this.isEdit) {
