@@ -95,10 +95,13 @@ export class FieldTabService {
   }
 
   public disableTooltip(elementRef) {
-    let element = elementRef?.querySelector('p-cellEditor')
-      ? elementRef?.querySelector('p-cellEditor')
-      : elementRef?.querySelector('.rt_disabled_type');
-    return element?.offsetWidth >= element?.scrollWidth;
+    let cm_TooltipElement = elementRef?.querySelector('.p-dropdown-label');
+    if (cm_TooltipElement === null) {
+      cm_TooltipElement = elementRef?.querySelector('p-cellEditor')
+        ? elementRef?.querySelector('p-cellEditor')
+        : elementRef?.querySelector('.rt_disabled_type');
+    }
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
   public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false, isRDE: boolean = false) {

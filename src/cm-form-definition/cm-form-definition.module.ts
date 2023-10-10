@@ -34,6 +34,8 @@ import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-o
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
 import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
+import { FocusRestrictionModalComponent } from './form-definition/focus-restriction-modal/focus-restriction-modal.component';
+import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -51,9 +53,11 @@ import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-t
     ButtonsTabComponent,
     BreadCrumbComponent,
     RdeSaveOptionsTabComponent,
+    FocusRestrictionModalComponent,
     TextcharcountComponent,
     TextareaCharacterCountComponent,
     DefaultPromptWidthComponent,
+    FocusRestrictionFieldComponent,
   ],
   imports: [
     CommonModule,

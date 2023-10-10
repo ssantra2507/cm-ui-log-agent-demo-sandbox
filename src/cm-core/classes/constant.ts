@@ -137,3 +137,7 @@ export const fieldsTabComponentText = {
   responseWarningMessage:
     'You must make an entry in the Response Type field before data saved. Any changes made to data on this form were not saved.',
 };
+export const placeHolderText = {
+  quality: 'Add the qualifying criteria for your focus study',
+  description: 'Use this form for reporting of all patient and non-patient fall events.',
+};

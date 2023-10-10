@@ -8,14 +8,14 @@ import {
   ElementRef,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
-import { FormArray, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE } from 'src/cm-core/classes/constant';
+import { constantRDE, placeHolderText } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -65,6 +65,7 @@ export class FormDefinitionComponent
   public formOID: number = 0;
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
+  placeHolderText = placeHolderText;
   /**   Tabs for UFD */
   public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for FD */
@@ -94,7 +95,7 @@ export class FormDefinitionComponent
   public preview: boolean = false;
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: DictTerm;
-  public description: string = '';
+  public qualifyingCriteria: string = '';
   rDESaveText: string = '';
   rDESaveLinkUrl: string;
   rDESaveLinkLabel: string;
@@ -364,7 +365,9 @@ export class FormDefinitionComponent
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
-          this.description = response.QualifyingCriteria;
+          if (!storedData) {
+            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
+          }
           this.rDESaveText = response.RDESaveText;
           this.rDESaveLinkUrl = response.RDESaveLinkUrl;
           this.rDESaveLinkLabel = response.RDESaveLinkLabel;
@@ -373,7 +376,6 @@ export class FormDefinitionComponent
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
-          this.rulesService.setQualifyingCret(this.description);
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
@@ -491,6 +493,9 @@ export class FormDefinitionComponent
       }),
       fieldsTab: new FormArray([]),
       rdeSaveOptions: new FormGroup({}),
+      qualifyingTab: this.fb.group({
+        qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
+      }),
     });
   }
 
@@ -537,6 +542,7 @@ export class FormDefinitionComponent
         this.userSelectedValue = storedData.formName;
         this.fieldsTabData = storedData.fielDataTable;
         this.rdesaveOptionsData = storedData.rdeSaveOptions;
+        this.qualifyingCriteria = storedData.qualifyingCriteria;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -668,6 +674,7 @@ export class FormDefinitionComponent
       isDirty: this.theForm.dirty,
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions,
+      qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
     };
   }
 

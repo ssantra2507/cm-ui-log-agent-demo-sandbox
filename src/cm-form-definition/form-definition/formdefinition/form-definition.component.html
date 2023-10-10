@@ -86,7 +86,7 @@
                     >
                     </sympl-icon-button>
                   </div>
-                  <div class="quick-action-menu px-0 col-auto">
+                  <div class="quick-action-menu px-2 col-auto">
                     <i class="si-more-horizontal alloyMenu-More"></i>
                   </div>
                 </div>
@@ -290,7 +290,7 @@
               <div class="mt-2" *ngIf="isTabDevice">
                 <sympl-icon-button
                   icon="si-eye"
-                  text="{{ tabPanelContentValue }}"
+                  text="Preview"
                   size="sm"
                   type="button"
                   disabled="false"
@@ -325,13 +325,22 @@
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>
               <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
-                <cm-app-qualifying-criteria-tab [ngClass]="txtareaQualifying"></cm-app-qualifying-criteria-tab>
+                <cm-app-qualifying-criteria-tab
+                  [theModel]="qualifyingCriteria"
+                  [placeHolder]="placeHolderText.quality"
+                  [theForm]="theForm.get('qualifyingTab')"
+                  [ngClass]="txtareaQualifying"
+                ></cm-app-qualifying-criteria-tab>
               </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Description">
-                <cm-app-description-tab [ngClass]="txtareaQualifying"></cm-app-description-tab>
+                <cm-app-qualifying-criteria-tab
+                  [theModel]="qualifyingCriteria"
+                  [theForm]="theForm.get('qualifyingTab')"
+                  [placeHolder]="placeHolderText.description"
+                  [ngClass]="txtareaQualifying"
+                ></cm-app-qualifying-criteria-tab>
               </sympl-tab>
-              <sympl-tab *ngIf="isFD" name="Form"> Form </sympl-tab>
-              <sympl-tab *ngIf="isRDE || isEsd" name="Form"> <cm-app-forms-tab></cm-app-forms-tab> </sympl-tab>
+              <sympl-tab name="Form"> <cm-app-forms-tab [formDesignerType]="isFD"></cm-app-forms-tab> </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
                 <cm-app-rde-save-options-tab
                   [theModel]="rdesaveOptionsData"
@@ -368,10 +377,15 @@
                   </sympl-icon-button>
                 </div>
                 <div class="mt-2" *ngIf="isTabDevice">
-                  <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-                  <div class="expand-label">
-                    <label class="label-style">{{ viewPanelContentValue }}</label>
-                  </div>
+                  <sympl-icon-button
+                    icon="si-text-cursor-input"
+                    text="Fields"
+                    size="sm"
+                    type="button"
+                    disabled="false"
+                    (click)="tabView($event)"
+                  >
+                  </sympl-icon-button>
                 </div>
               </div>
               <div
@@ -407,10 +421,15 @@
                   </sympl-icon-button>
                 </div>
                 <div class="mt-2" *ngIf="isTabDevice">
-                  <i class="si-eye si-sm hid-dsk" (click)="tabView($event)"></i>
-                  <div class="expand-label">
-                    <label class="label-style">{{ tabPanelContentValue }}</label>
-                  </div>
+                  <sympl-icon-button
+                    icon="si-eye"
+                    text="Preview"
+                    size="sm"
+                    type="button"
+                    disabled="false"
+                    (click)="tabView($event)"
+                  >
+                  </sympl-icon-button>
                 </div>
               </div>
               <div
@@ -445,8 +464,13 @@
                   'col-lg-3': screenMode !== 'iPadDefault'
                 }"
               >
-                <label class="label-style">Date</label>
-                <cm-date formControlName="reviewDate" name="reviewDate" [placeholder]="'MM/DD/YYYY'"></cm-date>
+                <label class="label-style-formdef">Date</label>
+                <cm-date
+                  formControlName="reviewDate"
+                  name="reviewDate"
+                  class="align-fix-date"
+                  [placeholder]="'MM/DD/YYYY'"
+                ></cm-date>
                 <div
                   *ngIf="hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched"
                   class="text-invalid ipad-ml-3"
@@ -462,7 +486,7 @@
                   'col-lg-3': screenMode !== 'iPadDefault'
                 }"
               >
-                <label class="label-style">Focus ID</label>
+                <label class="label-style-formdef">Focus ID</label>
                 <div>
                   <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
                 </div>
@@ -510,7 +534,7 @@
                     </sympl-icon-button>
                   </div>
                   <div
-                    class="boxcover si-eye-tab-mr-top-26 mt-2 preview-enabler-sm-device"
+                    class="mt-2"
                     *ngIf="isTabDevice"
                     (click)="
                       togglePanel(
@@ -524,8 +548,12 @@
                       )
                     "
                   >
-                    <i
-                      class="si-eye si-sm hid-dsk"
+                    <sympl-icon-button
+                      icon="si-text-cursor-input"
+                      text="Fields"
+                      size="sm"
+                      type="button"
+                      disabled="false"
                       (click)="
                         tabView(
                           $event,
@@ -536,10 +564,7 @@
                             : 'iPadPreview'
                         )
                       "
-                    ></i>
-                    <div class="refresh-label">
-                      <label class="label-style">{{ viewPanelContentValue }}</label>
-                    </div>
+                    ></sympl-icon-button>
                   </div>
                 </div>
               </div>

@@ -103,6 +103,11 @@
   border-top-left-radius: 0px !important;
   border-bottom-color: none !important;
 }
+
+.saveoptiondropdown .ng-dropdown-panel.ng-select-bottom {
+  border-bottom-left-radius: 0px !important;
+  border-bottom-right-radius: 0px !important;
+}
 .DropdowncustomLink {
   border: 1px solid var(--alloy-alias-color-border-default) !important;
   color: var(--alloy-comp-color-action-iconcta-text-default) !important;

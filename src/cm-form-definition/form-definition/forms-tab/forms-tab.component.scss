@@ -16,3 +16,23 @@
   margin-right: 0.125rem;
   position: relative;
 }
+
+input[type='checkbox'] {
+  accent-color: $checkbox-active-color;
+}
+
+.checkboxinput {
+  margin-left: 10px !important;
+}
+
+.checkbox-input-style {
+  width: 18px;
+  height: 18px;
+}
+
+.checkbox-label-style {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-default);
+  margin-left: 8px;
+}
