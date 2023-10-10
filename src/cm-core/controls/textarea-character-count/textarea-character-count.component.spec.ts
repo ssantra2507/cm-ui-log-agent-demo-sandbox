@@ -178,4 +178,19 @@ describe('TextareaCharacterCountComponent', () => {
     Utilities.validationError(field, fieldLabel);
     expect(validationErrorSpy).toHaveBeenCalledWith(field, fieldLabel);
   });
+
+  it('should emit the changed event when onKeyUp is called', () => {
+    spyOn(component['changed'], 'emit');
+    component.onKeyUp();
+    expect(component['changed'].emit).toHaveBeenCalled();
+  });
+
+  it('should emit the validated event with the form validity after a delay', (done) => {
+    spyOn(component.validated, 'emit');
+    component.onKeyUp();
+    setTimeout(() => {
+      expect(component.validated.emit).toHaveBeenCalledWith(true);
+      done();
+    }, 11);
+  });
 });
