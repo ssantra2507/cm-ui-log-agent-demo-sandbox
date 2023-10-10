@@ -76,4 +76,17 @@ describe('TextareaCharacterCountComponent', () => {
     expect(emitSpy).toHaveBeenCalledWith(jasmine.any(Object));
     expect(component.isFocused).toBe(true);
   });
+
+  it('should emit the onFocus event and set onBlur to true', () => {
+    const eventMock = {
+      preventDefault: jasmine.createSpy('preventDefault'),
+      stopPropagation: jasmine.createSpy('stopPropagation'),
+      target: {},
+      type: 'blur',
+    };
+    const emitSpy = spyOn(component['onblur'], 'emit');
+    component.onBlur(eventMock);
+    expect(emitSpy).toHaveBeenCalledWith(jasmine.any(Object));
+    expect(component.isFocused).toBe(false);
+  });
 });
