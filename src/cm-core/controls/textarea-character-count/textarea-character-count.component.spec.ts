@@ -26,8 +26,8 @@ describe('TextareaCharacterCountComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
   it('should set the value correctly when values are different', () => {
-    // Arrange
     const newValue = 'New Value';
     const newCommentControl = component.commentForm.get('NewComment');
     newCommentControl.markAsDirty();
@@ -37,14 +37,30 @@ describe('TextareaCharacterCountComponent', () => {
     const cdRefDetectChangesSpy = spyOn(component['cdRef'], 'detectChanges');
     const createArraySpy = spyOn(component, 'createArray');
     const onTouchedFnSpy = spyOn(component, 'onTouchedFn');
-
     component.value = newValue;
-
     expect(component.value).toBe(newValue);
     expect(onChangeFnSpy).toHaveBeenCalledWith(newValue);
     expect(changedEmitSpy).toHaveBeenCalledWith(newValue);
     expect(cdRefDetectChangesSpy).toHaveBeenCalled();
     expect(createArraySpy).toHaveBeenCalledWith(newValue);
     expect(onTouchedFnSpy).toHaveBeenCalled();
+  });
+
+  it('should update the value property', () => {
+    const mockEvent = {
+      srcElement: {
+        value: 'testValue',
+      },
+    };
+    component['onChange'](mockEvent);
+    expect(component.value).toBe('testValue');
+  });
+
+  it('should update the commentForm when the ID starts with "newComment_"', () => {
+    const textareaElement = document.createElement('textarea');
+    textareaElement.id = 'newComment_test';
+    textareaElement.value = 'Test Value';
+    component['updateModelOnSpellCorrection'](textareaElement);
+    expect(component.commentForm.get('NewComment').value).toBe('Test Value');
   });
 });
