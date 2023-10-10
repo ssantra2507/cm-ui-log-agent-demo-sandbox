@@ -4,9 +4,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
-import { FocusRestrictionInnerModalComponent } from './focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 
 @Component({
   selector: 'cm-app-forms-tab',
@@ -55,25 +53,6 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     }
   }
 
-  triggerModal() {
-    const modalOptions = Utilities.getModalOptions(
-      {
-        title: 'Add to dictionary',
-        restrictionData: {
-          desc: '',
-          code: '',
-          OID: 0
-        },
-        dictionaryType: Dictionary.FocusRestriction105,
-        dictionaryName: 'FOCUS RESTRICTION'
-      },
-      'focus-restriction-inner-modal',
-      false
-    );
-    modalOptions.ignoreBackdropClick = true;
-    this.bsModalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
-    this.subSink.sink = this.modalService.onHidden.subscribe();
-  }
   onClickFocusRestriction() {
     const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
       {

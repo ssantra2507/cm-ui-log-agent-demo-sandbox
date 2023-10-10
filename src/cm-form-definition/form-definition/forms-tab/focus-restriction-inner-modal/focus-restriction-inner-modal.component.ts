@@ -1,12 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictLookupParameters, DictLookupResults, DictMaint, Dictionary } from 'projects/cm-midas-api';
+import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/focus-restriction-modal.component';
 
 @Component({
   selector: 'cm-app-focus-restriction-inner-modal',
@@ -43,6 +44,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
     private customValidators: CMValidators,
     private fb: UntypedFormBuilder,
     private focusResInnerRef: BsModalRef,
+    private modalService: BsModalService,
     private helpService: HelpService,
     private dictionaryService: DictionaryService
     ) {
@@ -129,6 +131,15 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
       this.cancelAutoAssignedCode();
     }
     this.focusResInnerRef.hide();
+    const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
+      {
+        title: 'Focus restrictions dictionary',
+        cancelbuttontext: 'Cancel',
+      },
+      'focus-restriction-dialog modal-dialog-centered'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.focusResInnerRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
   }
 
   /** Loads Help Documentation*/

@@ -1,11 +1,14 @@
 import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
 import { debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { Dictionary } from 'projects/cm-midas-api';
+import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 
 @Component({
   selector: 'cm-app-focus-restriction-modal',
@@ -35,6 +38,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
+    private modalService: BsModalService,
     private authenticationService: AuthenticationService
   ) {}
 
@@ -143,5 +147,26 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subSink.unsubscribe();
+  }
+
+  triggerModal() {
+    this.close();
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: 'Add to dictionary',
+        restrictionData: {
+          desc: '',
+          code: '',
+          OID: 0
+        },
+        dictionaryType: Dictionary.FocusRestriction105,
+        dictionaryName: 'FOCUS RESTRICTION'
+      },
+      'focus-restriction-inner-modal',
+      false
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 }
