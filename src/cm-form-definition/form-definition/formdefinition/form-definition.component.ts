@@ -79,7 +79,7 @@ export class FormDefinitionComponent
   public isEditBInfo: boolean = false;
   public defaultPromptWidth: number;
   public fieldsTabData;
-  public rdesaveOptionsData: [{}];
+  public rdesaveOptionsData: {};
   /**type will find the form type eg: encounter,patient */
   public deftype: string;
   /**type will find the form type eg: encounter,patient */
@@ -365,9 +365,6 @@ export class FormDefinitionComponent
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
-          if (!storedData) {
-            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
-          }
           this.rDESaveText = response.RDESaveText;
           this.rDESaveLinkUrl = response.RDESaveLinkUrl;
           this.rDESaveLinkLabel = response.RDESaveLinkLabel;
@@ -390,6 +387,16 @@ export class FormDefinitionComponent
           this.preview = response.Preview;
           this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
+          if (!storedData) {
+            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
+            this.rdesaveOptionsData = {
+              URLinput: this.rDESaveLinkUrl,
+              Label: this.rDESaveLinkLabel,
+              RDESaveButtonDisplay: this.rDESaveButtonDisplay,
+              textareaChar: this.rDESaveText,
+              appendCheckbox: this.rDESaveLinkPtName,
+            };
+          }
           if (this.isEdit) {
             this.assignFields(false);
           }
@@ -673,7 +680,7 @@ export class FormDefinitionComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
-      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
     };
   }

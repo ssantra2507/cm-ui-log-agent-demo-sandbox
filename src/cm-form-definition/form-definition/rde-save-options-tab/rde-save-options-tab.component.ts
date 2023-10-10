@@ -49,8 +49,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       },
     ];
     this.rdeSaveOptions.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
-    this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
-
     this.handleUrlValidation();
     this.classToggleRDE(this.isIOSDevice());
     this?.saveOptionForm?.get('URLinput')?.valueChanges.subscribe(() => this.handleUrlValidation());
@@ -71,8 +69,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   }
   ngOnChanges(): void {
     if (this.theModel) {
-      this.saveOptionForm.patchValue(this.theModel?.rdeSaveOptions);
-      this.checkedCheckbox = this.theModel?.rdeSaveOptions.appendCheckbox;
+      this.saveOptionForm.patchValue(this.theModel);
+      this.checkedCheckbox = this.theModel?.appendCheckbox;
     }
     this.showError = true;
   }
@@ -84,9 +82,10 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
         validators: [this.customValidators.noInvalidCacheCharacters()],
       }),
       RDESaveButtonDisplay: new FormControl(null),
-      textareaCharGroup: this.fb.group({
-        textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      }),
+      // textareaCharGroup: this.fb.group({
+      //   textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      // }),
+      textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
       appendCheckbox: new FormControl(false),
     });
   }
@@ -114,5 +113,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
   checkbox(event) {
     this.saveOptionForm.get('appendCheckbox').setValue(event.currentTarget.checked);
+  }
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
   }
 }
