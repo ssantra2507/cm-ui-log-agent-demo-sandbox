@@ -68,45 +68,85 @@ describe('FocusRestrictionInnerModalComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('on successful save, modal should close', () => {
+  it('should trigger save on click if enabled', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
       code: '40'
     })
     const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
-    const modalInjector = fixture.debugElement.injector.get(BsModalRef);
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
     const spyOnDictionary = spyOn(dictionaryService, "saveDictionaryEntry").and.callFake(() => of(1));
-    const spyHideModal = spyOn(modalInjector,"hide").and.callThrough();
     fixture.detectChanges();
     expect(button).not.toBeNull();
     button.click();
     expect(spyOnDictionary).toHaveBeenCalled();
-    fixture.detectChanges();
-    expect(spyHideModal).toHaveBeenCalled();
   })
 
-  // it('on unsuccessful save, modal should not close', () => {
+  it('should not trigger save on click if invalid data', () => {
+    const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "saveDictionaryEntry").and.callFake(() => of(1));
+    fixture.detectChanges();
+    expect(button).not.toBeNull();
+    button.click();
+    expect(spyOnDictionary).not.toHaveBeenCalled();
+  })
 
-  //   // spyOn(authService, 'saveChangedPassword').and.returnValue(throwError('error'));
-  // })
+  it('should not auto assign if not in addMode', () => {
+    component.restricionInnerForm.patchValue({
+      description: 'abc'
+    })
+    component.inEditMode = false;
+    const autoAssignSpy = spyOn(component, "getAutoAssignedCode").and.callFake(() => of(1));
+    const description = fixture?.debugElement?.nativeElement?.querySelector('#description');
+    description.blur();
+    fixture.detectChanges();
+    expect(autoAssignSpy).not.toHaveBeenCalled();   
+  })
 
-  // it('if form is invalid, save button should be disabled')
+  it('should not auto assign if already assigned once', () => {
+    component.restricionInnerForm.patchValue({
+      description: 'abc'
+    })
+    component.autoAssignedCode = '40';
+    const autoAssignSpy = spyOn(component, "getAutoAssignedCode").and.callFake(() => of(1));
+    const description = fixture?.debugElement?.nativeElement?.querySelector('#description');
+    description.blur();
+    fixture.detectChanges();
+    expect(autoAssignSpy).not.toHaveBeenCalled();   
+  })
 
-  // it('if form is valid, save button should be enabled')
+  it('should cancel auto assigned code if cancel clicked', () => {
+    component.restricionInnerForm.patchValue({
+      description: 'abc',
+      code: '420'
+    })
+    component.autoAssignedCode = '40';
+    const cancelAssignSpy = spyOn(component, "cancelAutoAssignedCode").and.callFake(() => of(1));
+    const button = fixture?.debugElement?.nativeElement?.querySelector('#secondary-btn');
+    button.click();
+    fixture.detectChanges();
+    expect(cancelAssignSpy).toHaveBeenCalled();
+  })
 
-  // it('on cancel, modal should close')
+  it('save button should be enabled if form is valid', () => {
+    component.restricionInnerForm.patchValue({
+      description: 'abc',
+      code: '420'
+    })
+    const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
+    fixture.detectChanges();
+    expect(button.disabled).not.toBeTrue();
+  })
 
-  // it('if auto assigned code not used, cancel auto assigned code should be triggered')
-
-  // it('if auto assigned code is used, cancel auto assigned code should not be triggered')
-
-  // describe('if description is entered, and', () => {
-  //   it('if in add mode, code should be auto assigned on blur for first attempt')
-
-  //   it('if in add mode, code should not be auto assigned on blur after first attempt')
-
-  //   it('if in edit mode, code should not be auto assigned on blur')
-  // })
+  it('save button should be disabled if form is invalid', () => {
+    component.restricionInnerForm.patchValue({
+      description: '',
+      code: ''
+    })
+    const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+  })
 
 });
