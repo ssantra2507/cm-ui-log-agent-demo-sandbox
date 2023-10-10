@@ -26,15 +26,12 @@ export class TextComponent extends UIControlComponent<string> implements AfterVi
 
   /** ReplaceSelect flag when set to true will replace the Ng-Select or ng-Select multiple fields with cm-text fields in disabled or readonly mode */
   @HostBinding('attr.replaceSelect') private _replaceSelect: boolean = null;
-
+  @Input() paddingTextBox: string;
   /** Input of replaceSelect property */
   @Input()
   public set replaceSelect(value: boolean) {
     this.replaceSelect = value;
   }
-
-  @Input() paddingTextBox: string;
-
   /** replaceSelect getter */
   public get replaceSelect() {
     return this._replaceSelect;
