@@ -193,4 +193,10 @@ describe('TextareaCharacterCountComponent', () => {
       done();
     }, 11);
   });
+
+  it('should set the "inquire" property correctly', () => {
+    const newValue = true;
+    component.inquire = newValue;
+    expect(component.inquire).toBe(newValue);
+  });
 });
