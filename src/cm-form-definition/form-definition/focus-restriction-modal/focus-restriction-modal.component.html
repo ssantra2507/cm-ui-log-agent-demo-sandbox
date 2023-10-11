@@ -1,6 +1,6 @@
 <div class="container-fluid">
   <div class="row focus-restriction-modal-header">
-    <div class="col-9 fw-bold fs-xxl p-0 pb-3">{{ title }}</div>
+    <div class="col-9 fw-bold fs-xl p-0 pb-3 modal-title charcoal-text-color">{{ title }}</div>
     <div class="col-3 focus-restriction-modal-close text-end p-0">
       <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Help">
         <i class="si-help-circle"></i>
@@ -13,15 +13,15 @@
   <form [formGroup]="modalForm">
     <div class="row my-3">
       <div class="col-4 padding-left-zero">
-        <label>Begin With</label>
+        <label class="charcoal-text-color font-bold">Begin With</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
       </div>
       <div class="col-4">
-        <label>Contains</label>
+        <label class="charcoal-text-color font-bold">Contains</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
       </div>
-      <div class="col-4 padding-right-zero">
-        <label>Search By</label>
+      <div class="col-4 padding-right-zero font-bold">
+        <label class="charcoal-text-color">Search By</label>
         <select
           class="form-control form-select fs-md select-height"
           formControlName="searchBy"
@@ -45,9 +45,9 @@
       >
         <ng-template pTemplate="header">
           <tr>
-            <th>Code</th>
-            <th>Description</th>
-            <th *ngIf="securityCheck">Actions</th>
+            <th class="border-right-color-col">Code</th>
+            <th class="border-right-color-col">Description</th>
+            <th class="border-right-color-col" *ngIf="securityCheck">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
@@ -58,6 +58,7 @@
             </td>
             <td *ngIf="securityCheck">
               <sympl-icon-button name="si-edit si-sm"> </sympl-icon-button>
+              <span class="row-Edit">Edit</span>
             </td>
           </tr>
         </ng-template>
