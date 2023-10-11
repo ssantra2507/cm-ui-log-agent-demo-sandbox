@@ -383,7 +383,7 @@ export class FormDefinitionComponent
               URLinput: response?.RDESaveLinkUrl,
               Label: response?.RDESaveLinkLabel,
               RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-              textareaChar: response?.RDESaveText,
+              textareaChar: response?.RDESaveText?.split('\r').join(''),
               appendCheckbox: response?.RDESaveLinkPtName,
             };
           }

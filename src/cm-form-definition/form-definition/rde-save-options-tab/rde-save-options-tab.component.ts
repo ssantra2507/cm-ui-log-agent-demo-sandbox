@@ -37,7 +37,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.searchSelectors = [
       {
         label: 'Close RDE',
-        value: 'Close RDE',
+        value: 'CloseRDE',
       },
       {
         label: 'Make Another Entry',
