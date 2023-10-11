@@ -2,6 +2,12 @@
 
 .focus-restriction-dialog {
   max-width: 41.25rem !important;
+  .modal-title {
+    font-weight: 700 !important;
+  }
+  .charcoal-text-color {
+    color: var(--alloy-comp-color-table-strong) !important;
+  }
   .modal-content {
     padding: 1rem;
     resize: none;
@@ -64,19 +70,31 @@
     border-left: 1px solid $table-row-border-color !important;
     border-right: 1px solid $table-row-border-color !important;
     border-radius: 0.125rem;
-    font-size: 0.875rem !important;
     color: $table-content-color;
     max-height: 4.125rem;
 
     td {
       padding: 12px 8px 8px 8px !important;
+      color: var(--alloy-comp-color-table-text-default) !important;
+      // In bootstrap by default it was 12px want to overwrite to 14px .
+      font-size: 0.875rem !important;
     }
     td > div {
       width: 26.25rem;
       word-wrap: break-word;
+      color: var(--alloy-comp-color-table-text-default) !important;
     }
     .no-record {
       text-align: center;
+      color: var(--alloy-comp-color-table-text-default) !important;
+    }
+    .row-Edit {
+      position: relative;
+      left: 0.4375rem;
+      // by default it was 12px want to overwrite to 14px .
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--alloy-comp-color-table-text-default) !important;
     }
   }
 
