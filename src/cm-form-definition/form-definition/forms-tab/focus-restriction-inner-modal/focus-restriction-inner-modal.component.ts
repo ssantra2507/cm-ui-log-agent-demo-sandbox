@@ -16,29 +16,29 @@ import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/fo
 })
 export class FocusRestrictionInnerModalComponent extends CleanUpComponent implements OnInit {
   /** Title of the top of modal */
-  title: string = 'Add to dictionary';
+  public title: string = 'Add to dictionary';
   /** Flag for checking if editing entry or adding a new one */
-  inEditMode: boolean = false;
+  public inEditMode: boolean = false;
   /** Flag for unique description entered */
-  uniqueDescription: boolean = true;
+  public uniqueDescription: boolean = true;
   /** Flag for unique code entered */
-  uniqueCode: boolean = true;
+  public uniqueCode: boolean = true;
   /** Main form */
-  restricionInnerForm: UntypedFormGroup;
+  public restricionInnerForm: UntypedFormGroup;
   /** Initial data for the modal */
-  restrictionData = {
+  public restrictionData = {
     desc: '',
     code: '',
     OID: 0
   }
   /** Variable to stores the default code recieved from the api */
-  autoAssignedCode = '';
+  public autoAssignedCode = '';
   /** Name of the dictionary for which modal is mapped */
-  dictionaryName: string;
+  public dictionaryName: string;
   /** Key of the dictionary for which modal is mapped */
-  dictionaryType: Dictionary;
+  public dictionaryType: Dictionary;
   /** Default API Options for checking duplicacy of the elements from api*/
-  dictParams: DictLookupParameters;
+  public dictParams: DictLookupParameters;
 
   constructor(
     private customValidators: CMValidators,
@@ -73,7 +73,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   }
 
   /** Save changes made to existing or new entry*/
-  saveDictData(): void {
+  public saveDictData(): void {
     if (this.restricionInnerForm.valid) {
       let saveParams: DictMaint = {
         DictionaryName: this.dictionaryName,
@@ -102,23 +102,23 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
         ReadOnly: false,
         OID: this.inEditMode ? this.restrictionData?.OID : 0
       }
-      this.dictionaryService.saveDictionaryEntry(saveParams).subscribe(() => {
+      this.subSink.sink = this.dictionaryService.saveDictionaryEntry(saveParams).subscribe(() => {
         this.closeModal(true);
       })
     }
   }
 
   /** Adds the default value for new dictionary entry */
-  getAutoAssignedCode(): void{
-    this.dictionaryService.getAutoAssignCode(this.dictionaryType).subscribe((res: string) => {
-      this.restricionInnerForm.get('code').setValue(res);
+  public getAutoAssignedCode(): void{
+    this.subSink.sink = this.dictionaryService.getAutoAssignCode(this.dictionaryType).subscribe((res: string) => {
+      this.restricionInnerForm.get('code')?.setValue(res);
       this.autoAssignedCode = res;
     })
   }
 
   /** Cancels the default value for new dictionary entry */
-  cancelAutoAssignedCode(): void {
-    this.dictionaryService.cancelAutoAssignCode(this.dictionaryType, this.autoAssignedCode).subscribe(() => {
+  public cancelAutoAssignedCode(): void {
+    this.subSink.sink = this.dictionaryService.cancelAutoAssignCode(this.dictionaryType, this.autoAssignedCode).subscribe(() => {
       this.autoAssignedCode = '';
     })
   }
@@ -126,7 +126,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   /** Close the existing modal
    * @param formSaved flag to check if method is triggered from save or cancel
   */
-  closeModal(formSaved: boolean = false): void {
+  public closeModal(formSaved: boolean = false): void {
     if ((formSaved && this.restricionInnerForm.value?.code && this.autoAssignedCode && this.autoAssignedCode !== this.restricionInnerForm.value?.code) || (!formSaved && this.autoAssignedCode)) {
       this.cancelAutoAssignedCode();
     }
@@ -158,7 +158,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   /** Verify is the entered detail is unique or not
    * @param isCode flag to check if type is code or description
    */
-  verifyDetailsExists(isCode: boolean = false): void {
+  public verifyDetailsExists(isCode: boolean = false): void {
     if (isCode ? this.restricionInnerForm.get('code')?.value : this.restricionInnerForm.get('description')?.value) {
       if (!this.autoAssignedCode && !this.inEditMode) {
         this.getAutoAssignedCode();
@@ -168,7 +168,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
         Input: `]${isCode ? this.restricionInnerForm.get('code')?.value : this.restricionInnerForm.get('description')?.value}`,
         SearchColumn: isCode ? 'Code' : 'Description',
       }
-      this.dictionaryService
+      this.subSink.sink = this.dictionaryService
           .getDictionary(this.dictionaryType, dictParams)
           .subscribe((response: DictLookupResults) => {
             if (isCode) {

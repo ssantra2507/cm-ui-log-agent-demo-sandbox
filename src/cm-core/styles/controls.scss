@@ -24,9 +24,9 @@ textarea[readonly] {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
-  margin-right: 4px;
+  margin-right: 0.25rem;
   position: relative;
-  padding-left: 3px;
+  padding-left: 0.1875rem;
 }
 
 .required-grid::before {

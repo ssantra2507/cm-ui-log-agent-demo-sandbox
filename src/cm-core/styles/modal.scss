@@ -1,3 +1,4 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import 'src/cm-app/variables.scss';
 
 @media print {
@@ -348,13 +349,11 @@ cm-core-grid-comment {
 }
 
 .focus-restriction-inner-modal .modal-content {
-  min-height: 200px;
+  min-height: 12.5rem;
   resize: none;
-  box-shadow: 0px 6px 30px $lightgrey;
-  border: 1px solid $whiteback;
-  border-radius: 10px;
+  border-radius: 0.625rem 0.625rem 0.625rem 0.625rem;
   opacity: 1;
-  min-width: 610px;
+  min-width: 38.125rem;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
