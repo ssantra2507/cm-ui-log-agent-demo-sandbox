@@ -169,4 +169,27 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
+
+  editDictionaryEntry(dictionaryData) {
+    this.close();
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: 'Edit dictionary',
+        restrictionData: {
+          desc: dictionaryData.Description,
+          code: dictionaryData.Code,
+          OID: dictionaryData.OID
+          },
+        inEditMode: true,
+        dictionaryType: Dictionary.FocusRestriction105,
+        dictionaryName: 'FOCUS RESTRICTION'
+      },
+      'focus-restriction-inner-modal',
+      false
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.subscribe();
+
+  }
 }

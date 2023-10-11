@@ -57,7 +57,7 @@
               <div>{{ tableValue.Description }}</div>
             </td>
             <td *ngIf="securityCheck">
-              <sympl-icon-button name="si-edit si-sm"> </sympl-icon-button>
+              <sympl-icon-button name="si-edit si-sm" (click)="editDictionaryEntry(tableValue)"> </sympl-icon-button>
             </td>
           </tr>
         </ng-template>
