@@ -11,9 +11,9 @@
     </div>
   </div>
 
-  <div class="row pt-2 row-align" layout-align="center center" *ngIf="formDesignerType">
+  <div class="row pt-3 row-align" layout-align="center center" *ngIf="formDesignerType">
     <div class="col-8">
-      <div class="text-size pb-1 pl-2 pb-md-1 req_field">Focus Restriction:</div>
+      <div class="text-size pb-1 pl-2 pb-md-1">Focus restriction:</div>
       <cm-app-focus-restriction-field
         [focusRestrictionValue]="focusRestrictionData"
         (ClickFocusRestrictionText)="onClickFocusRestriction()"
@@ -21,7 +21,7 @@
     </div>
   </div>
 
-  <div class="row pt-2 row-align" *ngIf="formDesignerType">
+  <div class="row pt-3 row-align" *ngIf="formDesignerType">
     <div class="col-8">
       <div class="col-12 pl-2">
         <div class="check-layout col-auto">
