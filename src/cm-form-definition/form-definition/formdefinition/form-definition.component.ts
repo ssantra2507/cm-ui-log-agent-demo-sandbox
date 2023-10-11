@@ -378,12 +378,12 @@ export class FormDefinitionComponent
           this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
           if (!storedData) {
-            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
+            this.qualifyingCriteria = response?.QualifyingCriteria;
             this.rdesaveOptionsData = {
               URLinput: response?.RDESaveLinkUrl,
               Label: response?.RDESaveLinkLabel,
               RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-              textareaChar: response?.RDESaveText?.split('\r').join(''),
+              textareaChar: response?.RDESaveText,
               appendCheckbox: response?.RDESaveLinkPtName,
             };
           }
