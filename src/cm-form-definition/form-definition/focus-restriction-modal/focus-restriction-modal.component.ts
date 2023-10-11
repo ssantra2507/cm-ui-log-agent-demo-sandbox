@@ -4,7 +4,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
 import { debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { Dictionary } from 'projects/cm-midas-api';
@@ -39,8 +39,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
-    private modalService: BsModalService,
-    private authenticationService: AuthenticationService
+    private modalService: BsModalService
   ) {}
 
   ngOnInit() {
@@ -84,7 +83,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe();
-    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
   }
 
   private buildSearchValue(): string {
