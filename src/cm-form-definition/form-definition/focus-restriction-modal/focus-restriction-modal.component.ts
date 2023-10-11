@@ -32,7 +32,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   protected containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
   protected modalForm: FormGroup;
-  protected securityCheck: boolean;
+  protected securityCheck: boolean = false;
   private subSink = new SubSink();
 
   constructor(
@@ -43,6 +43,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    this.disableEditMode();
     this.modalForm = new FormGroup({
       Begin: new FormControl(),
       contains: new FormControl(),
@@ -190,6 +191,11 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     modalOptions.ignoreBackdropClick = true;
     this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
+  }
 
+  disableEditMode() {
+    this.dictionaryService.hasAddOrEditPermission(Dictionary.FocusRestriction105).subscribe((allowed: boolean) => {
+      this.securityCheck = allowed;
+    });
   }
 }

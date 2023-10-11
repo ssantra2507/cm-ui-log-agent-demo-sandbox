@@ -155,4 +155,12 @@ export class DictionaryService {
   public isDictionaryVersionOK(LFN: number, contextDate: string, dictionary: number = 20) {
     return this.apiCoreService.isDictionaryVersionOK(dictionary, LFN, contextDate);
   }
+
+  /** hasAddOrEditPermission check if the user has permission to add or edit dictionary
+   * @param dictNum is dictionary code for which permission needs checking
+   */
+  public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.hasAddOrEditPermission(dictNum);
+  }
 }

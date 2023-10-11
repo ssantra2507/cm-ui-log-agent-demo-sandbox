@@ -1455,6 +1455,54 @@ export class CoreService {
     /**
      * 
      * 
+     * @param dictionaryName 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (dictionaryName === null || dictionaryName === undefined) {
+            throw new Error('Required parameter dictionaryName was null or undefined when calling hasAddOrEditPermission.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Core/dictionary/hasaddoreditpermission/${encodeURIComponent(String(dictionaryName))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
