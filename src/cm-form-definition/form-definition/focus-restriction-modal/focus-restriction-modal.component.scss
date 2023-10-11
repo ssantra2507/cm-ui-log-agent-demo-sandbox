@@ -8,6 +8,9 @@
   .charcoal-text-color {
     color: var(--alloy-comp-color-table-strong) !important;
   }
+  .border-right-color-col {
+    border-right: solid 0.1875rem $whiteback !important;
+  }
   .modal-content {
     padding: 1rem;
     resize: none;
