@@ -199,7 +199,9 @@ export class FieldsTabComponent
     if (this.addAboveSelectedsubscription) {
       this.addAboveSelectedsubscription.unsubscribe();
     }
-    this.delaySubscriptions.unsubscribe();
+    if (this.delaySubscriptions) {
+      this.delaySubscriptions.unsubscribe();
+    }
   }
 
   cloneRow(rowIndex, definitionGridData) {
