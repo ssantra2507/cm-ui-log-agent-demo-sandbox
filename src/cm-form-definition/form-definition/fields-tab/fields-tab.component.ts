@@ -570,7 +570,6 @@ export class FieldsTabComponent
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
-      this.scrollToSelectedRow(this.selectedIndex);
       btnElement.click();
     }
     let allowfocus = true;
