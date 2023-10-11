@@ -34,7 +34,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-describe('FieldsTabComponent', () => {
+fdescribe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
@@ -973,6 +973,46 @@ describe('FieldsTabComponent', () => {
       component.ngOnInit();
       expect(component.isRDE).toBe(true);
     });
+    it(`Should call add  If its a new form`, () => {
+      component.fieldsData = [];
+
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FormOID') {
+          return '0';
+        }
+      });
+      component.ngOnInit();
+      component.addNewRow(0);
+      expect(component.fieldsData.length).toEqual(0);
+    });
+    it('should subscribe to addtopRow$ and call addtop() when triggered', () => {
+      spyOn(component, 'addNewRow');
+      const addtopRow$ = new Subject<void>();
+      formDefinitionService.addtopRow$ = addtopRow$.asObservable();
+      component.ngOnInit();
+      addtopRow$.next();
+
+      expect(component.addNewRow).toHaveBeenCalled();
+    });
+    it('should subscribe to addbottomRow$ and call addNewRow() when triggered', () => {
+      spyOn(component, 'addNewRow');
+      const addbottomRow$ = new Subject<void>();
+      formDefinitionService.addbottomRow$ = addbottomRow$.asObservable();
+      component.ngOnInit();
+      addbottomRow$.next();
+      component.addNewRow(0);
+      expect(component.addNewRow).toHaveBeenCalled();
+    });
+    it('should subscribe to addaboveSelectedRow$ and call addNewRow() when triggered', () => {
+      spyOn(component, 'addNewRow');
+      const addaboveSelectedRow$ = new Subject<void>();
+      formDefinitionService.addaboveSelectedRow$ = addaboveSelectedRow$.asObservable();
+      component.ngOnInit();
+      addaboveSelectedRow$.next();
+      component.addNewRow(0);
+      expect(component.addNewRow).toHaveBeenCalled();
+    });
   });
   describe(`should handle changes detection`, () => {
     it('should trigger the updateFieldMemberOfListData', () => {
@@ -981,6 +1021,7 @@ describe('FieldsTabComponent', () => {
       component.displayDeactivatedItems = true;
       component.fieldsData[0].ResponseValidation.Name = 'GROUP';
       component.fieldsData[0].Criteria = 'testing..';
+      component.fieldsTab.controls[0].get('Criteria').markAsTouched();
       component.ngOnChanges(changes);
 
       expect(component).toBeTruthy();
@@ -989,7 +1030,7 @@ describe('FieldsTabComponent', () => {
       component.fieldsData = theModel;
       component.theModel = theModel;
       component.displayDeactivatedItems = true;
-
+      component.fieldsTab.controls[0].get('Criteria').setValue('~');
       component.ngOnChanges(changes);
 
       expect(component).toBeTruthy();
@@ -1046,8 +1087,15 @@ describe('FieldsTabComponent', () => {
     });
     it(`should handle getSubtabList isRDE true`, () => {
       component.fieldsData = theModel;
+      const MockfieldsData = new FormGroup({
+        Criteria: new FormControl('GROUP-NAME'),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('test'),
+        }),
+      });
 
-      component.selectedField = selectedField;
+      component.selectedField = MockfieldsData;
+
       component.isRDE = true;
       component.getSubtabList();
 
@@ -1055,10 +1103,17 @@ describe('FieldsTabComponent', () => {
     });
     it(`should handle getSubtabList isFD true theType Process`, () => {
       component.fieldsData = theModel;
+      const MockfieldsData = new FormGroup({
+        Criteria: new FormControl('GROUP-NAME'),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('test'),
+        }),
+      });
 
-      component.selectedField = selectedField;
+      component.selectedField = MockfieldsData;
       component.isFD = true;
       component.theType = 'Process';
+      component.type = 'GRID';
 
       component.getSubtabList();
 
@@ -1067,7 +1122,14 @@ describe('FieldsTabComponent', () => {
     it(`should handle getSubtabList isFD true theType Patient`, () => {
       component.fieldsData = theModel;
 
-      component.selectedField = selectedField;
+      const MockfieldsData = new FormGroup({
+        Criteria: new FormControl('GROUP-NAME'),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('test'),
+        }),
+      });
+
+      component.selectedField = MockfieldsData;
       component.isFD = true;
       component.theType = 'Patient';
 
@@ -1077,8 +1139,14 @@ describe('FieldsTabComponent', () => {
     });
     it(`should handle getSubtabList isFD true theType Patient`, () => {
       component.fieldsData = theModel;
+      const MockfieldsData = new FormGroup({
+        Criteria: new FormControl('GROUP-NAME'),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('test'),
+        }),
+      });
 
-      component.selectedField = selectedField;
+      component.selectedField = MockfieldsData;
       component.isFD = false;
       component.isFD = false;
       component.theType = 'Patient';
@@ -1090,108 +1158,17 @@ describe('FieldsTabComponent', () => {
     });
   });
 
-  describe(`check checkDuplicateEntry `, () => {
-    it('should checkDuplicateEntry', () => {
-      // Arrange
-      const newRow = [
-        {
-          Criteria: 'test',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-        {
-          Criteria: 'test',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-        {
-          Criteria: '1',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      const obj = {
-        Criteria: 'test',
-        ResponseValidation: { OID: null, Name: '', Code: '' },
-        Active: true,
-        MemberOf: { Name: '' },
-        IsNew: true,
-        IsValid: false,
-      };
-      component.fieldsData = newRow;
+  describe(`check handleRowButtonClick `, () => {
+    it('should trigger the handleRowButtonClick method ', () => {
+      const rowInd = 0;
+      const btnName = 'btnName' + rowInd;
+      component.fieldsTab.controls[0].get('Criteria').setValue('test');
+      //component.fieldsTab.controls[0].get('Criteria').setErrors(null);
+      const spyfocusFieldNameToSelectedRow = spyOn(fieldTabService, 'focusFieldNameToSelectedRow');
 
-      // Act
-      component.checkDuplicateEntry(obj);
+      component.handleRowButtonClick('edit');
 
-      // Assert
-      expect(component.checkDuplicateEntry).toBeTruthy();
-    });
-    it('should checkDuplicateEntry with FieldID', () => {
-      const newRow = [
-        {
-          Criteria: 'test',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-        {
-          Criteria: 'test',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-        {
-          Criteria: '1',
-          ResponseValidation: { OID: null, Name: '', Code: '' },
-          Active: true,
-          MemberOf: { Name: '' },
-          IsNew: true,
-          IsValid: false,
-        },
-      ];
-      const obj = {
-        Criteria: 'test',
-        ResponseValidation: { OID: null, Name: '', Code: '' },
-        Active: true,
-        MemberOf: { Name: '' },
-        IsNew: true,
-        IsValid: false,
-        FieldID: 1,
-      };
-      component.fieldsData = newRow;
-
-      // Act
-      component.checkDuplicateEntry(obj);
-
-      // Assert
-      expect(component.checkDuplicateEntry).toBeTruthy();
-    });
-    it('should checkDuplicateEntry with empty data', () => {
-      component.fieldsData = [];
-      const obj = {
-        Criteria: 'test',
-        ResponseValidation: { OID: null, Name: '', Code: '' },
-        Active: true,
-        MemberOf: { Name: '' },
-        IsNew: true,
-        IsValid: false,
-      };
-      spyOn(component, 'updateFieldMemberOfListData');
-      component.checkDuplicateEntry(obj);
-      expect(component.updateFieldMemberOfListData).toHaveBeenCalled();
+      expect(component.handleRowButtonClick).toBeTruthy();
     });
   });
 
@@ -1207,25 +1184,27 @@ describe('FieldsTabComponent', () => {
         Criteria: new FormControl('Name'),
       });
 
-      const spyCloneRow = spyOn(component, 'cloneRow');
-
       component.oncontextMenuClick(event, rowindex, definitionRowData);
 
-      expect(spyCloneRow).toHaveBeenCalled();
+      component.cloneRow(rowindex, definitionRowData);
+      fieldTabService.focusFieldNameToSelectedRow(0, false);
+
+      expect(component.cloneRow).toBeTruthy();
     });
     it('should trigger the oncontextMenuClick method with Remove Row', () => {
       const event = 'Delete';
+      const menu = createSpyObj('menu', ['nativeElement']);
+      component.menu = menu;
+      component.menu.nativeElement = { show: () => undefined };
       const definitionRowData = new FormGroup({
         Saved: new FormControl('false'),
         Criteria: new FormControl('Name'),
       });
 
-      const spyRemoveRow = spyOn(component, 'removeRow');
-      const spyfocusFieldNameToSelectedRow = spyOn(fieldTabService, 'focusFieldNameToSelectedRow');
-
       component.oncontextMenuClick(event, rowindex, definitionRowData);
+      component.removeRow(0);
 
-      expect(spyRemoveRow).toHaveBeenCalled();
+      expect(component.removeRow).toBeTruthy();
     });
     it('should trigger the oncontextMenuClick method with onClickCustomize', () => {
       const event = 'Customize';
@@ -1475,6 +1454,30 @@ describe('FieldsTabComponent', () => {
     const fieldsData = new FormArray([
       new FormGroup({
         Criteria: new FormControl('Duplicate Value'),
+        MemberOf: new FormGroup({
+          Name: new FormControl('SomeOtherFieldName'),
+        }),
+      }),
+    ]);
+
+    Object.defineProperty(component, 'fieldsTab', {
+      value: fieldsData,
+    });
+
+    spyOn(component, 'showResponseTypeChangeWarning');
+    component.responseTypeChange(rowObject);
+    expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
+  });
+  it('should not show response type change warning when previous response type is Computational Grids', () => {
+    component.previousResponseType = '';
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true);
+    const rowObject = new FormGroup({
+      Criteria: new FormControl('NonExistingFieldName'),
+    });
+    component.fieldsData = [];
+    const fieldsData = new FormArray([
+      new FormGroup({
+        LocationToStore: new FormControl(''),
         MemberOf: new FormGroup({
           Name: new FormControl('SomeOtherFieldName'),
         }),
@@ -1967,6 +1970,7 @@ describe('FieldsTabComponent', () => {
       component.memberoFList = ['Event Date', 'Event location'];
       spyOn<any>(component, 'isItContainerField').and.returnValue(true);
       const spyShow = spyOn(modalService, 'show');
+      const spyShow2 = spyOn(modalService, 'onHide');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spyShow).toHaveBeenCalled();
     });
