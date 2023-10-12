@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, OnInit, Input, OnChanges } from '@angular/core';
+import { Component, ViewEncapsulation, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -37,7 +37,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.searchSelectors = [
       {
         label: 'Close RDE',
-        value: 'Close RDE',
+        value: 'CloseRDE',
       },
       {
         label: 'Make Another Entry',
@@ -49,8 +49,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       },
     ];
     this.rdeSaveOptions.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
-    this.saveOptionForm.controls?.RDESaveButtonDisplay.setValue(this.searchSelectors[1]?.value);
-
     this.handleUrlValidation();
     this.classToggleRDE(this.isIOSDevice());
     this?.saveOptionForm?.get('URLinput')?.valueChanges.subscribe(() => this.handleUrlValidation());
@@ -69,14 +67,15 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     this.checkboxContainer = tabdevice ? '' : 'checkbox-text-web';
     this.customLinkURL = tabdevice ? '' : 'customLinkWidth-web';
   }
-  ngOnChanges(): void {
-    if (this.theModel) {
-      this.saveOptionForm.patchValue(this.theModel?.rdeSaveOptions);
-      this.checkedCheckbox = this.theModel?.rdeSaveOptions.appendCheckbox;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes?.theModel) {
+      this.saveOptionForm.patchValue(this.theModel);
+      this.checkedCheckbox = this.theModel?.appendCheckbox;
+      this.rdeSaveForm?.markAsPristine();
     }
     this.showError = true;
   }
-
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
       URLinput: new FormControl(''),
@@ -84,17 +83,12 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
         validators: [this.customValidators.noInvalidCacheCharacters()],
       }),
       RDESaveButtonDisplay: new FormControl(null),
-      textareaCharGroup: this.fb.group({
-        textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      }),
+      textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
       appendCheckbox: new FormControl(false),
     });
   }
   get rdeSaveOptions() {
     return this.rdeSaveForm.get('rdeSaveOptions') as FormGroup;
-  }
-  get textareaCharGroup() {
-    return this.saveOptionForm.get('textareaCharGroup') as FormGroup;
   }
   updateCharCount($event) {
     this.charCounter = $event;
@@ -114,5 +108,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
   checkbox(event) {
     this.saveOptionForm.get('appendCheckbox').setValue(event.currentTarget.checked);
+  }
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
   }
 }

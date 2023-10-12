@@ -20,7 +20,6 @@ import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
 
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
-import { DescriptionTabComponent } from './form-definition/description-tab/description-tab.component';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
 import { FieldsTabComponent } from './form-definition/fields-tab/fields-tab.component';
 import { InstructionsTabComponent } from './form-definition/fields-tab/instructions-tab/instructions-tab.component';
@@ -40,7 +39,6 @@ import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focu
 @NgModule({
   declarations: [
     FormDefinitionComponent,
-    DescriptionTabComponent,
     FieldsTabComponent,
     RulesTabComponent,
     FormsTabComponent,

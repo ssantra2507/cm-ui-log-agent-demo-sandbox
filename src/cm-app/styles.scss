@@ -1593,3 +1593,10 @@ $typeahead-z: var(--typeahead-z);
 .align-fix-date .form-icon {
   bottom: 0.125rem;
 }
+
+//styles for dummy element created for Ipad focus fix
+.hidden-element {
+  position: absolute;
+  z-index: -99;
+  opacity: 0;
+}

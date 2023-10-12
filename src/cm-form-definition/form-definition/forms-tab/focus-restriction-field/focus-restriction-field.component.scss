@@ -18,6 +18,8 @@
     -ms-appearance: none;
     -o-appearance: none;
     appearance: none;
+    position: relative;
+    bottom: 0.0938rem;
   }
   input:focus {
     outline: 0;
@@ -30,6 +32,7 @@
     top: 0.125rem;
     width: 0rem;
     height: 1rem !important;
+    cursor: pointer;
   }
   &:before {
     width: 1rem !important;

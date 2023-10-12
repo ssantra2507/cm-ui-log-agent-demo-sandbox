@@ -79,7 +79,7 @@ export class FormDefinitionComponent
   public isEditBInfo: boolean = false;
   public defaultPromptWidth: number;
   public fieldsTabData;
-  public rdesaveOptionsData: [{}];
+  public rdesaveOptionsData: {};
   /**type will find the form type eg: encounter,patient */
   public deftype: string;
   /**type will find the form type eg: encounter,patient */
@@ -96,11 +96,6 @@ export class FormDefinitionComponent
   public allowLoadFromLastEntry: boolean = false;
   public focusRestriction: DictTerm;
   public qualifyingCriteria: string = '';
-  rDESaveText: string = '';
-  rDESaveLinkUrl: string;
-  rDESaveLinkLabel: string;
-  rDESaveLinkPtName: boolean = false;
-  rDESaveButtonDisplay: string;
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
   protected breadCrumbValues: ISymplrBreadCrumb[];
@@ -365,14 +360,6 @@ export class FormDefinitionComponent
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
-          if (!storedData) {
-            this.qualifyingCriteria = response?.QualifyingCriteria?.split('\r')?.join('');
-          }
-          this.rDESaveText = response.RDESaveText;
-          this.rDESaveLinkUrl = response.RDESaveLinkUrl;
-          this.rDESaveLinkLabel = response.RDESaveLinkLabel;
-          this.rDESaveLinkPtName = response.RDESaveLinkPtName;
-          this.rDESaveButtonDisplay = response.RDESaveButtonDisplay;
           this.defaultPromptWidth = response.PromptColumnWidth;
           this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           this.focusRestriction = response.FocusRestriction;
@@ -390,6 +377,16 @@ export class FormDefinitionComponent
           this.preview = response.Preview;
           this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
+          if (!storedData) {
+            this.qualifyingCriteria = response?.QualifyingCriteria;
+            this.rdesaveOptionsData = {
+              URLinput: response?.RDESaveLinkUrl,
+              Label: response?.RDESaveLinkLabel,
+              RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+              textareaChar: response?.RDESaveText,
+              appendCheckbox: response?.RDESaveLinkPtName,
+            };
+          }
           if (this.isEdit) {
             this.assignFields(false);
           }
@@ -673,7 +670,7 @@ export class FormDefinitionComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
-      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions,
+      rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
     };
   }
