@@ -51,8 +51,8 @@
         <ng-template pTemplate="header">
           <tr>
             <th class="border-right-color-col">Code</th>
-            <th class="border-right-color-col" [ngStyle]="{ width: '50%' }">Description</th>
-            <th class="border-right-color-col" *ngIf="securityCheck">Actions</th>
+            <th class="border-right-color-col">Description</th>
+            <th class="border-right-color-col text-center" *ngIf="securityCheck">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
@@ -61,9 +61,9 @@
             <td>
               <div>{{ tableValue.Description }}</div>
             </td>
-            <td *ngIf="securityCheck" [ngStyle]="{ width: '50%' }">
+            <td *ngIf="securityCheck" class="text-center">
               <sympl-icon-button name="si-edit si-sm"> </sympl-icon-button>
-              <span class="row-Edit">Edit</span>
+              <div class="row-Edit">Edit</div>
             </td>
           </tr>
         </ng-template>
@@ -86,7 +86,7 @@
           <div class="row">
             <div class="col-6 focus-text-right pl-0 pt-3 padding-right-zero">
               <sympl-tertiary-button
-                class="button-pad"
+                class="button-pad dictionary-button"
                 size="sm"
                 text="Add to dictionary"
                 icon=""
