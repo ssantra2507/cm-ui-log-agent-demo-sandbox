@@ -122,19 +122,21 @@
   border-bottom: 1px solid var(--alloy-alias-color-border-default) !important;
 }
 
-.linkInput,
-.linkInput:focus,
-.linkInput:active {
+.linkInput input,
+.linkInput input:focus,
+.linkInput input:active {
   font-size: 0.875rem;
   height: 2.12rem;
   border-radius: 0.125rem !important;
   border: 1px solid var(--alloy-alias-color-border-default) !important;
 }
 
-.input-invalid,
-.input-invalid:focus,
-.input-invalid:active {
-  @extend .linkInput;
+.input-invalid input,
+.input-invalid input:focus,
+.input-invalid input:active {
+  font-size: 0.875rem;
+  height: 2.12rem;
+  border-radius: 0.125rem !important;
   border: 1px solid var(--alloy-alias-color-status-critical-strong) !important;
 }
 
