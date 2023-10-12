@@ -30,7 +30,7 @@
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
-          [ngClass]="customLinkURL"
+          [ngClass]="customLinkURL + (InvalidUrl && showError ? ' input-invalid' : ' linkInput')"
           formControlName="URLinput"
           label="URLinput"
           placeholder="https://www.symplr.com"
@@ -38,7 +38,6 @@
           [setTooltip]="false"
           (onblur)="showError = true"
           (onfocus)="showError = false"
-          [class]="InvalidUrl && showError ? 'input-invalid' : 'linkInput'"
           maxlength="32767"
           [showMaxLengthError]="false"
         ></cm-text>
@@ -74,7 +73,7 @@
           value=""
           [readonly]="enableCheck"
           [setTooltip]="false"
-          [class]="validationError(saveOptionForm?.get('Label')) ? 'input-invalid' : 'linkInput'"
+          [ngClass]="validationError(saveOptionForm?.get('Label')) ? 'input-invalid' : 'linkInput'"
           maxlength="32767"
           [showMaxLengthError]="false"
         ></cm-text>
