@@ -1,7 +1,8 @@
 @import 'src/cm-app/variables.scss';
 
 .focus-restriction-dialog {
-  max-width: 41.25rem !important;
+  max-width: 38.188rem !important;
+  height: 38.25rem !important;
   .modal-title {
     font-weight: 700 !important;
   }
@@ -26,6 +27,19 @@
   .si-x {
     font-size: 1.5rem !important;
   }
+  .si-help-circle,
+  .si-help-circle::before {
+    height: 1.25rem !important;
+    width: 1.25rem !important;
+  }
+  .modal-close-button {
+    .si-x,
+    .si-x::before {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+  
   .focus-restriction-modal-footer {
     border-top: 1px solid $table-row-border-color !important;
   }
@@ -52,6 +66,18 @@
       overflow-x: hidden;
     }
   }
+  .p-datatable-table {
+    table-layout: fixed;
+  }
+  .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(1) {
+    width: 6rem !important;
+  }
+  .p-datatable .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
+    word-break: break-all !important;
+  }
+  .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(2) {
+    width: 25rem !important;
+  }
   #modal-table .p-datatable-thead > tr > th {
     color: $table-header-color;
     height: 1.875rem;
@@ -76,7 +102,6 @@
       font-size: 0.875rem !important;
     }
     td > div {
-      width: 26.25rem;
       word-wrap: break-word;
       color: var(--alloy-comp-color-table-text-default) !important;
     }
@@ -86,7 +111,6 @@
     }
     .row-Edit {
       position: relative;
-      left: 0.4375rem;
       // by default it was 12px want to overwrite to 14px .
       font-size: 0.75rem;
       font-weight: 400;
@@ -97,7 +121,13 @@
   #modal-table .p-datatable .p-datatable-tbody > tr:hover {
     background: $table-hover-color !important;
   }
-
+  .dictionary-button > button:hover {
+    text-decoration: none;
+  }
+  .dictionary-button > button:focus {
+    border: none;
+    border-style: none;
+  }
   .select-height {
     height: 2rem;
     padding-top: 0rem !important;
