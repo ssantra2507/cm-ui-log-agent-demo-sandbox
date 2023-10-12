@@ -5,7 +5,12 @@
       <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Help">
         <i class="si-help-circle"></i>
       </button>
-      <button type="button" class="text-conduentblue border-0 bg-white pr-0" aria-label="Close" (click)="close()">
+      <button
+        type="button"
+        class="text-conduentblue border-0 bg-white pr-0 pl-0 modal-close-button"
+        aria-label="Close"
+        (click)="close()"
+      >
         <i class="si-x"></i>
       </button>
     </div>
@@ -13,7 +18,7 @@
   <form [formGroup]="modalForm">
     <div class="row my-3">
       <div class="col-4 padding-left-zero">
-        <label class="charcoal-text-color font-bold">Begin With</label>
+        <label class="charcoal-text-color font-bold">Begin with</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
       </div>
       <div class="col-4">
@@ -21,7 +26,7 @@
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
       </div>
       <div class="col-4 padding-right-zero font-bold">
-        <label class="charcoal-text-color">Search By</label>
+        <label class="charcoal-text-color">Search by</label>
         <select
           class="form-control form-select fs-md select-height"
           formControlName="searchBy"
@@ -46,7 +51,7 @@
         <ng-template pTemplate="header">
           <tr>
             <th class="border-right-color-col">Code</th>
-            <th class="border-right-color-col">Description</th>
+            <th class="border-right-color-col" [ngStyle]="{ width: '50%' }">Description</th>
             <th class="border-right-color-col" *ngIf="securityCheck">Actions</th>
           </tr>
         </ng-template>
@@ -56,7 +61,7 @@
             <td>
               <div>{{ tableValue.Description }}</div>
             </td>
-            <td *ngIf="securityCheck">
+            <td *ngIf="securityCheck" [ngStyle]="{ width: '50%' }">
               <sympl-icon-button name="si-edit si-sm"> </sympl-icon-button>
               <span class="row-Edit">Edit</span>
             </td>
