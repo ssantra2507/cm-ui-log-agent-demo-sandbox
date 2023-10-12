@@ -24,7 +24,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
   ];
-  protected tableData: DictLookupResults[];
+  public tableData: DictLookupResults['Results'][];
   protected noRecord: boolean;
   protected selectedRowValue;
   protected selectedField;
@@ -33,7 +33,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   protected containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
   protected modalForm: FormGroup;
-  protected securityCheck: boolean = false;
+  public securityCheck: boolean = false;
   private subSink = new SubSink();
 
   constructor(
