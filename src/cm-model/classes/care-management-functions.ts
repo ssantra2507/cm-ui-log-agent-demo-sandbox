@@ -359,7 +359,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
-    MidFMNumber: 11,
+    MidFMNumber: 0,
     GlobalReference: ['MIDPFC', 'MIDRSKE', 'MIDRSK'],
     GetPillKey: (
       functionCode: MidasFunctions,
@@ -387,7 +387,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
-    MidFMNumber: 36,
+    MidFMNumber: 0,
     GlobalReference: ['MIDPFC', 'MIDCRE', 'MIDCR'],
     GetPillKey: (
       functionCode: MidasFunctions,
@@ -415,7 +415,7 @@ export class CMFunctionsTree {
     FeatureLevel: FeatureLevel.Episode,
     DefaultRoute: '/formdefinition/entry',
     // Cache specific nodes (hardcoded). Not valid for Focus, these are placeholders.
-    MidFMNumber: 40,
+    MidFMNumber: 0,
     GlobalReference: ['MIDPFC', 'MIDEMPE', 'MIDEMP'],
     GetPillKey: (
       functionCode: MidasFunctions,

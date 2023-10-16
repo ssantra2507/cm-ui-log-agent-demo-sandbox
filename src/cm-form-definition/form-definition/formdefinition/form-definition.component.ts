@@ -19,7 +19,13 @@ import { constantRDE, placeHolderText } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { FormDefinitionStorageEntity, RDETabs, UFDTabs, FDTabs } from 'src/cm-model/form-definition';
+import {
+  FormDefinitionStorageEntity,
+  RDETabs,
+  UFDTabs,
+  FDTabs,
+  RDEFormTypeWithMandatory,
+} from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -577,8 +583,7 @@ export class FormDefinitionComponent
   }
 
   private getUserFormRDEMandatoryFields() {
-    let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functionCode);
-    this.rdeService.getRDEFOrmMandatoryFields(moduleFunction.MidFMNumber).subscribe();
+    this.rdeService.getRDEFOrmMandatoryFields(RDEFormTypeWithMandatory[this.functionCode]).subscribe();
   }
 
   /*
