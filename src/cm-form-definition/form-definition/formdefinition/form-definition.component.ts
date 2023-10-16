@@ -408,10 +408,11 @@ export class FormDefinitionComponent
     this.formDefinitionService.updateClassNameprev(className);
   }
   txtareaQualifying = 'textarea-comment';
-
   public applyChange(): void {
-    this.itsTabSwitch = false;
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    this.fieldsTabData.forEach((data) => {
+      data.Edited = false;
+    });
     this.rdesaveOptionsData = this.theForm?.getRawValue()?.rdeSaveOptions;
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
@@ -505,9 +506,7 @@ export class FormDefinitionComponent
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @param parameters - JSON object of parameters from URL.
    */
-  public itsTabSwitch: boolean = false;
   public initializePageTracking(parameters): void {
-    this.itsTabSwitch = false;
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -534,7 +533,6 @@ export class FormDefinitionComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.itsTabSwitch = true;
         this.functionCode = storedData.functionCode;
         this.encounterOID = storedData.encounterOID;
         this.patientOID = storedData.patientOID;

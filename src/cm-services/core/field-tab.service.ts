@@ -26,7 +26,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       Active: new FormControl(''),
-      Active1: new FormControl(''),
+      Edited: new FormControl('false'),
       MemberOf: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),

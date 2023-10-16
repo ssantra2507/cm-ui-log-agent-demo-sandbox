@@ -60,8 +60,6 @@ export class FieldsTabComponent
   previousResponseType: string = '';
   previousFieldName: string = '';
   rdeFormMandatoryFields;
-
-  @Input() itsTabSwitch;
   @Input() theModel;
   @Input() theType;
   @Input() theForm: FormGroup;
@@ -633,7 +631,6 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
-    this.setFieldData(index, 'Active1', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
@@ -993,7 +990,7 @@ export class FieldsTabComponent
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
-        this.fieldsTab?.controls[index]?.get('Active1')?.setValue(data?.Active);
+        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
           this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
@@ -1118,12 +1115,13 @@ export class FieldsTabComponent
   }
 
   public showInactiveItems(rowData) {
-    if (this.displayDeactivatedItems) {
-      return true;
-    } else if (!this.displayDeactivatedItems && !rowData?.value?.Active1 && !this.itsTabSwitch) {
-      return false;
-    } else {
-      return true;
-    }
+    return !this.displayDeactivatedItems && rowData?.value?.Edited
+      ? true
+      : !this.displayDeactivatedItems && !rowData?.value?.Active
+      ? false
+      : true;
+  }
+  isEdited(rowData) {
+    rowData?.get('Edited')?.setValue(true);
   }
 }
