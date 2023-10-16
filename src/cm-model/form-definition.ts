@@ -11,6 +11,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   fielDataTable: [{}];
   rdeSaveOptions: [{}];
   qualifyingCriteria?: string;
+  displayDeactivatedItems?: boolean;
 }
 
 export enum UFDTabs {

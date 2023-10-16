@@ -60,6 +60,7 @@
               [ngClass]="definitionGridData?.get('isCustomize')?.value ? 'customizeborder' : ''"
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
+              *ngIf="showInactiveItems(definitionGridData)"
             >
               <td class="p-1 re-order-icon-column">
                 <span *ngIf="!isInquiryMode" pReorderableRowHandle class="reorderHandler pt-2 pb-2 pl-0 pr-0"

@@ -346,14 +346,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
-          this.displayDeactivatedItems = response.DisplayDeactivatedItems;
-
           const storedData = this.getStoredData();
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData
-            ? ''
-            : ((this.fieldsTabData = response?.Criteria),
-              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
           this.assignTypeforRDE(this.functionCode);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -384,7 +377,9 @@ export class FormDefinitionComponent
           this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
           if (!storedData) {
+            this.fieldsTabData = response?.Criteria;
             this.qualifyingCriteria = response?.QualifyingCriteria;
+            this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
             this.rdesaveOptionsData = {
               URLinput: response?.RDESaveLinkUrl,
               Label: response?.RDESaveLinkLabel,
@@ -393,6 +388,7 @@ export class FormDefinitionComponent
               appendCheckbox: response?.RDESaveLinkPtName,
             };
           }
+          this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
           if (this.isEdit) {
             this.assignFields(false);
           }
@@ -414,6 +410,7 @@ export class FormDefinitionComponent
   txtareaQualifying = 'textarea-comment';
 
   public applyChange(): void {
+    this.itsTabSwitch = false;
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     this.rdesaveOptionsData = this.theForm?.getRawValue()?.rdeSaveOptions;
     this.name = this.theForm.value.name;
@@ -508,7 +505,9 @@ export class FormDefinitionComponent
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    * @param parameters - JSON object of parameters from URL.
    */
+  public itsTabSwitch: boolean = false;
   public initializePageTracking(parameters): void {
+    this.itsTabSwitch = false;
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -535,6 +534,7 @@ export class FormDefinitionComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
+        this.itsTabSwitch = true;
         this.functionCode = storedData.functionCode;
         this.encounterOID = storedData.encounterOID;
         this.patientOID = storedData.patientOID;
@@ -546,6 +546,7 @@ export class FormDefinitionComponent
         this.fieldsTabData = storedData.fielDataTable;
         this.rdesaveOptionsData = storedData.rdeSaveOptions;
         this.qualifyingCriteria = storedData.qualifyingCriteria;
+        this.displayDeactivatedItems = storedData.displayDeactivatedItems;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -677,6 +678,7 @@ export class FormDefinitionComponent
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      displayDeactivatedItems: this.displayDeactivatedItems,
     };
   }
 

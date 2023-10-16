@@ -61,6 +61,7 @@ export class FieldsTabComponent
   previousFieldName: string = '';
   rdeFormMandatoryFields;
 
+  @Input() itsTabSwitch;
   @Input() theModel;
   @Input() theType;
   @Input() theForm: FormGroup;
@@ -276,13 +277,16 @@ export class FieldsTabComponent
     //on deletion of row set SelectedField = none
     this.selectedField = [];
   }
+  public checkStatus: boolean = false;
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
       this.theModel &&
       this.displayDeactivatedItems !== undefined
     ) {
-      this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.checkStatus = true;
+      //this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.fieldsData = this.theModel;
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
       }
@@ -629,6 +633,7 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
+    this.setFieldData(index, 'Active1', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
@@ -988,6 +993,7 @@ export class FieldsTabComponent
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
+        this.fieldsTab?.controls[index]?.get('Active1')?.setValue(data?.Active);
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
           this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
@@ -1005,6 +1011,7 @@ export class FieldsTabComponent
         }
       }
     });
+    this.checkStatus = false;
   }
   /**
    *
@@ -1089,21 +1096,34 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
-        );
-        const spanField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
-        );
-        this.renderer.selectRootElement(InputField)?.focus();
-        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        if (this.isTabDevice) {
-          const elementsToRemove = this.elementRef.nativeElement.querySelectorAll('.hidden-element');
-          elementsToRemove?.forEach((element) => {
-            element?.parentNode?.removeChild(element);
-          });
+        if (rowIndex) {
+          const InputField = this.elementRef?.nativeElement?.querySelector(
+            `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+          );
+          const spanField = this.elementRef?.nativeElement?.querySelector(
+            `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
+          );
+          if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
+
+          (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          if (this.isTabDevice) {
+            const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');
+            elementsToRemove?.forEach((element) => {
+              element?.parentNode?.removeChild(element);
+            });
+          }
         }
       });
     // this.delaySubscriptions.push(subscription);
+  }
+
+  public showInactiveItems(rowData) {
+    if (this.displayDeactivatedItems) {
+      return true;
+    } else if (!this.displayDeactivatedItems && !rowData?.value?.Active1 && !this.itsTabSwitch) {
+      return false;
+    } else {
+      return true;
+    }
   }
 }
