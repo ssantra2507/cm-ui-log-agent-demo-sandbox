@@ -575,7 +575,7 @@
           </div>
         </div>
         <div class="col d-sm-flex d-xs-none d-md-flex mt-5"></div>
-        <cm-app-buttons></cm-app-buttons>
+        <cm-app-buttons [theForm]="theForm" (formClose)="cancelForm(theForm, theData, this.accessLog)"></cm-app-buttons>
       </div>
     </div>
   </div>

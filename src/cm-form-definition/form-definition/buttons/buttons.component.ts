@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'cm-app-buttons',
@@ -6,7 +6,12 @@ import { Component } from '@angular/core';
   styleUrls: ['./buttons.component.scss'],
 })
 export class ButtonsTabComponent {
-  onCancel() {}
+  @Input() theForm;
+  @Output() public formClose: EventEmitter<boolean> = new EventEmitter();
+
+  onCancel() {
+    this.formClose.emit();
+  }
   onSaveCont() {}
   onSaveClose() {}
 }
