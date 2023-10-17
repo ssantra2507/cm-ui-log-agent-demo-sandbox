@@ -139,6 +139,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** ViewChild Handler to allow system to programmatically select tabs */
   @ViewChild('formTabs') formTabs: TabsetComponent;
+  @ViewChild('definitionTabs') definitionTabs;
 
   /** theData is the JSON data object for this form.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
   theData: T;
@@ -810,7 +811,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     theData,
     newRegName?: string
   ): void {
-      if ((!theData.OID || theData.OID === 0) && this.functionCode === MidasFunctions.REG && this.closeEvent !== 'Save') {
+    if ((!theData.OID || theData.OID === 0) && this.functionCode === MidasFunctions.REG && this.closeEvent !== 'Save') {
       action = AccessLogAction.Create;
     } else if (theData.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
       action = AccessLogAction.Create;
@@ -1221,18 +1222,35 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.selectTab(firstInvalidTab);
     }
 
-    if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs.tabs[firstInvalidTab]) {
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      if (tabsEnum['UserFields'] && firstInvalidTab === this.formTabs?.tabs?.length - 1 && invalidUserFieldsControl) {
-        // there wil lbe different code to recursively navigate and activate sub tabs before focusing on control itself
+    if (
+      this.functionCode === 'FD' ||
+      this.functionCode === 'RDEDR' ||
+      this.functionCode === 'RDEEHE' ||
+      this.functionCode === 'RDEDP' ||
+      this.functionCode === 'ESD'
+    ) {
+      if (firstInvalidTab > -1) {
+        const buttonElem: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[0];
+        buttonElem?.click();
         const firstInvalidControl: HTMLElement =
-          this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
-        firstInvalidControl?.focus();
-      } else {
-        const firstInvalidControl: HTMLElement =
-          this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
+          this.definitionTabs?.nativeElement?.children[1]?.children[0].querySelector('form .ng-invalid input');
 
         firstInvalidControl?.focus();
+      }
+    } else {
+      if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs.tabs[firstInvalidTab]) {
+        // eslint-disable-next-line @typescript-eslint/dot-notation
+        if (tabsEnum['UserFields'] && firstInvalidTab === this.formTabs?.tabs?.length - 1 && invalidUserFieldsControl) {
+          // there wil lbe different code to recursively navigate and activate sub tabs before focusing on control itself
+          const firstInvalidControl: HTMLElement =
+            this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
+          firstInvalidControl?.focus();
+        } else {
+          const firstInvalidControl: HTMLElement =
+            this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
+
+          firstInvalidControl?.focus();
+        }
       }
     }
 

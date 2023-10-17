@@ -25,6 +25,8 @@ import {
   UFDTabs,
   FDTabs,
   RDEFormTypeWithMandatory,
+  FormDefinitionTabs,
+  GetFormDefinition,
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -307,11 +309,12 @@ export class FormDefinitionComponent
   public saveForm(): void {
     //adudit log
     if (this.isEdit) {
+      this.processInvalidSave(FormDefinitionTabs);
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
       };
-      this.afterSuccessfulSave();
+      //this.afterSuccessfulSave();
       this.AccessLogSaved = true;
     } else {
       this.theData = {
@@ -681,7 +684,8 @@ export class FormDefinitionComponent
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
-    return null;
+    let tabsRef = GetFormDefinition().ByField;
+    return { ByField: tabsRef };
   }
 
   protected cleanUpForm(): void {}

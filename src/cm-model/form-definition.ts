@@ -326,3 +326,20 @@ export const RDEFormTypeWithMandatory = {
   RDEDP: 36,
   RDEEHE: 40,
 };
+export enum FormDefinitionTabs {
+  fieldsTab,
+  qualifyingTab,
+}
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetFormDefinition() {
+  // ByTab is only used for validation purposes, so we will suppress fields that do not require validation.
+  return {
+    ByField: {
+      fieldsTab: FormDefinitionTabs.fieldsTab,
+      Criteria: FormDefinitionTabs.fieldsTab,
+      ResponseValidation: FormDefinitionTabs.fieldsTab,
+      qualifyingCriteria: FormDefinitionTabs.qualifyingTab,
+      qualifyingTab: FormDefinitionTabs.qualifyingTab,
+    },
+  };
+}
