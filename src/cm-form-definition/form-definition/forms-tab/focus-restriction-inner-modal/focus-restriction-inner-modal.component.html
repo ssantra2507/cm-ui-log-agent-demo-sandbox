@@ -1,0 +1,105 @@
+<div class="p-0 m-0" class="d-flex flex-column flex-grow-1 h-100">
+    <div class="container-fluid form-section text-wrap mx-1">
+      <div class="row my-3">
+        <div class="col flex-grow-1">
+          <div class="fs-xl fw-bold">
+            {{ title }}
+          </div>
+        </div>
+        <div class="col-2 text-end">
+          <button
+            type="button"
+            class="border-0 px-0 bg-transparent"
+            aria-label="Help"
+            (click)="loadHelpDocument()"
+          >
+            <i class="si si-help-circle si-sm"></i>
+          </button>
+          <button
+            type="button"
+            class="border-0 pe-1 bg-transparent"
+            aria-label="Close"
+            (click)="closeModal()"
+          >
+            <i class="si si-x si-sm"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="border-bottom border-1 mx-3"></div>
+    <form [formGroup]="restricionInnerForm" class="row px-3 flex-grow-1">
+        <div class="col-9">
+            <div class="row d-flex flex-column">
+                <div class="col">
+                    <label class="required-after">Description</label>
+                </div>
+                <div class="col">
+                    <cm-text
+                        formControlName="description"
+                        id="description"
+                        (onblur)="verifyDetailsExists()"
+                        [maxlength]="200"
+                        autofocus="autofocus"
+                        >
+                    </cm-text>
+                    <span
+                        *ngIf="restricionInnerForm.get('description')?.invalid && restricionInnerForm.get('description')?.touched"
+                        class="d-block hasTexError text-invalid pt-1"
+                      >{{validationError(restricionInnerForm.get('description'),'Description', true)}}
+                      </span>
+                    <span
+                      *ngIf="!uniqueDescription && this.restricionInnerForm.get('description').valid"
+                      class="d-block hasTexError text-alloy-warning pt-1"
+                    >Given description already exist
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="row d-flex flex-column">
+                <div class="col">
+                    <label class="required-after">Code</label>
+                </div>
+                <div class="col">
+                    <cm-text
+                      id="code"
+                      formControlName="code"
+                      [maxlength]="15"
+                      (onblur)="verifyDetailsExists(true)"
+                      >
+                    </cm-text>
+                    <span
+                        *ngIf="restricionInnerForm.get('code')?.invalid && restricionInnerForm.get('code')?.touched"
+                        class="d-block hasTexError text-invalid pt-1"
+                      >{{validationError(restricionInnerForm.get('code'),'Code', true)}}
+                      </span>
+                    <span
+                      *ngIf="!uniqueCode && this.restricionInnerForm.get('code').valid"
+                      class="d-block hasTexError text-invalid pt-1"
+                    >Code should be unique
+                    </span>
+                </div>
+            </div>
+        </div>
+    </form>
+    <div class="border-bottom border-1 mt-4 mx-3"></div>
+
+    <div class="row mx-2 px-2">
+      <div class="col button-section lower-btn-section my-3 py-0">
+        <div class="row ms-2 d-flex justify-content-end">
+          <div class="col-3 px-0">
+            <sympl-tertiary-button id="tertiary-btn" type="button" text="Dictionary lookup" disabled="false">
+            </sympl-tertiary-button>
+          </div>
+          <div class="col-2 me-1">
+            <sympl-secondary-button id="secondary-btn" type="button" text="Cancel" disabled="false" (click)="closeModal()">
+            </sympl-secondary-button>
+          </div>
+          <div class="col-3 px-0 me-2">
+            <sympl-primary-button id="primary-btn" type="button" text="Save to dictionary" [disabled]="restricionInnerForm?.invalid || !uniqueCode" (click)="saveDictData()">
+            </sympl-primary-button>
+          </div>
+        </div>
+      </div>
+    </div>
+</div>

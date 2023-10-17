@@ -6,7 +6,8 @@ import { HttpClient } from '@angular/common/http';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
-import { CoreService as ApiCoreService, AuthService as ApiAuthService } from 'projects/cm-midas-api';
+import { CoreService as ApiCoreService, AuthService as ApiAuthService, Dictionary } from 'projects/cm-midas-api';
+import { of } from 'rxjs';
 
 describe('DictionaryService', () => {
   let service: DictionaryService;
@@ -76,5 +77,30 @@ describe('DictionaryService', () => {
       // Assert
       expect(getDictionaryPageSpy).toHaveBeenCalled();
     });
+
+    it('should get autoAssigned code', () => {
+      const autoAssignCodeSpy = spyOn(apiCoreService, "nextDictionaryCode").and.callThrough();
+
+      service.getAutoAssignCode(Dictionary.FocusRestriction105);
+
+      expect(autoAssignCodeSpy).toHaveBeenCalled();
+    })
+
+    it('should cancel autoAssigned code', () => {
+      const cancelAutoAssignCodeSpy = spyOn(apiCoreService, "cancelDictionaryCode").and.callThrough();
+
+      service.cancelAutoAssignCode(Dictionary.FocusRestriction105, "40");
+
+      expect(cancelAutoAssignCodeSpy).toHaveBeenCalled();
+    })
+
+    it('should get if user has permission', () => {
+      const permissionSpy = spyOn(apiCoreService, "hasAddOrEditPermission").and.callThrough();
+
+      service.hasAddOrEditPermission(Dictionary.FocusRestriction105);
+
+      expect(permissionSpy).toHaveBeenCalled();
+    })
+
   });
 });

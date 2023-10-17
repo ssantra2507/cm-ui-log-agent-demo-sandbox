@@ -21,6 +21,7 @@ import {
   RDEService as ApiRDEService,
   HomeService as ApiHomeService,
   HelpService as ApiHelpService,
+  FocusService,
 } from 'projects/cm-midas-api';
 import { Router } from '@angular/router';
 import { Location } from '@angular/common';
@@ -77,6 +78,7 @@ describe('HeaderComponent', () => {
         ApiAuthService,
         ApiPatientService,
         ApiRDEService,
+        FocusService,
         HomeService,
         HelpService,
         ApiHomeService,

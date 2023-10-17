@@ -39,13 +39,7 @@
       height: 1.25rem;
     }
   }
-  // Tired to use gutter in html part but row css gets overwrited . So p-0 was not reflected there.
-  .padding-left-zero {
-    padding-left: 0rem !important;
-  }
-  .padding-right-zero {
-    padding-right: 0rem !important;
-  }
+  
   .focus-restriction-modal-footer {
     border-top: 1px solid $table-row-border-color !important;
   }
