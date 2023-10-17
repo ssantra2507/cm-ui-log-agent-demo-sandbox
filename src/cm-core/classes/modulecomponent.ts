@@ -1230,10 +1230,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.functionCode === 'ESD'
     ) {
       if (firstInvalidTab > -1) {
-        const buttonElem: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[0];
-        buttonElem?.click();
+        /**
+         * Bellow code need to update dynamically. Identify tab position or index the pass second children argument
+         */
+        const TabIndex = tabsEnum[firstInvalidField] || 0;
+        const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[TabIndex];
+        tab?.click();
         const firstInvalidControl: HTMLElement =
-          this.definitionTabs?.nativeElement?.children[1]?.children[0].querySelector('form .ng-invalid input');
+          this.definitionTabs?.nativeElement?.children[1]?.children[TabIndex].querySelector('form .ng-invalid input');
 
         firstInvalidControl?.focus();
       }

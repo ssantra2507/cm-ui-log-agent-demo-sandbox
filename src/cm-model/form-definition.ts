@@ -326,20 +326,54 @@ export const RDEFormTypeWithMandatory = {
   RDEDP: 36,
   RDEEHE: 40,
 };
-export enum FormDefinitionTabs {
+export enum FocusFormDefinitionTabs {
   fieldsTab,
+  rulesTab,
   qualifyingTab,
+  formTab,
+}
+export enum UFFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  formTab,
+}
+export enum RDEFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  qualifyingTab,
+  formTab,
+  rdeSaveOptions,
 }
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-export function GetFormDefinition() {
-  // ByTab is only used for validation purposes, so we will suppress fields that do not require validation.
+export function GetFocusFormDefinition() {
   return {
     ByField: {
-      fieldsTab: FormDefinitionTabs.fieldsTab,
-      Criteria: FormDefinitionTabs.fieldsTab,
-      ResponseValidation: FormDefinitionTabs.fieldsTab,
-      qualifyingCriteria: FormDefinitionTabs.qualifyingTab,
-      qualifyingTab: FormDefinitionTabs.qualifyingTab,
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      qualifyingTab: FocusFormDefinitionTabs.qualifyingTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+    },
+  };
+}
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetUFFormDefinition() {
+  return {
+    ByField: {
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+    },
+  };
+}
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetRDEFormDefinition() {
+  return {
+    ByField: {
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      qualifyingTab: FocusFormDefinitionTabs.qualifyingTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+      rdeSaveOptions: RDEFormDefinitionTabs.rdeSaveOptions,
     },
   };
 }

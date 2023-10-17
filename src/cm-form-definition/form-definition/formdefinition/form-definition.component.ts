@@ -25,8 +25,12 @@ import {
   UFDTabs,
   FDTabs,
   RDEFormTypeWithMandatory,
-  FormDefinitionTabs,
-  GetFormDefinition,
+  FocusFormDefinitionTabs,
+  UFFormDefinitionTabs,
+  RDEFormDefinitionTabs,
+  GetFocusFormDefinition,
+  GetUFFormDefinition,
+  GetRDEFormDefinition,
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -307,9 +311,21 @@ export class FormDefinitionComponent
    * @param accessLog - accesslog to work with
    */
   public saveForm(): void {
-    //adudit log
+    this.closeEvent = 'Save';
+    this.saveClicked = true;
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
     if (this.isEdit) {
-      this.processInvalidSave(FormDefinitionTabs);
+      this.invalidTabAndFields.clear();
+      const selectedForm = this.isRDE
+        ? RDEFormDefinitionTabs
+        : this.functionCode === MidasFunctions.ESD
+        ? UFFormDefinitionTabs
+        : this.functionCode === MidasFunctions.FD
+        ? FocusFormDefinitionTabs
+        : null;
+      this.processInvalidSave(selectedForm);
+
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
@@ -684,7 +700,14 @@ export class FormDefinitionComponent
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
-    let tabsRef = GetFormDefinition().ByField;
+    let tabsRef =
+      this.functionCode === MidasFunctions.FD
+        ? GetFocusFormDefinition().ByField
+        : this.functionCode === MidasFunctions.ESD
+        ? GetUFFormDefinition().ByField
+        : this.isRDE
+        ? GetRDEFormDefinition().ByField
+        : null;
     return { ByField: tabsRef };
   }
 
@@ -724,15 +747,12 @@ export class FormDefinitionComponent
     switch (menuItemKey) {
       case 'AddTop':
         this.formDefinitionService.triggerAddtopRow();
-
         return;
       case 'AddBottom':
         this.formDefinitionService.triggerAddbottomRow();
-
         return;
       case 'AddSelected':
         this.formDefinitionService.triggerAddaboveselectedRow();
-
         return;
     }
   }
