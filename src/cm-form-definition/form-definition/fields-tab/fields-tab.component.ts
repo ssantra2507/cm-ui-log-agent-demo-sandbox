@@ -421,6 +421,7 @@ export class FieldsTabComponent
       if (
         MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
         this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
+        this.fieldsTab?.controls[index]?.get('Criteria')?.status !== 'INVALID' &&
         rowData?.Criteria?.trim() !== ''
       ) {
         this.memberoFList?.push(rowData?.Criteria);
