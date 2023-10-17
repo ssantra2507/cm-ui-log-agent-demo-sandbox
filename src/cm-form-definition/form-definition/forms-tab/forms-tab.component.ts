@@ -1,9 +1,8 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { SubSink } from 'subsink';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 
@@ -22,12 +21,11 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   isFocusDefinition: boolean = false;
   focusRestrictionData: string = '';
   isRDE: boolean = false;
-  public bsModalRef: BsModalRef;
-  private subsink = new SubSink();
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private bsModalRef: BsModalRef
   ) {
     super(modalService, cdRef);
   }
@@ -65,12 +63,8 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     );
     modalOptions.ignoreBackdropClick = false;
     const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
-    this.subsink.sink = modalRef.content.passEntry.subscribe((data) => {
+    this.subSink.sink = modalRef.content.passEntry.subscribe((data) => {
       this.focusRestrictionData = data.DisplayValue;
     });
-  }
-
-  ngOnDestroy() {
-    this.subsink.unsubscribe();
   }
 }
