@@ -565,6 +565,7 @@ export class FormDefinitionComponent
         this.fieldsTabData = storedData.fielDataTable;
         this.rdesaveOptionsData = storedData.rdeSaveOptions;
         this.qualifyingCriteria = storedData.qualifyingCriteria;
+        this.invalidTabAndFields = storedData.invalidTabAndFields;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -696,6 +697,7 @@ export class FormDefinitionComponent
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      invalidTabAndFields: this.invalidTabAndFields,
     };
   }
 
