@@ -326,9 +326,12 @@ export class FormDefinitionComponent
         : null;
       this.processInvalidSave(selectedForm);
 
+      /** Build data for save method */
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
+        Criteria: this.theForm?.getRawValue()?.fieldsTab,
+        QualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       };
       //this.afterSuccessfulSave();
       this.AccessLogSaved = true;
