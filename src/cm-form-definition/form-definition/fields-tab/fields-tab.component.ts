@@ -1095,8 +1095,8 @@ export class FieldsTabComponent
         const spanField = this.elementRef?.nativeElement?.querySelector(
           `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
         );
-        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         this.renderer.selectRootElement(InputField)?.focus();
+        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         if (this.isTabDevice) {
           const elementsToRemove = this.elementRef.nativeElement.querySelectorAll('.hidden-element');
           elementsToRemove?.forEach((element) => {
