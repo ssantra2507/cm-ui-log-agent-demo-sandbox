@@ -49,6 +49,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
+import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
@@ -1222,16 +1223,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.selectTab(firstInvalidTab);
     }
 
-    if (
-      this.functionCode === 'FD' ||
-      this.functionCode === 'RDEDR' ||
-      this.functionCode === 'RDEEHE' ||
-      this.functionCode === 'RDEDP' ||
-      this.functionCode === 'ESD'
-    ) {
+    if (FormDefinitionCodes.includes(this.functionCode)) {
       if (firstInvalidTab > -1) {
         /**
-         * Bellow code need to update dynamically. Identify tab position or index the pass second children argument
+         * children[0] : sympl-tabs - header
+         * children[1] : sympl-tabs - content
          */
         const TabIndex = tabsEnum[firstInvalidField] || 0;
         const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[TabIndex];

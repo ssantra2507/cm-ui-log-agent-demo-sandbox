@@ -374,3 +374,5 @@ export const GetRDEFormDefinition = () => {
     },
   };
 };
+
+export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD'];
