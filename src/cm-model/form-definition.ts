@@ -344,8 +344,7 @@ export enum RDEFormDefinitionTabs {
   formTab,
   rdeSaveOptions,
 }
-// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-export function GetFocusFormDefinition() {
+export const GetFocusFormDefinition = () => {
   return {
     ByField: {
       fieldsTab: FocusFormDefinitionTabs.fieldsTab,
@@ -354,9 +353,8 @@ export function GetFocusFormDefinition() {
       formTab: FocusFormDefinitionTabs.formTab,
     },
   };
-}
-// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-export function GetUFFormDefinition() {
+};
+export const GetUFFormDefinition = () => {
   return {
     ByField: {
       fieldsTab: FocusFormDefinitionTabs.fieldsTab,
@@ -364,9 +362,8 @@ export function GetUFFormDefinition() {
       formTab: FocusFormDefinitionTabs.formTab,
     },
   };
-}
-// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-export function GetRDEFormDefinition() {
+};
+export const GetRDEFormDefinition = () => {
   return {
     ByField: {
       fieldsTab: FocusFormDefinitionTabs.fieldsTab,
@@ -376,4 +373,4 @@ export function GetRDEFormDefinition() {
       rdeSaveOptions: RDEFormDefinitionTabs.rdeSaveOptions,
     },
   };
-}
+};
