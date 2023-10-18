@@ -1172,7 +1172,7 @@ fdescribe('FieldsTabComponent', () => {
       const btnName = 'btnName' + rowInd;
       component.fieldsTab.controls[0].get('Criteria').setValue('test');
       //component.fieldsTab.controls[0].get('Criteria').setErrors(null);
-      const spyfocusFieldNameToSelectedRow = spyOn(fieldTabService, 'focusFieldNameToSelectedRow');
+      const spyfocusFieldNameToSelectedRow = spyOn(component, 'focusFieldNameToSelectedRow');
 
       component.handleRowButtonClick('edit');
 
@@ -1185,7 +1185,7 @@ fdescribe('FieldsTabComponent', () => {
       component.fieldsTab.controls[0].get('ResponseValidation').get('Name').setValue('test');
       component.fieldsTab.controls[0].get('Criteria').setErrors(null);
       component.rowClone = true;
-      const spyfocusFieldNameToSelectedRow = spyOn(fieldTabService, 'focusFieldNameToSelectedRow');
+      const spyfocusFieldNameToSelectedRow = spyOn(component, 'focusFieldNameToSelectedRow');
 
       component.handleRowButtonClick('edit');
 
@@ -1209,7 +1209,7 @@ fdescribe('FieldsTabComponent', () => {
       component.oncontextMenuClick(event, rowindex, definitionRowData);
 
       component.cloneRow(rowindex, definitionRowData);
-      fieldTabService.focusFieldNameToSelectedRow(0, false);
+      component.focusFieldNameToSelectedRow(0, false);
 
       expect(component.cloneRow).toBeTruthy();
     });
@@ -1236,7 +1236,7 @@ fdescribe('FieldsTabComponent', () => {
       });
 
       const spyRemoveRow = spyOn(component, 'onClickCustomize');
-      const spyfocusFieldNameToSelectedRow = spyOn(fieldTabService, 'focusFieldNameToSelectedRow');
+      const spyfocusFieldNameToSelectedRow = spyOn(component, 'focusFieldNameToSelectedRow');
       let rowindex = 1;
       component.fieldsTab.controls[0].get('isCustomize').setValue('test 01');
       component.oncontextMenuClick(event, rowindex, definitionRowData);
@@ -1948,6 +1948,7 @@ fdescribe('FieldsTabComponent', () => {
     const rowInd = 1;
     const btnName = 'btnName' + rowInd;
     const eleMock = jasmine.createSpyObj<HTMLElement>('HTMLElement', ['click']);
+    const spyObj = spyOn(component, 'scrollToSelectedRow');
     spyOn(document, 'querySelector').and.returnValue(eleMock);
 
     // Act
@@ -1956,6 +1957,7 @@ fdescribe('FieldsTabComponent', () => {
     // Assert
     expect(document.querySelector).toHaveBeenCalledWith(`#${btnName}`);
     expect(eleMock.click).toHaveBeenCalled();
+    expect(spyObj).toHaveBeenCalled();
   });
 
   it('should not call onClickCustomize() for an unknown menuItemKey', () => {
