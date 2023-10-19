@@ -220,6 +220,9 @@ export class Utilities {
     if (field.hasError('invalidCacheCharacters')) {
       return 'Cannot contain ' + field.errors.invalidCacheCharacters;
     }
+    if (field.hasError('invalidUrl')) {
+      return 'Invalid URL';
+    }
 
     if (field.hasError('whitespace')) {
       return 'Please enter valid data';

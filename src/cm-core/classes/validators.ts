@@ -175,11 +175,11 @@ export class CMValidators {
    */
   isBeforeBirthDate(patientService: PatientService) {
     return (control: AbstractControl): { dateBeforeBirth: boolean } | null => {
-      if (control?.parent && control?.value && patientService?.getPatient()){
-          const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
-          const date = new Date(control.value);
-          return date < birthDate ? { dateBeforeBirth: true } : null;
-        }
+      if (control?.parent && control?.value && patientService?.getPatient()) {
+        const birthDate: Date = new Date(patientService.getPatient().Info.DOB);
+        const date = new Date(control.value);
+        return date < birthDate ? { dateBeforeBirth: true } : null;
+      }
       return null;
     };
   }
@@ -605,7 +605,12 @@ export class CMValidators {
   completeOtherEntry(otherValue: string, emptyValue: string = '') {
     // control and otherValue are siblings. If the control value is populated, the otherValue must also be populated.
     return (control: AbstractControl): { incompleteOtherEntry: boolean } | null => {
-      if (control?.parent && control?.value && control?.value !== '' && JSON.stringify(control?.value) !== JSON.stringify(emptyValue)) {
+      if (
+        control?.parent &&
+        control?.value &&
+        control?.value !== '' &&
+        JSON.stringify(control?.value) !== JSON.stringify(emptyValue)
+      ) {
         // The control is populated, check the value of the otherValue.
         const value = control?.parent?.get(otherValue)?.value;
         if (!value || JSON.stringify(value) === JSON.stringify(emptyValue)) {
@@ -617,6 +622,21 @@ export class CMValidators {
     };
   }
 
+  /** validateURL Validator checks for a valid URL.
+   * @return string
+   */
+  validateURL() {
+    const urlPattern =
+      /^((http|https):\/\/)[-a-zA-Z0-9@:%._\+~#?&//=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%._\+~#?&//=]*)$/;
+    return (control: AbstractControl): { [key: string]: boolean } | null => {
+      if (!control.value) {
+        return null;
+      }
+
+      const isValid = urlPattern.test(control.value);
+      return isValid ? null : { invalidUrl: true };
+    };
+  }
   /** noInvalidCacheCharacters Validator checks to see characters deemed invalid by Cache (~, \, ^) are in string.
    * @return a JSON object with the validation error ({invalidCacheCharacters: true}) or null
    */
@@ -1021,7 +1041,10 @@ export class CMValidators {
     return (control: AbstractControl): { gridFieldAllRequired: boolean } | null => {
       const fgArray: UntypedFormArray = control as UntypedFormArray;
       for (let i = 0; i < fgArray.length; i++) {
-        if (fgArray.length === 1 || i < fgArray.length - 1 && fgArray.controls[i].get(field).hasError('conditionallyRequired')) {
+        if (
+          fgArray.length === 1 ||
+          (i < fgArray.length - 1 && fgArray.controls[i].get(field).hasError('conditionallyRequired'))
+        ) {
           return { gridFieldAllRequired: true };
         }
       }
