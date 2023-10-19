@@ -397,6 +397,12 @@ export class FieldsTabComponent
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
       ) {
         rowData?.get('Active')?.setValue(setValue);
+        if (selectedField?.get('Active')?.value === false && setValue === false) {
+          rowData?.get('Active')?.disable();
+        } else {
+          rowData?.get('Active')?.enable();
+        }
+
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           this.selectDeselectActiveItem(rowData, true);
         }
@@ -1005,6 +1011,10 @@ export class FieldsTabComponent
         }
       }
     });
+    this.fieldsTab.controls.forEach((data) => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      data.get('Active').value === false ? this.activateDeactivate(data, data.get('Active').value) : '';
+    });
   }
   /**
    *
@@ -1096,9 +1106,9 @@ export class FieldsTabComponent
           `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
         );
         this.renderer.selectRootElement(InputField)?.focus();
-        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         if (this.isTabDevice) {
-          const elementsToRemove = this.elementRef.nativeElement.querySelectorAll('.hidden-element');
+          const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');
           elementsToRemove?.forEach((element) => {
             element?.parentNode?.removeChild(element);
           });
