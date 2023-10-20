@@ -120,7 +120,6 @@ export class FieldsTabComponent
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
-    // this.fieldTabService.renderer = this.renderer;
   }
   private previewSubscription: Subscription;
   public addTopsubscription: Subscription;
@@ -233,10 +232,12 @@ export class FieldsTabComponent
       if (this.newRowAdded) {
         this.createInputElement();
         this.focusFieldNameToSelectedRow(this.selectedIndex, true);
+        this.focusFieldNameToSelectedRow(this.selectedIndex, true);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
         this.createInputElement();
+        this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true);
         this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true);
         this.cloneRowvar = false;
       }
@@ -519,7 +520,7 @@ export class FieldsTabComponent
   onClickCustomize(rowInd) {
     this.closingCustomizeSection(rowInd);
     this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
-    this.scrollToSelectedRow(rowInd);
+    this.scrollToSelectedRow();
   }
 
   closingCustomizeSection(index) {
@@ -631,20 +632,21 @@ export class FieldsTabComponent
         (specificRow as HTMLElement)?.click();
         if (!this.isTabDevice) {
           this.focusFieldNameToSelectedRow(this.selectedIndex, true);
+          this.focusFieldNameToSelectedRow(this.selectedIndex, true);
         }
       });
     this.newRowAdded = true;
   }
 
-  scrollToSelectedRow(Index) {
+  scrollToSelectedRow() {
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const lastRow = document.querySelector(`.p-datatable-tbody tr:nth-child(${Index})`);
-        if (lastRow) {
-          lastRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const custRow = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody .customize`);
+        if (custRow) {
+          (custRow as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       });
   }
@@ -1072,7 +1074,7 @@ export class FieldsTabComponent
   }
 
   //Focus to fieldName of SelectedRow
-  public focusFieldNameToSelectedRow(rowIndex, newRow) {
+  public focusFieldNameToSelectedRow(rowIndex, newRow?) {
     let selector = newRow ? 'td span p-celleditor span' : ' ';
     if (this.isTabDevice) {
       const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');

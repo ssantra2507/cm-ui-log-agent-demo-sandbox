@@ -31,19 +31,24 @@
         <cm-text
           class="customLinkWidth"
           [ngClass]="
-            customLinkURL + (validationError(saveOptionForm?.get('RDESaveLinkUrl')) ? ' input-invalid' : ' linkInput')
+            customLinkURL +
+            (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true
+              ? ' input-invalid'
+              : ' linkInput')
           "
           formControlName="RDESaveLinkUrl"
           label="RDESaveLinkUrl"
           placeholder="https://www.symplr.com"
           value=""
+          (onfocus)="showError = false"
+          (onblur)="showError = true"
           [setTooltip]="false"
           maxlength="32767"
           [showMaxLengthError]="false"
         ></cm-text>
         <span
           class="text-invalid-error position-absolute d-flex"
-          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkUrl'))"
+          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true"
         >
           {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
         </span>

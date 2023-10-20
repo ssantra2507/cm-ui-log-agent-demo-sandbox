@@ -83,7 +83,7 @@ export class FormDefinitionComponent
   public isEdit: boolean;
   /** isEditBInfo to check the for is edit mode or create mode */
   public isEditBInfo: boolean = false;
-  public defaultPromptWidth: number;
+  public PromptColumnWidth: number = 120;
   public fieldsTabData;
   public rdesaveOptionsData: {};
   /**type will find the form type eg: encounter,patient */
@@ -99,8 +99,12 @@ export class FormDefinitionComponent
   public authentication: boolean = false;
   public displayDeactivatedItems: boolean = false;
   public preview: boolean = false;
-  public allowLoadFromLastEntry: boolean = false;
-  public focusRestriction: DictTerm;
+  public AllowLoadFromLastEntry: boolean = false;
+  public FocusRestriction: DictTerm = {
+    OID: 0,
+    Name: '',
+    Code: '',
+  };
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
@@ -366,9 +370,6 @@ export class FormDefinitionComponent
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
-          this.defaultPromptWidth = response.PromptColumnWidth;
-          this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
-          this.focusRestriction = response.FocusRestriction;
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
@@ -392,6 +393,10 @@ export class FormDefinitionComponent
               RDESaveText: response?.RDESaveText,
               RDESaveLinkPtName: response?.RDESaveLinkPtName,
             };
+            /**Form Tab Related Data */
+            this.FocusRestriction = response.FocusRestriction;
+            this.PromptColumnWidth = response.PromptColumnWidth;
+            this.AllowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           }
           if (this.isEdit) {
             this.assignFields(false);
@@ -499,6 +504,19 @@ export class FormDefinitionComponent
       qualifyingTab: this.fb.group({
         qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
       }),
+      PromptColumnWidth: new FormControl(120, [
+        this.customValidators.noInvalidCacheCharacters(),
+        Validators.required,
+        Validators.min(1), // Only positive numbers allowed
+        Validators.max(999), // Max length of 3 digits
+        Validators.pattern(/^[1-9]\d{0,2}$/),
+      ]),
+      AllowLoadFromLastEntry: new FormControl(false),
+      FocusRestriction: new FormGroup({
+        Code: new FormControl(''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+      }),
     });
   }
 
@@ -546,6 +564,9 @@ export class FormDefinitionComponent
         this.fieldsTabData = storedData.fielDataTable;
         this.rdesaveOptionsData = storedData.rdeSaveOptions;
         this.qualifyingCriteria = storedData.qualifyingCriteria;
+        this.PromptColumnWidth = storedData.PromptColumnWidth;
+        this.AllowLoadFromLastEntry = storedData.AllowLoadFromLastEntry;
+        this.FocusRestriction = storedData.FocusRestriction;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -677,6 +698,9 @@ export class FormDefinitionComponent
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      FocusRestriction: this.theForm?.getRawValue()?.FocusRestriction,
+      AllowLoadFromLastEntry: this.theForm?.getRawValue()?.AllowLoadFromLastEntry,
+      PromptColumnWidth: this.theForm?.getRawValue()?.PromptColumnWidth,
     };
   }
 
