@@ -386,11 +386,11 @@ export class FormDefinitionComponent
           if (!storedData) {
             this.qualifyingCriteria = response?.QualifyingCriteria;
             this.rdesaveOptionsData = {
-              URLinput: response?.RDESaveLinkUrl,
-              Label: response?.RDESaveLinkLabel,
+              RDESaveLinkUrl: response?.RDESaveLinkUrl,
+              RDESaveLinkLabel: response?.RDESaveLinkLabel,
               RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-              textareaChar: response?.RDESaveText,
-              appendCheckbox: response?.RDESaveLinkPtName,
+              RDESaveText: response?.RDESaveText,
+              RDESaveLinkPtName: response?.RDESaveLinkPtName,
             };
           }
           if (this.isEdit) {
