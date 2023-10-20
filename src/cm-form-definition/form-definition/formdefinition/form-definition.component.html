@@ -341,7 +341,14 @@
                 ></cm-app-qualifying-criteria-tab>
               </sympl-tab>
               <sympl-tab name="Form">
-                <cm-app-forms-tab [formDesignerType]="isFD"></cm-app-forms-tab> </sympl-tab>
+                <cm-app-forms-tab
+                  [theForm]="theForm"
+                  [AllowLoadFromLastEntry]="AllowLoadFromLastEntry"
+                  [PromptColumnWidth]="PromptColumnWidth"
+                  [FocusRestriction]="FocusRestriction"
+                  [formDesignerType]="isFD"
+                ></cm-app-forms-tab>
+              </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">
                 <cm-app-rde-save-options-tab
                   [theModel]="rdesaveOptionsData"
