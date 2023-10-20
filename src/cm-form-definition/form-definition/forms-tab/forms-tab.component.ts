@@ -1,9 +1,9 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { UntypedFormGroup } from '@angular/forms';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 
 @Component({
@@ -12,11 +12,11 @@ import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus
   styleUrls: ['./forms-tab.component.scss'],
 })
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
-  @Input() defaultPromptWidth;
-  @Input() allowLoadFromLastEntry;
-  @Input() focusRestriction;
+  @Input() PromptColumnWidth;
+  @Input() AllowLoadFromLastEntry;
+  @Input() FocusRestriction;
   @Input() formDesignerType;
-  promtWidth: number = 0;
+  @Input() theForm: UntypedFormGroup;
   isAllowLastEntryData: boolean = false;
   isFocusDefinition: boolean = false;
   focusRestrictionData: string = '';
@@ -38,18 +38,20 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
         ? true
         : false;
-    if (this.defaultPromptWidth === undefined) {
-      if (this.isFocusDefinition || this.isRDE) {
-        this.promtWidth = constantRDE.defaultPromptValue;
-      }
-    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes?.defaultPromptWidth) {
-      this.promtWidth = this.defaultPromptWidth;
-      this.isAllowLastEntryData = this.allowLoadFromLastEntry;
-      this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
+    if (changes?.PromptColumnWidth) {
+      this.theForm?.get('PromptColumnWidth')?.setValue(this.PromptColumnWidth);
+      this.theForm?.markAsPristine();
+    }
+    if (changes?.AllowLoadFromLastEntry) {
+      this.theForm?.get('AllowLoadFromLastEntry')?.setValue(this.AllowLoadFromLastEntry);
+      this.theForm?.markAsPristine();
+    }
+    if (changes?.FocusRestriction) {
+      this.theForm?.get('FocusRestriction')?.setValue(this.FocusRestriction);
+      this.theForm?.markAsPristine();
     }
   }
 
@@ -64,7 +66,10 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     modalOptions.ignoreBackdropClick = false;
     const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
     this.subSink.sink = modalRef.content.passEntry.subscribe((data) => {
-      this.focusRestrictionData = data.DisplayValue;
+      this.FocusRestriction.Name = data?.DisplayValue;
+      this.FocusRestriction.Code = data?.Code;
+      this.FocusRestriction.OID = data?.OID;
+      this.theForm.markAsDirty();
     });
   }
 }
