@@ -1012,8 +1012,9 @@ export class FieldsTabComponent
       }
     });
     this.fieldsTab.controls.forEach((data) => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      data.get('Active').value === false ? this.activateDeactivate(data, data.get('Active').value) : '';
+      if (data.get('Active').value === false) {
+        this.activateDeactivate(data, data.get('Active').value);
+      }
     });
   }
   /**
