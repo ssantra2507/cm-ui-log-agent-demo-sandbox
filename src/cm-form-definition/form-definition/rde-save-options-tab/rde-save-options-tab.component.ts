@@ -17,6 +17,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   PasteEvent: boolean = false;
   checkboxContainer: string = '';
   customLinkURL: string = '';
+  showError: boolean = false;
   @Input() rdeSaveForm: FormGroup;
   @Input() theModel;
 
@@ -74,6 +75,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       }
       this.rdeSaveForm?.markAsPristine();
     }
+    this.showError = true;
   }
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
