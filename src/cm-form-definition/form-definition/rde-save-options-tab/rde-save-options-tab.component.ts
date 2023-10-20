@@ -13,9 +13,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 })
 export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   rDESaveButtonDisplay: string;
-  InvalidUrl: boolean;
   enableCheck: boolean = false;
-  showError: boolean;
   PasteEvent: boolean = false;
   checkboxContainer: string = '';
   customLinkURL: string = '';
@@ -49,9 +47,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
       },
     ];
     this.rdeSaveOptions.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
-    this.handleUrlValidation();
     this.classToggleRDE(this.isIOSDevice());
-    this?.saveOptionForm?.get('URLinput')?.valueChanges.subscribe(() => this.handleUrlValidation());
   }
   Closedropdown(select: NgSelectComponent) {
     select.close();
@@ -71,20 +67,23 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
       this.saveOptionForm.patchValue(this.theModel);
-      this.checkedCheckbox = this.theModel?.appendCheckbox;
+      this.checkedCheckbox = this.theModel?.RDESaveLinkPtName;
+      if (this.theModel === undefined) {
+        /*Set Default value*/
+        this.saveOptionForm?.get('RDESaveButtonDisplay')?.setValue('MakeAnotherEntry');
+      }
       this.rdeSaveForm?.markAsPristine();
     }
-    this.showError = true;
   }
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
-      URLinput: new FormControl(''),
-      Label: new FormControl('', {
+      RDESaveLinkUrl: new FormControl('', [this.customValidators.validateURL()]),
+      RDESaveLinkLabel: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters()],
       }),
       RDESaveButtonDisplay: new FormControl(null),
-      textareaChar: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      appendCheckbox: new FormControl(false),
+      RDESaveText: ['', [this.customValidators.noInvalidCacheCharacters()]],
+      RDESaveLinkPtName: new FormControl(false),
     });
   }
   get rdeSaveOptions() {
@@ -93,21 +92,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   updateCharCount($event) {
     this.charCounter = $event;
   }
-
-  handleUrlValidation() {
-    const enteredValue = this?.saveOptionForm?.get('URLinput')?.value;
-
-    const URL = Utilities?.isValidURL(enteredValue);
-    this.enableCheck = !URL;
-    if (URL === false && enteredValue) {
-      this.InvalidUrl = true;
-    } else {
-      this.InvalidUrl = false;
-    }
-  }
-
   checkbox(event) {
-    this.saveOptionForm.get('appendCheckbox').setValue(event.currentTarget.checked);
+    this.saveOptionForm.get('RDESaveLinkPtName').setValue(event.currentTarget.checked);
   }
   checkSpelling() {
     Utilities.refreshKeyotiControls();
