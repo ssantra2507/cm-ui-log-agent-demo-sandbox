@@ -581,7 +581,6 @@ export class FieldsTabComponent
       allowfocus = this.ellipseClick === false ? true : false;
     }
     if (isNewrow === false && action === 'edit' && allowfocus === true) {
-      console.log('hello');
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
