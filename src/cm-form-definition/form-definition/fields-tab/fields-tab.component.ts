@@ -232,12 +232,10 @@ export class FieldsTabComponent
       if (this.newRowAdded) {
         this.createInputElement();
         this.focusFieldNameToSelectedRow(this.selectedIndex, true);
-        this.focusFieldNameToSelectedRow(this.selectedIndex, true);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true);
         this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true);
         this.cloneRowvar = false;
       }
@@ -631,7 +629,6 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         if (!this.isTabDevice) {
-          this.focusFieldNameToSelectedRow(this.selectedIndex, true);
           this.focusFieldNameToSelectedRow(this.selectedIndex, true);
         }
       });
