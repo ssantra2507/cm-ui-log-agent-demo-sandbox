@@ -1,4 +1,4 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -9,8 +9,11 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formName: string;
   encounterOID: number;
   fielDataTable: [{}];
-  rdeSaveOptions: [{}];
+  rdeSaveOptions: {};
   qualifyingCriteria?: string;
+  FocusRestriction: DictTerm;
+  PromptColumnWidth: number;
+  AllowLoadFromLastEntry: boolean;
 }
 
 export enum UFDTabs {
