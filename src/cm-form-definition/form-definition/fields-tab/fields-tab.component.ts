@@ -232,12 +232,12 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       if (this.newRowAdded) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex);
+        this.focusFieldNameToSelectedRow(this.selectedIndex, true);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex + 1);
+        this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true);
         this.cloneRowvar = false;
       }
     }
@@ -580,16 +580,11 @@ export class FieldsTabComponent
     } else {
       allowfocus = this.ellipseClick === false ? true : false;
     }
-    if (
-      !this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex]) &&
-      isNewrow === false &&
-      action === 'edit' &&
-      allowfocus === true
-    ) {
+    if (isNewrow === false && action === 'edit' && allowfocus === true) {
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      this.focusFieldNameToSelectedRow(focusIndex);
+      this.focusFieldNameToSelectedRow(focusIndex, false);
     }
     this.ellipseClick = false;
   }
@@ -635,7 +630,7 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         if (!this.isTabDevice) {
-          this.focusFieldNameToSelectedRow(this.selectedIndex);
+          this.focusFieldNameToSelectedRow(this.selectedIndex, true);
         }
       });
     this.newRowAdded = true;
@@ -1077,7 +1072,8 @@ export class FieldsTabComponent
   }
 
   //Focus to fieldName of SelectedRow
-  public focusFieldNameToSelectedRow(rowIndex) {
+  public focusFieldNameToSelectedRow(rowIndex, newRow) {
+    let selector = newRow ? 'td span p-celleditor span' : ' ';
     if (this.isTabDevice) {
       const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
       if (elementsToFocus) {
@@ -1089,14 +1085,18 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
-        );
+        if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex])) {
+          const InputField = this.elementRef?.nativeElement?.querySelector(
+            `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+          );
+          this.renderer.selectRootElement(InputField)?.focus();
+        }
         const spanField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td span p-celleditor span`
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
         );
-        this.renderer.selectRootElement(InputField)?.focus();
-        (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (!newRow) {
+          (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         if (this.isTabDevice) {
           const elementsToRemove = this.elementRef.nativeElement.querySelectorAll('.hidden-element');
           elementsToRemove?.forEach((element) => {
@@ -1104,6 +1104,12 @@ export class FieldsTabComponent
           });
         }
       });
-    // this.delaySubscriptions.push(subscription);
+  }
+
+  focustoRow(rowIndex) {
+    const spanField = this.elementRef?.nativeElement?.querySelector(
+      `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) `
+    );
+    (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 }
