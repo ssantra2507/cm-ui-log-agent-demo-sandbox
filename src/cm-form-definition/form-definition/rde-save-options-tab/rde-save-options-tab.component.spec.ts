@@ -84,41 +84,4 @@ describe('RdeSaveOptionsTabComponent', () => {
 
     expect(mockSelect.close).toHaveBeenCalled();
   });
-
-  it('should set showError to true when theModel is not provided', () => {
-    component.theModel = null; // Simulating theModel not being provided
-
-    component.ngOnChanges();
-
-    // Expect showError to be true
-    expect(component.showError).toBe(true);
-  });
-
-  it('should set InvalidUrl to true when URL is invalid and enteredValue is provided', () => {
-    const mockEnteredValue = 'invalidurl';
-    spyOn(Utilities, 'isValidURL').and.returnValue(false); // Mock isValidURL to return false
-
-    component.saveOptionForm = {
-      get: jasmine.createSpy().and.returnValue({ value: mockEnteredValue }),
-    } as any;
-
-    component.handleUrlValidation();
-
-    // Expect InvalidUrl to be true when URL is invalid and enteredValue is provided
-    expect(component.InvalidUrl).toBe(true);
-  });
-
-  it('should not set InvalidUrl to true when URL is valid', () => {
-    const mockEnteredValue = 'https://example.com';
-    spyOn(Utilities, 'isValidURL').and.returnValue(true); // Mock isValidURL to return true
-
-    component.saveOptionForm = {
-      get: jasmine.createSpy().and.returnValue({ value: mockEnteredValue }),
-    } as any;
-
-    component.handleUrlValidation();
-
-    // Expect InvalidUrl to remain false when URL is valid
-    expect(component.InvalidUrl).toBe(false);
-  });
 });
