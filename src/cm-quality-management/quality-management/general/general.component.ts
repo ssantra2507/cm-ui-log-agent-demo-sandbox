@@ -933,17 +933,20 @@ export class GeneralComponent
     const pasteItem = this.clipboard[itemName] as UntypedFormControl;
     if (pasteItem) {
       const fa = item.parent as FormArray;
+      const clonedControl = Utilities.cloningFormControl(pasteItem);
       try{
         if(hasValue(item)){
-          fa.insert(index+1,pasteItem)
+          fa.insert(index+1,clonedControl);
+          this.setCurrentRow(index + 1, gridName);
         }else{
-          item.setValue(pasteItem.value);
+          item.setValue(clonedControl.value);
+          this.setCurrentRow(index, gridName);
         }
-      }catch(err){
-        console.log(err)
+      }
+      // eslint-disable-next-line no-empty
+      catch(err){
       }
       this.fillLastItem(item, itemTemplate);
-      this.setCurrentRow(index, gridName);
     }
   }
 
