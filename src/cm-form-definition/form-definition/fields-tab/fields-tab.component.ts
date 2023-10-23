@@ -232,12 +232,12 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       if (this.newRowAdded) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex, true);
+        this.focusFieldNameToSelectedRow(this.selectedIndex, true, false);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true);
+        this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true, false);
         this.cloneRowvar = false;
       }
     }
@@ -584,7 +584,7 @@ export class FieldsTabComponent
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      this.focusFieldNameToSelectedRow(focusIndex, false);
+      this.focusFieldNameToSelectedRow(focusIndex, false, false);
     }
     this.ellipseClick = false;
   }
@@ -629,8 +629,9 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
+        console.log(newForm);
         if (newForm && !this.isTabDevice) {
-          this.focusFieldNameToSelectedRow(this.selectedIndex, true);
+          this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
         }
       });
     this.newRowAdded = true;
@@ -1072,7 +1073,7 @@ export class FieldsTabComponent
   }
 
   //Focus to fieldName of SelectedRow
-  public focusFieldNameToSelectedRow(rowIndex, newRow?) {
+  public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
     if (this.isTabDevice) {
       const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
       if (elementsToFocus) {
@@ -1096,7 +1097,9 @@ export class FieldsTabComponent
             element?.parentNode?.removeChild(element);
           });
         }
-        this.scrollToRow(newRow, rowIndex);
+        if (newForm === false) {
+          this.scrollToRow(newRow, rowIndex);
+        }
       });
   }
 
@@ -1107,10 +1110,8 @@ export class FieldsTabComponent
     );
     if (ifEllipse === true) {
       (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      console.log('nearest');
     } else {
       (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-      console.log('center');
     }
   }
 }
