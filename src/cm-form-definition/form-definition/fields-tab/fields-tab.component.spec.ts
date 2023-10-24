@@ -2425,4 +2425,48 @@ fdescribe('FieldsTabComponent', () => {
       expect(component.isTabDevice).toBe(true);
     });
   });
+  it('should scroll to row with ellipsis when ifEllipse is true', () => {
+    const scrollIntoViewSpy = spyOn(HTMLElement.prototype, 'scrollIntoView');
+
+    const dummyElement = document.createElement('div');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
+
+    component.scrollToRow(true, 2, true);
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  });
+
+  it('should scroll to row without ellipsis when ifEllipse is false', () => {
+    const scrollIntoViewSpy = spyOn(HTMLElement.prototype, 'scrollIntoView');
+
+    const dummyElement = document.createElement('div');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
+
+    component.scrollToRow(true, 3, false);
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'center',
+    });
+  });
+  it('should scroll to the specified row if newForm is false', () => {
+    spyOn(component, 'scrollToRow');
+
+    component.focusFieldNameToSelectedRow(0, false);
+
+    expect(component.scrollToRow).toHaveBeenCalledOnceWith(0, 0);
+  });
+
+  it('should not scroll to the specified row if newForm is not false', () => {
+    spyOn(component, 'scrollToRow');
+
+    component.focusFieldNameToSelectedRow(0, true);
+
+    expect(component.scrollToRow).not.toHaveBeenCalled();
+  });
 });
