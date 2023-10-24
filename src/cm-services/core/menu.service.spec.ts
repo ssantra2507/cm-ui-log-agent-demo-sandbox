@@ -78,6 +78,23 @@ describe('MenuService', () => {
     expect(menuItems).toHaveBeenCalled();
   }));
 
+  // it('should open reports lookup', () => {
+  //   const service: MenuService = TestBed.inject(MenuService);
+  //   const reportLookupSpy = spyOn(service, 'openReportsLookup').and.callThrough();
+  //   const eventMock = {
+  //     originalEvent: {
+  //       isTrusted: true,
+  //       preventDefault: () => true,
+  //     },
+  //     item: {
+  //       label: 'Manage Reports',
+  //       styleClass: 'p-submenu-dropdown-item',
+  //     },
+  //   };
+  //   service.openReportsLookup(eventMock, false);
+  //   expect(reportLookupSpy).toHaveBeenCalled();
+  // });
+
   it('should open patient loopup', () => {
     const service: MenuService = TestBed.inject(MenuService);
     const openPatientLookupSpy = spyOn(service, 'openPatientLookup').and.callThrough();
