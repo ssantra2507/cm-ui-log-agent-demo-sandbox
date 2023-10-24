@@ -3,17 +3,16 @@ import { NumericOnlyDirective } from './numeric-only.directive';
 import { Component, ElementRef, NO_ERRORS_SCHEMA } from '@angular/core';
 
 const mockElementRef: any = {
-  nativeElement: {  }
+  nativeElement: {},
 };
 
-beforeEach(async(() => TestBed.configureTestingModule({
-  imports: [ ],
-  declarations: [ Component ],
-  providers: [
-    { provide: ElementRef, useValue: mockElementRef }
-  ],
-  schemas: [ NO_ERRORS_SCHEMA ]
-}).compileComponents()));
+beforeEach(async(() =>
+  TestBed.configureTestingModule({
+    imports: [],
+    declarations: [Component],
+    providers: [{ provide: ElementRef, useValue: mockElementRef }],
+    schemas: [NO_ERRORS_SCHEMA],
+  }).compileComponents()));
 
 describe('NumericOnlyDirective', () => {
   it('should create an instance', () => {
