@@ -629,7 +629,6 @@ export class FieldsTabComponent
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
-        console.log(newForm);
         if (newForm && !this.isTabDevice) {
           this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
         }
