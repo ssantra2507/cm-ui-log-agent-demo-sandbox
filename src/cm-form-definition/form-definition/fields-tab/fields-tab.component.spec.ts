@@ -15,7 +15,7 @@ import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types
 import createSpyObj = jasmine.createSpyObj;
 import { AuthService, CoreService, FocusService, PatientService, RDEService } from 'projects/cm-midas-api';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { Subject, of } from 'rxjs';
+import { Subject, Subscription, of } from 'rxjs';
 import { fakeAsync, tick, flush } from '@angular/core/testing';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -954,6 +954,7 @@ fdescribe('FieldsTabComponent', () => {
           return 'ESD';
         }
       });
+
       component.ngOnInit();
       expect(component.isESD).toEqual(true);
     });
@@ -989,7 +990,7 @@ fdescribe('FieldsTabComponent', () => {
       });
 
       component.ngOnInit();
-      component.addNewRow(0);
+      component.addNewRow(1);
       expect(component.fieldsData.length).toEqual(0);
     });
 
@@ -1029,16 +1030,34 @@ fdescribe('FieldsTabComponent', () => {
       component.fieldsData[0].ResponseValidation.Name = 'GROUP';
       component.fieldsData[0].Criteria = 'testing..';
       component.fieldsTab.controls[0].get('Criteria').markAsTouched();
+      component.fieldsTab.controls[0].get('Active').setValue(false);
+
       component.ngOnChanges(changes);
 
       expect(component).toBeTruthy();
     });
     it('should trigger the ngOnChanges', () => {
+      theModel[0].Readonly = true;
       component.fieldsData = theModel;
       component.theModel = theModel;
       component.displayDeactivatedItems = true;
       component.isRDE = true;
       component.fieldsTab.controls[0].get('Criteria').setValue('~');
+      component.fieldsTab.controls[0].get('Active').setValue(false);
+      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
+      component.ngOnChanges(changes);
+
+      expect(component).toBeTruthy();
+    });
+    it('should trigger the ngOnChanges', () => {
+      theModel[0].Active = false;
+      component.fieldsData = theModel;
+      component.theModel = theModel;
+      component.displayDeactivatedItems = true;
+      component.isRDE = true;
+      component.fieldsTab.controls[0].get('Criteria').setValue('~');
+
+      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
       component.ngOnChanges(changes);
 
       expect(component).toBeTruthy();
@@ -1110,42 +1129,52 @@ fdescribe('FieldsTabComponent', () => {
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Process`, () => {
+      theModel[1].Criteria = 'GROUP-NAME';
       component.fieldsData = theModel;
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
         ResponseValidation: new FormGroup({
-          Name: new FormControl('test'),
+          Name: new FormControl('GRID'),
+        }),
+        MemberOf: new FormGroup({
+          Name: new FormControl('GROUP-NAME'),
         }),
       });
+
+      component.fieldsTab.controls[0].get('ResponseValidation').get('Name').setValue('GRID');
 
       component.selectedField = MockfieldsData;
       component.isFD = true;
       component.theType = 'Process';
-      component.type = 'GRID';
 
       component.getSubtabList();
 
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Patient`, () => {
+      theModel[1].Criteria = 'GROUP';
       component.fieldsData = theModel;
 
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
         ResponseValidation: new FormGroup({
-          Name: new FormControl('test'),
+          Name: new FormControl('GRID'),
+        }),
+        MemberOf: new FormGroup({
+          Name: new FormControl('GROUP'),
         }),
       });
 
       component.selectedField = MockfieldsData;
       component.isFD = true;
       component.theType = 'Patient';
-      component.type = 'GRID';
+
       component.getSubtabList();
 
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Patient`, () => {
+      //theModel[0].Criteria = 'GROUP-NAME';
       component.fieldsData = theModel;
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
@@ -1156,7 +1185,7 @@ fdescribe('FieldsTabComponent', () => {
 
       component.selectedField = MockfieldsData;
       component.isFD = false;
-      component.isFD = false;
+
       component.theType = 'Patient';
       component.selectedTab = 'Patient';
 
@@ -1179,7 +1208,7 @@ fdescribe('FieldsTabComponent', () => {
       expect(component.handleRowButtonClick).toBeTruthy();
     });
     it('should trigger the handleRowButtonClick method invalid false ', () => {
-      const rowInd = 0;
+      const rowInd = 1;
       const btnName = 'btnName' + rowInd;
       component.fieldsTab.controls[0].get('Criteria').setValue('test');
       component.fieldsTab.controls[0].get('ResponseValidation').get('Name').setValue('test');
@@ -1209,7 +1238,6 @@ fdescribe('FieldsTabComponent', () => {
       component.oncontextMenuClick(event, rowindex, definitionRowData);
 
       component.cloneRow(rowindex, definitionRowData);
-      component.focusFieldNameToSelectedRow(0, false);
 
       expect(component.cloneRow).toBeTruthy();
     });
@@ -2106,7 +2134,8 @@ fdescribe('FieldsTabComponent', () => {
       modalService.onHide = of(true) as any;
 
       component.responseTypeChangeModelRef = spyShow;
-
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
@@ -2149,7 +2178,8 @@ fdescribe('FieldsTabComponent', () => {
       modalService.onHide = of(true) as any;
 
       component.responseTypeChangeModelRef = spyShow;
-
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
@@ -2257,6 +2287,40 @@ fdescribe('FieldsTabComponent', () => {
       component['activateDeactivate'](selectedField, true);
       expect(spySelectDeselectActiveItem).toHaveBeenCalled();
     });
+    it('should call activateDeactivate', () => {
+      const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
+      const selectedField = new FormGroup({
+        Saved: new FormControl(false),
+        Criteria: new FormControl('Event Date'),
+        Active: new FormControl(false),
+      });
+
+      const filedsTab = new FormArray([
+        new FormGroup({
+          Criteria: new FormControl('Duplicate Value'),
+          MemberOf: new FormGroup({
+            Name: new FormControl('Duplicate Date'),
+          }),
+          Active: new FormControl(false),
+        }),
+        new FormGroup({
+          Criteria: new FormControl('TEST'),
+          MemberOf: new FormGroup({
+            Name: new FormControl('Event Date'),
+          }),
+          Active: new FormControl(false),
+        }),
+      ]);
+
+      component.memberoFList = ['Event Date', 'GRID', 'TEST'];
+
+      Object.defineProperty(component, 'fieldsTab', {
+        value: filedsTab,
+      });
+
+      component['activateDeactivate'](selectedField, false);
+      expect(spySelectDeselectActiveItem).toHaveBeenCalled();
+    });
   });
 
   describe('isMemberChained', () => {
@@ -2312,6 +2376,8 @@ fdescribe('FieldsTabComponent', () => {
       modalService.onHide = of(true) as any;
 
       component.responseTypeChangeModelRef = spyShow;
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component['isMemberChained'](selectedField);
       expect(spyShow).toHaveBeenCalled();
     });
@@ -2348,6 +2414,8 @@ fdescribe('FieldsTabComponent', () => {
       });
 
       const spyselectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component['isMemberChained'](selectedField);
       expect(spyselectDeselectActiveItem).toHaveBeenCalled();
     });
