@@ -315,7 +315,7 @@ export class FieldsTabComponent
     if (IsChained) {
       if (this.isParentDeactivated(selectedField)) {
         this.setFieldValue(selectedField, 'Active', false);
-        this.activateDeactivate(selectedField, false);
+        this.setActiveChekBoxStatus(selectedField, false);
       }
     } else {
       if (
@@ -337,7 +337,7 @@ export class FieldsTabComponent
               this.cancelSubscription?.unsubscribe();
             }
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-              this.activateDeactivate(selectedField, false);
+              this.setActiveChekBoxStatus(selectedField, false);
             } else {
               this.setFieldValue(selectedField, 'Active', true);
             }
@@ -349,14 +349,14 @@ export class FieldsTabComponent
           this.memberoFList?.includes(selectedField?.value?.Criteria) &&
           !this.isParentDeactivated(selectedField)
         ) {
-          this.activateDeactivate(selectedField, true);
+          this.setActiveChekBoxStatus(selectedField, true);
         }
         if (this.isParentDeactivated(selectedField)) {
           this.setFieldValue(selectedField, 'Active', false);
-          this.activateDeactivate(selectedField, false);
+          this.setActiveChekBoxStatus(selectedField, false);
         }
       } else if (selectedField?.value?.Criteria) {
-        this.activateDeactivate(selectedField, false);
+        this.setActiveChekBoxStatus(selectedField, false);
       }
     }
   }
@@ -389,14 +389,14 @@ export class FieldsTabComponent
   private isChild(selectedField): boolean {
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
-  private activateDeactivate(selectedField, setValue) {
+  private setActiveChekBoxStatus(selectedField, checkBoxValue) {
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
       ) {
-        rowData?.get('Active')?.setValue(setValue);
-        if (selectedField?.get('Active')?.value === false && setValue === false) {
+        rowData?.get('Active')?.setValue(checkBoxValue);
+        if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
           rowData?.get('Active')?.disable();
         } else {
           rowData?.get('Active')?.enable();
@@ -1007,7 +1007,7 @@ export class FieldsTabComponent
     });
     this.fieldsTab?.controls?.forEach((data) => {
       if (data?.get('Active')?.value === false) {
-        this.activateDeactivate(data, data?.get('Active')?.value);
+        this.setActiveChekBoxStatus(data, data?.get('Active')?.value);
       }
     });
   }

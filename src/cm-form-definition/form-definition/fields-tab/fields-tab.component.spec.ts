@@ -2089,7 +2089,7 @@ describe('FieldsTabComponent', () => {
         Saved: new FormControl('false'),
         Criteria: new FormControl('Event Date'),
       });
-      const selectFieldSpy = spyOn<any>(component, 'activateDeactivate');
+      const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
       component.selectDeselectActiveItem(selectedField, true);
       expect(selectFieldSpy).toHaveBeenCalled();
@@ -2193,7 +2193,7 @@ describe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isItContainerField').and.returnValue(true);
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
       const spyShow = spyOn(modalService, 'show');
-      const spyActivateObj = spyOn<any>(component, 'activateDeactivate');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true);
     });
@@ -2207,7 +2207,7 @@ describe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isItContainerField').and.returnValue(true);
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
       const spyShow = spyOn(modalService, 'show');
-      const spyActivateObj = spyOn<any>(component, 'activateDeactivate');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
@@ -2222,7 +2222,7 @@ describe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isItContainerField').and.returnValue(false);
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
       const spyShow = spyOn(modalService, 'show');
-      const spyActivateObj = spyOn<any>(component, 'activateDeactivate');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
@@ -2252,8 +2252,8 @@ describe('FieldsTabComponent', () => {
     });
   });
 
-  describe('activateDeactivate', () => {
-    it('should call activateDeactivate', () => {
+  describe('setActiveChekBoxStatus', () => {
+    it('should call setActiveChekBoxStatus', () => {
       const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
       const selectedField = new FormGroup({
         Saved: new FormControl(false),
@@ -2284,10 +2284,10 @@ describe('FieldsTabComponent', () => {
         value: filedsTab,
       });
 
-      component['activateDeactivate'](selectedField, true);
+      component['setActiveChekBoxStatus'](selectedField, true);
       expect(spySelectDeselectActiveItem).toHaveBeenCalled();
     });
-    it('should call activateDeactivate', () => {
+    it('should call setActiveChekBoxStatus', () => {
       const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
       const selectedField = new FormGroup({
         Saved: new FormControl(false),
@@ -2318,7 +2318,7 @@ describe('FieldsTabComponent', () => {
         value: filedsTab,
       });
 
-      component['activateDeactivate'](selectedField, false);
+      component['setActiveChekBoxStatus'](selectedField, false);
       expect(spySelectDeselectActiveItem).toHaveBeenCalled();
     });
   });
