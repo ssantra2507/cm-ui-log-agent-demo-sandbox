@@ -2454,13 +2454,6 @@ fdescribe('FieldsTabComponent', () => {
       block: 'center',
     });
   });
-  it('should scroll to the specified row if newForm is false', () => {
-    spyOn(component, 'scrollToRow');
-
-    component.focusFieldNameToSelectedRow(0, false);
-
-    expect(component.scrollToRow).toHaveBeenCalledOnceWith(0, 0);
-  });
 
   it('should not scroll to the specified row if newForm is not false', () => {
     spyOn(component, 'scrollToRow');
@@ -2469,4 +2462,44 @@ fdescribe('FieldsTabComponent', () => {
 
     expect(component.scrollToRow).not.toHaveBeenCalled();
   });
+
+  it('should focus the input field when a certain condition is met', fakeAsync(() => {
+    component.isTabDevice = true;
+    // Mock isFieldNameDisabled to return false
+    spyOn(component, 'isFieldNameDisabled').and.returnValue(false);
+
+    // Mock required DOM elements
+    const nativeElement = document.createElement('div');
+    nativeElement.innerHTML = `
+    <div class="hidden-element"></div>
+      <div class="hidden-element"></div>
+      <div class="p-datatable-tbody">
+        <tr>
+          <td class="p-criteria">
+            <input>
+          </td>
+        </tr>
+      </div>
+    `;
+
+    spyOn(component, 'scrollToRow');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(nativeElement);
+    spyOn(component.renderer, 'selectRootElement');
+    spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
+      nativeElement.querySelectorAll('.hidden-element')
+    );
+
+    const rowIndex = 0;
+    component.focusFieldNameToSelectedRow(rowIndex, false, false);
+
+    tick(1); // Simulate the delay
+
+    expect(component.isFieldNameDisabled).toHaveBeenCalledWith(component.fieldsTab.controls[component.selectedIndex]);
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
+      `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+    );
+    expect(component.renderer.selectRootElement).toHaveBeenCalled();
+    expect(nativeElement.querySelectorAll('.hidden-element').length).toBe(0);
+    expect(component.scrollToRow).toHaveBeenCalled();
+  }));
 });
