@@ -115,8 +115,8 @@ export class FieldsTabComponent
     protected route: ActivatedRoute,
     private fieldTabService: FieldTabService,
     private rdeService: RdeService,
-    private renderer: Renderer2,
-    private elementRef: ElementRef
+    public renderer: Renderer2,
+    public elementRef: ElementRef
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
