@@ -1005,8 +1005,8 @@ export class FieldsTabComponent
         }
       }
     });
-    this.fieldsTab.controls.forEach((data) => {
-      if (data.get('Active').value === false) {
+    this.fieldsTab?.controls?.forEach((data) => {
+      if (data?.get('Active')?.value === false) {
         this.activateDeactivate(data, data.get('Active').value);
       }
     });
