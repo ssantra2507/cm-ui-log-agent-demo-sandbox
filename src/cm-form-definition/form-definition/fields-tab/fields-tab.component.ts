@@ -596,9 +596,7 @@ export class FieldsTabComponent
       this.renderer.addClass(inputField, 'hidden-element');
       this.renderer.appendChild(this.elementRef.nativeElement, inputField);
       const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
-      // if (elementsToFocus) {
       this.renderer?.selectRootElement(elementsToFocus).focus();
-      // }
     }
   }
   toggleBtnClick(fieldIndex, value) {
