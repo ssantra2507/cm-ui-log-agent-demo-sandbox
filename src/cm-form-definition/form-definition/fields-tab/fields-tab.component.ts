@@ -232,12 +232,10 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       if (this.newRowAdded) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex, true, false);
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
         this.createInputElement();
-        this.focusFieldNameToSelectedRow(this.selectedIndex + 1, true, false);
         this.cloneRowvar = false;
       }
     }
@@ -570,7 +568,7 @@ export class FieldsTabComponent
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
       const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
-      btnElement.click();
+      btnElement?.click();
     }
     let allowfocus = true;
     let focusIndex = 0;
@@ -597,6 +595,8 @@ export class FieldsTabComponent
       inputField = this.renderer.createElement('input');
       this.renderer.addClass(inputField, 'hidden-element');
       this.renderer.appendChild(this.elementRef.nativeElement, inputField);
+      const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
+      this.renderer?.selectRootElement(elementsToFocus).focus();
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -927,7 +927,7 @@ export class FieldsTabComponent
     return this.isFormInquiryModeEnabled() || this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
-  private isFieldNameDisabled(fieldRowData) {
+  public isFieldNameDisabled(fieldRowData) {
     return (
       this.isFormInquiryModeEnabled() ||
       this.fieldFacilityCheckForRDE(fieldRowData) ||
@@ -1073,12 +1073,6 @@ export class FieldsTabComponent
 
   //Focus to fieldName of SelectedRow
   public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
-    if (this.isTabDevice) {
-      const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
-      if (elementsToFocus) {
-        this.renderer?.selectRootElement(elementsToFocus).focus();
-      }
-    }
     this.delaySubscriptions = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
@@ -1088,16 +1082,16 @@ export class FieldsTabComponent
           const InputField = this.elementRef?.nativeElement?.querySelector(
             `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
           );
-          this.renderer.selectRootElement(InputField)?.focus();
+          this.renderer?.selectRootElement(InputField)?.focus();
         }
         if (this.isTabDevice) {
-          const elementsToRemove = this.elementRef.nativeElement.querySelectorAll('.hidden-element');
+          const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');
           elementsToRemove?.forEach((element) => {
             element?.parentNode?.removeChild(element);
           });
         }
         if (newForm === false) {
-          this.scrollToRow(newRow, rowIndex);
+          this.scrollToRow(newRow, rowIndex, false);
         }
       });
   }
@@ -1108,9 +1102,9 @@ export class FieldsTabComponent
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
     );
     if (ifEllipse === true) {
-      (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     } else {
-      (spanField as HTMLElement).scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
     }
   }
 }
