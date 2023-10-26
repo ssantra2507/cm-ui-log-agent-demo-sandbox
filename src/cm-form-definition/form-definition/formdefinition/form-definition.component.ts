@@ -506,10 +506,10 @@ export class FormDefinitionComponent
       }),
       PromptColumnWidth: new FormControl(120, [
         this.customValidators.noInvalidCacheCharacters(),
+        this.customValidators.positiveNumeric(1, 999),
         Validators.required,
         Validators.min(1), // Only positive numbers allowed
         Validators.max(999), // Max length of 3 digits
-        Validators.pattern(/^[1-9]\d{0,2}$/),
       ]),
       AllowLoadFromLastEntry: new FormControl(false),
       FocusRestriction: new FormGroup({
