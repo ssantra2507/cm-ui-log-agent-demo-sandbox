@@ -34,7 +34,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-fdescribe('FieldsTabComponent', () => {
+describe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
@@ -1815,6 +1815,49 @@ fdescribe('FieldsTabComponent', () => {
     component.previousFieldName = 'Duplicate Value';
     component.checkDuplicateEntry(definitionRowData);
     expect(definitionRowData?.value?.Criteria).toEqual(component.previousFieldName);
+  });
+  it(' if the Criteria empty ', () => {
+    const definitionRowData = new FormGroup({
+      Criteria: new FormControl(''),
+      FieldID: new FormControl('1234'),
+    });
+    Object.defineProperty(component, 'fieldsTab', {
+      value: new FormArray([
+        new FormGroup({
+          Criteria: new FormControl('Grid123'),
+          ResponseValidation: new FormGroup({
+            Name: new FormControl('GRID'),
+            OID: new FormControl(''),
+            Code: new FormControl(''),
+          }),
+        }),
+        new FormGroup({
+          Criteria: new FormControl(''),
+          ResponseValidation: new FormGroup({
+            Name: new FormControl(''),
+            OID: new FormControl(''),
+            Code: new FormControl(''),
+          }),
+        }),
+      ]),
+    });
+    const MockMemberoFList: SelectItem[] = [
+      {
+        value: 'Grid123',
+      },
+      {
+        value: 'Group',
+      },
+      {
+        value: 'Tab',
+      },
+    ];
+    component.fieldsTab.controls[1].get('Criteria').setErrors({ invalid: true });
+    component.memberoFList = MockMemberoFList;
+    component.previousFieldName = 'Grid123';
+    component.checkDuplicateEntry(definitionRowData);
+    component.updateFieldMemberOfListData(component.previousFieldName);
+    expect(definitionRowData?.value?.Criteria).not.toEqual(component.previousFieldName);
   });
 
   it('should show the modal with warning when there are duplicate entries - with fieldID', () => {
