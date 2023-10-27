@@ -784,4 +784,45 @@ describe('RdeDefinitionService', () => {
       expect(result).toEqual(201);
     });
   });
+
+  describe('updateFormDefType', () => {
+    it('should set Risk', () => {
+      const actual = 'Risk';
+      service.updateFormDefType('RDEDR');
+      expect(service.formDefinitionType).toEqual(actual);
+    });
+    it('should set Employee Health', () => {
+      const actual = 'Employee Health';
+      service.updateFormDefType('RDEEHE');
+      expect(service.formDefinitionType).toEqual(actual);
+    });
+    it('should set Patient Relations', () => {
+      const actual = 'Patient Relations';
+      service.updateFormDefType('RDEDP');
+      expect(service.formDefinitionType).toEqual(actual);
+    });
+    it('should set Patient Relations', () => {
+      const actual = 'Patient Relations';
+      service.updateFormDefType('RDEDPI');
+      expect(service.formDefinitionType).toEqual(actual);
+    });
+
+    it('should set form response data', () => {
+      const actual = 'process';
+      const res = {
+        Type: 'process',
+      };
+      service.updateFormDefType('FD', res);
+      expect(service.formDefinitionType).toEqual(actual);
+    });
+
+    it('should set form response data', () => {
+      const actual = 'encounter';
+      const res = {
+        Type: 'encounter',
+      };
+      service.updateFormDefType('FDI', res);
+      expect(service.formDefinitionType).toEqual(actual);
+    });
+  });
 });

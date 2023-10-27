@@ -6,6 +6,7 @@ import {
   FocusCriteriaDefn,
   FocusCriteriaDefnCheckName,
   RDEParameters,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ExcludeGridFromListedResponseType, ExcludeList } from 'src/cm-model/form-definition';
@@ -27,6 +28,7 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
+  public formDefinitionType: string;
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -196,5 +198,43 @@ export class FormDefinitionService {
   public ReturnMax(fieldsData) {
     const maxFieldID: number = fieldsData?.reduce((max, obj) => Math.max(max, obj?.FieldID ?? 0), 0);
     return maxFieldID + 1;
+  }
+
+  /**
+   * This method is used to update the form definition type
+   * @param functionCode : function code
+   * @param formResData: form resposne data
+   */
+
+  public updateFormDefType(functionCode: string, formResData?) {
+    switch (functionCode) {
+      case MidasFunctions.RDEDR:
+      case MidasFunctions.RDEDRI: {
+        this.formDefinitionType = 'Risk';
+        break;
+      }
+      case MidasFunctions.RDEEHE:
+      case MidasFunctions.RDEEHEI: {
+        this.formDefinitionType = 'Employee Health';
+        break;
+      }
+      case MidasFunctions.RDEDPI:
+      case MidasFunctions.RDEDP: {
+        this.formDefinitionType = 'Patient Relations';
+        break;
+      }
+    }
+
+    if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
+      this.formDefinitionType = formResData.Type;
+    }
+  }
+
+  /**
+   * This method is used to get formDefition Type
+   */
+
+  getFormDeftype() {
+    return this.formDefinitionType;
   }
 }
