@@ -107,7 +107,7 @@ export class FieldsTabComponent
   customizedRow: number;
   rowClone: boolean = false;
   ellipseClick: boolean = false;
-  newRowAdd: boolean;
+  newRowAdd: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
