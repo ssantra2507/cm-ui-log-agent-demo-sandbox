@@ -15,7 +15,7 @@ import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types
 import createSpyObj = jasmine.createSpyObj;
 import { AuthService, CoreService, FocusService, PatientService, RDEService } from 'projects/cm-midas-api';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { Subject, of } from 'rxjs';
+import { Subject, Subscription, of } from 'rxjs';
 import { fakeAsync, tick, flush } from '@angular/core/testing';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -992,9 +992,70 @@ fdescribe('FieldsTabComponent', () => {
       component.addNewRow(0);
       expect(component.fieldsData.length).toEqual(0);
     });
+    it(`Should call add  If its a new form`, () => {
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `
+      <div class="hidden-element"></div>
+        <div class="hidden-element"></div>
+        <div class="p-datatable-tbody">
+          <tr>
+            <td class="p-criteria">
+              <input>
+            </td>
+          </tr>
+        </div>
+      `;
+      spyOn<any>(component, 'setFieldData');
+
+      spyOn(component, 'scrollToRow');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(nativeElement);
+      spyOn(component.renderer, 'selectRootElement');
+      spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
+        nativeElement.querySelectorAll('.hidden-element')
+      );
+
+      spyOn(component, 'resetCustomize');
+      spyOn(component, 'focusFieldNameToSelectedRow');
+      Object.defineProperty(component, 'fieldsTab', {
+        value: [],
+      });
+
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FormOID') {
+          return '0';
+        }
+      });
+
+      component.ngOnInit();
+      component.addNewRow(1);
+      expect(component.fieldsData.length).toEqual(0);
+    });
 
     it('should subscribe to addtopRow$ and call addtop() when triggered', () => {
       spyOn(component, 'addNewRow');
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `
+      <div class="hidden-element"></div>
+        <div class="hidden-element"></div>
+        <div class="p-datatable-tbody">
+          <tr>
+            <td class="p-criteria">
+              <input>
+            </td>
+          </tr>
+        </div>
+      `;
+      spyOn<any>(component, 'setFieldData');
+
+      spyOn(component, 'scrollToRow');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(nativeElement);
+      spyOn(component.renderer, 'selectRootElement');
+      spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
+        nativeElement.querySelectorAll('.hidden-element')
+      );
+      spyOn(component, 'resetCustomize');
+      spyOn(component, 'focusFieldNameToSelectedRow');
       const addtopRow$ = new Subject<void>();
       formDefinitionService.addtopRow$ = addtopRow$.asObservable();
       component.ngOnInit();
@@ -1003,6 +1064,28 @@ fdescribe('FieldsTabComponent', () => {
       expect(component.addNewRow).toHaveBeenCalled();
     });
     it('should subscribe to addbottomRow$ and call addNewRow() when triggered', () => {
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `
+      <div class="hidden-element"></div>
+        <div class="hidden-element"></div>
+        <div class="p-datatable-tbody">
+          <tr>
+            <td class="p-criteria">
+              <input>
+            </td>
+          </tr>
+        </div>
+      `;
+      spyOn<any>(component, 'setFieldData');
+
+      spyOn(component, 'scrollToRow');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(nativeElement);
+      spyOn(component.renderer, 'selectRootElement');
+      spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
+        nativeElement.querySelectorAll('.hidden-element')
+      );
+      spyOn(component, 'resetCustomize');
+      spyOn(component, 'focusFieldNameToSelectedRow');
       spyOn(component, 'addNewRow');
       const addbottomRow$ = new Subject<void>();
       formDefinitionService.addbottomRow$ = addbottomRow$.asObservable();
@@ -1013,6 +1096,28 @@ fdescribe('FieldsTabComponent', () => {
     });
     it('should subscribe to addaboveSelectedRow$ and call addNewRow() when triggered', () => {
       spyOn(component, 'addNewRow');
+      const nativeElement = document.createElement('div');
+      nativeElement.innerHTML = `
+      <div class="hidden-element"></div>
+        <div class="hidden-element"></div>
+        <div class="p-datatable-tbody">
+          <tr>
+            <td class="p-criteria">
+              <input>
+            </td>
+          </tr>
+        </div>
+      `;
+      spyOn<any>(component, 'setFieldData');
+
+      spyOn(component, 'scrollToRow');
+      spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(nativeElement);
+      spyOn(component.renderer, 'selectRootElement');
+      spyOn(component.elementRef.nativeElement, 'querySelectorAll').and.returnValue(
+        nativeElement.querySelectorAll('.hidden-element')
+      );
+      spyOn(component, 'resetCustomize');
+      spyOn(component, 'focusFieldNameToSelectedRow');
       const addaboveSelectedRow$ = new Subject<void>();
       formDefinitionService.addaboveSelectedRow$ = addaboveSelectedRow$.asObservable();
       component.ngOnInit();
@@ -1029,6 +1134,7 @@ fdescribe('FieldsTabComponent', () => {
       component.fieldsData[0].ResponseValidation.Name = 'GROUP';
       component.fieldsData[0].Criteria = 'testing..';
       component.fieldsTab.controls[0].get('Criteria').markAsTouched();
+      component.fieldsTab.controls[0].get('Active').setValue(false);
       component.ngOnChanges(changes);
 
       expect(component).toBeTruthy();
@@ -1039,9 +1145,33 @@ fdescribe('FieldsTabComponent', () => {
       component.displayDeactivatedItems = true;
       component.isRDE = true;
       component.fieldsTab.controls[0].get('Criteria').setValue('~');
+      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
       component.ngOnChanges(changes);
 
       expect(component).toBeTruthy();
+    });
+    it('should call setActiveChekBoxStatus for controls with Active set to false', () => {
+      let data = [
+        {
+          Criteria: 'Event Date',
+          Active: false,
+        },
+        {
+          Criteria: 'Event Date1',
+          Active: true,
+        },
+      ];
+      data[0].Active = false;
+      component.theModel = data;
+      component.displayDeactivatedItems = true;
+      component.isRDE = true;
+      let setActiveChekBoxStatus = spyOn<any>(component, 'setActiveChekBoxStatus');
+      component.fieldsData = data;
+
+      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
+      component.ngOnChanges(changes);
+
+      expect(component['setActiveChekBoxStatus']).toHaveBeenCalledTimes(1);
     });
   });
   describe(`getResponseTypes`, () => {
@@ -1110,30 +1240,37 @@ fdescribe('FieldsTabComponent', () => {
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Process`, () => {
+      theModel[1].Criteria = 'GROUP-NAME';
       component.fieldsData = theModel;
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
         ResponseValidation: new FormGroup({
-          Name: new FormControl('test'),
+          Name: new FormControl('GRID'),
+        }),
+        MemberOf: new FormGroup({
+          Name: new FormControl('GROUP-NAME'),
         }),
       });
 
       component.selectedField = MockfieldsData;
       component.isFD = true;
       component.theType = 'Process';
-      component.type = 'GRID';
 
       component.getSubtabList();
 
       expect(component).toBeTruthy();
     });
     it(`should handle getSubtabList isFD true theType Patient`, () => {
+      theModel[1].Criteria = 'GROUP';
       component.fieldsData = theModel;
 
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
         ResponseValidation: new FormGroup({
-          Name: new FormControl('test'),
+          Name: new FormControl('GRID'),
+        }),
+        MemberOf: new FormGroup({
+          Name: new FormControl('GROUP'),
         }),
       });
 
@@ -1396,7 +1533,69 @@ fdescribe('FieldsTabComponent', () => {
     expect(component.responseTypeChangeModelRef.content.value).toBe('OK');
     expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
   }));
+  it('Should call showResponseTypeChangeWarning - OK', fakeAsync(() => {
+    component.previousResponseType = 'GROUP';
+    spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
+    spyOn(component, 'removeMemberOfDataFromField').and.callThrough();
 
+    const rowObject = new FormGroup({
+      Criteria: new FormControl('GROUP-NAME'),
+      ResponseValidation: new FormGroup({
+        Name: new FormControl('CHECKBOX'),
+      }),
+    });
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: warningMessages.warningStart + rowObject?.value?.Criteria + warningMessages.responseTypeChangeWarning,
+        icon: MessageIcon.warning,
+        cancelbuttontext: 'Cancel',
+        cancelstyle: 'btn-light',
+        responseButtons: [{ text: 'OK', value: 'OK', class: '' }],
+      },
+      'message-dialog'
+    );
+
+    const MockfieldsData = new FormArray([
+      new FormGroup({
+        MemberOf: new FormGroup({
+          Name: new FormControl('TEXT'),
+        }),
+        Criteria: new FormControl('GROUP-NAME'),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl(''),
+        }),
+      }),
+      new FormGroup({
+        MemberOf: new FormGroup({
+          Name: new FormControl('Numeric'),
+        }),
+        Criteria: new FormControl('GROUP-NAME 1'),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl(''),
+        }),
+      }),
+    ]);
+
+    component.showResponseTypeChangeWarning(component.previousResponseType, rowObject);
+    component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
+
+    Object.defineProperty(component, 'fieldsTab', {
+      value: MockfieldsData,
+    });
+
+    component.responseTypeChangeModelRef.content.formsaved = true;
+    component.responseTypeChangeModelRef.content.value = 'OK';
+    spyOn(formDefinitionService, 'checkValidity').and.returnValue(true);
+
+    flush();
+
+    expect(component.responseTypeChangeModelRef.content.formsaved).toEqual(true);
+    expect(component.responseTypeChangeModelRef.content.value).toBe('OK');
+    //expect(result).toBe(false);
+    expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
+  }));
   it('Should call showResponseTypeChangeWarning - CANCEL', fakeAsync(() => {
     component.previousResponseType = 'GROUP';
     spyOn(component, 'showResponseTypeChangeWarning').and.callThrough();
@@ -2061,8 +2260,9 @@ fdescribe('FieldsTabComponent', () => {
         Saved: new FormControl('false'),
         Criteria: new FormControl('Event Date'),
       });
-      const selectFieldSpy = spyOn<any>(component, 'activateDeactivate');
+      const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
+
       component.selectDeselectActiveItem(selectedField, true);
       expect(selectFieldSpy).toHaveBeenCalled();
     });
@@ -2106,7 +2306,8 @@ fdescribe('FieldsTabComponent', () => {
       modalService.onHide = of(true) as any;
 
       component.responseTypeChangeModelRef = spyShow;
-
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
@@ -2149,7 +2350,8 @@ fdescribe('FieldsTabComponent', () => {
       modalService.onHide = of(true) as any;
 
       component.responseTypeChangeModelRef = spyShow;
-
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
@@ -2163,7 +2365,9 @@ fdescribe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isItContainerField').and.returnValue(true);
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
       const spyShow = spyOn(modalService, 'show');
-      const spyActivateObj = spyOn<any>(component, 'activateDeactivate');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true);
     });
@@ -2177,7 +2381,25 @@ fdescribe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isItContainerField').and.returnValue(true);
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
       const spyShow = spyOn(modalService, 'show');
-      const spyActivateObj = spyOn<any>(component, 'activateDeactivate');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
+      const spySetField = spyOn<any>(component, 'setFieldValue');
+      component.selectDeselectActiveItem(selectedField, false);
+      expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
+      expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
+    });
+    it('active deactiavte for id parentisDeactivate', () => {
+      const selectedField = new FormGroup({
+        Saved: new FormControl(false),
+        Criteria: new FormControl('Event Date'),
+        Active: new FormControl(true),
+      });
+      component.memberoFList = ['Event Date', 'Event location'];
+      spyOn<any>(component, 'isItContainerField').and.returnValue(true);
+      spyOn<any>(component, 'isReadOnlyDisabled').and.returnValue(true);
+
+      spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
+      const spyShow = spyOn(modalService, 'show');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
@@ -2192,7 +2414,7 @@ fdescribe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isItContainerField').and.returnValue(false);
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
       const spyShow = spyOn(modalService, 'show');
-      const spyActivateObj = spyOn<any>(component, 'activateDeactivate');
+      const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
@@ -2222,8 +2444,8 @@ fdescribe('FieldsTabComponent', () => {
     });
   });
 
-  describe('activateDeactivate', () => {
-    it('should call activateDeactivate', () => {
+  describe('setActiveChekBoxStatus', () => {
+    it('should call setActiveChekBoxStatus', () => {
       const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
       const selectedField = new FormGroup({
         Saved: new FormControl(false),
@@ -2254,7 +2476,41 @@ fdescribe('FieldsTabComponent', () => {
         value: filedsTab,
       });
 
-      component['activateDeactivate'](selectedField, true);
+      component['setActiveChekBoxStatus'](selectedField, true);
+      expect(spySelectDeselectActiveItem).toHaveBeenCalled();
+    });
+    it('should call setActiveChekBoxStatus', () => {
+      const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
+      const selectedField = new FormGroup({
+        Saved: new FormControl(false),
+        Criteria: new FormControl('Event Date'),
+        Active: new FormControl(false),
+      });
+
+      const filedsTab = new FormArray([
+        new FormGroup({
+          Criteria: new FormControl('Duplicate Value'),
+          MemberOf: new FormGroup({
+            Name: new FormControl('Duplicate Date'),
+          }),
+          Active: new FormControl(false),
+        }),
+        new FormGroup({
+          Criteria: new FormControl('TEST'),
+          MemberOf: new FormGroup({
+            Name: new FormControl('Event Date'),
+          }),
+          Active: new FormControl(false),
+        }),
+      ]);
+
+      component.memberoFList = ['Event Date', 'GRID', 'TEST'];
+
+      Object.defineProperty(component, 'fieldsTab', {
+        value: filedsTab,
+      });
+
+      component['setActiveChekBoxStatus'](selectedField, false);
       expect(spySelectDeselectActiveItem).toHaveBeenCalled();
     });
   });
@@ -2310,7 +2566,8 @@ fdescribe('FieldsTabComponent', () => {
       };
       const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
       modalService.onHide = of(true) as any;
-
+      component.cancelSubscription = new Subscription();
+      const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.responseTypeChangeModelRef = spyShow;
       component['isMemberChained'](selectedField);
       expect(spyShow).toHaveBeenCalled();
@@ -2462,7 +2719,30 @@ fdescribe('FieldsTabComponent', () => {
 
     expect(component.scrollToRow).not.toHaveBeenCalled();
   });
+  it('should scroll to the selected row when custRow exists', fakeAsync(() => {
+    // Mock required DOM elements
+    const nativeElement = document.createElement('div');
+    nativeElement.innerHTML = `
+      <div class="p-datatable-tbody">
+        <div class="customize"></div>
+      </div>
+    `;
 
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(
+      nativeElement.querySelector('.customize')
+    );
+    spyOn(nativeElement.querySelector('.customize'), 'scrollIntoView');
+
+    component.scrollToSelectedRow();
+
+    tick(1); // Simulate the delay
+
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith('.p-datatable-tbody .customize');
+    expect(nativeElement.querySelector('.customize').scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'center',
+    });
+  }));
   it('should focus the input field when a certain condition is met', fakeAsync(() => {
     component.isTabDevice = true;
     // Mock isFieldNameDisabled to return false
@@ -2491,7 +2771,7 @@ fdescribe('FieldsTabComponent', () => {
 
     const rowIndex = 0;
     component.focusFieldNameToSelectedRow(rowIndex, false, false);
-
+    component.selectedIndex = 1;
     tick(1); // Simulate the delay
 
     expect(component.isFieldNameDisabled).toHaveBeenCalledWith(component.fieldsTab.controls[component.selectedIndex]);
