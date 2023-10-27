@@ -441,6 +441,13 @@ export class FieldsTabComponent
         ) {
           this.memberoFList?.push(rowData?.Criteria);
         }
+      } else if (
+        rowData?.Criteria?.trim() === '' &&
+        this.memberoFList?.indexOf(this.previousFieldName) > -1 &&
+        this.previousFieldName !== ''
+      ) {
+        let previousFieldNameIndex = this.memberoFList?.indexOf(this.previousFieldName);
+        this.memberoFList?.splice(previousFieldNameIndex, 1);
       }
     });
   }
@@ -698,6 +705,11 @@ export class FieldsTabComponent
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
+    } else if (
+      fieldObj?.value?.Criteria === '' &&
+      (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+    ) {
+      this.updateFieldMemberOfListData(this.previousFieldName);
     }
   }
 
