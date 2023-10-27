@@ -2745,6 +2745,7 @@ fdescribe('FieldsTabComponent', () => {
   }));
   it('should focus the input field when a certain condition is met', fakeAsync(() => {
     component.isTabDevice = true;
+    component.newRowAdd = false;
     // Mock isFieldNameDisabled to return false
     spyOn(component, 'isFieldNameDisabled').and.returnValue(false);
 
@@ -2781,5 +2782,61 @@ fdescribe('FieldsTabComponent', () => {
     expect(component.renderer.selectRootElement).toHaveBeenCalled();
     expect(nativeElement.querySelectorAll('.hidden-element').length).toBe(0);
     expect(component.scrollToRow).toHaveBeenCalled();
+  }));
+
+  it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
+    // Mock properties and methods
+    component.isTabDevice = true;
+    component.newRowAdded = true;
+    spyOn(component, 'createInputElement');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null); // Mock that element does not exist initially
+    spyOn(component.renderer, 'selectRootElement');
+
+    component.ngAfterContentChecked();
+
+    tick(1); // Simulate the delay
+
+    // Expect that createInputElement is called, and focus is set on the input element
+    expect(component.createInputElement).toHaveBeenCalled();
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
+      `.p-datatable-tbody tr:nth-child(${component.fieldsTab.value.length}) td.p-criteria input`
+    );
+    expect(component.renderer.selectRootElement).toHaveBeenCalled();
+  }));
+
+  it('should not create or focus an input element when isTabDevice is false', fakeAsync(() => {
+    // Mock properties and methods
+    component.isTabDevice = false;
+    component.newRowAdded = true; // newRowAdded is true
+    spyOn(component, 'createInputElement');
+    spyOn(component.elementRef.nativeElement, 'querySelector');
+    spyOn(component.renderer, 'selectRootElement');
+
+    component.ngAfterContentChecked();
+
+    tick(1); // Simulate the delay
+
+    // Expect that createInputElement is not called, and no focus operation is performed
+    expect(component.createInputElement).not.toHaveBeenCalled();
+    expect(component.elementRef.nativeElement.querySelector).not.toHaveBeenCalled();
+    expect(component.renderer.selectRootElement).not.toHaveBeenCalled();
+  }));
+
+  it('should not create or focus an input element when newRowAdded is false', fakeAsync(() => {
+    // Mock properties and methods
+    component.isTabDevice = true; // isTabDevice is true
+    component.newRowAdded = false; // newRowAdded is false
+    spyOn(component, 'createInputElement');
+    spyOn(component.elementRef.nativeElement, 'querySelector');
+    spyOn(component.renderer, 'selectRootElement');
+
+    component.ngAfterContentChecked();
+
+    tick(1); // Simulate the delay
+
+    // Expect that createInputElement is not called, and no focus operation is performed
+    expect(component.createInputElement).not.toHaveBeenCalled();
+    expect(component.elementRef.nativeElement.querySelector).not.toHaveBeenCalled();
+    expect(component.renderer.selectRootElement).not.toHaveBeenCalled();
   }));
 });

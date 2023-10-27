@@ -107,6 +107,7 @@ export class FieldsTabComponent
   customizedRow: number;
   rowClone: boolean = false;
   ellipseClick: boolean = false;
+  newRowAdd: boolean;
 
   constructor(
     protected modalService: BsModalService,
@@ -223,7 +224,7 @@ export class FieldsTabComponent
       )
       .subscribe(() => {
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (specificRow as HTMLElement).click();
+        (specificRow as HTMLElement)?.click();
       });
     this.cloneRowvar = true;
   }
@@ -232,6 +233,16 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       if (this.newRowAdded) {
         this.createInputElement();
+        this.delaySubscriptions = of({})
+          .pipe(
+            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+          )
+          .subscribe(() => {
+            const InputField = this.elementRef?.nativeElement?.querySelector(
+              `.p-datatable-tbody tr:nth-child(${this.fieldsTab?.value?.length}) td.p-criteria input`
+            );
+            this.renderer?.selectRootElement(InputField)?.focus();
+          });
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
@@ -635,6 +646,7 @@ export class FieldsTabComponent
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
+        this.newRowAdd = true;
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         if (newForm && !this.isTabDevice) {
@@ -1103,9 +1115,10 @@ export class FieldsTabComponent
             element?.parentNode?.removeChild(element);
           });
         }
-        if (newForm === false) {
+        if (newForm === false && this.newRowAdd === false) {
           this.scrollToRow(newRow, rowIndex, false);
         }
+        this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
   }
 
