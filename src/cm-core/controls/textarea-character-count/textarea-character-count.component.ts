@@ -10,6 +10,7 @@ import {
   OnInit,
   Output,
   QueryList,
+  ViewChild,
   ViewChildren,
   ViewEncapsulation,
 } from '@angular/core';
@@ -57,6 +58,7 @@ export class TextareaCharacterCountComponent
   @HostBinding('attr.inquire') private _inquire: boolean = null;
   @Input() public commentRows = 2;
   @Input() public placeHolder = '';
+  @ViewChild('newCommentView') newCommentView: QueryList<ElementRef>;
   /** Inquire is used for the special case where "No Comments Entered" should be displayed despite the field being disabled */
   @Input()
   public set inquire(value: boolean) {
@@ -185,12 +187,23 @@ export class TextareaCharacterCountComponent
     ) {
       const newComment = this.commentForm?.get('NewComment')?.value?.substring(0, this.maxlen);
       this.commentForm?.get('NewComment')?.setValue(newComment);
+    } else if (this.commentForm?.get('NewComment')?.value === '') {
+      let iframedata: HTMLElement = document.querySelector('iframe')?.contentDocument.body;
+      if (iframedata.textContent !== '' && iframedata.innerText.slice(0, -2).length >= this.maxlen) {
+        this.commentForm?.get('NewComment')?.setValue(iframedata.innerText.slice(0, -2).substring(0, this.maxlen));
+      } else if (iframedata.textContent !== '') {
+        this.commentForm?.get('NewComment')?.setValue(iframedata.innerText.slice(0, -2));
+      }
     }
   }
 
   public viewDataCharcount() {
     this.onValueChange();
-    this.updateCharCount.emit(this.commentForm?.get('NewComment')?.value?.length + '/' + this.maxlen + ' characters');
+    let iframedata: HTMLElement = document.querySelector('iframe')?.contentDocument.body;
+    let count = this.commentForm?.get('NewComment')?.value?.length
+      ? this.commentForm?.get('NewComment')?.value?.length
+      : iframedata.innerText.slice(0, -2).length;
+    this.updateCharCount.emit(count + '/' + this.maxlen + ' characters');
   }
 
   public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
