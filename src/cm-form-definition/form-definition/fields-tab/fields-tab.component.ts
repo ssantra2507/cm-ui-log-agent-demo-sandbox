@@ -268,7 +268,7 @@ export class FieldsTabComponent
             const spanField = this.elementRef?.nativeElement?.querySelector(
               `.p-datatable-tbody tr:nth-child(${index + 1}) `
             );
-            (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
           });
         this.cloneRowvar = false;
       }
