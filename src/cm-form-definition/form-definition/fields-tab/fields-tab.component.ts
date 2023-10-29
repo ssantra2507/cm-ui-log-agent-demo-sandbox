@@ -265,10 +265,7 @@ export class FieldsTabComponent
               `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
             );
             this.renderer?.selectRootElement(InputField)?.focus();
-            const spanField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${index + 1}) `
-            );
-            (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            this.scrollToRow(false, index, false);
           });
         this.cloneRowvar = false;
       }
