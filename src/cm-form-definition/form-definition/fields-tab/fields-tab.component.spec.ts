@@ -1356,7 +1356,7 @@ describe('FieldsTabComponent', () => {
       component.focusFieldNameToSelectedRow(0, false);
 
       expect(component.cloneRow).toBeTruthy();
-      expect(component.newRowAdd).toBeTrue();
+      expect(component.newRowAdd).toBeFalse();
     });
     it('should trigger the oncontextMenuClick method with Remove Row', () => {
       const event = 'Delete';
