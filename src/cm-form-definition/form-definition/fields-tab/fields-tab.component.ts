@@ -1150,8 +1150,8 @@ export class FieldsTabComponent
             element?.parentNode?.removeChild(element);
           });
         }
-        if (newForm === false && this.newRowAdd === false) {
-          this.scrollToRow(newRow, rowIndex, false);
+        if (newForm === false) {
+          this.scrollToRow(this.newRowAdd, rowIndex, false);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
@@ -1162,7 +1162,7 @@ export class FieldsTabComponent
     const spanField = this.elementRef?.nativeElement?.querySelector(
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
     );
-    if (ifEllipse === true) {
+    if (ifEllipse === true || newRow === true) {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     } else {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
