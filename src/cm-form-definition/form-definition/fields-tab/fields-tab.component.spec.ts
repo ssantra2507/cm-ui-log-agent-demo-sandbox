@@ -2928,7 +2928,7 @@ describe('FieldsTabComponent', () => {
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
       inline: 'center',
-      block: 'nearest',
+      block: 'center',
     });
   }));
 
