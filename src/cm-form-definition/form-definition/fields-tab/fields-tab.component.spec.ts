@@ -2754,7 +2754,7 @@ describe('FieldsTabComponent', () => {
     const dummyElement = document.createElement('div');
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
 
-    component.scrollToRow(true, 3, false);
+    component.scrollToRow(false, 3, false);
 
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
