@@ -440,7 +440,7 @@ export class FieldsTabComponent
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
-    const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
+    const memberOfData = newMemberOfName !== null ? this.fieldsTab?.getRawValue() : this.fieldsData;
     memberOfData?.forEach((rowData, index) => {
       if (this.fieldsTab?.controls[index]?.get('Criteria')?.status !== 'INVALID') {
         if (
@@ -485,7 +485,9 @@ export class FieldsTabComponent
   getSubtabList() {
     this.checkValidTab();
     const selectedRow = this.selectedField;
-    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.selectedIndex = this.fieldsTab
+      ?.getRawValue()
+      ?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
     this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
@@ -841,7 +843,7 @@ export class FieldsTabComponent
             }
           }
         } else {
-          const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+          const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.getRawValue() : [];
           memberOfData?.forEach((data) => {
             if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
               data.ResponseValidation.Name = previousResponseType;
@@ -932,7 +934,7 @@ export class FieldsTabComponent
       return this.formDefinitionService?.validateMemberOfList(
         selectedRowData,
         this.memberoFList,
-        this.fieldsTab?.value
+        this.fieldsTab?.getRawValue()
       );
     }
   }
@@ -1074,7 +1076,7 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
 
-    this.fieldsTab?.value?.forEach((data) => {
+    this.fieldsTab?.getRawValue()?.forEach((data) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
