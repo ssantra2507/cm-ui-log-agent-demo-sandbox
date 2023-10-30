@@ -126,7 +126,8 @@ export class FieldsTabComponent
   public addTopsubscription: Subscription;
   public addBottomsubscription: Subscription;
   public addAboveSelectedsubscription: Subscription;
-  private delaySubscriptions: Subscription;
+  public delaySubscriptions: Subscription;
+  public delaySubscriptionclone: Subscription;
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
       this.addNewRow(0, true);
@@ -203,6 +204,9 @@ export class FieldsTabComponent
     if (this.delaySubscriptions) {
       this.delaySubscriptions.unsubscribe();
     }
+    if (this.delaySubscriptionclone) {
+      this.delaySubscriptionclone.unsubscribe();
+    }
   }
 
   cloneRow(rowIndex, definitionGridData) {
@@ -217,6 +221,9 @@ export class FieldsTabComponent
     this.ClonerowFunctionality(rowIndex, nextIndex);
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
+    if (this.isTabDevice) {
+      this.newRowAdd = true;
+    }
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
@@ -247,6 +254,19 @@ export class FieldsTabComponent
       }
       if (this.cloneRowvar) {
         this.createInputElement();
+        this.delaySubscriptionclone = of({})
+          .pipe(
+            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+          )
+          .subscribe(() => {
+            let index = this.selectedIndex;
+            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+            const InputField = this.elementRef?.nativeElement?.querySelector(
+              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+            );
+            this.renderer?.selectRootElement(InputField)?.focus();
+            this.scrollToRow(false, index, false);
+          });
         this.cloneRowvar = false;
       }
     }
@@ -1127,8 +1147,8 @@ export class FieldsTabComponent
             element?.parentNode?.removeChild(element);
           });
         }
-        if (newForm === false && this.newRowAdd === false) {
-          this.scrollToRow(newRow, rowIndex, false);
+        if (newForm === false) {
+          this.scrollToRow(this.newRowAdd, rowIndex, false);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
@@ -1139,7 +1159,7 @@ export class FieldsTabComponent
     const spanField = this.elementRef?.nativeElement?.querySelector(
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
     );
-    if (ifEllipse === true) {
+    if (ifEllipse === true || newRow === true) {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     } else {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
