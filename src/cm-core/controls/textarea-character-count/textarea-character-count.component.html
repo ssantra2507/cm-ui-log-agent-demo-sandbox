@@ -19,6 +19,7 @@
               [rows]="commentRows"
               (keyup.space)="onKeyUp()"
               (change)="onValueChange()"
+              (paste)="onValueChange()"
               [placeholder]="placeHolder"
               (input)="viewDataCharcount()"
             ></textarea>
