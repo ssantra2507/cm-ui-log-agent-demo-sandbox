@@ -954,6 +954,8 @@ export class FieldsTabComponent
     // This line will update the selectedIndex when we select and drag it to another index.
     this.selectedIndex = event?.dropIndex;
     this.editRow = this?.selectedIndex;
+    this.customizedRow =
+      this.isCustomize && event?.dragIndex === this.customizedRow ? event?.dropIndex : this.customizedRow;
   }
   /**
    * This method is used to check whether the value exist in array or not
