@@ -221,15 +221,15 @@ export class FieldsTabComponent
     this.ClonerowFunctionality(rowIndex, nextIndex);
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
-    if (this.isTabDevice) {
-      this.newRowAdd = true;
-    }
     //Added a delay so that the new row can be rendered
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
+        if (this.isTabDevice) {
+          this.newRowAdd = false;
+        }
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
       });
@@ -265,7 +265,6 @@ export class FieldsTabComponent
               `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
             );
             this.renderer?.selectRootElement(InputField)?.focus();
-            this.scrollToRow(false, index, false);
           });
         this.cloneRowvar = false;
       }
