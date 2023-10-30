@@ -197,10 +197,10 @@ export class TextareaCharacterCountComponent
 
   public viewDataCharcount() {
     this.onValueChange();
-    let iframedata: HTMLElement = document.querySelector('iframe')?.contentDocument.body;
+    let iframedata: HTMLElement = document.querySelector('iframe')?.contentDocument?.body;
     let count = this.commentForm?.get('NewComment')?.value?.length
       ? this.commentForm?.get('NewComment')?.value?.length
-      : iframedata.innerText.slice(0, -2).length;
+      : iframedata?.innerText?.slice(0, -2).length;
     this.updateCharCount.emit(count + '/' + this.maxlen + ' characters');
   }
 
