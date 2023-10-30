@@ -440,7 +440,7 @@ export class FieldsTabComponent
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
-    const memberOfData = newMemberOfName !== null ? this.fieldsTab?.getRawValue() : this.fieldsData;
+    const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
     memberOfData?.forEach((rowData, index) => {
       if (this.fieldsTab?.controls[index]?.get('Criteria')?.status !== 'INVALID') {
         if (
@@ -843,7 +843,7 @@ export class FieldsTabComponent
             }
           }
         } else {
-          const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.getRawValue() : [];
+          const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
           memberOfData?.forEach((data) => {
             if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
               data.ResponseValidation.Name = previousResponseType;
@@ -934,7 +934,7 @@ export class FieldsTabComponent
       return this.formDefinitionService?.validateMemberOfList(
         selectedRowData,
         this.memberoFList,
-        this.fieldsTab?.getRawValue()
+        this.fieldsTab?.value
       );
     }
   }
@@ -1076,7 +1076,7 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
 
-    this.fieldsTab?.getRawValue()?.forEach((data) => {
+    this.fieldsTab?.value?.forEach((data) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
