@@ -470,7 +470,9 @@ export class FieldsTabComponent
   getSubtabList() {
     this.checkValidTab();
     const selectedRow = this.selectedField;
-    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.selectedIndex = this.fieldsTab
+      ?.getRawValue()
+      ?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
     this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
