@@ -1132,18 +1132,18 @@ export class FieldsTabComponent
           });
         }
         if (newForm === false) {
-          this.scrollToRow(this.newRowAdd, rowIndex, false);
+          this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
   }
 
-  scrollToRow(newRow, rowIndex, ifEllipse?) {
+  scrollToRow(newRow, rowIndex) {
     let selector = newRow ? 'td span p-celleditor span' : ' ';
     const spanField = this.elementRef?.nativeElement?.querySelector(
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
     );
-    if (ifEllipse === true || newRow === true) {
+    if (newRow === true) {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     } else {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });

@@ -2738,7 +2738,7 @@ describe('FieldsTabComponent', () => {
     const dummyElement = document.createElement('div');
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
 
-    component.scrollToRow(true, 2, true);
+    component.scrollToRow(true, 2);
 
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
@@ -2753,7 +2753,7 @@ describe('FieldsTabComponent', () => {
     const dummyElement = document.createElement('div');
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
 
-    component.scrollToRow(false, 3, false);
+    component.scrollToRow(false, 3);
 
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
