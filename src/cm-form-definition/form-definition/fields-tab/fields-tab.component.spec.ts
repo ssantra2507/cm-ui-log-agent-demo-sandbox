@@ -2725,7 +2725,6 @@ describe('FieldsTabComponent', () => {
     it('should call AfterContentChecked', () => {
       component.isTabDevice = true;
       component.newRowAdded = true;
-      component.cloneRowvar = true;
 
       component.ngAfterContentChecked();
       component.detectChanges();
@@ -2837,6 +2836,7 @@ describe('FieldsTabComponent', () => {
 
   it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
     // Mock properties and methods
+    component.selectedIndex = 1;
     component.isTabDevice = true;
     component.newRowAdded = true;
     spyOn(component, 'createInputElement');
@@ -2850,7 +2850,7 @@ describe('FieldsTabComponent', () => {
     // Expect that createInputElement is called, and focus is set on the input element
     expect(component.createInputElement).toHaveBeenCalled();
     expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
-      `.p-datatable-tbody tr:nth-child(${component.fieldsTab.value.length}) td.p-criteria input`
+      `.p-datatable-tbody tr:nth-child(${2}) td.p-criteria input`
     );
     expect(component.renderer.selectRootElement).toHaveBeenCalled();
   }));
@@ -2890,92 +2890,10 @@ describe('FieldsTabComponent', () => {
     expect(component.elementRef.nativeElement.querySelector).not.toHaveBeenCalled();
     expect(component.renderer.selectRootElement).not.toHaveBeenCalled();
   }));
-  it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
-    // Mock properties and methods
-    component.isTabDevice = true;
-    component.cloneRowvar = true;
-    component.selectedIndex = 1;
-
-    // Mock required DOM elements
-    const nativeElement = document.createElement('div');
-    const scrollIntoViewSpy = spyOn(HTMLElement.prototype, 'scrollIntoView');
-    nativeElement.innerHTML = `
-    <div class="hidden-element"></div>
-      <div class="hidden-element"></div>
-      <div class="p-datatable-tbody">
-        <tr>
-        </tr>
-      </div>
-    `;
-
-    const dummyElement = document.createElement('div');
-    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
-    spyOn(component, 'createInputElement');
-    //spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(null); // Mock that element does not exist initially
-    spyOn(component.renderer, 'selectRootElement');
-    // spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(nativeElement);
-
-    component.ngAfterContentChecked();
-
-    tick(1); // Simulate the delay
-
-    // Expect that createInputElement is called, and focus is set on the input element
-    expect(component.createInputElement).toHaveBeenCalled();
-    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
-      `.p-datatable-tbody tr:nth-child(${component.selectedIndex + 1}) td.p-criteria input`
-    );
-    expect(component.renderer.selectRootElement).toHaveBeenCalled();
-    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
-      behavior: 'smooth',
-      inline: 'center',
-      block: 'center',
-    });
-  }));
-
-  it('should not perform any actions when cloneRowvar is false', fakeAsync(() => {
-    // Mock properties and methods
-    component.cloneRowvar = false;
-    component.isCustomize = true; // Assuming isCustomize is true
-
-    spyOn(component, 'createInputElement');
-    spyOn(component.elementRef.nativeElement, 'querySelector');
-    spyOn(component.renderer, 'selectRootElement');
-
-    // Create the observable for delaySubscriptionclone
-    const delaySubscriptioncloneObservable = of({}).pipe(delay(0));
-    component.delaySubscriptionclone = delaySubscriptioncloneObservable.subscribe();
-
-    tick(1); // Simulate the delay
-
-    // Expect that no actions are performed and cloneRowvar remains false
-    expect(component.createInputElement).not.toHaveBeenCalled();
-    expect(component.cloneRowvar).toBe(false);
-  }));
-
-  it('should not perform any actions when isCustomize is false', fakeAsync(() => {
-    // Mock properties and methods
-    component.cloneRowvar = true;
-    component.isCustomize = false;
-    component.customizedRow = 2; // Set customizedRow value
-
-    spyOn(component, 'createInputElement');
-    spyOn(component.elementRef.nativeElement, 'querySelector');
-    spyOn(component.renderer, 'selectRootElement');
-
-    // Create the observable for delaySubscriptionclone
-    const delaySubscriptioncloneObservable = of({}).pipe(delay(0));
-    component.delaySubscriptionclone = delaySubscriptioncloneObservable.subscribe();
-
-    tick(1); // Simulate the delay
-
-    // Expect that no actions are performed and cloneRowvar remains true
-    expect(component.createInputElement).not.toHaveBeenCalled();
-    expect(component.cloneRowvar).toBe(true);
-  }));
 
   it('should not perform any actions when selectedIndex <= customizedRow', fakeAsync(() => {
     // Mock properties and methods
-    component.cloneRowvar = true;
+    component.newRowAdded = true;
     component.isCustomize = true;
     component.customizedRow = 3; // Set customizedRow value
     component.selectedIndex = 3; // Set selectedIndex value
@@ -2992,6 +2910,6 @@ describe('FieldsTabComponent', () => {
 
     // Expect that no actions are performed and cloneRowvar remains true
     expect(component.createInputElement).not.toHaveBeenCalled();
-    expect(component.cloneRowvar).toBe(true);
+    expect(component.newRowAdded).toBe(true);
   }));
 });

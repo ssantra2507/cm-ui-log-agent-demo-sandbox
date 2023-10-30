@@ -103,7 +103,6 @@ export class FieldsTabComponent
   rowCounters: object = {};
   editRow: number = 0;
   newRowAdded: boolean = false;
-  cloneRowvar: boolean = false;
   customizedRow: number;
   rowClone: boolean = false;
   ellipseClick: boolean = false;
@@ -233,7 +232,7 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
       });
-    this.cloneRowvar = true;
+    this.newRowAdded = true;
   }
 
   ngAfterContentChecked() {
@@ -245,20 +244,6 @@ export class FieldsTabComponent
             delay(0) // Use delay operator to introduce a delay of 0 milliseconds
           )
           .subscribe(() => {
-            const InputField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${this.fieldsTab?.value?.length}) td.p-criteria input`
-            );
-            this.renderer?.selectRootElement(InputField)?.focus();
-          });
-        this.newRowAdded = false;
-      }
-      if (this.cloneRowvar) {
-        this.createInputElement();
-        this.delaySubscriptionclone = of({})
-          .pipe(
-            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-          )
-          .subscribe(() => {
             let index = this.selectedIndex;
             index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
             const InputField = this.elementRef?.nativeElement?.querySelector(
@@ -266,7 +251,7 @@ export class FieldsTabComponent
             );
             this.renderer?.selectRootElement(InputField)?.focus();
           });
-        this.cloneRowvar = false;
+        this.newRowAdded = false;
       }
     }
   }
