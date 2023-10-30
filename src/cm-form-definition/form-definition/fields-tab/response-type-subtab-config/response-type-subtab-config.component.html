@@ -1,0 +1,69 @@
+<div formGroupName="{{ index }}">
+  <div class="tab-row-wrapper tab-height" #rowExpansionContent>
+    <div class="grid p-fluid" class="customize">
+      <div class="grid">
+        <div class="header-Customizations pt-1 pl-3">Customizations</div>
+        <div>
+          <div class="checkbox-text pt-1 fieldTab-custom-checkbox-style text-center checkbox-padding">
+            <label
+              class="checkboxinput pt-1 pl-2 pb-0 pr-3 mr-1 custom-control-label-M"
+              [ngClass]="
+                isReadOnlyDisabled(
+                  definitionGridData?.get('ResponseValidation')?.get('Name')?.value,
+                  'ExcludeFromMandatory'
+                ) || isMandatoryFieldDisabled(definitionGridData)
+                  ? 'disabled-font-color'
+                  : ''
+              "
+              for="defaultChecked"
+            >
+              <input
+                type="checkbox"
+                class="custom-control-input form-check-input"
+                id="defaultChecked"
+                [checked]="definitionGridData?.get('Mandatory')?.value"
+                formControlName="Mandatory"
+                [disabled]="
+                  isReadOnlyDisabled(
+                    definitionGridData?.get('ResponseValidation')?.get('Name')?.value,
+                    'ExcludeFromMandatory'
+                  ) || isMandatoryFieldDisabled(definitionGridData)
+                "
+              />
+              <span class="ml-2 mr-2 checkbox"></span>
+              Mandatory
+            </label>
+          </div>
+          <tabset
+            class="tab-div"
+            [ngClass]="{
+              'tab-expanded': screenModeValue === 'expandFeild'
+            }"
+          >
+            <tab heading="Instructions"
+              ><p class="pt-3 px-3">Instructions</p>
+              <div class="form-group px-3 pb-3">
+                <label for="Instructions"></label>
+                <textarea class="form-control customize-textarea" id="InstructionsTextarea" rows="4"></textarea>
+              </div>
+            </tab>
+            <tab heading="Prompt"
+              ><p class="pt-3 px-3">Prompt</p>
+              <div class="form-group px-3 pb-3">
+                <label for="Prompt"></label>
+                <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
+              </div>
+            </tab>
+            <tab heading="Layout"
+              ><p class="pt-3 px-3">Layout</p>
+              <div class="form-group px-3 pb-3">
+                <label for="Layout"></label>
+                <textarea class="form-control customize-textarea" id="LayoutTextarea" rows="4"></textarea>
+              </div>
+            </tab>
+          </tabset>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
