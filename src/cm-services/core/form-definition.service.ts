@@ -28,7 +28,6 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
-  public formDefinitionType: string;
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -207,27 +206,28 @@ export class FormDefinitionService {
    */
 
   public getFormDefinitionType(functionCode: string, formResData?) {
+    let formDefinitionType: string;
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case MidasFunctions.RDEDRI: {
-        this.formDefinitionType = 'Risk';
+        formDefinitionType = 'Risk';
         break;
       }
       case MidasFunctions.RDEEHE:
       case MidasFunctions.RDEEHEI: {
-        this.formDefinitionType = 'Employee Health';
+        formDefinitionType = 'Employee Health';
         break;
       }
       case MidasFunctions.RDEDPI:
       case MidasFunctions.RDEDP: {
-        this.formDefinitionType = 'Patient Relations';
+        formDefinitionType = 'Patient Relations';
         break;
       }
     }
 
     if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
-      this.formDefinitionType = formResData.Type;
+      formDefinitionType = formResData.Type;
     }
-    return this.formDefinitionType;
+    return formDefinitionType;
   }
 }
