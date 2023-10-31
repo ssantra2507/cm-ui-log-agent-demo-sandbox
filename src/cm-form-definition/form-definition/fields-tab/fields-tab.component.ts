@@ -455,6 +455,13 @@ export class FieldsTabComponent
           this.selectDeselectActiveItem(rowData, true);
         }
       }
+      if (
+        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
+        rowData?.get('MemberOf')?.get('Name')?.value !== selectedField?.value?.Criteria &&
+        !this.isParentDeactivated(rowData)
+      ) {
+        rowData?.get('Active')?.enable();
+      }
     });
   }
 
