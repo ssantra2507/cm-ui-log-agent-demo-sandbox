@@ -103,11 +103,11 @@ export class FieldsTabComponent
   rowCounters: object = {};
   editRow: number = 0;
   newRowAdded: boolean = false;
-  cloneRowvar: boolean = false;
   customizedRow: number;
   rowClone: boolean = false;
   ellipseClick: boolean = false;
   newRowAdd: boolean = false;
+  cloneRowvar: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -126,7 +126,8 @@ export class FieldsTabComponent
   public addTopsubscription: Subscription;
   public addBottomsubscription: Subscription;
   public addAboveSelectedsubscription: Subscription;
-  private delaySubscriptions: Subscription;
+  public delaySubscriptions: Subscription;
+  public delaySubscriptionclone: Subscription;
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
       this.addNewRow(0, true);
@@ -203,6 +204,9 @@ export class FieldsTabComponent
     if (this.delaySubscriptions) {
       this.delaySubscriptions.unsubscribe();
     }
+    if (this.delaySubscriptionclone) {
+      this.delaySubscriptionclone.unsubscribe();
+    }
   }
 
   cloneRow(rowIndex, definitionGridData) {
@@ -213,7 +217,6 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-    this.fieldsTab.controls[nextIndex]?.markAsTouched();
     this.ClonerowFunctionality(rowIndex, nextIndex);
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
@@ -223,6 +226,9 @@ export class FieldsTabComponent
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
+        if (this.isTabDevice) {
+          this.newRowAdd = false;
+        }
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
       });
@@ -238,8 +244,10 @@ export class FieldsTabComponent
             delay(0) // Use delay operator to introduce a delay of 0 milliseconds
           )
           .subscribe(() => {
+            let index = this.selectedIndex;
+            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
             const InputField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${this.fieldsTab?.value?.length}) td.p-criteria input`
+              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
             );
             this.renderer?.selectRootElement(InputField)?.focus();
           });
@@ -247,6 +255,18 @@ export class FieldsTabComponent
       }
       if (this.cloneRowvar) {
         this.createInputElement();
+        this.delaySubscriptionclone = of({})
+          .pipe(
+            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+          )
+          .subscribe(() => {
+            let index = this.selectedIndex;
+            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+            const InputField = this.elementRef?.nativeElement?.querySelector(
+              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+            );
+            this.renderer?.selectRootElement(InputField)?.focus();
+          });
         this.cloneRowvar = false;
       }
     }
@@ -441,6 +461,13 @@ export class FieldsTabComponent
         ) {
           this.memberoFList?.push(rowData?.Criteria);
         }
+      } else if (
+        rowData?.Criteria?.trim() === '' &&
+        this.memberoFList?.indexOf(this.previousFieldName) > -1 &&
+        this.previousFieldName !== ''
+      ) {
+        let previousFieldNameIndex = this.memberoFList?.indexOf(this.previousFieldName);
+        this.memberoFList?.splice(previousFieldNameIndex, 1);
       }
     });
   }
@@ -459,7 +486,9 @@ export class FieldsTabComponent
   getSubtabList() {
     this.checkValidTab();
     const selectedRow = this.selectedField;
-    this.selectedIndex = this.fieldsTab?.value?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+    this.selectedIndex = this.fieldsTab
+      ?.getRawValue()
+      ?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
     this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
     this.cdRef.detectChanges();
@@ -698,6 +727,11 @@ export class FieldsTabComponent
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
+    } else if (
+      fieldObj?.value?.Criteria === '' &&
+      (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+    ) {
+      this.updateFieldMemberOfListData(this.previousFieldName);
     }
   }
 
@@ -936,6 +970,8 @@ export class FieldsTabComponent
     // This line will update the selectedIndex when we select and drag it to another index.
     this.selectedIndex = event?.dropIndex;
     this.editRow = this?.selectedIndex;
+    this.customizedRow =
+      this.isCustomize && event?.dragIndex === this.customizedRow ? event?.dropIndex : this.customizedRow;
   }
   /**
    * This method is used to check whether the value exist in array or not
@@ -1115,19 +1151,19 @@ export class FieldsTabComponent
             element?.parentNode?.removeChild(element);
           });
         }
-        if (newForm === false && this.newRowAdd === false) {
-          this.scrollToRow(newRow, rowIndex, false);
+        if (newForm === false) {
+          this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
   }
 
-  scrollToRow(newRow, rowIndex, ifEllipse?) {
+  scrollToRow(newRow, rowIndex) {
     let selector = newRow ? 'td span p-celleditor span' : ' ';
     const spanField = this.elementRef?.nativeElement?.querySelector(
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
     );
-    if (ifEllipse === true) {
+    if (newRow === true) {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     } else {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
