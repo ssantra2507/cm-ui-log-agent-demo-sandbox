@@ -1229,13 +1229,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          * children[0] : sympl-tabs - header
          * children[1] : sympl-tabs - content
          */
-        const TabIndex = tabsEnum[firstInvalidField] || 0;
-        const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[TabIndex];
+        const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
         tab?.click();
         const firstInvalidControl: HTMLElement =
-          this.definitionTabs?.nativeElement?.children[1]?.children[TabIndex].querySelector('form .ng-invalid input');
+          this.definitionTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(
+            'form .ng-invalid input'
+          );
 
-        firstInvalidControl?.focus();
+        of({})
+          .pipe(delay(5))
+          .subscribe(() => {
+            firstInvalidControl?.focus();
+          });
       }
     } else {
       if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs.tabs[firstInvalidTab]) {
