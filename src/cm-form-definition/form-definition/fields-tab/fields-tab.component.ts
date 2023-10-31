@@ -356,7 +356,7 @@ export class FieldsTabComponent
         this.setFieldValue(selectedField, 'Active', false);
         this.setActiveChekBoxStatus(selectedField, false);
       } else {
-        if (selectedField.value.Active === false && this.isRowCloned === true) {
+        if (selectedField?.value?.Active === false && this.isRowCloned === true) {
           selectedField?.get('Active')?.setValue(false);
         } else {
           this.setFieldValue(selectedField, 'Active', true);
