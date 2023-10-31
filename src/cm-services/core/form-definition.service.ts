@@ -206,7 +206,7 @@ export class FormDefinitionService {
    * @param formResData: form resposne data
    */
 
-  public updateFormDefType(functionCode: string, formResData?) {
+  public getFormDefinitionType(functionCode: string, formResData?) {
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case MidasFunctions.RDEDRI: {
@@ -228,13 +228,6 @@ export class FormDefinitionService {
     if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
       this.formDefinitionType = formResData.Type;
     }
-  }
-
-  /**
-   * This method is used to get formDefition Type
-   */
-
-  getFormDeftype() {
     return this.formDefinitionType;
   }
 }

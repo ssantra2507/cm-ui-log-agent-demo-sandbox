@@ -788,22 +788,22 @@ describe('RdeDefinitionService', () => {
   describe('updateFormDefType', () => {
     it('should set Risk', () => {
       const actual = 'Risk';
-      service.updateFormDefType('RDEDR');
+      service.getFormDefinitionType('RDEDR');
       expect(service.formDefinitionType).toEqual(actual);
     });
     it('should set Employee Health', () => {
       const actual = 'Employee Health';
-      service.updateFormDefType('RDEEHE');
+      service.getFormDefinitionType('RDEEHE');
       expect(service.formDefinitionType).toEqual(actual);
     });
     it('should set Patient Relations', () => {
       const actual = 'Patient Relations';
-      service.updateFormDefType('RDEDP');
+      service.getFormDefinitionType('RDEDP');
       expect(service.formDefinitionType).toEqual(actual);
     });
     it('should set Patient Relations', () => {
       const actual = 'Patient Relations';
-      service.updateFormDefType('RDEDPI');
+      service.getFormDefinitionType('RDEDPI');
       expect(service.formDefinitionType).toEqual(actual);
     });
 
@@ -812,7 +812,7 @@ describe('RdeDefinitionService', () => {
       const res = {
         Type: 'process',
       };
-      service.updateFormDefType('FD', res);
+      service.getFormDefinitionType('FD', res);
       expect(service.formDefinitionType).toEqual(actual);
     });
 
@@ -821,7 +821,7 @@ describe('RdeDefinitionService', () => {
       const res = {
         Type: 'encounter',
       };
-      service.updateFormDefType('FDI', res);
+      service.getFormDefinitionType('FDI', res);
       expect(service.formDefinitionType).toEqual(actual);
     });
   });
