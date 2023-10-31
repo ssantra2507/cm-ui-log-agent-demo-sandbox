@@ -1,34 +1,67 @@
-<div class="container-fluid pt-3 container-width over-flow-x-auto">
-  <div class="row pt-2 row-align">
-    <div class="col-12">
-      <span class="col-6"></span>
-      <div class="row col-6 pl-2 pl-md-2">
-        <div class="text-size pb-1 pb-md-1 req_field">Default prompt width</div>
-        <div>
-          <cm-app-default-prompt-width></cm-app-default-prompt-width>
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="bg-alloy"
+>
+  <div class="container-fluid pt-3 container-width over-flow-x-auto">
+    <div class="row pt-2 row-align">
+      <div class="col-12">
+        <span class="col-6"></span>
+        <div class="row col-6 pl-1 pl-md-1">
+          <div class="text-size pb-1 pb-md-1 req_field">Default prompt width</div>
+          <div>
+            <input
+              type="number"
+              id="PromptColumnWidth"
+              formControlName="PromptColumnWidth"
+              #inpnumber
+              [value]=""
+              class="number-input number-border"
+              appNumericOnly
+              value="PromptColumnWidth"
+            />
+            <div class="row ps-0">
+              <div class="col-lg-13 col-md-13 ms-auto">
+                <span *ngIf="validationError(theForm?.get('PromptColumnWidth'))" class="text-invalid pt-0 ps-0">{{
+                  validationError(theForm?.get('PromptColumnWidth'))
+                }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row pt-3 row-align" layout-align="center center" *ngIf="formDesignerType">
+      <div class="col-8">
+        <div class="text-size pb-1 pl-1 pb-md-1">Focus restriction:</div>
+        <cm-app-focus-restriction-field
+          [focusRestrictionValue]="FocusRestriction?.Name"
+          (ClickFocusRestrictionText)="onClickFocusRestriction()"
+        ></cm-app-focus-restriction-field>
+      </div>
+    </div>
+
+    <div class="row pt-3 row-align" *ngIf="formDesignerType">
+      <div class="col-8">
+        <div class="col-12 pl-1">
+          <div class="check-layout col-auto">
+            <input
+              ng-true-value="true"
+              ng-false-value="false"
+              class="checkbox-input-style"
+              type="checkbox"
+              name="AllowLoadFromLastEntry"
+              value="AllowLoadFromLastEntry"
+              formControlName="AllowLoadFromLastEntry"
+            />
+            <label class="checkbox-label-style">Allow load of values from last entry</label>
+          </div>
         </div>
       </div>
     </div>
   </div>
-
-  <div class="row pt-3 row-align" layout-align="center center" *ngIf="formDesignerType">
-    <div class="col-8">
-      <div class="text-size pb-1 pl-2 pb-md-1">Focus restriction:</div>
-      <cm-app-focus-restriction-field
-        [focusRestrictionValue]="focusRestrictionData"
-        (ClickFocusRestrictionText)="onClickFocusRestriction()"
-      ></cm-app-focus-restriction-field>
-    </div>
-  </div>
-
-  <div class="row pt-3 row-align" *ngIf="formDesignerType">
-    <div class="col-8">
-      <div class="col-12 pl-2">
-        <div class="check-layout col-auto">
-          <input class="checkbox-input-style" type="checkbox" name="chkDisplayDeactivatedItems" />
-          <label class="checkbox-label-style">Allow load of values from last entry</label>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+</form>

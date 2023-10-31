@@ -3,7 +3,7 @@
     <div #newCommentView class="row">
       <div class="col">
         <div class="anchor">
-          <div class="new-comment-non-secure new-comment pe-2">
+          <div class="new-comment-non-secure new-comment pe-0">
             <textarea
               #inp
               #textarea
@@ -19,12 +19,13 @@
               [rows]="commentRows"
               (keyup.space)="onKeyUp()"
               (change)="onValueChange()"
+              (paste)="onValueChange()"
               [placeholder]="placeHolder"
               (input)="viewDataCharcount()"
             ></textarea>
           </div>
         </div>
-        <span *ngIf="commentForm?.get('NewComment')?.invalid" class="text-invalid pt-1 ps-0">
+        <span *ngIf="commentForm?.get('NewComment')?.invalid" class="text-invalid pt-0 ps-0">
           {{ validationError(commentForm?.get('NewComment'), '') }}
         </span>
       </div>

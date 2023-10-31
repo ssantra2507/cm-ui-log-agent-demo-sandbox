@@ -290,6 +290,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .fieldTab-custom-checkbox-style {
   .checkboxinput input:checked ~ .checkbox {
     border: transparent !important;
+    line-height: 1.125rem;
   }
   .checkboxinput input:focus ~ .checkbox {
     border: 2px solid $checkbox-active-color;
@@ -419,6 +420,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
   .fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
     color: $table-row-border-color !important;
+    font-size: 1.188rem;
   }
 }
 
