@@ -2738,7 +2738,7 @@ describe('FieldsTabComponent', () => {
     const dummyElement = document.createElement('div');
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
 
-    component.scrollToRow(true, 2, true);
+    component.scrollToRow(true, 2);
 
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
@@ -2753,7 +2753,7 @@ describe('FieldsTabComponent', () => {
     const dummyElement = document.createElement('div');
     spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
 
-    component.scrollToRow(false, 3, false);
+    component.scrollToRow(false, 3);
 
     expect(scrollIntoViewSpy).toHaveBeenCalledWith({
       behavior: 'smooth',
@@ -2911,5 +2911,38 @@ describe('FieldsTabComponent', () => {
     // Expect that no actions are performed and cloneRowvar remains true
     expect(component.createInputElement).not.toHaveBeenCalled();
     expect(component.newRowAdded).toBe(true);
+  }));
+  it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
+    // Mock properties and methods
+    component.isTabDevice = true;
+    component.cloneRowvar = true;
+    component.selectedIndex = 1;
+
+    // Mock required DOM elements
+    const nativeElement = document.createElement('div');
+    nativeElement.innerHTML = `
+    <div class="hidden-element"></div>
+      <div class="hidden-element"></div>
+      <div class="p-datatable-tbody">
+        <tr>
+        </tr>
+      </div>
+    `;
+
+    const dummyElement = document.createElement('div');
+    spyOn(component.elementRef.nativeElement, 'querySelector').and.returnValue(dummyElement);
+    spyOn(component, 'createInputElement');
+    spyOn(component.renderer, 'selectRootElement');
+
+    component.ngAfterContentChecked();
+
+    tick(1); // Simulate the delay
+
+    // Expect that createInputElement is called, and focus is set on the input element
+    expect(component.createInputElement).toHaveBeenCalled();
+    expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
+      `.p-datatable-tbody tr:nth-child(${component.selectedIndex + 1}) td.p-criteria input`
+    );
+    expect(component.renderer.selectRootElement).toHaveBeenCalled();
   }));
 });
