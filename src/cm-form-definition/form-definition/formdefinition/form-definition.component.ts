@@ -283,7 +283,7 @@ export class FormDefinitionComponent
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
     const FDOptions = new Array();
-    this.deftype = this.formDefinitionService.getFormDefinitionType(this.functionCode);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     if (this.deftype) {
       FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
@@ -338,7 +338,7 @@ export class FormDefinitionComponent
             ? ''
             : ((this.fieldsTabData = response?.Criteria),
               this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
-          this.deftype = this.formDefinitionService.getFormDefinitionType(this.functionCode);
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
           } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
@@ -561,7 +561,7 @@ export class FormDefinitionComponent
       this.episodeOID = Number(parameters.EpisodeOID);
     }
     if (this.functionCode) {
-      this.deftype = this.formDefinitionService.getFormDefinitionType(this.functionCode);
+      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     }
     this.updateMyFooter({
       componentKey:
