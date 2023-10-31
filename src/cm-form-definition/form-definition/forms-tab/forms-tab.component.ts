@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { UntypedFormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
 
 @Component({
@@ -16,10 +16,9 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() AllowLoadFromLastEntry;
   @Input() FocusRestriction;
   @Input() formDesignerType;
-  @Input() theForm: UntypedFormGroup;
-  isAllowLastEntryData: boolean = false;
+  @Input() theForm: FormGroup;
+  @Input() theModel;
   isFocusDefinition: boolean = false;
-  focusRestrictionData: string = '';
   isRDE: boolean = false;
   constructor(
     protected modalService: BsModalService,
@@ -41,16 +40,10 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes?.PromptColumnWidth) {
-      this.theForm?.get('PromptColumnWidth')?.setValue(this.PromptColumnWidth);
-      this.theForm?.markAsPristine();
-    }
-    if (changes?.AllowLoadFromLastEntry) {
-      this.theForm?.get('AllowLoadFromLastEntry')?.setValue(this.AllowLoadFromLastEntry);
-      this.theForm?.markAsPristine();
-    }
-    if (changes?.FocusRestriction) {
-      this.theForm?.get('FocusRestriction')?.setValue(this.FocusRestriction);
+    if (changes?.theModel) {
+      console.log(this.theModel);
+      this.theForm.patchValue(this.theModel);
+      this.FocusRestriction = this.theModel?.FocusRestriction;
       this.theForm?.markAsPristine();
     }
   }

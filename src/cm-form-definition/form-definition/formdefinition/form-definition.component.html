@@ -343,11 +343,9 @@
               </sympl-tab>
               <sympl-tab name="Form">
                 <cm-app-forms-tab
-                  [theForm]="theForm"
-                  [AllowLoadFromLastEntry]="AllowLoadFromLastEntry"
-                  [PromptColumnWidth]="PromptColumnWidth"
-                  [FocusRestriction]="FocusRestriction"
+                  [theForm]="theForm.get('formTab')"
                   [formDesignerType]="isFD"
+                  [theModel]="formsTabData"
                 ></cm-app-forms-tab>
               </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">

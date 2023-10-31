@@ -13,7 +13,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { DictTerm, FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE, placeHolderText } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -89,9 +89,9 @@ export class FormDefinitionComponent
   public isEdit: boolean;
   /** isEditBInfo to check the for is edit mode or create mode */
   public isEditBInfo: boolean = false;
-  public PromptColumnWidth: number = 120;
   public fieldsTabData;
   public rdesaveOptionsData: {};
+  public formsTabData: {};
   /**type will find the form type eg: encounter,patient */
   public deftype: string;
   /**type will find the form type eg: encounter,patient */
@@ -105,12 +105,6 @@ export class FormDefinitionComponent
   public authentication: boolean = false;
   public displayDeactivatedItems: boolean = false;
   public preview: boolean = false;
-  public AllowLoadFromLastEntry: boolean = false;
-  public FocusRestriction: DictTerm = {
-    OID: 0,
-    Name: '',
-    Code: '',
-  };
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
@@ -416,9 +410,11 @@ export class FormDefinitionComponent
               RDESaveLinkPtName: response?.RDESaveLinkPtName,
             };
             /**Form Tab Related Data */
-            this.FocusRestriction = response.FocusRestriction;
-            this.PromptColumnWidth = response.PromptColumnWidth;
-            this.AllowLoadFromLastEntry = response.AllowLoadFromLastEntry;
+            this.formsTabData = {
+              FocusRestriction: response.FocusRestriction,
+              PromptColumnWidth: response.PromptColumnWidth,
+              AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+            };
           }
           if (this.isEdit) {
             this.assignFields(false);
@@ -525,18 +521,20 @@ export class FormDefinitionComponent
       qualifyingTab: this.fb.group({
         qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
       }),
-      PromptColumnWidth: new FormControl(120, [
-        this.customValidators.noInvalidCacheCharacters(),
-        this.customValidators.positiveNumeric(1, 999),
-        Validators.required,
-        Validators.min(1), // Only positive numbers allowed
-        Validators.max(999), // Max length of 3 digits
-      ]),
-      AllowLoadFromLastEntry: new FormControl(false),
-      FocusRestriction: new FormGroup({
-        Code: new FormControl(''),
-        Name: new FormControl(''),
-        OID: new FormControl(''),
+      formTab: this.fb.group({
+        PromptColumnWidth: new FormControl(120, [
+          this.customValidators.noInvalidCacheCharacters(),
+          this.customValidators.positiveNumeric(1, 999),
+          Validators.required,
+          Validators.min(1), // Only positive numbers allowed
+          Validators.max(999), // Max length of 3 digits
+        ]),
+        AllowLoadFromLastEntry: new FormControl(false),
+        FocusRestriction: new FormGroup({
+          Code: new FormControl(''),
+          Name: new FormControl(''),
+          OID: new FormControl(''),
+        }),
       }),
     });
   }
@@ -585,10 +583,7 @@ export class FormDefinitionComponent
         this.fieldsTabData = storedData.fielDataTable;
         this.rdesaveOptionsData = storedData.rdeSaveOptions;
         this.qualifyingCriteria = storedData.qualifyingCriteria;
-        this.PromptColumnWidth = storedData.PromptColumnWidth;
-        this.AllowLoadFromLastEntry = storedData.AllowLoadFromLastEntry;
-        this.FocusRestriction = storedData.FocusRestriction;
-
+        this.formsTabData = storedData.forms;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         setTimeout(() => {
           if (this.theData) {
@@ -721,10 +716,8 @@ export class FormDefinitionComponent
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
-      FocusRestriction: this.theForm?.getRawValue()?.FocusRestriction,
-      AllowLoadFromLastEntry: this.theForm?.getRawValue()?.AllowLoadFromLastEntry,
-      PromptColumnWidth: this.theForm?.getRawValue()?.PromptColumnWidth,
       invalidTabAndFields: this.invalidTabAndFields,
+      forms: this.theForm?.getRawValue()?.formTab,
     };
   }
 
