@@ -230,4 +230,23 @@ export class FormDefinitionService {
     }
     return formDefinitionType;
   }
+  public setHeaderMenuItems() {
+    return [
+      {
+        text: 'Deactivate form',
+        icon: 'si-power-off',
+        key: 'Deactivate form',
+      },
+      {
+        text: 'Activate form',
+        icon: 'si-power',
+        key: 'Activate form',
+      },
+      {
+        text: 'View qualifying criteria',
+        icon: 'si-view',
+        key: 'View qualifying criteria',
+      },
+    ];
+  }
 }

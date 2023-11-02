@@ -10,7 +10,7 @@ import {
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { DictTerm, FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
@@ -45,6 +45,7 @@ import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -173,6 +174,7 @@ export class FormDefinitionComponent
     private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
+    private focusResInnerRef: BsModalRef,
     private rdeService: RdeService
   ) {
     super(
@@ -784,5 +786,28 @@ export class FormDefinitionComponent
       this.ToggleFormClass(0);
     };
     window.addEventListener('resize', orientationChange);
+  }
+  setHeaderMenuItems() {
+    return this.formDefinitionService.setHeaderMenuItems();
+  }
+  onHeaderMenuClick(menuItemKey): void {
+    switch (menuItemKey.detail) {
+      case 'View qualifying criteria':
+        //open model pop up
+        this.openQCModal();
+    }
+    //this.nameFieldValue(menuItemKey.detail);
+    return;
+  }
+
+  openQCModal() {
+    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: 'Focus qualifying criteria',
+      },
+      'modal-dialog-centered'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
   }
 }
