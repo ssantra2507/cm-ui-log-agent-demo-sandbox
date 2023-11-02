@@ -160,6 +160,7 @@ export class FieldsTabComponent
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
+      this.selectedIndex += 1;
     });
     this.resetCustomize();
   }
