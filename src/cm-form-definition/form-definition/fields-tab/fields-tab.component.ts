@@ -470,31 +470,22 @@ export class FieldsTabComponent
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
     memberOfData?.forEach((rowData, index) => {
-      if (this.fieldsTab?.controls[index]?.get('Criteria')?.status !== 'INVALID') {
-        if (
-          this.previousFieldName !== '' &&
-          rowData?.MemberOf?.Name !== '' &&
-          newMemberOfName?.trim() !== '' &&
-          rowData?.MemberOf?.Name === this.previousFieldName
-        ) {
-          rowData.MemberOf.Name = newMemberOfName;
-          this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
-        }
-
-        if (
-          MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
-          this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
-          rowData?.Criteria?.trim() !== ''
-        ) {
-          this.memberoFList?.push(rowData?.Criteria);
-        }
-      } else if (
-        rowData?.Criteria?.trim() === '' &&
-        this.memberoFList?.indexOf(this.previousFieldName) > -1 &&
-        this.previousFieldName !== ''
+      if (
+        this.previousFieldName !== '' &&
+        rowData?.MemberOf?.Name !== '' &&
+        newMemberOfName?.trim() !== '' &&
+        rowData?.MemberOf?.Name === this.previousFieldName
       ) {
-        let previousFieldNameIndex = this.memberoFList?.indexOf(this.previousFieldName);
-        this.memberoFList?.splice(previousFieldNameIndex, 1);
+        rowData.MemberOf.Name = newMemberOfName;
+        this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
+      }
+
+      if (
+        MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
+        this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
+        rowData?.Criteria?.trim() !== ''
+      ) {
+        this.memberoFList?.push(rowData?.Criteria);
       }
     });
   }
