@@ -130,7 +130,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   protected onChangeDropDown(event) {
     this.selectedDropValue = event?.value?.name;
     const searchQuery = this.buildSearchValue();
-    if (event?.value?.name !== 'none') {
+    if (event?.value?.name === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
     } else {
       this.selectedDropValue = DictDisplayFields.DefaultValue;
