@@ -27,14 +27,16 @@
       </div>
       <div class="col-4 pe-0 font-bold">
         <label class="charcoal-text-color">Search by</label>
-        <select
-          class="form-control form-select fs-md select-height"
-          formControlName="searchBy"
-          (change)="onChangeDropDown($event)"
-        >
-          <option [value]="'none'">None</option>
-          <option *ngFor="let stat of dropDownValues" [value]="stat.option">{{ stat.name }}</option>
-        </select>
+        <div>
+          <p-dropdown
+            formControlName="searchBy"
+            [options]="dropDownValues"
+            optionLabel="name"
+            (onChange)="onChangeDropDown($event)"
+            [class]="'focus'"
+            [placeholder]="'Description'"
+          ></p-dropdown>
+        </div>
       </div>
     </div>
   </form>
@@ -44,11 +46,12 @@
         [value]="tableData"
         [id]="'modal-table'"
         [scrollable]="true"
+        [columns]="tableHeader"
         scrollHeight="18.75rem"
         selectionMode="single"
         (onRowSelect)="onSelectRow($event)"
       >
-        <ng-template pTemplate="header">
+        <ng-template pTemplate="header"  let-columns>
           <tr>
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
@@ -57,13 +60,13 @@
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
           <tr [pSelectableRow]="tableValue">
-            <td>{{ tableValue.Code }}</td>
+            <td  *ngIf="tableValue.Code">{{ tableValue.Code }}</td>
             <td>
               <div>{{ tableValue.Description }}</div>
             </td>
             <td *ngIf="securityCheck" class="text-center">
               <sympl-icon-button name="si-edit si-sm" (click)="editDictionaryEntry(tableValue)"> </sympl-icon-button>
-              <span class="row-Edit">Edit</span>
+              <div class="row-Edit">Edit</div>
             </td>
           </tr>
         </ng-template>

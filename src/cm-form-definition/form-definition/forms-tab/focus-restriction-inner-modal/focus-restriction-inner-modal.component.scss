@@ -5,3 +5,8 @@
 .text-alloy-warning {
     color: var(--alloy-alias-color-status-warning-default);
 }
+
+.add-focus-modal-header,
+.add-focus-description-label {
+  color: var(--alloy-comp-color-table-strong) !important;
+}

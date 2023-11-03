@@ -21,9 +21,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public title: string;
   public cancelbuttontext: string;
   protected dropDownValues = [
-    { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
+    { option: 'Description', name: 'Description' },
   ];
+  protected tableHeader: string[];
   public tableData: DictLookupResults['Results'][];
   protected noRecord: boolean;
   protected selectedRowValue;
@@ -50,10 +51,11 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       searchBy: new FormControl(),
     });
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction }, false)
+      .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
           this.tableData = response.Results.Dict;
+          this.tableHeader = response.ColumnHeaders;
         } else {
           this.noRecord = true;
         }
@@ -107,7 +109,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         {
           DictNum: DictionaryEnum.FocusRestriction,
           Input: inputValue,
-          DisplayFields: displayFields,
+          SearchColumn: displayFields,
         },
         false
       )
@@ -126,9 +128,9 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   }
 
   protected onChangeDropDown(event) {
-    this.selectedDropValue = event.target.value;
+    this.selectedDropValue = event?.value?.name;
     const searchQuery = this.buildSearchValue();
-    if (event.target.value !== 'none') {
+    if (event?.value?.name !== 'none') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
     } else {
       this.selectedDropValue = DictDisplayFields.DefaultValue;
