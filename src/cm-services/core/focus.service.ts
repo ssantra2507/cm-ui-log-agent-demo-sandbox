@@ -186,4 +186,7 @@ export class FocusService {
         return 0;
     }
   }
+  public fetchQCData(focusQCid: number) {
+    return this.apiFocusService.focusQualifyingCriteria(focusQCid);
+  }
 }

@@ -804,6 +804,7 @@ export class FormDefinitionComponent
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
         title: 'Focus qualifying criteria',
+        FocusID: this.formOID,
       },
       'modal-dialog-centered'
     );
