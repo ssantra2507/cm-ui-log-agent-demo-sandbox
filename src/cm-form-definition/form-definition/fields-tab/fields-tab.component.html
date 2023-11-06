@@ -191,9 +191,11 @@
               </td>
 
               <td class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding">
-                <label class="checkboxinput">
+                <!-- <label class="checkboxinput"> -->
+
+                <label class="check-layout col-auto d-flex justify-content-center">
                   <input
-                    class="form-check-input"
+                    class="checkbox-input-style"
                     type="checkbox"
                     (click)="stopPropogation($event, index)"
                     ng-true-value="true"
@@ -201,9 +203,9 @@
                     formControlName="Active"
                     (change)="selectDeselectActiveItem(definitionGridData)"
                     [disabled]="isActiveDisabled(definitionGridData)"
-                  />
-                  <span class="ml-2 checkbox"></span>
-                </label>
+                /></label>
+                <!-- <span class="ml-2 checkbox"></span> -->
+                <!-- </label> -->
               </td>
 
               <td
@@ -348,11 +350,14 @@
                           ><p class="pt-3 px-3">Instructions</p>
                           <div class="form-group px-3 pb-3">
                             <label for="Instructions"></label>
-                            <textarea
+                            <!-- <textarea
                               class="form-control customize-textarea"
                               id="InstructionsTextarea"
                               rows="4"
-                            ></textarea>
+                            ></textarea> -->
+                            <cm-app-instructions-sub-tab
+                              [definitionGridData]="definitionGridData"
+                            ></cm-app-instructions-sub-tab>
                           </div>
                         </tab>
                         <tab heading="Prompt"
