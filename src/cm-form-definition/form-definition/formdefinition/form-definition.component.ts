@@ -173,7 +173,8 @@ export class FormDefinitionComponent
     private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
-    private rdeService: RdeService
+    public rdeService: RdeService,
+    private elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -757,14 +758,16 @@ export class FormDefinitionComponent
   }
 
   /**This function toggles class of form according to header height */
-  ToggleFormClass(delayT) {
+  ToggleFormClass(delayT, time?) {
     let delaytime;
-    delaytime = delayT ? (this.isTabDevice ? 2000 : 1200) : 0;
+    delaytime = time ? time : delayT ? (this.isTabDevice ? 2000 : 1200) : 0;
     of({})
       .pipe(
         delay(delaytime) // Adjust the delay time as needed (in milliseconds)
       )
       .subscribe(() => {
+        const vh = this.elementRef.nativeElement.ownerDocument.body.scrollHeight * 0.01;
+        this.elementRef.nativeElement.style.setProperty('--vh', `${vh}px`);
         const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
         if (elementHeight > 80 && this.isEditBInfo === false) {
           this.containerClass = this?.isTabDevice
@@ -799,9 +802,9 @@ export class FormDefinitionComponent
   }
 
   //** This function toggles class(if needed) when we change orientation of Ipad */
-  private checkOrientation(): void {
+  public checkOrientation(): void {
     const orientationChange = () => {
-      this.ToggleFormClass(0);
+      this.ToggleFormClass(true, 50);
     };
     window.addEventListener('resize', orientationChange);
   }

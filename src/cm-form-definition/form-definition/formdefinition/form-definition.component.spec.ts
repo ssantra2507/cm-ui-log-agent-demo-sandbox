@@ -580,4 +580,43 @@ describe('FormDefinitionComponent', () => {
       expect(component.fieldClass).toBe('field-wrapper');
     });
   });
+  it('should add an event listener for the "resize" event', () => {
+    const addEventListenerSpy = spyOn(window, 'addEventListener');
+
+    component.checkOrientation();
+
+    // Ensure that window.addEventListener is called with the 'resize' event and the provided callback function
+    expect(addEventListenerSpy).toHaveBeenCalledWith('resize', jasmine.any(Function));
+
+    // You can also check if the callback function is correctly defined
+    const callbackFunction = addEventListenerSpy.calls.mostRecent().args[1] as EventListenerOrEventListenerObject;
+    expect(callbackFunction).toBeDefined();
+
+    // Optionally, you can simulate a 'resize' event to test if the callback is called
+    const event = new Event('resize');
+    window.dispatchEvent(event);
+    // Add expectations for any side effects of the callback function here
+  });
+
+  it('should call assignFormValue when event is an instance of NavigationEnd', () => {
+    spyOn(component, 'assignFormValue');
+
+    const navigationEndEvent = new NavigationEnd(1, 'url', 'urlAfterRedirects');
+
+    component.getFormDetails(navigationEndEvent);
+
+    // Ensure that assignFormValue is called when event is an instance of NavigationEnd
+    expect(component.assignFormValue).toHaveBeenCalled();
+  });
+
+  it('should not call assignFormValue when event is not an instance of NavigationEnd', () => {
+    spyOn(component, 'assignFormValue');
+
+    const nonNavigationEndEvent = {};
+
+    component.getFormDetails(nonNavigationEndEvent);
+
+    // Ensure that assignFormValue is not called when event is not an instance of NavigationEnd
+    expect(component.assignFormValue).not.toHaveBeenCalled();
+  });
 });
