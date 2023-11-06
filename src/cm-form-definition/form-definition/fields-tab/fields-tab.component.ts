@@ -460,6 +460,18 @@ export class FieldsTabComponent
           }
         }
       }
+      if (
+        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
+        rowData?.get('MemberOf')?.get('Name')?.value !== selectedField?.value?.Criteria &&
+        !this.isParentDeactivated(rowData) &&
+        !this.isActiveDisabled(rowData)
+      ) {
+        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
+          this.makeCheckboxEnable(rowData, index);
+        } else {
+          rowData?.get('Active')?.enable();
+        }
+      }
     });
   }
   makeCheckboxEnable(selectedRow, selectedIndex) {
