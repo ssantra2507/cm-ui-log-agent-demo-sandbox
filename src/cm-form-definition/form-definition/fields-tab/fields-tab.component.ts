@@ -224,18 +224,6 @@ export class FieldsTabComponent
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
     this.isRowCloned = true;
-    //Added a delay so that the new row can be rendered
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        if (this.isTabDevice) {
-          this.newRowAdd = false;
-        }
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (specificRow as HTMLElement)?.click();
-      });
     this.cloneRowvar = true;
   }
 
@@ -308,6 +296,18 @@ export class FieldsTabComponent
     ) {
       this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
     }
+    //Added a delay so that the new row can be rendered
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        if (this.isTabDevice) {
+          this.newRowAdd = false;
+        }
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (specificRow as HTMLElement)?.click();
+      });
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
