@@ -204,8 +204,6 @@
                     (change)="selectDeselectActiveItem(definitionGridData)"
                     [disabled]="isActiveDisabled(definitionGridData)"
                 /></label>
-                <!-- <span class="ml-2 checkbox"></span> -->
-                <!-- </label> -->
               </td>
 
               <td
@@ -350,14 +348,11 @@
                           ><p class="pt-3 px-3">Instructions</p>
                           <div class="form-group px-3 pb-3">
                             <label for="Instructions"></label>
-                            <!-- <textarea
+                            <textarea
                               class="form-control customize-textarea"
                               id="InstructionsTextarea"
                               rows="4"
-                            ></textarea> -->
-                            <cm-app-instructions-sub-tab
-                              [definitionGridData]="definitionGridData"
-                            ></cm-app-instructions-sub-tab>
+                            ></textarea>
                           </div>
                         </tab>
                         <tab heading="Prompt"
