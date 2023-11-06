@@ -723,10 +723,10 @@ export class FieldsTabComponent
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
-      this.menuListCollection[newFieldID] = this.setDefaultMenuItems(this.fieldsTab.controls[index]);
     } else {
       this.fieldsTab.push(this.populateDatatableForm());
     }
+    this.menuListCollection[newFieldID] = this.setDefaultMenuItems(this.fieldsTab.controls[index]);
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
