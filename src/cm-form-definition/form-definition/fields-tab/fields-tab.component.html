@@ -226,7 +226,8 @@
                         [options]="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
                         formControlName="Name"
-                        (click)="stopPropogation($event, index)"
+                        #memberDrop
+                        (click)="stopPropogation($event, index, 'memberof')"
                         [placeholder]="
                           definitionGridData?.get('MemberOf')?.get('Name')?.value
                             ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -269,15 +270,15 @@
               >
                 <i class="si-x d-block"></i>
               </td>
-
               <td *ngIf="!definitionGridData?.get('isCustomize')?.value" class="icon-column quick-menu-align">
                 <sympl-quick-menu
                   [target]="contextMenuTarget"
                   #menu
-                  [items]="setDefaultMenuItems(definitionGridData)"
+                  [items]="menuListCollection[definitionGridData?.get('FieldID')?.value]"
+                  [visible]="menuHide"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-                  (click)="ellipseClick = true; stopPropogation($event, index)"
+                  (click)="ellipseClick = true; menuHide = true; stopPropogation($event, index, 'menu')"
                 ></sympl-quick-menu>
               </td>
 

@@ -44,6 +44,7 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { Dropdown } from 'primeng/dropdown';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -73,11 +74,12 @@ export class FieldsTabComponent
   @ViewChild('datatable') pTable: Table;
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
-  @ViewChild('menu') public menu;
+  @ViewChild('menu') menu;
   @ViewChild('tableDrag') FormsTable: Table;
-
+  @ViewChild('memberDrop') memberDrop: Dropdown;
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
+  contextMenuTarget;
   fieldsData = [];
   subtabList: string[] = [];
   isRDE: boolean = false;
@@ -109,6 +111,21 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
+  menuHide: boolean = true;
+  menuListCollection = {};
+  menuList = [
+    {
+      text: 'Copy & paste row',
+      icon: 'pi si-copy',
+      key: 'CloneRow',
+    },
+    {
+      text: 'Customize row',
+      icon: 'pi si-edit',
+      key: 'Customize',
+    },
+    { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
+  ];
 
   constructor(
     protected modalService: BsModalService,
@@ -693,6 +710,7 @@ export class FieldsTabComponent
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
+      this.menuListCollection[newFieldID] = this.setDefaultMenuItems(this.fieldsTab.controls[index]);
     } else {
       this.fieldsTab.push(this.populateDatatableForm());
     }
@@ -1080,6 +1098,7 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
+        this.menuListCollection[data.FieldID] = this.setDefaultMenuItems(this.fieldsTab.controls[index]);
       }
     });
     this.fieldsTab?.controls?.forEach((data) => {
@@ -1139,12 +1158,20 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index): void {
+  stopPropogation(event, index, elementKey?): void {
     if (index >= 0 && index === this.selectedIndex) {
+      if (elementKey === 'menu') {
+        this.memberDrop.hide();
+      }
+      if (elementKey === 'memberof' && !this.menu.nativeElement.hidden) {
+        this.menuHide = false;
+        //
+      }
       event?.stopPropagation();
       this.ellipseClick = false;
     }
   }
+
   fieldTabStateChage() {
     this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
