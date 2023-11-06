@@ -18,7 +18,13 @@
     opacity: 0;
   }
 }
-
+.checkbox-input-style {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+input[type='checkbox'] {
+  accent-color: $checkbox-active-color;
+}
 .field-tab-wrapper {
   height: 100%;
   overflow: hidden;
