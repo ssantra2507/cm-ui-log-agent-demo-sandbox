@@ -283,7 +283,7 @@ export class FormDefinitionComponent
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
     const FDOptions = new Array();
-    this.assignTypeforRDE(this.functionCode);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     if (this.deftype) {
       FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
@@ -340,26 +340,6 @@ export class FormDefinitionComponent
     }
   }
 
-  protected assignTypeforRDE(functionCode: string): void {
-    switch (functionCode) {
-      case MidasFunctions.RDEDR:
-      case MidasFunctions.RDEDRI: {
-        this.deftype = 'Risk';
-        break;
-      }
-      case MidasFunctions.RDEEHE:
-      case MidasFunctions.RDEEHEI: {
-        this.deftype = 'Employee Health';
-        break;
-      }
-      case MidasFunctions.RDEDPI:
-      case MidasFunctions.RDEDP: {
-        this.deftype = 'Patient Relations';
-        break;
-      }
-    }
-  }
-
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner.show();
@@ -374,7 +354,7 @@ export class FormDefinitionComponent
             ? ''
             : ((this.fieldsTabData = response?.Criteria),
               this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
-          this.assignTypeforRDE(this.functionCode);
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
           } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
@@ -600,7 +580,7 @@ export class FormDefinitionComponent
       this.episodeOID = Number(parameters.EpisodeOID);
     }
     if (this.functionCode) {
-      this.assignTypeforRDE(this.functionCode);
+      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
     }
     this.updateMyFooter({
       componentKey:
