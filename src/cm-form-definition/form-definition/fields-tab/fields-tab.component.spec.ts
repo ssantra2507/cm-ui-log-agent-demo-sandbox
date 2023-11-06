@@ -2651,22 +2651,22 @@ fdescribe('FieldsTabComponent', () => {
       const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
       const selectedField = new FormGroup({
         Saved: new FormControl(false),
-        Criteria: new FormControl('test'),
+        Criteria: new FormControl('Duplicate Date'),
         Active: new FormControl(false),
       });
 
       const filedsTab = new FormArray([
         new FormGroup({
-          Criteria: new FormControl('TEST'),
+          Criteria: new FormControl('Date'),
           MemberOf: new FormGroup({
-            Name: new FormControl('test'),
+            Name: new FormControl('Duplicate Date'),
           }),
           Active: new FormControl(false),
         }),
         new FormGroup({
-          Criteria: new FormControl('TEST'),
+          Criteria: new FormControl('Event Date'),
           MemberOf: new FormGroup({
-            Name: new FormControl('test'),
+            Name: new FormControl('Duplicate Date'),
           }),
           Active: new FormControl(false),
         }),
