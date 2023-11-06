@@ -178,6 +178,7 @@ export class FieldsTabComponent
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
+      this.selectedIndex += 1;
     });
     this.resetCustomize();
   }
@@ -240,18 +241,6 @@ export class FieldsTabComponent
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
     this.isRowCloned = true;
-    //Added a delay so that the new row can be rendered
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        if (this.isTabDevice) {
-          this.newRowAdd = false;
-        }
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (specificRow as HTMLElement)?.click();
-      });
     this.cloneRowvar = true;
   }
 
@@ -324,6 +313,24 @@ export class FieldsTabComponent
     ) {
       this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
     }
+    //Added a delay so that the new row can be rendered
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        if (this.isTabDevice) {
+          this.newRowAdd = false;
+        }
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (specificRow as HTMLElement)?.click();
+
+        this.createInputElement();
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+        );
+        this.renderer?.selectRootElement(InputField)?.focus();
+      });
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
@@ -486,31 +493,22 @@ export class FieldsTabComponent
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
     memberOfData?.forEach((rowData, index) => {
-      if (this.fieldsTab?.controls[index]?.get('Criteria')?.status !== 'INVALID') {
-        if (
-          this.previousFieldName !== '' &&
-          rowData?.MemberOf?.Name !== '' &&
-          newMemberOfName?.trim() !== '' &&
-          rowData?.MemberOf?.Name === this.previousFieldName
-        ) {
-          rowData.MemberOf.Name = newMemberOfName;
-          this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
-        }
-
-        if (
-          MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
-          this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
-          rowData?.Criteria?.trim() !== ''
-        ) {
-          this.memberoFList?.push(rowData?.Criteria);
-        }
-      } else if (
-        rowData?.Criteria?.trim() === '' &&
-        this.memberoFList?.indexOf(this.previousFieldName) > -1 &&
-        this.previousFieldName !== ''
+      if (
+        this.previousFieldName !== '' &&
+        rowData?.MemberOf?.Name !== '' &&
+        newMemberOfName?.trim() !== '' &&
+        rowData?.MemberOf?.Name === this.previousFieldName
       ) {
-        let previousFieldNameIndex = this.memberoFList?.indexOf(this.previousFieldName);
-        this.memberoFList?.splice(previousFieldNameIndex, 1);
+        rowData.MemberOf.Name = newMemberOfName;
+        this.setFieldDataObject(index, 'MemberOf', 'Name', newMemberOfName);
+      }
+
+      if (
+        MemberOfTypes?.includes(rowData?.ResponseValidation?.Name) &&
+        this.memberoFList?.indexOf(rowData?.Criteria) === -1 &&
+        rowData?.Criteria?.trim() !== ''
+      ) {
+        this.memberoFList?.push(rowData?.Criteria);
       }
     });
   }
