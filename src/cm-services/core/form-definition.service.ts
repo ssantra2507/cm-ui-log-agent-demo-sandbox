@@ -244,7 +244,7 @@ export class FormDefinitionService {
       },
       {
         text: 'View qualifying criteria',
-        icon: 'si-view',
+        icon: 'si-list-checks',
         key: 'View qualifying criteria',
       },
     ];
