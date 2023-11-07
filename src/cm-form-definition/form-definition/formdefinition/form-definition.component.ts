@@ -240,8 +240,8 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
-    const vh = this.elementRef.nativeElement.ownerDocument.body.scrollHeight * 0.01;
-    this.elementRef.nativeElement.style.setProperty('--vh', `${vh}px`);
+    const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+    this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
     this.checkOrientation();
   }
 
@@ -804,8 +804,8 @@ export class FormDefinitionComponent
   //** This function toggles class(if needed) when we change orientation of Ipad */
   public checkOrientation(): void {
     const orientationChange = () => {
-      const vh = this.elementRef.nativeElement.ownerDocument.body.scrollHeight * 0.01;
-      this.elementRef.nativeElement.style.setProperty('--vh', `${vh}px`);
+      const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+      this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
       this.ToggleFormClass(true);
     };
     window.addEventListener('resize', orientationChange);
