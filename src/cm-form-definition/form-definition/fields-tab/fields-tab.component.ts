@@ -211,15 +211,19 @@ export class FieldsTabComponent
     }
   }
 
-  cloneRow(rowIndex, definitionGridData) {
-    const index = rowIndex <= 1 ? 0 : rowIndex - 1;
+  public contextOpned(index): void {
+    const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
+    (specificRow as HTMLElement)?.click();
+    index = index <= 1 ? 0 : index - 1;
     const InputField = this.elementRef?.nativeElement?.querySelector(
       `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
     );
     if (InputField !== null) {
       this.renderer?.selectRootElement(InputField)?.focus();
     }
+  }
 
+  cloneRow(rowIndex, definitionGridData) {
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
@@ -229,7 +233,6 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
     this.ClonerowFunctionality(rowIndex, nextIndex);
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
     this.isRowCloned = true;
     this.cloneRowvar = true;
@@ -320,6 +323,7 @@ export class FieldsTabComponent
         (specificRow as HTMLElement)?.click();
       });
   }
+
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
@@ -1157,17 +1161,8 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index, path?: string): void {
+  stopPropogation(event, index): void {
     if (index >= 0 && index === this.selectedIndex) {
-      if (path === 'menu') {
-        index = index <= 1 ? 0 : index - 1;
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-        );
-        if (InputField !== null) {
-          this.renderer?.selectRootElement(InputField)?.focus();
-        }
-      }
       event?.stopPropagation();
       this.ellipseClick = false;
     }
