@@ -1541,13 +1541,13 @@ $typeahead-z: var(--typeahead-z);
   height: calc(100vh - 23.7rem) !important;
 }
 .textarea-overflow-Ipad {
-  height: calc(100vh - 25.8rem) !important;
+  height: calc((var(--vh, 1vh) * 100) - 23.8rem) !important;
 }
 .rde-save-option-small {
   height: calc(100vh - 26rem) !important;
 }
 .rde-save-option-small-Ipad {
-  height: calc(100vh - 28rem) !important;
+  height: calc((var(--vh, 1vh) * 100) - 26rem) !important;
 }
 .rde-save-options {
   overflow-y: scroll;
@@ -1567,7 +1567,7 @@ $typeahead-z: var(--typeahead-z);
   height: calc(100vh - 28.6rem) !important;
 }
 .textarea-overflow-small-Ipad {
-  height: calc(100vh - 30.6rem);
+  height: calc((var(--vh, 1vh) * 100) - 28.6rem) !important;
 }
 
 //  For Alloy Context Menu disabled property was common for whole app . So writing here.
