@@ -1231,9 +1231,10 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          */
         const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
         tab?.click();
-        const firstInvalidControl: HTMLElement = this.definitionTabs?.nativeElement?.children[1]?.children[
-          firstInvalidTab
-        ].querySelector('form .p-datatable-tbody tr.ng-invalid input');
+        const querySelString =
+          firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
+        const firstInvalidControl: HTMLElement =
+          this.definitionTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
         of({})
           .pipe(delay(5))
