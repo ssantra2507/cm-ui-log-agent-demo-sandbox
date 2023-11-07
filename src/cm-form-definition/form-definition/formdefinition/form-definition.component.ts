@@ -762,7 +762,7 @@ export class FormDefinitionComponent
   /**This function toggles class of form according to header height */
   ToggleFormClass(delayT) {
     let delaytime;
-    delaytime = delayT ? (this.isTabDevice ? 3000 : 1200) : 0;
+    delaytime = delayT ? (this.isTabDevice ? 2000 : 1200) : 0;
     of({})
       .pipe(
         delay(delaytime) // Adjust the delay time as needed (in milliseconds)
