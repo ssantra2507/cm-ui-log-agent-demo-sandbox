@@ -1187,7 +1187,7 @@ export class FieldsTabComponent
           const InputField = this.elementRef?.nativeElement?.querySelector(
             `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
           );
-          this.renderer?.selectRootElement(InputField)?.focus();
+          if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
         }
         if (this.isTabDevice) {
           const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');

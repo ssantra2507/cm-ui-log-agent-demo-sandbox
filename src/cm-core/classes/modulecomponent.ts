@@ -1231,15 +1231,14 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
          */
         const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
         tab?.click();
-        const firstInvalidControl: HTMLElement =
-          this.definitionTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(
-            'form .ng-invalid input'
-          );
+        const firstInvalidControl: HTMLElement = this.definitionTabs?.nativeElement?.children[1]?.children[
+          firstInvalidTab
+        ].querySelector('form .p-datatable-tbody tr.ng-invalid input');
 
         of({})
           .pipe(delay(5))
           .subscribe(() => {
-            firstInvalidControl?.focus();
+            if (firstInvalidControl !== null) firstInvalidControl?.focus();
           });
       }
     } else {

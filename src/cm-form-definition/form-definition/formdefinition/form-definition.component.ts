@@ -313,17 +313,12 @@ export class FormDefinitionComponent
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
-    if (this.isEdit) {
-      this.invalidTabAndFields.clear();
-      const selectedForm = this.isRDE
-        ? RDEFormDefinitionTabs
-        : this.functionCode === MidasFunctions.ESD
-        ? UFFormDefinitionTabs
-        : this.functionCode === MidasFunctions.FD
-        ? FocusFormDefinitionTabs
-        : null;
-      this.processInvalidSave(selectedForm);
-
+    this.invalidTabAndFields.clear();
+    if (this.theForm.valid && !this.isLoading) {
+      /**
+       * Build Save form
+       * Save and continue/Close Logic
+       */
       /** Build data for save method */
       this.theData = {
         OID: this.formOID,
@@ -331,12 +326,17 @@ export class FormDefinitionComponent
         Criteria: this.theForm?.getRawValue()?.fieldsTab,
         QualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       };
-      //this.afterSuccessfulSave();
+      this.afterSuccessfulSave();
       this.AccessLogSaved = true;
     } else {
-      this.theData = {
-        Name: this.name,
-      };
+      const SelectedForm = this.isRDE
+        ? RDEFormDefinitionTabs
+        : this.functionCode === MidasFunctions.ESD
+        ? UFFormDefinitionTabs
+        : this.functionCode === MidasFunctions.FD
+        ? FocusFormDefinitionTabs
+        : null;
+      this.processInvalidSave(SelectedForm);
     }
   }
 
