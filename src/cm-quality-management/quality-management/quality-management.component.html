@@ -51,9 +51,7 @@
                 class="col-sm-5 quality-management-label"
                 [ngClass]="{ 'col-lg-6': !isIOSDevice(), 'col-lg-5': isIOSDevice() }"
               >
-                <div class="fs-xl fw-bold form-header pt-2">
-                  Quality Management
-                </div>
+                <div class="fs-xl fw-bold form-header pt-2">Quality Management</div>
               </div>
               <div
                 class="col-sm-4 py-0 px-0 reference-date-container"
@@ -199,7 +197,9 @@
               id="UserFields"
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              [customClass]="
+                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+              "
             >
               <div
                 class="container-fluid over-flow-x-auto"
