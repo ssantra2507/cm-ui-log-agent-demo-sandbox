@@ -1,4 +1,8 @@
-<div class="col-10 focus-definition ml-2 pr-4 pb-1">
-  <input type="text" class="number-input number-border" [placeholder]="''" [value]="focusRestrictionValue" />
+<div class="col-10 focus-definition ml-1 pr-4 pb-1">
+  <input type="text" class="number-input number-border pl-1" [placeholder]="''" [value]="focusRestrictionValue" (input)="onInput($event)"/>
   <span class="si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
 </div>
+  <div class="col-md-10 ml-1" *ngIf="listDisable">
+    <span>AXPN</span>
+    <span>50</span>
+  </div>
