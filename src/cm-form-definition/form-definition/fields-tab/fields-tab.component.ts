@@ -1169,6 +1169,12 @@ export class FieldsTabComponent
     }
   }
 
+  contextMenuAction($event, index) {
+    this.ellipseClick = true;
+    this.menuHide = true;
+    this.handleRowEdit($event, index, 'menu');
+  }
+
   menuDropDownHide(elementKey) {
     if (elementKey === 'menu') {
       if (this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
@@ -1189,8 +1195,8 @@ export class FieldsTabComponent
       }
     }
   }
-  //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index, path?): void {
+  //Added handleRowEdit to stop click on Row Field to close the rowEdit State
+  handleRowEdit(event, index, path?): void {
     if (index >= 0 && index === this.selectedIndex) {
       if (path === 'menu') {
         index = index <= 1 ? 0 : index - 1;
