@@ -142,9 +142,10 @@
                       <p-dropdown
                         appendTo="body"
                         class="ResponseValidation"
+                        #responseTyepDrop
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
-                        (click)="stopPropogation($event, index)"
+                        (click)="stopPropogation($event, index, 'responseType')"
                         required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -276,11 +277,7 @@
                   [visible]="menuHide"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-<<<<<<< HEAD
                   (click)="ellipseClick = true; menuHide = true; stopPropogation($event, index, 'menu')"
-=======
-                  (click)="ellipseClick = true; stopPropogation($event, index, 'menu')"
->>>>>>> 914d9bdd6a7176d35e5b6457cd99c8e018c289a6
                 ></sympl-quick-menu>
               </td>
 

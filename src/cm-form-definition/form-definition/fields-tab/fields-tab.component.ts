@@ -77,6 +77,8 @@ export class FieldsTabComponent
   @ViewChild('menu') menu;
   @ViewChild('tableDrag') FormsTable: Table;
   @ViewChild('memberDrop') memberDrop: Dropdown;
+  @ViewChild('responseTyepDrop') responseTyepDrop: Dropdown;
+
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
   contextMenuTarget;
@@ -1166,6 +1168,27 @@ export class FieldsTabComponent
       this.selectDeselectActiveItem(selectedField, true);
     }
   }
+
+  menuDropDownHide(elementKey) {
+    if (elementKey === 'menu') {
+      if (this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
+        this.memberDrop.hide();
+      }
+      if (this.responseTyepDrop && !this.responseTyepDrop?.el?.nativeElement?.hidden) {
+        this.responseTyepDrop.hide();
+      }
+    } else {
+      if ((elementKey === 'memberof' || elementKey === 'responseType') && !this.menu?.nativeElement?.hidden) {
+        this.menuHide = false;
+      }
+
+      if (elementKey === 'memberof' && this.responseTyepDrop && !this.responseTyepDrop?.el?.nativeElement?.hidden) {
+        this.responseTyepDrop.hide();
+      } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
+        this.memberDrop.hide();
+      }
+    }
+  }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
   stopPropogation(event, index, path?): void {
     if (index >= 0 && index === this.selectedIndex) {
@@ -1178,6 +1201,7 @@ export class FieldsTabComponent
           this.renderer?.selectRootElement(InputField)?.focus();
         }
       }
+      this.menuDropDownHide(path);
       event?.stopPropagation();
       this.ellipseClick = false;
     }
