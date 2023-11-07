@@ -284,7 +284,6 @@ export class FormDefinitionComponent
   public getDefinitionType(): void {
     const FDOptions = new Array();
     this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
-    console.log(this.deftype);
     if (this.deftype) {
       FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
