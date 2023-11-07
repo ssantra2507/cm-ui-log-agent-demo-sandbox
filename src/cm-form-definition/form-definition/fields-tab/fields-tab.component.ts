@@ -224,18 +224,6 @@ export class FieldsTabComponent
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
     this.isRowCloned = true;
-    //Added a delay so that the new row can be rendered
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        if (this.isTabDevice) {
-          this.newRowAdd = false;
-        }
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (specificRow as HTMLElement)?.click();
-      });
     this.cloneRowvar = true;
   }
 
@@ -308,6 +296,20 @@ export class FieldsTabComponent
     ) {
       this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
     }
+    //Added a delay so that the new row can be rendered
+
+    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        if (this.isTabDevice) {
+          this.newRowAdd = false;
+        }
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (specificRow as HTMLElement)?.click();
+      });
   }
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
@@ -441,7 +443,7 @@ export class FieldsTabComponent
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
   private setActiveChekBoxStatus(selectedField, checkBoxValue) {
-    this.fieldsTab?.controls?.forEach((rowData) => {
+    this.fieldsTab?.controls?.forEach((rowData, index) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
@@ -453,19 +455,34 @@ export class FieldsTabComponent
           rowData?.get('Active')?.enable();
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
-          this.selectDeselectActiveItem(rowData, true);
+          if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
+            this.makeCheckboxEnable(rowData, index);
+          } else {
+            this.selectDeselectActiveItem(rowData, true);
+          }
         }
       }
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value !== selectedField?.value?.Criteria &&
-        !this.isParentDeactivated(rowData)
+        !this.isParentDeactivated(rowData) &&
+        !this.isActiveDisabled(rowData)
       ) {
+        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
+          this.makeCheckboxEnable(rowData, index);
+        } else {
+          rowData?.get('Active')?.enable();
+        }
+      }
+    });
+  }
+  makeCheckboxEnable(selectedRow, selectedIndex) {
+    this.fieldsTab?.controls?.forEach((rowData, index) => {
+      if (rowData?.get('Criteria')?.value !== selectedRow?.get('Criteria')?.value && index < selectedIndex) {
         rowData?.get('Active')?.enable();
       }
     });
   }
-
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
@@ -1131,8 +1148,17 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index): void {
+  stopPropogation(event, index, path?: string): void {
     if (index >= 0 && index === this.selectedIndex) {
+      if (path === 'menu') {
+        index = index <= 1 ? 0 : index - 1;
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+        );
+        if (InputField !== null) {
+          this.renderer?.selectRootElement(InputField)?.focus();
+        }
+      }
       event?.stopPropagation();
       this.ellipseClick = false;
     }

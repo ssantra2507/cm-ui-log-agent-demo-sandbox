@@ -191,9 +191,9 @@
               </td>
 
               <td class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding">
-                <label class="checkboxinput">
+                <label class="check-layout col-auto d-flex justify-content-center">
                   <input
-                    class="form-check-input"
+                    class="checkbox-input-style"
                     type="checkbox"
                     (click)="stopPropogation($event, index)"
                     ng-true-value="true"
@@ -201,9 +201,7 @@
                     formControlName="Active"
                     (change)="selectDeselectActiveItem(definitionGridData)"
                     [disabled]="isActiveDisabled(definitionGridData)"
-                  />
-                  <span class="ml-2 checkbox"></span>
-                </label>
+                /></label>
               </td>
 
               <td
@@ -277,7 +275,7 @@
                   [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-                  (click)="ellipseClick = true; stopPropogation($event, index)"
+                  (click)="ellipseClick = true; stopPropogation($event, index, 'menu')"
                 ></sympl-quick-menu>
               </td>
 
