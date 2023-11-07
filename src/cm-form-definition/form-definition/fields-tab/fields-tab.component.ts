@@ -212,6 +212,14 @@ export class FieldsTabComponent
   }
 
   cloneRow(rowIndex, definitionGridData) {
+    const index = rowIndex <= 1 ? 0 : rowIndex - 1;
+    const InputField = this.elementRef?.nativeElement?.querySelector(
+      `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+    );
+    if (InputField !== null) {
+      this.renderer?.selectRootElement(InputField)?.focus();
+    }
+
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
@@ -289,7 +297,8 @@ export class FieldsTabComponent
 
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
-    this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(`${copyrow}`);
+    this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(copyrow);
+
     if (
       this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
       this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
