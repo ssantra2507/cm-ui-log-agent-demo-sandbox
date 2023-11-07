@@ -365,9 +365,9 @@ export const GetFocusFormDefinition = () => {
 export const GetUFFormDefinition = () => {
   return {
     ByField: {
-      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
-      rulesTab: FocusFormDefinitionTabs.rulesTab,
-      formTab: FocusFormDefinitionTabs.formTab,
+      fieldsTab: UFFormDefinitionTabs.fieldsTab,
+      rulesTab: UFFormDefinitionTabs.rulesTab,
+      formTab: UFFormDefinitionTabs.formTab,
     },
   };
 };
