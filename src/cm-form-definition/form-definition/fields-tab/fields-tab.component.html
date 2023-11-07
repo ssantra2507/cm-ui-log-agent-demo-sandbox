@@ -276,7 +276,11 @@
                   [visible]="menuHide"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
+<<<<<<< HEAD
                   (click)="ellipseClick = true; menuHide = true; stopPropogation($event, index, 'menu')"
+=======
+                  (click)="ellipseClick = true; stopPropogation($event, index, 'menu')"
+>>>>>>> 914d9bdd6a7176d35e5b6457cd99c8e018c289a6
                 ></sympl-quick-menu>
               </td>
 

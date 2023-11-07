@@ -314,6 +314,8 @@ export class FieldsTabComponent
       this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
     }
     //Added a delay so that the new row can be rendered
+
+    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
@@ -324,12 +326,6 @@ export class FieldsTabComponent
         }
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
-
-        this.createInputElement();
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
-        );
-        this.renderer?.selectRootElement(InputField)?.focus();
       });
   }
   removeRow(rowIndex) {
@@ -1171,14 +1167,16 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index, elementKey?): void {
+  stopPropogation(event, index, path?): void {
     if (index >= 0 && index === this.selectedIndex) {
-      if (elementKey === 'menu') {
-        this.memberDrop.hide();
-      }
-      if (elementKey === 'memberof' && !this.menu.nativeElement.hidden) {
-        this.menuHide = false;
-        //
+      if (path === 'menu') {
+        index = index <= 1 ? 0 : index - 1;
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+        );
+        if (InputField !== null) {
+          this.renderer?.selectRootElement(InputField)?.focus();
+        }
       }
       event?.stopPropagation();
       this.ellipseClick = false;
