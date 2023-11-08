@@ -427,6 +427,19 @@ describe('FormDefinitionComponent', () => {
     expect(component.getDefinitionType).toHaveBeenCalled();
   });
 
+  it('should set defType', () => {
+    component.deftype = 'Process';
+    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue(null);
+    component.getDefinitionType();
+    expect(component.deftype).toEqual('Process');
+  });
+  it('should set defType from retrun Data', () => {
+    component.deftype = 'Process';
+    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Encounter');
+    component.getDefinitionType();
+    expect(component.deftype).toEqual('Encounter');
+  });
+
   it('should enable edit mode when enableEditBInfo() is called', () => {
     // Call enableEditBInfo() to enable edit mode
     component.enableEditBInfo();
