@@ -42,7 +42,7 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
@@ -442,7 +442,7 @@ export class FieldsTabComponent
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
   private setActiveChekBoxStatus(selectedField: AbstractControl, checkBoxValue: boolean, childStatus: boolean = false) {
-    this.fieldsTab?.controls?.forEach((rowData, index) => {
+    this.fieldsTab?.controls?.forEach((rowData) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
