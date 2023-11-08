@@ -42,7 +42,7 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { FormArray, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
@@ -441,47 +441,32 @@ export class FieldsTabComponent
   private isChild(selectedField): boolean {
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
-  private setActiveChekBoxStatus(selectedField, checkBoxValue) {
+  private setActiveChekBoxStatus(selectedField: AbstractControl, checkBoxValue: boolean, childStatus: boolean = false) {
     this.fieldsTab?.controls?.forEach((rowData, index) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
       ) {
         rowData?.get('Active')?.setValue(checkBoxValue);
-        if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
+        if (childStatus) {
+          rowData?.get('Active')?.enable();
+          rowData?.get('Active')?.setValue(false);
+        } else if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
           rowData?.get('Active')?.disable();
         } else {
           rowData?.get('Active')?.enable();
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
-            this.makeCheckboxEnable(rowData, index);
+            this.setActiveChekBoxStatus(rowData, checkBoxValue, true);
           } else {
             this.selectDeselectActiveItem(rowData, true);
           }
         }
       }
-      if (
-        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
-        rowData?.get('MemberOf')?.get('Name')?.value !== selectedField?.value?.Criteria &&
-        !this.isParentDeactivated(rowData) &&
-        !this.isActiveDisabled(rowData)
-      ) {
-        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
-          this.makeCheckboxEnable(rowData, index);
-        } else {
-          rowData?.get('Active')?.enable();
-        }
-      }
     });
   }
-  makeCheckboxEnable(selectedRow, selectedIndex) {
-    this.fieldsTab?.controls?.forEach((rowData, index) => {
-      if (rowData?.get('Criteria')?.value !== selectedRow?.get('Criteria')?.value && index < selectedIndex) {
-        rowData?.get('Active')?.enable();
-      }
-    });
-  }
+
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
@@ -1147,17 +1132,8 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index, path?: string): void {
+  stopPropogation(event, index): void {
     if (index >= 0 && index === this.selectedIndex) {
-      if (path === 'menu') {
-        index = index <= 1 ? 0 : index - 1;
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-        );
-        if (InputField !== null) {
-          this.renderer?.selectRootElement(InputField)?.focus();
-        }
-      }
       event?.stopPropagation();
       this.ellipseClick = false;
     }
