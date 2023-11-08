@@ -233,13 +233,13 @@ export class FieldsTabComponent
         firstInvalidControl?.click();
         firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
         this.delaySubscriptions = of({})
-          .pipe(delay(0))
+          .pipe(delay(5))
           .subscribe(() => {
+            firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
             const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
               '#cm_criteria_edit' + nextIndex
             );
             InputFocus?.focus();
-            firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
           });
       });
     this.cloneRowvar = true;
