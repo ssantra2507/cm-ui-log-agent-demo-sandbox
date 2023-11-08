@@ -224,13 +224,9 @@ export class FieldsTabComponent
     //Added a delay so that the new row can be rendered
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
+      .pipe(delay(5))
       .subscribe(() => {
-        if (this.isTabDevice) {
-          this.newRowAdd = false;
-        }
+        this.newRowAdd = true;
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
