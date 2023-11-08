@@ -212,14 +212,6 @@ export class FieldsTabComponent
   }
 
   cloneRow(rowIndex, definitionGridData) {
-    const index = rowIndex <= 1 ? 0 : rowIndex - 1;
-    const InputField = this.elementRef?.nativeElement?.querySelector(
-      `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-    );
-    if (InputField !== null) {
-      this.renderer?.selectRootElement(InputField)?.focus();
-    }
-
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
@@ -229,10 +221,24 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
     this.ClonerowFunctionality(rowIndex, nextIndex);
+    //Added a delay so that the new row can be rendered
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        if (this.isTabDevice) {
+          this.newRowAdd = false;
+        }
+        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
+        (specificRow as HTMLElement)?.click();
+        this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
+      });
+    this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
-    this.cloneRowvar = true;
+    this.newRowAdded = true;
   }
 
   ngAfterContentChecked() {
@@ -275,6 +281,12 @@ export class FieldsTabComponent
    * This method is used to get the value of new copied Row and update the rowCounter.
    */
   ClonerowFunctionality(rowIndex, nextIndex) {
+    if (
+      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
+      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
+    ) {
+      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
+    }
     // Get current counter for this row
     const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
     // Use a regular expression to check if fieldName ends with 2 digits
@@ -298,28 +310,8 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(copyrow);
-
-    if (
-      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
-      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
-    ) {
-      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
-    }
-    //Added a delay so that the new row can be rendered
-
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        if (this.isTabDevice) {
-          this.newRowAdd = false;
-        }
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (specificRow as HTMLElement)?.click();
-      });
   }
+
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
