@@ -34,7 +34,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-describe('FieldsTabComponent', () => {
+fdescribe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;

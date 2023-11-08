@@ -1142,17 +1142,8 @@ export class FieldsTabComponent
     }
   }
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index, path?: string): void {
+  stopPropogation(event, index): void {
     if (index >= 0 && index === this.selectedIndex) {
-      if (path === 'menu') {
-        index = index <= 1 ? 0 : index - 1;
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-        );
-        if (InputField !== null) {
-          this.renderer?.selectRootElement(InputField)?.focus();
-        }
-      }
       event?.stopPropagation();
       this.ellipseClick = false;
     }
