@@ -142,10 +142,9 @@
                       <p-dropdown
                         appendTo="body"
                         class="ResponseValidation"
-                        #responseTypeDrop
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
-                        (click)="handleRowEdit($event, index, 'responseType')"
+                        (click)="stopPropogation($event, index)"
                         required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -176,7 +175,7 @@
                         <p-dropdown
                           appendTo="body"
                           [options]="getResponseTypes(definitionGridData)"
-                          (click)="handleRowEdit($event)"
+                          (click)="stopPropogation($event)"
                           [placeholder]="
                             definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                               ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -196,7 +195,7 @@
                   <input
                     class="checkbox-input-style"
                     type="checkbox"
-                    (click)="handleRowEdit($event, index)"
+                    (click)="stopPropogation($event, index)"
                     ng-true-value="true"
                     ng-false-value="false"
                     formControlName="Active"
@@ -225,8 +224,7 @@
                         [options]="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
                         formControlName="Name"
-                        #memberDrop
-                        (click)="handleRowEdit($event, index, 'memberof')"
+                        (click)="stopPropogation($event, index)"
                         [placeholder]="
                           definitionGridData?.get('MemberOf')?.get('Name')?.value
                             ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -247,7 +245,7 @@
                         <p-dropdown
                           [options]="filterMemberOfDataList(definitionGridData)"
                           appendTo="body"
-                          (click)="handleRowEdit($event)"
+                          (click)="stopPropogation($event)"
                           [placeholder]="
                             definitionGridData?.get('MemberOf')?.get('Name')?.value
                               ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -263,21 +261,21 @@
               </td>
 
               <td
-                (click)="onClickCustomize(index); handleRowEdit($event, index)"
+                (click)="onClickCustomize(index); stopPropogation($event, index)"
                 *ngIf="definitionGridData?.get('isCustomize')?.value"
                 class="icon-column d-flex justify-content-center"
               >
                 <i class="si-x d-block"></i>
               </td>
+
               <td *ngIf="!definitionGridData?.get('isCustomize')?.value" class="icon-column quick-menu-align">
                 <sympl-quick-menu
                   [target]="contextMenuTarget"
                   #menu
-                  [items]="menuListCollection[definitionGridData?.get('FieldID')?.value]"
-                  [visible]="menuHide"
+                  [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-                  (click)="contextMenuAction($event, index)"
+                  (click)="ellipseClick = true; stopPropogation($event, index, 'menu')"
                 ></sympl-quick-menu>
               </td>
 

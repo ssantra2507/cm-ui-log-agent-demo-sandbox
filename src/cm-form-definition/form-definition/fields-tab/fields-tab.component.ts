@@ -44,7 +44,6 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { Dropdown } from 'primeng/dropdown';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -74,14 +73,11 @@ export class FieldsTabComponent
   @ViewChild('datatable') pTable: Table;
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
-  @ViewChild('menu') menu;
+  @ViewChild('menu') public menu;
   @ViewChild('tableDrag') FormsTable: Table;
-  @ViewChild('memberDrop') memberDrop: Dropdown;
-  @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
-  contextMenuTarget;
   fieldsData = [];
   subtabList: string[] = [];
   isRDE: boolean = false;
@@ -113,21 +109,6 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
-  menuHide: boolean = true;
-  menuListCollection = {};
-  menuList = [
-    {
-      text: 'Copy & paste row',
-      icon: 'pi si-copy',
-      key: 'CloneRow',
-    },
-    {
-      text: 'Customize row',
-      icon: 'pi si-edit',
-      key: 'Customize',
-    },
-    { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete' },
-  ];
 
   constructor(
     protected modalService: BsModalService,
@@ -189,7 +170,7 @@ export class FieldsTabComponent
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
   resetCustomize() {
-    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value) {
         let Btn: string = 'btnName' + fieldIndex;
         const btnSelct = `#${Btn}`;
@@ -201,7 +182,7 @@ export class FieldsTabComponent
   }
 
   setCustomizeRowReset() {
-    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value) {
         this.toggleBtnClick(fieldIndex, false);
         this.ellipseClick = false;
@@ -632,7 +613,7 @@ export class FieldsTabComponent
   }
 
   closingCustomizeSection(index) {
-    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
+    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value && index !== fieldIndex) {
         this.toggleBtnClick(fieldIndex, false);
       }
@@ -733,7 +714,6 @@ export class FieldsTabComponent
     } else {
       this.fieldsTab.push(this.populateDatatableForm());
     }
-    this.menuListCollection[newFieldID] = this.setDefaultMenuItems(this.fieldsTab.controls[index]);
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
@@ -766,7 +746,7 @@ export class FieldsTabComponent
     if (fieldObj?.value?.Criteria !== '') {
       const matched =
         this.fieldsTab?.value?.length > 1
-          ? this.fieldsTab?.controls?.filter(
+          ? this.fieldsTab?.controls.filter(
               (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
             )
           : [];
@@ -930,7 +910,7 @@ export class FieldsTabComponent
         data.MemberOf = {};
       }
     });
-    const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
+    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
         this.setFieldDataObject(index, 'MemberOf', 'Name', '');
@@ -1102,7 +1082,7 @@ export class FieldsTabComponent
     this.fieldsData?.forEach((data, index) => {
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index]?.patchValue(data);
+        this.fieldsTab?.controls[index].patchValue(data);
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
           this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
@@ -1118,7 +1098,6 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
-        this.menuListCollection[data.FieldID] = this.setDefaultMenuItems(this.fieldsTab.controls[index]);
       }
     });
     this.fieldsTab?.controls?.forEach((data) => {
@@ -1177,42 +1156,22 @@ export class FieldsTabComponent
       this.selectDeselectActiveItem(selectedField, true);
     }
   }
-
-  contextMenuAction($event, index) {
-    this.ellipseClick = true;
-    this.menuHide = true;
-    this.handleRowEdit($event, index, 'menu');
-  }
-
-  menuDropDownHide(elementKey) {
-    if (elementKey === 'menu') {
-      if (this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
-        this.memberDrop.hide();
-      }
-      if (this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
-        this.responseTypeDrop.hide();
-      }
-    } else {
-      if ((elementKey === 'memberof' || elementKey === 'responseType') && !this.menu?.nativeElement?.hidden) {
-        this.menuHide = false;
-      }
-
-      if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
-        this.responseTypeDrop.hide();
-      } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
-        this.memberDrop.hide();
-      }
-    }
-  }
-  //Added handleRowEdit to stop click on Row Field to close the rowEdit State
-  handleRowEdit(event, index, path?): void {
+  //Added Stoppropogation to stop click on Row Field to close the rowEdit State
+  stopPropogation(event, index, path?: string): void {
     if (index >= 0 && index === this.selectedIndex) {
-      this.menuDropDownHide(path);
+      if (path === 'menu') {
+        index = index <= 1 ? 0 : index - 1;
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+        );
+        if (InputField !== null) {
+          this.renderer?.selectRootElement(InputField)?.focus();
+        }
+      }
       event?.stopPropagation();
       this.ellipseClick = false;
     }
   }
-
   fieldTabStateChage() {
     this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {

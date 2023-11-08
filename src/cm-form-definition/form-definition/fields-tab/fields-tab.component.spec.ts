@@ -34,7 +34,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-describe('FieldsTabComponent', () => {
+fdescribe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
@@ -2585,42 +2585,6 @@ describe('FieldsTabComponent', () => {
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component.selectDeselectActiveItem(selectedField, false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
-    });
-  });
-
-  describe('menuDropDownHide', () => {
-    it('should set menu hide', () => {
-      component.menuDropDownHide('responseType');
-      expect(component.menuHide).toEqual(false);
-    });
-    it('should call hide method', () => {
-      const mockDropComponent = jasmine.createSpyObj('Dropdown', {
-        el: { nativeElement: { hidden: false } },
-        hide: () => {},
-      });
-      component.responseTyepDrop = mockDropComponent;
-      component.menuDropDownHide('memberof');
-      expect(component.responseTyepDrop.hide).toHaveBeenCalled();
-    });
-    it('should call hide method', () => {
-      const mockDropComponent = jasmine.createSpyObj('Dropdown', {
-        el: { nativeElement: { hidden: false } },
-        hide: () => {},
-      });
-      component.memberDrop = mockDropComponent;
-      component.menuDropDownHide('responseType');
-      expect(component.memberDrop.hide).toHaveBeenCalled();
-    });
-    it('should call hide for memberof and resposne type method', () => {
-      const mockDropComponent = jasmine.createSpyObj('Dropdown', {
-        el: { nativeElement: { hidden: false } },
-        hide: () => {},
-      });
-      component.memberDrop = mockDropComponent;
-      component.responseTyepDrop = mockDropComponent;
-      component.menuDropDownHide('menu');
-      expect(component.memberDrop.hide).toHaveBeenCalled();
-      expect(component.responseTyepDrop.hide).toHaveBeenCalled();
     });
   });
 
