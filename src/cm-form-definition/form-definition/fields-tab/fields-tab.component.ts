@@ -231,6 +231,7 @@ export class FieldsTabComponent
           '#cm_criteria' + nextIndex
         );
         firstInvalidControl?.click();
+        firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
         this.delaySubscriptions = of({})
           .pipe(delay(0))
           .subscribe(() => {
@@ -238,8 +239,8 @@ export class FieldsTabComponent
               '#cm_criteria_edit' + nextIndex
             );
             InputFocus?.focus();
+            firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
           });
-        this.focusFieldNameToSelectedRow(this.selectedIndex, false, false);
       });
     this.cloneRowvar = true;
     this.rowClone = true;
