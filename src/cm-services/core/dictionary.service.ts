@@ -4,13 +4,14 @@ import {
   CoreService,
   DictDisplayFields,
   Dictionary,
+  DictionaryObject,
   DictLookupParameters,
   DictLookupResults,
   DictMaint,
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
-import { iif, map, Observable, of } from 'rxjs';
+import { iif, map, Observable, of, Subject } from 'rxjs';
 import { AuthenticationService } from './authentication.service';
 
 /** Injectable declarator for the dictionary service */
@@ -27,6 +28,9 @@ export class DictionaryService {
       DictionaryService.dictionaryCache.clear();
     });
   }
+
+  private modalValuePass = new Subject();
+  private modalValuePassObs:Observable<DictionaryObject> = this.modalValuePass.asObservable();
 
   /** Get Dictionary
    * @param dictNum is the dictionary number
@@ -162,5 +166,13 @@ export class DictionaryService {
   public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.hasAddOrEditPermission(dictNum);
+  }
+
+  public selectedValuePass(selectedValue){
+    this.modalValuePass.next(selectedValue);
+  }
+
+  public getSelectedValue(): Observable<DictionaryObject>{
+    return this.modalValuePassObs;
   }
 }

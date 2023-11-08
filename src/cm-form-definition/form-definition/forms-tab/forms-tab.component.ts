@@ -5,6 +5,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { UntypedFormGroup } from '@angular/forms';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
+import { DictionaryService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-forms-tab',
@@ -25,9 +26,16 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     protected route: ActivatedRoute,
-    private bsModalRef: BsModalRef
+    private bsModalRef: BsModalRef,
+    private dictService:DictionaryService
   ) {
     super(modalService, cdRef);
+    this.dictService.getSelectedValue().subscribe(data => {
+      this.FocusRestriction.Name = data?.DisplayValue;
+      this.FocusRestriction.Code = data?.Code;
+      this.FocusRestriction.OID = data?.OID;
+      this.theForm.get('FocusRestriction').setValue(this.FocusRestriction);
+    });
   }
 
   ngOnInit(): void {
@@ -65,11 +73,6 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     );
     modalOptions.ignoreBackdropClick = false;
     const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
-    this.subSink.sink = modalRef.content.passEntry.subscribe((data) => {
-      this.FocusRestriction.Name = data?.DisplayValue;
-      this.FocusRestriction.Code = data?.Code;
-      this.FocusRestriction.OID = data?.OID;
-      this.theForm.get('FocusRestriction').setValue(this.FocusRestriction);
-    });
+    
   }
 }

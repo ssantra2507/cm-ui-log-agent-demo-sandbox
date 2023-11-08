@@ -4,6 +4,7 @@ import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FormControl, FormGroup } from '@angular/forms';
 import { debounceTime, switchMap } from 'rxjs';
+import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-focus-restriction-field',
@@ -15,6 +16,9 @@ export class FocusRestrictionFieldComponent implements OnInit{
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   protected focusModal: FormGroup;
   protected listDisable:boolean = false;
+  protected beginValue: string = '';
+  protected containsValue: string = '';
+  public tableData: DictLookupResults['Results'][];
   constructor(private http:HttpClient, private dictionaryService:DictionaryService){}
 
   ngOnInit(): void {
@@ -23,28 +27,56 @@ export class FocusRestrictionFieldComponent implements OnInit{
     });
   }
 
-  onInput(event){
-    console.log(event);
-    // this.dictionaryService
-    //   .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
-    //   .subscribe((response) => {
-    //     this.listDisable = true;
-    //     console.log(response);
-    //   });
-
-    this.subSink.sink = this.focusModal
-      .get('focusRestricationField')
-      .valueChanges.pipe(
-        debounceTime(300),
-        switchMap((value: string) => {
-          const searchQuery = this.buildSearchValue();
-          this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
-          return value;
-        })
-      )
-      .subscribe();
+  focusInput(){
+    if(this.focusModal.get('focusRestricationField').value !== '') {      
+      const searchQuery = this.buildSearchValue(this.focusModal.get('focusRestricationField').value);
+      this.dictonaryLookServiceCall(searchQuery);
+    } else {
+      this.tableData  = [];
+      this.listDisable = false;
+    }
   }
+
+  focusOut(){
+    this.listDisable = false;
+  }
+
   onClickFocusRestriction() {
     this.ClickFocusRestrictionText.emit();
+  }
+
+  private buildSearchValue(value): string {
+    return '['+ value;
+  }
+
+  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+    this.dictionaryService
+      .getDictionary(
+        DictionaryEnum.FocusRestriction,
+        {
+          DictNum: DictionaryEnum.FocusRestriction,
+          Input: inputValue,
+          DisplayFields: displayFields,
+          SearchColumn:'Both'
+        },
+        false
+      )
+      .subscribe((response) => {
+       console.log(response);
+       console.log(response.Results.Dict);
+       if(response.Results.Dict.length > 0){
+        this.listDisable = true;
+        this.tableData  = response.Results.Dict;
+       }     
+      });
+  }
+
+  protected selectRow(row){
+    this.listDisable = false;
+    this.tableData = [];
+    this.focusRestrictionValue = row.DisplayValue;
+    this.focusModal.patchValue({
+      'focusRestricationField':row.DisplayValue,
+    });
   }
 }

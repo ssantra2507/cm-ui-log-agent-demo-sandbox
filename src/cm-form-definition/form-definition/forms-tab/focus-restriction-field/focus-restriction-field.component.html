@@ -1,8 +1,12 @@
-<div class="col-10 focus-definition ml-1 pr-4 pb-1">
-  <input type="text" class="number-input number-border pl-1" [placeholder]="''" [value]="focusRestrictionValue" (input)="onInput($event)"/>
+<div class="col-11 focus-definition ml-1 pr-4 pb-1" [formGroup]="focusModal">
+  <input type="text" class="number-input number-border pl-1" [placeholder]="''" [value]="focusRestrictionValue" formControlName="focusRestricationField" (input)="focusInput()" />
   <span class="si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
 </div>
-  <div class="col-md-10 ml-1" *ngIf="listDisable">
-    <span>AXPN</span>
-    <span>50</span>
+
+  <div class="drop-wrapper ml-1" *ngIf="listDisable">
+    <div class="p-2 drop-down" *ngFor="let data of tableData" (click)="selectRow(data)">
+      <span>{{data.DisplayValue}}</span>
+      <span class="oid-wrapper">{{data.OID}}</span>
+    </div>
   </div>
+

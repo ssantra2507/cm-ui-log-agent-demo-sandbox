@@ -20,7 +20,7 @@
     -o-appearance: none;
     appearance: none;
     position: relative;
-    bottom: 0.0938rem;
+    bottom: 0.125rem;
   }
   input:focus {
     outline: 0;
@@ -38,4 +38,35 @@
   &:before {
     width: 1rem !important;
   }
+}
+
+.drop-wrapper{
+  max-height: 15em;
+  width:57.2%;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  position: absolute;
+  z-index:1;
+  background-color: #ffffff;
+  color: #2d4460 !important;
+  border: 1px solid #c8c8c8;
+  box-shadow: 0 3px 6px #00000029;
+  cursor: pointer;
+}
+
+.drop-wrapper > div:hover{
+  background-color: #ddf9eb!important;
+}
+
+.drop-wrapper > div > span:nth-child(1) {
+  word-break: break-all;
+  width: 20em;
+  white-space: nowrap;
+  overflow: hidden;
+  display: inline-block;
+  text-overflow: ellipsis;
+}
+
+.oid-wrapper{
+  float: right;
 }
