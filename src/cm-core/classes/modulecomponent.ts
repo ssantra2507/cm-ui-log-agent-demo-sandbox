@@ -1226,8 +1226,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     if (FormDefinitionCodes.includes(this.functionCode)) {
       if (firstInvalidTab > -1) {
         /**
-         * children[0] : sympl-tabs - header
-         * children[1] : sympl-tabs - content
+         * children[0] : sympl-tabs - header section identifier.
+         * children[1] : sympl-tabs - content section identifier.
          */
         const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
         tab?.click();
