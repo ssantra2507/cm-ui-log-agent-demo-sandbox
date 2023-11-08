@@ -77,7 +77,7 @@ export class FieldsTabComponent
   @ViewChild('menu') menu;
   @ViewChild('tableDrag') FormsTable: Table;
   @ViewChild('memberDrop') memberDrop: Dropdown;
-  @ViewChild('responseTyepDrop') responseTyepDrop: Dropdown;
+  @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
@@ -1189,16 +1189,16 @@ export class FieldsTabComponent
       if (this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
         this.memberDrop.hide();
       }
-      if (this.responseTyepDrop && !this.responseTyepDrop?.el?.nativeElement?.hidden) {
-        this.responseTyepDrop.hide();
+      if (this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
+        this.responseTypeDrop.hide();
       }
     } else {
       if ((elementKey === 'memberof' || elementKey === 'responseType') && !this.menu?.nativeElement?.hidden) {
         this.menuHide = false;
       }
 
-      if (elementKey === 'memberof' && this.responseTyepDrop && !this.responseTyepDrop?.el?.nativeElement?.hidden) {
-        this.responseTyepDrop.hide();
+      if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
+        this.responseTypeDrop.hide();
       } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
         this.memberDrop.hide();
       }
