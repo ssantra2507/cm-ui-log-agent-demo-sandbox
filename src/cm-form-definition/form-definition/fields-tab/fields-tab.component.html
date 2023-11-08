@@ -275,8 +275,7 @@
                   [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-                  (click)="ellipseClick = true; stopPropogation($event, index)"
-                  (menuOpen)="contextOpned(index)"
+                  (click)="ellipseClick = true; stopPropogation($event, index, 'menu')"
                 ></sympl-quick-menu>
               </td>
 
