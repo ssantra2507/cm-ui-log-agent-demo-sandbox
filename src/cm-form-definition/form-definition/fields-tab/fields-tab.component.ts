@@ -42,7 +42,7 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
@@ -223,7 +223,7 @@ export class FieldsTabComponent
     this.ClonerowFunctionality(rowIndex, nextIndex);
     //Added a delay so that the new row can be rendered
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-    of({})
+    this.delaySubscriptions = of({})
       .pipe(delay(0))
       .subscribe(() => {
         this.newRowAdd = true;
@@ -231,7 +231,15 @@ export class FieldsTabComponent
           '#cm_criteria' + nextIndex
         );
         firstInvalidControl?.click();
-        this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
+        this.delaySubscriptions = of({})
+          .pipe(delay(0))
+          .subscribe(() => {
+            const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+              '#cm_criteria_edit' + nextIndex
+            );
+            InputFocus?.focus();
+          });
+        this.focusFieldNameToSelectedRow(this.selectedIndex, false, false);
       });
     this.cloneRowvar = true;
     this.rowClone = true;
@@ -442,7 +450,7 @@ export class FieldsTabComponent
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
   private setActiveChekBoxStatus(selectedField: AbstractControl, checkBoxValue: boolean, childStatus: boolean = false) {
-    this.fieldsTab?.controls?.forEach((rowData, index) => {
+    this.fieldsTab?.controls?.forEach((rowData) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
