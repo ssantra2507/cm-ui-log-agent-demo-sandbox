@@ -451,47 +451,32 @@ export class FieldsTabComponent
   private isChild(selectedField): boolean {
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
-  private setActiveChekBoxStatus(selectedField, checkBoxValue) {
+  private setActiveChekBoxStatus(selectedField, checkBoxValue, childStatus: boolean = false) {
     this.fieldsTab?.controls?.forEach((rowData, index) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
       ) {
         rowData?.get('Active')?.setValue(checkBoxValue);
-        if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
+        if (childStatus) {
+          rowData?.get('Active')?.enable();
+          rowData?.get('Active')?.setValue(false);
+        } else if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
           rowData?.get('Active')?.disable();
         } else {
           rowData?.get('Active')?.enable();
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
-            this.makeCheckboxEnable(rowData, index);
+            this.setActiveChekBoxStatus(rowData, checkBoxValue, true);
           } else {
             this.selectDeselectActiveItem(rowData, true);
           }
         }
       }
-      if (
-        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
-        rowData?.get('MemberOf')?.get('Name')?.value !== selectedField?.value?.Criteria &&
-        !this.isParentDeactivated(rowData) &&
-        !this.isActiveDisabled(rowData)
-      ) {
-        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
-          this.makeCheckboxEnable(rowData, index);
-        } else {
-          rowData?.get('Active')?.enable();
-        }
-      }
     });
   }
-  makeCheckboxEnable(selectedRow, selectedIndex) {
-    this.fieldsTab?.controls?.forEach((rowData, index) => {
-      if (rowData?.get('Criteria')?.value !== selectedRow?.get('Criteria')?.value && index < selectedIndex) {
-        rowData?.get('Active')?.enable();
-      }
-    });
-  }
+
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
