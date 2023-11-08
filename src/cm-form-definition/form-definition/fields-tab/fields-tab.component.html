@@ -81,6 +81,7 @@
                 [container]="isTabDevice ? null : 'body'"
                 [isDisabled]="disableTooltip(Name)"
                 [ngClass]="setClassUpdate(definitionGridData)"
+                [id]="'cm_criteria' + index"
                 #Name
               >
                 <span>
