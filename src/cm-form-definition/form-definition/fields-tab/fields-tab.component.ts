@@ -189,7 +189,7 @@ export class FieldsTabComponent
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
   resetCustomize() {
-    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value) {
         let Btn: string = 'btnName' + fieldIndex;
         const btnSelct = `#${Btn}`;
@@ -201,7 +201,7 @@ export class FieldsTabComponent
   }
 
   setCustomizeRowReset() {
-    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value) {
         this.toggleBtnClick(fieldIndex, false);
         this.ellipseClick = false;
@@ -230,15 +230,19 @@ export class FieldsTabComponent
     }
   }
 
-  cloneRow(rowIndex, definitionGridData) {
-    const index = rowIndex <= 1 ? 0 : rowIndex - 1;
+  public contextOpned(index): void {
+    const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1})`);
+    (specificRow as HTMLElement)?.click();
+    index = index <= 1 ? 0 : index - 1;
     const InputField = this.elementRef?.nativeElement?.querySelector(
       `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
     );
     if (InputField !== null) {
       this.renderer?.selectRootElement(InputField)?.focus();
     }
+  }
 
+  cloneRow(rowIndex, definitionGridData) {
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
@@ -248,7 +252,6 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
     this.ClonerowFunctionality(rowIndex, nextIndex);
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.rowClone = true;
     this.isRowCloned = true;
     this.cloneRowvar = true;
@@ -339,6 +342,7 @@ export class FieldsTabComponent
         (specificRow as HTMLElement)?.click();
       });
   }
+
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
@@ -632,7 +636,7 @@ export class FieldsTabComponent
   }
 
   closingCustomizeSection(index) {
-    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
+    this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field.get('isCustomize').value && index !== fieldIndex) {
         this.toggleBtnClick(fieldIndex, false);
       }
@@ -766,7 +770,7 @@ export class FieldsTabComponent
     if (fieldObj?.value?.Criteria !== '') {
       const matched =
         this.fieldsTab?.value?.length > 1
-          ? this.fieldsTab?.controls.filter(
+          ? this.fieldsTab?.controls?.filter(
               (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
             )
           : [];
@@ -930,7 +934,7 @@ export class FieldsTabComponent
         data.MemberOf = {};
       }
     });
-    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
+    const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
         this.setFieldDataObject(index, 'MemberOf', 'Name', '');
@@ -1102,7 +1106,7 @@ export class FieldsTabComponent
     this.fieldsData?.forEach((data, index) => {
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index].patchValue(data);
+        this.fieldsTab?.controls[index]?.patchValue(data);
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
           this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
@@ -1207,15 +1211,6 @@ export class FieldsTabComponent
   //Added handleRowEdit to stop click on Row Field to close the rowEdit State
   handleRowEdit(event, index, path?): void {
     if (index >= 0 && index === this.selectedIndex) {
-      if (path === 'menu') {
-        index = index <= 1 ? 0 : index - 1;
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-        );
-        if (InputField !== null) {
-          this.renderer?.selectRootElement(InputField)?.focus();
-        }
-      }
       this.menuDropDownHide(path);
       event?.stopPropagation();
       this.ellipseClick = false;
