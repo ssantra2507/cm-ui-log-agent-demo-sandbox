@@ -204,7 +204,9 @@
             <tab
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              [customClass]="
+                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+              "
             >
               <div
                 class="container-fluid over-flow-x-auto"

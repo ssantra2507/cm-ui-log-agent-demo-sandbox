@@ -173,7 +173,8 @@ export class FormDefinitionComponent
     private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
-    private rdeService: RdeService
+    public rdeService: RdeService,
+    private elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -239,6 +240,8 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
+    const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+    this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
     this.checkOrientation();
   }
 
@@ -802,9 +805,11 @@ export class FormDefinitionComponent
   }
 
   //** This function toggles class(if needed) when we change orientation of Ipad */
-  private checkOrientation(): void {
+  public checkOrientation(): void {
     const orientationChange = () => {
-      this.ToggleFormClass(0);
+      const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+      this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
+      this.ToggleFormClass(true);
     };
     window.addEventListener('resize', orientationChange);
   }
