@@ -34,7 +34,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-fdescribe('FieldsTabComponent', () => {
+describe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
@@ -2854,6 +2854,39 @@ fdescribe('FieldsTabComponent', () => {
       expect(spyObj).toHaveBeenCalled();
     });
   });
+
+  describe('menuDropDownHide', () => {
+    it('should call hide method', () => {
+      const mockDropComponent = jasmine.createSpyObj('Dropdown', {
+        el: { nativeElement: { hidden: false } },
+        hide: () => {},
+      });
+      component.responseTypeDrop = mockDropComponent;
+      component.menuDropDownHide('memberof');
+      expect(component.responseTypeDrop.hide).toHaveBeenCalled();
+    });
+    it('should call hide method', () => {
+      const mockDropComponent = jasmine.createSpyObj('Dropdown', {
+        el: { nativeElement: { hidden: false } },
+        hide: () => {},
+      });
+      component.memberDrop = mockDropComponent;
+      component.menuDropDownHide('responseType');
+      expect(component.memberDrop.hide).toHaveBeenCalled();
+    });
+    it('should call hide for memberof and resposne type method', () => {
+      const mockDropComponent = jasmine.createSpyObj('Dropdown', {
+        el: { nativeElement: { hidden: false } },
+        hide: () => {},
+      });
+      component.memberDrop = mockDropComponent;
+      component.responseTypeDrop = mockDropComponent;
+      component.menuDropDownHide('menu');
+      expect(component.memberDrop.hide).toHaveBeenCalled();
+      expect(component.responseTypeDrop.hide).toHaveBeenCalled();
+    });
+  });
+
   describe('fieldTabStateChage,Stoppropogation ', () => {
     it('should call fieldTabStateChage', () => {
       component.fieldsTab.controls[0].get('Criteria').setErrors({ invalid: true });
@@ -2868,8 +2901,8 @@ fdescribe('FieldsTabComponent', () => {
       };
       let preventDefaultSpy = spyOn(event, 'stopPropagation');
       component.selectedIndex = 1;
-      component.stopPropogation(event, index);
-      expect(component.stopPropogation).toBeTruthy();
+      component.handleRowEdit(event, index);
+      expect(component.handleRowEdit).toBeTruthy();
       expect(preventDefaultSpy).toHaveBeenCalled();
     });
     it('should call AfterContentChecked', () => {

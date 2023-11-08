@@ -44,6 +44,7 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { Dropdown } from 'primeng/dropdown';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -75,6 +76,8 @@ export class FieldsTabComponent
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
   @ViewChild('menu') public menu;
   @ViewChild('tableDrag') FormsTable: Table;
+  @ViewChild('memberDrop') memberDrop: Dropdown;
+  @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
@@ -109,6 +112,7 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
+  menuHide = true;
 
   constructor(
     protected modalService: BsModalService,
@@ -1156,18 +1160,33 @@ export class FieldsTabComponent
       this.selectDeselectActiveItem(selectedField, true);
     }
   }
-  //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index, path?: string): void {
-    if (index >= 0 && index === this.selectedIndex) {
-      if (path === 'menu') {
-        index = index <= 1 ? 0 : index - 1;
-        const InputField = this.elementRef?.nativeElement?.querySelector(
-          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-        );
-        if (InputField !== null) {
-          this.renderer?.selectRootElement(InputField)?.focus();
-        }
+  menuDropDownHide(elementKey) {
+    if (elementKey === 'menu') {
+      if (this.memberDrop) {
+        this.memberDrop.hide();
       }
+      if (this.responseTypeDrop) {
+        this.responseTypeDrop.hide();
+      }
+    } else {
+      if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
+        this.responseTypeDrop.hide();
+      } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
+        this.memberDrop.hide();
+      }
+    }
+  }
+
+  contextMenuAction($event, index) {
+    this.ellipseClick = true;
+    this.menuHide = true;
+    this.handleRowEdit($event, index, 'menu');
+  }
+
+  //Added Stoppropogation to stop click on Row Field to close the rowEdit State
+  handleRowEdit(event, index, path?: string): void {
+    if (index >= 0 && index === this.selectedIndex) {
+      this.menuDropDownHide(path);
       event?.stopPropagation();
       this.ellipseClick = false;
     }
