@@ -231,17 +231,19 @@ export class FieldsTabComponent
         const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector(
           '#cm_criteria' + nextIndex
         );
-        firstInvalidControl?.click();
-        firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-        this.delaySubscriptions = of({})
-          .pipe(delay(5))
-          .subscribe(() => {
-            firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-            const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
-              '#cm_criteria_edit' + nextIndex
-            );
-            InputFocus?.focus();
-          });
+        if (firstInvalidControl) {
+          firstInvalidControl?.click();
+          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+          this.delaySubscriptions = of({})
+            .pipe(delay(5))
+            .subscribe(() => {
+              firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+              const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+                '#cm_criteria_edit' + nextIndex
+              );
+              InputFocus?.focus();
+            });
+        }
       });
     this.cloneRowvar = true;
     this.rowClone = true;
@@ -250,14 +252,16 @@ export class FieldsTabComponent
   }
   contextMenuOpen(index) {
     const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria' + index);
-    firstInvalidControl?.click();
-    this.delaySubscriptions = of({})
-      .pipe(delay(0))
-      .subscribe(() => {
-        firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-        const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria_edit' + index);
-        InputFocus?.focus();
-      });
+    if (firstInvalidControl) {
+      firstInvalidControl?.click();
+      this.delaySubscriptions = of({})
+        .pipe(delay(0))
+        .subscribe(() => {
+          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+          const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria_edit' + index);
+          InputFocus?.focus();
+        });
+    }
   }
   ngAfterContentChecked() {
     if (this.isTabDevice) {
@@ -1182,7 +1186,7 @@ export class FieldsTabComponent
           const InputField = this.elementRef?.nativeElement?.querySelector(
             `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
           );
-          this.renderer?.selectRootElement(InputField)?.focus();
+          if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
         if (this.isTabDevice) {
           const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');
