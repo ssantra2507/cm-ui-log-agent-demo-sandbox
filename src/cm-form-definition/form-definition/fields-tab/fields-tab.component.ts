@@ -250,6 +250,13 @@ export class FieldsTabComponent
   contextMenuOpen(index) {
     const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria' + index);
     firstInvalidControl?.click();
+    this.delaySubscriptions = of({})
+      .pipe(delay(0))
+      .subscribe(() => {
+        firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+        const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria_edit' + index);
+        InputFocus?.focus();
+      });
   }
   ngAfterContentChecked() {
     if (this.isTabDevice) {
