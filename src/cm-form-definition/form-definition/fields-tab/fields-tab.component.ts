@@ -212,6 +212,7 @@ export class FieldsTabComponent
   }
 
   cloneRow(rowIndex, definitionGridData) {
+    this.contextMenuOpen(rowIndex);
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
