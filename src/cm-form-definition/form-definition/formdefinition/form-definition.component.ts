@@ -286,7 +286,10 @@ export class FormDefinitionComponent
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
     const FDOptions = new Array();
-    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
+    const updatedDefType = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
+    if (updatedDefType) {
+      this.deftype = updatedDefType;
+    }
     if (this.deftype) {
       FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
