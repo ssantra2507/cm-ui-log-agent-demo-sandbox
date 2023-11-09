@@ -213,37 +213,40 @@ export class FieldsTabComponent
 
   cloneRow(rowIndex, definitionGridData) {
     this.contextMenuOpen(rowIndex);
-    let newData = Object.assign({}, definitionGridData);
-    newData.isDuplicate = true;
-    const FieldID = this.generateUniqueFieldID();
-    const nextIndex = rowIndex + 1;
-    this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
-    this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
-    this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-    this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
-    this.ClonerowFunctionality(rowIndex, nextIndex);
-    //Added a delay so that the new row can be rendered
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
     this.delaySubscriptions = of({})
-      .pipe(delay(0))
+      .pipe(delay(5))
       .subscribe(() => {
-        this.newRowAdd = true;
-        const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector(
-          '#cm_criteria' + nextIndex
-        );
-        if (firstInvalidControl) {
-          firstInvalidControl?.click();
-          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-          this.delaySubscriptions = of({})
-            .pipe(delay(5))
-            .subscribe(() => {
-              firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-              const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
-                '#cm_criteria_edit' + nextIndex
-              );
-              InputFocus?.focus();
-            });
-        }
+        let newData = Object.assign({}, definitionGridData);
+        newData.isDuplicate = true;
+        const FieldID = this.generateUniqueFieldID();
+        const nextIndex = rowIndex + 1;
+        this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+        this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
+        this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+        this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
+        this.ClonerowFunctionality(rowIndex, nextIndex);
+        //Added a delay so that the new row can be rendered
+        rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+        this.delaySubscriptions = of({})
+          .pipe(delay(0))
+          .subscribe(() => {
+            this.newRowAdd = true;
+            const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+              '#cm_criteria' + nextIndex
+            );
+            if (firstInvalidControl) {
+              firstInvalidControl?.click();
+              this.delaySubscriptions = of({})
+                .pipe(delay(5))
+                .subscribe(() => {
+                  firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+                  const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+                    '#cm_criteria_edit' + nextIndex
+                  );
+                  InputFocus?.focus();
+                });
+            }
+          });
       });
     this.cloneRowvar = true;
     this.rowClone = true;
