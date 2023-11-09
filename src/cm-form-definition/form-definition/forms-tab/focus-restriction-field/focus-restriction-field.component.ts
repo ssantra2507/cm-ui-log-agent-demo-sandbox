@@ -19,7 +19,11 @@ export class FocusRestrictionFieldComponent implements OnInit{
   protected beginValue: string = '';
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
-  constructor(private http:HttpClient, private dictionaryService:DictionaryService){}
+  constructor(private http:HttpClient, private dictionaryService:DictionaryService){
+    this.dictionaryService.getfocusOutObs().subscribe(data => {    
+        this.listDisable = false;
+    });
+  }
 
   ngOnInit(): void {
     this.focusModal = new FormGroup({
@@ -62,8 +66,6 @@ export class FocusRestrictionFieldComponent implements OnInit{
         false
       )
       .subscribe((response) => {
-       console.log(response);
-       console.log(response.Results.Dict);
        if(response.Results.Dict.length > 0){
         this.listDisable = true;
         this.tableData  = response.Results.Dict;

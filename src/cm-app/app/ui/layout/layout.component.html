@@ -1,4 +1,4 @@
-<div class="layout-container-div">
+<div class="layout-container-div"  (click)="focusOut()">
   <app-header *ngIf="isAuthenticated()" (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-header>
 
   <div [ngClass]="{ 'fixed-header-padding': isAuthenticated() }" class="layout-container content-outer">
