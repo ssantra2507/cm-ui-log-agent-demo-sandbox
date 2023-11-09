@@ -53,6 +53,14 @@ describe('FormsTabComponent', () => {
         CoreService,
         HelpService,
         Idle,
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: convertToParamMap({ FunctionCode: 'FD' }),
+            },
+          },
+        },
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
         UntypedFormBuilder
@@ -107,7 +115,7 @@ describe('FormsTabComponent', () => {
   describe('ngOnChanges', () => {
     it('should update prompt width', fakeAsync(() => {
       const changes = {
-        PromptWidthColumn: new SimpleChange(120,10, false),
+        PromptColumnWidth: new SimpleChange(120,10, false),
         AllowLoadFromLastEntry: new SimpleChange(false, true, false),
         FocusRestriction: new SimpleChange(null, {
           'Name': 'Some Description',
@@ -117,7 +125,7 @@ describe('FormsTabComponent', () => {
       }
       component.ngOnChanges(changes);
       tick(200);
-      expect(component.theForm?.get('PromptColumnWidth').value).toBe(120);
+      expect(component.theForm?.get('PromptColumnWidth').value).toBe(10);
       expect(component.theForm.pristine).toBe(true);
       expect(component.theForm?.get('AllowLoadFromLastEntry').value).toBe(false);
       expect(component.theForm.pristine).toBe(true);
@@ -130,4 +138,10 @@ describe('FormsTabComponent', () => {
     }))
   })
 
+  it('should mark focus definition flag if form is FD type', fakeAsync(() => {
+    component.ngOnInit();
+    tick();
+    expect(component.isFocusDefinition).toBe(true);
+    expect(component.isRDE).toBe(false);
+  }))
 });
