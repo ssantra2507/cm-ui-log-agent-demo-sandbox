@@ -247,7 +247,10 @@ export class FieldsTabComponent
     this.isRowCloned = true;
     this.newRowAdded = true;
   }
-
+  contextMenuOpen(index) {
+    const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria' + index);
+    firstInvalidControl?.click();
+  }
   ngAfterContentChecked() {
     if (this.isTabDevice) {
       if (this.newRowAdded) {
