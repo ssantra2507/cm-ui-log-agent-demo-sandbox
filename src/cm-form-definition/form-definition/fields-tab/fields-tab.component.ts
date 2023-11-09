@@ -223,14 +223,10 @@ export class FieldsTabComponent
         this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
         this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
         this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-        // if (
-        //   this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
-        //   this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
-        // ) {
-        //   this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
-        // }
+        this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
+        this.ClonerowFunctionality(rowIndex, nextIndex);
         //Added a delay so that the new row can be rendered
-        //rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+        rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
         this.delaySubscriptions = of({})
           .pipe(delay(0))
           .subscribe(() => {
@@ -240,7 +236,6 @@ export class FieldsTabComponent
             );
             if (firstInvalidControl) {
               firstInvalidControl?.click();
-              //this.ClonerowFunctionality(rowIndex, nextIndex);
               this.delaySubscriptions = of({})
                 .pipe(delay(5))
                 .subscribe(() => {
@@ -311,6 +306,12 @@ export class FieldsTabComponent
    * This method is used to get the value of new copied Row and update the rowCounter.
    */
   ClonerowFunctionality(rowIndex, nextIndex) {
+    if (
+      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
+      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
+    ) {
+      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
+    }
     // Get current counter for this row
     const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
     // Use a regular expression to check if fieldName ends with 2 digits
