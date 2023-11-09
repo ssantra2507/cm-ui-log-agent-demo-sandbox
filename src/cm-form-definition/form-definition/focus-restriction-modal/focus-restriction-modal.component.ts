@@ -24,16 +24,16 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     { option: 'Code', name: 'Code' },
     { option: 'Description', name: 'Description' },
   ];
-  protected tableHeader: string[];
+  public tableHeader: string[];
   public tableData: DictLookupResults['Results'][];
-  protected noRecord: boolean;
-  protected selectedRowValue;
-  protected selectedField;
-  protected selectedDropValue = DictDisplayFields.DefaultValue;
-  protected beginValue: string = '';
-  protected containsValue: string = '';
+  public noRecord: boolean;
+  public selectedRowValue;
+  public selectedField;
+  public selectedDropValue = DictDisplayFields.DefaultValue;
+  public beginValue: string = '';
+  public containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
-  protected modalForm: FormGroup;
+  public modalForm: FormGroup;
   public securityCheck: boolean = false;
   private subSink = new SubSink();
 
@@ -87,7 +87,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       .subscribe();
   }
 
-  private buildSearchValue(): string {
+  public buildSearchValue(): string {
     let searchValue = '';
     if (this.beginValue) {
       searchValue = this.beginValue.trim();
@@ -102,7 +102,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     return searchValue;
   }
 
-  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+  public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     this.subSink.sink = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
@@ -114,7 +114,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         false
       )
       .subscribe((response) => {
-        if (response?.Results?.Dict?.length !== 0) {
+        if (response?.Results?.Dict?.length) {
           this.tableData = response.Results.Dict;
         } else {
           this.tableData = [];
@@ -123,11 +123,11 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       });
   }
 
-  protected onSelectRow(event) {
+  public onSelectRow(event) {
     this.selectedRowValue = event.data;
   }
 
-  protected onChangeDropDown(event) {
+  public onChangeDropDown(event) {
     this.selectedDropValue = event?.value?.name;
     const searchQuery = this.buildSearchValue();
     if (event?.value?.name === 'Code') {
@@ -138,12 +138,12 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected onClickSelect() {
+  public onClickSelect() {
     this.passEntry.emit(this.selectedRowValue);
     this.close();
   }
 
-  protected close(): void {
+  public close(): void {
     this.modalRef.hide();
   }
 
@@ -192,7 +192,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 
-  private disableEditMode(): void {
+  public disableEditMode(): void {
     this.subSink.sink = this.dictionaryService.hasAddOrEditPermission(Dictionary.FocusRestriction105).subscribe((allowed: boolean) => {
       this.securityCheck = allowed;
     });
