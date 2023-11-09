@@ -278,6 +278,7 @@
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
                   (click)="ellipseClick = true; stopPropogation($event, index)"
+                  (menuOpen)="contextMenuOpen(index)"
                 ></sympl-quick-menu>
               </td>
 
