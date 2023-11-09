@@ -230,13 +230,17 @@ export class FieldsTabComponent
         if (firstInvalidControl) {
           firstInvalidControl?.click();
           this.delaySubscriptions = of({})
-            .pipe(delay(5))
+            .pipe(delay(2))
             .subscribe(() => {
-              this.scrollToRow(true, rowIndex);
               const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
                 '#cm_criteria_edit' + nextIndex
               );
               InputFocus?.focus();
+              this.delaySubscriptions = of({})
+                .pipe(delay(5))
+                .subscribe(() => {
+                  this.scrollToRow(true, rowIndex);
+                });
             });
         }
       });
