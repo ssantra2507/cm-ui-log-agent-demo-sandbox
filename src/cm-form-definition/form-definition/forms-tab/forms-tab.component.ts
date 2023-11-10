@@ -41,7 +41,6 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
-      console.log(this.theModel);
       this.theForm.patchValue(this.theModel);
       this.FocusRestriction = this.theModel?.FocusRestriction;
       this.theForm?.markAsPristine();
