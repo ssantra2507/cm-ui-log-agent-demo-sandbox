@@ -217,7 +217,6 @@ export class FieldsTabComponent
   }
 
   cloneRow(rowIndex, definitionGridData) {
-    this.contextMenuOpen(rowIndex);
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
@@ -225,10 +224,7 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-    this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
-    this.ClonerowFunctionality(rowIndex, nextIndex);
-    //Added a delay so that the new row can be rendered
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.delaySubscriptions = of({})
       .pipe(delay(0))
       .subscribe(() => {
@@ -238,36 +234,29 @@ export class FieldsTabComponent
         );
         if (firstInvalidControl) {
           firstInvalidControl?.click();
-          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
           this.delaySubscriptions = of({})
-            .pipe(delay(5))
+            .pipe(delay(2))
             .subscribe(() => {
-              firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
               const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
                 '#cm_criteria_edit' + nextIndex
               );
               InputFocus?.focus();
+              this.delaySubscriptions = of({})
+                .pipe(delay(5))
+                .subscribe(() => {
+                  this.scrollToRow(true, rowIndex);
+                });
             });
         }
       });
+
+    this.ClonerowFunctionality(rowIndex, nextIndex);
     this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
     this.newRowAdded = true;
   }
-  contextMenuOpen(index) {
-    const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria' + index);
-    if (firstInvalidControl) {
-      firstInvalidControl?.click();
-      this.delaySubscriptions = of({})
-        .pipe(delay(0))
-        .subscribe(() => {
-          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-          const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria_edit' + index);
-          InputFocus?.focus();
-        });
-    }
-  }
+
   ngAfterContentChecked() {
     if (this.isTabDevice) {
       if (this.newRowAdded) {
@@ -720,6 +709,7 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
+    this.fieldsTab?.controls[index]?.markAsDirty();
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
