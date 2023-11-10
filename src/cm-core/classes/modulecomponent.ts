@@ -1198,7 +1198,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let invalidUserFieldsControl: AbstractControl;
 
     let firstInvalidField = this.getFirstInvalidField(tabsEnum, this.theForm.controls, -1);
 
@@ -1214,7 +1213,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
       if (firstInvalidTab === -1) {
         firstInvalidTab = this.formTabs?.tabs?.length - 1;
-        invalidUserFieldsControl = this.getFirstInvalidUserField(this.child.theForm.controls);
       }
     }
 
@@ -1244,18 +1242,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
     } else {
       if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs?.tabs[firstInvalidTab]) {
-        // eslint-disable-next-line @typescript-eslint/dot-notation
-        if (tabsEnum['UserFields'] && firstInvalidTab === this.formTabs?.tabs?.length - 1 && invalidUserFieldsControl) {
-          // there wil lbe different code to recursively navigate and activate sub tabs before focusing on control itself
-          const firstInvalidControl: HTMLElement =
-            this.formTabs?.tabs[firstInvalidTab]?.elementRef?.nativeElement?.querySelector('form .ng-invalid input');
-          firstInvalidControl?.focus();
-        } else {
-          const firstInvalidControl: HTMLElement =
-            this.formTabs?.tabs[firstInvalidTab]?.elementRef?.nativeElement?.querySelector('form .ng-invalid input');
-
-          firstInvalidControl?.focus();
-        }
+        const firstInvalidControl: HTMLElement =
+          this.formTabs?.tabs[firstInvalidTab]?.elementRef?.nativeElement?.querySelector('form .ng-invalid input');
+        firstInvalidControl?.focus();
       }
     }
 
