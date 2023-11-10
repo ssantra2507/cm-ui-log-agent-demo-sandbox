@@ -79,8 +79,10 @@
                 appLongPress
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(Name)"
+                [isDisabled]="disableTooltip(Name) && focusTooltip(Name) ? true : false"
+                (touchend)="focusTooltip(Name)"
                 [ngClass]="setClassUpdate(definitionGridData)"
+                [id]="'cm_criteria' + index"
                 #Name
               >
                 <span>
@@ -99,6 +101,7 @@
                         (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
+                        [id]="'cm_criteria_edit' + index"
                       />
                       <span
                         *ngIf="definitionGridData?.get('Criteria')?.invalid"
@@ -191,9 +194,9 @@
               </td>
 
               <td class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding">
-                <label class="checkboxinput">
+                <label class="check-layout col-auto d-flex justify-content-center">
                   <input
-                    class="form-check-input"
+                    class="checkbox-input-style checkbox"
                     type="checkbox"
                     (click)="stopPropogation($event, index)"
                     ng-true-value="true"
@@ -201,9 +204,7 @@
                     formControlName="Active"
                     (change)="selectDeselectActiveItem(definitionGridData)"
                     [disabled]="isActiveDisabled(definitionGridData)"
-                  />
-                  <span class="ml-2 checkbox"></span>
-                </label>
+                /></label>
               </td>
 
               <td

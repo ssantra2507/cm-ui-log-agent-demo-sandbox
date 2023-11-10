@@ -49,6 +49,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
+import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
@@ -139,6 +140,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** ViewChild Handler to allow system to programmatically select tabs */
   @ViewChild('formTabs') formTabs: TabsetComponent;
+  @ViewChild('definitionTabs') definitionTabs;
 
   /** theData is the JSON data object for this form.  This will be a standard in module forms so that we can refer to this dataset in the same way. */
   theData: T;
@@ -810,7 +812,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     theData,
     newRegName?: string
   ): void {
-      if ((!theData.OID || theData.OID === 0) && this.functionCode === MidasFunctions.REG && this.closeEvent !== 'Save') {
+    if ((!theData.OID || theData.OID === 0) && this.functionCode === MidasFunctions.REG && this.closeEvent !== 'Save') {
       action = AccessLogAction.Create;
     } else if (theData.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
       action = AccessLogAction.Create;
@@ -1196,7 +1198,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.tabReference = this.getTabReferences();
     // User submitted an invalid form
     this.submittedInvalid = true;
-    let invalidUserFieldsControl: AbstractControl;
 
     let firstInvalidField = this.getFirstInvalidField(tabsEnum, this.theForm.controls, -1);
 
@@ -1212,7 +1213,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
       if (firstInvalidTab === -1) {
         firstInvalidTab = this.formTabs?.tabs?.length - 1;
-        invalidUserFieldsControl = this.getFirstInvalidUserField(this.child.theForm.controls);
       }
     }
 
@@ -1221,17 +1221,29 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       this.selectTab(firstInvalidTab);
     }
 
-    if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs.tabs[firstInvalidTab]) {
-      // eslint-disable-next-line @typescript-eslint/dot-notation
-      if (tabsEnum['UserFields'] && firstInvalidTab === this.formTabs?.tabs?.length - 1 && invalidUserFieldsControl) {
-        // there wil lbe different code to recursively navigate and activate sub tabs before focusing on control itself
+    if (FormDefinitionCodes.includes(this.functionCode)) {
+      if (firstInvalidTab > -1) {
+        /**
+         * children[0] : sympl-tabs - header section identifier.
+         * children[1] : sympl-tabs - content section identifier.
+         */
+        const tab: HTMLElement = this.definitionTabs?.nativeElement?.children[0]?.children[firstInvalidTab];
+        tab?.click();
+        const querySelString =
+          firstInvalidTab > 0 ? 'form .ng-invalid input' : 'form .p-datatable-tbody tr.ng-invalid input';
         const firstInvalidControl: HTMLElement =
-          this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
-        firstInvalidControl?.focus();
-      } else {
-        const firstInvalidControl: HTMLElement =
-          this.formTabs.tabs[firstInvalidTab].elementRef.nativeElement.querySelector('form .ng-invalid input');
+          this.definitionTabs?.nativeElement?.children[1]?.children[firstInvalidTab].querySelector(querySelString);
 
+        of({})
+          .pipe(delay(5))
+          .subscribe(() => {
+            if (firstInvalidControl !== null) firstInvalidControl?.focus();
+          });
+      }
+    } else {
+      if (firstInvalidTab > -1 && this.formTabs?.tabs?.length > 0 && this.formTabs?.tabs[firstInvalidTab]) {
+        const firstInvalidControl: HTMLElement =
+          this.formTabs?.tabs[firstInvalidTab]?.elementRef?.nativeElement?.querySelector('form .ng-invalid input');
         firstInvalidControl?.focus();
       }
     }
