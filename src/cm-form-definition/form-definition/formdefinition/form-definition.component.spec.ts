@@ -50,6 +50,7 @@ import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
+import { FormDefinitionStorageEntity } from 'src/cm-model/form-definition';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -229,6 +230,135 @@ describe('FormDefinitionComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('getFormValue', () => {
+    it('should call getFormDefinitionType', () => {
+      const formId = '1234';
+      const response = {} as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+      component.functionCode = 'FD';
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      expect(actualSpy).toHaveBeenCalled();
+    });
+
+    it('shoud set deftype', () => {
+      const formId = '1234';
+      const response = { Type: 'Process' } as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.functionCode = MidasFunctions.FD;
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+      component.functionCode = 'FD';
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      expect(component.deftype).toEqual('Process');
+    });
+    it('shoud set deftype FDI', () => {
+      const formId = '1234';
+      const response = {} as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.functionCode = MidasFunctions.FDI;
+      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      expect(component.deftype).toEqual(component.userSelectedFocusDefTypeValue);
+    });
+
+    it('shoud set deftype FDI', () => {
+      const formId = '1234';
+      const response = {} as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.functionCode = MidasFunctions.FDI;
+      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      expect(component.deftype).toEqual(component.userSelectedFocusDefTypeValue);
+    });
+    it('shoud set deftype FDI', () => {
+      const formId = '1234';
+      const response = { Type: 'Process' } as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.functionCode = MidasFunctions.FDI;
+      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      expect(component.deftype).toEqual('Process');
+    });
+
+    it('shoud set user definition ', () => {
+      const formId = '1234';
+      const response = { Type: 'Process' } as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.functionCode = MidasFunctions.ESD;
+      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      expect(component.isUserFieldDefinition).toEqual(true);
+    });
+  });
+
   describe(`UI Tab component `, () => {
     it('should set tabPanelContentValue to "Preview" and viewPanelContentValue to "Fields" when isTabDevice is true', () => {
       component.isTabDevice = true;
@@ -295,6 +425,19 @@ describe('FormDefinitionComponent', () => {
 
     // Check if getDefinitionType() was called
     expect(component.getDefinitionType).toHaveBeenCalled();
+  });
+
+  it('should set defType', () => {
+    component.deftype = 'Process';
+    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue(null);
+    component.getDefinitionType();
+    expect(component.deftype).toEqual('Process');
+  });
+  it('should set defType from retrun Data', () => {
+    component.deftype = 'Process';
+    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Encounter');
+    component.getDefinitionType();
+    expect(component.deftype).toEqual('Encounter');
   });
 
   it('should enable edit mode when enableEditBInfo() is called', () => {
@@ -465,10 +608,6 @@ describe('FormDefinitionComponent', () => {
     expect(event.stopPropagation).toHaveBeenCalled();
     expect(component.togglePanel).toHaveBeenCalledWith('iPadDefault');
   });
-  it('should set name "" when getFormDetails event trigger', () => {
-    component.getFormDetails(event);
-    expect(component.name).toBe('');
-  });
 
   it('should trigger finishLoading', () => {
     spyOn(component['spinner'], 'hide');
@@ -493,19 +632,6 @@ describe('FormDefinitionComponent', () => {
     component.toggleMinMax('Feild');
     expect(component.isTabPanelMaximize).toEqual(false);
     expect(component.isViewPanelMaximize).toEqual(true);
-  });
-
-  it('Sould call assignTypeforRDE - RDEDR', () => {
-    component['assignTypeforRDE']('RDEDR');
-    expect(component.deftype).toEqual('Risk');
-  });
-  it('Sould call assignTypeforRDE - RDEEHE', () => {
-    component['assignTypeforRDE']('RDEEHE');
-    expect(component.deftype).toEqual('Employee Health');
-  });
-  it('Sould call assignTypeforRDE - RDEDP', () => {
-    component['assignTypeforRDE']('RDEDP');
-    expect(component.deftype).toEqual('Patient Relations');
   });
 
   it('should set RDEDR  to true if functionCode is MidasFunctions.RDEDR ', () => {
@@ -579,5 +705,44 @@ describe('FormDefinitionComponent', () => {
       expect(component.containerClass).toBe('container-height');
       expect(component.fieldClass).toBe('field-wrapper');
     });
+  });
+  it('should add an event listener for the "resize" event', () => {
+    const addEventListenerSpy = spyOn(window, 'addEventListener');
+
+    component.checkOrientation();
+
+    // Ensure that window.addEventListener is called with the 'resize' event and the provided callback function
+    expect(addEventListenerSpy).toHaveBeenCalledWith('resize', jasmine.any(Function));
+
+    // You can also check if the callback function is correctly defined
+    const callbackFunction = addEventListenerSpy.calls.mostRecent().args[1] as EventListenerOrEventListenerObject;
+    expect(callbackFunction).toBeDefined();
+
+    // Optionally, you can simulate a 'resize' event to test if the callback is called
+    const event = new Event('resize');
+    window.dispatchEvent(event);
+    // Add expectations for any side effects of the callback function here
+  });
+
+  it('should call assignFormValue when event is an instance of NavigationEnd', () => {
+    spyOn(component, 'assignFormValue');
+
+    const navigationEndEvent = new NavigationEnd(1, 'url', 'urlAfterRedirects');
+
+    component.getFormDetails(navigationEndEvent);
+
+    // Ensure that assignFormValue is called when event is an instance of NavigationEnd
+    expect(component.assignFormValue).toHaveBeenCalled();
+  });
+
+  it('should not call assignFormValue when event is not an instance of NavigationEnd', () => {
+    spyOn(component, 'assignFormValue');
+
+    const nonNavigationEndEvent = {};
+
+    component.getFormDetails(nonNavigationEndEvent);
+
+    // Ensure that assignFormValue is not called when event is not an instance of NavigationEnd
+    expect(component.assignFormValue).not.toHaveBeenCalled();
   });
 });

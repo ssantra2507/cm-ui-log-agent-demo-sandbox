@@ -6,6 +6,7 @@ import {
   Dictionary,
   DictLookupParameters,
   DictLookupResults,
+  DictMaint,
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
@@ -85,6 +86,30 @@ export class DictionaryService {
       )
   }
 
+  /**Get new code
+   * @return HTTP get unique code generated for dictionary
+   */
+  public getAutoAssignCode(dictionary: Dictionary, fileManNo: number = 0): Observable<string> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.nextDictionaryCode(dictionary, fileManNo);
+  }
+
+  /**Cancel new generated code
+   * @return HTTP get unique code generated for dictionary
+   */
+  public cancelAutoAssignCode(dictionary: Dictionary, code: string, fileManNo: number = 0): Observable<string> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.cancelDictionaryCode(dictionary, code, fileManNo);
+  }
+
+  /**Save new dictionary entry
+   * @return HTTP get unique code generated for dictionary
+   */
+  public saveDictionaryEntry(dictionary: DictMaint, fileManNo: number = 0): Observable<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.saveDictionaryEntry(dictionary, fileManNo);
+  }
+
   /** Get Dictionary Lookup
    * @return HTTP get object containing dictionary items in User Fields
    */
@@ -129,5 +154,13 @@ export class DictionaryService {
    */
   public isDictionaryVersionOK(LFN: number, contextDate: string, dictionary: number = 20) {
     return this.apiCoreService.isDictionaryVersionOK(dictionary, LFN, contextDate);
+  }
+
+  /** hasAddOrEditPermission check if the user has permission to add or edit dictionary
+   * @param dictNum is dictionary code for which permission needs checking
+   */
+  public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.hasAddOrEditPermission(dictNum);
   }
 }

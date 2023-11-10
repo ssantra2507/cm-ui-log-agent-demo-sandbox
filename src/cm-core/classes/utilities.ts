@@ -1,6 +1,6 @@
 /* eslint-disable prefer-arrow/prefer-arrow-functions */
 import { Injectable } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
@@ -219,6 +219,9 @@ export class Utilities {
 
     if (field.hasError('invalidCacheCharacters')) {
       return 'Cannot contain ' + field.errors.invalidCacheCharacters;
+    }
+    if (field.hasError('invalidUrl')) {
+      return 'Invalid URL';
     }
 
     if (field.hasError('whitespace')) {
@@ -889,6 +892,26 @@ export class Utilities {
     return items.filter((x) => flag || x[propToCheck]);
   }
 
+  //method to clone FormControl creates new instance of form control
+  public static cloningFormControl(control: AbstractControl) {
+    if (control instanceof FormControl) {
+        return new FormControl(control?.value);
+    } else if (control instanceof FormGroup) {
+        const formgroupInstanceCopy = new FormGroup({});
+        const lengthofObjectControls = Object.keys(control.controls).length;
+        for(let i = 0; i < lengthofObjectControls; i++){
+          formgroupInstanceCopy.addControl(Object.keys(control.controls)[i], this.cloningFormControl(control.controls[Object.keys(control.controls)[i]]));
+        }
+        return formgroupInstanceCopy;
+    } else if (control instanceof FormArray) {
+        const formarrayInstanceCopy = new FormArray([]);
+        const lengthofControls = (control.controls).length;
+        for(let j = 0; j < lengthofControls; j++){
+          formarrayInstanceCopy.push(this.cloningFormControl((control.controls)[j]));
+        }
+        return formarrayInstanceCopy;
+    }
+  }
   /** Function to Validate URL passed as parameter
    * @param url can pass the url required for testing
    */

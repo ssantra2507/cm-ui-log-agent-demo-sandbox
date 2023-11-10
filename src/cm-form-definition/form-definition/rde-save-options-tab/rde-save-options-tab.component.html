@@ -6,11 +6,11 @@
   spellcheck="false"
   class="bg-alloy"
 >
-  <div class="col-lg-12 col-md-12 d-flex flex-column">
+  <div class="col-lg-12 col-md-12 d-flex flex-column" [ngClass]="{ 'pe-lg-2': isIOSDevice() }">
     <div class="pt-2 Subheading pb-1 p-3">Save message text</div>
     <div class="pe-2 pe-xl-2 pe-md-3 pe-sm-3 pl-md-3 pl-3 pb-3 pb-md-3">
       <cm-app-textarea-character-count
-        formControlName="textareaChar"
+        formControlName="RDESaveText"
         (updateCharCount)="updateCharCount($event)"
         (changed)="checkSpelling()"
         class="bg-white form-area br-1 px-0 p-relative col-lg-6"
@@ -30,19 +30,27 @@
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
-          [ngClass]="customLinkURL + (InvalidUrl && showError ? ' input-invalid' : ' linkInput')"
-          formControlName="URLinput"
-          label="URLinput"
+          [ngClass]="
+            customLinkURL +
+            (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true
+              ? ' input-invalid'
+              : ' linkInput')
+          "
+          formControlName="RDESaveLinkUrl"
+          label="RDESaveLinkUrl"
           placeholder="https://www.symplr.com"
           value=""
-          [setTooltip]="false"
-          (onblur)="showError = true"
           (onfocus)="showError = false"
+          (onblur)="showError = true"
+          [setTooltip]="false"
           maxlength="32767"
           [showMaxLengthError]="false"
         ></cm-text>
-        <span class="text-invalid-error position-absolute d-flex" *ngIf="InvalidUrl && showError">
-          <div class="invalid-text">{{ constantRDE?.invalidURL }}</div>
+        <span
+          class="text-invalid-error position-absolute d-flex"
+          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true"
+        >
+          {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
         </span>
         <div
           class="align-items-center checkbox-text fieldTab-custom-checkbox-style text-center"
@@ -56,7 +64,10 @@
               id="Append-Pt.name"
               [checked]="checkedCheckbox"
               (change)="checkbox($event)"
-              [disabled]="enableCheck"
+              [disabled]="
+                validationError(saveOptionForm?.get('RDESaveLinkUrl')) ||
+                saveOptionForm?.get('RDESaveLinkUrl').value === ''
+              "
             />
             <span class="pl-2 checkbox mb-0 mr-2" for="Append-Pt.name"></span>
             <div class="checkbox-label">Append patient name</div>
@@ -65,23 +76,30 @@
       </div>
 
       <div class="pt-4 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
-        <div [class]="enableCheck ? 'Subheading-disabled' : 'Subheading'" class="pb-1">Label</div>
+        <div
+          [class]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) ? 'Subheading-disabled' : 'Subheading'"
+          class="pb-1"
+        >
+          Label
+        </div>
         <cm-text
-          formControlName="Label"
-          label="Label"
+          formControlName="RDESaveLinkLabel"
+          label="RDESaveLinkLabel"
           placeholder=""
           value=""
-          [readonly]="enableCheck"
+          [readonly]="
+            validationError(saveOptionForm?.get('RDESaveLinkUrl')) || saveOptionForm?.get('RDESaveLinkUrl').value === ''
+          "
           [setTooltip]="false"
-          [ngClass]="validationError(saveOptionForm?.get('Label')) ? 'input-invalid' : 'linkInput'"
+          [ngClass]="validationError(saveOptionForm?.get('RDESaveLinkLabel')) ? 'input-invalid' : 'linkInput'"
           maxlength="32767"
           [showMaxLengthError]="false"
         ></cm-text>
         <span
           class="text-invalid-error-label d-flex position-absolute"
-          *ngIf="validationError(saveOptionForm?.get('Label'))"
+          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkLabel'))"
         >
-          <div>{{ validationError(saveOptionForm?.get('Label'), 'invalidCacheCharacters') }}</div>
+          <div>{{ validationError(saveOptionForm?.get('RDESaveLinkLabel'), 'invalidCacheCharacters') }}</div>
         </span>
       </div>
     </div>

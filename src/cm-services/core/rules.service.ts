@@ -805,6 +805,15 @@ export class RulesService {
             }
             break;
           }
+          case BaseFieldTypes.TextSingle: {
+           if (value && !isNaN(Date.parse(value))) {
+              value = new Date(value);
+            }
+           if (checkValue && !isNaN(Date.parse(checkValue))) {
+              checkValue = new Date(checkValue);
+            }
+            break;
+          }
         }
       }
       // set as undefined because Date and Moment compare will threat nulls undesirable ways.

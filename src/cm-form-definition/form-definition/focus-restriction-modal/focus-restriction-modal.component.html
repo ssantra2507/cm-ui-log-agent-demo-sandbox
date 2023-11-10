@@ -17,7 +17,7 @@
   </div>
   <form [formGroup]="modalForm">
     <div class="row my-3">
-      <div class="col-4 padding-left-zero">
+      <div class="col-4 ps-0">
         <label class="charcoal-text-color font-bold">Begin with</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
       </div>
@@ -25,7 +25,7 @@
         <label class="charcoal-text-color font-bold">Contains</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
       </div>
-      <div class="col-4 padding-right-zero font-bold">
+      <div class="col-4 pe-0 font-bold">
         <label class="charcoal-text-color">Search by</label>
         <select
           class="form-control form-select fs-md select-height"
@@ -62,8 +62,8 @@
               <div>{{ tableValue.Description }}</div>
             </td>
             <td *ngIf="securityCheck" class="text-center">
-              <sympl-icon-button name="si-edit si-sm"> </sympl-icon-button>
-              <div class="row-Edit">Edit</div>
+              <sympl-icon-button name="si-edit si-sm" (click)="editDictionaryEntry(tableValue)"> </sympl-icon-button>
+              <span class="row-Edit">Edit</span>
             </td>
           </tr>
         </ng-template>
@@ -84,18 +84,20 @@
         <div class="col-3 px-0 pt-3"></div>
         <div class="col-9 focus-text-right">
           <div class="row">
-            <div class="col-6 focus-text-right pl-0 pt-3 padding-right-zero">
+            <div class="col-6 focus-text-right px-0 pt-3">
               <sympl-tertiary-button
                 class="button-pad dictionary-button"
+                id="addToDictionary"
                 size="sm"
                 text="Add to dictionary"
                 icon=""
                 disabled="false"
                 *ngIf="securityCheck"
+                (click)="triggerModal()"
               >
               </sympl-tertiary-button>
             </div>
-            <div class="col-3 focus-text-right pl-0 pt-3 padding-right-zero">
+            <div class="col-3 focus-text-right px-0 pt-3">
               <sympl-secondary-button
                 class="button-pad secondary"
                 size="sm"
@@ -106,7 +108,7 @@
               >
               </sympl-secondary-button>
             </div>
-            <div class="col-3 focus-text-right pl-0 pt-3 padding-right-zero">
+            <div class="col-3 focus-text-right px-0 pt-3">
               <sympl-primary-button
                 size="sm"
                 text="Select"

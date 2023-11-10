@@ -1,0 +1,7 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.text-alloy-warning {
+    color: var(--alloy-alias-color-status-warning-default);
+}

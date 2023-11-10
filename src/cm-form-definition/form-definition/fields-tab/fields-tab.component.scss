@@ -18,7 +18,13 @@
     opacity: 0;
   }
 }
-
+.checkbox-input-style {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+input[type='checkbox'] {
+  accent-color: $checkbox-active-color;
+}
 .field-tab-wrapper {
   height: 100%;
   overflow: hidden;
@@ -290,6 +296,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .fieldTab-custom-checkbox-style {
   .checkboxinput input:checked ~ .checkbox {
     border: transparent !important;
+    line-height: 1.125rem;
   }
   .checkboxinput input:focus ~ .checkbox {
     border: 2px solid $checkbox-active-color;
@@ -386,9 +393,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .field-wrapper {
   height: calc(100vh - 24.18rem);
 }
-.field-wrapper-ipad {
-  height: calc(100vh - 26.18rem);
-}
 .field-wrapper-header-small {
   height: calc(100vh - 26.68rem);
 }
@@ -397,10 +401,13 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   height: calc(100vh - 29.12rem);
 }
 .field-wrapper-small-ipad {
-  height: calc(100vh - 31.06rem);
+  height: calc((var(--vh, 1vh) * 100) - 29.06rem);
 }
 .field-wrapper-header-ipad {
-  height: calc(100vh - 28.56rem);
+  height: calc((var(--vh, 1vh) * 100) - 26.56rem);
+}
+.field-wrapper-ipad {
+  height: calc((var(--vh, 1vh) * 100) - 24.18rem);
 }
 
 .reorderHandler {
@@ -419,6 +426,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
   .fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
     color: $table-row-border-color !important;
+    font-size: 1.188rem;
   }
 }
 

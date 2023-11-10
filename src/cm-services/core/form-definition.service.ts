@@ -6,6 +6,7 @@ import {
   FocusCriteriaDefn,
   FocusCriteriaDefnCheckName,
   RDEParameters,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { ExcludeGridFromListedResponseType, ExcludeList } from 'src/cm-model/form-definition';
@@ -196,5 +197,37 @@ export class FormDefinitionService {
   public ReturnMax(fieldsData) {
     const maxFieldID: number = fieldsData?.reduce((max, obj) => Math.max(max, obj?.FieldID ?? 0), 0);
     return maxFieldID + 1;
+  }
+
+  /**
+   * This method is used to update the form definition type
+   * @param functionCode : function code
+   * @param formResData: form resposne data
+   */
+
+  public getFormDefinitionType(functionCode: string, formResData?) {
+    let formDefinitionType: string;
+    switch (functionCode) {
+      case MidasFunctions.RDEDR:
+      case MidasFunctions.RDEDRI: {
+        formDefinitionType = 'Risk';
+        break;
+      }
+      case MidasFunctions.RDEEHE:
+      case MidasFunctions.RDEEHEI: {
+        formDefinitionType = 'Employee Health';
+        break;
+      }
+      case MidasFunctions.RDEDPI:
+      case MidasFunctions.RDEDP: {
+        formDefinitionType = 'Patient Relations';
+        break;
+      }
+    }
+
+    if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
+      formDefinitionType = formResData.Type;
+    }
+    return formDefinitionType;
   }
 }

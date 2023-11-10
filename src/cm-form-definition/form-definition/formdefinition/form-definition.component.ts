@@ -83,7 +83,7 @@ export class FormDefinitionComponent
   public isEdit: boolean;
   /** isEditBInfo to check the for is edit mode or create mode */
   public isEditBInfo: boolean = false;
-  public defaultPromptWidth: number;
+  public PromptColumnWidth: number = 120;
   public fieldsTabData;
   public rdesaveOptionsData: {};
   /**type will find the form type eg: encounter,patient */
@@ -99,8 +99,12 @@ export class FormDefinitionComponent
   public authentication: boolean = false;
   public displayDeactivatedItems: boolean = false;
   public preview: boolean = false;
-  public allowLoadFromLastEntry: boolean = false;
-  public focusRestriction: DictTerm;
+  public AllowLoadFromLastEntry: boolean = false;
+  public FocusRestriction: DictTerm = {
+    OID: 0,
+    Name: '',
+    Code: '',
+  };
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
@@ -124,6 +128,7 @@ export class FormDefinitionComponent
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
+  public txtareaQualifying = 'textarea-comment';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -169,7 +174,8 @@ export class FormDefinitionComponent
     private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
-    private rdeService: RdeService
+    public rdeService: RdeService,
+    private elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -235,6 +241,8 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
+    const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+    this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
     this.checkOrientation();
   }
 
@@ -279,7 +287,10 @@ export class FormDefinitionComponent
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
     const FDOptions = new Array();
-    this.assignTypeforRDE(this.functionCode);
+    const updatedDefType = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
+    if (updatedDefType) {
+      this.deftype = updatedDefType;
+    }
     if (this.deftype) {
       FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
@@ -320,26 +331,6 @@ export class FormDefinitionComponent
     }
   }
 
-  protected assignTypeforRDE(functionCode: string): void {
-    switch (functionCode) {
-      case MidasFunctions.RDEDR:
-      case MidasFunctions.RDEDRI: {
-        this.deftype = 'Risk';
-        break;
-      }
-      case MidasFunctions.RDEEHE:
-      case MidasFunctions.RDEEHEI: {
-        this.deftype = 'Employee Health';
-        break;
-      }
-      case MidasFunctions.RDEDPI:
-      case MidasFunctions.RDEDP: {
-        this.deftype = 'Patient Relations';
-        break;
-      }
-    }
-  }
-
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner.show();
@@ -347,7 +338,14 @@ export class FormDefinitionComponent
       (response: FocusCriteriaDefn) => {
         if (response) {
           const storedData = this.getStoredData();
-          this.assignTypeforRDE(this.functionCode);
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          storedData
+            ? ''
+            : ((this.fieldsTabData = response?.Criteria),
+              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
+
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
           } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
@@ -359,9 +357,6 @@ export class FormDefinitionComponent
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
-          this.defaultPromptWidth = response.PromptColumnWidth;
-          this.allowLoadFromLastEntry = response.AllowLoadFromLastEntry;
-          this.focusRestriction = response.FocusRestriction;
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
@@ -381,12 +376,16 @@ export class FormDefinitionComponent
             this.qualifyingCriteria = response?.QualifyingCriteria;
             this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
             this.rdesaveOptionsData = {
-              URLinput: response?.RDESaveLinkUrl,
-              Label: response?.RDESaveLinkLabel,
+              RDESaveLinkUrl: response?.RDESaveLinkUrl,
+              RDESaveLinkLabel: response?.RDESaveLinkLabel,
               RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-              textareaChar: response?.RDESaveText,
-              appendCheckbox: response?.RDESaveLinkPtName,
+              RDESaveText: response?.RDESaveText,
+              RDESaveLinkPtName: response?.RDESaveLinkPtName,
             };
+            /**Form Tab Related Data */
+            this.FocusRestriction = response.FocusRestriction;
+            this.PromptColumnWidth = response.PromptColumnWidth;
+            this.AllowLoadFromLastEntry = response.AllowLoadFromLastEntry;
           }
           this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
           if (this.isEdit) {
@@ -407,7 +406,7 @@ export class FormDefinitionComponent
   togglePreviewClass(className) {
     this.formDefinitionService.updateClassNameprev(className);
   }
-  txtareaQualifying = 'textarea-comment';
+
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     this.fieldsTabData.forEach((data) => {
@@ -422,7 +421,7 @@ export class FormDefinitionComponent
     }
     this.draft = this.theForm.value.draft;
     this.authentication = this.theForm.value.authentication;
-    this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
+    this.displayDeactivatedItems = this.theForm.getRawValue()?.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
     this.isEditBInfo = false;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
@@ -497,6 +496,19 @@ export class FormDefinitionComponent
       qualifyingTab: this.fb.group({
         qualifyingCriteria: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)]],
       }),
+      PromptColumnWidth: new FormControl(120, [
+        this.customValidators.noInvalidCacheCharacters(),
+        this.customValidators.positiveNumeric(1, 999),
+        Validators.required,
+        Validators.min(1), // Only positive numbers allowed
+        Validators.max(999), // Max length of 3 digits
+      ]),
+      AllowLoadFromLastEntry: new FormControl(false),
+      FocusRestriction: new FormGroup({
+        Code: new FormControl(''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+      }),
     });
   }
 
@@ -545,6 +557,9 @@ export class FormDefinitionComponent
         this.rdesaveOptionsData = storedData.rdeSaveOptions;
         this.qualifyingCriteria = storedData.qualifyingCriteria;
         this.displayDeactivatedItems = storedData.displayDeactivatedItems;
+        this.PromptColumnWidth = storedData.PromptColumnWidth;
+        this.AllowLoadFromLastEntry = storedData.AllowLoadFromLastEntry;
+        this.FocusRestriction = storedData.FocusRestriction;
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -560,7 +575,7 @@ export class FormDefinitionComponent
       this.episodeOID = Number(parameters.EpisodeOID);
     }
     if (this.functionCode) {
-      this.assignTypeforRDE(this.functionCode);
+      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
     }
     this.updateMyFooter({
       componentKey:
@@ -677,6 +692,9 @@ export class FormDefinitionComponent
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       displayDeactivatedItems: this.displayDeactivatedItems,
+      FocusRestriction: this.theForm?.getRawValue()?.FocusRestriction,
+      AllowLoadFromLastEntry: this.theForm?.getRawValue()?.AllowLoadFromLastEntry,
+      PromptColumnWidth: this.theForm?.getRawValue()?.PromptColumnWidth,
     };
   }
 
@@ -776,9 +794,11 @@ export class FormDefinitionComponent
   }
 
   //** This function toggles class(if needed) when we change orientation of Ipad */
-  private checkOrientation(): void {
+  public checkOrientation(): void {
     const orientationChange = () => {
-      this.ToggleFormClass(0);
+      const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+      this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
+      this.ToggleFormClass(true);
     };
     window.addEventListener('resize', orientationChange);
   }

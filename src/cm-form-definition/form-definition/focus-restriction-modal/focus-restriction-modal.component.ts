@@ -1,11 +1,15 @@
 import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
-import { BsModalRef } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
 import { debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { AuthenticationService, DictionaryService } from 'src/cm-services/public-api';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { Dictionary } from 'projects/cm-midas-api';
+import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
+import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
 
 @Component({
   selector: 'cm-app-focus-restriction-modal',
@@ -20,7 +24,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
   ];
-  protected tableData: DictLookupResults[];
+  public tableData: DictLookupResults['Results'][];
   protected noRecord: boolean;
   protected selectedRowValue;
   protected selectedField;
@@ -29,16 +33,17 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   protected containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
   protected modalForm: FormGroup;
-  protected securityCheck: boolean;
+  public securityCheck: boolean = false;
   private subSink = new SubSink();
 
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
-    private authenticationService: AuthenticationService
+    private modalService: BsModalService
   ) {}
 
   ngOnInit() {
+    this.disableEditMode();
     this.modalForm = new FormGroup({
       Begin: new FormControl(),
       contains: new FormControl(),
@@ -78,7 +83,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe();
-    this.securityCheck = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('FD', true, false, false);
   }
 
   private buildSearchValue(): string {
@@ -143,5 +147,52 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subSink.unsubscribe();
+  }
+
+  public triggerModal(): void {
+    this.close();
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: ADD_TITLE,
+        restrictionData: {
+          desc: '',
+          code: '',
+          OID: 0
+        },
+        dictionaryType: Dictionary.FocusRestriction105,
+        dictionaryName: DICTIONARY_NAME
+      },
+      'focus-restriction-inner-modal'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.subscribe();
+  }
+
+  public editDictionaryEntry(dictionaryData): void {
+    this.close();
+    const modalOptions = Utilities.getModalOptions(
+      {
+        title: EDIT_TITLE,
+        restrictionData: {
+          desc: dictionaryData.Description,
+          code: dictionaryData.Code,
+          OID: dictionaryData.OID
+          },
+        inEditMode: true,
+        dictionaryType: Dictionary.FocusRestriction105,
+        dictionaryName: DICTIONARY_NAME
+      },
+      'focus-restriction-inner-modal'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHidden.subscribe();
+  }
+
+  private disableEditMode(): void {
+    this.subSink.sink = this.dictionaryService.hasAddOrEditPermission(Dictionary.FocusRestriction105).subscribe((allowed: boolean) => {
+      this.securityCheck = allowed;
+    });
   }
 }

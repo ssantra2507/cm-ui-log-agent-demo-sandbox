@@ -1,4 +1,4 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -9,9 +9,12 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formName: string;
   encounterOID: number;
   fielDataTable: [{}];
-  rdeSaveOptions: [{}];
+  rdeSaveOptions: {};
   qualifyingCriteria?: string;
   displayDeactivatedItems?: boolean;
+  FocusRestriction: DictTerm;
+  PromptColumnWidth: number;
+  AllowLoadFromLastEntry: boolean;
 }
 
 export enum UFDTabs {
@@ -61,6 +64,21 @@ export enum FieldSubTabsUFD {
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
 }
 export enum FieldSubTabsRDE {
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout',
+  'CHECKBOX' = 'Instructions|Prompt|Layout',
+  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
+  'COMMENTS' = 'Instructions|Prompt|Layout',
+  'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
+  'DATE' = 'Instructions|Prompt|Layout',
+  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
+  'GRID' = 'Prompt|Layout',
+  'GROUP' = 'Layout',
+  'HTML CODE' = 'HTML|Layout',
+  'IMAGE' = 'Image|Layout',
+  'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
   'NUMERIC' = 'Instructions|Prompt|Layout',
   'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
@@ -68,7 +86,7 @@ export enum FieldSubTabsRDE {
   'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SPACE' = 'Layout',
   'TAB' = 'Prompt|Layout',
-  'TEXT' = 'Instructions|Prompt|Layout',
+  'TEXT' = 'Text|Instructions|Prompt|Layout',
   'TIME' = 'Instructions|Prompt|Layout',
   'WORD PROCESSING' = 'Instructions|Prompt|Layout',
   'YES/NO' = 'Instructions|Prompt|Layout',
@@ -76,26 +94,9 @@ export enum FieldSubTabsRDE {
   'YES/NO/NA/BLANK' = 'Instructions|Prompt|Layout',
   'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout',
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout',
-  'CHECKBOX' = 'Instructions|Prompt|Layout',
-  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
-  'COMMENTS' = 'Instructions|Prompt|Layout',
-  'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
-  'DATE' = 'Instructions|Prompt|Layout',
-  'DROP DOWN SINGLE SELECT' = 'Instructions|Prompt|Layout',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
-  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
-  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
-  'GRID' = 'Prompt|Layout',
-  'GROUP' = 'Layout',
-  'HTML CODE' = 'HTML|Layout',
-  'IMAGE' = 'Image|Layout',
-  'LABEL' = 'Label|Prompt|Layout',
-  'MULTI-TEXT' = 'Instructions|Prompt|Layout',
-  'SET' = 'Instructions|Prompt|Layout',
 }
 export enum FocusSubTabProcess {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Lookup',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Lookup',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Lookup',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Lookup',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -128,7 +129,7 @@ export enum FocusSubTabProcess {
 }
 
 export enum FocusSubTabPatient {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -161,7 +162,7 @@ export enum FocusSubTabPatient {
 }
 
 export enum FocusSubTabEncounter {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -192,6 +193,15 @@ export enum FocusSubTabEncounter {
   'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout|Explorer',
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
+
+export const responseTypeSubTabCommonConfig = {
+  FieldSubTabsUFD,
+  FieldSubTabsRDE,
+  FocusSubTabProcess,
+  FocusSubTabPatient,
+  FocusSubTabEncounter,
+};
+
 export enum FDTabs {
   'Fields',
   'Rules',
