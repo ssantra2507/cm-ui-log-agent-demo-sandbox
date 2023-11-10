@@ -1,4 +1,4 @@
-import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -11,9 +11,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   fielDataTable: [{}];
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
-  FocusRestriction: DictTerm;
-  PromptColumnWidth: number;
-  AllowLoadFromLastEntry: boolean;
+  forms: {};
 }
 
 export enum UFDTabs {
@@ -336,3 +334,53 @@ export const RDEFormTypeWithMandatory = {
   RDEDP: 36,
   RDEEHE: 40,
 };
+export enum FocusFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  qualifyingTab,
+  formTab,
+}
+export enum UFFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  formTab,
+}
+export enum RDEFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  qualifyingTab,
+  formTab,
+  rdeSaveOptions,
+}
+export const GetFocusFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      qualifyingTab: FocusFormDefinitionTabs.qualifyingTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+    },
+  };
+};
+export const GetUFFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: UFFormDefinitionTabs.fieldsTab,
+      rulesTab: UFFormDefinitionTabs.rulesTab,
+      formTab: UFFormDefinitionTabs.formTab,
+    },
+  };
+};
+export const GetRDEFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      qualifyingTab: FocusFormDefinitionTabs.qualifyingTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+      rdeSaveOptions: RDEFormDefinitionTabs.rdeSaveOptions,
+    },
+  };
+};
+
+export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD'];
