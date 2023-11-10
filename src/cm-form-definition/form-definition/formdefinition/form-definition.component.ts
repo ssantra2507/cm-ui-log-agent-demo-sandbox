@@ -15,7 +15,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE, placeHolderText } from 'src/cm-core/classes/constant';
+import { constantRDE, placeHolderText, quickMenu } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -816,10 +816,10 @@ export class FormDefinitionComponent
     };
     window.addEventListener('resize', orientationChange);
   }
-  setHeaderMenuItems() {
-    return this.formDefinitionService.setHeaderMenuItems();
+  setHeaderItems() {
+    return this.formDefinitionService.setHeaderItems();
   }
-  onHeaderMenuClick(menuItemKey): void {
+  onHeaderMenu(menuItemKey): void {
     switch (menuItemKey.detail) {
       case 'View qualifying criteria':
         //open model pop up
@@ -831,7 +831,7 @@ export class FormDefinitionComponent
   openQCModal() {
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
-        title: 'Qualifying criteria for ' + this.name,
+        title: quickMenu.qcDisplay + this.name,
         FocusID: this.formOID,
       },
       'qualifying-criteria-modal'

@@ -89,9 +89,9 @@
                   <div class="quick-action-menu px-2 col-auto">
                     <!-- <i class="si-more-horizontal alloyMenu-More"></i> -->
                     <sympl-quick-menu
-                      [items]="setHeaderMenuItems()"
+                      [items]="setHeaderItems()"
                       directional-hint="bottom-end"
-                      (selected)="onHeaderMenuClick($event); ellipseClick = true"
+                      (selected)="onHeaderMenu($event)"
                     >
                     </sympl-quick-menu>
                   </div>
@@ -136,9 +136,9 @@
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
                     <!-- <i class="si-more-horizontal alloyMenu-More"></i> -->
                     <sympl-quick-menu
-                      [items]="setHeaderMenuItems()"
+                      [items]="setHeaderItems()"
                       directional-hint="bottom-end"
-                      (selected)="onHeaderMenuClick($event); ellipseClick = true"
+                      (selected)="onHeaderMenu($event)"
                     >
                     </sympl-quick-menu>
                   </div>

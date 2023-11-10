@@ -45,6 +45,6 @@ describe('QualifyingCreteriaModalComponent', () => {
     component.ngOnInit();
     expect(modalSpy).toHaveBeenCalled();
     tick();
-    expect(component.QCText.value).toBe('testdata');
+    expect(component.QCText).toBe('testdata');
   }));
 });

@@ -750,7 +750,7 @@ describe('FormDefinitionComponent', () => {
   it('Switch case for Header Menu', () => {
     const itemKey = { detail: 'View qualifying criteria' };
     const componentSpy = spyOn(component, 'openQCModal').and.callFake(() => null);
-    component.onHeaderMenuClick(itemKey);
+    component.onHeaderMenu(itemKey);
     expect(componentSpy).toHaveBeenCalled();
   });
 

@@ -230,7 +230,7 @@ export class FormDefinitionService {
     }
     return formDefinitionType;
   }
-  public setHeaderMenuItems() {
+  public setHeaderItems() {
     return [
       {
         text: 'Deactivate form',
