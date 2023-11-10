@@ -79,7 +79,8 @@
                 appLongPress
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(Name)"
+                [isDisabled]="disableTooltip(Name) && focusTooltip(Name) ? true : false"
+                (touchend)="focusTooltip(Name)"
                 [ngClass]="setClassUpdate(definitionGridData)"
                 [id]="'cm_criteria' + index"
                 #Name

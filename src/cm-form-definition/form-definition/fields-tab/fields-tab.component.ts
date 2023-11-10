@@ -1202,4 +1202,12 @@ export class FieldsTabComponent
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
     }
   }
+  focusTooltip(selectedElement): boolean {
+    let isFocused = false;
+    if (!this.disableTooltip(selectedElement)) {
+      return isFocused;
+    } else {
+      return true;
+    }
+  }
 }
