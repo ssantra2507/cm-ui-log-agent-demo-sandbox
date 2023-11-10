@@ -22,8 +22,12 @@
   width: 0.875rem;
   height: 0.875rem;
 }
+
 input[type='checkbox'] {
   accent-color: $checkbox-active-color;
+}
+input[type='checkbox']:disabled {
+  background-color: $disabledgrey !important;
 }
 .field-tab-wrapper {
   height: 100%;
