@@ -1203,11 +1203,6 @@ export class FieldsTabComponent
     }
   }
   focusTooltip(selectedElement): boolean {
-    let isFocused = false;
-    if (!this.disableTooltip(selectedElement)) {
-      return isFocused;
-    } else {
-      return true;
-    }
+    return this.disableTooltip(selectedElement) ? true : false;
   }
 }
