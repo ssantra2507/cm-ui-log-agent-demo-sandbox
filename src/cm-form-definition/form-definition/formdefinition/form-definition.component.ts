@@ -317,10 +317,8 @@ export class FormDefinitionComponent
   public saveForm(): void {
     this.closeEvent = 'Save';
     this.saveClicked = true;
-    this.rulesService.setValidationDisplayStatus(true);
-    this.rulesService.setclikedsaveformStatus(true);
-    this.invalidTabAndFields.clear();
-    if (this.theForm.valid && !this.isLoading) {
+    this.invalidTabAndFields?.clear();
+    if (this.theForm?.valid && !this.isLoading) {
       /**
        * Build Save form
        * Save and continue/Close Logic
@@ -328,7 +326,7 @@ export class FormDefinitionComponent
       /** Build data for save method */
       this.theData = {
         OID: this.formOID,
-        Name: this.theForm.value.name,
+        Name: this.theForm?.getRawValue()?.name,
         Criteria: this.theForm?.getRawValue()?.fieldsTab,
         QualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       };
