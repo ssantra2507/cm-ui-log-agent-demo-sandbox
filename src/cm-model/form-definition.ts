@@ -11,6 +11,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   fielDataTable: [{}];
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
+  displayDeactivatedItems?: boolean;
   FocusRestriction: DictTerm;
   PromptColumnWidth: number;
   AllowLoadFromLastEntry: boolean;
