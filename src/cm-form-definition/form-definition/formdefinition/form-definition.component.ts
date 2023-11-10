@@ -796,17 +796,16 @@ export class FormDefinitionComponent
         //open model pop up
         this.openQCModal();
     }
-    //this.nameFieldValue(menuItemKey.detail);
     return;
   }
 
   openQCModal() {
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
       {
-        title: 'Focus qualifying criteria',
+        title: 'Qualifying criteria for ' + this.name,
         FocusID: this.formOID,
       },
-      'modal-dialog-centered'
+      'qualifying-criteria-modal'
     );
     modalOptions.ignoreBackdropClick = false;
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);

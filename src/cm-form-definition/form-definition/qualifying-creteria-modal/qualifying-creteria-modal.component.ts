@@ -1,5 +1,6 @@
-import { Component, Input, OnInit } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { Component, OnInit } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusService } from 'src/cm-services/core/focus.service';
 
 @Component({
@@ -8,22 +9,19 @@ import { FocusService } from 'src/cm-services/core/focus.service';
   styleUrls: ['./qualifying-creteria-modal.component.scss'],
 })
 export class QualifyingCreteriaModalComponent implements OnInit {
-  // public QCModalForm: UntypedFormGroup;
-  // QCText: FormGroup = new FormGroup({ NewComment: new FormControl['']() });
-
-  QCText: FormControl = new FormControl('');
-  FocusID: number;
+  QCText: FormControl = new FormControl('No text on file.');
+  public FocusID: number;
   public title: string = 'Focus qualifying criteria';
-  constructor(private QCService: FocusService) {}
+  constructor(private QCService: FocusService, protected modalService: BsModalService) {}
 
   ngOnInit(): void {
     if (this.FocusID) {
-      //this.QCService?.fetchQCData(this.FocusID).subscribe((qc) => this.QCText.get('NewComment').setValue(qc));
-      this.QCService?.fetchQCData(this.FocusID)?.subscribe((qc) => this.QCText?.setValue(qc));
+      this.QCService?.fetchQCData(this.FocusID)?.subscribe((qc) => {
+        if (qc) this.QCText?.setValue(qc);
+      });
     }
   }
   public closeModal(): void {
-    // this.modalService.hide(QualifyingCreteriaModalComponent, modalOptions);
+    this.modalService.hide();
   }
-  loadHelpDocument() {}
 }

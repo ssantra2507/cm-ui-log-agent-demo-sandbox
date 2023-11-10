@@ -50,6 +50,7 @@ import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
+import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -579,5 +580,28 @@ describe('FormDefinitionComponent', () => {
       expect(component.containerClass).toBe('container-height');
       expect(component.fieldClass).toBe('field-wrapper');
     });
+  });
+
+  it('Switch case for Header Menu', () => {
+    const itemKey = { detail: 'View qualifying criteria' };
+    const componentSpy = spyOn(component, 'openQCModal').and.callFake(() => null);
+    component.onHeaderMenuClick(itemKey);
+    expect(componentSpy).toHaveBeenCalled();
+  });
+
+  it('Open QC Modal to fetch data', () => {
+    component.formOID = 123;
+    component.name = 'test';
+    const modalService = fixture.debugElement.injector.get(BsModalService);
+    const modalSpy = spyOn(modalService, 'show').and.callThrough();
+    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: 'Qualifying criteria for ' + 'test',
+        FocusID: 123,
+      },
+      'qualifying-criteria-modal'
+    );
+    component.openQCModal();
+    expect(modalSpy).toHaveBeenCalledWith(QualifyingCreteriaModalComponent, modalOptions);
   });
 });

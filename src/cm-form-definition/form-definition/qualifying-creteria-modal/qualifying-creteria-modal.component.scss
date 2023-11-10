@@ -1,5 +1,11 @@
-.disable-outline {
-  outline: none;
-  border-radius: unset !important;
-  box-shadow: unset !important;
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.layout-textarea {
+  height: 35.6rem;
+  border-bottom: solid 2px $border-color !important;
+}
+.scrollbar {
+  overflow: -moz-scrollbars-vertical;
 }
