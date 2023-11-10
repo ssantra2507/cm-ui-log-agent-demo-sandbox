@@ -344,22 +344,22 @@ export class FormDefinitionComponent
     this.isExistingFormName = true;
   }
   ValidateFormName() {
-    this.subSink.sink = this.formDefinitionService.isRdeFormExist(this.theForm.value.name).subscribe((response) => {
-      if (response.IsDuplicate && this.isExistingFormName) {
-        this.isDuplicateName = true;
-        const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-        this.renderer?.selectRootElement(InputField)?.focus();
-        this.NotDuplicateFormName = this.theForm.value.name;
-        if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-          this.DuplicateErrorMessage =
-            this.theForm.value.name + ' ' + this.constantFocusDefinition.duplicateFocusDefinitionEntryMsg;
+    if (this.NotDuplicateFormName !== this.theForm.value.name)
+      this.subSink.sink = this.formDefinitionService.isRdeFormExist(this.theForm.value.name).subscribe((response) => {
+        if (response.IsDuplicate && this.isExistingFormName) {
+          this.isDuplicateName = true;
+          const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+          this.renderer?.selectRootElement(InputField)?.focus();
+          if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+            this.DuplicateErrorMessage =
+              this.theForm.value.name + ' ' + this.constantFocusDefinition.duplicateFocusDefinitionEntryMsg;
+          } else {
+            this.DuplicateErrorMessage = this.theForm.value.name + ' ' + this.constantRDE.DuplicateMessage;
+          }
         } else {
-          this.DuplicateErrorMessage = this.theForm.value.name + ' ' + this.constantRDE.DuplicateMessage;
+          this.isDuplicateName = false;
         }
-      } else {
-        this.isDuplicateName = false;
-      }
-    });
+      });
   }
 
   /** get form value from backend  */
@@ -424,6 +424,7 @@ export class FormDefinitionComponent
           }
           this.spinner.hide();
         }
+        this.NotDuplicateFormName = response.Name;
       },
       (err) => {
         this.spinner.hide();
@@ -456,7 +457,7 @@ export class FormDefinitionComponent
     this.preview = this.theForm.value.preview;
     this.ValidateFormName();
     this.subSink.sink = this.formDefinitionService.isRdeFormExist(this.theForm.value.name).subscribe((response) => {
-      if ((response.IsDuplicate && this.isExistingFormName) || response.IsDuplicate) {
+      if (response.IsDuplicate && this.isExistingFormName && this.NotDuplicateFormName !== this.theForm.value.name) {
         this.isEditBInfo = true;
       } else {
         this.isEditBInfo = false;
