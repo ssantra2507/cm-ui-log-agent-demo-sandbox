@@ -42,7 +42,7 @@ import { Subscription, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
-import { FormArray, FormGroup } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
 
@@ -74,7 +74,7 @@ export class FieldsTabComponent
   @ViewChild('datatable') pTable: Table;
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
-  @ViewChild('menu') public menu;
+  @ViewChild('menu') public menu: ElementRef;
   @ViewChild('tableDrag') FormsTable: Table;
   @ViewChild('memberDrop') memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
@@ -122,7 +122,8 @@ export class FieldsTabComponent
     private fieldTabService: FieldTabService,
     private rdeService: RdeService,
     public renderer: Renderer2,
-    public elementRef: ElementRef
+    public elementRef: ElementRef,
+    private cdr: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -216,14 +217,7 @@ export class FieldsTabComponent
   }
 
   cloneRow(rowIndex, definitionGridData) {
-    const index = rowIndex <= 1 ? 0 : rowIndex - 1;
-    const InputField = this.elementRef?.nativeElement?.querySelector(
-      `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-    );
-    if (InputField !== null) {
-      this.renderer?.selectRootElement(InputField)?.focus();
-    }
-
+    this.contextMenuOpen(rowIndex);
     let newData = Object.assign({}, definitionGridData);
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
@@ -233,12 +227,47 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
     this.ClonerowFunctionality(rowIndex, nextIndex);
+    //Added a delay so that the new row can be rendered
     rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    this.delaySubscriptions = of({})
+      .pipe(delay(0))
+      .subscribe(() => {
+        this.newRowAdd = true;
+        const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+          '#cm_criteria' + nextIndex
+        );
+        if (firstInvalidControl) {
+          firstInvalidControl?.click();
+          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+          this.delaySubscriptions = of({})
+            .pipe(delay(5))
+            .subscribe(() => {
+              firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+              const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+                '#cm_criteria_edit' + nextIndex
+              );
+              InputFocus?.focus();
+            });
+        }
+      });
+    this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
-    this.cloneRowvar = true;
+    this.newRowAdded = true;
   }
-
+  contextMenuOpen(index) {
+    const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria' + index);
+    if (firstInvalidControl) {
+      firstInvalidControl?.click();
+      this.delaySubscriptions = of({})
+        .pipe(delay(0))
+        .subscribe(() => {
+          firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+          const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector('#cm_criteria_edit' + index);
+          InputFocus?.focus();
+        });
+    }
+  }
   ngAfterContentChecked() {
     if (this.isTabDevice) {
       if (this.newRowAdded) {
@@ -279,6 +308,12 @@ export class FieldsTabComponent
    * This method is used to get the value of new copied Row and update the rowCounter.
    */
   ClonerowFunctionality(rowIndex, nextIndex) {
+    if (
+      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
+      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
+    ) {
+      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
+    }
     // Get current counter for this row
     const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
     // Use a regular expression to check if fieldName ends with 2 digits
@@ -302,28 +337,8 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(copyrow);
-
-    if (
-      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
-      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
-    ) {
-      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
-    }
-    //Added a delay so that the new row can be rendered
-
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-    of({})
-      .pipe(
-        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-      )
-      .subscribe(() => {
-        if (this.isTabDevice) {
-          this.newRowAdd = false;
-        }
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${rowIndex + 2}) td.p-criteria`);
-        (specificRow as HTMLElement)?.click();
-      });
   }
+
   removeRow(rowIndex) {
     this.fieldsTab?.removeAt(rowIndex);
     this.unselected();
@@ -455,47 +470,32 @@ export class FieldsTabComponent
   private isChild(selectedField): boolean {
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
-  private setActiveChekBoxStatus(selectedField, checkBoxValue) {
-    this.fieldsTab?.controls?.forEach((rowData, index) => {
+  private setActiveChekBoxStatus(selectedField: AbstractControl, checkBoxValue: boolean, childStatus: boolean = false) {
+    this.fieldsTab?.controls?.forEach((rowData) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
       ) {
         rowData?.get('Active')?.setValue(checkBoxValue);
-        if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
+        if (childStatus) {
+          rowData?.get('Active')?.enable();
+          rowData?.get('Active')?.setValue(false);
+        } else if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
           rowData?.get('Active')?.disable();
         } else {
           rowData?.get('Active')?.enable();
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
-            this.makeCheckboxEnable(rowData, index);
+            this.setActiveChekBoxStatus(rowData, checkBoxValue, true);
           } else {
             this.selectDeselectActiveItem(rowData, true);
           }
         }
       }
-      if (
-        rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
-        rowData?.get('MemberOf')?.get('Name')?.value !== selectedField?.value?.Criteria &&
-        !this.isParentDeactivated(rowData) &&
-        !this.isActiveDisabled(rowData)
-      ) {
-        if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
-          this.makeCheckboxEnable(rowData, index);
-        } else {
-          rowData?.get('Active')?.enable();
-        }
-      }
     });
   }
-  makeCheckboxEnable(selectedRow, selectedIndex) {
-    this.fieldsTab?.controls?.forEach((rowData, index) => {
-      if (rowData?.get('Criteria')?.value !== selectedRow?.get('Criteria')?.value && index < selectedIndex) {
-        rowData?.get('Active')?.enable();
-      }
-    });
-  }
+
   updateFieldMemberOfListData(newMemberOfName: string = null) {
     this.memberoFList = [];
     const memberOfData = newMemberOfName !== null ? this.fieldsTab?.value : this.fieldsData;
@@ -1160,6 +1160,11 @@ export class FieldsTabComponent
       this.selectDeselectActiveItem(selectedField, true);
     }
   }
+
+  get isMenuVisible() {
+    return this.menuHide;
+  }
+
   menuDropDownHide(elementKey) {
     if (elementKey === 'menu') {
       if (this.memberDrop) {
@@ -1169,6 +1174,11 @@ export class FieldsTabComponent
         this.responseTypeDrop.hide();
       }
     } else {
+      if (!this.menu.nativeElement.hidden) {
+        this.menuHide = false;
+        this.cdr.detectChanges();
+        console.log(this.menu);
+      }
       if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
         this.responseTypeDrop.hide();
       } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
@@ -1215,7 +1225,7 @@ export class FieldsTabComponent
           const InputField = this.elementRef?.nativeElement?.querySelector(
             `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
           );
-          this.renderer?.selectRootElement(InputField)?.focus();
+          if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
         if (this.isTabDevice) {
           const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');

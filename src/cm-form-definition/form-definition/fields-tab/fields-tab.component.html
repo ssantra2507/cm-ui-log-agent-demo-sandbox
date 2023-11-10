@@ -81,6 +81,7 @@
                 [container]="isTabDevice ? null : 'body'"
                 [isDisabled]="disableTooltip(Name)"
                 [ngClass]="setClassUpdate(definitionGridData)"
+                [id]="'cm_criteria' + index"
                 #Name
               >
                 <span>
@@ -99,6 +100,7 @@
                         (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
+                        [id]="'cm_criteria_edit' + index"
                       />
                       <span
                         *ngIf="definitionGridData?.get('Criteria')?.invalid"
@@ -274,7 +276,7 @@
                 <sympl-quick-menu
                   [target]="contextMenuTarget"
                   #menu
-                  [visible]="menuHide"
+                  [visible]="isMenuVisible"
                   [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
