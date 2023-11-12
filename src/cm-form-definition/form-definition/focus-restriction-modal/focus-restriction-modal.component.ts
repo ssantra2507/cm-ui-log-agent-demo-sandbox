@@ -35,7 +35,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   protected modalForm: FormGroup;
   public securityCheck: boolean = false;
   private subSink = new SubSink();
-  protected isRowSelectedCheck:boolean = true;
   
   constructor(
     private dictionaryService: DictionaryService,
