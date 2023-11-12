@@ -10,12 +10,12 @@ import {
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE, placeHolderText } from 'src/cm-core/classes/constant';
+import { constantRDE, placeHolderText, quickMenu } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -51,6 +51,7 @@ import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
+import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -173,6 +174,7 @@ export class FormDefinitionComponent
     private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
+    private focusResInnerRef: BsModalRef,
     public rdeService: RdeService,
     private elementRef: ElementRef
   ) {
@@ -813,5 +815,28 @@ export class FormDefinitionComponent
       this.ToggleFormClass(true);
     };
     window.addEventListener('resize', orientationChange);
+  }
+  setHeaderItems() {
+    return this.formDefinitionService.setHeaderItems();
+  }
+  onHeaderMenu(menuItemKey): void {
+    switch (menuItemKey.detail) {
+      case 'View qualifying criteria':
+        //open model pop up
+        this.openQCModal();
+    }
+    return;
+  }
+
+  openQCModal() {
+    const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
+      {
+        title: quickMenu.qcDisplay + this.name,
+        FocusID: this.formOID,
+      },
+      'qualifying-criteria-modal'
+    );
+    modalOptions.ignoreBackdropClick = false;
+    this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
   }
 }
