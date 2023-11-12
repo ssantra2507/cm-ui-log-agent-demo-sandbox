@@ -168,4 +168,38 @@
       background-color: $alloyMenuhoverColor !important;
     }
   }
+
+  .focus-restr-drop-down{
+    width: 100%;
+    
+    .ng-select-container{
+      height: 32px!important;
+      border: 1px solid #aaafb9!important;
+    }
+    .ng-arrow-wrapper > .ng-arrow {
+      border-width: 0;
+    }
+    .ng-arrow-wrapper {
+      background-image: URL('assets/down-arrows.png');
+      background-repeat: no-repeat;
+      background-size: 18px 18px;
+      top:0px;
+    }
+    .ng-select-container {
+      min-height: 33px;
+      border-radius: 6px;
+    }
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
+      color:$table-dropdown-item-color;
+    }
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
+      background-color: $alloyMenuhoverColor !important;
+    }
+
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected {
+      background-color: $activeLink !important;
+    }
+
+  }
+  
 }
