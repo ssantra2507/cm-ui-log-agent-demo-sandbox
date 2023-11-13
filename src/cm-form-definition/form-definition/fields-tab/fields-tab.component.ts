@@ -219,10 +219,7 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-    this.fieldsTab?.controls[nextIndex]?.get('Active')?.setValue(definitionGridData?.controls?.Active?.value);
-    this.ClonerowFunctionality(rowIndex, nextIndex);
-    //Added a delay so that the new row can be rendered
-    rowIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+    this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.delaySubscriptions = of({})
       .pipe(delay(0))
       .subscribe(() => {
@@ -230,18 +227,25 @@ export class FieldsTabComponent
         const firstInvalidControl: HTMLElement = this.elementRef?.nativeElement?.querySelector(
           '#cm_criteria' + nextIndex
         );
-        firstInvalidControl?.click();
-        firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-        this.delaySubscriptions = of({})
-          .pipe(delay(0))
-          .subscribe(() => {
-            const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
-              '#cm_criteria_edit' + nextIndex
-            );
-            InputFocus?.focus();
-            firstInvalidControl?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-          });
+        if (firstInvalidControl) {
+          firstInvalidControl?.click();
+          this.delaySubscriptions = of({})
+            .pipe(delay(2))
+            .subscribe(() => {
+              const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
+                '#cm_criteria_edit' + nextIndex
+              );
+              InputFocus?.focus();
+              this.delaySubscriptions = of({})
+                .pipe(delay(5))
+                .subscribe(() => {
+                  this.scrollToRow(true, rowIndex);
+                });
+            });
+        }
       });
+
+    this.ClonerowFunctionality(rowIndex, nextIndex);
     this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
@@ -700,6 +704,7 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
+    this.fieldsTab?.controls[index]?.markAsDirty();
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
@@ -861,6 +866,7 @@ export class FieldsTabComponent
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+            this.setActiveChekBoxStatus(selectedRowData, true);
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
@@ -1171,7 +1177,7 @@ export class FieldsTabComponent
           const InputField = this.elementRef?.nativeElement?.querySelector(
             `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
           );
-          this.renderer?.selectRootElement(InputField)?.focus();
+          if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
         if (this.isTabDevice) {
           const elementsToRemove = this.elementRef?.nativeElement?.querySelectorAll('.hidden-element');

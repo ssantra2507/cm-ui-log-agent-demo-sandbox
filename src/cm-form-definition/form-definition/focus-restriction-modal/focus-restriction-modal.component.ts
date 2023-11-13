@@ -21,27 +21,28 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public title: string;
   public cancelbuttontext: string;
   protected dropDownValues = [
-    { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
+    { option: 'Description', name: 'Description' },
   ];
+  public tableHeader: string[];
   public tableData: DictLookupResults['Results'][];
-  protected noRecord: boolean;
-  protected selectedRowValue;
-  protected selectedField;
-  protected selectedDropValue = DictDisplayFields.DefaultValue;
-  protected beginValue: string = '';
-  protected containsValue: string = '';
+  public noRecord: boolean;
+  public selectedRowValue;
+  public selectedField;
+  public selectedDropValue = DictDisplayFields.DefaultValue;
+  public beginValue: string = '';
+  public containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
-  protected modalForm: FormGroup;
+  public modalForm: FormGroup;
   public securityCheck: boolean = false;
   private subSink = new SubSink();
+  protected isRowSelectedCheck:boolean = true;
 
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
     private modalService: BsModalService
   ) {}
-
   ngOnInit() {
     this.disableEditMode();
     this.modalForm = new FormGroup({
@@ -50,10 +51,11 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       searchBy: new FormControl(),
     });
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction }, false)
+      .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
-          this.tableData = response.Results.Dict;
+          this.tableData = response?.Results?.Dict;
+          this.tableHeader = response?.ColumnHeaders;
         } else {
           this.noRecord = true;
         }
@@ -84,8 +86,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       )
       .subscribe();
   }
-
-  private buildSearchValue(): string {
+  public buildSearchValue(): string {
     let searchValue = '';
     if (this.beginValue) {
       searchValue = this.beginValue.trim();
@@ -99,56 +100,51 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
     return searchValue;
   }
-
-  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+  public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     this.subSink.sink = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
         {
           DictNum: DictionaryEnum.FocusRestriction,
           Input: inputValue,
-          DisplayFields: displayFields,
+          SearchColumn: displayFields,
         },
         false
       )
       .subscribe((response) => {
-        if (response?.Results?.Dict?.length !== 0) {
-          this.tableData = response.Results.Dict;
+        if (response?.Results?.Dict?.length) {
+          this.tableData = response?.Results?.Dict;
         } else {
           this.tableData = [];
           this.noRecord = true;
         }
       });
   }
-
-  protected onSelectRow(event) {
-    this.selectedRowValue = event.data;
+  public onSelectRow(event) {
+    this.selectedRowValue = event?.data;
+    this.isRowSelectedCheck = false;
   }
-
-  protected onChangeDropDown(event) {
-    this.selectedDropValue = event.target.value;
+  public onChangeDropDownValue(event) {
+    this.selectedDropValue = event;
     const searchQuery = this.buildSearchValue();
-    if (event.target.value !== 'none') {
+    if (event === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
     } else {
       this.selectedDropValue = DictDisplayFields.DefaultValue;
       this.dictonaryLookServiceCall(searchQuery, DictDisplayFields.DefaultValue);
     }
   }
-
-  protected onClickSelect() {
+  public onClickSelect() {
     this.passEntry.emit(this.selectedRowValue);
+    this.dictionaryService?.selectedValuePass(this.selectedRowValue);
     this.close();
   }
-
-  protected close(): void {
+  public close(): void {
     this.modalRef.hide();
   }
-
   ngOnDestroy() {
     this.subSink.unsubscribe();
   }
-
   public triggerModal(): void {
     this.close();
     const modalOptions = Utilities.getModalOptions(
@@ -168,7 +164,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
-
   public editDictionaryEntry(dictionaryData): void {
     this.close();
     const modalOptions = Utilities.getModalOptions(
@@ -190,7 +185,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 
-  private disableEditMode(): void {
+  public disableEditMode(): void {
     this.subSink.sink = this.dictionaryService.hasAddOrEditPermission(Dictionary.FocusRestriction105).subscribe((allowed: boolean) => {
       this.securityCheck = allowed;
     });

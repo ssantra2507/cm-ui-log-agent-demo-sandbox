@@ -461,4 +461,15 @@ describe('FocusService', () => {
       expect(ControlTypeWidth).toEqual(6);
     });
   });
+
+  describe(`focusQualifyingCriteria`, () => {
+    it(`should get the QC Data`, () => {
+      // Arrange
+      const setFocusFilesSpy = spyOn(apiFocusService, 'focusQualifyingCriteria').and.callThrough();
+      // Act
+      service.fetchQCData(123);
+      // Assert
+      expect(setFocusFilesSpy).toHaveBeenCalled();
+    });
+  });
 });

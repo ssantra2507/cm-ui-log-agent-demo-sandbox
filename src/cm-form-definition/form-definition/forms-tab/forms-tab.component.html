@@ -26,7 +26,7 @@
             />
             <div class="row ps-0">
               <div class="col-lg-13 col-md-13 ms-auto">
-                <span *ngIf="validationError(theForm?.get('PromptColumnWidth'))" class="text-invalid pt-0 ps-0 error-required">{{
+                <span *ngIf="validationError(theForm?.get('PromptColumnWidth'))" class="text-invalid pt-0 ps-0 prompt-required-error">{{
                   validationError(theForm?.get('PromptColumnWidth'))
                 }}</span>
               </div>
@@ -38,9 +38,9 @@
 
     <div class="row pt-3 row-align" layout-align="center center" *ngIf="formDesignerType">
       <div class="col-8">
-        <div class="text-size pb-1 pl-1 pb-md-1">Focus restriction:</div>
+        <div class="text-size pb-1 pl-1 pb-md-1">Focus restriction</div>
         <cm-app-focus-restriction-field
-          [focusRestrictionValue]="FocusRestriction?.Name"
+          [focusRestrictionValue]="selectedFocusRestirctionValue"
           (ClickFocusRestrictionText)="onClickFocusRestriction()"
         ></cm-app-focus-restriction-field>
       </div>
