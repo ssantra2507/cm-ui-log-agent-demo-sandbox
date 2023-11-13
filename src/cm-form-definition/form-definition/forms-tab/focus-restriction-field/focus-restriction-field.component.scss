@@ -12,6 +12,7 @@
     height: auto;
     width: 100%;
     border: 0;
+    bottom: 0.156rem;
     background: transparent;
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -19,7 +20,7 @@
     -o-appearance: none;
     appearance: none;
     position: relative;
-    bottom: 0.0938rem;
+    bottom: 0.125rem;
   }
   input:focus {
     outline: 0;
@@ -37,4 +38,35 @@
   &:before {
     width: 1rem !important;
   }
+}
+
+.drop-wrapper{
+  max-height: 15rem;
+  width:47.6%;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  position: absolute;
+  z-index:1;
+  background-color: $bg-white;
+  color: #2d4460 !important;
+  border: 1px solid $drop-down-border;
+  box-shadow: 0 3px 6px #00000029;
+  cursor: pointer;
+}
+
+.drop-wrapper > div:hover{
+  background-color:$alloyMenuhoverColor!important;
+}
+
+.drop-wrapper > div > span:nth-child(1) {
+  word-break: break-all;
+  width: 16rem;
+  white-space: nowrap;
+  overflow: hidden;
+  display: inline-block;
+  text-overflow: ellipsis;
+}
+
+.oid-wrapper{
+  float: right;
 }
