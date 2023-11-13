@@ -333,6 +333,9 @@ export const RDEFormTypeWithMandatory = {
   RDEDR: 11,
   RDEDP: 36,
   RDEEHE: 40,
+  RDEDRI: 11,
+  RDEEHEI: 40,
+  RDEDPI: 36,
 };
 export enum FocusFormDefinitionTabs {
   fieldsTab,
