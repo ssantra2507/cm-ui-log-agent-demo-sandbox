@@ -14,14 +14,15 @@
           <div class="text-size pb-1 pb-md-1 req_field">Default prompt width</div>
           <div>
             <input
-              type="number"
+              type="text"
               id="PromptColumnWidth"
               formControlName="PromptColumnWidth"
-              #inpnumber
+              onkeypress="return event.charCode > 47 && event.charCode < 58;"
+              pattern="\d*"
               [value]=""
               class="number-input number-border"
-              appNumericOnly
               value="PromptColumnWidth"
+              maxlength="3"
             />
             <div class="row ps-0">
               <div class="col-lg-13 col-md-13 ms-auto">

@@ -43,7 +43,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     protected modalRef: BsModalRef,
     private modalService: BsModalService
   ) {}
-
   ngOnInit() {
     this.disableEditMode();
     this.modalForm = new FormGroup({
@@ -87,8 +86,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       )
       .subscribe();
   }
-
-  public buildSearchValue(): string {
+  private buildSearchValue(): string {
     let searchValue = '';
     if (this.beginValue) {
       searchValue = this.beginValue.trim();
@@ -102,8 +100,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
     return searchValue;
   }
-
-  public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     this.subSink.sink = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
@@ -123,14 +120,12 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         }
       });
   }
-
-  public onSelectRow(event) {
+  protected onSelectRow(event) {
     this.selectedRowValue = event.data;
     this.isRowSelectedCheck = false;
   }
-
-  public onChangeDropDown(event) {
-    this.selectedDropValue = event;
+  protected onChangeDropDown(event) {
+    this.selectedDropValue = event.target.value;
     const searchQuery = this.buildSearchValue();
     if (event === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
@@ -139,20 +134,17 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       this.dictonaryLookServiceCall(searchQuery, DictDisplayFields.DefaultValue);
     }
   }
-
-  public onClickSelect() {
+  protected onClickSelect() {
     this.passEntry.emit(this.selectedRowValue);
+    this.dictionaryService?.selectedValuePass(this.selectedRowValue);
     this.close();
   }
-
-  public close(): void {
+  protected close(): void {
     this.modalRef.hide();
   }
-
   ngOnDestroy() {
     this.subSink.unsubscribe();
   }
-
   public triggerModal(): void {
     this.close();
     const modalOptions = Utilities.getModalOptions(
@@ -172,7 +164,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
-
   public editDictionaryEntry(dictionaryData): void {
     this.close();
     const modalOptions = Utilities.getModalOptions(

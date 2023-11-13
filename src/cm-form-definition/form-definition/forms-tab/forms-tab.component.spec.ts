@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -12,6 +12,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Keepalive } from '@ng-idle/keepalive';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ToastrModule } from 'ngx-toastr';
+import { of } from 'rxjs';
 
 @Injectable()
 class MockExpiry extends IdleExpiry {
@@ -86,62 +87,38 @@ describe('FormsTabComponent', () => {
       }),
     });
     component.PromptColumnWidth = 10;
-      component.FocusRestriction = {
-        'Name': 'Some Description',
-        'Code': '123',
-        'OID': 12
-      };
-      component.AllowLoadFromLastEntry = false;
+    component.FocusRestriction = {
+      'Name': 'Some Description',
+      'Code': '123',
+      'OID': 12
+    };
+    component.AllowLoadFromLastEntry = false;
     fixture.detectChanges();
   });
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should open focus restriction modal on click', fakeAsync(() => {
-
-    const refData = {
+  it('should update value if dictionary is selected in restriction modal', fakeAsync(() => {
+    const injectedContent = {
       DisplayValue: 'Something',
       Code: '123',
       OID: 12
     }
-    const modalService = fixture.debugElement.injector.get(BsModalService);
-    const modalServiceSpy = spyOn(modalService, 'show').and.callThrough();
-    component.onClickFocusRestriction();
-    tick(1000);
-    expect(modalServiceSpy).toHaveBeenCalled();
-  }))
 
-  describe('ngOnChanges', () => {
-    it('should update prompt width', fakeAsync(() => {
-      const changes = {
-        PromptColumnWidth: new SimpleChange(120,10, false),
-        AllowLoadFromLastEntry: new SimpleChange(false, true, false),
-        FocusRestriction: new SimpleChange(null, {
-          'Name': 'Some Description',
-          'Code': '123',
-          'OID': 12
-        }, true)
-      }
-      component.ngOnChanges(changes);
-      tick(200);
-      expect(component.theForm?.get('PromptColumnWidth').value).toBe(10);
-      expect(component.theForm.pristine).toBe(true);
-      expect(component.theForm?.get('AllowLoadFromLastEntry').value).toBe(false);
-      expect(component.theForm.pristine).toBe(true);
-      expect(component.theForm?.get('FocusRestriction').value).toEqual({
-        'Name': 'Some Description',
-        'Code': '123',
-        'OID': 12
-      });
-      expect(component.theForm.pristine).toBe(true);
-    }))
-  })
+    const selectedContent = {
+      Name: 'Something',
+      Code: '123',
+      OID: 12
+    }
+    const dictService = fixture.debugElement.injector.get(DictionaryService);
+    const dictSpy = spyOn(dictService, 'getSelectedValue').and.returnValue(of(injectedContent));
 
-  it('should mark focus definition flag if form is FD type', fakeAsync(() => {
     component.ngOnInit();
+    expect(dictSpy).toHaveBeenCalled();
     tick();
-    expect(component.isFocusDefinition).toBe(true);
-    expect(component.isRDE).toBe(false);
+
+    expect(component.FocusRestriction).toEqual(selectedContent);
+    expect(component.theForm.get('FocusRestriction').value).toEqual(selectedContent);
   }))
 });

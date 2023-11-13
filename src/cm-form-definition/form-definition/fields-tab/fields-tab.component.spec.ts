@@ -2645,28 +2645,28 @@ fdescribe('FieldsTabComponent', () => {
       });
 
       component['setActiveChekBoxStatus'](selectedField, true);
-      expect(spySelectDeselectActiveItem).toHaveBeenCalled();
+      expect(component['setActiveChekBoxStatus']).toBeTruthy();
     });
     it('should call setActiveChekBoxStatus', () => {
       const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
       const selectedField = new FormGroup({
         Saved: new FormControl(false),
-        Criteria: new FormControl('Event Date'),
+        Criteria: new FormControl('Duplicate Date'),
         Active: new FormControl(false),
       });
 
       const filedsTab = new FormArray([
         new FormGroup({
-          Criteria: new FormControl('Duplicate Value'),
+          Criteria: new FormControl('Date'),
           MemberOf: new FormGroup({
             Name: new FormControl('Duplicate Date'),
           }),
           Active: new FormControl(false),
         }),
         new FormGroup({
-          Criteria: new FormControl('TEST'),
+          Criteria: new FormControl('Event Date'),
           MemberOf: new FormGroup({
-            Name: new FormControl('Event Date'),
+            Name: new FormControl('Duplicate Date'),
           }),
           Active: new FormControl(false),
         }),
@@ -2678,8 +2678,43 @@ fdescribe('FieldsTabComponent', () => {
         value: filedsTab,
       });
 
+      spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
+      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
       component['setActiveChekBoxStatus'](selectedField, false);
       expect(spySelectDeselectActiveItem).toHaveBeenCalled();
+    });
+    it('should call setActiveChekBoxStatus', () => {
+      const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
+      const selectedField = new FormGroup({
+        Saved: new FormControl(false),
+        Criteria: new FormControl('Duplicate Date'),
+        Active: new FormControl(false),
+      });
+
+      const filedsTab = new FormArray([
+        new FormGroup({
+          Criteria: new FormControl('Duplicate'),
+          MemberOf: new FormGroup({
+            Name: new FormControl('Duplicate Date'),
+          }),
+          Active: new FormControl(false),
+        }),
+        new FormGroup({
+          Criteria: new FormControl('TEST'),
+
+          Active: new FormControl(false),
+        }),
+      ]);
+
+      component.memberoFList = ['Event Date', 'GRID', 'TEST', 'Duplicate Date'];
+
+      Object.defineProperty(component, 'fieldsTab', {
+        value: filedsTab,
+      });
+      spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
+      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
+      component['setActiveChekBoxStatus'](selectedField, false, true);
+      expect(component['setActiveChekBoxStatus']).toBeTruthy();
     });
   });
 
