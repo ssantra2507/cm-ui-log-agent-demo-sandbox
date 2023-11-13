@@ -125,7 +125,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.isRowSelectedCheck = false;
   }
   public onChangeDropDownValue(event) {
-    this.selectedDropValue = event.target.value;
+    this.selectedDropValue = event;
     const searchQuery = this.buildSearchValue();
     if (event === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
