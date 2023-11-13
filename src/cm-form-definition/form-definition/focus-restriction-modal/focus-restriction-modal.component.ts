@@ -86,7 +86,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       )
       .subscribe();
   }
-  private buildSearchValue(): string {
+  public buildSearchValue(): string {
     let searchValue = '';
     if (this.beginValue) {
       searchValue = this.beginValue.trim();
@@ -100,7 +100,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
     return searchValue;
   }
-  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+  public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     this.subSink.sink = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
@@ -120,11 +120,11 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         }
       });
   }
-  protected onSelectRow(event) {
+  public onSelectRow(event) {
     this.selectedRowValue = event.data;
     this.isRowSelectedCheck = false;
   }
-  protected onChangeDropDown(event) {
+  public onChangeDropDownValue(event) {
     this.selectedDropValue = event.target.value;
     const searchQuery = this.buildSearchValue();
     if (event === 'Code') {
@@ -134,12 +134,12 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       this.dictonaryLookServiceCall(searchQuery, DictDisplayFields.DefaultValue);
     }
   }
-  protected onClickSelect() {
+  public onClickSelect() {
     this.passEntry.emit(this.selectedRowValue);
     this.dictionaryService?.selectedValuePass(this.selectedRowValue);
     this.close();
   }
-  protected close(): void {
+  public close(): void {
     this.modalRef.hide();
   }
   ngOnDestroy() {

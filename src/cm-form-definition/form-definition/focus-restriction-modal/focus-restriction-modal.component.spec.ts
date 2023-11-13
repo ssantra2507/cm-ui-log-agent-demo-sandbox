@@ -169,7 +169,7 @@ describe('FocusRestrictionModalComponent', () => {
     component.containsValue = '[def ';
 
     const dictionaryLookupSpy = spyOn(component, 'dictonaryLookServiceCall').and.callFake(() => null);
-    component.onChangeDropDown(event);
+    component.onChangeDropDownValue(event);
     expect(dictionaryLookupSpy).toHaveBeenCalled();
     expect(dictionaryLookupSpy).toHaveBeenCalledWith('abc[def', 'Code');
   })
@@ -184,7 +184,7 @@ describe('FocusRestrictionModalComponent', () => {
     component.containsValue = '[def ';
 
     const dictionaryLookupSpy = spyOn(component, 'dictonaryLookServiceCall').and.callFake(() => null);
-    component.onChangeDropDown(event);
+    component.onChangeDropDownValue(event);
     expect(dictionaryLookupSpy).toHaveBeenCalled();
     expect(dictionaryLookupSpy).toHaveBeenCalledWith('abc[def', 'DefaultValue');
   })

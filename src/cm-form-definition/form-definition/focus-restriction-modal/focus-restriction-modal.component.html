@@ -28,7 +28,7 @@
       <div class="col-4 pe-0 font-bold">
         <label class="charcoal-text-color">Search by</label>
         <div>
-        <ng-select formControlName="searchBy" (change)="onChangeDropDown($event)" class="focus-restr-drop-down" [clearable]="false" [searchable]="false">
+        <ng-select formControlName="searchBy" (change)="onChangeDropDownValue($event)" class="focus-restr-drop-down" [clearable]="false" [searchable]="false">
           <ng-option *ngFor="let value of dropDownValues" [value]="value.option">{{value.name}}</ng-option>
         </ng-select>
         </div>
