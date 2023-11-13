@@ -199,6 +199,29 @@ export const responseTypeSubTabCommonConfig = {
   FocusSubTabEncounter,
 };
 
+export const responseTypeSubtabMap = [
+  {
+    name: 'ESD',
+    key: 'FieldSubTabsUFD',
+  },
+  {
+    name: 'RDE',
+    key: 'FieldSubTabsRDE',
+  },
+  {
+    name: 'Process',
+    key: 'FocusSubTabProcess',
+  },
+  {
+    name: 'Patient',
+    key: 'FocusSubTabPatient',
+  },
+  {
+    name: 'Encounter',
+    key: 'FocusSubTabEncounter',
+  },
+];
+
 export enum FDTabs {
   'Fields',
   'Rules',
