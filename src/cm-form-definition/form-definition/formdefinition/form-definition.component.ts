@@ -387,7 +387,7 @@ export class FormDefinitionComponent
           this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
           if (!storedData) {
-            this.qualifyingCriteria = response?.QualifyingCriteria;
+            this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
             this.rdesaveOptionsData = {
               RDESaveLinkUrl: response?.RDESaveLinkUrl,
               RDESaveLinkLabel: response?.RDESaveLinkLabel,
