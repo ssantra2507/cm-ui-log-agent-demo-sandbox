@@ -34,6 +34,7 @@ export class FormDefinitionService {
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
+  formDefinitionType: string = '';
 
   constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
 
@@ -206,29 +207,28 @@ export class FormDefinitionService {
    */
 
   public getFormDefinitionType(functionCode: string, formResData?) {
-    let formDefinitionType: string;
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case MidasFunctions.RDEDRI: {
-        formDefinitionType = 'Risk';
+        this.formDefinitionType = 'Risk';
         break;
       }
       case MidasFunctions.RDEEHE:
       case MidasFunctions.RDEEHEI: {
-        formDefinitionType = 'Employee Health';
+        this.formDefinitionType = 'Employee Health';
         break;
       }
       case MidasFunctions.RDEDPI:
       case MidasFunctions.RDEDP: {
-        formDefinitionType = 'Patient Relations';
+        this.formDefinitionType = 'Patient Relations';
         break;
       }
     }
 
     if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
-      formDefinitionType = formResData.Type;
+      this.formDefinitionType = formResData.Type;
     }
-    return formDefinitionType;
+    return this.formDefinitionType;
   }
   public setHeaderItems() {
     return [

@@ -2,6 +2,8 @@ import { Component, Input, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { RdeService } from 'src/cm-services/core/rde.service';
 
 @Component({
   selector: 'cm-app-response-type-subtab-config',
@@ -9,27 +11,40 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   styleUrls: ['./response-type-subtab-config.component.scss'],
 })
 export class ResponseTypeSubtabConfigComponent implements OnInit {
-  @Input() index;
-  @Input() theForm;
   @Input() defGridRowData;
+  @Input() isInquiryMode;
+  @Input() screenModeValue;
+  @Input() index;
 
   private functionCode;
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
+  private isESD = false;
+  tabSetConfig = [];
 
   constructor(
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private rdeService: RdeService
   ) {}
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.isRDE = this.fieldTabService.isRDEForm(this.functionCode);
     this.rdeFormMandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
+    this.isESD = this.functionCode === MidasFunctions.ESD;
+    this.tabSetConfig = [{ tabTitle: 'Instructions' }, { tabTitle: 'Prompt' }, { tabTitle: 'Layout' }];
   }
 
-  private isMandatoryFieldDisabled(rowData) {
+  isMandatoryFieldDisabled(rowData) {
     return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
+  }
+
+  isReadOnlyDisabled(resType: string): boolean {
+    let isReadOnlyEnabled: boolean = false;
+    isReadOnlyEnabled =
+      this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, 'ExcludeFromMandatory');
+    return isReadOnlyEnabled;
   }
 }
