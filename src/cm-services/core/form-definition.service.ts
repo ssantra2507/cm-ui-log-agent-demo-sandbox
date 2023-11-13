@@ -28,7 +28,6 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
-  public formDefinitionType: string;
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -206,35 +205,48 @@ export class FormDefinitionService {
    * @param formResData: form resposne data
    */
 
-  public updateFormDefType(functionCode: string, formResData?) {
+  public getFormDefinitionType(functionCode: string, formResData?) {
+    let formDefinitionType: string;
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case MidasFunctions.RDEDRI: {
-        this.formDefinitionType = 'Risk';
+        formDefinitionType = 'Risk';
         break;
       }
       case MidasFunctions.RDEEHE:
       case MidasFunctions.RDEEHEI: {
-        this.formDefinitionType = 'Employee Health';
+        formDefinitionType = 'Employee Health';
         break;
       }
       case MidasFunctions.RDEDPI:
       case MidasFunctions.RDEDP: {
-        this.formDefinitionType = 'Patient Relations';
+        formDefinitionType = 'Patient Relations';
         break;
       }
     }
 
     if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
-      this.formDefinitionType = formResData.Type;
+      formDefinitionType = formResData.Type;
     }
+    return formDefinitionType;
   }
-
-  /**
-   * This method is used to get formDefition Type
-   */
-
-  getFormDeftype() {
-    return this.formDefinitionType;
+  public setHeaderItems() {
+    return [
+      {
+        text: 'Deactivate form',
+        icon: 'si-power-off',
+        key: 'Deactivate form',
+      },
+      {
+        text: 'Activate form',
+        icon: 'si-power',
+        key: 'Activate form',
+      },
+      {
+        text: 'View qualifying criteria',
+        icon: 'si-list-checks',
+        key: 'View qualifying criteria',
+      },
+    ];
   }
 }

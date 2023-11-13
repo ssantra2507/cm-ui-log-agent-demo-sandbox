@@ -788,23 +788,23 @@ describe('RdeDefinitionService', () => {
   describe('updateFormDefType', () => {
     it('should set Risk', () => {
       const actual = 'Risk';
-      service.updateFormDefType('RDEDR');
-      expect(service.formDefinitionType).toEqual(actual);
+      const formDefinitionType = service.getFormDefinitionType('RDEDR');
+      expect(formDefinitionType).toEqual(actual);
     });
     it('should set Employee Health', () => {
       const actual = 'Employee Health';
-      service.updateFormDefType('RDEEHE');
-      expect(service.formDefinitionType).toEqual(actual);
+      const formDefinitionType = service.getFormDefinitionType('RDEEHE');
+      expect(formDefinitionType).toEqual(actual);
     });
     it('should set Patient Relations', () => {
       const actual = 'Patient Relations';
-      service.updateFormDefType('RDEDP');
-      expect(service.formDefinitionType).toEqual(actual);
+      const formDefinitionType = service.getFormDefinitionType('RDEDP');
+      expect(formDefinitionType).toEqual(actual);
     });
     it('should set Patient Relations', () => {
       const actual = 'Patient Relations';
-      service.updateFormDefType('RDEDPI');
-      expect(service.formDefinitionType).toEqual(actual);
+      const formDefinitionType = service.getFormDefinitionType('RDEDPI');
+      expect(formDefinitionType).toEqual(actual);
     });
 
     it('should set form response data', () => {
@@ -812,8 +812,8 @@ describe('RdeDefinitionService', () => {
       const res = {
         Type: 'process',
       };
-      service.updateFormDefType('FD', res);
-      expect(service.formDefinitionType).toEqual(actual);
+      const formDefinitionType = service.getFormDefinitionType('FD', res);
+      expect(formDefinitionType).toEqual(actual);
     });
 
     it('should set form response data', () => {
@@ -821,8 +821,8 @@ describe('RdeDefinitionService', () => {
       const res = {
         Type: 'encounter',
       };
-      service.updateFormDefType('FDI', res);
-      expect(service.formDefinitionType).toEqual(actual);
+      const formDefinitionType = service.getFormDefinitionType('FDI', res);
+      expect(formDefinitionType).toEqual(actual);
     });
   });
 });

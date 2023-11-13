@@ -119,6 +119,9 @@ export class constantSubTabs {
   static set = 'SET';
 }
 
+export class quickMenu {
+  static qcDisplay = 'Qualifying criteria for ';
+}
 export class warningMessages {
   static warningStart = 'Field name ';
   static responseTypeChangeWarning =
