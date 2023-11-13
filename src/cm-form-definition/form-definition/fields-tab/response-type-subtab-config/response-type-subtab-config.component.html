@@ -37,29 +37,21 @@
         >
           <tab *ngFor="let tabItem of tabSetConfig" heading="{{ tabItem.tabTitle }}">
             <p class="pt-3 px-3">{{ tabItem.tabTitle }}</p>
-            <div class="form-group px-3 pb-3"></div>
-          </tab>
-          <!-- <tab heading="Instructions"
-            ><p class="pt-3 px-3">Instructions</p>
-            <div class="form-group px-3 pb-3">
-              <label for="Instructions"></label>
-              <textarea class="form-control customize-textarea" id="InstructionsTextarea" rows="4"></textarea>
+            <div class="form-group px-3 pb-3" [ngSwitch]="tabItem.tabTitle">
+              <div *ngSwitchCase="'Instructions'">
+                <label for="Instructions"></label>
+                <textarea class="form-control customize-textarea" id="InstructionsTextarea" rows="4"></textarea>
+              </div>
+              <div *ngSwitchCase="'Prompt'">
+                <label for="Prompt"></label>
+                <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
+              </div>
+              <div *ngSwitchCase="'Layout'">
+                <label for="Layout"></label>
+                <textarea class="form-control customize-textarea" id="LayoutTextarea" rows="4"></textarea>
+              </div>
             </div>
           </tab>
-          <tab heading="Prompt"
-            ><p class="pt-3 px-3">Prompt</p>
-            <div class="form-group px-3 pb-3">
-              <label for="Prompt"></label>
-              <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
-            </div>
-          </tab>
-          <tab heading="Layout"
-            ><p class="pt-3 px-3">Layout</p>
-            <div class="form-group px-3 pb-3">
-              <label for="Layout"></label>
-              <textarea class="form-control customize-textarea" id="LayoutTextarea" rows="4"></textarea>
-            </div>
-          </tab> -->
         </tabset>
       </div>
     </div>
