@@ -67,9 +67,9 @@ export class FocusRestrictionFieldComponent implements OnInit{
         false
       )
       .subscribe((response) => {
-       if(response.Results.Dict.length > 0){
+       if(response?.Results?.Dict?.length > 0){
         this.listDisable = true;
-        this.tableData  = response.Results.Dict;
+        this.tableData  = response?.Results?.Dict;
        }     
       });
   }
@@ -77,9 +77,9 @@ export class FocusRestrictionFieldComponent implements OnInit{
   public selectRow(row){
     this.listDisable = false;
     this.tableData = [];
-    this.focusRestrictionValue = row.DisplayValue;
+    this.focusRestrictionValue = row?.DisplayValue;
     this.focusModal.patchValue({
-      'focusRestricationField':row.DisplayValue,
+      'focusRestricationField':row?.DisplayValue,
     });
   }
 }

@@ -138,7 +138,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
   protected onClickSelect() {
     this.passEntry.emit(this.selectedRowValue);
-    this.dictionaryService.selectedValuePass(this.selectedRowValue);
+    this.dictionaryService?.selectedValuePass(this.selectedRowValue);
     this.close();
   }
 

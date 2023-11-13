@@ -109,7 +109,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     this.toggleSideNav();
   }
 
-  focusOut(){
+  layoutTextFocusOut(){
     this.dictService.focusOutObsMethod(false);
   }
 }
