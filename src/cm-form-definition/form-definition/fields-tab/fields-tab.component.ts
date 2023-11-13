@@ -802,7 +802,7 @@ export class FieldsTabComponent
 
     if (
       this.previousResponseType !== '' &&
-      ConditionalMemberOfTypes?.includes(this.previousResponseType) &&
+      MemberOfTypes?.includes(this.previousResponseType) &&
       this.isItContainerField(selectedRowData)
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
