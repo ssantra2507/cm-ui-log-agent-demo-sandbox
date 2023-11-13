@@ -30,10 +30,10 @@ export class DictionaryService {
   }
 
   private modalValuePass = new Subject();
-  private modalValuePassObs:Observable<DictionaryObject> = this.modalValuePass.asObservable();
+  private modalValuePassObs:Observable<DictionaryObject> = this.modalValuePass?.asObservable();
 
   private focusOut = new Subject();
-  private focusOutObs = this.focusOut.asObservable();
+  private focusOutObs = this.focusOut?.asObservable();
 
   /** Get Dictionary
    * @param dictNum is the dictionary number
@@ -172,7 +172,7 @@ export class DictionaryService {
   }
 
   public selectedValuePass(selectedValue){
-    this.modalValuePass.next(selectedValue);
+    this.modalValuePass?.next(selectedValue);
   }
 
   public getSelectedValue(): Observable<DictionaryObject>{
@@ -180,7 +180,7 @@ export class DictionaryService {
   }
 
   public focusOutObsMethod(selectedValue){
-    this.focusOut.next(selectedValue);
+    this.focusOut?.next(selectedValue);
   }
 
   public getfocusOutObs() {

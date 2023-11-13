@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FormControl, FormGroup } from '@angular/forms';
-import { debounceTime, switchMap } from 'rxjs';
 import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 
 @Component({
@@ -19,15 +18,13 @@ export class FocusRestrictionFieldComponent implements OnInit{
   protected beginValue: string = '';
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
-  constructor(private http:HttpClient, protected dictionaryService:DictionaryService){
-    
+  constructor(private http:HttpClient, protected dictionaryService:DictionaryService){    
   }
-
   ngOnInit(): void {
     this.focusModal = new FormGroup({
       focusRestricationField: new FormControl(),
     });
-    this.dictionaryService.getfocusOutObs().subscribe(data => {    
+    this.dictionaryService.getfocusOutObs().subscribe(() => {  
       this.listDisable = false;
     });
   }
@@ -70,16 +67,15 @@ export class FocusRestrictionFieldComponent implements OnInit{
        if(response?.Results?.Dict?.length > 0){
         this.listDisable = true;
         this.tableData  = response?.Results?.Dict;
-       }     
-      });
+       }    
+    });
   }
-
   public selectRow(row){
     this.listDisable = false;
     this.tableData = [];
     this.focusRestrictionValue = row?.DisplayValue;
     this.focusModal.patchValue({
-      'focusRestricationField':row?.DisplayValue,
+      focusRestricationField:row?.DisplayValue,
     });
   }
 }
