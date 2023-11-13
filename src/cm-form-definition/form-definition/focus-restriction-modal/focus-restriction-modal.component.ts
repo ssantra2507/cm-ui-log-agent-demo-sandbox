@@ -54,8 +54,8 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
-          this.tableData = response.Results.Dict;
-          this.tableHeader = response.ColumnHeaders;
+          this.tableData = response?.Results?.Dict;
+          this.tableHeader = response?.ColumnHeaders;
         } else {
           this.noRecord = true;
         }
@@ -113,7 +113,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       )
       .subscribe((response) => {
         if (response?.Results?.Dict?.length) {
-          this.tableData = response.Results.Dict;
+          this.tableData = response?.Results?.Dict;
         } else {
           this.tableData = [];
           this.noRecord = true;
@@ -121,7 +121,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       });
   }
   public onSelectRow(event) {
-    this.selectedRowValue = event.data;
+    this.selectedRowValue = event?.data;
     this.isRowSelectedCheck = false;
   }
   public onChangeDropDownValue(event) {
