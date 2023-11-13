@@ -34,7 +34,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
   protected modalForm: FormGroup;
   public securityCheck: boolean = false;
-  private subSink = new SubSink();  
+  private subSink = new SubSink();
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
