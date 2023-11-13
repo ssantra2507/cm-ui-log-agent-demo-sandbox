@@ -343,8 +343,15 @@ cm-core-grid-comment {
 .worklist-config-modal,
 .reAdmissionHistory--modal,
 .core-attachfile-modal,
+.qualifying-criteria-modal,
 .focus-restriction-inner-modal {
   @extend .modal-dialog-align-center;
+}
+
+.qualifying-criteria-modal .modal-content {
+  min-width: 41.5625rem;
+  min-height: 42.75rem;
+  resize: none;
 }
 
 .focus-restriction-inner-modal .modal-content {

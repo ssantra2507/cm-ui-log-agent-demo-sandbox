@@ -36,6 +36,7 @@ import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-t
 import { FocusRestrictionInnerModalComponent } from './form-definition/forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 import { FocusRestrictionModalComponent } from './form-definition/focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
+import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -58,6 +59,7 @@ import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focu
     DefaultPromptWidthComponent,
     FocusRestrictionInnerModalComponent,
     FocusRestrictionFieldComponent,
+    QualifyingCreteriaModalComponent,
   ],
   imports: [
     CommonModule,
