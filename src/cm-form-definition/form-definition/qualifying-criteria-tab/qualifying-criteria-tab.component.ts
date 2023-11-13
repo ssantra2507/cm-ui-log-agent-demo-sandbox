@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -7,7 +7,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   templateUrl: './qualifying-criteria-tab.component.html',
   styleUrls: ['./qualifying-criteria-tab.component.scss'],
 })
-export class QualifyingCriteriaTabComponent implements OnChanges {
+export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
   @Input() description: string;
   private maxlen: number = 32500;
   public charCounter: string = `0/${this.maxlen} characters`;
@@ -15,6 +15,12 @@ export class QualifyingCriteriaTabComponent implements OnChanges {
   @Input() theForm: FormGroup;
   @Input() placeHolder: string;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
+
+  /** Run spellcheck on init */
+  ngOnInit(): void {
+    this.checkSpelling();
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
       this.theForm?.get('qualifyingCriteria')?.patchValue(this.theModel);
