@@ -866,6 +866,7 @@ export class FieldsTabComponent
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+            this.setActiveChekBoxStatus(selectedRowData, true);
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
