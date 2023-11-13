@@ -18,19 +18,19 @@ export class FocusRestrictionFieldComponent implements OnInit{
   protected beginValue: string = '';
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
-  constructor(private http:HttpClient, protected dictionaryService:DictionaryService){    
+  constructor(private http:HttpClient, protected dictionaryService:DictionaryService){
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
       focusRestricationField: new FormControl(),
     });
-    this.dictionaryService.getfocusOutObs().subscribe(() => {  
+    this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
     });
   }
 
   focusInput(){
-    if(this.focusModal.get('focusRestricationField').value !== '') {      
+    if(this.focusModal.get('focusRestricationField').value !== '') {
       const searchQuery = this.buildSearchValue(this.focusModal.get('focusRestricationField').value);
       this.dictonaryLookServiceCall(searchQuery);
     } else {
@@ -67,7 +67,7 @@ export class FocusRestrictionFieldComponent implements OnInit{
        if(response?.Results?.Dict?.length > 0){
         this.listDisable = true;
         this.tableData  = response?.Results?.Dict;
-       }    
+      }
     });
   }
   public selectRow(row){
