@@ -42,7 +42,7 @@
 
 .drop-wrapper{
   max-height: 15rem;
-  width:47.6%;
+  width:47%;
   overflow-y: scroll;
   overflow-x: hidden;
   position: absolute;
@@ -60,7 +60,7 @@
 
 .drop-wrapper > div > span:nth-child(1) {
   word-break: break-all;
-  width: 16rem;
+  width: 12rem;
   white-space: nowrap;
   overflow: hidden;
   display: inline-block;
