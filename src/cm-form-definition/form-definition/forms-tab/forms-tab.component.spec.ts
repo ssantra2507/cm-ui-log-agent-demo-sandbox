@@ -6,7 +6,7 @@ import { DictionaryService } from 'src/cm-services/public-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthService, CoreService, HelpService } from 'projects/cm-midas-api';
 import { FormsTabComponent } from './forms-tab.component';
-import { Injectable } from '@angular/core';
+import { Injectable, SimpleChange } from '@angular/core';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Keepalive } from '@ng-idle/keepalive';
