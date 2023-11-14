@@ -822,6 +822,7 @@ export class FieldsTabComponent
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       if (this.previousResponseType) {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType);
+        this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       } else {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
       }
