@@ -185,7 +185,7 @@ export class FormDefinitionComponent
     private focusResInnerRef: BsModalRef,
     public rdeService: RdeService,
     public renderer: Renderer2,
-    private elementRef: ElementRef
+    public elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -354,7 +354,7 @@ export class FormDefinitionComponent
       this.processInvalidSave(SelectedForm);
     }
   }
-  onChange() {
+  onFormNameChange() {
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
     this.isExistingFormName = true;
@@ -365,7 +365,8 @@ export class FormDefinitionComponent
         if (response.IsDuplicate && this.isExistingFormName) {
           this.isDuplicateName = true;
           const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-          this.renderer?.selectRootElement(InputField)?.focus();
+          if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+
           if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
             this.DuplicateErrorMessage =
               this.theForm.value.name + ' ' + this.constantFocusDefinition.duplicateFocusDefinitionEntryMsg;
@@ -457,7 +458,7 @@ export class FormDefinitionComponent
 
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
-    this.fieldsTabData.forEach((data) => {
+    this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
     this.rdesaveOptionsData = this.theForm?.getRawValue()?.rdeSaveOptions;
