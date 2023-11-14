@@ -233,7 +233,21 @@ export class FormDefinitionService {
     if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
       this.formDefinitionType = formResData.Type;
     }
+
     return this.formDefinitionType;
+  }
+
+  getResponseTypeSubtabConfig(functionCode, isRDE) {
+    let subTabData = {};
+    responseTypeSubtabMap.forEach((mapItem) => {
+      if (mapItem.name === this.formDefinitionType || mapItem.name === functionCode) {
+        subTabData = responseTypeSubTabCommonConfig[mapItem.key];
+      }
+    });
+    if (isRDE) {
+      subTabData = responseTypeSubTabCommonConfig.FieldSubTabsRDE;
+    }
+    return subTabData;
   }
 
   public setHeaderItems() {

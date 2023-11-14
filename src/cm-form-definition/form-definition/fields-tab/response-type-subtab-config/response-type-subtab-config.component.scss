@@ -29,3 +29,15 @@
     }
   }
 }
+
+.tab-div {
+  li:first-child {
+    width: 12%;
+  }
+
+  li {
+    text-align: center;
+    flex-grow: 0.16 !important;
+    width: 0%;
+  }
+}
