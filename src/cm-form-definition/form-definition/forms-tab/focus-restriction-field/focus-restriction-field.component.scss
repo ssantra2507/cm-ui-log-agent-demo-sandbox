@@ -21,6 +21,7 @@
     appearance: none;
     position: relative;
     bottom: 0.125rem;
+    padding-left: 0.313rem;
   }
   input:focus {
     outline: 0;
@@ -31,7 +32,7 @@
     width: 1rem !important;
   }
   .focus-def-search {
-    top: 0.125rem;
+    top: 0.106rem;
     width: 0rem;
     height: 1rem !important;
     cursor: pointer;
@@ -53,6 +54,9 @@
   border: 1px solid $drop-down-border;
   box-shadow: 0 3px 6px #00000029;
   cursor: pointer;
+  .drop-down-list{
+    padding: 0.25rem 1rem;
+  }
 }
 
 .drop-wrapper > div:hover{
@@ -61,7 +65,7 @@
 
 .drop-wrapper > div > span:nth-child(1) {
   word-break: break-all;
-  width: 12rem;
+  width: 11rem;
   white-space: nowrap;
   overflow: hidden;
   display: inline-block;
