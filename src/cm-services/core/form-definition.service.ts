@@ -9,7 +9,12 @@ import {
   MidasFunctions,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { ExcludeGridFromListedResponseType, ExcludeList } from 'src/cm-model/form-definition';
+import {
+  ExcludeGridFromListedResponseType,
+  ExcludeList,
+  responseTypeSubTabCommonConfig,
+  responseTypeSubtabMap,
+} from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
@@ -34,6 +39,7 @@ export class FormDefinitionService {
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
+  formDefinitionType: string = '';
 
   constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
 
@@ -206,30 +212,44 @@ export class FormDefinitionService {
    */
 
   public getFormDefinitionType(functionCode: string, formResData?) {
-    let formDefinitionType: string;
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case MidasFunctions.RDEDRI: {
-        formDefinitionType = 'Risk';
+        this.formDefinitionType = 'Risk';
         break;
       }
       case MidasFunctions.RDEEHE:
       case MidasFunctions.RDEEHEI: {
-        formDefinitionType = 'Employee Health';
+        this.formDefinitionType = 'Employee Health';
         break;
       }
       case MidasFunctions.RDEDPI:
       case MidasFunctions.RDEDP: {
-        formDefinitionType = 'Patient Relations';
+        this.formDefinitionType = 'Patient Relations';
         break;
       }
     }
 
     if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
-      formDefinitionType = formResData.Type;
+      this.formDefinitionType = formResData.Type;
     }
-    return formDefinitionType;
+
+    return this.formDefinitionType;
   }
+
+  getResponseTypeSubtabConfig(functionCode, isRDE) {
+    let subTabData = {};
+    responseTypeSubtabMap.forEach((mapItem) => {
+      if (mapItem.name === this.formDefinitionType || mapItem.name === functionCode) {
+        subTabData = responseTypeSubTabCommonConfig[mapItem.key];
+      }
+    });
+    if (isRDE) {
+      subTabData = responseTypeSubTabCommonConfig.FieldSubTabsRDE;
+    }
+    return subTabData;
+  }
+
   public setHeaderItems() {
     return [
       {
