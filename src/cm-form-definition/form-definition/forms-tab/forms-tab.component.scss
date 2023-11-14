@@ -29,7 +29,9 @@ input[type='checkbox'] {
   width: 18px;
   height: 18px;
 }
-
+.prompt-required-error{
+  position: absolute;
+}
 .checkbox-label-style {
   font-size: 14px;
   font-weight: 400;
@@ -63,4 +65,8 @@ input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.error-required{
+  position: absolute;
 }

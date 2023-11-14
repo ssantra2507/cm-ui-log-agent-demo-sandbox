@@ -20,6 +20,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() theModel;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
+  selectedFocusRestirctionValue:string;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -43,6 +44,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.FocusRestriction.Code = data?.Code;
       this.FocusRestriction.OID = data?.OID;
       this.theForm.get('FocusRestriction').setValue(this.FocusRestriction);
+      this.selectedFocusRestirctionValue = data?.DisplayValue;
     });
   }
 

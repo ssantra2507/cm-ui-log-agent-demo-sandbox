@@ -1,5 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Component, EventEmitter, Input, OnInit, OnChanges, Output } from '@angular/core';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FormControl, FormGroup } from '@angular/forms';
@@ -10,15 +9,16 @@ import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
   templateUrl: './focus-restriction-field.component.html',
   styleUrls: ['./focus-restriction-field.component.scss'],
 })
-export class FocusRestrictionFieldComponent implements OnInit{
+export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
   @Input() focusRestrictionValue;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   protected focusModal: FormGroup;
   protected listDisable:boolean = false;
+  protected closeIcon:boolean = false;
   protected beginValue: string = '';
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
-  constructor(private http:HttpClient, protected dictionaryService:DictionaryService){
+  constructor(protected dictionaryService:DictionaryService){
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
@@ -27,6 +27,12 @@ export class FocusRestrictionFieldComponent implements OnInit{
     this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
     });
+  }
+
+  ngOnChanges(){
+    if(this.focusRestrictionValue){
+      this.closeIcon = true;
+    }
   }
 
   focusInput(){
@@ -41,6 +47,13 @@ export class FocusRestrictionFieldComponent implements OnInit{
 
   focusOut(){
     this.listDisable = false;
+  }
+
+  close(){
+    this.closeIcon = false;
+    this.focusModal.patchValue({
+      focusRestricationField:null
+    });
   }
 
   onClickFocusRestriction() {
@@ -72,6 +85,7 @@ export class FocusRestrictionFieldComponent implements OnInit{
   }
   public selectRow(row){
     this.listDisable = false;
+    this.closeIcon = true;
     this.tableData = [];
     this.focusRestrictionValue = row?.DisplayValue;
     this.focusModal.patchValue({
