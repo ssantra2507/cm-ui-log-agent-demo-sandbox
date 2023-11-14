@@ -136,7 +136,6 @@ export class FormDefinitionComponent
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
-  public txtareaQualifying = 'textarea-comment';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -385,6 +384,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
+          this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           storedData
@@ -435,7 +435,6 @@ export class FormDefinitionComponent
               AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
             };
           }
-          this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
           if (this.isEdit) {
             this.assignFields(false);
           }
@@ -455,13 +454,10 @@ export class FormDefinitionComponent
   togglePreviewClass(className) {
     this.formDefinitionService.updateClassNameprev(className);
   }
+  txtareaQualifying = 'textarea-comment';
 
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
-    this.fieldsTabData?.forEach((data) => {
-      data.Edited = false;
-    });
-    this.rdesaveOptionsData = this.theForm?.getRawValue()?.rdeSaveOptions;
     this.name = this.theForm.value.name;
     this.openService.userSelectedValue = this.theForm.value.name;
     if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
@@ -470,7 +466,7 @@ export class FormDefinitionComponent
     }
     this.draft = this.theForm.value.draft;
     this.authentication = this.theForm.value.authentication;
-    this.displayDeactivatedItems = this.theForm.getRawValue()?.displayDeactivatedItems;
+    this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
     this.ValidateFormName();
     this.subSink.sink = this.formDefinitionService.isRdeFormExist(this.theForm.value.name).subscribe((response) => {
