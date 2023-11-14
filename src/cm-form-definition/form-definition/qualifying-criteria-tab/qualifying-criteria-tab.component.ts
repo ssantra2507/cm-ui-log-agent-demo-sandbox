@@ -25,6 +25,7 @@ export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
     if (changes?.theModel) {
       this.theForm?.get('qualifyingCriteria')?.patchValue(this.theModel);
       this.theForm?.markAsPristine();
+      this.checkSpelling();
     }
   }
   updateCharCount($event) {
