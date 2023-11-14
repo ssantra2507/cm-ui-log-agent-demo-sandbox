@@ -31,7 +31,6 @@ import {
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
-  ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -218,7 +217,7 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
-
+    this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.delaySubscriptions = of({})
       .pipe(delay(0))
       .subscribe(() => {
@@ -706,6 +705,7 @@ export class FieldsTabComponent
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
+    this.fieldsTab?.controls[index]?.markAsDirty();
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
@@ -803,7 +803,7 @@ export class FieldsTabComponent
 
     if (
       this.previousResponseType !== '' &&
-      ConditionalMemberOfTypes?.includes(this.previousResponseType) &&
+      MemberOfTypes?.includes(this.previousResponseType) &&
       this.isItContainerField(selectedRowData)
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
@@ -867,6 +867,7 @@ export class FieldsTabComponent
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+            this.setActiveChekBoxStatus(selectedRowData, true);
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||

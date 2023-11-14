@@ -87,7 +87,14 @@
                     </sympl-icon-button>
                   </div>
                   <div class="quick-action-menu px-2 col-auto">
-                    <i class="si-more-horizontal alloyMenu-More"></i>
+                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
+                    <sympl-quick-menu
+                      *ngIf="isFD"
+                      [items]="setHeaderItems()"
+                      directional-hint="bottom-end"
+                      (selected)="onHeaderMenu($event)"
+                    >
+                    </sympl-quick-menu>
                   </div>
                 </div>
               </div>
@@ -132,7 +139,14 @@
                 </div>
                 <div class="col-2 pr-2">
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
-                    <i class="si-more-horizontal alloyMenu-More"></i>
+                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
+                    <sympl-quick-menu
+                      *ngIf="isFD"
+                      [items]="setHeaderItems()"
+                      directional-hint="bottom-end"
+                      (selected)="onHeaderMenu($event)"
+                    >
+                    </sympl-quick-menu>
                   </div>
                 </div>
               </div>
@@ -317,6 +331,7 @@
               active-index="0"
               class="remove-outline tabstyle"
               has-extended-separator="false"
+              #definitionTabs
             >
               <sympl-tab name="Fields">
                 <cm-app-fields-tab
@@ -346,11 +361,9 @@
               </sympl-tab>
               <sympl-tab name="Form">
                 <cm-app-forms-tab
-                  [theForm]="theForm"
-                  [AllowLoadFromLastEntry]="AllowLoadFromLastEntry"
-                  [PromptColumnWidth]="PromptColumnWidth"
-                  [FocusRestriction]="FocusRestriction"
+                  [theForm]="theForm.get('formTab')"
                   [formDesignerType]="isFD"
+                  [theModel]="formsTabData"
                 ></cm-app-forms-tab>
               </sympl-tab>
               <sympl-tab *ngIf="isRDE" name="Save Options">

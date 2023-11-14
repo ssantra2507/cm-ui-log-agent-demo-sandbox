@@ -1,17 +1,19 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 
 import { FocusRestrictionInnerModalComponent } from './focus-restriction-inner-modal.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { of } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { AuthService, CoreService, DictMaint, Dictionary, HelpService } from 'projects/cm-midas-api';
+import { AuthService, CoreService, Dictionary, HelpService } from 'projects/cm-midas-api';
 import { UntypedFormBuilder } from '@angular/forms';
-import { HttpClient, HttpHandler } from '@angular/common/http';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { Keepalive } from '@ng-idle/keepalive';
 import { Injectable } from '@angular/core';
 import { ToastrModule } from 'ngx-toastr';
+import { HelpService as Helper } from 'src/cm-help/service/help.service';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Injectable()
 class MockExpiry extends IdleExpiry {
@@ -39,6 +41,7 @@ describe('FocusRestrictionInnerModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [
         ToastrModule.forRoot(),
+        HttpClientTestingModule
       ],
       declarations: [ FocusRestrictionInnerModalComponent ],
       providers: [
@@ -49,8 +52,7 @@ describe('FocusRestrictionInnerModalComponent', () => {
         CMValidators,
         CoreService,
         HelpService,
-        HttpClient,
-        HttpHandler,
+        Helper,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
@@ -148,5 +150,165 @@ describe('FocusRestrictionInnerModalComponent', () => {
     fixture.detectChanges();
     expect(button.disabled).toBeTrue();
   })
+
+  it('should fetch auto assigned code', fakeAsync(() => {
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "getAutoAssignCode").and.returnValue(of('100'));
+    component.dictionaryType = Dictionary.FocusRestriction105;
+    component.getAutoAssignedCode();
+    expect(spyOnDictionary).toHaveBeenCalled();
+    tick();
+    expect(component.restricionInnerForm.get('code')?.value).toBe('100');
+    expect(component.autoAssignedCode).toBe('100')
+  }))
+
+  it('should call load documents', () => {
+    const loadDocService = fixture.debugElement.injector.get(Helper)
+    const loadDocSpy = spyOn(loadDocService, 'loadHelpDocument');
+
+    component.loadHelpDocument();
+
+    expect(loadDocSpy).toHaveBeenCalled();
+  })
+
+  it('should cancel auto assigned code', fakeAsync(() => {
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "cancelAutoAssignCode").and.returnValue(of(''));
+    component.dictionaryType = Dictionary.FocusRestriction105;
+    component.autoAssignedCode = 'abcdef24574';
+    component.cancelAutoAssignedCode();
+    tick();
+    expect(spyOnDictionary).toHaveBeenCalled();
+    expect(component.autoAssignedCode).toBe('');
+  }))
+
+  it('should throw validation error', () => {
+    const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(true);
+
+    component.validationError(component.restricionInnerForm.get('code'), 'Code');
+    expect(validationSpy).toHaveBeenCalled();
+
+    component.validationError(component.restricionInnerForm.get('code'), '');
+    expect(validationSpy).toHaveBeenCalled();
+  })
+
+  it('should throw validation error without label', () => {
+    const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(true);
+    
+    component.validationError(component.restricionInnerForm.get('code'));
+    expect(validationSpy).toHaveBeenCalled();
+  })
+
+  it('should verify if the details exist for code', fakeAsync(() => {
+    const response = {  NumResults: 1}
+    component.restricionInnerForm.get('code').setValue('123');
+    component.inEditMode = false;
+    component.dictionaryType = Dictionary.FocusRestriction105;
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
+
+    component.verifyDetailsExists(true);
+    expect(spyOnDictionary).toHaveBeenCalled();
+    expect(assignCodeSpy).toHaveBeenCalled();
+    tick();
+    expect(component.uniqueCode).toBe(false);
+  }))
+
+  it('should verify if the details exist for code', fakeAsync(() => {
+    const response = {  NumResults: 0}
+    component.restricionInnerForm.get('code').setValue('123');
+    component.inEditMode = false;
+    component.dictionaryType = Dictionary.FocusRestriction105;
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
+
+    component.verifyDetailsExists(true);
+    expect(spyOnDictionary).toHaveBeenCalled();
+    expect(assignCodeSpy).toHaveBeenCalled();
+    tick();
+    expect(component.uniqueCode).toBe(true);
+  }))
+
+  it('should verify if the details exist for description', fakeAsync(() => {
+    const response = {  NumResults: 1}
+    component.restricionInnerForm.get('description').setValue('123');
+    component.inEditMode = false;
+    component.dictionaryType = Dictionary.FocusRestriction105;
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
+
+    component.verifyDetailsExists();
+    expect(spyOnDictionary).toHaveBeenCalled();
+    expect(assignCodeSpy).toHaveBeenCalled();
+    tick();
+    expect(component.uniqueDescription).toBe(false);
+  }))
+
+  it('should verify if the details exist for description', fakeAsync(() => {
+    const response = {  NumResults: 0}
+    component.restricionInnerForm.get('description').setValue('123');
+    component.inEditMode = false;
+    component.dictionaryType = Dictionary.FocusRestriction105;
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
+
+    component.verifyDetailsExists(false);
+    expect(spyOnDictionary).toHaveBeenCalled();
+    expect(assignCodeSpy).toHaveBeenCalled();
+    tick();
+    expect(component.uniqueDescription).toBe(true);
+  }))
+
+  it('should set description and code as empty', () => {
+    component.restrictionData = {
+      desc: null,
+      code: null,
+      OID: 0
+    }
+
+    component?.ngOnInit();
+    expect(component.restricionInnerForm.value).toEqual({
+      description: '',
+      code: ''
+    })
+  })
+
+  it('should trigger save if form is valid', fakeAsync(() => {
+    const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const dictionarySaveSpy = spyOn(dictionaryService, 'saveDictionaryEntry').and.callThrough();
+
+    component.inEditMode = true;
+    component.restricionInnerForm.setValue({
+      description: 'abc',
+      code: '123'
+    });
+    component.restrictionData = {
+      desc: 'abc',
+      code: '123',
+      OID: 4
+    }
+
+    component.saveDictData();
+    expect(dictionarySaveSpy).toHaveBeenCalled();
+
+  }))
+
+  it('should cancel auto assigned code if not used', fakeAsync(() => {
+    component.autoAssignedCode = '12';
+    component.restricionInnerForm.setValue({
+      description: 'abc',
+      code: '123'
+    });
+    component.dictionaryType = Dictionary.FocusRestriction105;
+
+    const cancelSpy = spyOn(component, 'cancelAutoAssignedCode').and.callThrough();
+    component.closeModal(true);
+    tick(500);
+    expect(cancelSpy).toHaveBeenCalled();    
+  }))
 
 });

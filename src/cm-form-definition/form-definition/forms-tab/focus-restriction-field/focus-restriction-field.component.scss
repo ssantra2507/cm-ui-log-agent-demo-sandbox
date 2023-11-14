@@ -10,8 +10,9 @@
   height: 1.6875rem;
   input {
     height: auto;
-    width: 100%;
+    width: 95%;
     border: 0;
+    bottom: 0.156rem;
     background: transparent;
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -19,22 +20,70 @@
     -o-appearance: none;
     appearance: none;
     position: relative;
-    bottom: 0.0938rem;
+    top:-0.660rem;
+    bottom: 0.125rem;
+    padding-left: 0.313rem;
   }
   input:focus {
     outline: 0;
   }
 
   .si-search:before {
+    height: 1rem!important;
     width: 1rem !important;
   }
-  .focus-def-search {
-    top: 0.125rem;
-    width: 0rem;
+  .si-x:before{
     height: 1rem !important;
+    width: 1rem!important;
+    background-color: $table-dropdown-item-color;
+  }	
+  .focus-def-close{
+    width: 0rem;
+    top:0.063rem;
+    right: 0.2rem;
+    cursor: pointer;
+  }
+  .focus-def-search {
+    top: 0.106rem;
+    width: 0rem;
+    left:0.738rem;
     cursor: pointer;
   }
   &:before {
     width: 1rem !important;
   }
+}
+
+.drop-wrapper{
+  max-height: 15rem;
+  width:47.6%;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  position: absolute;
+  z-index:1;
+  background-color: $bg-white;
+  color: #2d4460 !important;
+  border: 1px solid $drop-down-border;
+  box-shadow: 0 3px 6px #00000029;
+  cursor: pointer;
+  .drop-down-list{
+    padding: 0.25rem 1rem;
+  }
+}
+
+.drop-wrapper > div:hover{
+  background-color:$alloyMenuhoverColor!important;
+}
+
+.drop-wrapper > div > span:nth-child(1) {
+  word-break: break-all;
+  width: 11rem;
+  white-space: nowrap;
+  overflow: hidden;
+  display: inline-block;
+  text-overflow: ellipsis;
+}
+
+.oid-wrapper{
+  float: right;
 }

@@ -1,68 +1,124 @@
-import { SimpleChange, SimpleChanges } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormsModule } from '@angular/forms';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { FormControl, FormGroup, ReactiveFormsModule, UntypedFormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { DictionaryService } from 'src/cm-services/public-api';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { AuthService, CoreService, HelpService } from 'projects/cm-midas-api';
 import { FormsTabComponent } from './forms-tab.component';
+import { Injectable, SimpleChange } from '@angular/core';
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Keepalive } from '@ng-idle/keepalive';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { ToastrModule } from 'ngx-toastr';
+import { of } from 'rxjs';
+
+@Injectable()
+class MockExpiry extends IdleExpiry {
+  public lastDate: Date;
+  public mockNow: Date;
+
+  last(value?: Date): Date {
+    if (value !== void 0) {
+      this.lastDate = value;
+    }
+
+    return this.lastDate;
+  }
+
+  now(): Date {
+    return this.mockNow || new Date();
+  }
+}
 
 describe('FormsTabComponent', () => {
   let component: FormsTabComponent;
   let fixture: ComponentFixture<FormsTabComponent>;
-  const fakeActivatedRoute = {
-    snapshot: { data: {} },
-  } as ActivatedRoute;
-  let change: SimpleChange;
-  let changes: SimpleChanges;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FormsModule, RouterTestingModule],
+      imports: [
+        ReactiveFormsModule,
+        RouterTestingModule,
+        HttpClientTestingModule,
+        ToastrModule.forRoot(),
+      ],
       declarations: [FormsTabComponent],
       providers: [
+        AuthService,
+        BsModalRef,
         BsModalService,
+        DictionaryService,
+        CMValidators,
+        CoreService,
+        HelpService,
+        Idle,
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
-              paramMap: convertToParamMap({ id: 1 }),
+              paramMap: convertToParamMap({ FunctionCode: 'FD' }),
             },
           },
         },
+        { provide: IdleExpiry, useClass: MockExpiry },
+        Keepalive,
+        UntypedFormBuilder
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(FormsTabComponent);
     component = fixture.componentInstance;
+    let customValidators = fixture.debugElement.injector?.get(CMValidators);
+    component.theForm = new FormGroup({
+      PromptColumnWidth: new FormControl(120, [
+        customValidators.noInvalidCacheCharacters(),
+        customValidators.positiveNumeric(1, 999),
+        Validators.required,
+        Validators.min(1), // Only positive numbers allowed
+        Validators.max(999), // Max length of 3 digits
+      ]),
+      AllowLoadFromLastEntry: new FormControl(false),
+      FocusRestriction: new FormGroup({
+        Code: new FormControl(''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+      }),
+    });
+    component.PromptColumnWidth = 10;
+    component.FocusRestriction = {
+      'Name': 'Some Description',
+      'Code': '123',
+      'OID': 12
+    };
+    component.AllowLoadFromLastEntry = false;
     fixture.detectChanges();
   });
   it('should create', () => {
     expect(component).toBeTruthy();
-    component.isFocusDefinition = true;
   });
 
+  it('should update value if dictionary is selected in restriction modal', fakeAsync(() => {
+    const injectedContent = {
+      DisplayValue: 'Something',
+      Code: '123',
+      OID: 12
+    }
 
-  describe(`ngOnChanges`, () => {
-    it(`defaultPromptWidth has some value`, () => {
-      const changes: SimpleChanges = {
-        defaultPromptWidth: {
-          currentValue: 120,
-          firstChange: false,
-          previousValue: undefined,
-          isFirstChange: undefined,
-        },
-        focusRestriction: {
-          currentValue: {
-            OID: 0,
-            Name: '',
-            Code: '',
-          },
-          firstChange: false,
-          previousValue: undefined,
-          isFirstChange: undefined,
-        },
-      };
-      component.ngOnChanges(changes);
-    });
-  });
+    const selectedContent = {
+      Name: 'Something',
+      Code: '123',
+      OID: 12
+    }
+    const dictService = fixture.debugElement.injector.get(DictionaryService);
+    const dictSpy = spyOn(dictService, 'getSelectedValue').and.returnValue(of(injectedContent));
+
+    component.ngOnInit();
+    expect(dictSpy).toHaveBeenCalled();
+    tick();
+
+    expect(component.FocusRestriction).toEqual(selectedContent);
+    expect(component.theForm.get('FocusRestriction').value).toEqual(selectedContent);
+  }))
 });
