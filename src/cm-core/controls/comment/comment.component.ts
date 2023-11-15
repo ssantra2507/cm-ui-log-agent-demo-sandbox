@@ -663,6 +663,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       ref?.controls[index]?.get('CommentText')?.value !== '' &&
       ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
+      this.textOverflow = false;
       const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
       ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
