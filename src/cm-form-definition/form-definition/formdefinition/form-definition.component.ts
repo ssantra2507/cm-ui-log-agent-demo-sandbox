@@ -872,7 +872,7 @@ export class FormDefinitionComponent
         title: quickMenu.qcDisplay + this.name,
         FocusID: this.formOID,
       },
-      'qualifying-criteria-modal'
+      'qualifying-criteria-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = false;
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
