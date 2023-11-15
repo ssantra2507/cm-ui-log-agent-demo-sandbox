@@ -41,16 +41,16 @@
         [value]="tableData"
         [id]="'modal-table'"
         [scrollable]="true"
-        [columns]="tableHeader"
         scrollHeight="18.75rem"
         selectionMode="single"
         (onRowSelect)="onSelectRow($event)"
+        [tableStyleClass]="noRecord"
       >
         <ng-template pTemplate="header">
           <tr>
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
-            <th class="border-right-color-col text-center" *ngIf="securityCheck">Actions</th>
+            <th class="border-right-color-col text-center action-column" *ngIf="securityCheck">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
@@ -66,7 +66,7 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage" let-columns>
-          <tr>
+          <tr class="no-record-row">
             <td class="no-record" [attr.colspan]="3">No records found</td>
           </tr>
         </ng-template>

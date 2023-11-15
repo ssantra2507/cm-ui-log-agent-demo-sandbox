@@ -201,7 +201,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(dictResultSpy).toHaveBeenCalled();
     
     expect(component.tableData).toEqual([]);
-    expect(component.noRecord).toBe(true);
+    expect(component.noRecord).toBe('');
   }))
 
   it('should call dictionary service and return results', fakeAsync(() => {
@@ -250,7 +250,7 @@ describe('FocusRestrictionModalComponent', () => {
     component.ngOnInit();
     expect(dictResultSpy).toHaveBeenCalled();
     tick();
-    expect(component.noRecord).toEqual(true);
+    expect(component.noRecord).toEqual('');
   }))
 
   it('should trigger service if begin with field changes', fakeAsync(() => {
