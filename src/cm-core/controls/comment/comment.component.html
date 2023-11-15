@@ -65,7 +65,7 @@
         <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
         <div class="anchor">
-          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-2">
+          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-0">
             <textarea
               #inp
               #textarea
