@@ -69,7 +69,9 @@
       overflow-x: hidden;
     }
   }
-
+  .p-datatable-table {
+    display: contents!important;
+  }
   .p-datatable-table .p-datatable-tbody > tr , .p-datatable .p-datatable-table .p-datatable-thead > tr {
     display: flex;
   }
