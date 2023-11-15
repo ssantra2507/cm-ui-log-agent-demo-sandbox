@@ -11,3 +11,13 @@
     padding-left: 0px !important;
   }
 }
+#cm_qualifying {
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid rgb(170, 175, 185) !important;
+    border-radius: 0px !important;
+  }
+  .form-control {
+    border-radius: 0px !important;
+  }
+}
