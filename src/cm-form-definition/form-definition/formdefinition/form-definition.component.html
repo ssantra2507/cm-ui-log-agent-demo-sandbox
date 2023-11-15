@@ -108,16 +108,20 @@
                   <cm-text
                     [placeholder]="'Form name here'"
                     name="name"
+                    id="formname"
                     ngDefaultControl
                     formControlName="name"
                     [disabled]="isEsd"
                     [readonly]="isEsd"
+                    (focusout)="ValidateFormName()"
+                    (input)="onFormNameChange($event)"
                     maxlength="35"
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
                   <span class="text-invalid" *ngIf="!isUserFieldDefinition">
                     {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                    {{ DuplicateErrorMessage }}
                   </span>
                 </div>
                 <div class="col-4 pl-3">
@@ -205,7 +209,7 @@
                       icon="si-check-circle"
                       [disabled]="
                         !isUserFieldDefinition &&
-                        (theForm?.controls?.name?.value === '' || !theForm?.controls?.name?.valid)
+                        (theForm?.controls?.name?.value === '' || !theForm?.controls?.name?.valid || isDuplicateName)
                       "
                       type="button"
                     >
