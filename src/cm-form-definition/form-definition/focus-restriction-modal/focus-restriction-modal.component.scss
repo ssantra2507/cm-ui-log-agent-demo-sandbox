@@ -13,7 +13,7 @@
     border-right: solid 0.1875rem $whiteback !important;
   }
   .border-right-color-col:nth-child(3){
-    border-right:1px solid #dadddc;
+    border-right:0.063rem solid $greyback;
   }
   .modal-content {
     padding: 1rem;
@@ -140,7 +140,7 @@
       font-size: 0.75rem;
       font-weight: 400;
       // #2D4460 color took from Figma 
-      color: #2D4460!important;
+      color: $table-dropdown-item-color!important;
     }
   }
 
