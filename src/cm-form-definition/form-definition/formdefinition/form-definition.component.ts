@@ -359,24 +359,22 @@ export class FormDefinitionComponent
   }
   ValidateFormName() {
     if (this.NotDuplicateFormName !== this.theForm.value.name)
-      this.subSink.sink = this.formDefinitionService
-        ?.isRdeFormExist(this.theForm?.value.name)
-        .subscribe((response?) => {
-          if (response?.IsDuplicate && this.isExistingFormName) {
-            this.isDuplicateName = true;
-            const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-            if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+      this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
+        if (response?.IsDuplicate && this.isExistingFormName) {
+          this.isDuplicateName = true;
+          const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+          if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
 
-            if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-              this.DuplicateErrorMessage =
-                this.theForm?.value.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
-            } else {
-              this.DuplicateErrorMessage = this.theForm?.value.name + ' ' + this.constantRDE?.DuplicateMessage;
-            }
+          if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+            this.DuplicateErrorMessage =
+              this.theForm?.value.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
           } else {
-            this.isDuplicateName = false;
+            this.DuplicateErrorMessage = this.theForm?.value.name + ' ' + this.constantRDE?.DuplicateMessage;
           }
-        });
+        } else {
+          this.isDuplicateName = false;
+        }
+      });
   }
 
   /** get form value from backend  */
@@ -468,7 +466,7 @@ export class FormDefinitionComponent
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
     this.ValidateFormName();
-    this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response?) => {
+    this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
       if (response?.IsDuplicate && this.isExistingFormName && this.NotDuplicateFormName !== this.theForm?.value.name) {
         this.isEditBInfo = true;
       } else {
