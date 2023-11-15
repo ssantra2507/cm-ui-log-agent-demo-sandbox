@@ -1,6 +1,6 @@
 <div class="col-9 focus-definition ml-1 pr-4 pb-1" [formGroup]="focusModal">
-  <input type="text" class="number-input number-border text-sm" [placeholder]="''" [value]="focusRestrictionValue" formControlName="focusRestricationField" (input)="focusInput()" />
-  <span class="si-x focus-def-close" (click)="close()" *ngIf="closeIcon"></span>
+  <input type="text" class="number-input number-border" [placeholder]="''" [value]="focusRestrictionValue" formControlName="focusRestricationField" (input)="focusInput()" />
+  <!-- <span class="si-x focus-def-close" (click)="close()" *ngIf="closeIcon"></span> -->
   <span class="si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
 </div>
 
