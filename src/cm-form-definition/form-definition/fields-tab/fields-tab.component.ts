@@ -217,6 +217,7 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+    this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.delaySubscriptions = of({})
       .pipe(delay(0))
@@ -824,6 +825,7 @@ export class FieldsTabComponent
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       if (this.previousResponseType) {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType);
+        this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       } else {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
       }

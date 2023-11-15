@@ -391,9 +391,7 @@ export class FormDefinitionComponent
             ? ''
             : ((this.fieldsTabData = response?.Criteria),
               this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
-
-          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
-
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
           } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
