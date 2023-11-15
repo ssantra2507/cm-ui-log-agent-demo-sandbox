@@ -1600,3 +1600,12 @@ $typeahead-z: var(--typeahead-z);
   z-index: -99;
   opacity: 0;
 }
+
+.counter-qualifying span {
+  color: var(--alloy-alias-color-status-draft-strong) !important;
+  font-family: Lato;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 16px; /* 133.333% */
+}
