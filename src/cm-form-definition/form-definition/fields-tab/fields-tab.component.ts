@@ -423,6 +423,9 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(selectedField, false);
       }
     }
+    if (!this.fieldTabService?.isDBFields(selectedField?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+      selectedField?.get('Active')?.disable();
+    }
   }
   /**
    * This method is used to check whethe the container field is associated with any other member field
@@ -480,6 +483,9 @@ export class FieldsTabComponent
             this.selectDeselectActiveItem(rowData, true);
           }
         }
+      }
+      if (!this.fieldTabService?.isDBFields(rowData?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+        rowData?.get('Active')?.disable();
       }
     });
   }
@@ -807,7 +813,11 @@ export class FieldsTabComponent
     if (
       this.previousResponseType !== '' &&
       MemberOfTypes?.includes(this.previousResponseType) &&
-      this.isItContainerField(selectedRowData)
+      this.isItContainerField(selectedRowData) &&
+      !this.formDefinitionService?.checkValidity(
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+        'ExcludeFromNew'
+      )
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
     }
@@ -888,6 +898,7 @@ export class FieldsTabComponent
             if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
               data.ResponseValidation.Name = previousResponseType;
               selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
+              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
             }
           });
         }
@@ -1093,6 +1104,14 @@ export class FieldsTabComponent
           this.fieldsTab?.controls[index]?.get('Active')?.disable();
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
+        }
+        if (
+          !this.fieldTabService?.isDBFields(
+            this.fieldsTab?.controls[index]?.get('ResponseValidation')?.get('Name')?.value,
+            this.isRDE
+          )
+        ) {
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
         }
       }
     });
