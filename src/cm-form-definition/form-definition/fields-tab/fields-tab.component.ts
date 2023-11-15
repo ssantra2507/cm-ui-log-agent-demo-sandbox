@@ -336,7 +336,7 @@ export class FieldsTabComponent
       this.displayDeactivatedItems !== undefined
     ) {
       this.checkStatus = true;
-      //this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
       this.fieldsData = this.theModel;
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
@@ -1216,7 +1216,7 @@ export class FieldsTabComponent
       ? false
       : true;
   }
-  isEdited(rowData) {
+  public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
   }
 }
