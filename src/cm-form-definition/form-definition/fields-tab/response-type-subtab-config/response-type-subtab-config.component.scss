@@ -41,3 +41,23 @@
     width: 0%;
   }
 }
+
+.fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
+  color: $table-row-border-color !important;
+}
+.fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
+  border-color: $disabledgrey !important;
+  display: inline-block;
+  height: 18px;
+  width: 18px;
+  border-radius: 1px;
+  border: 1px solid $disabledgrey !important;
+  line-height: 16px;
+  box-sizing: border-box;
+  background: $bg-white;
+}
+
+.checkbox-input-style {
+  width: 0.875rem;
+  height: 0.875rem;
+}
