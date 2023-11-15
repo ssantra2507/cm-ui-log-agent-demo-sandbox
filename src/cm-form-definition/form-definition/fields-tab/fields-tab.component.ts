@@ -421,7 +421,7 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(selectedField, false);
       }
     }
-    if (!this.fieldTabService.isDBFields(selectedField.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+    if (!this.fieldTabService?.isDBFields(selectedField?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
       selectedField?.get('Active')?.disable();
     }
   }
@@ -482,7 +482,7 @@ export class FieldsTabComponent
           }
         }
       }
-      if (!this.fieldTabService.isDBFields(rowData.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+      if (!this.fieldTabService?.isDBFields(rowData?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
         rowData?.get('Active')?.disable();
       }
     });
@@ -1104,7 +1104,7 @@ export class FieldsTabComponent
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
         if (
-          !this.fieldTabService.isDBFields(
+          !this.fieldTabService?.isDBFields(
             this.fieldsTab?.controls[index]?.get('ResponseValidation')?.get('Name')?.value,
             this.isRDE
           )
