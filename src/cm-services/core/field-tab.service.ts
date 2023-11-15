@@ -157,7 +157,7 @@ export class FieldTabService {
    * @param isRDE - Is this RDE form or not - Boolean
    * @returns return false if its a Dtabase field
    */
-  private isDBFields(responseType, isRDE) {
+  public isDBFields(responseType, isRDE) {
     if (isRDE) {
       return RDEResponseTypes?.some((obj) => obj.value === responseType);
     }
