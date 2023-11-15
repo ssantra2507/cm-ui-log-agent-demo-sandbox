@@ -357,6 +357,8 @@ cm-core-grid-comment {
 
 .qualifying-criteria-modal {
   padding-top: 1.6rem !important;
+  min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  height: calc(100% - var(--bs-modal-margin) * 3) !important;
 }
 
 .focus-restriction-inner-modal .modal-content {

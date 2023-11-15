@@ -764,7 +764,7 @@ describe('FormDefinitionComponent', () => {
         title: 'Qualifying criteria for ' + 'test',
         FocusID: 123,
       },
-      'qualifying-criteria-modal'
+      'qualifying-criteria-modal modal-dialog-centered'
     );
     component.openQCModal();
     expect(modalSpy).toHaveBeenCalledWith(QualifyingCreteriaModalComponent, modalOptions);
