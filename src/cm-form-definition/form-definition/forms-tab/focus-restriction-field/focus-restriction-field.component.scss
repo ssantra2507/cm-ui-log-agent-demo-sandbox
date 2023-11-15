@@ -5,11 +5,11 @@
   border-radius: 2px !important;
   display: inline-block;
   //   Tried at HTML bootstrap gutter but 3px it class was not there so , decalring here
-  padding-top: 0.1875rem;
+  padding-top: 6.3px;
   padding-right: 1.2rem;
-  height: 1.6875rem;
+  height: 32px;
   input {
-    height: auto;
+    height: 32px;
     width: 95%;
     border: 0;
     bottom: 0.156rem;
@@ -20,8 +20,10 @@
     -o-appearance: none;
     appearance: none;
     position: relative;
-    top:-0.660rem;
+    top:-0.62rem;
     bottom: 0.125rem;
+    font-size: 12px!important;
+    color: var(--alloy-alias-color-text-midtone) !important;
     padding-left: 0.313rem;
   }
   input:focus {
@@ -46,7 +48,7 @@
   .focus-def-search {
     top: 0.106rem;
     width: 0rem;
-    left:0.738rem;
+    left:0.938rem;
     cursor: pointer;
   }
   &:before {
