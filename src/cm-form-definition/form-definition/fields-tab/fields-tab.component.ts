@@ -324,11 +324,45 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(copyrow);
   }
 
-  removeRow(rowIndex) {
-    this.fieldsTab?.removeAt(rowIndex);
-    this.unselected();
-    //on deletion of row set SelectedField = none
-    this.selectedField = [];
+  removeRow(rowIndex, selectedRowData) {
+    if (
+      selectedRowData?.get('ResponseValidation')?.get('Name')?.value !== '' &&
+      MemberOfTypes?.includes(selectedRowData?.get('ResponseValidation')?.get('Name')?.value) &&
+      this.isItContainerField(selectedRowData)
+    ) {
+      const message =
+        warningMessages.warningStart +
+        selectedRowData?.get('Criteria')?.value +
+        warningMessages.responseTypeChangeWarning;
+      const modalOptions = this.modelWindow(message, true);
+
+      modalOptions.ignoreBackdropClick = true;
+      this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+        if (this.responseTypeChangeModelRef) {
+          this.responseTypeChangeModelRef?.hide();
+          if (this.cancelSubscription) {
+            this.cancelSubscription?.unsubscribe();
+          }
+          if (this.responseTypeChangeModelRef?.content?.formsaved) {
+            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
+              this.setActiveChekBoxStatus(selectedRowData, true);
+              this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+              this.fieldsTab?.removeAt(rowIndex);
+              this.unselected();
+              //on deletion of row set SelectedField = none
+              this.selectedField = [];
+            }
+          }
+        }
+      });
+    } else {
+      this.fieldsTab?.removeAt(rowIndex);
+      this.unselected();
+      //on deletion of row set SelectedField = none
+      this.selectedField = [];
+    }
   }
   public checkStatus: boolean = false;
   ngOnChanges(changes: SimpleChanges): void {
@@ -595,7 +629,7 @@ export class FieldsTabComponent
         this.cloneRow(rowIndex, definitionGridData);
         return;
       case 'Delete':
-        this.removeRow(rowIndex);
+        this.removeRow(rowIndex, definitionGridData);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
