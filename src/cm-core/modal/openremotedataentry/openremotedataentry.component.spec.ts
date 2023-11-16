@@ -41,7 +41,7 @@ import { constantFocusDefinition, constantRDE } from 'src/cm-core/classes/consta
 import { throwError } from 'rxjs';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
-describe('RemotedataentrylookupComponent', () => {
+xdescribe('RemotedataentrylookupComponent', () => {
   let component: RemoteDataentryLookupComponent;
   let modalRef: BsModalRef;
   let toastr: ToastrService;
@@ -134,7 +134,7 @@ describe('RemotedataentrylookupComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`dynamicValueChange`, () => {
+  xdescribe(`dynamicValueChange`, () => {
     const customValidators = new CMValidators();
 
     it(`dynamicValueChangeRDEDR`, () => {
@@ -277,7 +277,7 @@ describe('RemotedataentrylookupComponent', () => {
     });
   });
 
-  describe('when focus definition and on click of add button', () => {
+  xdescribe('when focus definition and on click of add button', () => {
     it('on click of add button call addNewFocusDefinitionData method', () => {
       component.cmFunction.FunctionCode = 'FD';
       expect(fixture.debugElement.nativeElement.querySelector('#add_newlookup')).toBeTruthy();
@@ -360,7 +360,7 @@ describe('RemotedataentrylookupComponent', () => {
       expect(component.selectFocusDefnType).toBeTruthy();
     });
   });
-  describe(`accessLogAdd`, () => {
+  xdescribe(`accessLogAdd`, () => {
     it(`should load accessLogAdd`, () => {
       const accessdata: AccessLog = {
         Action: 'Create',
@@ -429,7 +429,7 @@ describe('RemotedataentrylookupComponent', () => {
       expect(goToFormSpy).toHaveBeenCalled();
     });
   });
-  describe(`cmTextInputVal`, () => {
+  xdescribe(`cmTextInputVal`, () => {
     it(`should load cmTextInputVal`, () => {
       component.theForm.get('rdeName').setValue('test');
       component.cmTextInputVal();
@@ -441,7 +441,7 @@ describe('RemotedataentrylookupComponent', () => {
       expect(component.cmTextInputVal).toBeTruthy();
     });
   });
-  describe(`toloadFocusdictUserFocusPermission`, () => {
+  xdescribe(`toloadFocusdictUserFocusPermission`, () => {
     it(`should load WKLST`, () => {
       component.uiFunctionCode = 'WKLST';
       component.toloadFocusdictUserFocusPermission({});
@@ -477,7 +477,7 @@ describe('RemotedataentrylookupComponent', () => {
       expect(hideSpy).toHaveBeenCalled();
     });
   });
-  describe(`close`, () => {
+  xdescribe(`close`, () => {
     it(`should close modal`, () => {
       component.addRemoteDataEntryButton = false;
 

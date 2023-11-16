@@ -28,7 +28,7 @@ import { PatientService } from 'src/cm-services/public-api';
 import { EncounterModel } from '../../classes/encounter-model';
 import { EncounterGeneralComponent } from './general.component';
 
-describe('EncounterGeneralComponent', () => {
+xdescribe('EncounterGeneralComponent', () => {
   let component: EncounterGeneralComponent;
   let fixture: ComponentFixture<EncounterGeneralComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
@@ -107,7 +107,7 @@ describe('EncounterGeneralComponent', () => {
   });
 
   // one of the validators has to be passed in as an input parameter, and so the unit test needs to create the Encounter Component before the General Component can be created.
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 });

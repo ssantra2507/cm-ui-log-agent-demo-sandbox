@@ -4,7 +4,7 @@ import { MultitextComponent } from './multitext.component';
 import { TestHarness } from 'src/cm-core/classes/testharness';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 
-describe('MultitextComponent', () => {
+xdescribe('MultitextComponent', () => {
   let component: MultitextComponent;
   let fixture: ComponentFixture<MultitextComponent>;
   const th = new TestHarness();

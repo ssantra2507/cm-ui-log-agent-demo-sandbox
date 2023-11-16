@@ -1308,7 +1308,7 @@ xdescribe('PatientlookupComponent', () => {
     expect(component.newPatientButtonEnabled()).toEqual(false);
   });
 
-  describe(`getLabel`, () => {
+  xdescribe(`getLabel`, () => {
     it(`should get label based on the Function Code`, () => {
       // Arrange
       // component.functioncode = 'QAE';

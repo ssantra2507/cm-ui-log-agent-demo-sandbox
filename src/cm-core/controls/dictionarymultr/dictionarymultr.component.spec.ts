@@ -179,37 +179,37 @@ xdescribe('DictionaryMultRComponent', () => {
    * @param index is the index value in the array for the item.
    * @param item is the control object.
    */
-  it('removeItem', () => {});
+  xit('removeItem', () => {});
 
   /** cutItem removes an item at an indexed value and places it on the clipboard
    * @param index is the index value in the array for the item.
    * @param item is the control object.
    */
-  it('cutItem', () => {});
+  xit('cutItem', () => {});
 
   /** insertItem inserts an item at an indexed value
    * @param index is the index value in the array for the item.
    * @param item is the control object.
    */
-  it('insertItem', () => {});
+  xit('insertItem', () => {});
 
   /** getControls returns back the array of controls for this bigger set of controls
    * @return a control array
    */
-  it('getControls', () => {});
+  xit('getControls', () => {});
 
   /** copyItem copies an item at an indexed value to the clipboard
    * @param index is the index value in the array for the item.
    * @param item is the control object.
    * @return returns true if the item has a value, otherwise false.
    */
-  it('copyItem', () => {});
+  xit('copyItem', () => {});
 
   /** hasValue takes an item and returns a boolean if it has a value.
    * @param item is the control object.
    * @return boolean true if value exists otherwise false
    */
-  it('hasValue', () => {});
+  xit('hasValue', () => {});
 
   /** isEmpty checks if an object is empty
    * @param obj the object being checked

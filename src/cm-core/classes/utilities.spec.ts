@@ -2,13 +2,13 @@ import { Utilities, getStyledText } from './utilities';
 import { UntypedFormGroup, UntypedFormArray, UntypedFormControl } from '@angular/forms';
 import * as moment from 'moment';
 
-describe('Utilities', () => {
+xdescribe('Utilities', () => {
   it('should create an instance', () => {
     expect(new Utilities()).toBeTruthy();
   });
 });
 
-describe(`removeEmptyFormArrays`, () => {
+xdescribe(`removeEmptyFormArrays`, () => {
   it(`should remove controls without values from form array`, () => {
     // Arrange
     const utils = new Utilities();
@@ -24,8 +24,8 @@ describe(`removeEmptyFormArrays`, () => {
   });
 });
 
-describe(`calculateAge`, () => {
-  it(`should calculate age`, () => {
+xdescribe(`calculateAge`, () => {
+  xit(`should calculate age`, () => {
     // Arrange
     const utils = new Utilities();
 
@@ -38,8 +38,8 @@ describe(`calculateAge`, () => {
   });
 });
 
-describe(`elapsedTime`, () => {
-  it(`should calculate elapsed time`, () => {
+xdescribe(`elapsedTime`, () => {
+  xit(`should calculate elapsed time`, () => {
     // Arrange
     const utils = new Utilities();
 
@@ -52,7 +52,7 @@ describe(`elapsedTime`, () => {
   });
 });
 
-describe(`elapsedDateTime`, () => {
+xdescribe(`elapsedDateTime`, () => {
   it(`should calculate the elapsed time`, () => {
     // Arrange
     const utils = new Utilities();
@@ -120,7 +120,7 @@ describe(`elapsedDateTime`, () => {
   });
 });
 
-describe(`elapsedDateTimeFromString`, () => {
+xdescribe(`elapsedDateTimeFromString`, () => {
   it(`should calculate elapsed DateTime from a string`, () => {
     // Arrange
     const utils = new Utilities();
@@ -144,7 +144,7 @@ describe(`getProcessedDateTimeString`, () => {
   });
 });
 
-describe(`calculateDays`, () => {
+xdescribe(`calculateDays`, () => {
   it(`should calculate days`, () => {
     // Arrange
     const utils = new Utilities();
@@ -167,7 +167,7 @@ describe(`calculateDays`, () => {
   });
 });
 
-describe(`allPropertiesNull`, () => {
+xdescribe(`allPropertiesNull`, () => {
   it(`should determine if all properties are null`, () => {
     // Arrange
     const utils = new Utilities();

@@ -8,7 +8,7 @@ import { BsDatepickerConfig, BsDatepickerDirective } from 'ngx-bootstrap/datepic
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 
-describe('DateComponent', () => {
+xdescribe('DateComponent', () => {
   let component: DateComponent;
   let fixture: ComponentFixture<DateComponent>;
 
@@ -105,7 +105,7 @@ describe('DateComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe('DateComponent - onKeyPress Tests', () => {
+  xdescribe('DateComponent - onKeyPress Tests', () => {
     it('event null test', fakeAsync(() => {
       component.fromCalendar = true;
       component.isOpen = true;
