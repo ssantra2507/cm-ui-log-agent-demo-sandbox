@@ -18,7 +18,7 @@ import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.c
 import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt-width/default-prompt-width.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
-
+import {TooltipModule as pToolTip} from 'primeng/tooltip';
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
 import { FieldsTabComponent } from './form-definition/fields-tab/fields-tab.component';
@@ -38,6 +38,7 @@ import { FocusRestrictionModalComponent } from './form-definition/focus-restrict
 import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
 import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
+
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -82,6 +83,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     MultiSelectModule,
     ContextMenuModule,
     DragDropModule,
+    pToolTip
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

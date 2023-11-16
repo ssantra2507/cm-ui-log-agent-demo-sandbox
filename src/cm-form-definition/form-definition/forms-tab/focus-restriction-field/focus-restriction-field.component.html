@@ -4,11 +4,9 @@
   <span class="si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
 </div>
 
-  <div class="drop-wrapper ml-1" *ngIf="listDisable">
-    <div class="drop-down-list customTooltip" *ngFor="let data of tableData" (click)="selectRow(data)">
-      <span pTooltip="Enter your username" tooltipPosition="bottom">{{data.DisplayValue}}</span>
-      <span class="oid-wrapper">{{data.OID}}</span>
-    </div>
-    <!-- <div *ngFor="let data of smapleValue" tooltip="Tooltip component in Angular ngx bootstrap." [isDisabled]="data.isDisable" style="padding:5px;">{{data.displayValues}}</div> -->
+<div class="drop-wrapper ml-1" *ngIf="listDisable">
+  <div class="drop-down-list " *ngFor="let data of tableValues" (click)="selectRow(data)">
+    <span tooltipStyleClass="field-restrction-toolTip" [pTooltip]="data.DisplayValue" tooltipPosition="bottom" [tooltipDisabled]="data.isDisable">{{data.DisplayValue}}</span>
+    <span class="oid-wrapper">{{data.OID}}</span>
   </div>
-
+</div>

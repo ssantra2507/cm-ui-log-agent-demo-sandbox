@@ -20,7 +20,7 @@
     -o-appearance: none;
     appearance: none;
     position: relative;
-    top:-0.62rem;
+    top:-0.42rem;
     bottom: 0.125rem;
     font-size: 12px!important;
     color: var(--alloy-alias-color-text-midtone) !important;
@@ -90,16 +90,10 @@
   float: right;
 }
 
-.customTooltip {
-  top: 1.05rem !important;
-  .tooltip-inner {
-    background-color: grey !important;
-    border: 1px solid grey !important;
-    border-radius: 2px;
-    color: var(--alloy-alias-color-text-default);
-  }
-  .tooltip-arrow {
-    display: none !important;
-  }
+.field-restrction-toolTip {
+  background-color: $tooltip-background-color  !important;
+  padding:8px!important;
+  border-radius: 2px;
+  color: var(--alloy-alias-color-text-default) !important;
+  border: 1px solid var(--alloy-comp-color-table-border-default) !important;
 }
-

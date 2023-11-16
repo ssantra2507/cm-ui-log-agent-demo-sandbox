@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, OnChanges, Output, ElementRef } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, OnChanges, Output, ViewEncapsulation} from '@angular/core';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FormControl, FormGroup } from '@angular/forms';
@@ -8,6 +8,7 @@ import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
   selector: 'cm-app-focus-restriction-field',
   templateUrl: './focus-restriction-field.component.html',
   styleUrls: ['./focus-restriction-field.component.scss'],
+  encapsulation:ViewEncapsulation.None
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
   @Input() focusRestrictionValue;
@@ -20,12 +21,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
   public tableValues = [];
-
-  public smapleValue = [
-    {OID:123, displayValues:'One', isDisable:true},
-    {OID:323, displayValues:'Two', isDisable:false},
-    {OID:423, displayValues:'Three', isDisable:true},
-  ];
   constructor(protected dictionaryService:DictionaryService){
   }
   ngOnInit(): void {
@@ -41,16 +36,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
     if(this.focusRestrictionValue){
       this.closeIcon = true;
     }
-  }
-
-  enableToolTip(elementRef) {
-    // console.log(elementRef?.offsetWidth >= elementRef?.scrollWidth);
-    // if((elementRef?.offsetWidth >= elementRef?.scrollWidth)) {
-    //   this.TooltipDisable = true;
-    // } else {
-    //   this.TooltipDisable = false;
-    // }
-    return elementRef?.offsetWidth >= elementRef?.scrollWidth;
   }
 
   focusInput(){
@@ -97,7 +82,12 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
       .subscribe((response) => {
        if(response?.Results?.Dict?.length > 0){
         this.listDisable = true;
-        this.tableData  = response?.Results?.Dict;
+        this.tableData = response?.Results?.Dict;
+        this.tableData.forEach((each) => {
+          if(each){
+            this.tableValues?.push({DisplayValue:each?.DisplayValue, OID:each?.OID, isDisable:each?.DisplayValue.length <= 24 ? true : false});
+          }
+        });
       }
     });
   }
