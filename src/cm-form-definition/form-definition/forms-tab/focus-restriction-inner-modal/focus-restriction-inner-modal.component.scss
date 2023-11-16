@@ -10,3 +10,20 @@
 .add-focus-description-label {
   color: var(--alloy-comp-color-table-strong) !important;
 }
+
+// tried to use gutter but for 2rem class was not there
+.mg-bottom{
+  margin-bottom: 2rem!important;
+}
+
+.error-required{
+  position: absolute;
+}
+
+.error-color{
+  color: red;
+}
+
+.si-padding {
+  padding-left: 0.8rem!important;
+}
