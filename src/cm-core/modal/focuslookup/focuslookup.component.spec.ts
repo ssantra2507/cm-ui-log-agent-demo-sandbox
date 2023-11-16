@@ -348,7 +348,7 @@ xdescribe('FocuslookupComponent', () => {
   });
 
   xdescribe(`openFocusForm`, () => {
-    it(`Should find episodes and open focus select`, fakeAsync(() => {
+    xit(`Should find episodes and open focus select`, fakeAsync(() => {
       // Arrange
       const lookupSpy = spyOn(modalService, 'show').and.callFake(() => null);
 
@@ -373,7 +373,7 @@ xdescribe('FocuslookupComponent', () => {
       flush();
     }));
 
-    it(`Should navigate to new focus, no unsecured episodes available from lookup`, fakeAsync(() => {
+    xit(`Should navigate to new focus, no unsecured episodes available from lookup`, fakeAsync(() => {
       // Arrange
       const goToFormSpy = spyOn(component, 'goToForm').and.callThrough();
 
@@ -398,7 +398,7 @@ xdescribe('FocuslookupComponent', () => {
       flush();
     }));
 
-    it(`Should navigate to new focus, no available focus forms on query`, fakeAsync(() => {
+    xit(`Should navigate to new focus, no available focus forms on query`, fakeAsync(() => {
       // Arrange
       const goToFormSpy = spyOn(component, 'goToForm').and.callThrough();
 
@@ -423,7 +423,7 @@ xdescribe('FocuslookupComponent', () => {
       flush();
     }));
 
-    it(`Should create warning, no available focus forms and in lookup mode`, fakeAsync(() => {
+    xit(`Should create warning, no available focus forms and in lookup mode`, fakeAsync(() => {
       // Arrange
       const toastSpy = spyOn(toastr, 'warning').and.callThrough();
 

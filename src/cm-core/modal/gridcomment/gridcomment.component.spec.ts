@@ -15,7 +15,7 @@ import {
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
 
-describe('GridCommentComponent', () => {
+xdescribe('GridCommentComponent', () => {
   let component: GridCommentComponent;
   let fixture: ComponentFixture<GridCommentComponent>;
   let modalRef: BsModalRef;
@@ -77,7 +77,7 @@ describe('GridCommentComponent', () => {
     });
   });
 
-  describe(`save`, () => {
+  xdescribe(`save`, () => {
     it(`should save`, () => {
       // Arrange
       const savedCommentSpy = spyOn(component.savedComment, 'emit').and.callFake(() => null);

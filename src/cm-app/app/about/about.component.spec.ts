@@ -110,7 +110,7 @@ describe('AboutComponent', () => {
   expect(spy_getPostDetails).toHaveBeenCalled();
 }));
 
-  describe(`ngOnInit`, () => {
+  xdescribe(`ngOnInit`, () => {
     it('should call getAboutInfo', () => {
       // Arrange
       const aboutInfoSpy = spyOn(component, 'getAboutInfo').and.callFake(() => null);

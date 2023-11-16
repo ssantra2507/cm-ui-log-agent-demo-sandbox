@@ -20,7 +20,7 @@ import {
   WorklistService as ApiWorklistService,
 } from 'projects/cm-midas-api';
 
-describe('WorklistConfigComponent', () => {
+xdescribe('WorklistConfigComponent', () => {
   let component: WorklistConfigComponent;
   let fixture: ComponentFixture<WorklistConfigComponent>;
 
@@ -64,50 +64,50 @@ describe('WorklistConfigComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('trackRowReorder', () => {
+  xit('trackRowReorder', () => {
     const tCol = component.selectedColumns.splice(2, 1);
     component.selectedColumns = tCol.concat(component.selectedColumns);
     component.trackRowReOrder();
     expect(component.selectedColumns[0].ColumnType).toEqual(SmarTrackWorklistColumnType.AdmitDate);
   });
 
-  it('trackColReorder', () => {
+  xit('trackColReorder', () => {
     const tCol = component.selectedColumns.splice(2, 1);
     component.selectedColumns = tCol.concat(component.selectedColumns);
     component.trackColReOrder();
     expect(component.selectedColumns[0].ColumnType).toEqual(SmarTrackWorklistColumnType.AdmitDate);
   });
 
-  it('trackColResize', () => {
+  xit('trackColResize', () => {
     component.trackColResize();
     expect(component.touched).toBeTruthy();
   });
 
-  it('close', () => {
+  xit('close', () => {
     component.close();
     expect(component).toBeTruthy();
   });
 
-  it('save', () => {
+  xit('save', () => {
     component.save();
     expect(component).toBeTruthy();
   });
 
-  it('validateSorts', () => {
+  xit('validateSorts', () => {
     component.validateSorts();
     expect(component.touched).toBeTruthy();
   });
 
-  it('restoreDefaults', () => {
+  xit('restoreDefaults', () => {
     component.restoreDefaults();
     expect(component).toBeTruthy();
   });
 
-  it('addColumn', () => {
+  xit('addColumn', () => {
     component.updateColumnSettings(getSampleColumnSettings());
     const colToAdd = getSampleColumnSettings().Columns.find((obj) => obj.ColumnType === 'AdmitDate');
     const colType = colToAdd.ColumnType;

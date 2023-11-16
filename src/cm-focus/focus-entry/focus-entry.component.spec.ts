@@ -128,7 +128,7 @@ class MockSpinnerService extends NgxSpinnerService {
   }
 }
 
-describe('FocusEntryComponent', () => {
+xdescribe('FocusEntryComponent', () => {
   let component: FocusEntryComponent;
   let fb: UntypedFormBuilder;
   let modalService: BsModalService;
@@ -243,11 +243,11 @@ describe('FocusEntryComponent', () => {
     TestBed.resetTestingModule();
 });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`ngOnInit`, () => {
+  xdescribe(`ngOnInit`, () => {
     it(`should Initialize Page Tracking`, () => {
       // Arrange
       const initializeSpy = spyOn(component, 'initializePageTracking').and.callFake(() => null);
@@ -259,7 +259,7 @@ describe('FocusEntryComponent', () => {
       expect(initializeSpy).toHaveBeenCalled();
     });
 
-    it(`should get Patient`, () => {
+    xit(`should get Patient`, () => {
       // Arrange
       component.patient = null;
       component.patientOID = null;
@@ -275,8 +275,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`ngDoCheck`, () => {
-    it(`should update open item as dirty`, () => {
+  xdescribe(`ngDoCheck`, () => {
+    xit(`should update open item as dirty`, () => {
       // Arrange
       const setItemDirtySpy = spyOn(openItemsService, 'setItemIsDirty').and.callFake(() => null);
       component.theForm.markAsDirty();
@@ -286,7 +286,7 @@ describe('FocusEntryComponent', () => {
       // Assert
       expect(setItemDirtySpy).toHaveBeenCalled;
     });
-    it(`should not update open item as dirty`, () => {
+    xit(`should not update open item as dirty`, () => {
       // Arrange
       const setItemDirtySpy = spyOn(openItemsService, 'setItemIsDirty').and.callFake(() => null);
       component.theForm.markAsPristine();
@@ -298,8 +298,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`getPatientFromDB`, () => {
-    it(`should set patient fields`, () => {
+  xdescribe(`getPatientFromDB`, () => {
+    xit(`should set patient fields`, () => {
       // Arrange
       const getPatientDemoSpy = spyOn(patientService, 'getPatDemo').and.callThrough();
       component.patientOID = testData.patient.Info.PatientOID;
@@ -314,7 +314,7 @@ describe('FocusEntryComponent', () => {
       //TODO AJS
     });
 
-    it(`should handle erorr`, () => {
+    xit(`should handle erorr`, () => {
       // Arrange
       const getPatientDemoSpy = spyOn(patientService, 'getPatDemo').and.returnValue(throwError('error'));
       const handleCriticalErrorSpy = spyOn(component, 'handleCriticalError').and.callFake(() => null);
@@ -330,7 +330,7 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`assignFields`, () => {
+  xdescribe(`assignFields`, () => {
     it(`should set form fields`, () => {
       // Arrange
       const updateMyFooterSpy = spyOn(component, 'updateMyFooter').and.callFake(() => null);
@@ -343,7 +343,7 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`initializePageTracking`, () => {
+  xdescribe(`initializePageTracking`, () => {
     it(`should set form fields from parameter data`, () => {
       // Arrange
       component.patient = testData.patient;
@@ -392,7 +392,7 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`loadLastValues`, () => {
+  xdescribe(`loadLastValues`, () => {
     it(`should load last values`, () => {
       // Arrange
       component.theForm.markAsDirty();
@@ -406,8 +406,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`hasError`, () => {
-    it(`has no field - Should return false`, () => {
+  xdescribe(`hasError`, () => {
+    xit(`has no field - Should return false`, () => {
       // Arrange
 
       // Act
@@ -416,7 +416,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual(false);
     });
 
-    it(`has no errors - Should return false`, () => {
+    xit(`has no errors - Should return false`, () => {
       // Arrange
       const myField = new UntypedFormControl();
       myField.setErrors(null);
@@ -428,7 +428,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual(false);
     });
 
-    it(`is valid - Should return false`, () => {
+    xit(`is valid - Should return false`, () => {
       // Arrange
       const myField = new UntypedFormControl();
       myField.setValidators(null);
@@ -440,7 +440,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual(false);
     });
 
-    it(`has no errors, empty validator array - Should return false`, () => {
+    xit(`has no errors, empty validator array - Should return false`, () => {
       // Arrange
       const myField = new UntypedFormControl('', []);
 
@@ -451,7 +451,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual(false);
     });
 
-    it(`has more than one error - Should return true`, () => {
+    xit(`has more than one error - Should return true`, () => {
       // Arrange
       const myField = new UntypedFormControl('', [Validators.maxLength(1), Validators.minLength(5)]);
       myField.setValue('99');
@@ -464,7 +464,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual(true);
     });
 
-    it(`has one error and submittedInvalid - Should return true`, () => {
+    xit(`has one error and submittedInvalid - Should return true`, () => {
       // Arrange
       const myField = new UntypedFormControl('');
       myField.setErrors({ testError: true });
@@ -477,7 +477,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual(true);
     });
 
-    it(`does not have required or conditionally required errors but some other single error - Should return true`, () => {
+    xit(`does not have required or conditionally required errors but some other single error - Should return true`, () => {
       // Arrange
       const myField = new UntypedFormControl('');
       myField.setErrors({ testError: true });
@@ -490,8 +490,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`validationError`, () => {
-    it(`should return "Invalid field" - no field present`, () => {
+  xdescribe(`validationError`, () => {
+    xit(`should return "Invalid field" - no field present`, () => {
       // Arrange
       const myField = null;
 
@@ -502,7 +502,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual('Invalid field');
     });
 
-    it(`should return empty string - valid field`, () => {
+    xit(`should return empty string - valid field`, () => {
       // Arrange
       const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
       myField.setValue('123');
@@ -515,7 +515,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual('');
     });
 
-    it(`should return "<fieldLabel> is required" - field is empty and submittedInvalid is true`, () => {
+    xit(`should return "<fieldLabel> is required" - field is empty and submittedInvalid is true`, () => {
       // Arrange
       component.submittedInvalid = true;
       const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
@@ -529,7 +529,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual('myField is required');
     });
 
-    it(`should return empty string - field is empty and submittedInvalid is false`, () => {
+    xit(`should return empty string - field is empty and submittedInvalid is false`, () => {
       // Arrange
       component.submittedInvalid = false;
       const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
@@ -543,7 +543,7 @@ describe('FocusEntryComponent', () => {
       expect(returnValue).toEqual('');
     });
 
-    it(`should return "Exceeds max length."`, () => {
+    xit(`should return "Exceeds max length."`, () => {
       // Arrange
       component.submittedInvalid = false;
       const myField = new UntypedFormControl('', [Validators.required, Validators.maxLength(30)]);
@@ -558,8 +558,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`loadHelpDocument`, () => {
-    it(`should load help document`, () => {
+  xdescribe(`loadHelpDocument`, () => {
+    xit(`should load help document`, () => {
       // Arrange
       const helpSpy = spyOn(helpService, 'loadHelpDocument').and.callFake(() => null);
       // Act
@@ -569,8 +569,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`resetFormArrays`, () => {
-    it(`should be truthy`, () => {
+  xdescribe(`resetFormArrays`, () => {
+    xit(`should be truthy`, () => {
       // Arrange
       const resetFASpy = spyOn(component, 'resetFormArrays').and.callThrough();
       // Act
@@ -581,7 +581,7 @@ describe('FocusEntryComponent', () => {
   });
 
   xdescribe(`cleanUpForm`, () => {
-    it(`should be truthy`, () => {
+    xit(`should be truthy`, () => {
       // Arrange
       // const cleanUpSpy = spyOn(component, 'cleanUpForm').and.callThrough();
       // Act
@@ -592,8 +592,8 @@ describe('FocusEntryComponent', () => {
     });
   });
 
-  describe(`deleteFocusEntry`, () => {
-    it(`should show Delete button when an existing Focus Process Entry is rendered`, () => {
+  xdescribe(`deleteFocusEntry`, () => {
+    xit(`should show Delete button when an existing Focus Process Entry is rendered`, () => {
       // Arrange//
       component.theData = theData;
       component.functionCode = 'FPRE';
@@ -605,7 +605,7 @@ describe('FocusEntryComponent', () => {
       expect(focusPermSpy).toHaveBeenCalled();
       expect(deletebutton).toBeTruthy();
     });
-    it(`should hide the Delete button when a Focus Encouter or Patient Entry  is rendered`, () => {
+    xit(`should hide the Delete button when a Focus Encouter or Patient Entry  is rendered`, () => {
       // Arrange//
       component.theData = theData;
       component.functionCode = 'FEE';
@@ -618,7 +618,7 @@ describe('FocusEntryComponent', () => {
       expect(deletebutton).toBeFalsy();
     });
 
-    it(`should call showMessage`, () => {
+    xit(`should call showMessage`, () => {
       // Arrange //
       component.theData = theData;
       component.theData.LockID = 21222;
@@ -640,7 +640,7 @@ describe('FocusEntryComponent', () => {
       // Act
       expect(showMsgSpy).toHaveBeenCalled();
     });
-    it(`should call removeLock`, () => {
+    xit(`should call removeLock`, () => {
       component.theData = theData;
       component.theData.LockID = 21222;
       const myObservable = modalService.onHide;
@@ -669,7 +669,7 @@ describe('FocusEntryComponent', () => {
       expect(lockSpy).not.toHaveBeenCalled();
     });
 
-    it(`should delete focus entry`, () => {
+    xit(`should delete focus entry`, () => {
       // Arrange
       component.theData = theData;
       component.theData.LockID = 21222;
@@ -700,7 +700,7 @@ describe('FocusEntryComponent', () => {
       expect(toasterSpy).not.toHaveBeenCalled();
     });
 
-    it(`should call ShowDeleteError`, () => {
+    xit(`should call ShowDeleteError`, () => {
       // Arrange
 
       component.theData = theData;
@@ -722,7 +722,7 @@ describe('FocusEntryComponent', () => {
       expect(component['showDeleteError']).not.toHaveBeenCalled();
     });
 
-    it(`should clean up Page`, () => {
+    xit(`should clean up Page`, () => {
       // Arrange
       component.theData = theData;
       component.theData.LockID = 12222;

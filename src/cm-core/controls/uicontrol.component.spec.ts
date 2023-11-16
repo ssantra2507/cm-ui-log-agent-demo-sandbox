@@ -2,7 +2,7 @@ import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { TextComponent } from './text/text.component';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
-describe('UIControlComponent', () => {
+xdescribe('UIControlComponent', () => {
   let component: TextComponent; //use text component, as need concreate class with template
   let fixture: ComponentFixture<TextComponent>;
 

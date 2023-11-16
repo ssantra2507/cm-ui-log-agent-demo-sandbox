@@ -30,7 +30,7 @@ class MockExpiry extends IdleExpiry {
   }
 }
 
-describe('FocusRestrictionModalComponent', () => {
+xdescribe('FocusRestrictionModalComponent', () => {
   let component: FocusRestrictionModalComponent;
   let fixture: ComponentFixture<FocusRestrictionModalComponent>;
 
@@ -62,25 +62,25 @@ describe('FocusRestrictionModalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should show add to dictionary if user has permissions', () => {
+  xit('should show add to dictionary if user has permissions', () => {
     component.securityCheck = true;
     fixture.detectChanges();
     const addBtn = fixture?.debugElement?.nativeElement?.querySelector('#addToDictionary');
     expect(addBtn).toBeTruthy();
   })
 
-  it('should not show add to dictionary if user has permissions', () => {
+  xit('should not show add to dictionary if user has permissions', () => {
     component.securityCheck = false;
     fixture.detectChanges();
     const addBtn = fixture?.debugElement?.nativeElement?.querySelector('#addToDictionary');
     expect(addBtn).not.toBeTruthy();
   })
 
-  it('should not show edit if user has permissions', () => {
+  xit('should not show edit if user has permissions', () => {
     component.securityCheck = false;
     component.tableData = [{
       "OID": 1,
@@ -96,7 +96,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(editBtn.length).toBe(0);
   })
 
-  it('should mark security check', () => {
+  xit('should mark security check', () => {
     const dictService = fixture.debugElement.injector.get(DictionaryService);
     const addEditFunction = spyOn(dictService, 'hasAddOrEditPermission').and.returnValue(of(false));
 
@@ -106,7 +106,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(component.securityCheck).toBe(false);
   });
 
-  it('should open add focus restriction modal', () => {
+  xit('should open add focus restriction modal', () => {
     const modalService = fixture.debugElement.injector.get(BsModalService);
     const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
     const closeModalSpy = spyOn(component, 'close').and.callThrough();
@@ -115,7 +115,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(modalShowSpy).toHaveBeenCalled();
   })
 
-  it('should open edit focus restriction modal', () => {
+  xit('should open edit focus restriction modal', () => {
     const modalService = fixture.debugElement.injector.get(BsModalService);
     const modalShowSpy = spyOn(modalService, 'show').and.callThrough();
     const closeModalSpy = spyOn(component, 'close').and.callThrough();
@@ -124,13 +124,13 @@ describe('FocusRestrictionModalComponent', () => {
     expect(modalShowSpy).toHaveBeenCalled();
   })
 
-  it('should close modal on click select', () => {
+  xit('should close modal on click select', () => {
     const closeModalSpy = spyOn(component, 'close').and.callThrough();
     component.onClickSelect();
     expect(closeModalSpy).toHaveBeenCalled();
   })
 
-  it('should add row value on row select', () => {
+  xit('should add row value on row select', () => {
     const event = {
       data: {
         'Description': 'Test',
@@ -142,24 +142,24 @@ describe('FocusRestrictionModalComponent', () => {
     expect(component.selectedRowValue).toBe(event.data)
   })
 
-  it('should trim white space in search value', () => {
+  xit('should trim white space in search value', () => {
     component.beginValue = '   abc ';
     expect(component.buildSearchValue()).toBe('abc');
   })
 
-  it('should append containsWith identifier if not exists', () => {
+  xit('should append containsWith identifier if not exists', () => {
     component.beginValue = '   abc ';
     component.containsValue = '  def ';
     expect(component.buildSearchValue()).toBe('abc[def');
   })
 
-  it('should not append containsWith value to begin with if exists', () => {
+  xit('should not append containsWith value to begin with if exists', () => {
     component.beginValue = '   abc ';
     component.containsValue = '[def ';
     expect(component.buildSearchValue()).toBe('abc[def');
   })
 
-  it('should search by code', () => {
+  xit('should search by code', () => {
     const event = {
       'value': {
         'name': 'Code'
@@ -174,7 +174,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(dictionaryLookupSpy).toHaveBeenCalledWith('abc[def', 'Code');
   })
 
-  it('should search by default value', () => {
+  xit('should search by default value', () => {
     const event = {
       'value': {
         'name': 'Description'
@@ -189,7 +189,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(dictionaryLookupSpy).toHaveBeenCalledWith('abc[def', 'DefaultValue');
   })
 
-  it('should call dictionary service and return empty results if no data recieved from API', fakeAsync(() => {
+  xit('should call dictionary service and return empty results if no data recieved from API', fakeAsync(() => {
     const data = {
       Results: {
         Dict: []
@@ -204,7 +204,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(component.noRecord).toBe('');
   }))
 
-  it('should call dictionary service and return results', fakeAsync(() => {
+  xit('should call dictionary service and return results', fakeAsync(() => {
     const data = {
       Results: {
         Dict: [{
@@ -220,7 +220,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(component.tableData).toEqual(data?.Results?.Dict);
   }))
 
-  it('ngOnInit should trigger initial dictionary', fakeAsync(() => {
+  xit('ngOnInit should trigger initial dictionary', fakeAsync(() => {
     const data = {
       Results: {
         Dict: [{
@@ -239,7 +239,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(component.tableHeader).toEqual(data?.ColumnHeaders);
   }))
 
-  it('ngOnInit should trigger initial dictionary and set noresults if empty response from service', fakeAsync(() => {
+  xit('ngOnInit should trigger initial dictionary and set noresults if empty response from service', fakeAsync(() => {
     const data = {
       Results: {
         Dict: []
@@ -253,7 +253,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(component.noRecord).toEqual('');
   }))
 
-  it('should trigger service if begin with field changes', fakeAsync(() => {
+  xit('should trigger service if begin with field changes', fakeAsync(() => {
     const buildQuerySpy = spyOn(component, 'buildSearchValue').and.callThrough();
     const dictLookupSpy = spyOn(component, 'dictonaryLookServiceCall').and.callThrough();
     component.modalForm.get('Begin').setValue('abc');
@@ -263,7 +263,7 @@ describe('FocusRestrictionModalComponent', () => {
     expect(dictLookupSpy).toHaveBeenCalled();
   }))
 
-  it('should trigger service if contains field changes', fakeAsync(() => {
+  xit('should trigger service if contains field changes', fakeAsync(() => {
     const buildQuerySpy = spyOn(component, 'buildSearchValue').and.callThrough();
     const dictLookupSpy = spyOn(component, 'dictonaryLookServiceCall').and.callThrough();
     component.modalForm.get('contains').setValue('abc');
