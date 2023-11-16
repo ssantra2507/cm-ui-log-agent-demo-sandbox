@@ -85,7 +85,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
         this.tableData = response?.Results?.Dict;
         this.tableData.forEach((each) => {
           if(each){
-            this.tableValues?.push({DisplayValue:each?.DisplayValue, OID:each?.OID, isDisable:each?.DisplayValue.length <= 24 ? true : false});
+            this.tableValues?.push({DisplayValue:each?.DisplayValue, OID:each?.OID, isDisable:each?.DisplayValue.length <= 21 ? true : false});
           }
         });
       }
