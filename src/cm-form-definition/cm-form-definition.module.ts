@@ -38,6 +38,7 @@ import { FocusRestrictionModalComponent } from './form-definition/focus-restrict
 import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
 import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
+
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -81,7 +82,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     DropdownModule,
     MultiSelectModule,
     ContextMenuModule,
-    DragDropModule,
+    DragDropModule
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

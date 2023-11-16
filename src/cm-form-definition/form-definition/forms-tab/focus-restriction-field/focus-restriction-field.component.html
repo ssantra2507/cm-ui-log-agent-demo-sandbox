@@ -4,10 +4,9 @@
   <span class="si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
 </div>
 
-  <div class="drop-wrapper ml-1" *ngIf="listDisable">
-    <div class="drop-down-list" *ngFor="let data of tableData" (click)="selectRow(data)">
-      <span>{{data.DisplayValue}}</span>
-      <span class="oid-wrapper">{{data.OID}}</span>
-    </div>
+<div class="drop-wrapper ml-1" *ngIf="listDisable">
+  <div class="drop-down-list " *ngFor="let data of tableValues" (click)="selectRow(data)">
+    <span containerClass="field-restrction-toolTip" [tooltip]="data.DisplayValue" placement="bottom" [isDisabled]="data.isDisable">{{data.DisplayValue}}</span>
+    <span class="oid-wrapper">{{data.OID}}</span>
   </div>
-
+</div>
