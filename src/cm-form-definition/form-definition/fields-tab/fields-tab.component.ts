@@ -324,8 +324,8 @@ export class FieldsTabComponent
 
   removeRow(rowIndex, selectedRowData) {
     if (
-      this.previousResponseType !== '' &&
-      MemberOfTypes?.includes(this.previousResponseType) &&
+      selectedRowData?.get('ResponseValidation')?.get('Name')?.value !== '' &&
+      MemberOfTypes?.includes(selectedRowData?.get('ResponseValidation')?.get('Name')?.value) &&
       this.isItContainerField(selectedRowData)
     ) {
       const message =
