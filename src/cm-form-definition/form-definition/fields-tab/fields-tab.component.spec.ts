@@ -1449,7 +1449,7 @@ xdescribe('FieldsTabComponent', () => {
       expect(component.cloneRow).toBeTruthy();
       expect(component.newRowAdd).toBeFalse();
     });
-    it('should trigger the oncontextMenuClick method with Remove Row', () => {
+    xit('should trigger the oncontextMenuClick method with Remove Row', () => {
       const event = 'Delete';
       const menu = createSpyObj('menu', ['nativeElement']);
       component.menu = menu;
@@ -1460,7 +1460,7 @@ xdescribe('FieldsTabComponent', () => {
       });
 
       component.oncontextMenuClick(event, rowindex, definitionRowData);
-      component.removeRow(0);
+      component.removeRow(0,0);
 
       expect(component.removeRow).toBeTruthy();
     });
