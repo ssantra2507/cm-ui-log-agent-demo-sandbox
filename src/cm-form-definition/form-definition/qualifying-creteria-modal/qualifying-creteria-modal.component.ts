@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FocusService } from 'src/cm-services/core/focus.service';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-qualifying-creteria-modal',
@@ -12,6 +13,7 @@ export class QualifyingCreteriaModalComponent implements OnInit {
   public FocusID: number;
   public title: string = 'Focus qualifying criteria';
   constructor(private QCService: FocusService, protected modalService: BsModalService) {}
+  isIOSDevice = isIOSDevice;
 
   ngOnInit(): void {
     if (this.FocusID) {
