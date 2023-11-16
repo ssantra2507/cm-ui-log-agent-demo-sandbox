@@ -231,10 +231,12 @@ export class FieldsTabComponent
           this.delaySubscriptions = of({})
             .pipe(delay(2))
             .subscribe(() => {
-              const InputFocus: HTMLElement = this.elementRef?.nativeElement?.querySelector(
-                '#cm_criteria_edit' + nextIndex
+              const InputField = this.elementRef?.nativeElement?.querySelector(
+                `.p-datatable-tbody tr:nth-child(${nextIndex + 1}) td.p-criteria input`
               );
-              InputFocus?.focus();
+              if (InputField !== null) {
+                this.renderer?.selectRootElement(InputField)?.focus();
+              }
               this.delaySubscriptions = of({})
                 .pipe(delay(5))
                 .subscribe(() => {
