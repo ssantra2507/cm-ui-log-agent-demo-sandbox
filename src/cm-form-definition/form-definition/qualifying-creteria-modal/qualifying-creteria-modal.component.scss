@@ -4,7 +4,6 @@
 
 .layout-textarea {
   height: 35.6rem;
-  border-bottom: solid 2px $border-color !important;
 }
 .scrollbar {
   overflow: -moz-scrollbars-vertical;
@@ -30,5 +29,9 @@
 
   ::-webkit-scrollbar-thumb {
     border-radius: 0rem !important;
+  }
+
+  .border-bottom {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle) !important;
   }
 }
