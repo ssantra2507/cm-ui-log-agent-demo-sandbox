@@ -358,23 +358,28 @@ export class FormDefinitionComponent
     this.isExistingFormName = true;
   }
   ValidateFormName() {
-    if (this.NotDuplicateFormName !== this.theForm.value.name)
-      this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
-        if (response?.IsDuplicate && this.isExistingFormName) {
-          this.isDuplicateName = true;
-          const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-          if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+    if (this.theForm?.value.name !== null) {
+      if (this.NotDuplicateFormName !== this.theForm.value.name) {
+        this.subSink.sink = this.formDefinitionService
+          ?.isRdeFormExist(this.theForm?.value.name)
+          .subscribe((response) => {
+            if (response?.IsDuplicate && this.isExistingFormName) {
+              this.isDuplicateName = true;
+              const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+              if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
 
-          if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-            this.DuplicateErrorMessage =
-              this.theForm?.value.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
-          } else {
-            this.DuplicateErrorMessage = this.theForm?.value.name + ' ' + this.constantRDE?.DuplicateMessage;
-          }
-        } else {
-          this.isDuplicateName = false;
-        }
-      });
+              if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+                this.DuplicateErrorMessage =
+                  this.theForm?.value.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
+              } else {
+                this.DuplicateErrorMessage = this.theForm?.value.name + ' ' + this.constantRDE?.DuplicateMessage;
+              }
+            } else {
+              this.isDuplicateName = false;
+            }
+          });
+      }
+    }
   }
 
   /** get form value from backend  */
@@ -422,7 +427,7 @@ export class FormDefinitionComponent
               RDESaveLinkUrl: response?.RDESaveLinkUrl,
               RDESaveLinkLabel: response?.RDESaveLinkLabel,
               RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-              RDESaveText: response?.RDESaveText,
+              RDESaveText: response?.RDESaveText?.trimEnd(),
               RDESaveLinkPtName: response?.RDESaveLinkPtName,
             };
             /**Form Tab Related Data */
@@ -465,14 +470,19 @@ export class FormDefinitionComponent
     this.authentication = this.theForm.value.authentication;
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
-    this.ValidateFormName();
-    this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
-      if (response?.IsDuplicate && this.isExistingFormName && this.NotDuplicateFormName !== this.theForm?.value.name) {
-        this.isEditBInfo = true;
-      } else {
-        this.isEditBInfo = false;
-      }
-    });
+    if (this.theForm?.value.name !== null) {
+      this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
+        if (
+          response?.IsDuplicate &&
+          this.isExistingFormName &&
+          this.NotDuplicateFormName !== this.theForm?.value.name
+        ) {
+          this.isEditBInfo = true;
+        } else {
+          this.isEditBInfo = false;
+        }
+      });
+    }
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.ToggleFormClass(false);
@@ -481,6 +491,7 @@ export class FormDefinitionComponent
     this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
+    this.ValidateFormName();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
@@ -529,7 +540,7 @@ export class FormDefinitionComponent
   protected getDefaultFormDefinition(): FormGroup {
     return this.fb.group({
       name: new FormControl('', {
-        validators: [this.customValidators.noInvalidCacheCharacters()],
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
       }),
       focusDefnType: new FormControl<string | null>(null),
       draft: new FormControl(true),
