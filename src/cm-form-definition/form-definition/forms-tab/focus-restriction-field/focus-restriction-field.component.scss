@@ -87,3 +87,17 @@
 .oid-wrapper{
   float: right;
 }
+
+.customTooltip {
+  top: 1.05rem !important;
+  .tooltip-inner {
+    background-color: grey !important;
+    border: 1px solid grey !important;
+    border-radius: 2px;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
+}
+

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, OnChanges, Output, ElementRef } from '@angular/core';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FormControl, FormGroup } from '@angular/forms';
@@ -15,9 +15,17 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
   protected focusModal: FormGroup;
   protected listDisable:boolean = false;
   protected closeIcon:boolean = false;
+  protected TooltipDisable:boolean;
   protected beginValue: string = '';
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
+  public tableValues = [];
+
+  public smapleValue = [
+    {OID:123, displayValues:'One', isDisable:true},
+    {OID:323, displayValues:'Two', isDisable:false},
+    {OID:423, displayValues:'Three', isDisable:true},
+  ];
   constructor(protected dictionaryService:DictionaryService){
   }
   ngOnInit(): void {
@@ -33,6 +41,16 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
     if(this.focusRestrictionValue){
       this.closeIcon = true;
     }
+  }
+
+  enableToolTip(elementRef) {
+    // console.log(elementRef?.offsetWidth >= elementRef?.scrollWidth);
+    // if((elementRef?.offsetWidth >= elementRef?.scrollWidth)) {
+    //   this.TooltipDisable = true;
+    // } else {
+    //   this.TooltipDisable = false;
+    // }
+    return elementRef?.offsetWidth >= elementRef?.scrollWidth;
   }
 
   focusInput(){
