@@ -6,7 +6,7 @@
 
 <div class="drop-wrapper ml-1" *ngIf="listDisable">
   <div class="drop-down-list " *ngFor="let data of tableValues" (click)="selectRow(data)">
-    <span tooltipStyleClass="field-restrction-toolTip" [pTooltip]="data.DisplayValue" tooltipPosition="bottom" [tooltipDisabled]="data.isDisable">{{data.DisplayValue}}</span>
+    <span containerClass="field-restrction-toolTip" [tooltip]="data.DisplayValue" placement="bottom" [isDisabled]="data.isDisable">{{data.DisplayValue}}</span>
     <span class="oid-wrapper">{{data.OID}}</span>
   </div>
 </div>

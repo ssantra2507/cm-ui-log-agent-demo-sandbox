@@ -18,7 +18,7 @@ import { BreadCrumbComponent } from 'src/cm-app/app/ui/bread-crumb/bread-crumb.c
 import { TextareaCharacterCountComponent } from 'src/cm-core/controls/textarea-character-count/textarea-character-count.component';
 import { DefaultPromptWidthComponent } from 'src/cm-core/controls/default-prompt-width/default-prompt-width.component';
 import { TextcharcountComponent } from 'src/cm-core/controls/textcharcount/textcharcount.component';
-import {TooltipModule as pToolTip} from 'primeng/tooltip';
+
 import { cmFormDefinitionRoutingModule } from './cm-form-definition-routing.module';
 import { DynamicSubTabComponent } from './form-definition/fields-tab/dynamic-sub-tab/dynamic-sub-tab.component';
 import { FieldsTabComponent } from './form-definition/fields-tab/fields-tab.component';
@@ -82,8 +82,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     DropdownModule,
     MultiSelectModule,
     ContextMenuModule,
-    DragDropModule,
-    pToolTip
+    DragDropModule
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
