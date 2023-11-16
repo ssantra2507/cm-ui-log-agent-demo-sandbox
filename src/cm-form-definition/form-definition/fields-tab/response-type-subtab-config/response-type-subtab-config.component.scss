@@ -46,12 +46,11 @@
   color: $table-row-border-color !important;
 }
 .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
-  border-color: $disabledgrey !important;
   display: inline-block;
-  height: 18px;
-  width: 18px;
+  height: 1rem;
+  width: 1rem;
   border-radius: 1px;
-  border: 1px solid $disabledgrey !important;
+  border: 1px solid var(--alloy-alias-color-background-midtone) !important;
   line-height: 16px;
   box-sizing: border-box;
   background: $bg-white;
