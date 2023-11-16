@@ -358,7 +358,7 @@ export class FormDefinitionComponent
     this.isExistingFormName = true;
   }
   ValidateFormName() {
-    if (this.theForm?.value.name !== null) {
+    if (this.theForm?.value.name !== '') {
       if (this.NotDuplicateFormName !== this.theForm.value.name) {
         this.subSink.sink = this.formDefinitionService
           ?.isRdeFormExist(this.theForm?.value.name)
@@ -470,7 +470,7 @@ export class FormDefinitionComponent
     this.authentication = this.theForm.value.authentication;
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
-    if (this.theForm?.value.name !== null) {
+    if (this.theForm?.value.name !== '') {
       this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
         if (
           response?.IsDuplicate &&
