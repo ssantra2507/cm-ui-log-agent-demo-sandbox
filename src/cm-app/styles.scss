@@ -1469,12 +1469,12 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: calc(100vh - 27.43rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 29.5rem) !important;
-      min-height: calc(100vh - 29.5rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 34em) !important;
-      min-height: calc(100vh - 34em) !important;
+      height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
     }
   }
 }
@@ -1488,12 +1488,12 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: calc(100vh - 29.43rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 32rem) !important;
-      min-height: calc(100vh - 32rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 36.5em) !important;
-      min-height: calc(100vh - 36.5em) !important;
+      height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
     }
   }
 }
@@ -1507,12 +1507,12 @@ body .p-dropdown .p-dropdown-trigger {
     min-height: calc(100vh - 32.5rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-      height: calc(100vh - 34.43rem) !important;
-      min-height: calc(100vh - 34.43rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 32.43rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 32.43rem) !important;
     }
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc(100vh - 39.5em) !important;
-      min-height: calc(100vh - 39.5em) !important;
+      height: calc((var(--vh, 1vh) * 100) - 42.9em) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 42.9em) !important;
     }
   }
 }
@@ -1599,4 +1599,13 @@ $typeahead-z: var(--typeahead-z);
   position: absolute;
   z-index: -99;
   opacity: 0;
+}
+
+.counter-qualifying span {
+  color: var(--alloy-alias-color-status-draft-strong) !important;
+  font-family: Lato;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 16px; /* 133.333% */
 }

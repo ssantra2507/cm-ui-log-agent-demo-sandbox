@@ -1,7 +1,7 @@
 @import 'src/cm-app/variables.scss';
 
 .focus-restriction-dialog {
-  max-width: 38.188rem !important;
+  max-width: 38.3rem !important;
   height: 38.25rem !important;
   .modal-title {
     font-weight: 700 !important;
@@ -11,6 +11,9 @@
   }
   .border-right-color-col {
     border-right: solid 0.1875rem $whiteback !important;
+  }
+  .border-right-color-col:nth-child(3){
+    border-right:0.063rem solid $greyback;
   }
   .modal-content {
     padding: 1rem;
@@ -67,10 +70,27 @@
     }
   }
   .p-datatable-table {
-    table-layout: fixed;
+    display: contents!important;
   }
+  .p-datatable-table .p-datatable-tbody > tr , .p-datatable .p-datatable-table .p-datatable-thead > tr {
+    display: flex;
+  }
+
+  .no-records{
+    .p-datatable-tbody > tr , .p-datatable-thead > tr {
+      display: revert!important;
+    }
+  }
+  .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
+    width: 7.2rem !important;
+  }
+
+  .p-datatable-table .p-datatable-tbody > tr > td:nth-child(2) {
+    width: 25rem !important;
+  }
+  
   .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(1) {
-    width: 6rem !important;
+    width: 7.2rem !important;
   }
   .p-datatable .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
     word-break: break-all !important;
@@ -102,19 +122,25 @@
       font-size: 0.875rem !important;
     }
     td > div {
-      word-wrap: break-word;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       color: var(--alloy-comp-color-table-text-default) !important;
     }
     .no-record {
       text-align: center;
       color: var(--alloy-comp-color-table-text-default) !important;
     }
+    .action-column {
+      width: 4rem!important;
+    }
     .row-Edit {
       position: relative;
       // by default it was 12px want to overwrite to 14px .
       font-size: 0.75rem;
       font-weight: 400;
-      color: var(--alloy-comp-color-table-text-default) !important;
+      // #2D4460 color took from Figma 
+      color: $table-dropdown-item-color!important;
     }
   }
 
@@ -199,7 +225,14 @@
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected {
       background-color: $activeLink !important;
     }
+    .ng-select-container .ng-value-container .ng-input>input{
+      color: var(--alloy-alias-color-text-midtone) !important;
+    }
 
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label, .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
+      font-weight: 400!important;
+      color: $table-dropdown-item-color!important
+    }
   }
   
 }

@@ -1,8 +1,8 @@
-<div class="p-0 m-0" class="d-flex flex-column flex-grow-1 h-100">
-  <div class="container-fluid form-section text-wrap ms-3 pe-5">
+<div class="p-0 m-0" class="d-flex flex-column flex-grow-1 h-100 qc-modal">
+  <div class="text-wrap ml-5 mr-5">
     <div class="row my-2">
       <div class="col flex-grow-1 ps-0">
-        <div class="fs-xl fw-bold">
+        <div class="fs-xl fw-bold header-font">
           {{ title }}
         </div>
       </div>
@@ -12,7 +12,7 @@
         </button>
       </div>
     </div>
-    <div class="row mt-3 mb-3 layout-textarea overflow-auto scrollbar">
+    <div class="row mt-3 mb-3 layout-textarea overflow-auto scrollbar text-font border-modal">
       <p class="p-0" disabled>{{ QCText }}</p>
     </div>
 
@@ -21,7 +21,7 @@
         <sympl-primary-button
           id="primary-btn-sm"
           type="button"
-          text="Ok"
+          text="OK"
           disabled="false"
           (click)="closeModal()"
         ></sympl-primary-button>

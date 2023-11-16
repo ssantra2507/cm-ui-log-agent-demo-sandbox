@@ -37,6 +37,7 @@ import { FocusRestrictionInnerModalComponent } from './form-definition/forms-tab
 import { FocusRestrictionModalComponent } from './form-definition/focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
 import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -60,6 +61,7 @@ import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-c
     FocusRestrictionInnerModalComponent,
     FocusRestrictionFieldComponent,
     QualifyingCreteriaModalComponent,
+    ResponseTypeSubtabConfigComponent,
   ],
   imports: [
     CommonModule,

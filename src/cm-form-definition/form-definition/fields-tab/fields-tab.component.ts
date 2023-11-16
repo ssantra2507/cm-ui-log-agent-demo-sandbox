@@ -31,7 +31,6 @@ import {
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
-  ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -60,7 +59,6 @@ export class FieldsTabComponent
   previousResponseType: string = '';
   previousFieldName: string = '';
   rdeFormMandatoryFields;
-
   @Input() theModel;
   @Input() theType;
   @Input() theForm: FormGroup;
@@ -219,6 +217,7 @@ export class FieldsTabComponent
     this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
+    this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.delaySubscriptions = of({})
       .pipe(delay(0))
@@ -329,13 +328,16 @@ export class FieldsTabComponent
     //on deletion of row set SelectedField = none
     this.selectedField = [];
   }
+  public checkStatus: boolean = false;
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
       this.theModel &&
       this.displayDeactivatedItems !== undefined
     ) {
-      this.fieldsData = Utilities.filterArrayWithFlag(this.theModel, this.displayDeactivatedItems, 'Active');
+      this.checkStatus = true;
+
+      this.fieldsData = this.theModel;
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
       }
@@ -419,6 +421,9 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(selectedField, false);
       }
     }
+    if (!this.fieldTabService?.isDBFields(selectedField?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+      selectedField?.get('Active')?.disable();
+    }
   }
   /**
    * This method is used to check whethe the container field is associated with any other member field
@@ -476,6 +481,9 @@ export class FieldsTabComponent
             this.selectDeselectActiveItem(rowData, true);
           }
         }
+      }
+      if (!this.fieldTabService?.isDBFields(rowData?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+        rowData?.get('Active')?.disable();
       }
     });
   }
@@ -802,8 +810,12 @@ export class FieldsTabComponent
 
     if (
       this.previousResponseType !== '' &&
-      ConditionalMemberOfTypes?.includes(this.previousResponseType) &&
-      this.isItContainerField(selectedRowData)
+      MemberOfTypes?.includes(this.previousResponseType) &&
+      this.isItContainerField(selectedRowData) &&
+      !this.formDefinitionService?.checkValidity(
+        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
+        'ExcludeFromNew'
+      )
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
     }
@@ -823,6 +835,7 @@ export class FieldsTabComponent
       this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       if (this.previousResponseType) {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(this.previousResponseType);
+        this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       } else {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
       }
@@ -883,6 +896,7 @@ export class FieldsTabComponent
             if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
               data.ResponseValidation.Name = previousResponseType;
               selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
+              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
             }
           });
         }
@@ -1073,6 +1087,7 @@ export class FieldsTabComponent
       if (data?.Criteria?.light !== 1) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
+        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
         if (
           this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
           this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
@@ -1088,8 +1103,17 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
+        if (
+          !this.fieldTabService?.isDBFields(
+            this.fieldsTab?.controls[index]?.get('ResponseValidation')?.get('Name')?.value,
+            this.isRDE
+          )
+        ) {
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        }
       }
     });
+    this.checkStatus = false;
     this.fieldsTab?.controls?.forEach((data) => {
       if (data?.get('Active')?.value === false) {
         this.setActiveChekBoxStatus(data, data?.get('Active')?.value);
@@ -1202,5 +1226,16 @@ export class FieldsTabComponent
     } else {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
     }
+  }
+
+  public showInactiveItems(rowData) {
+    return !this.displayDeactivatedItems && rowData?.value?.Edited
+      ? true
+      : !this.displayDeactivatedItems && !rowData?.value?.Active
+      ? false
+      : true;
+  }
+  public isEdited(rowData) {
+    rowData?.get('Edited')?.setValue(true);
   }
 }

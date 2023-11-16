@@ -87,8 +87,9 @@
                     </sympl-icon-button>
                   </div>
                   <div class="quick-action-menu px-2 col-auto">
-                    <!-- <i class="si-more-horizontal alloyMenu-More"></i> -->
+                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
                     <sympl-quick-menu
+                      *ngIf="isFD"
                       [items]="setHeaderItems()"
                       directional-hint="bottom-end"
                       (selected)="onHeaderMenu($event)"
@@ -107,16 +108,20 @@
                   <cm-text
                     [placeholder]="'Form name here'"
                     name="name"
+                    id="formname"
                     ngDefaultControl
                     formControlName="name"
                     [disabled]="isEsd"
                     [readonly]="isEsd"
+                    (focusout)="ValidateFormName()"
+                    (input)="onFormNameChange($event)"
                     maxlength="35"
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
                   <span class="text-invalid" *ngIf="!isUserFieldDefinition">
                     {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                    {{ DuplicateErrorMessage }}
                   </span>
                 </div>
                 <div class="col-4 pl-3">
@@ -134,8 +139,9 @@
                 </div>
                 <div class="col-2 pr-2">
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
-                    <!-- <i class="si-more-horizontal alloyMenu-More"></i> -->
+                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
                     <sympl-quick-menu
+                      *ngIf="isFD"
                       [items]="setHeaderItems()"
                       directional-hint="bottom-end"
                       (selected)="onHeaderMenu($event)"
@@ -203,7 +209,7 @@
                       icon="si-check-circle"
                       [disabled]="
                         !isUserFieldDefinition &&
-                        (theForm?.controls?.name?.value === '' || !theForm?.controls?.name?.valid)
+                        (theForm?.controls?.name?.value === '' || !theForm?.controls?.name?.valid || isDuplicateName)
                       "
                       type="button"
                     >

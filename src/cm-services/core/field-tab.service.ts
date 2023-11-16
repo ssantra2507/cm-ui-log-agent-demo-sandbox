@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
@@ -26,6 +26,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       Active: new FormControl(''),
+      Edited: new FormControl('false'),
       MemberOf: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),
@@ -37,9 +38,17 @@ export class FieldTabService {
       Readonly: new FormControl(''),
       LocationToStore: new FormControl(''),
       isCustomize: new FormControl(false),
-      Mandatory: new FormControl(false),
       SystemField: new FormControl(false),
+      Mandatory: new FormControl(false),
     });
+  }
+
+  public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
+    if (theForm.get(controlName)) {
+      theForm.get(controlName)?.setValue(value);
+    } else {
+      theForm.addControl(controlName, new FormControl(value, validators));
+    }
   }
 
   public isItContainerField(selectedField, memberOfData): boolean {
@@ -148,7 +157,7 @@ export class FieldTabService {
    * @param isRDE - Is this RDE form or not - Boolean
    * @returns return false if its a Dtabase field
    */
-  private isDBFields(responseType, isRDE) {
+  public isDBFields(responseType, isRDE) {
     if (isRDE) {
       return RDEResponseTypes?.some((obj) => obj.value === responseType);
     }

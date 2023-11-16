@@ -369,6 +369,57 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
+  it('should onFormNameChange', () => {
+    component.onFormNameChange();
+    expect(component['isDuplicateName']).toBe(false);
+    expect(component['DuplicateErrorMessage']).toBe('');
+    expect(component['isExistingFormName']).toBe(true);
+  });
+
+  it(`should call ValidateFormName`, () => {
+    component.theForm.value.formName = 'Test';
+    component.functionCode = MidasFunctions.FD;
+    const response = {
+      IsDuplicate: true,
+    };
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
+    component.onFormNameChange();
+    expect(component['isExistingFormName']).toBe(true);
+    spyOn(component.elementRef.nativeElement, 'querySelector');
+    spyOn(component.renderer, 'selectRootElement');
+    component.ValidateFormName();
+    // Assert
+    expect(component.isDuplicateName).toBe(true);
+    expect(component.DuplicateErrorMessage).toEqual(
+      ' ' + component.constantFocusDefinition.duplicateFocusDefinitionEntryMsg
+    );
+  });
+
+  it(`should call applyChange only when the IsDuplicate is true`, () => {
+    component.theForm.value.formName = 'Test';
+    const response = {
+      IsDuplicate: true,
+    };
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
+    component.onFormNameChange();
+    expect(component['isExistingFormName']).toBe(true);
+    component.applyChange();
+    // Assert
+    expect(component.isEditBInfo).toBe(true);
+  });
+  it(`should call applyChange only when the IsDuplicate is false`, () => {
+    component.theForm.value.formName = 'Test';
+    // Arrange
+    const response = {
+      IsDuplicate: false,
+    };
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
+    expect(component['isExistingFormName']).toBe(false);
+    component.applyChange();
+    // Assert
+    expect(component.isEditBInfo).toBe(false);
+  });
+
   it('should apply changes to component properties applychange()', () => {
     // Arrange
 
@@ -764,7 +815,7 @@ describe('FormDefinitionComponent', () => {
         title: 'Qualifying criteria for ' + 'test',
         FocusID: 123,
       },
-      'qualifying-criteria-modal'
+      'qualifying-criteria-modal modal-dialog-centered'
     );
     component.openQCModal();
     expect(modalSpy).toHaveBeenCalledWith(QualifyingCreteriaModalComponent, modalOptions);

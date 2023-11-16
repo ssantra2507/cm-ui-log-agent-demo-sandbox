@@ -6,6 +6,7 @@ import {
   AfterViewInit,
   ViewChild,
   ElementRef,
+  Renderer2,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE, placeHolderText, quickMenu } from 'src/cm-core/classes/constant';
+import { constantRDE, placeHolderText, quickMenu, constantFocusDefinition } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -79,6 +80,7 @@ export class FormDefinitionComponent
   /**   constantRDE  for constants */
   constantRDE = constantRDE;
   placeHolderText = placeHolderText;
+  constantFocusDefinition = constantFocusDefinition;
   /**   Tabs for UFD */
   public tabsUFD: string[] = Object.keys(UFDTabs).filter((x) => isNaN(Number(x)));
   /**   Tabs for FD */
@@ -121,6 +123,10 @@ export class FormDefinitionComponent
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
   public isUserFieldDefinition = false;
+  public isDuplicateName: boolean = false;
+  public isExistingFormName: boolean = false;
+  public DuplicateErrorMessage: string;
+  public NotDuplicateFormName: string;
   containerClass: string;
   fieldClass: string;
   scrollbarRDE: string;
@@ -176,7 +182,8 @@ export class FormDefinitionComponent
     private openService: OpenitemsService,
     private focusResInnerRef: BsModalRef,
     public rdeService: RdeService,
-    private elementRef: ElementRef
+    public renderer: Renderer2,
+    public elementRef: ElementRef
   ) {
     super(
       authenticationService,
@@ -345,6 +352,30 @@ export class FormDefinitionComponent
       this.processInvalidSave(SelectedForm);
     }
   }
+  onFormNameChange() {
+    this.isDuplicateName = false;
+    this.DuplicateErrorMessage = '';
+    this.isExistingFormName = true;
+  }
+  ValidateFormName() {
+    if (this.NotDuplicateFormName !== this.theForm.value.name)
+      this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
+        if (response?.IsDuplicate && this.isExistingFormName) {
+          this.isDuplicateName = true;
+          const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+          if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+
+          if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+            this.DuplicateErrorMessage =
+              this.theForm?.value.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
+          } else {
+            this.DuplicateErrorMessage = this.theForm?.value.name + ' ' + this.constantRDE?.DuplicateMessage;
+          }
+        } else {
+          this.isDuplicateName = false;
+        }
+      });
+  }
 
   /** get form value from backend  */
   public getFormValue(FormOID): void {
@@ -353,14 +384,13 @@ export class FormDefinitionComponent
       (response: FocusCriteriaDefn) => {
         if (response) {
           this.displayDeactivatedItems = response.DisplayDeactivatedItems;
-
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           storedData
             ? ''
             : ((this.fieldsTabData = response?.Criteria),
               this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
-          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
           } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
@@ -407,6 +437,7 @@ export class FormDefinitionComponent
           }
           this.spinner.hide();
         }
+        this.NotDuplicateFormName = response.Name;
       },
       (err) => {
         this.spinner.hide();
@@ -434,7 +465,14 @@ export class FormDefinitionComponent
     this.authentication = this.theForm.value.authentication;
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
-    this.isEditBInfo = false;
+    this.ValidateFormName();
+    this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
+      if (response?.IsDuplicate && this.isExistingFormName && this.NotDuplicateFormName !== this.theForm?.value.name) {
+        this.isEditBInfo = true;
+      } else {
+        this.isEditBInfo = false;
+      }
+    });
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.ToggleFormClass(false);
@@ -834,7 +872,7 @@ export class FormDefinitionComponent
         title: quickMenu.qcDisplay + this.name,
         FocusID: this.formOID,
       },
-      'qualifying-criteria-modal'
+      'qualifying-criteria-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = false;
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);

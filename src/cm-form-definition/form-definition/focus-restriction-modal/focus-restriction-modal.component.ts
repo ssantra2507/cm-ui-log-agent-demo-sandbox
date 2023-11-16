@@ -26,7 +26,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   ];
   public tableHeader: string[];
   public tableData: DictLookupResults['Results'][];
-  public noRecord: boolean;
+  public noRecord: string;
   public selectedRowValue;
   public selectedField;
   public selectedDropValue = DictDisplayFields.DefaultValue;
@@ -50,14 +50,18 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       contains: new FormControl(),
       searchBy: new FormControl(),
     });
+    this.modalForm?.patchValue({
+      searchBy: this.dropDownValues[1]?.name,
+    });
     this.subSink.sink = this.dictionaryService
       .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
           this.tableData = response?.Results?.Dict;
           this.tableHeader = response?.ColumnHeaders;
+          this.noRecord = '';
         } else {
-          this.noRecord = true;
+          this.noRecord = 'no-records';
         }
       });
 
@@ -114,9 +118,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       .subscribe((response) => {
         if (response?.Results?.Dict?.length) {
           this.tableData = response?.Results?.Dict;
+          this.noRecord = '';
         } else {
           this.tableData = [];
-          this.noRecord = true;
+          this.noRecord = 'no-records';
         }
       });
   }

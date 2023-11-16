@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, ViewEncapsulation } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -6,6 +6,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   selector: 'cm-app-qualifying-criteria-tab',
   templateUrl: './qualifying-criteria-tab.component.html',
   styleUrls: ['./qualifying-criteria-tab.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
   @Input() description: string;
@@ -25,6 +26,7 @@ export class QualifyingCriteriaTabComponent implements OnInit, OnChanges {
     if (changes?.theModel) {
       this.theForm?.get('qualifyingCriteria')?.patchValue(this.theModel);
       this.theForm?.markAsPristine();
+      this.checkSpelling();
     }
   }
   updateCharCount($event) {
