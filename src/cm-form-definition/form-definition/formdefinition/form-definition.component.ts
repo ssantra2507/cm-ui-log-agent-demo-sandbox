@@ -464,6 +464,10 @@ export class FormDefinitionComponent
       this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
       this.userSelectedValue = this.theForm?.getRawValue()?.name;
     }
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTabData.forEach((data) => {
+      data.Edited = false;
+    });
     this.draft = this.theForm?.getRawValue()?.draft;
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
