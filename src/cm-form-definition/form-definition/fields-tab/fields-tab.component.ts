@@ -495,7 +495,11 @@ export class FieldsTabComponent
   private isChild(selectedField): boolean {
     return this.fieldTabService.isChild(selectedField, this.fieldsTab);
   }
-  private setActiveChekBoxStatus(selectedField: AbstractControl, checkBoxValue: boolean, childStatus: boolean = false) {
+  private setActiveChekBoxStatus(
+    selectedField: AbstractControl,
+    checkBoxValue: boolean = false,
+    childStatus: boolean = false
+  ) {
     this.fieldsTab?.controls?.forEach((rowData) => {
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
@@ -504,7 +508,7 @@ export class FieldsTabComponent
         rowData?.get('Active')?.setValue(checkBoxValue);
         if (childStatus) {
           rowData?.get('Active')?.enable();
-          rowData?.get('Active')?.setValue(false);
+          rowData?.get('Active')?.setValue(selectedField?.get('Active')?.value);
         } else if (selectedField?.get('Active')?.value === false && checkBoxValue === false) {
           rowData?.get('Active')?.disable();
         } else {
@@ -512,9 +516,13 @@ export class FieldsTabComponent
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
-            this.setActiveChekBoxStatus(rowData, checkBoxValue, true);
+            this.setActiveChekBoxStatus(rowData, false, true);
           } else {
-            this.selectDeselectActiveItem(rowData, true);
+            if (childStatus) {
+              this.setActiveChekBoxStatus(rowData, selectedField?.get('Active')?.value, childStatus);
+            } else {
+              this.setActiveChekBoxStatus(rowData, selectedField?.get('Active')?.value);
+            }
           }
         }
       }
@@ -840,21 +848,11 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData) {
+    let excludeFromNew = false;
     if (selectedRowData?.get('Criteria')?.value !== '') {
       this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
     }
 
-    if (
-      this.previousResponseType !== '' &&
-      MemberOfTypes?.includes(this.previousResponseType) &&
-      this.isItContainerField(selectedRowData) &&
-      !this.formDefinitionService?.checkValidity(
-        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-        'ExcludeFromNew'
-      )
-    ) {
-      this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData);
-    }
     if (
       this.formDefinitionService?.checkValidity(
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
@@ -863,6 +861,7 @@ export class FieldsTabComponent
       this.fieldsTab?.get('LocationToStore')?.value === undefined &&
       this.fieldsData.length === 0
     ) {
+      excludeFromNew = true;
       const message =
         warningMessages?.computaionStart +
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value +
@@ -875,6 +874,14 @@ export class FieldsTabComponent
       } else {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
       }
+    }
+    if (
+      this.previousResponseType !== '' &&
+      MemberOfTypes?.includes(this.previousResponseType) &&
+      this.isItContainerField(selectedRowData) &&
+      !excludeFromNew
+    ) {
+      this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData, true);
     }
     if (
       this.formDefinitionService?.checkValidity(
@@ -897,7 +904,7 @@ export class FieldsTabComponent
    * @param previousResponseType - Saved form data
    * @param selectedRowData - Selected Row Data
    */
-  showResponseTypeChangeWarning(previousResponseType, selectedRowData) {
+  showResponseTypeChangeWarning(previousResponseType, selectedRowData, responseTypeChange: boolean = false) {
     const message =
       warningMessages.warningStart +
       selectedRowData?.get('Criteria')?.value +
@@ -915,7 +922,7 @@ export class FieldsTabComponent
         }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.setActiveChekBoxStatus(selectedRowData, true);
+            this.setActiveChekBoxStatus(selectedRowData, true, responseTypeChange);
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
