@@ -74,6 +74,8 @@
   }
   .p-datatable-table .p-datatable-tbody > tr , .p-datatable .p-datatable-table .p-datatable-thead > tr {
     display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .no-records{
@@ -119,7 +121,7 @@
     max-height: 4.125rem;
 
     td {
-      padding: 1.525rem  0.5rem 0.5rem !important;
+      padding: 0.75rem  0.5rem 0.5rem !important;
       color: $table-contest-reponse-color!important;
       // In bootstrap by default it was 12px want to overwrite to 14px .
       font-size: 0.875rem !important;
@@ -236,6 +238,20 @@
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label, .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
       font-weight: 400!important;
       color: $table-dropdown-item-color!important
+    }
+  }
+
+  .field-restrction-table {
+    border-radius: 0.125rem;
+    top: 1.05rem !important;
+    .tooltip-inner {
+      background-color: $tooltip-background-color !important;
+      border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+      border-radius: 2px;
+      color: var(--alloy-alias-color-text-default);
+    }
+    .tooltip-arrow {
+      display: none !important;
     }
   }
   
