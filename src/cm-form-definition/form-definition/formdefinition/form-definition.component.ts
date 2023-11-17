@@ -390,10 +390,7 @@ export class FormDefinitionComponent
         if (response) {
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData
-            ? ''
-            : ((this.fieldsTabData = response?.Criteria),
-              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
+          storedData ? '' : (this.fieldsTabData = response?.Criteria);
           this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -624,6 +621,8 @@ export class FormDefinitionComponent
         this.qualifyingCriteria = storedData.qualifyingCriteria;
         this.formsTabData = storedData.forms;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.displayDeactivatedItems = storedData.displayDeactivatedItems;
+        this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -757,6 +756,7 @@ export class FormDefinitionComponent
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
       forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.displayDeactivatedItems,
     };
   }
 
