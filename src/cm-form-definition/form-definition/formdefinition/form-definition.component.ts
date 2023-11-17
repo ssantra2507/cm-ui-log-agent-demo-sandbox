@@ -358,10 +358,10 @@ export class FormDefinitionComponent
     this.isExistingFormName = true;
   }
   ValidateFormName() {
-    if (this.theForm?.value.name !== '') {
-      if (this.NotDuplicateFormName !== this.theForm.value.name) {
+    if (this.theForm?.value?.name !== '') {
+      if (this.NotDuplicateFormName !== this.theForm.value?.name) {
         this.subSink.sink = this.formDefinitionService
-          ?.isRdeFormExist(this.theForm?.value.name)
+          ?.isRdeFormExist(this.theForm?.value?.name)
           .subscribe((response) => {
             if (response?.IsDuplicate && this.isExistingFormName) {
               this.isDuplicateName = true;
@@ -370,9 +370,9 @@ export class FormDefinitionComponent
 
               if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
                 this.DuplicateErrorMessage =
-                  this.theForm?.value.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
+                  this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
               } else {
-                this.DuplicateErrorMessage = this.theForm?.value.name + ' ' + this.constantRDE?.DuplicateMessage;
+                this.DuplicateErrorMessage = this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
               }
             } else {
               this.isDuplicateName = false;
@@ -470,18 +470,20 @@ export class FormDefinitionComponent
     this.authentication = this.theForm.value.authentication;
     this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
     this.preview = this.theForm.value.preview;
-    if (this.theForm?.value.name !== '') {
-      this.subSink.sink = this.formDefinitionService?.isRdeFormExist(this.theForm?.value.name).subscribe((response) => {
-        if (
-          response?.IsDuplicate &&
-          this.isExistingFormName &&
-          this.NotDuplicateFormName !== this.theForm?.value.name
-        ) {
-          this.isEditBInfo = true;
-        } else {
-          this.isEditBInfo = false;
-        }
-      });
+    if (this.theForm?.value?.name !== '') {
+      this.subSink.sink = this.formDefinitionService
+        ?.isRdeFormExist(this.theForm?.value?.name)
+        .subscribe((response) => {
+          if (
+            response?.IsDuplicate &&
+            this.isExistingFormName &&
+            this.NotDuplicateFormName !== this.theForm?.value?.name
+          ) {
+            this.isEditBInfo = true;
+          } else {
+            this.isEditBInfo = false;
+          }
+        });
     }
     this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
     this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
