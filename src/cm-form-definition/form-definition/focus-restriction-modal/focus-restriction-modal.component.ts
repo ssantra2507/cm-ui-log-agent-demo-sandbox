@@ -164,7 +164,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         dictionaryType: Dictionary.FocusRestriction105,
         dictionaryName: DICTIONARY_NAME
       },
-      'focus-restriction-inner-modal'
+      'focus-restriction-inner-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
     this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
@@ -184,7 +184,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         dictionaryType: Dictionary.FocusRestriction105,
         dictionaryName: DICTIONARY_NAME
       },
-      'focus-restriction-inner-modal'
+      'focus-restriction-inner-modal modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = true;
     this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);

@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -20,6 +21,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   @Input() theModel;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
+  isIOSDevice = isIOSDevice;
   selectedFocusRestirctionValue:string;
   constructor(
     protected modalService: BsModalService,
