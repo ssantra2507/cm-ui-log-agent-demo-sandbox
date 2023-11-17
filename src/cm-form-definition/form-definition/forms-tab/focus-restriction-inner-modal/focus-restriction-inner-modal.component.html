@@ -50,7 +50,7 @@
                       </span>
                     <span
                       *ngIf="!uniqueDescription && this.restricionInnerForm.get('description').valid"
-                      class="d-block hasTexError text-alloy-warning pt-1 error-color"
+                      class="d-block hasTexError text-alloy-warning pt-1 text-invalid"
                     >Given description already exist
                     </span>
                 </div>
@@ -90,7 +90,7 @@
         <div class="col button-section lower-btn-section mg-bottom my-3 py-0">
         <div class="row ms-2 d-flex justify-content-end">
           <div class="col-3 px-0">
-            <sympl-tertiary-button id="tertiary-btn" type="button" text="Dictionary lookup" disabled="false" (click)="closeModal()">
+            <sympl-tertiary-button id="tertiary-btn" type="button" text="Dictionary lookup" disabled="false" (click)="reDirectLookDictModal()">
             </sympl-tertiary-button>
           </div>
           <div class="col-2 me-1">

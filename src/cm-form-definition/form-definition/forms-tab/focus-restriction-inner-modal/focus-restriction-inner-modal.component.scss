@@ -20,10 +20,10 @@
   position: absolute;
 }
 
-.error-color{
-  color: red;
-}
-
 .si-padding {
   padding-left: 0.8rem!important;
+}
+
+#description > div > .form-icon-field, #code > div > .form-icon-field {
+    color: #292E35!important;
 }
