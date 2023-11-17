@@ -3,7 +3,7 @@
 @import 'src/cm-app/variables.scss';
 
 .text-alloy-warning {
-    color: var(--alloy-alias-color-status-warning-default);
+  color: var(--alloy-alias-color-status-warning-default);
 }
 
 .add-focus-modal-header,
@@ -11,23 +11,28 @@
   color: var(--alloy-comp-color-table-strong) !important;
 }
 
+.center {
+  min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
+  height: calc(100% - var(--bs-modal-margin) * 3) !important;
+}
 // tried to use gutter but for 2rem class was not there
-.mg-bottom{
-  margin-bottom: 2rem!important;
+.mg-bottom {
+  margin-bottom: 2rem !important;
 }
 
-.error-required{
+.error-required {
   position: absolute;
 }
 
 .si-padding {
-  padding-left: 0.8rem!important;
+  padding-left: 0.8rem !important;
 }
 
-.descp-error{
+.descp-error {
   position: absolute;
 }
 
-#description > div > .form-icon-field, #code > div > .form-icon-field {
-    color: $table-contest-reponse-color!important;
+#description > div > .form-icon-field,
+#code > div > .form-icon-field {
+  color: $table-contest-reponse-color !important;
 }
