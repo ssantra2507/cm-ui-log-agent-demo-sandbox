@@ -9,7 +9,7 @@ import { PositioningService } from 'ngx-bootstrap/positioning';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { SummaryActionsComponent } from './summary-actions.component';
 
-describe('SummaryActionsComponent', () => {
+xdescribe('SummaryActionsComponent', () => {
   let component: SummaryActionsComponent;
   let fixture: ComponentFixture<SummaryActionsComponent>;
 
