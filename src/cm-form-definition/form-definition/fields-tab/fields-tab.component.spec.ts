@@ -34,7 +34,7 @@ class TestFieldsTabComponent extends FieldsTabComponent {
   public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
 }
 
-xdescribe('FieldsTabComponent', () => {
+describe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
   let component: FieldsTabComponent;
   let fixture: ComponentFixture<FieldsTabComponent>;
@@ -1460,7 +1460,7 @@ xdescribe('FieldsTabComponent', () => {
       });
 
       component.oncontextMenuClick(event, rowindex, definitionRowData);
-      component.removeRow(0,0);
+      component.removeRow(0, 0);
 
       expect(component.removeRow).toBeTruthy();
     });
@@ -3097,4 +3097,33 @@ xdescribe('FieldsTabComponent', () => {
     );
     expect(component.renderer.selectRootElement).toHaveBeenCalled();
   }));
+
+  fit('should return true when displayDeactivatedItems is false and rowData is edited', () => {
+    component.displayDeactivatedItems = false;
+    const rowData = { value: { Edited: true, Active: true } };
+    const result = component.showInactiveItems(rowData);
+    expect(result).toBe(true);
+  });
+
+  fit('should return false when displayDeactivatedItems is false and rowData is not edited and not active', () => {
+    component.displayDeactivatedItems = false;
+    const rowData = { value: { Edited: false, Active: false } };
+    const result = component.showInactiveItems(rowData);
+    expect(result).toBe(false);
+  });
+  fit('should return true when displayDeactivatedItems is false and rowData is not edited but active', () => {
+    component.displayDeactivatedItems = false;
+    const rowData = { value: { Edited: false, Active: true } };
+    const result = component.showInactiveItems(rowData);
+    expect(result).toBe(true);
+  });
+
+  fit('should not throw an error when rowData is null', () => {
+    expect(() => component.isEdited(null)).not.toThrowError();
+  });
+
+  fit('should not throw an error when rowData.get is null', () => {
+    const rowObject = new FormGroup({});
+    expect(() => component.isEdited(rowObject)).not.toThrowError();
+  });
 });
