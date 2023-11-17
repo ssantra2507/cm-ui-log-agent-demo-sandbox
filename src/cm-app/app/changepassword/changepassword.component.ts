@@ -127,13 +127,6 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
       'New password must contain at least: 2 Upper case letters,' + ' 2 Lower case letters and 2 digits.';
     let lengthTextUsed = false;
     if (
-      this.cpPasswordForm.controls.oldPassword.value.length < this.passwordInfo.MinNumberChars ||
-      this.cpPasswordForm.controls.oldPassword.value.length > this.passwordInfo.MaxNumberChars
-    ) {
-      this.passwordMessage = this.addText(this.passwordMessage, lengthText);
-      lengthTextUsed = true;
-    }
-    if (
       (this.cpPasswordForm.controls.newPassword.value.length < this.passwordInfo.MinNumberChars ||
         this.cpPasswordForm.controls.newPassword.value.length > this.passwordInfo.MaxNumberChars) &&
       !lengthTextUsed
