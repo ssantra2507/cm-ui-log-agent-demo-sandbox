@@ -3098,14 +3098,14 @@ xdescribe('FieldsTabComponent', () => {
     expect(component.renderer.selectRootElement).toHaveBeenCalled();
   }));
 
-  fit('should return true when displayDeactivatedItems is false and rowData is edited', () => {
+  it('should return true when displayDeactivatedItems is false and rowData is edited', () => {
     component.displayDeactivatedItems = false;
     const rowData = { value: { Edited: true, Active: true } };
     const result = component.showInactiveItems(rowData);
     expect(result).toBe(true);
   });
 
-  fit('should return false when displayDeactivatedItems is false and rowData is not edited and not active', () => {
+  it('should return false when displayDeactivatedItems is false and rowData is not edited and not active', () => {
     component.displayDeactivatedItems = false;
     const rowData = { value: { Edited: false, Active: false } };
     const result = component.showInactiveItems(rowData);
