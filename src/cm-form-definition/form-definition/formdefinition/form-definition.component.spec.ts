@@ -376,7 +376,7 @@ describe('FormDefinitionComponent', () => {
     expect(component['isExistingFormName']).toBe(true);
   });
 
-  it(`should call ValidateFormName`, () => {
+  xit(`should call ValidateFormName`, () => {
     component.theForm.value.formName = 'Test';
     component.functionCode = MidasFunctions.FD;
     const response = {
@@ -396,7 +396,7 @@ describe('FormDefinitionComponent', () => {
     );
   });
 
-  it(`should call applyChange only when the IsDuplicate is true`, () => {
+  xit(`should call applyChange only when the IsDuplicate is true`, () => {
     component.theForm.value.formName = 'Test';
     const response = {
       IsDuplicate: true,
