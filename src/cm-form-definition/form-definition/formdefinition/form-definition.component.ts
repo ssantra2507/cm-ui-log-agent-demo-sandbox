@@ -612,21 +612,21 @@ export class FormDefinitionComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.functionCode = storedData.functionCode;
-        this.encounterOID = storedData.encounterOID;
-        this.patientOID = storedData.patientOID;
-        this.episodeOID = storedData.episodeOID;
-        this.AccessLogID = storedData.accessLogID;
-        this.formOID = storedData.formOID;
-        this.isDirty = storedData.isDirty;
-        this.userSelectedValue = storedData.formName;
-        this.fieldsTabData = storedData.fielDataTable;
-        this.rdesaveOptionsData = storedData.rdeSaveOptions;
-        this.qualifyingCriteria = storedData.qualifyingCriteria;
-        this.formsTabData = storedData.forms;
-        this.invalidTabAndFields = storedData.invalidTabAndFields;
-        this.displayDeactivatedItems = storedData.displayDeactivatedItems;
-        this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+        this.functionCode = storedData?.functionCode;
+        this.encounterOID = storedData?.encounterOID;
+        this.patientOID = storedData?.patientOID;
+        this.episodeOID = storedData?.episodeOID;
+        this.AccessLogID = storedData?.accessLogID;
+        this.formOID = storedData?.formOID;
+        this.isDirty = storedData?.isDirty;
+        this.userSelectedValue = storedData?.formName;
+        this.fieldsTabData = storedData?.fielDataTable;
+        this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+        this.qualifyingCriteria = storedData?.qualifyingCriteria;
+        this.formsTabData = storedData?.forms;
+        this.invalidTabAndFields = storedData?.invalidTabAndFields;
+        this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+        this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
