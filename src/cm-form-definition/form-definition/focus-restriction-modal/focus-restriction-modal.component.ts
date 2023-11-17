@@ -53,6 +53,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.modalForm?.patchValue({
       searchBy: this.dropDownValues[1]?.name,
     });
+    this.noRecord = 'no-records';
     this.subSink.sink = this.dictionaryService
       .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
       .subscribe((response) => {

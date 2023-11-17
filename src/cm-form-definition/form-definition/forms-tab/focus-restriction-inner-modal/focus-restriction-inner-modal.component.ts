@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit,ViewEncapsulation } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
@@ -12,7 +12,8 @@ import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/fo
 @Component({
   selector: 'cm-app-focus-restriction-inner-modal',
   templateUrl: './focus-restriction-inner-modal.component.html',
-  styleUrls: ['./focus-restriction-inner-modal.component.scss']
+  styleUrls: ['./focus-restriction-inner-modal.component.scss'],
+  encapsulation:ViewEncapsulation.None
 })
 export class FocusRestrictionInnerModalComponent extends CleanUpComponent implements OnInit {
   /** Title of the top of modal */
@@ -77,6 +78,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
     if (this.restricionInnerForm.valid) {
       let saveParams: DictMaint = {
         DictionaryName: this.dictionaryName,
+        DisplayValue: this.restricionInnerForm.value?.description,
         DictionaryNumber: this.dictionaryType,
         Fields: [{
           Mandatory: false,
@@ -100,10 +102,11 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
           ReturnDicCode: false
         }],
         ReadOnly: false,
+        Code:this.restricionInnerForm.value?.code,
         OID: this.inEditMode ? this.restrictionData?.OID : 0
       }
       this.subSink.sink = this.dictionaryService.saveDictionaryEntry(saveParams).subscribe(() => {
-        this.closeModal(true);
+        this.closeModal(true,saveParams);
       })
     }
   }
@@ -126,10 +129,15 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   /** Close the existing modal
    * @param formSaved flag to check if method is triggered from save or cancel
   */
-  public closeModal(formSaved: boolean = false): void {
+  public closeModal(formSaved: boolean = false,saveParams?): void {
     if ((formSaved && this.restricionInnerForm.value?.code && this.autoAssignedCode && this.autoAssignedCode !== this.restricionInnerForm.value?.code) || (!formSaved && this.autoAssignedCode)) {
       this.cancelAutoAssignedCode();
     }
+    this.dictionaryService?.selectedValuePass(saveParams);
+    this.focusResInnerRef.hide();
+  }
+
+  public reDirectLookDictModal(){
     this.focusResInnerRef.hide();
     const modalOptions = Utilities.getModalOptions<FocusRestrictionModalComponent>(
       {
