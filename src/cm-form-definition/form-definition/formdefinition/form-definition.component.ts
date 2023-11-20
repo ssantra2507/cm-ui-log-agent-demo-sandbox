@@ -480,6 +480,7 @@ export class FormDefinitionComponent
             this.NotDuplicateFormName !== this.theForm?.value?.name
           ) {
             this.isEditBInfo = true;
+            this.txtareaQualifying = 'textarea-comment-small';
             this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
             this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
@@ -494,12 +495,7 @@ export class FormDefinitionComponent
           }
         });
     }
-    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
-    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.ToggleFormClass(false);
-    this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
-    this.txtareaQualifying = 'textarea-comment';
-    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
@@ -507,7 +503,6 @@ export class FormDefinitionComponent
   public enableEditBInfo(): void {
     this.getDataToStore();
     this.getDefinitionType();
-
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
