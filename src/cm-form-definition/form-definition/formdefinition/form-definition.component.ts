@@ -113,6 +113,7 @@ export class FormDefinitionComponent
   public closeBtnLabel: string = 'Close';
   protected breadCrumbValues: ISymplrBreadCrumb[];
   public isTabDevice: boolean = false;
+  focusRestrictionValue: string;
   userSelectedValue: string;
   userSelectedFocusDefTypeValue: string;
   items: ISymplContextualMenuItem[];

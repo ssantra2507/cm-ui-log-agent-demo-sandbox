@@ -50,7 +50,7 @@
           <tr>
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
-            <th class="text-center action-column" *ngIf="securityCheck">Actions</th>
+            <th class="text-center action-column">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
@@ -59,9 +59,9 @@
             <td>
               <div>{{ tableValue.Description }}</div>
             </td>
-            <td *ngIf="securityCheck" class="text-center">
-              <sympl-icon-button name="si-edit si-sm" (click)="editDictionaryEntry(tableValue)"> </sympl-icon-button>
-              <div class="row-Edit">Edit</div>
+            <td class="text-center">
+              <sympl-icon-button name="si-edit si-sm" (click)="editDictionaryEntry(tableValue)" [disabled]="!securityCheck"> </sympl-icon-button>
+              <div class="row-Edit" [disabled]="!securityCheck">Edit</div>
             </td>
           </tr>
         </ng-template>
@@ -89,8 +89,7 @@
                 size="sm"
                 text="Add to dictionary"
                 icon=""
-                disabled="false"
-                *ngIf="securityCheck"
+                [disabled]="!securityCheck"
                 (click)="triggerModal()"
               >
               </sympl-tertiary-button>
