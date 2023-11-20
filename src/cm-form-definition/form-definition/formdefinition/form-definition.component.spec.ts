@@ -388,7 +388,7 @@ describe('FormDefinitionComponent', () => {
     spyOn(component.elementRef.nativeElement, 'querySelector');
     spyOn(component.renderer, 'selectRootElement');
     component.ValidateFormName();
-    expect(component.theForm.value.formName).not.toEqual(null);
+    expect(component.theForm.value.formName).not.toBeNull();
     // Assert
     expect(component.isDuplicateName).toBe(true);
     expect(component.DuplicateErrorMessage).toEqual(
@@ -405,7 +405,7 @@ describe('FormDefinitionComponent', () => {
     component.onFormNameChange();
     expect(component['isExistingFormName']).toBe(true);
     component.applyChange();
-    expect(component.theForm.value.formName).not.toEqual(null);
+    expect(component.theForm.value.formName).not.toBeNull();
     // Assert
     expect(component.isEditBInfo).toBe(true);
   });
@@ -418,7 +418,7 @@ describe('FormDefinitionComponent', () => {
     spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
     component.applyChange();
     expect(component['isExistingFormName']).toBe(false);
-    expect(component.theForm.value.formName).not.toEqual(null);
+    expect(component.theForm.value.formName).not.toBeNull();
     // Assert
     expect(component.isEditBInfo).toBe(false);
   });
