@@ -507,6 +507,7 @@ export class FormDefinitionComponent
   public enableEditBInfo(): void {
     this.getDataToStore();
     this.getDefinitionType();
+
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
