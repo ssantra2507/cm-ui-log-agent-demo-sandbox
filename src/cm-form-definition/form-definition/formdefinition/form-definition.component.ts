@@ -135,6 +135,8 @@ export class FormDefinitionComponent
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
+  public formnamelocal: string = '';
+  public enableActivate: boolean;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -210,6 +212,8 @@ export class FormDefinitionComponent
   public favourite: Subscription;
 
   ngOnInit(): void {
+    // this.enableActivate = false;
+    // this.enableActiDeacti();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
     this.initializePageTracking({
@@ -410,6 +414,7 @@ export class FormDefinitionComponent
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
+            this.formnamelocal = response.Name;
           } else {
             this.theForm.get('name').setValue(this.userSelectedValue);
             this.name = this.userSelectedValue;
@@ -868,16 +873,32 @@ export class FormDefinitionComponent
     window.addEventListener('resize', orientationChange);
   }
   setHeaderItems() {
-    return this.formDefinitionService.setHeaderItems();
+    //let fieldname = this.name;
+    let endsWithAt = this.name.endsWith('@');
+    return this.formDefinitionService.setHeaderItems(endsWithAt, this.formnamelocal);
   }
   onHeaderMenu(menuItemKey): void {
     switch (menuItemKey.detail) {
       case 'View qualifying criteria':
         //open model pop up
         this.openQCModal();
+      case 'Activate form':
+      case 'Deactivate form':
+        this.enableEditBInfo();
+        this.nameFieldValue(menuItemKey.detail);
     }
     return;
   }
+
+  // onHeaderMenuClick(menuItemKey): void {
+  //   console.log('menuItemKey', menuItemKey);
+  //   switch (menuItemKey.detail) {
+  //     case 'Activate form':
+  //       this.enableEditBInfo();
+  //       this.nameFieldValue(menuItemKey.detail);
+  //   }
+  //   return;
+  // }
 
   openQCModal() {
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
@@ -889,5 +910,54 @@ export class FormDefinitionComponent
     );
     modalOptions.ignoreBackdropClick = false;
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  //this is for togggling Activate/Deactivate
+
+  // setHeaderMenuItems() {
+  //   this.filteredMenuItem1 = this.formDefinitionService.setHeaderMenuItems(this.isInquiryMode);
+  //   if (this.isEsd === true) {
+  //     this.filteredMenuItem = this.filteredMenuItem1.filter(
+  //       (filteredMenuItem1) => filteredMenuItem1.key === 'Activate form'
+  //     );
+  //   } else {
+  //     this.filteredMenuItem = this.filteredMenuItem1;
+  //   }
+  //   return;
+  // }
+
+  /** Determine whether Save button should be disabled */
+  // enableActiDeacti() {
+  //   // let state = true;
+  //   // if (this.localSubject.length > 0) {
+  //   //   this.enableSaveButton = true;
+  //   // }
+  //   // if (this.enableSaveButton) {
+  //   //   state = false;
+  //   // }
+  //   console.log('name', this.formnamelocal);
+  //   console.log('enable', this.enableActivate);
+  //   if (this.formnamelocal === '' || this.formnamelocal === null) {
+  //     this.enableActivate = false;
+  //   } else {
+  //     this.enableActivate = true;
+  //   }
+  // }
+  nameFieldValue(selectedValue: string) {
+    let fieldValue = this.name;
+    // console.log('name', this.formnamelocal);
+    // console.log('enable', this.enableActivate);
+    // if (this.formnamelocal != '') {
+    //   this.enableActivate = true;
+    // }
+    if (selectedValue === 'Deactivate form') {
+      this.theForm.patchValue({
+        name: fieldValue + '@',
+      });
+    } else {
+      this.theForm.patchValue({
+        name: fieldValue.replace('@', ''),
+      });
+    }
   }
 }
