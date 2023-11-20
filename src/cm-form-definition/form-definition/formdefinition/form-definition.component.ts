@@ -480,8 +480,17 @@ export class FormDefinitionComponent
             this.NotDuplicateFormName !== this.theForm?.value?.name
           ) {
             this.isEditBInfo = true;
+            this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
+            this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
+            this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+            this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
           } else {
             this.isEditBInfo = false;
+            this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+            this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+            this.txtareaQualifying = 'textarea-comment';
+            this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
+            this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
           }
         });
     }
