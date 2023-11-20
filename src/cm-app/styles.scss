@@ -1468,13 +1468,9 @@ body .p-dropdown .p-dropdown-trigger {
     height: calc(100vh - 27.43rem) !important;
     min-height: calc(100vh - 27.43rem) !important;
     resize: none;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
       min-height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
     }
   }
 }
@@ -1487,13 +1483,9 @@ body .p-dropdown .p-dropdown-trigger {
     height: calc(100vh - 29.43rem) !important;
     min-height: calc(100vh - 29.43rem) !important;
     resize: none;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
       min-height: calc((var(--vh, 1vh) * 100) - 27.43rem) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 36.5em) !important;
     }
   }
 }
@@ -1506,13 +1498,9 @@ body .p-dropdown .p-dropdown-trigger {
     height: calc(100vh - 32.5rem) !important;
     min-height: calc(100vh - 32.5rem) !important;
     resize: none;
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
       height: calc((var(--vh, 1vh) * 100) - 32.43rem) !important;
       min-height: calc((var(--vh, 1vh) * 100) - 32.43rem) !important;
-    }
-    @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
-      height: calc((var(--vh, 1vh) * 100) - 42.9em) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 42.9em) !important;
     }
   }
 }
