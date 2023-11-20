@@ -59,7 +59,7 @@
               value="AllowLoadFromLastEntry"
               formControlName="AllowLoadFromLastEntry"
             />
-            <label class="checkbox-label-style">Allow load of values from last entry</label>
+            <label class="checkbox-label-style" [ngClass]="{ 'checkbox-label-style-Ipad': isIOSDevice()}">Allow load of values from last entry</label>
           </div>
         </div>
       </div>
