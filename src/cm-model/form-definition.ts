@@ -12,6 +12,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
   forms: {};
+  focusRestrictionFeild?:string;
 }
 
 export enum UFDTabs {

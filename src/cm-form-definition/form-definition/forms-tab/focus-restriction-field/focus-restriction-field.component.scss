@@ -1,6 +1,8 @@
 @import 'src/cm-app/variables.scss';
 
 .focus-definition {
+  min-height: calc(100% - var(--bs-modal-margin) * 3);
+  height: calc(100% - var(--bs-modal-margin) * 3);
   border: 0.063rem solid var(--alloy-alias-color-border-default) !important;
   border-radius: 2px !important;
   display: flex;
@@ -48,7 +50,6 @@
   .focus-def-search {
     top: 0.063rem;
     width: 0rem;
-    right: 0.125rem;
     cursor: pointer;
   }
   &:before {

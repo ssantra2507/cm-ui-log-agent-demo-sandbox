@@ -36,7 +36,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public modalForm: FormGroup;
   public securityCheck: boolean = false;
   private subSink = new SubSink();
-  protected isRowSelectedCheck:boolean = true;
+  protected isRowSelectedCheck: boolean = true;
 
   constructor(
     private dictionaryService: DictionaryService,
@@ -55,7 +55,11 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     });
     this.noRecord = 'no-records';
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' }, false)
+      .getDictionary(
+        DictionaryEnum.FocusRestriction,
+        { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' },
+        false
+      )
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
           this.tableData = response?.Results?.Dict;
@@ -159,15 +163,18 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         restrictionData: {
           desc: '',
           code: '',
-          OID: 0
+          OID: 0,
         },
         dictionaryType: Dictionary.FocusRestriction105,
-        dictionaryName: DICTIONARY_NAME
+        dictionaryName: DICTIONARY_NAME,
       },
-      'focus-restriction-inner-modal'
+      'focus-restriction-inner-modal modal-dialog-centered center'
     );
     modalOptions.ignoreBackdropClick = true;
-    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(
+      FocusRestrictionInnerModalComponent,
+      modalOptions
+    );
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
   public editDictionaryEntry(dictionaryData): void {
@@ -178,22 +185,27 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         restrictionData: {
           desc: dictionaryData.Description,
           code: dictionaryData.Code,
-          OID: dictionaryData.OID
-          },
+          OID: dictionaryData.OID,
+        },
         inEditMode: true,
         dictionaryType: Dictionary.FocusRestriction105,
-        dictionaryName: DICTIONARY_NAME
+        dictionaryName: DICTIONARY_NAME,
       },
-      'focus-restriction-inner-modal'
+      'focus-restriction-inner-modal modal-dialog-centered center'
     );
     modalOptions.ignoreBackdropClick = true;
-    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(
+      FocusRestrictionInnerModalComponent,
+      modalOptions
+    );
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 
   public disableEditMode(): void {
-    this.subSink.sink = this.dictionaryService.hasAddOrEditPermission(Dictionary.FocusRestriction105).subscribe((allowed: boolean) => {
-      this.securityCheck = allowed;
-    });
+    this.subSink.sink = this.dictionaryService
+      .hasAddOrEditPermission(Dictionary.FocusRestriction105)
+      .subscribe((allowed: boolean) => {
+        this.securityCheck = allowed;
+      });
   }
 }

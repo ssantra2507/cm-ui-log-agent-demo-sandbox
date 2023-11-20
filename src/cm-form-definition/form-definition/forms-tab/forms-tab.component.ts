@@ -1,11 +1,13 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { FormGroup } from '@angular/forms';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
+import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restriction.modal.const';
 @Component({
   selector: 'cm-app-forms-tab',
   templateUrl: './forms-tab.component.html',
@@ -14,12 +16,13 @@ import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
   @Input() PromptColumnWidth;
   @Input() AllowLoadFromLastEntry;
-  @Input() FocusRestriction;
+  @Input() FocusRestriction:FocusRestrictionResponse;
   @Input() formDesignerType;
   @Input() theForm: FormGroup;
   @Input() theModel;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
+  isIOSDevice = isIOSDevice;
   selectedFocusRestirctionValue:string;
   constructor(
     protected modalService: BsModalService,
