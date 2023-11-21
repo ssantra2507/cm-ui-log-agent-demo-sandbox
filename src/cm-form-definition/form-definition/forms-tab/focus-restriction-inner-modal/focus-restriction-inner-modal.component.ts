@@ -105,7 +105,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
           },
         ],
         ReadOnly: false,
-        Code: this.restricionInnerForm.value?.code,
+        Code: this.restricionInnerForm?.value?.code,
         OID: this.inEditMode ? this.restrictionData?.OID : 0,
       };
       this.subSink.sink = this.dictionaryService.saveDictionaryEntry(saveParams).subscribe(() => {
@@ -117,7 +117,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   /** Adds the default value for new dictionary entry */
   public getAutoAssignedCode(): void {
     this.subSink.sink = this.dictionaryService.getAutoAssignCode(this.dictionaryType).subscribe((res: string) => {
-      this.restricionInnerForm.get('code')?.setValue(res);
+      this.restricionInnerForm?.get('code')?.setValue(res);
       this.autoAssignedCode = res;
     });
   }
@@ -137,9 +137,9 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   public closeModal(formSaved: boolean = false, saveParams?): void {
     if (
       (formSaved &&
-        this.restricionInnerForm.value?.code &&
+        this.restricionInnerForm?.value?.code &&
         this.autoAssignedCode &&
-        this.autoAssignedCode !== this.restricionInnerForm.value?.code) ||
+        this.autoAssignedCode !== this.restricionInnerForm?.value?.code) ||
       (!formSaved && this.autoAssignedCode)
     ) {
       this.cancelAutoAssignedCode();
@@ -178,14 +178,14 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
    * @param isCode flag to check if type is code or description
    */
   public verifyDetailsExists(isCode: boolean = false): void {
-    if (isCode ? this.restricionInnerForm.get('code')?.value : this.restricionInnerForm.get('description')?.value) {
+    if (isCode ? this.restricionInnerForm?.get('code')?.value : this.restricionInnerForm?.get('description')?.value) {
       if (!this.autoAssignedCode && !this.inEditMode) {
         this.getAutoAssignedCode();
       }
       const dictParams: DictLookupParameters = {
         ...this.dictParams,
         Input: `]${
-          isCode ? this.restricionInnerForm.get('code')?.value : this.restricionInnerForm.get('description')?.value
+          isCode ? this.restricionInnerForm?.get('code')?.value : this.restricionInnerForm?.get('description')?.value
         }`,
         SearchColumn: isCode ? 'Code' : 'Description',
       };
