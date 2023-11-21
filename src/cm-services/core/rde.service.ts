@@ -109,7 +109,8 @@ export class RdeService {
   public get isRdeAccessLoaded(): boolean {
     return this._isRdeAccessLoaded;
   }
-
+  /** Event Parameter Filter Behaviour Subject */
+  private eventFilterParams = new BehaviorSubject(null);
   /** parameters definition */
   public siteParameters = {
     RDEAffectedIndividualHelp:
@@ -437,5 +438,23 @@ export class RdeService {
       ? this._rdeFormMandatoryObj[RDEFormTypeWithMandatory[functionCode]]
       : [];
     return resultData;
+  }
+  /*
+   * Update Event Parameter based on the Event Type and Risk class association
+   * @param fieldId
+   * @param filterName -For ex: "RiskMgmtIncParams"
+   * @param filterParam - The response value from the API call getriskMgmtIncTypeClass for an EventType Selected
+   */
+  public updateEventParamFilter(fieldId: string = '', filterName: string = '', filterParam: string = '') {
+    this.eventFilterParams.next({
+      fieldId,
+      filterName,
+      filterParam,
+    });
+  }
+  /**
+   * Get EventParameterFilter Observable*/
+  public getEventParamFilter() {
+    return this.eventFilterParams.asObservable();
   }
 }

@@ -23,6 +23,7 @@ import {
   AccessLogAction,
   RDEReturnValue,
   RDESaveButtonDisplay,
+  UserFormField,
   UserFormForm,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
@@ -38,7 +39,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { Subject, Subscription } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { mergeMap, takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 
@@ -118,6 +119,15 @@ export class FormEntryComponent
   PRForms: SelectItem[];
   /** RiskForms */
   RiskForms: SelectItem[];
+  /**
+   * The below two variables are specific to a form where there is Risk Event Type
+   and Risk Event Parameters for a given Risk Event form */
+  /**
+   * Risk Event Type Field */
+  eventTypeField: UserFormField[] = [];
+  /* Risk Event Parameters Field*/
+  riskParamField: UserFormField;
+  takeOnce: boolean = true;
 
   /** Unsubscribe Form State Params  */
   private unsubscribeFormStateParams$: Subject<boolean> = new Subject();
@@ -133,7 +143,7 @@ export class FormEntryComponent
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend',['$event'])
+  @HostListener('touchend', ['$event'])
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -261,6 +271,17 @@ export class FormEntryComponent
     if (this.changeDetectorRef) {
       this.changeDetectorRef.detectChanges();
     }
+    /** The below code is required to filter the Risk Event Parameters dictionary based on the Risk Event Type Selected
+     * if the form is of Risk Type and the Risk Event Type is associated with Risk Event Type Class- Bug# 860311
+     */
+    if (this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID] && this.takeOnce) {
+      this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID].valueChanges
+        .pipe(mergeMap((data) => this.coreService.getRiskMgmtIncTypeCLass(data.OID)))
+        .subscribe((response) => {
+          this.rdeService.updateEventParamFilter(this.riskParamField?.FieldID, 'RiskMgmtIncParams', response);
+        });
+      this.takeOnce = false;
+    }
   }
 
   /** assigns all the form values from rde home route */
@@ -361,6 +382,9 @@ export class FormEntryComponent
       if (!this.lockId) {
         this.lockId = response.LockID;
       }
+      // The below code is applicable for a form which is of Risk Type and has the fields Event Type and Event Parameters
+      this.eventTypeField = response?.RootField?.Fields?.filter((elem) => elem?.Name === 'Event Type');
+      this.riskParamField = response?.RootField?.Fields?.filter((elem) => elem?.Name === 'Event Parameters')[0];
     });
   }
 
@@ -431,10 +455,10 @@ export class FormEntryComponent
     });
   }
 
- /** Loads Help Documentation */
- loadHelpDocument() {
-  this.helpService.loadHelpDocument('Entry');
-}
+  /** Loads Help Documentation */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('Entry');
+  }
 
   /** attachFiles */
   AttachFiles() {
