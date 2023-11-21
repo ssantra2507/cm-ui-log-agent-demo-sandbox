@@ -31,6 +31,7 @@ import {
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
+  ExcludeGridFromListedResponseType,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -349,7 +350,9 @@ export class FieldsTabComponent
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedRowData, true);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+
               this.fieldsTab?.removeAt(rowIndex);
+              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
               this.unselected();
               //on deletion of row set SelectedField = none
               this.selectedField = [];
@@ -882,6 +885,9 @@ export class FieldsTabComponent
       !excludeFromNew
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData, true);
+    }
+    if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
+      selectedRowData?.get('Active')?.enable();
     }
     if (
       this.formDefinitionService?.checkValidity(
