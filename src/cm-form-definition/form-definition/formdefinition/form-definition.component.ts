@@ -389,13 +389,9 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
-          this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData
-            ? ''
-            : ((this.fieldsTabData = response?.Criteria),
-              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
+          storedData ? '' : (this.fieldsTabData = response?.Criteria);
           this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -437,6 +433,8 @@ export class FormDefinitionComponent
               PromptColumnWidth: response.PromptColumnWidth,
               AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
             };
+            this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+            this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
           }
           if (this.isEdit) {
             this.assignFields(false);
@@ -461,24 +459,29 @@ export class FormDefinitionComponent
 
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
-    this.name = this.theForm.value.name;
-    this.openService.userSelectedValue = this.theForm.value.name;
-    if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
-      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm.value.name);
-      this.userSelectedValue = this.theForm.value.name;
+    this.name = this.theForm?.getRawValue()?.name;
+    this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
+    if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
+      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
+      this.userSelectedValue = this.theForm?.getRawValue()?.name;
     }
-    this.draft = this.theForm.value.draft;
-    this.authentication = this.theForm.value.authentication;
-    this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
-    this.preview = this.theForm.value.preview;
-    if (this.theForm?.value?.name !== '') {
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTabData.forEach((data) => {
+      data.Edited = false;
+    });
+    this.draft = this.theForm?.getRawValue()?.draft;
+    this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.preview = this.theForm?.getRawValue()?.preview;
+    if (this.theForm?.getRawValue()?.name !== '') {
       this.subSink.sink = this.formDefinitionService
-        ?.isRdeFormExist(this.theForm?.value?.name)
+        ?.isRdeFormExist(this.theForm?.getRawValue()?.name)
         .subscribe((response) => {
           if (
             response?.IsDuplicate &&
             this.isExistingFormName &&
-            this.NotDuplicateFormName !== this.theForm?.value?.name
+            this.NotDuplicateFormName !== this.theForm?.getRawValue()?.name
           ) {
             this.isEditBInfo = true;
             this.txtareaQualifying = 'textarea-comment-small';
@@ -615,19 +618,21 @@ export class FormDefinitionComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.functionCode = storedData.functionCode;
-        this.encounterOID = storedData.encounterOID;
-        this.patientOID = storedData.patientOID;
-        this.episodeOID = storedData.episodeOID;
-        this.AccessLogID = storedData.accessLogID;
-        this.formOID = storedData.formOID;
-        this.isDirty = storedData.isDirty;
-        this.userSelectedValue = storedData.formName;
-        this.fieldsTabData = storedData.fielDataTable;
-        this.rdesaveOptionsData = storedData.rdeSaveOptions;
-        this.qualifyingCriteria = storedData.qualifyingCriteria;
-        this.formsTabData = storedData.forms;
-        this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.functionCode = storedData?.functionCode;
+        this.encounterOID = storedData?.encounterOID;
+        this.patientOID = storedData?.patientOID;
+        this.episodeOID = storedData?.episodeOID;
+        this.AccessLogID = storedData?.accessLogID;
+        this.formOID = storedData?.formOID;
+        this.isDirty = storedData?.isDirty;
+        this.userSelectedValue = storedData?.formName;
+        this.fieldsTabData = storedData?.fielDataTable;
+        this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+        this.qualifyingCriteria = storedData?.qualifyingCriteria;
+        this.formsTabData = storedData?.forms;
+        this.invalidTabAndFields = storedData?.invalidTabAndFields;
+        this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+        this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -761,6 +766,7 @@ export class FormDefinitionComponent
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
       forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.displayDeactivatedItems,
     };
   }
 

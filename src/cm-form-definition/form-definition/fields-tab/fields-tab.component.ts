@@ -1270,7 +1270,7 @@ export class FieldsTabComponent
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
     }
   }
-
+  /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
     return !this.displayDeactivatedItems && rowData?.value?.Edited
       ? true
@@ -1278,6 +1278,7 @@ export class FieldsTabComponent
       ? false
       : true;
   }
+  /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
   }

@@ -1460,7 +1460,7 @@ xdescribe('FieldsTabComponent', () => {
       });
 
       component.oncontextMenuClick(event, rowindex, definitionRowData);
-      component.removeRow(0,0);
+      component.removeRow(0, 0);
 
       expect(component.removeRow).toBeTruthy();
     });
@@ -3097,4 +3097,33 @@ xdescribe('FieldsTabComponent', () => {
     );
     expect(component.renderer.selectRootElement).toHaveBeenCalled();
   }));
+
+  it('should return true when displayDeactivatedItems is false and rowData is edited', () => {
+    component.displayDeactivatedItems = false;
+    const rowData = { value: { Edited: true, Active: true } };
+    const result = component.showInactiveItems(rowData);
+    expect(result).toBe(true);
+  });
+
+  it('should return false when displayDeactivatedItems is false and rowData is not edited and not active', () => {
+    component.displayDeactivatedItems = false;
+    const rowData = { value: { Edited: false, Active: false } };
+    const result = component.showInactiveItems(rowData);
+    expect(result).toBe(false);
+  });
+  it('should return true when displayDeactivatedItems is false and rowData is not edited but active', () => {
+    component.displayDeactivatedItems = false;
+    const rowData = { value: { Edited: false, Active: true } };
+    const result = component.showInactiveItems(rowData);
+    expect(result).toBe(true);
+  });
+
+  it('should not throw an error when rowData is null', () => {
+    expect(() => component.isEdited(null)).not.toThrowError();
+  });
+
+  it('should not throw an error when rowData.get is null', () => {
+    const rowObject = new FormGroup({});
+    expect(() => component.isEdited(rowObject)).not.toThrowError();
+  });
 });
