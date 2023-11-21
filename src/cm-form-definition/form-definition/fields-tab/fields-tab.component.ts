@@ -406,6 +406,7 @@ export class FieldsTabComponent
    * @param selectedField - Selected row controller
    */
   selectDeselectActiveItem(selectedField, IsChained: boolean = false) {
+    this.isEdited(selectedField);
     if (IsChained) {
       if (this.isParentDeactivated(selectedField)) {
         this.setFieldValue(selectedField, 'Active', false);
@@ -503,6 +504,7 @@ export class FieldsTabComponent
     childStatus: boolean = false
   ) {
     this.fieldsTab?.controls?.forEach((rowData) => {
+      this.isEdited(rowData);
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
@@ -887,6 +889,7 @@ export class FieldsTabComponent
     }
     if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
       selectedRowData?.get('Active')?.enable();
+      this.isEdited(selectedRowData);
     }
     if (
       this.formDefinitionService?.checkValidity(
