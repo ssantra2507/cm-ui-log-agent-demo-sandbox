@@ -209,6 +209,8 @@ export class FormDefinitionComponent
     this.cmFunctions = new CareManagementFunctions();
   }
   public favourite: Subscription;
+  public saveAndClosesubscription: Subscription;
+  public saveAndContinuesubscription: Subscription;
 
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
@@ -250,6 +252,12 @@ export class FormDefinitionComponent
     }
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
+    });
+    this.saveAndClosesubscription = this.formDefinitionService.saveAndClose$.subscribe(() => {
+      console.log('save & close');
+    });
+    this.saveAndContinuesubscription = this.formDefinitionService.saveAndContinue$.subscribe(() => {
+      console.log('save & continue');
     });
     const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
     this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
