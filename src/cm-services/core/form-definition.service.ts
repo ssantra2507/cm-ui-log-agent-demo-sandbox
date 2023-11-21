@@ -237,6 +237,10 @@ export class FormDefinitionService {
     return this.formDefinitionType;
   }
 
+  resetFormDefinitiontype() {
+    this.formDefinitionType = '';
+  }
+
   getResponseTypeSubtabConfig(functionCode, isRDE) {
     let subTabData = {};
     responseTypeSubtabMap.forEach((mapItem) => {

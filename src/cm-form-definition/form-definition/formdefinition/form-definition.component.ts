@@ -213,6 +213,7 @@ export class FormDefinitionComponent
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.formDefinitionService.resetFormDefinitiontype();
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
