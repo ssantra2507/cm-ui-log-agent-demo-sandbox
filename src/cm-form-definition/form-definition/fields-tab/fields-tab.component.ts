@@ -1277,9 +1277,9 @@ export class FieldsTabComponent
   }
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
-    return !this.displayDeactivatedItems && rowData?.value?.Edited
+    return !this.displayDeactivatedItems && rowData?.getRawValue()?.Edited
       ? true
-      : !this.displayDeactivatedItems && !rowData?.value?.Active
+      : !this.displayDeactivatedItems && !rowData?.getRawValue()?.Active
       ? false
       : true;
   }
