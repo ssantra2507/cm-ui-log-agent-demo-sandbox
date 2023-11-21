@@ -44,7 +44,7 @@
     "@ngx-formly/core": "^5.12.7",
     "@ngx-formly/schematics": "^5.12.7",
     "@swimlane/ngx-datatable": "^20.0.0",
-    "@symplr-ux/alloy": "^1.23.0",
+    "@symplr-ux/alloy": "^1.28.0",
     "@symplr-ux/alloy-ng": "^1.23.0",
     "angular-gridster2": "^15.0.3",
     "angular-resizable-element": "^3.2.6",

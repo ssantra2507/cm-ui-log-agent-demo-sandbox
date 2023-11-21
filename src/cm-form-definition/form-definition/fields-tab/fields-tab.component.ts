@@ -31,6 +31,7 @@ import {
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
+  ExcludeGridFromListedResponseType,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -350,6 +351,7 @@ export class FieldsTabComponent
               this.setActiveChekBoxStatus(selectedRowData, true);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
+              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
               this.unselected();
               //on deletion of row set SelectedField = none
               this.selectedField = [];
@@ -883,6 +885,9 @@ export class FieldsTabComponent
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData, true);
     }
+    if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
+      selectedRowData?.get('Active')?.enable();
+    }
     if (
       this.formDefinitionService?.checkValidity(
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
@@ -1272,9 +1277,9 @@ export class FieldsTabComponent
   }
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
-    return !this.displayDeactivatedItems && rowData?.value?.Edited
+    return !this.displayDeactivatedItems && rowData?.getRawValue()?.Edited
       ? true
-      : !this.displayDeactivatedItems && !rowData?.value?.Active
+      : !this.displayDeactivatedItems && !rowData?.getRawValue()?.Active
       ? false
       : true;
   }
