@@ -136,7 +136,7 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public formnamelocal: string = '';
-  public enableActivate: boolean;
+  //public enableActivate: boolean;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -873,32 +873,27 @@ export class FormDefinitionComponent
     window.addEventListener('resize', orientationChange);
   }
   setHeaderItems() {
-    //let fieldname = this.name;
-    let endsWithAt = this.name.endsWith('@');
-    return this.formDefinitionService.setHeaderItems(endsWithAt, this.formnamelocal);
+    let endsWithAt: boolean = false;
+    if (this.theForm?.value?.name?.endsWith('@')) {
+      endsWithAt = true;
+    }
+    return this.formDefinitionService.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
   }
+
   onHeaderMenu(menuItemKey): void {
     switch (menuItemKey.detail) {
       case 'View qualifying criteria':
         //open model pop up
         this.openQCModal();
+        break;
       case 'Activate form':
       case 'Deactivate form':
         this.enableEditBInfo();
         this.nameFieldValue(menuItemKey.detail);
+        break;
     }
     return;
   }
-
-  // onHeaderMenuClick(menuItemKey): void {
-  //   console.log('menuItemKey', menuItemKey);
-  //   switch (menuItemKey.detail) {
-  //     case 'Activate form':
-  //       this.enableEditBInfo();
-  //       this.nameFieldValue(menuItemKey.detail);
-  //   }
-  //   return;
-  // }
 
   openQCModal() {
     const modalOptions = Utilities.getModalOptions<QualifyingCreteriaModalComponent>(
@@ -912,51 +907,15 @@ export class FormDefinitionComponent
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
   }
 
-  //this is for togggling Activate/Deactivate
-
-  // setHeaderMenuItems() {
-  //   this.filteredMenuItem1 = this.formDefinitionService.setHeaderMenuItems(this.isInquiryMode);
-  //   if (this.isEsd === true) {
-  //     this.filteredMenuItem = this.filteredMenuItem1.filter(
-  //       (filteredMenuItem1) => filteredMenuItem1.key === 'Activate form'
-  //     );
-  //   } else {
-  //     this.filteredMenuItem = this.filteredMenuItem1;
-  //   }
-  //   return;
-  // }
-
-  /** Determine whether Save button should be disabled */
-  // enableActiDeacti() {
-  //   // let state = true;
-  //   // if (this.localSubject.length > 0) {
-  //   //   this.enableSaveButton = true;
-  //   // }
-  //   // if (this.enableSaveButton) {
-  //   //   state = false;
-  //   // }
-  //   console.log('name', this.formnamelocal);
-  //   console.log('enable', this.enableActivate);
-  //   if (this.formnamelocal === '' || this.formnamelocal === null) {
-  //     this.enableActivate = false;
-  //   } else {
-  //     this.enableActivate = true;
-  //   }
-  // }
   nameFieldValue(selectedValue: string) {
     let fieldValue = this.name;
-    // console.log('name', this.formnamelocal);
-    // console.log('enable', this.enableActivate);
-    // if (this.formnamelocal != '') {
-    //   this.enableActivate = true;
-    // }
     if (selectedValue === 'Deactivate form') {
-      this.theForm.patchValue({
+      this.theForm?.patchValue({
         name: fieldValue + '@',
       });
     } else {
-      this.theForm.patchValue({
-        name: fieldValue.replace('@', ''),
+      this.theForm?.patchValue({
+        name: fieldValue?.replace('@', ''),
       });
     }
   }

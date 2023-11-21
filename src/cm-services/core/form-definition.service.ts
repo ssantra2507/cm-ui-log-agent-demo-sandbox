@@ -250,80 +250,21 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems(endsWith: boolean, formname: string) {
-    console.log('formname', formname);
-    if (endsWith) {
-      return [
-        {
-          text: 'Activate form',
-          icon: 'si-power',
-          key: 'Activate form',
-          disabled: formname === '',
-        },
-        {
-          text: 'View qualifying criteria',
-          icon: 'si-list-checks',
-          key: 'View qualifying criteria',
-        },
-      ];
-    } else {
-      return [
-        {
-          text: 'Deactivate form',
-          icon: 'si-power-off',
-          key: 'Deactivate form',
-          disabled: formname === '',
-        },
-        {
-          text: 'View qualifying criteria',
-          icon: 'si-list-checks',
-          key: 'View qualifying criteria',
-        },
-      ];
-    }
-
-    // return [
-    //   {
-    //     text: 'Deactivate form',
-    //     icon: 'si-power-off',
-    //     key: 'Deactivate form',
-    //   },
-    //   {
-    //     text: 'Activate form',
-    //     icon: 'si-power',
-    //     key: 'Activate form',
-    //   },
-    //   {
-    //     text: 'View qualifying criteria',
-    //     icon: 'si-list-checks',
-    //     key: 'View qualifying criteria',
-    //   },
-    // ];
-
-    // const activationText = endsWith ? 'Deactivate form' : 'Activate form';
-    // return [
-    //   {
-    //     text: activationText,
-    //     icon: endsWith ? 'si-power-off' : 'si-power',
-    //     key: activationText,
-    //   },
-    //   {
-    //     text: 'View qualifying criteria',
-    //     icon: 'si-list-checks',
-    //     key: 'View qualifying criteria',
-    //   },
-    // ];
+  public setHeaderItems(endsWith: boolean, formname: string, functionCode: string) {
+    const activationText = endsWith ? 'Activate form' : 'Deactivate form';
+    const qualifyingCriteriaItem = {
+      text: 'View qualifying criteria',
+      icon: 'si-list-checks',
+      key: 'View qualifying criteria',
+    };
+    return [
+      {
+        text: activationText,
+        icon: endsWith ? 'si-power' : 'si-power-off',
+        key: activationText,
+        disabled: formname === '',
+      },
+      functionCode === 'FD' ? qualifyingCriteriaItem : null,
+    ].filter((item) => item !== null);
   }
-
-  // setHeaderMenuItems() {
-  //   this.filteredMenuItem1 = this.formDefinitionService.setHeaderMenuItems(this.isInquiryMode);
-  //   if (this.isEsd === true) {
-  //     this.filteredMenuItem = this.filteredMenuItem1.filter(
-  //       (filteredMenuItem1) => filteredMenuItem1.key === 'Activate form'
-  //     );
-  //   } else {
-  //     this.filteredMenuItem = this.filteredMenuItem1;
-  //   }
-  //   return;
-  // }
 }
