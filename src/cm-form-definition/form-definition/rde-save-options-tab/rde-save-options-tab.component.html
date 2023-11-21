@@ -41,7 +41,7 @@
           [showMaxLengthError]="false"
         ></cm-text>
         <span
-          class="text-invalid-error position-absolute d-flex"
+          class="text-invalid-error position-absolute d-flex text-invalid"
           *ngIf="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true"
         >
           {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
@@ -90,7 +90,7 @@
           [showMaxLengthError]="false"
         ></cm-text>
         <span
-          class="text-invalid-error-label d-flex position-absolute"
+          class="text-invalid-error-label d-flex position-absolute text-invalid"
           *ngIf="validationError(saveOptionForm?.get('RDESaveLinkLabel'))"
         >
           <div>{{ validationError(saveOptionForm?.get('RDESaveLinkLabel'), 'invalidCacheCharacters') }}</div>
