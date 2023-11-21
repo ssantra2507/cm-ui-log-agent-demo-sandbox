@@ -252,7 +252,7 @@ export class RDEService {
         const consumes: string[] = [
         ];
 
-        return this.httpClient.request<FocusCriteriaDefnRDEMandatoryFields>('get',`${this.basePath}/api/RDE/form/UserFormDefnRDEMandFields/${RDETypeNumber}`,
+        return this.httpClient.request<FocusCriteriaDefnRDEMandatoryFields>('get',`${this.basePath}/api/RDE/form/UserFormDefnRDEMandFields/${encodeURIComponent(String(RDETypeNumber))}`,
             {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,

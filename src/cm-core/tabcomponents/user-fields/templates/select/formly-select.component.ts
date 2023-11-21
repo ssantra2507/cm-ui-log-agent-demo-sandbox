@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import _trimEnd from 'lodash/trimEnd';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -7,6 +7,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
 import { FormlyBaseComponent } from '../formly-base.component';
+import { RdeService } from 'src/cm-services/core/rde.service';
 
 /** component declarator for the Formly select input */
 @Component({
@@ -32,6 +33,9 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
   SortID: string;
   /** template for the multiselect control */
   defaultTemplate = {};
+  /** Filter and FilterParams for Dictionary Lookup */
+  filter: string = '';
+  filterParams: string = '';
 
   /** constructor for the User Fields Component
    * @param dictionaryService is the service that provides database calls for dictionary fetches
@@ -41,7 +45,9 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
   constructor(
     private coreService: CoreService,
     public rulesService: RulesService,
-    public fieldRulesService: FieldRulesService
+    public fieldRulesService: FieldRulesService,
+    private rdeService: RdeService,
+    private cdRef: ChangeDetectorRef
   ) {
     super();
   }
@@ -83,6 +89,14 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
         this.onChange();
       }, 1000);
     }
+    /** Subscribe to Event Param Filer Observable and retrieve the filter and Filter Params */
+    this.rdeService.getEventParamFilter().subscribe((filterData) => {
+      if (filterData?.fieldId && filterData?.fieldId === this.fieldID) {
+        this.filter = filterData?.filterName ?? null;
+        this.filterParams = filterData?.filterParam ?? null;
+        this.cdRef.detectChanges();
+      }
+    });
   }
 
   /**
