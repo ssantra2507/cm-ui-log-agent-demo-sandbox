@@ -12,8 +12,8 @@
   .border-right-color-col {
     border-right: solid 0.1875rem $whiteback !important;
   }
-  .border-right-color-col:nth-child(3){
-    border-right:0.063rem solid $greyback;
+  .border-right-color-col:nth-child(3) {
+    border-right: 0.063rem solid $greyback;
   }
   .modal-content {
     padding: 1rem;
@@ -36,14 +36,14 @@
     width: 1.25rem !important;
   }
   .modal-close-button {
-    padding-left: 0.8rem!important;
+    padding-left: 0.8rem !important;
     .si-x,
     .si-x::before {
       width: 1.25rem;
       height: 1.25rem;
     }
   }
-  
+
   .focus-restriction-modal-footer {
     border-top: 1px solid $table-row-border-color !important;
   }
@@ -71,17 +71,19 @@
     }
   }
   .p-datatable-table {
-    display: contents!important;
+    display: contents !important;
   }
-  .p-datatable-table .p-datatable-tbody > tr , .p-datatable .p-datatable-table .p-datatable-thead > tr {
+  .p-datatable-table .p-datatable-tbody > tr,
+  .p-datatable .p-datatable-table .p-datatable-thead > tr {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  .no-records{
-    .p-datatable-tbody > tr , .p-datatable-thead > tr {
-      display: revert!important;
+  .no-records {
+    .p-datatable-tbody > tr,
+    .p-datatable-thead > tr {
+      display: revert !important;
     }
   }
   .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
@@ -91,7 +93,7 @@
   .p-datatable-table .p-datatable-tbody > tr > td:nth-child(2) {
     width: 25rem !important;
   }
-  
+
   .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(1) {
     width: 7.2rem !important;
   }
@@ -108,7 +110,7 @@
     padding: 0.375rem 0.375rem;
   }
   th:nth-child(3) {
-    width: 4.1rem!important;
+    width: 4.1rem !important;
   }
   #modal-table .p-datatable .p-datatable-tbody .p-highlight {
     background-color: $table-hover-color !important;
@@ -118,12 +120,12 @@
     border-left: 1px solid $table-row-border-color !important;
     border-right: 1px solid $table-row-border-color !important;
     border-radius: 0.125rem;
-    
+
     max-height: 4.125rem;
 
     td {
-      padding: 0.75rem  0.5rem 0.5rem !important;
-      color: $table-contest-reponse-color!important;
+      padding: 0.75rem 0.5rem 0.5rem !important;
+      color: $table-contest-reponse-color !important;
       // In bootstrap by default it was 12px want to overwrite to 14px .
       font-size: 0.875rem !important;
     }
@@ -138,28 +140,21 @@
       color: var(--alloy-comp-color-table-text-default) !important;
     }
     td:nth-child(3) {
-      padding: 0.75rem  0.5rem 0.5rem !important;
-      width: 4rem!important;
+      padding: 0.75rem 0.5rem 0.5rem !important;
+      width: 4rem !important;
     }
     .row-Edit {
       position: relative;
       // by default it was 12px want to overwrite to 14px .
       font-size: 0.75rem;
       font-weight: 400;
-      // #2D4460 color took from Figma 
-      color: $table-dropdown-item-color!important;
+      // #2D4460 color took from Figma
+      color: $table-dropdown-item-color !important;
     }
   }
 
   #modal-table .p-datatable .p-datatable-tbody > tr:hover {
     background: $table-hover-color !important;
-  }
-  .dictionary-button > button:hover {
-    text-decoration: none;
-  }
-  .dictionary-button > button:focus {
-    border: none;
-    border-style: none;
   }
   .select-height {
     height: 2rem;
@@ -202,12 +197,12 @@
     }
   }
 
-  .focus-restr-drop-down{
+  .focus-restr-drop-down {
     width: 100%;
-    
-    .ng-select-container{
-      height: 2rem!important;
-      border: 1px solid #aaafb9!important;
+
+    .ng-select-container {
+      height: 2rem !important;
+      border: 1px solid #aaafb9 !important;
     }
     .ng-arrow-wrapper > .ng-arrow {
       border-width: 0;
@@ -216,14 +211,14 @@
       background-image: URL('assets/down-arrows.png');
       background-repeat: no-repeat;
       background-size: 1.125rem 1.125rem;
-      top:0rem;
+      top: 0rem;
     }
     .ng-select-container {
       min-height: 33px;
       border-radius: 6px;
     }
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
-      color:$table-dropdown-item-color;
+      color: $table-dropdown-item-color;
     }
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
       background-color: $alloyMenuhoverColor !important;
@@ -232,13 +227,16 @@
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected {
       background-color: $activeLink !important;
     }
-    .ng-select-container , .ng-select-container .ng-value-container .ng-input>input , span{
+    .ng-select-container,
+    .ng-select-container .ng-value-container .ng-input > input,
+    span {
       color: var(--alloy-alias-color-text-midtone) !important;
     }
-    
-    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label, .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
-      font-weight: 400!important;
-      color: $table-dropdown-item-color!important
+
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
+      font-weight: 400 !important;
+      color: $table-dropdown-item-color !important;
     }
   }
 
@@ -255,5 +253,4 @@
       display: none !important;
     }
   }
-  
 }
