@@ -350,7 +350,6 @@ export class FieldsTabComponent
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedRowData, true);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-
               this.fieldsTab?.removeAt(rowIndex);
               this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
               this.unselected();
