@@ -490,6 +490,7 @@ export class FormDefinitionComponent
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
             this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
             this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
+            this.ToggleFormClass(false);
           } else {
             this.isEditBInfo = false;
             this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
@@ -497,9 +498,9 @@ export class FormDefinitionComponent
             this.txtareaQualifying = 'textarea-comment';
             this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+            this.ToggleFormClass(false);
           }
         });
-      this.ToggleFormClass(false);
     }
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
