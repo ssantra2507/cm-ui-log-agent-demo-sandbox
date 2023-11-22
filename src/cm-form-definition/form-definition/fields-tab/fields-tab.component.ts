@@ -361,6 +361,7 @@ export class FieldsTabComponent
       });
     } else {
       this.fieldsTab?.removeAt(rowIndex);
+      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       this.unselected();
       //on deletion of row set SelectedField = none
       this.selectedField = [];
@@ -721,7 +722,7 @@ export class FieldsTabComponent
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      this.focusFieldNameToSelectedRow(focusIndex, false, false);
+      this.focusFieldNameToSelectedRow(focusIndex);
     }
     this.ellipseClick = false;
   }
@@ -771,7 +772,7 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         if (newForm && !this.isTabDevice) {
-          this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
+          this.focusFieldNameToSelectedRow(this.selectedIndex);
         }
       });
     this.newRowAdded = true;
@@ -1244,7 +1245,7 @@ export class FieldsTabComponent
   }
 
   //Focus to fieldName of SelectedRow
-  public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
+  public focusFieldNameToSelectedRow(rowIndex) {
     this.delaySubscriptions = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
