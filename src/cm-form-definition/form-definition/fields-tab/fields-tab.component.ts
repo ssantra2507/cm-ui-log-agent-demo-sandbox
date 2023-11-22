@@ -416,7 +416,12 @@ export class FieldsTabComponent
         if (selectedField?.value?.Active === false && this.isRowCloned === true) {
           selectedField?.get('Active')?.setValue(false);
         } else {
-          this.setFieldValue(selectedField, 'Active', true);
+          if (!this.isParentDeactivated(selectedField)) {
+            this.setFieldValue(selectedField, 'Active', true);
+            this.setActiveChekBoxStatus(selectedField, true);
+          } else {
+            this.setFieldValue(selectedField, 'Active', true);
+          }
         }
       }
     } else {
@@ -722,7 +727,7 @@ export class FieldsTabComponent
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      this.focusFieldNameToSelectedRow(focusIndex);
+      this.focusFieldNameToSelectedRow(focusIndex, false, false);
     }
     this.ellipseClick = false;
   }
@@ -772,7 +777,7 @@ export class FieldsTabComponent
         const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         if (newForm && !this.isTabDevice) {
-          this.focusFieldNameToSelectedRow(this.selectedIndex);
+          this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
         }
       });
     this.newRowAdded = true;
@@ -1245,7 +1250,7 @@ export class FieldsTabComponent
   }
 
   //Focus to fieldName of SelectedRow
-  public focusFieldNameToSelectedRow(rowIndex) {
+  public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
     this.delaySubscriptions = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
