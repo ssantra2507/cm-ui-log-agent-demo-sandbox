@@ -490,7 +490,6 @@ export class FormDefinitionComponent
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
             this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
             this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
-            this.ToggleFormClass(false);
           } else {
             this.isEditBInfo = false;
             this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
