@@ -348,7 +348,7 @@ export class FieldsTabComponent
           }
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-              this.setActiveChekBoxStatus(selectedRowData, true);
+              this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
               this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
