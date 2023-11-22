@@ -63,8 +63,15 @@
         <ng-template pTemplate="body" let-tableValue>
           <tr [pSelectableRow]="tableValue">
             <td *ngIf="tableValue.Code">{{ tableValue.Code }}</td>
-            <td>
-              <div>{{ tableValue.Description }}</div>
+            <td
+              #ResDict
+              [isDisabled]="disableTooltip(ResDict)"
+              containerClass="customTooltip"
+              [tooltip]="tableValue.Description"
+              [adaptivePosition]="false"
+              [container]="isTabDevice ? null : 'body'"
+            >
+              <div class="focus-restriction">{{ tableValue.Description }}</div>
             </td>
             <td class="text-center">
               <sympl-icon-button

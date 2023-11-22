@@ -23,7 +23,15 @@
         <div class="col">
           <label class="required-after font-bold add-focus-description-label">Description</label>
         </div>
-        <div class="col">
+        <div
+          class="col"
+          #ResDictNew
+          [isDisabled]="disableTooltip(ResDictNew)"
+          containerClass="customTooltip"
+          [tooltip]="this.restricionInnerForm.get('description')?.value"
+          [adaptivePosition]="false"
+          [container]="isTabDevice ? null : 'body'"
+        >
           <cm-text
             formControlName="description"
             id="description"
@@ -31,7 +39,7 @@
             [maxlength]="200"
             autofocus="autofocus"
             [showMaxLengthError]="false"
-            class="add-focus-input"
+            class="add-focus-input focus-restriction"
           >
           </cm-text>
           <span

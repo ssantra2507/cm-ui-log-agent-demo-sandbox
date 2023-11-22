@@ -4,7 +4,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictLookupParameters, DictLookupResults, DictMaint, Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/focus-restriction-modal.component';
@@ -39,7 +39,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   public dictionaryType: Dictionary;
   /** Default API Options for checking duplicacy of the elements from api*/
   public dictParams: DictLookupParameters;
-
+  public isTabDevice: boolean = false;
   constructor(
     private customValidators: CMValidators,
     private fb: UntypedFormBuilder,
@@ -49,6 +49,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
     private dictionaryService: DictionaryService
   ) {
     super();
+    this.isTabDevice = isIOSDevice();
   }
 
   ngOnInit(): void {
@@ -199,5 +200,9 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
           }
         });
     }
+  }
+  disableTooltip(elementRef) {
+    let cm_TooltipElement = elementRef?.querySelector('.focus-restriction div input');
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }
