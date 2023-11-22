@@ -50,6 +50,7 @@
         scrollHeight="18.75rem"
         selectionMode="single"
         (onRowSelect)="onSelectRow($event)"
+        (onRowUnselect)="unSelectRow()"
         [tableStyleClass]="noRecord"
       >
         <ng-template pTemplate="header">
