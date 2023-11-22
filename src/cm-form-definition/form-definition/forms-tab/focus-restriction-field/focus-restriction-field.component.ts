@@ -1,27 +1,30 @@
-import { Component, EventEmitter, Input, OnInit, OnChanges, Output, ViewEncapsulation} from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, OnChanges, Output, ViewEncapsulation } from '@angular/core';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { FormControl, FormGroup } from '@angular/forms';
 import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-focus-restriction-field',
   templateUrl: './focus-restriction-field.component.html',
   styleUrls: ['./focus-restriction-field.component.scss'],
-  encapsulation:ViewEncapsulation.None
+  encapsulation: ViewEncapsulation.None,
 })
-export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
+export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   @Input() focusRestrictionValue;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   protected focusModal: FormGroup;
-  protected listDisable:boolean = false;
-  protected closeIcon:boolean = false;
-  protected TooltipDisable:boolean;
+  protected listDisable: boolean = false;
+  protected closeIcon: boolean = false;
+  protected TooltipDisable: boolean;
   protected beginValue: string = '';
   protected containsValue: string = '';
   public tableData: DictLookupResults['Results'][];
   public tableValues = [];
-  constructor(protected dictionaryService:DictionaryService){
+  public isTabDevice: boolean = false;
+  constructor(protected dictionaryService: DictionaryService) {
+    this.isTabDevice = isIOSDevice();
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
@@ -32,30 +35,30 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
     });
   }
 
-  ngOnChanges(){
-    if(this.focusRestrictionValue){
+  ngOnChanges() {
+    if (this.focusRestrictionValue) {
       this.closeIcon = true;
     }
   }
 
-  focusInput(){
-    if(this.focusModal.get('focusRestricationField').value !== '') {
+  focusInput() {
+    if (this.focusModal.get('focusRestricationField').value !== '') {
       const searchQuery = this.buildSearchValue(this.focusModal.get('focusRestricationField').value);
       this.dictonaryLookServiceCall(searchQuery);
     } else {
-      this.tableData  = [];
+      this.tableData = [];
       this.listDisable = false;
     }
   }
 
-  focusOut(){
+  focusOut() {
     this.listDisable = false;
   }
 
-  close(){
+  close() {
     this.closeIcon = false;
     this.focusModal.patchValue({
-      focusRestricationField:null
+      focusRestricationField: null,
     });
   }
 
@@ -64,7 +67,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
   }
 
   public buildSearchValue(value): string {
-    return '['+ value;
+    return '[' + value;
   }
 
   public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
@@ -75,29 +78,37 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges{
           DictNum: DictionaryEnum.FocusRestriction,
           Input: inputValue,
           DisplayFields: displayFields,
-          SearchColumn:'Both'
+          SearchColumn: 'Both',
         },
         false
       )
       .subscribe((response) => {
-       if(response?.Results?.Dict?.length > 0){
-        this.listDisable = true;
-        this.tableData = response?.Results?.Dict;
-        this.tableData.forEach((each) => {
-          if(each){
-            this.tableValues?.push({DisplayValue:each?.DisplayValue, OID:each?.OID, isDisable:each?.DisplayValue.length <= 21 ? true : false});
-          }
-        });
-      }
-    });
+        if (response?.Results?.Dict?.length > 0) {
+          this.listDisable = true;
+          this.tableData = response?.Results?.Dict;
+          this.tableData.forEach((each) => {
+            if (each) {
+              this.tableValues?.push({
+                DisplayValue: each?.DisplayValue,
+                OID: each?.OID,
+                isDisable: each?.DisplayValue.length <= 21 ? true : false,
+              });
+            }
+          });
+        }
+      });
   }
-  public selectRow(row){
+  public selectRow(row) {
     this.listDisable = false;
     this.closeIcon = true;
     this.tableData = [];
     this.focusRestrictionValue = row?.DisplayValue;
     this.focusModal.patchValue({
-      focusRestricationField:row?.DisplayValue,
+      focusRestricationField: row?.DisplayValue,
     });
+  }
+  disableTooltip(elementRef) {
+    let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }
