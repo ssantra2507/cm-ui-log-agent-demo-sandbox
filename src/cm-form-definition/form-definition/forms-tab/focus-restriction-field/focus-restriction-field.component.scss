@@ -22,9 +22,9 @@
     -o-appearance: none;
     appearance: none;
     position: relative;
-    top:-0.42rem;
+    top: -0.42rem;
     bottom: 0.125rem;
-    font-size: 12px!important;
+    font-size: 0.875rem !important;
     color: var(--alloy-alias-color-text-midtone) !important;
     padding-left: 0.313rem;
   }
@@ -33,17 +33,17 @@
   }
 
   .si-search:before {
-    height: 1rem!important;
+    height: 1rem !important;
     width: 1rem !important;
   }
-  .si-x:before{
+  .si-x:before {
     height: 1rem !important;
-    width: 1rem!important;
+    width: 1rem !important;
     background-color: $table-dropdown-item-color;
-  }	
-  .focus-def-close{
+  }
+  .focus-def-close {
     width: 0rem;
-    top:0.063rem;
+    top: 0.063rem;
     right: 0.2rem;
     cursor: pointer;
   }
@@ -57,25 +57,26 @@
   }
 }
 
-.drop-wrapper{
+.drop-wrapper {
   max-height: 15rem;
-  width:47.6%;
+  width: 47.6%;
   overflow-y: scroll;
   overflow-x: hidden;
   position: absolute;
-  z-index:1;
+  z-index: 1;
   background-color: $bg-white;
   color: #2d4460 !important;
   border: 1px solid $drop-down-border;
   box-shadow: 0 3px 6px #00000029;
+  font-size: 0.875rem !important;
   cursor: pointer;
-  .drop-down-list{
+  .drop-down-list {
     padding: 0.25rem 1rem;
   }
 }
 
-.drop-wrapper > div:hover{
-  background-color:$alloyMenuhoverColor!important;
+.drop-wrapper > div:hover {
+  background-color: $alloyMenuhoverColor !important;
 }
 
 .drop-wrapper > div > span:nth-child(1) {
@@ -87,7 +88,7 @@
   text-overflow: ellipsis;
 }
 
-.oid-wrapper{
+.oid-wrapper {
   float: right;
 }
 
