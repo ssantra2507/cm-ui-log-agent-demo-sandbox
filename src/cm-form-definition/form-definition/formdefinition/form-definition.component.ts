@@ -499,8 +499,8 @@ export class FormDefinitionComponent
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
           }
         });
+      this.ToggleFormClass(false);
     }
-    this.ToggleFormClass(false);
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
