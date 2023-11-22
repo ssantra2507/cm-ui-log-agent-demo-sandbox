@@ -1262,9 +1262,6 @@ export class FieldsTabComponent
             element?.parentNode?.removeChild(element);
           });
         }
-        if (newForm === false) {
-          this.scrollToRow(this.newRowAdd, rowIndex);
-        }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
   }
