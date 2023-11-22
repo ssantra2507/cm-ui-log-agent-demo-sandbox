@@ -6,8 +6,8 @@ import { Dictionary } from 'projects/cm-midas-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { CoreService } from 'src/cm-services/public-api';
-import { FormlyBaseComponent } from '../formly-base.component';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { FormlyBaseComponent } from '../formly-base.component';
 
 /** component declarator for the Formly select input */
 @Component({
