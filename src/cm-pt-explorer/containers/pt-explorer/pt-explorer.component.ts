@@ -718,10 +718,10 @@ export class PtExplorerComponent
       selectedNode.parentNode.parentNode.classList.contains('encounters')
     ) {
       // Add background color to parent of selected node
-      selectedNode.parentNode.style.backgroundColor = 'rgba(70, 140, 255, 0.2)';
+      selectedNode.parentNode.style.backgroundColor = 'var(--alloy-comp-color-table-background-light)';
     } else {
       // Add background color to grand-parent of each encounter event
-      selectedNode.parentNode.parentNode.style.backgroundColor = 'rgba(70, 140, 255, 0.2)';
+      selectedNode.parentNode.parentNode.style.backgroundColor = 'var(--alloy-comp-color-table-background-light)';
     }
   }
 

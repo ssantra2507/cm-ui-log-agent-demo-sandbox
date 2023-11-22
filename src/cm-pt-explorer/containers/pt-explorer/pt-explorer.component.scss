@@ -1,3 +1,4 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import 'src/cm-app/variables.scss';
 
 // TODO: move this to core/styles/primeng.scss -Jaime 02/18/20
@@ -102,20 +103,20 @@
 .pt-explorer-topbar {
   height: 55px;
   line-height: 55px;
-  background: rgb(193, 196, 196);
-  background: linear-gradient(180deg, rgba(193, 196, 196, 1) 0%, rgba(218, 221, 220, 1) 100%);
-
+  color: var(--alloy-alias-color-text-strong);
 }
 
 .pt-explorer-topbar__title {
   width: 95%;
   display: inline-flex;
-
-  strong {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
+  font-size: var(--alloy-alias-type-headingmd-size);
+  line-height: var(--alloy-alias-type-headingmd-height);
+  letter-spacing: var(--alloy-alias-type-headingmd-spacing);
+  font-weight: var(--alloy-alias-type-headingmd-weight);
+  color: var(--alloy-alias-color-text-strong);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .pt-explorer-tree-container {
@@ -151,6 +152,7 @@
   margin: 0;
   border-bottom: 1px solid $greyback;
   border-right: 1px solid $greyback;
+  background-color: var(--alloy-comp-color-table-background-default);
 
   .divider {
     padding: 0 5px 4px;
@@ -192,7 +194,6 @@
 
 .pat-node {
   cursor: pointer;
-  background-color: $conduentbluelighter !important;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {

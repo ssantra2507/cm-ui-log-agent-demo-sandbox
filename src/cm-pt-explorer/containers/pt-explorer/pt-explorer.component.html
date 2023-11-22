@@ -2,7 +2,7 @@
   <div class="row justify-content-between pt-explorer-topbar" (click)="topLevelPatientShow()">
     <div class="col">
       <h3 class="pt-explorer-topbar__title">
-        Patient: <strong>{{ patientName }}</strong>
+        Patient: {{ patientName }}
       </h3>
     </div>
     <div class="col-2 text-end">
@@ -57,10 +57,10 @@
       </p-tree>
     </div>
 
-    <div *ngIf="records; else patientNode" class="col-7 pe-0">
-      <div #eContainer class="encounter-container row w-100">
+    <div *ngIf="records; else patientNode" class="col-7 px-0">
+      <div #eContainer class="encounter-container row w-100 ms-0">
         <div
-          class="col-12 pe-0"
+          class="col-12 px-0"
           [ngClass]="
             patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
           "
@@ -79,7 +79,7 @@
             <!-- Add prop [pSortableColumn]="col.field" to  make  columns sortable - JV MAR/17/20 -->
             <ng-template pTemplate="header" let-columns>
               <tr>
-                <th *ngFor="let col of columns" class="selected_node_header" pResizableColumn>
+                <th *ngFor="let col of columns" class="selected_node_header px-2 py-1" pResizableColumn>
                   {{ col.header }}
                 </th>
               </tr>
@@ -91,7 +91,7 @@
                 [tooltip]="returnSecurityTooltip(rowData.isSecured, rowData.isReadOnly)"
                 class="cursor-pointer"
               >
-                <td *ngFor="let col of columns; let i = index" class="p-resizable-column">
+                <td *ngFor="let col of columns; let i = index" class="p-resizable-column px-2">
                   <span
                     [ngClass]="
                       returnPrivacyStyle(rowData[col.field], rowData.isSecured, col.index, rowData.isReadOnly) ||
@@ -110,13 +110,13 @@
       </div>
     </div>
     <ng-template #patientNode>
-      <div #eContainer *ngIf="patient" class="col">
+      <div #eContainer *ngIf="patient" class="col px-0">
         <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw">
           <ng-template pTemplate="header">
             <tr>
-              <th pResizableColumn>Name</th>
-              <th pResizableColumn>Universal ID</th>
-              <th pResizableColumn>Birth Date</th>
+              <th class="px-2 py-1" pResizableColumn>Name</th>
+              <th class="px-2 py-1" pResizableColumn>Universal ID</th>
+              <th class="px-2 py-1" pResizableColumn>Birth Date</th>
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-pat>
@@ -125,9 +125,9 @@
               (click)="singleClick($event)"
               class="pat-node"
             >
-              <td class="p-resizable-column">{{ pat.Info.Name }}</td>
-              <td class="p-resizable-column">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
-              <td class="p-resizable-column">{{ pat.Info.DOB }}</td>
+              <td class="p-resizable-column px-2">{{ pat.Info.Name }}</td>
+              <td class="p-resizable-column px-2">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
+              <td class="p-resizable-column px-2">{{ pat.Info.DOB }}</td>
             </tr>
             <tr
               *ngIf="patientSecurityMessage && patientInquirySecurityMessage"
