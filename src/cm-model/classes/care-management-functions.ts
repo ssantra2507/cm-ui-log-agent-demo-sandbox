@@ -999,153 +999,6 @@ export class CareManagementFunctions {
       },
     },
     {
-      FunctionCode: MidasFunctions.DTE,
-      DisplayName: 'Drug Therapy Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ShowFacilitySearch: true,
-        HideEventNumberField: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.DTI,
-      DisplayName: 'Drug Therapy Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-        ShowFacilitySearch: true,
-        HideEventNumberField: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.CE,
-      DisplayName: 'Critical Care Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.CI,
-      DisplayName: 'Critical Care Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-
-    {
-      FunctionCode: MidasFunctions.SE,
-      DisplayName: 'Surgery Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.SI,
-      DisplayName: 'Surgery Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-
-    {
-      FunctionCode: MidasFunctions.BE,
-      DisplayName: 'Blood Bank Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.BI,
-      DisplayName: 'Blood Bank Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-
-    {
-      FunctionCode: MidasFunctions.NNE,
-      DisplayName: 'Neonatal Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.NNI,
-      DisplayName: 'Neonatal Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.OBE,
-      DisplayName: 'Obstetrics Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.OBI,
-      DisplayName: 'Obstetrics Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.IE,
-      DisplayName: 'Infection Control Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        LookupTitle: 'Infection Control Entry',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.II,
-      DisplayName: 'Infection Control Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        LookupTitle: 'Infection Control Inquiry',
-        ReadOnly: true,
-        RequireEpisode: false,
-      },
-    },
-    {
-      DisplayName: 'Microbiology Entry',
-      FunctionCode: MidasFunctions.MICE,
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-      DisplayCode: 'MICE',
-    },
-    {
-      DisplayName: 'Microbiology Inquiry',
-      FunctionCode: MidasFunctions.MICI,
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-    {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
@@ -1317,16 +1170,6 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.DTE,
-        DisplayName: 'Clinical Data Management',
-        icon: 'si-database',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.DTE,
-          },
-        ],
-      },
-      {
         FunctionCode: MidasFunctions.ANGFE,
         DisplayName: 'Focus Study',
         icon: 'si-disc',
@@ -1379,9 +1222,6 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QAR,
-          },
-          {
-            FunctionCode: MidasFunctions.DTE,
           },
         ],
       },
@@ -1498,9 +1338,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.QARI,
           },
-          {
-            FunctionCode: MidasFunctions.DTI,
-          },
         ],
       },
       {
@@ -1540,20 +1377,16 @@ export class CareManagementFunctions {
     } else {
       let template = this.functionList.find((f) => f.FunctionCode === cmFunction.FunctionCode);
 
-      if (!template) {
-        throw new Error(`Function ${cmFunction.FunctionCode} not found in functionList`);
-      }
-
       Object.assign(cmFunction, template);
 
       if (!cmFunction.LookupOptions?.LookupTitle) {
         if (!cmFunction.LookupOptions) {
           cmFunction.LookupOptions = {};
         }
-        cmFunction.LookupOptions.LookupTitle = cmFunction.DisplayName.replace(' Inquiry', '');
+        cmFunction.LookupOptions.LookupTitle = cmFunction?.DisplayName?.replace(' Inquiry', '');
       }
 
-      cmFunction.DisplayName = cmFunction.DisplayName.replace(' Entry', '').replace(' Inquiry', '');
+      cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
     }
   }
 }
