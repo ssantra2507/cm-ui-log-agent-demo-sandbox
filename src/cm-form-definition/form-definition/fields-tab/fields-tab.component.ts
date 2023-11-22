@@ -501,15 +501,18 @@ export class FieldsTabComponent
   private setActiveChekBoxStatus(
     selectedField: AbstractControl,
     checkBoxValue: boolean = false,
-    childStatus: boolean = false
+    childStatus: boolean = false,
+    initialLoad: boolean = false
   ) {
     this.fieldsTab?.controls?.forEach((rowData) => {
-      this.isEdited(rowData);
       if (
         rowData?.get('MemberOf')?.get('Name')?.value !== '' &&
         rowData?.get('MemberOf')?.get('Name')?.value === selectedField?.value?.Criteria
       ) {
         rowData?.get('Active')?.setValue(checkBoxValue);
+        if (!initialLoad) {
+          this.isEdited(rowData);
+        }
         if (childStatus) {
           rowData?.get('Active')?.enable();
           rowData?.get('Active')?.setValue(selectedField?.get('Active')?.value);
@@ -520,12 +523,12 @@ export class FieldsTabComponent
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
-            this.setActiveChekBoxStatus(rowData, false, true);
+            this.setActiveChekBoxStatus(rowData, false, true, initialLoad);
           } else {
             if (childStatus) {
-              this.setActiveChekBoxStatus(rowData, selectedField?.get('Active')?.value, childStatus);
+              this.setActiveChekBoxStatus(rowData, selectedField?.get('Active')?.value, childStatus, initialLoad);
             } else {
-              this.setActiveChekBoxStatus(rowData, selectedField?.get('Active')?.value);
+              this.setActiveChekBoxStatus(rowData, selectedField?.get('Active')?.value, false, initialLoad);
             }
           }
         }
@@ -889,7 +892,6 @@ export class FieldsTabComponent
     }
     if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
       selectedRowData?.get('Active')?.enable();
-      this.isEdited(selectedRowData);
     }
     if (
       this.formDefinitionService?.checkValidity(
@@ -1167,7 +1169,7 @@ export class FieldsTabComponent
     this.checkStatus = false;
     this.fieldsTab?.controls?.forEach((data) => {
       if (data?.get('Active')?.value === false) {
-        this.setActiveChekBoxStatus(data, data?.get('Active')?.value);
+        this.setActiveChekBoxStatus(data, data?.get('Active')?.value, false, true);
       }
     });
   }
