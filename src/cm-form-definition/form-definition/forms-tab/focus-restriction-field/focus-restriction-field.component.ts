@@ -23,6 +23,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   public tableData: DictLookupResults['Results'][];
   public tableValues = [];
   public isTabDevice: boolean = false;
+  public cancelSubscription;
   constructor(protected dictionaryService: DictionaryService) {
     this.isTabDevice = isIOSDevice();
   }
@@ -71,7 +72,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   }
 
   public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
-    this.dictionaryService
+    this.cancelSubscription = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
         {
@@ -95,6 +96,9 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
               });
             }
           });
+        }
+        if (this.cancelSubscription) {
+          this.cancelSubscription?.unsubscribe();
         }
       });
   }
