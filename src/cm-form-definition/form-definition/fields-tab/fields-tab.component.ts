@@ -1244,7 +1244,7 @@ export class FieldsTabComponent
   }
 
   //Focus to fieldName of SelectedRow
-  public focusFieldNameToSelectedRow(rowIndex) {
+  public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
     this.delaySubscriptions = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
