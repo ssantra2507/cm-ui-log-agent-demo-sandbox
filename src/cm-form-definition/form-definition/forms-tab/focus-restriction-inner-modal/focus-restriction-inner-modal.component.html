@@ -60,14 +60,22 @@
         <div class="col">
           <label class="required-after font-bold add-focus-description-label">Code</label>
         </div>
-        <div class="col">
+        <div
+          class="col"
+          #ResDictNewCode
+          [isDisabled]="disableTooltip(ResDictNewCode)"
+          containerClass="customTooltip"
+          [tooltip]="this.restricionInnerForm.get('code')?.value"
+          [adaptivePosition]="false"
+          [container]="isTabDevice ? null : 'body'"
+        >
           <cm-text
             id="code"
             formControlName="code"
             [maxlength]="15"
             (onblur)="verifyDetailsExists(true)"
             [showMaxLengthError]="false"
-            class="add-focus-input"
+            class="add-focus-input focus-restriction"
           >
           </cm-text>
           <span
