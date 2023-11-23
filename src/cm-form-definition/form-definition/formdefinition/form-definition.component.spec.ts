@@ -808,6 +808,24 @@ describe('FormDefinitionComponent', () => {
     expect(componentSpy).toHaveBeenCalled();
   });
 
+  it('should enable edit BInfo and set name field value for "Activate form"', () => {
+    const itemKey = { detail: 'Activate form' };
+    const enableEditSpy = spyOn(component, 'enableEditBInfo').and.callFake(() => null);
+    const nameFieldValueSpy = spyOn(component, 'nameFieldValue').and.callFake(() => null);
+    component.onHeaderMenu(itemKey);
+    expect(enableEditSpy).toHaveBeenCalled();
+    expect(nameFieldValueSpy).toHaveBeenCalledWith('Activate form');
+  });
+
+  it('should enable edit BInfo and set name field value for "Deactivate form"', () => {
+    const itemKey = { detail: 'Deactivate form' };
+    const enableEditSpy = spyOn(component, 'enableEditBInfo').and.callFake(() => null);
+    const nameFieldValueSpy = spyOn(component, 'nameFieldValue').and.callFake(() => null);
+    component.onHeaderMenu(itemKey);
+    expect(enableEditSpy).toHaveBeenCalled();
+    expect(nameFieldValueSpy).toHaveBeenCalledWith('Deactivate form');
+  });
+
   it('Open QC Modal to fetch data', () => {
     component.formOID = 123;
     component.name = 'test';
@@ -822,5 +840,23 @@ describe('FormDefinitionComponent', () => {
     );
     component.openQCModal();
     expect(modalSpy).toHaveBeenCalledWith(QualifyingCreteriaModalComponent, modalOptions);
+  });
+
+  it('should update the name field when selectedValue is "Deactivate form"', () => {
+    // Set up the initial state
+    component.name = 'test';
+    // Call the method with selectedValue 'Deactivate form'
+    component.nameFieldValue('Deactivate form');
+    // Check if theForm has been updated as expected
+    expect(component.theForm?.get('name')?.value).toBe('test@');
+  });
+
+  it('should update the name field when selectedValue is not "Deactivate form"', () => {
+    // Set up the initial state
+    component.name = 'test@';
+    // Call the method with selectedValue other than 'Deactivate form'
+    component.nameFieldValue('Activate form');
+    // Check if theForm has been updated as expected
+    expect(component.theForm?.get('name')?.value).toBe('test');
   });
 });
