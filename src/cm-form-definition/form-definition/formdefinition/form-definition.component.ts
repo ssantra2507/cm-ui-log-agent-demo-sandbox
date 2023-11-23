@@ -497,10 +497,10 @@ export class FormDefinitionComponent
             this.txtareaQualifying = 'textarea-comment';
             this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+            this.ToggleFormClass(false);
           }
         });
     }
-    this.ToggleFormClass(false);
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
