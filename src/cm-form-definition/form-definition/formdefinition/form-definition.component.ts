@@ -136,7 +136,6 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public formnamelocal: string = '';
-  //public enableActivate: boolean;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -212,8 +211,6 @@ export class FormDefinitionComponent
   public favourite: Subscription;
 
   ngOnInit(): void {
-    // this.enableActivate = false;
-    // this.enableActiDeacti();
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
     this.initializePageTracking({
