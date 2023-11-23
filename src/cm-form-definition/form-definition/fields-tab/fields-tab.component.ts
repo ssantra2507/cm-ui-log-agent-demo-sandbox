@@ -108,6 +108,7 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
+  isAutoScrollTriggered = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -727,7 +728,10 @@ export class FieldsTabComponent
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      this.focusFieldNameToSelectedRow(focusIndex, false, false);
+      if (this.isAutoScrollTriggered) {
+        this.isAutoScrollTriggered = false;
+        this.focusFieldNameToSelectedRow(focusIndex, false, false);
+      }
     }
     this.ellipseClick = false;
   }
@@ -762,6 +766,7 @@ export class FieldsTabComponent
    */
   addNewRow(index, newForm?) {
     const newFieldID = this.generateUniqueFieldID();
+    this.isAutoScrollTriggered = true;
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
     } else {
