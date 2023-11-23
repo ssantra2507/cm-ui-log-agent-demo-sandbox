@@ -409,57 +409,57 @@ describe('FormDefinitionComponent', () => {
     // Assert
     expect(component.isEditBInfo).toBe(true);
   });
-  // it(`should call applyChange only when the IsDuplicate is false`, () => {
-  //   component.theForm.value.formName = 'Test';
-  //   // Arrange
-  //   const response = {
-  //     IsDuplicate: false,
-  //   };
-  //   spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
-  //   component.applyChange();
-  //   expect(component['isExistingFormName']).toBe(false);
-  //   expect(component.theForm.value.formName).not.toBeNull();
-  //   // Assert
-  //   expect(component.isEditBInfo).toBe(false);
-  // });
+  it(`should call applyChange only when the IsDuplicate is false`, () => {
+    component.theForm.value.formName = 'Test';
+    // Arrange
+    const response = {
+      IsDuplicate: false,
+    };
+    spyOn(formDefinitionService, 'isRdeFormExist').and.returnValue(of(response));
+    component.applyChange();
+    expect(component['isExistingFormName']).toBe(false);
+    expect(component.theForm.value.formName).not.toBeNull();
+    // Assert
+    expect(component.isEditBInfo).toBe(false);
+  });
 
-  // it('should apply changes to component properties applychange()', () => {
-  //   // Arrange
+  it('should apply changes to component properties applychange()', () => {
+    // Arrange
 
-  //   const theFormValue = {
-  //     name: 'Test Name',
+    const theFormValue = {
+      name: 'Test Name',
 
-  //     draft: true,
+      draft: true,
 
-  //     authentication: true,
+      authentication: true,
 
-  //     displayDeactivatedItems: true,
+      displayDeactivatedItems: true,
 
-  //     preview: true,
-  //   };
+      preview: true,
+    };
 
-  //   // Act
+    // Act
 
-  //   component.theForm = formBuilder.group(theFormValue);
+    component.theForm = formBuilder.group(theFormValue);
 
-  //   component.applyChange();
+    component.applyChange();
 
-  //   // Assert
+    // Assert
 
-  //   expect(component.name).toEqual(theFormValue.name);
+    expect(component.name).toEqual(theFormValue.name);
 
-  //   expect(component.draft).toEqual(theFormValue.draft);
+    expect(component.draft).toEqual(theFormValue.draft);
 
-  //   expect(component.authentication).toEqual(theFormValue.authentication);
+    expect(component.authentication).toEqual(theFormValue.authentication);
 
-  //   expect(component.displayDeactivatedItems).toEqual(theFormValue.displayDeactivatedItems);
+    expect(component.displayDeactivatedItems).toEqual(theFormValue.displayDeactivatedItems);
 
-  //   expect(component.preview).toEqual(theFormValue.preview);
+    expect(component.preview).toEqual(theFormValue.preview);
 
-  //   expect(component.isEditBInfo).toBe(false);
+    expect(component.isEditBInfo).toBe(false);
 
-  //   expect(component.containerClass).toBe('container-height');
-  // });
+    expect(component.containerClass).toBe('container-height');
+  });
 
   it('should enable editBInfo correctly', () => {
     // Mock the behavior of getDefinitionType()
