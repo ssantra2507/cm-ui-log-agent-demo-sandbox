@@ -595,3 +595,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   white-space: nowrap;
   margin: 0 !important;
 }
+
+.p-component {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
