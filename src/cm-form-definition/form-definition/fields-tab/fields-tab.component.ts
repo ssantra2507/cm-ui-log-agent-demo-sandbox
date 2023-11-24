@@ -65,6 +65,7 @@ export class FieldsTabComponent
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
+  @Input() isLoaded;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
   @Input() isInquiryMode: boolean;
@@ -163,6 +164,7 @@ export class FieldsTabComponent
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
     });
+
     this.resetCustomize();
   }
 
@@ -378,18 +380,30 @@ export class FieldsTabComponent
       this.checkStatus = true;
 
       this.fieldsData = this.theModel;
+      this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
+
+      this.isRDE =
+        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
+        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
+        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
+          ? true
+          : false;
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
       }
-      this.updateFieldMemberOfListData();
-      this.populateData();
+
       of({}) //Added another delay so that scrolling in the previous delay can be completed
         .pipe(delay(10))
         .subscribe(() => {
           this.fieldTabStateChage();
         });
     }
+    if (changes?.isLoaded?.currentValue) {
+      this.populateData();
+      this.updateFieldMemberOfListData();
+    }
   }
+
   private modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
@@ -467,7 +481,7 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(selectedField, false);
       }
     }
-    if (!this.fieldTabService?.isDBFields(selectedField?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+    if (this.checkRDEDBFormFields(selectedField)) {
       selectedField?.get('Active')?.disable();
     }
   }
@@ -540,7 +554,7 @@ export class FieldsTabComponent
           }
         }
       }
-      if (!this.fieldTabService?.isDBFields(rowData?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+      if (this.checkRDEDBFormFields(rowData)) {
         rowData?.get('Active')?.disable();
       }
     });
@@ -1167,13 +1181,8 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
-        if (
-          !this.fieldTabService?.isDBFields(
-            this.fieldsTab?.controls[index]?.get('ResponseValidation')?.get('Name')?.value,
-            this.isRDE
-          )
-        ) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        if (this.checkRDEDBFormFields(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Active').disable();
         }
       }
     });
@@ -1183,6 +1192,7 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(data, data?.get('Active')?.value, false, true);
       }
     });
+    this.checkStatus = false;
   }
   /**
    *
