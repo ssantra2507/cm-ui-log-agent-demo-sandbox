@@ -84,6 +84,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
         false
       )
       .subscribe((response) => {
+        this.tableValues = [];
         if (response?.Results?.Dict?.length > 0) {
           this.listDisable = true;
           this.tableData = response?.Results?.Dict;
@@ -111,7 +112,13 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
       focusRestricationField: row?.DisplayValue,
     });
   }
-  disableTooltip(elementRef) {
+  public noRecordSelection() {
+    this.focusRestrictionValue = '';
+    this.focusModal.patchValue({
+      focusRestricationField: '',
+    });
+  }
+  public disableTooltip(elementRef) {
     let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
