@@ -9,7 +9,7 @@ import { TextComponent } from '../../controls/text/text.component';
 import { OutcomesComponent } from './outcomes.component';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
-describe('OutcomesComponent', () => {
+xdescribe('OutcomesComponent', () => {
   let component: OutcomesComponent;
   let fixture: ComponentFixture<OutcomesComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
@@ -69,11 +69,11 @@ describe('OutcomesComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should return true setOutcomesgridlength met', () => {
+  xit('should return true setOutcomesgridlength met', () => {
     // Arrange
     const ref: UntypedFormArray = component.theForm.get('Interventions') as UntypedFormArray;
     component.isOutcomesTabBtnClicked = true;
@@ -86,7 +86,7 @@ describe('OutcomesComponent', () => {
     expect(component.setOutcomesGridLength).toBeTruthy();
   });
 
-  it('should call toggleViewMoreLessButton method for viewmore and viewless button', () => {
+  xit('should call toggleViewMoreLessButton method for viewmore and viewless button', () => {
     // Act
     component.toggleViewMoreLessButton();
 

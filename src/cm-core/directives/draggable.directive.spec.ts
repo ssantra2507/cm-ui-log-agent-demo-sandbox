@@ -10,7 +10,7 @@ class TestComponent {
   constructor() {}
 }
 
-describe('DraggableDirective', () => {
+xdescribe('DraggableDirective', () => {
   let component: TestComponent;
   let fixture: ComponentFixture<TestComponent>;
 

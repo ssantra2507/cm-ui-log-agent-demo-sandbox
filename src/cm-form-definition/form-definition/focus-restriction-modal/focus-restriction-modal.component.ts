@@ -6,7 +6,7 @@ import { debounceTime, switchMap } from 'rxjs';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
@@ -21,27 +21,30 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public title: string;
   public cancelbuttontext: string;
   protected dropDownValues = [
-    { option: 'Name', name: 'Description' },
     { option: 'Code', name: 'Code' },
+    { option: 'Description', name: 'Description' },
   ];
+  public tableHeader: string[];
   public tableData: DictLookupResults['Results'][];
-  protected noRecord: boolean;
-  protected selectedRowValue;
-  protected selectedField;
-  protected selectedDropValue = DictDisplayFields.DefaultValue;
-  protected beginValue: string = '';
-  protected containsValue: string = '';
+  public noRecord: string;
+  public selectedRowValue;
+  public selectedField;
+  public selectedDropValue = DictDisplayFields.DefaultValue;
+  public beginValue: string = '';
+  public containsValue: string = '';
   @Output() passEntry: EventEmitter<DictionaryObject> = new EventEmitter();
-  protected modalForm: FormGroup;
+  public modalForm: FormGroup;
   public securityCheck: boolean = false;
   private subSink = new SubSink();
-
+  protected isRowSelectedCheck: boolean = true;
+  public isTabDevice: boolean = false;
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
     private modalService: BsModalService
-  ) {}
-
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
   ngOnInit() {
     this.disableEditMode();
     this.modalForm = new FormGroup({
@@ -49,13 +52,23 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       contains: new FormControl(),
       searchBy: new FormControl(),
     });
+    this.modalForm?.patchValue({
+      searchBy: this.dropDownValues[1]?.name,
+    });
+    this.noRecord = 'no-records';
     this.subSink.sink = this.dictionaryService
-      .getDictionary(DictionaryEnum.FocusRestriction, { DictNum: DictionaryEnum.FocusRestriction }, false)
+      .getDictionary(
+        DictionaryEnum.FocusRestriction,
+        { DictNum: DictionaryEnum.FocusRestriction, SearchColumn: 'description' },
+        false
+      )
       .subscribe((response) => {
         if (response?.Results?.Dict?.length > 0) {
-          this.tableData = response.Results.Dict;
+          this.tableData = response?.Results?.Dict;
+          this.tableHeader = response?.ColumnHeaders;
+          this.noRecord = '';
         } else {
-          this.noRecord = true;
+          this.noRecord = 'no-records';
         }
       });
 
@@ -84,8 +97,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       )
       .subscribe();
   }
-
-  private buildSearchValue(): string {
+  public buildSearchValue(): string {
     let searchValue = '';
     if (this.beginValue) {
       searchValue = this.beginValue.trim();
@@ -99,56 +111,56 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
 
     return searchValue;
   }
-
-  private dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
+  public dictonaryLookServiceCall(inputValue: string, displayFields?: DictDisplayFields) {
     this.subSink.sink = this.dictionaryService
       .getDictionary(
         DictionaryEnum.FocusRestriction,
         {
           DictNum: DictionaryEnum.FocusRestriction,
           Input: inputValue,
-          DisplayFields: displayFields,
+          SearchColumn: displayFields,
         },
         false
       )
       .subscribe((response) => {
-        if (response?.Results?.Dict?.length !== 0) {
-          this.tableData = response.Results.Dict;
+        if (response?.Results?.Dict?.length) {
+          this.tableData = response?.Results?.Dict;
+          this.noRecord = '';
         } else {
           this.tableData = [];
-          this.noRecord = true;
+          this.noRecord = 'no-records';
         }
       });
   }
-
-  protected onSelectRow(event) {
-    this.selectedRowValue = event.data;
+  public onSelectRow(event) {
+    this.selectedRowValue = event?.data;
+    this.isRowSelectedCheck = false;
   }
-
-  protected onChangeDropDown(event) {
-    this.selectedDropValue = event.target.value;
+  public unSelectRow() {
+    this.selectedRowValue = '';
+    this.isRowSelectedCheck = true;
+  }
+  public onChangeDropDownValue(event) {
+    this.selectedDropValue = event;
     const searchQuery = this.buildSearchValue();
-    if (event.target.value !== 'none') {
+    if (event === 'Code') {
       this.dictonaryLookServiceCall(searchQuery, this.selectedDropValue);
     } else {
       this.selectedDropValue = DictDisplayFields.DefaultValue;
       this.dictonaryLookServiceCall(searchQuery, DictDisplayFields.DefaultValue);
     }
   }
-
-  protected onClickSelect() {
+  public onClickSelect() {
     this.passEntry.emit(this.selectedRowValue);
+    this.dictionaryService?.selectedValuePass(this.selectedRowValue);
     this.close();
   }
-
-  protected close(): void {
+  public close(): void {
     this.modalRef.hide();
   }
-
   ngOnDestroy() {
     this.subSink.unsubscribe();
   }
-
   public triggerModal(): void {
     this.close();
     const modalOptions = Utilities.getModalOptions(
@@ -157,18 +169,20 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         restrictionData: {
           desc: '',
           code: '',
-          OID: 0
+          OID: 0,
         },
         dictionaryType: Dictionary.FocusRestriction105,
-        dictionaryName: DICTIONARY_NAME
+        dictionaryName: DICTIONARY_NAME,
       },
-      'focus-restriction-inner-modal'
+      'focus-restriction-inner-modal modal-dialog-centered center'
     );
     modalOptions.ignoreBackdropClick = true;
-    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(
+      FocusRestrictionInnerModalComponent,
+      modalOptions
+    );
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
-
   public editDictionaryEntry(dictionaryData): void {
     this.close();
     const modalOptions = Utilities.getModalOptions(
@@ -177,22 +191,31 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
         restrictionData: {
           desc: dictionaryData.Description,
           code: dictionaryData.Code,
-          OID: dictionaryData.OID
-          },
+          OID: dictionaryData.OID,
+        },
         inEditMode: true,
         dictionaryType: Dictionary.FocusRestriction105,
-        dictionaryName: DICTIONARY_NAME
+        dictionaryName: DICTIONARY_NAME,
       },
-      'focus-restriction-inner-modal'
+      'focus-restriction-inner-modal modal-dialog-centered center'
     );
     modalOptions.ignoreBackdropClick = true;
-    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(FocusRestrictionInnerModalComponent, modalOptions);
+    this.modalRef = this.modalService.show<FocusRestrictionInnerModalComponent>(
+      FocusRestrictionInnerModalComponent,
+      modalOptions
+    );
     this.subSink.sink = this.modalService.onHidden.subscribe();
   }
 
-  private disableEditMode(): void {
-    this.subSink.sink = this.dictionaryService.hasAddOrEditPermission(Dictionary.FocusRestriction105).subscribe((allowed: boolean) => {
-      this.securityCheck = allowed;
-    });
+  public disableEditMode(): void {
+    this.subSink.sink = this.dictionaryService
+      .hasAddOrEditPermission(Dictionary.FocusRestriction105)
+      .subscribe((allowed: boolean) => {
+        this.securityCheck = allowed;
+      });
+  }
+  disableTooltip(elementRef) {
+    let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }

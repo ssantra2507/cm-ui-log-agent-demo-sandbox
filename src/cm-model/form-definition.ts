@@ -12,6 +12,8 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
   forms: {};
+  focusRestrictionFeild?: string;
+  displayDeactivatedItems: boolean;
 }
 
 export enum UFDTabs {
@@ -199,6 +201,29 @@ export const responseTypeSubTabCommonConfig = {
   FocusSubTabEncounter,
 };
 
+export const responseTypeSubtabMap = [
+  {
+    name: 'ESD',
+    key: 'FieldSubTabsUFD',
+  },
+  {
+    name: 'RDE',
+    key: 'FieldSubTabsRDE',
+  },
+  {
+    name: 'Process',
+    key: 'FocusSubTabProcess',
+  },
+  {
+    name: 'Patient',
+    key: 'FocusSubTabPatient',
+  },
+  {
+    name: 'Encounter',
+    key: 'FocusSubTabEncounter',
+  },
+];
+
 export enum FDTabs {
   'Fields',
   'Rules',
@@ -333,6 +358,9 @@ export const RDEFormTypeWithMandatory = {
   RDEDR: 11,
   RDEDP: 36,
   RDEEHE: 40,
+  RDEDRI: 11,
+  RDEEHEI: 40,
+  RDEDPI: 36,
 };
 export enum FocusFormDefinitionTabs {
   fieldsTab,

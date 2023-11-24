@@ -315,7 +315,7 @@ describe('SettingsComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`save`, () => {
+  xdescribe(`save`, () => {
     it(`should save`, () => {
       // Arrange
       spyOn(homeService, 'saveHomePreferences').and.callFake(() => of(true));

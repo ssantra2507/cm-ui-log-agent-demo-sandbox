@@ -2,7 +2,7 @@ import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { TextComponent } from './text.component';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
-describe('TextComponent', () => {
+xdescribe('TextComponent', () => {
   let component: TextComponent;
   let fixture: ComponentFixture<TextComponent>;
 

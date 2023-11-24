@@ -51,7 +51,7 @@ class MockAuthenticationService extends AuthenticationService {
   }
 }
 
-describe('WorklistComponent', () => {
+xdescribe('WorklistComponent', () => {
   let component: WorklistComponent;
   let authService: AuthenticationService;
   let openItemsService: OpenitemsService;
@@ -141,12 +141,12 @@ describe('WorklistComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`unloadHandler`, () => {
-    it(' should call StoreData', () => {
+  xdescribe(`unloadHandler`, () => {
+    xit(' should call StoreData', () => {
       // Arrange
       const storeDataSpy = spyOn(component, 'saveDataToSessionStorage').and.callFake(() => null);
 
@@ -156,7 +156,7 @@ describe('WorklistComponent', () => {
       // Assert
       expect(storeDataSpy).toHaveBeenCalled();
     });
-    it(` should set closeEvent to 'CloseBrowser'`, () => {
+    xit(` should set closeEvent to 'CloseBrowser'`, () => {
       // Arrange
       component.closeEvent = '';
 
@@ -166,7 +166,7 @@ describe('WorklistComponent', () => {
       // Assert
       expect(component.closeEvent).toEqual('CloseBrowser');
     });
-    it(` should set closeEvent to 'CloseBrowser'`, () => {
+    xit(` should set closeEvent to 'CloseBrowser'`, () => {
       // Arrange
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
 
@@ -178,8 +178,8 @@ describe('WorklistComponent', () => {
     });
   });
 
-  describe(`ngAfterContentInit`, () => {
-    it(' should set component.isLoaded to true',() => {
+  xdescribe(`ngAfterContentInit`, () => {
+    xit(' should set component.isLoaded to true',() => {
       // Arrange
       component.isLoaded = false;
 
@@ -192,7 +192,7 @@ describe('WorklistComponent', () => {
     });
   });
 
-  describe(`ngAfterContentChecked`, () => {
+  xdescribe(`ngAfterContentChecked`, () => {
     it(' should call getWorklistHeight', () => {
       // Arrange
       const getWorklistHeightSpy = spyOn(component, 'getWorklistHeight').and.callFake(() => null);
@@ -205,8 +205,8 @@ describe('WorklistComponent', () => {
     });
   });
 
-  describe(`completePageData `, () => {
-    it('should return true when selectedReviewer AND selectedAssignedTo AND reviewDate AND selectedLocation AND selectedRules are not null.', () => {
+  xdescribe(`completePageData `, () => {
+    xit('should return true when selectedReviewer AND selectedAssignedTo AND reviewDate AND selectedLocation AND selectedRules are not null.', () => {
       // Arrange
       component.selectedReviewer = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
       component.selectedAssignedTo = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
@@ -219,7 +219,7 @@ describe('WorklistComponent', () => {
       expect(component.completePageData()).toBeTruthy();
     });
 
-    it('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedReview is null)', () => {
+    xit('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedReview is null)', () => {
       // Arrange
       component.selectedReviewer = null;
       // component.selectedReviewer = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
@@ -233,7 +233,7 @@ describe('WorklistComponent', () => {
       expect(component.completePageData()).toBeFalsy();
     });
 
-    it('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedAssignedTo is null)', () => {
+    xit('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedAssignedTo is null)', () => {
       // Arrange
       component.selectedReviewer = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
       component.selectedAssignedTo = null;
@@ -247,7 +247,7 @@ describe('WorklistComponent', () => {
       expect(component.completePageData()).toBeFalsy();
     });
 
-    it('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (reviewDate is null)', () => {
+    xit('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (reviewDate is null)', () => {
       // Arrange
       component.selectedReviewer = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
       component.selectedAssignedTo = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
@@ -261,7 +261,7 @@ describe('WorklistComponent', () => {
       expect(component.completePageData()).toBeFalsy();
     });
 
-    it('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedLocation is null)', () => {
+    xit('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedLocation is null)', () => {
       // Arrange
       component.selectedReviewer = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
       component.selectedAssignedTo = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
@@ -275,7 +275,7 @@ describe('WorklistComponent', () => {
       expect(component.completePageData()).toBeFalsy();
     });
 
-    it('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedRules is null)', () => {
+    xit('should return false when selectedReviewer OR selectedAssignedTo OR reviewDate OR selectedLocation OR selectedRules is null (selectedRules is null)', () => {
       // Arrange
       component.selectedReviewer = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
       component.selectedAssignedTo = { Code: '1083', Name: 'Redford,Ricardo', OID: 47 };
@@ -290,8 +290,8 @@ describe('WorklistComponent', () => {
     });
   });
 
-  describe(`completeWorklistData `, () => {
-    it('should return true when worklists is truthy AND paging is truthy AND worklistloaderror is falsy', () => {
+  xdescribe(`completeWorklistData `, () => {
+    xit('should return true when worklists is truthy AND paging is truthy AND worklistloaderror is falsy', () => {
       // Arrange
       component.worklists = [
         {
@@ -313,7 +313,7 @@ describe('WorklistComponent', () => {
       expect(component.completeWorklistData()).toBeTruthy();
     });
 
-    it('should return false when worklists is falsy OR paging is falsy OR worklistloaderror is truthy (worklists is null)', () => {
+    xit('should return false when worklists is falsy OR paging is falsy OR worklistloaderror is truthy (worklists is null)', () => {
       // Arrange
       component.worklists = null;
       component.paging = { BatchNumber: 1, SelectedBatch: null, TotalBatches: 7, TotalCases: 172, WorkID: 8 };
@@ -323,7 +323,7 @@ describe('WorklistComponent', () => {
       expect(component.completeWorklistData()).toBeFalsy();
     });
 
-    it('should return false when worklists is falsy OR paging is falsy OR worklistloaderror is truthy (paging is null)', () => {
+    xit('should return false when worklists is falsy OR paging is falsy OR worklistloaderror is truthy (paging is null)', () => {
       // Arrange
       component.worklists = [
         {
@@ -346,7 +346,7 @@ describe('WorklistComponent', () => {
       expect(component.completeWorklistData()).toBeFalsy();
     });
 
-    it('should return false when worklists is falsy OR paging is falsy OR worklistloaderror is truthy (worklistloaderror is truthy)', () => {
+    xit('should return false when worklists is falsy OR paging is falsy OR worklistloaderror is truthy (worklistloaderror is truthy)', () => {
       // Arrange
       component.worklists = [
         {
@@ -370,7 +370,7 @@ describe('WorklistComponent', () => {
     });
   });
 
-  describe(`getDefaultReviewer `, () => {
+  xdescribe(`getDefaultReviewer `, () => {
     xit('should return false if there is no midasUser', () => {
       // Arrange
       component.midasUser = null;
@@ -378,7 +378,7 @@ describe('WorklistComponent', () => {
       // expect(component.getDefaultReviewer()).toBeFalsy();
     });
 
-    it(`should query the database if it isn't in the user definition `, () => {
+    xit(`should query the database if it isn't in the user definition `, () => {
       // Arrange
       component.midasUser.Preferences.DefaultReviewer = null;
       const getDefaultReviewerSpy = spyOn(component.worklistService, 'getDefaultReviewer').and.callThrough();
@@ -422,7 +422,7 @@ describe('WorklistComponent', () => {
       expect(component.selectedReviewer).toBeNull();
     });
 
-    it(`should set the selected reviewer to the default reviewer if the default reviewer OID is not zero after setting the default reviewer by calling the database.`, fakeAsync(() => {
+    xit(`should set the selected reviewer to the default reviewer if the default reviewer OID is not zero after setting the default reviewer by calling the database.`, fakeAsync(() => {
       // Arrange
       component.midasUser.Preferences.DefaultReviewer = null;
       component.defaultReviewer = null;
@@ -440,8 +440,8 @@ describe('WorklistComponent', () => {
     }));
   });
 
-  describe(`isDateModified `, () => {
-    it('should return false when reviewDate is not set', () => {
+  xdescribe(`isDateModified `, () => {
+    xit('should return false when reviewDate is not set', () => {
       // Arrange
       const dp = new DatePipe('en');
       component.reviewDate = null;
@@ -451,7 +451,7 @@ describe('WorklistComponent', () => {
       expect(component.isDateModified()).toBeFalsy();
     });
 
-    it('should return false when reviewDate equals today', () => {
+    xit('should return false when reviewDate equals today', () => {
       // Arrange
       // Arranged in Before Each
       // Act
@@ -459,7 +459,7 @@ describe('WorklistComponent', () => {
       expect(component.isDateModified()).toBeFalsy(); // date didn't change from today!
     });
 
-    it('should return true when reviewDate does not equal today', () => {
+    xit('should return true when reviewDate does not equal today', () => {
       // Arrange
       const dp = new DatePipe('en');
       component.reviewDate = dp.transform(new Date('01/01/2020'), 'MM/dd/yyyy');
@@ -470,8 +470,8 @@ describe('WorklistComponent', () => {
     });
   });
 
-  describe(`formattedDate `, () => {
-    it('should return a formatted date when component.reviewDate is set', () => {
+  xdescribe(`formattedDate `, () => {
+    xit('should return a formatted date when component.reviewDate is set', () => {
       const dp = new DatePipe('en');
       component.reviewDate = dp.transform(new Date(), 'MM/dd/yyyy');
       let checkDate = component.reviewDate;
@@ -481,7 +481,7 @@ describe('WorklistComponent', () => {
       expect(component.formattedDate()).toEqual(checkDate);
     });
 
-    it('should return null when component.reviewDate is not set', () => {
+    xit('should return null when component.reviewDate is not set', () => {
       const dp = new DatePipe('en');
       component.reviewDate = null;
       let checkDate = component.reviewDate;

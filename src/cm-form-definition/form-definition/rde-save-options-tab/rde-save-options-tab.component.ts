@@ -91,9 +91,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   get rdeSaveOptions() {
     return this.rdeSaveForm.get('rdeSaveOptions') as FormGroup;
   }
-  updateCharCount($event) {
-    this.charCounter = $event;
-  }
+
   checkbox(event) {
     this.saveOptionForm.get('RDESaveLinkPtName').setValue(event.currentTarget.checked);
   }

@@ -7,7 +7,7 @@
       </button>
       <button
         type="button"
-        class="text-conduentblue border-0 bg-white pr-0 pl-0 modal-close-button"
+        class="text-conduentblue border-0 bg-white pr-0 modal-close-button"
         aria-label="Close"
         (click)="close()"
       >
@@ -19,22 +19,27 @@
     <div class="row my-3">
       <div class="col-4 ps-0">
         <label class="charcoal-text-color font-bold">Begin with</label>
-        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin" class="font-header">
+        </cm-text>
       </div>
       <div class="col-4">
         <label class="charcoal-text-color font-bold">Contains</label>
-        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains" class="font-header">
+        </cm-text>
       </div>
       <div class="col-4 pe-0 font-bold">
         <label class="charcoal-text-color">Search by</label>
-        <select
-          class="form-control form-select fs-md select-height"
-          formControlName="searchBy"
-          (change)="onChangeDropDown($event)"
-        >
-          <option [value]="'none'">None</option>
-          <option *ngFor="let stat of dropDownValues" [value]="stat.option">{{ stat.name }}</option>
-        </select>
+        <div>
+          <ng-select
+            formControlName="searchBy"
+            (change)="onChangeDropDownValue($event)"
+            class="focus-restr-drop-down"
+            [clearable]="false"
+            [searchable]="false"
+          >
+            <ng-option *ngFor="let value of dropDownValues" [value]="value.option">{{ value.name }}</ng-option>
+          </ng-select>
+        </div>
       </div>
     </div>
   </form>
@@ -47,28 +52,42 @@
         scrollHeight="18.75rem"
         selectionMode="single"
         (onRowSelect)="onSelectRow($event)"
+        (onRowUnselect)="unSelectRow()"
+        [tableStyleClass]="noRecord"
       >
         <ng-template pTemplate="header">
           <tr>
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
-            <th class="border-right-color-col text-center" *ngIf="securityCheck">Actions</th>
+            <th class="text-center action-column">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
           <tr [pSelectableRow]="tableValue">
-            <td>{{ tableValue.Code }}</td>
-            <td>
-              <div>{{ tableValue.Description }}</div>
+            <td *ngIf="tableValue.Code">{{ tableValue.Code }}</td>
+            <td
+              #ResDict
+              [isDisabled]="disableTooltip(ResDict)"
+              containerClass="customTooltip"
+              [tooltip]="tableValue.Description"
+              [adaptivePosition]="false"
+              [container]="isTabDevice ? null : 'body'"
+            >
+              <div class="focus-restriction">{{ tableValue.Description }}</div>
             </td>
-            <td *ngIf="securityCheck" class="text-center">
-              <sympl-icon-button name="si-edit si-sm" (click)="editDictionaryEntry(tableValue)"> </sympl-icon-button>
-              <span class="row-Edit">Edit</span>
+            <td class="text-center">
+              <sympl-icon-button
+                name="si-edit si-sm"
+                (click)="editDictionaryEntry(tableValue)"
+                [disabled]="!securityCheck"
+              >
+              </sympl-icon-button>
+              <div class="row-Edit" [disabled]="!securityCheck">Edit</div>
             </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage" let-columns>
-          <tr>
+          <tr class="no-record-row">
             <td class="no-record" [attr.colspan]="3">No records found</td>
           </tr>
         </ng-template>
@@ -91,8 +110,7 @@
                 size="sm"
                 text="Add to dictionary"
                 icon=""
-                disabled="false"
-                *ngIf="securityCheck"
+                [disabled]="!securityCheck"
                 (click)="triggerModal()"
               >
               </sympl-tertiary-button>
@@ -113,7 +131,7 @@
                 size="sm"
                 text="Select"
                 icon=""
-                disabled="false"
+                [disabled]="isRowSelectedCheck"
                 (click)="onClickSelect()"
               ></sympl-primary-button>
             </div>

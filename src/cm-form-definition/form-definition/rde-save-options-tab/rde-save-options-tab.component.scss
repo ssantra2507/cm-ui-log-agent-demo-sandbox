@@ -141,11 +141,9 @@
 }
 
 .text-invalid-error {
-  color: var(--alloy-alias-color-status-critical-strong) !important;
   top: 2.2rem;
 }
 .text-invalid-error-label {
-  color: var(--alloy-alias-color-status-critical-strong) !important;
   padding-top: 0.25rem !important;
 }
 
@@ -216,4 +214,25 @@
 
 .checkbox-text-web {
   right: 0.5rem;
+}
+
+#cm_rdeSaveOption {
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid var(--alloy-alias-color-border-default) !important;
+    border-radius: 0px !important;
+  }
+  .form-control {
+    border-radius: 0px !important;
+    font-family: $alloy-font-family;
+    font-size: 14px !important;
+    border: 1px solid var(--alloy-alias-color-border-default) !important;
+    outline: none;
+    border-radius: unset !important;
+    box-shadow: unset !important;
+  }
+  .form-icon-field-invalid {
+    border: 0.0625rem solid $disabledgrey !important;
+    box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6) !important;
+  }
 }

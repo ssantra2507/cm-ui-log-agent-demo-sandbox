@@ -130,12 +130,4 @@ export class RiskEventService {
   public getRiskQMLink(eventTypeOID: number, outcomeOID: number) {
     return this.apiRiskService.getRiskQMLink(eventTypeOID, outcomeOID);
   }
-
-  /** getRiskMgmtIncTypeClass retrieves the Risk Event Class OID from the Risk Event Type OID.
-   * @param eventTypeOID the risk event Type OID
-   * @return the risk event Type Class OID
-   */
-  public getRiskMgmtIncTypeClass(eventTypeOID: number) {
-    return this.apiRiskService.riskMgmtIncTypeClass(eventTypeOID);
-  }
 }

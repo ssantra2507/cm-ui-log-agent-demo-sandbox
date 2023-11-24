@@ -44,9 +44,6 @@
               (keyup)="onKeyUp()"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
-              (input)="onCharChange($event)"
-              (cut)="cutCharChange($event)"
-              (paste)="onCharChange($event)"
             ></textarea>
             <span
               *ngIf="item.get('CommentText').hasError('invalidCacheCharacters') && isBoxVisible(seq) && !clikedsaveForm"
@@ -68,7 +65,7 @@
         <span *ngIf="getOldComment().length > 0 && commentsVal" class="textboxlabel">Add Comment</span>
         <span *ngIf="getOldComment().length < 1" class="textboxlabel"></span>
         <div class="anchor">
-          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-2">
+          <div [ngClass]="{ 'new-comment-secure': secure, 'new-comment-non-secure': !secure }" class="new-comment pe-0">
             <textarea
               #inp
               #textarea
@@ -87,9 +84,6 @@
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
-              (input)="onCharChange($event)"
-              (paste)="onCharChange($event)"
-              (cut)="cutCharChange($event)"
             ></textarea>
             <span
               *ngIf="secure"
@@ -104,7 +98,7 @@ once the form is saved."
         </div>
         <span
           *ngIf="commentForm.get('NewComment').hasError('invalidCacheCharacters') && !clikedsaveForm"
-          class="text-invalid pt-1 ps-1"
+          class="text-invalid pt-1"
           >{{ ' Cannot contain ' + commentForm.get('NewComment').errors['invalidCacheCharacters'] }}</span
         >
         <span *ngIf="textOverflow" class="text-invalid pt-1">
@@ -112,6 +106,11 @@ once the form is saved."
           {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
           length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
         >
+        <div *ngIf="showCounter" class="row ps-0 counter-qualifying">
+          <div class="col-lg-13 col-md-13 ms-auto">
+            <span class="ps-md-0 ps-lg-0"> {{ counter }}</span>
+          </div>
+        </div>
       </div>
     </div>
     <!-- No Comment -->
@@ -136,10 +135,6 @@ once the form is saved."
         (keyup)="onKeyUp()"
         (change)="onValueChange(seq)"
         [placeholder]="placeHolder"
-        (input)="onCharChange($event)"
-        (cut)="cutCharChange($event)"
-        (paste)="onCharChange($event)"
-        (touch)="onCharChange($event)"
       ></textarea>
     </div>
   </div>

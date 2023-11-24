@@ -29,7 +29,9 @@ input[type='checkbox'] {
   width: 18px;
   height: 18px;
 }
-
+.prompt-required-error {
+  position: absolute;
+}
 .checkbox-label-style {
   font-size: 14px;
   font-weight: 400;
@@ -37,6 +39,10 @@ input[type='checkbox'] {
   margin-left: 8px;
   position: relative;
   bottom: 0.25rem;
+}
+
+.checkbox-label-style-Ipad {
+  bottom: 0.125rem;
 }
 .number-border {
   justify-content: space-between;
@@ -56,6 +62,7 @@ input[type='checkbox'] {
   font-style: normal;
   font-weight: 400;
   line-height: 1.125rem;
+  font-size: 0.875rem !important;
 }
 
 /* Chrome, Safari, Edge, Opera to disable the arrows*/
@@ -63,4 +70,8 @@ input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.error-required {
+  position: absolute;
 }
