@@ -918,7 +918,7 @@ export class FormDefinitionComponent
   }
 
   nameFieldValue(selectedValue: string) {
-    let fieldValue = this.name;
+    let fieldValue = this.theForm?.getRawValue()?.name;
     if (selectedValue === 'Deactivate form') {
       this.theForm?.patchValue({
         name: fieldValue + '@',
