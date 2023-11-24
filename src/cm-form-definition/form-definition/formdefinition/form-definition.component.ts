@@ -336,6 +336,9 @@ export class FormDefinitionComponent
        * Save and continue/Close Logic
        */
       /** Build data for save method */
+      if (this.isDuplicateName) {
+        return;
+      }
       this.theData = {
         OID: this.formOID,
         Name: this.theForm?.getRawValue()?.name,
