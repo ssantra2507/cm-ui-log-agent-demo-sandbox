@@ -118,7 +118,7 @@
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
-                  <span class="text-invalid" *ngIf="theForm?.get('name').invalid">
+                  <span class="text-invalid" *ngIf="!theForm?.controls?.name?.valid || isDuplicateName">
                     {{ validationError(theForm?.get('name'), 'Name') }}
                     {{ DuplicateErrorMessage }}
                   </span>
