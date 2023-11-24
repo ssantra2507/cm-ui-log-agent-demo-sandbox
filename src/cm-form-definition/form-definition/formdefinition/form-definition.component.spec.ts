@@ -369,7 +369,7 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
- xit('should onFormNameChange', () => {
+  xit('should onFormNameChange', () => {
     component.onFormNameChange();
     expect(component['isDuplicateName']).toBe(false);
     expect(component['DuplicateErrorMessage']).toBe('');
@@ -843,6 +843,9 @@ describe('FormDefinitionComponent', () => {
   });
 
   it('should update the name field when selectedValue is "Deactivate form"', () => {
+    component.theForm = new FormGroup({
+      name: new FormControl('test'),
+    });
     // Set up the initial state
     component.name = 'test';
     // Call the method with selectedValue 'Deactivate form'
@@ -852,6 +855,9 @@ describe('FormDefinitionComponent', () => {
   });
 
   it('should update the name field when selectedValue is not "Deactivate form"', () => {
+    component.theForm = new FormGroup({
+      name: new FormControl('test@'),
+    });
     // Set up the initial state
     component.name = 'test@';
     // Call the method with selectedValue other than 'Deactivate form'
