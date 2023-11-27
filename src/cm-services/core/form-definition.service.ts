@@ -271,10 +271,6 @@ export class FormDefinitionService {
       icon: 'si-list-checks',
       key: 'View qualifying criteria',
     };
-
-    // functionCode !== 'ESD' && functionCode !== 'ESDI' ? items?.push(activationItem) : null;
-    // functionCode === 'FD' ? items?.push(qualifyingCriteriaItem) : null;
-    // return items?.filter((item) => item !== null);
     if (functionCode !== 'ESD' && functionCode !== 'ESDI') {
       items?.push(activationItem);
     }
