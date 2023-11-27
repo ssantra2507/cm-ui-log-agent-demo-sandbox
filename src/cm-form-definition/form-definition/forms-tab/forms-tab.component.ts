@@ -55,6 +55,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     if (changes?.theModel) {
       this.theForm.patchValue(this.theModel);
       this.FocusRestriction = this.theModel?.FocusRestriction;
+      this.selectedFocusRestirctionValue = this.FocusRestriction?.Name;
       this.theForm?.markAsPristine();
     }
   }

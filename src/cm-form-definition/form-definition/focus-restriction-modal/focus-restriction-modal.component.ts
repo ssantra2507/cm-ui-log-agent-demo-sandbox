@@ -218,4 +218,8 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
+
+  ngDestory(){
+    this.modalService.hide();
+  }
 }
