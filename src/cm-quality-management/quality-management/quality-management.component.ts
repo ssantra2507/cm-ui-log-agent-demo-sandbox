@@ -559,10 +559,6 @@ export class QualityManagementComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     updateFormValidity(this.qualityManagementForm);
-    // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
-    if (this.child) {
-      updateFormValidity(this.child.theForm);
-    }
 
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
@@ -571,6 +567,10 @@ export class QualityManagementComponent
       if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
         userFieldsValid = false;
       }
+    }
+    // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
+    if (this.child) {
+      updateFormValidity(this.child.theForm);
     }
 
     if (this.qualityManagementForm.valid && userFieldsValid) {
