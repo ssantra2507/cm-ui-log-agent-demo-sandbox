@@ -1268,10 +1268,10 @@ export class FieldsTabComponent
   menuDropDownHide(elementKey, rowFormData) {
     if (elementKey === 'menu') {
       if (this.memberDrop) {
-        this.memberDrop.hide();
+        this.memberDrop?.hide();
       }
       if (this.responseTypeDrop) {
-        this.responseTypeDrop.hide();
+        this.responseTypeDrop?.hide();
       }
     } else {
       if (rowFormData?.get('contextVisible')?.value) {
@@ -1279,9 +1279,9 @@ export class FieldsTabComponent
         rowFormData?.get('contextVisible')?.setValue(toggle);
       }
       if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
-        this.responseTypeDrop.hide();
+        this.responseTypeDrop?.hide();
       } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
-        this.memberDrop.hide();
+        this.memberDrop?.hide();
       }
     }
   }
