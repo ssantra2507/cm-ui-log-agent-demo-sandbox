@@ -103,3 +103,6 @@
 .disabled-font-color {
   color: var(--alloy-alias-color-text-subtle) !important;
 }
+.checkboxinput .checkbox:after {
+  color: $checkbox-active-color !important;
+}
