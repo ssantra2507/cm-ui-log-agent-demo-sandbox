@@ -486,10 +486,14 @@ body .p-datatable .p-editable-column input:focus {
 }
 body .p-datatable .p-datatable-tbody > tr {
   background-color: var(--alloy-comp-color-table-background-default);
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   border-top-width: 0px;
-  color: #000000;
   outline: none;
+  color: var(--alloy-comp-color-table-text-default);
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+
   :focus {
     outline: none;
   }
@@ -513,12 +517,9 @@ body .p-datatable .p-datatable-tbody > tr.p-datatable-dragpoint-bottom > td {
   -moz-box-shadow: inset 0 -2px 0 0 #007ad9;
   box-shadow: inset 0 -2px 0 0 #007ad9;
 }
-body .p-datatable .p-datatable-tbody > tr:nth-child(even) {
-  // background-color: transparent;
-}
+
 body .p-datatable .p-datatable-tbody > tr.p-highlight {
   background-color: var(--alloy-comp-color-table-background-light);
-  border-bottom: 1px solid #fff;
 }
 /*
 body .p-datatable .p-datatable-tbody > tr:nth-child(even).p-highlight a {
@@ -536,7 +537,6 @@ body
   cursor: pointer;
   background-color: var(--alloy-comp-color-table-background-light);
   color: var(--alloy-comp-color-table-text-default);
-  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
 }
 body .p-datatable .p-column-resizer-helper {
   background-color: #007ad9;
@@ -1109,11 +1109,6 @@ body .p-fluid .p-inplace.p-inplace-closable .p-inplace-content > :first-child {
 .p-datatable .p-datatable-frozen-view .p-datatable-tbody > tr > td,
 .p-datatable .p-datatable-unfrozen-view .p-datatable-tbody > tr > td {
   height: 24px !important;
-}
-
-body .p-datatable .p-datatable-tbody > tr {
-  border-top-width: 0px;
-  color: var(--alloy-comp-color-table-text-default);
 }
 
 .p-datatable-scrollable > .p-datatable-wrapper > .p-datatable-table > .p-datatable-thead {
