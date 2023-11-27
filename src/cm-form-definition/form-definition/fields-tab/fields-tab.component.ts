@@ -112,8 +112,7 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
-  menuHide = true;
-  isAutoScrollTriggered = false;
+  addedNewRow: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -403,7 +402,7 @@ export class FieldsTabComponent
           this.fieldTabStateChage();
         });
     }
-    if (changes?.isLoaded?.currentValue) {
+    if (changes?.isLoaded?.currentValue && !this.addedNewRow) {
       this.populateData();
       this.updateFieldMemberOfListData();
     }
@@ -760,10 +759,7 @@ export class FieldsTabComponent
       this.editRow = focusIndex = this.selectedIndex;
       focusIndex += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
       this.createInputElement();
-      if (this.isAutoScrollTriggered) {
-        this.isAutoScrollTriggered = false;
-        this.focusFieldNameToSelectedRow(focusIndex, false, false);
-      }
+      this.focusFieldNameToSelectedRow(focusIndex, false, false);
     }
     this.ellipseClick = false;
   }
@@ -797,8 +793,8 @@ export class FieldsTabComponent
    * @param index index to add new row
    */
   addNewRow(index, newForm?) {
+    this.addedNewRow = true;
     const newFieldID = this.generateUniqueFieldID();
-    this.isAutoScrollTriggered = true;
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
     } else {
@@ -1269,10 +1265,6 @@ export class FieldsTabComponent
     }
   }
 
-  get isMenuVisible() {
-    return this.menuHide;
-  }
-
   menuDropDownHide(elementKey, rowFormData) {
     if (elementKey === 'menu') {
       if (this.memberDrop) {
@@ -1296,7 +1288,6 @@ export class FieldsTabComponent
 
   contextMenuAction($event, index) {
     this.ellipseClick = true;
-    this.menuHide = true;
     this.handleRowEdit($event, index, 'menu');
   }
 

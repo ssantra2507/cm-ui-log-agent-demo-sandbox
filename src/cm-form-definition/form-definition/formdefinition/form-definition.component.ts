@@ -336,6 +336,9 @@ export class FormDefinitionComponent
        * Save and continue/Close Logic
        */
       /** Build data for save method */
+      if (this.isDuplicateName) {
+        return;
+      }
       this.theData = {
         OID: this.formOID,
         Name: this.theForm?.getRawValue()?.name,
@@ -918,7 +921,7 @@ export class FormDefinitionComponent
   }
 
   nameFieldValue(selectedValue: string) {
-    let fieldValue = this.name;
+    let fieldValue = this.theForm?.getRawValue()?.name;
     if (selectedValue === 'Deactivate form') {
       this.theForm?.patchValue({
         name: fieldValue + '@',

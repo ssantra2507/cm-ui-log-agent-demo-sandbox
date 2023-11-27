@@ -118,8 +118,8 @@
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
-                  <span class="text-invalid" *ngIf="!isUserFieldDefinition">
-                    {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                  <span class="text-invalid" *ngIf="!theForm?.controls?.name?.valid || isDuplicateName">
+                    {{ validationError(theForm?.get('name'), 'Name') }}
                     {{ DuplicateErrorMessage }}
                   </span>
                 </div>
