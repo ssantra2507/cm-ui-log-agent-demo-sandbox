@@ -664,13 +664,26 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
+  resetContextMenu(definitionGridData) {
+    const toggle = definitionGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      definitionGridData?.get('contextVisible')?.setValue(!toggle);
+    }
+  }
+
+  menuClose(definitionGridData) {
+    definitionGridData?.get('contextVisible')?.setValue(false);
+  }
+
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
+        this.resetContextMenu(definitionGridData);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
+        this.resetContextMenu(definitionGridData);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -1164,6 +1177,12 @@ export class FieldsTabComponent
     return this.fieldTabService.populateFieldTable();
   }
 
+  toggleContext($event, index, definitionGridData) {
+    const toggle = !definitionGridData?.get('contextVisible')?.value;
+    definitionGridData?.get('contextVisible')?.setValue(toggle);
+    this.handleRowEdit($event, index, 'menu');
+  }
+
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
@@ -1254,7 +1273,7 @@ export class FieldsTabComponent
     return this.menuHide;
   }
 
-  menuDropDownHide(elementKey) {
+  menuDropDownHide(elementKey, rowFormData) {
     if (elementKey === 'menu') {
       if (this.memberDrop) {
         this.memberDrop.hide();
@@ -1263,10 +1282,9 @@ export class FieldsTabComponent
         this.responseTypeDrop.hide();
       }
     } else {
-      if (!this.menu.nativeElement.hidden) {
-        this.menuHide = false;
-        this.cdr.detectChanges();
-        console.log(this.menu);
+      if (rowFormData?.get('contextVisible')?.value) {
+        const toggle = !rowFormData?.get('contextVisible')?.value;
+        rowFormData?.get('contextVisible')?.setValue(toggle);
       }
       if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
         this.responseTypeDrop.hide();
@@ -1283,9 +1301,9 @@ export class FieldsTabComponent
   }
 
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  handleRowEdit(event, index, path?: string): void {
+  handleRowEdit(event, index, path?: string, rowData?): void {
     if (index >= 0 && index === this.selectedIndex) {
-      this.menuDropDownHide(path);
+      this.menuDropDownHide(path, rowData);
       event?.stopPropagation();
       this.ellipseClick = false;
     }
