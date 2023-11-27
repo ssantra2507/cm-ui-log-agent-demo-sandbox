@@ -132,6 +132,7 @@ export class FormDefinitionComponent
   fieldClass: string;
   scrollbarRDE: string;
   cmFunctions;
+  maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
@@ -362,6 +363,11 @@ export class FormDefinitionComponent
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
     this.isExistingFormName = true;
+    if (this.theForm?.value?.name?.includes('@')) {
+      this.maxcount = 36;
+    } else {
+      this.maxcount = 35;
+    }
   }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '') {
@@ -887,10 +893,10 @@ export class FormDefinitionComponent
   }
   setHeaderItems() {
     let endsWithAt: boolean = false;
-    if (this.theForm?.value?.name?.endsWith('@')) {
+    if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-    return this.formDefinitionService.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
+    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
   }
 
   onHeaderMenu(menuItemKey): void {
@@ -923,10 +929,12 @@ export class FormDefinitionComponent
   nameFieldValue(selectedValue: string) {
     let fieldValue = this.theForm?.getRawValue()?.name;
     if (selectedValue === 'Deactivate form') {
+      this.maxcount = 36;
       this.theForm?.patchValue({
         name: fieldValue + '@',
       });
     } else {
+      this.maxcount = 35;
       this.theForm?.patchValue({
         name: fieldValue?.replace('@', ''),
       });
