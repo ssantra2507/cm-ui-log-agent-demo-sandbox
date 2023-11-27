@@ -570,7 +570,7 @@ export class QualityManagementComponent
     }
     // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
     if (this.child) {
-      updateFormValidity(this.child.theForm);
+      updateFormValidity(this.child?.theForm);
     }
 
     if (this.qualityManagementForm.valid && userFieldsValid) {
