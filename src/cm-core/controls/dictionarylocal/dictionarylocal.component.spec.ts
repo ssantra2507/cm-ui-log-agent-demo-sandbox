@@ -23,51 +23,51 @@ xdescribe('DictionaryLocalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
   /* General Component Tests */
-  it('disable', () => {
+  xit('disable', () => {
     component.setDisabledState(true);
     expect(component.disabled).toBeTruthy();
   });
 
-  it('blur', () => {
+  xit('blur', () => {
     component.onBlur();
     expect(component).toBeTruthy();
   });
 
-  it('focus', () => {
+  xit('focus', () => {
     const e = new Event('focus');
     component.onFocus(e);
     expect(component).toBeTruthy();
   });
-  it('registerOnTouched', () => {
+  xit('registerOnTouched', () => {
     const f = () => {};
     component.registerOnTouched(f);
     expect(component).toBeTruthy();
   });
 
-  it('registerOnChange', () => {
+  xit('registerOnChange', () => {
     const f = () => {};
     component.registerOnChange(f);
     expect(component).toBeTruthy();
   });
 
-  it('disabled', () => {
+  xit('disabled', () => {
     component.disabled = true;
     expect(component.disabled).toBeTruthy();
     component.disabled = false;
     expect(component.disabled).toBeFalsy();
   });
 
-  it('cmclass', () => {
+  xit('cmclass', () => {
     component.cmclass = 'timetest';
     expect(component.cmclass).toEqual('timetest');
   });
 
-  it('autofocus', () => {
+  xit('autofocus', () => {
     component.autofocus = 'true';
     expect(component.autofocus).toEqual('true');
   });

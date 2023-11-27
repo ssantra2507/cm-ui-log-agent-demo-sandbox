@@ -825,4 +825,35 @@ describe('RdeDefinitionService', () => {
       expect(formDefinitionType).toEqual(actual);
     });
   });
+
+  describe('', () => {
+    it('should set header items for activation', () => {
+      const result = service.setHeaderItems(true, 'FormName', 'FD');
+
+      expect(result.length).toBe(2); // Two items in the array
+      expect(result[0].text).toBe('Activate form'); // Check the first item
+      expect(result[1].text).toBe('View qualifying criteria'); // Check the second item
+    });
+
+    it('should set header items for deactivation', () => {
+      const result = service.setHeaderItems(false, 'FormName', 'FD');
+
+      expect(result.length).toBe(2); // Two items in the array
+      expect(result[0].text).toBe('Deactivate form'); // Check the first item
+      expect(result[1].text).toBe('View qualifying criteria'); // Check the second item
+    });
+
+    it('should set header items with disabled state when formname is empty', () => {
+      const result = service.setHeaderItems(true, '', 'FD');
+
+      expect(result.length).toBe(2); // Two items in the array
+    });
+
+    it('should not include qualifying criteria item if functionCode is not FD', () => {
+      const result = service.setHeaderItems(true, 'FormName', 'OtherFunctionCode');
+
+      expect(result.length).toBe(1); // Only one item in the array
+      expect(result[0].text).toBe('Activate form'); // Check the first item
+    });
+  });
 });

@@ -87,12 +87,11 @@
                     </sympl-icon-button>
                   </div>
                   <div class="quick-action-menu px-2 col-auto">
-                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
                     <sympl-quick-menu
-                      *ngIf="isFD"
                       [items]="setHeaderItems()"
                       directional-hint="bottom-end"
                       (selected)="onHeaderMenu($event)"
+                      [disabled]="isInquiryMode ? true : false"
                     >
                     </sympl-quick-menu>
                   </div>
@@ -119,8 +118,8 @@
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
-                  <span class="text-invalid" *ngIf="!isUserFieldDefinition">
-                    {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                  <span class="text-invalid" *ngIf="!theForm?.controls?.name?.valid || isDuplicateName">
+                    {{ validationError(theForm?.get('name'), 'Name') }}
                     {{ DuplicateErrorMessage }}
                   </span>
                 </div>
@@ -139,12 +138,11 @@
                 </div>
                 <div class="col-2 pr-2">
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
-                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
                     <sympl-quick-menu
-                      *ngIf="isFD"
                       [items]="setHeaderItems()"
                       directional-hint="bottom-end"
                       (selected)="onHeaderMenu($event)"
+                      [disabled]="isInquiryMode ? true : false"
                     >
                     </sympl-quick-menu>
                   </div>
@@ -340,6 +338,7 @@
                   [displayDeactivatedItems]="displayDeactivatedItems"
                   [screenModeValue]="screenMode"
                   [isInquiryMode]="isInquiryMode"
+                  [isLoaded]="theData"
                 ></cm-app-fields-tab>
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>

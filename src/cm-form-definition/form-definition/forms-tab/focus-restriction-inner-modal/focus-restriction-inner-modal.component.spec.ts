@@ -70,7 +70,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should trigger save on click if enabled', () => {
+  xit('should trigger save on click if enabled', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
       code: '40'
@@ -84,7 +84,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(spyOnDictionary).toHaveBeenCalled();
   })
 
-  it('should not trigger save on click if invalid data', () => {
+  xit('should not trigger save on click if invalid data', () => {
     const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
     const spyOnDictionary = spyOn(dictionaryService, "saveDictionaryEntry").and.callFake(() => of(1));
@@ -94,7 +94,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(spyOnDictionary).not.toHaveBeenCalled();
   })
 
-  it('should not auto assign if not in addMode', () => {
+  xit('should not auto assign if not in addMode', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc'
     })
@@ -106,7 +106,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(autoAssignSpy).not.toHaveBeenCalled();   
   })
 
-  it('should not auto assign if already assigned once', () => {
+  xit('should not auto assign if already assigned once', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc'
     })
@@ -118,7 +118,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(autoAssignSpy).not.toHaveBeenCalled();   
   })
 
-  it('should cancel auto assigned code if cancel clicked', () => {
+  xit('should cancel auto assigned code if cancel clicked', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
       code: '420'
@@ -131,7 +131,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(cancelAssignSpy).toHaveBeenCalled();
   })
 
-  it('save button should be enabled if form is valid', () => {
+  xit('save button should be enabled if form is valid', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
       code: '420'
@@ -141,7 +141,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(button.disabled).not.toBeTrue();
   })
 
-  it('save button should be disabled if form is invalid', () => {
+ xit('save button should be disabled if form is invalid', () => {
     component.restricionInnerForm.patchValue({
       description: '',
       code: ''
@@ -151,7 +151,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(button.disabled).toBeTrue();
   })
 
-  it('should fetch auto assigned code', fakeAsync(() => {
+  xit('should fetch auto assigned code', fakeAsync(() => {
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
     const spyOnDictionary = spyOn(dictionaryService, "getAutoAssignCode").and.returnValue(of('100'));
     component.dictionaryType = Dictionary.FocusRestriction105;
@@ -162,7 +162,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component.autoAssignedCode).toBe('100')
   }))
 
-  it('should call load documents', () => {
+  xit('should call load documents', () => {
     const loadDocService = fixture.debugElement.injector.get(Helper)
     const loadDocSpy = spyOn(loadDocService, 'loadHelpDocument');
 
@@ -171,7 +171,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(loadDocSpy).toHaveBeenCalled();
   })
 
-  it('should cancel auto assigned code', fakeAsync(() => {
+  xit('should cancel auto assigned code', fakeAsync(() => {
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
     const spyOnDictionary = spyOn(dictionaryService, "cancelAutoAssignCode").and.returnValue(of(''));
     component.dictionaryType = Dictionary.FocusRestriction105;
@@ -182,7 +182,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component.autoAssignedCode).toBe('');
   }))
 
-  it('should throw validation error', () => {
+  xit('should throw validation error', () => {
     const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(true);
 
     component.validationError(component.restricionInnerForm.get('code'), 'Code');
@@ -192,14 +192,14 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(validationSpy).toHaveBeenCalled();
   })
 
-  it('should throw validation error without label', () => {
+  xit('should throw validation error without label', () => {
     const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(true);
     
     component.validationError(component.restricionInnerForm.get('code'));
     expect(validationSpy).toHaveBeenCalled();
   })
 
-  it('should verify if the details exist for code', fakeAsync(() => {
+  xit('should verify if the details exist for code', fakeAsync(() => {
     const response = {  NumResults: 1}
     component.restricionInnerForm.get('code').setValue('123');
     component.inEditMode = false;
@@ -215,7 +215,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component.uniqueCode).toBe(false);
   }))
 
-  it('should verify if the details exist for code', fakeAsync(() => {
+  xit('should verify if the details exist for code', fakeAsync(() => {
     const response = {  NumResults: 0}
     component.restricionInnerForm.get('code').setValue('123');
     component.inEditMode = false;
@@ -231,7 +231,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component.uniqueCode).toBe(true);
   }))
 
-  it('should verify if the details exist for description', fakeAsync(() => {
+  xit('should verify if the details exist for description', fakeAsync(() => {
     const response = {  NumResults: 1}
     component.restricionInnerForm.get('description').setValue('123');
     component.inEditMode = false;
@@ -247,7 +247,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component.uniqueDescription).toBe(false);
   }))
 
-  it('should verify if the details exist for description', fakeAsync(() => {
+  xit('should verify if the details exist for description', fakeAsync(() => {
     const response = {  NumResults: 0}
     component.restricionInnerForm.get('description').setValue('123');
     component.inEditMode = false;
@@ -263,7 +263,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(component.uniqueDescription).toBe(true);
   }))
 
-  it('should set description and code as empty', () => {
+  xit('should set description and code as empty', () => {
     component.restrictionData = {
       desc: null,
       code: null,
@@ -277,7 +277,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     })
   })
 
-  it('should trigger save if form is valid', fakeAsync(() => {
+  xit('should trigger save if form is valid', fakeAsync(() => {
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
     const dictionarySaveSpy = spyOn(dictionaryService, 'saveDictionaryEntry').and.callThrough();
 
@@ -297,7 +297,7 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
 
   }))
 
-  it('should cancel auto assigned code if not used', fakeAsync(() => {
+  xit('should cancel auto assigned code if not used', fakeAsync(() => {
     component.autoAssignedCode = '12';
     component.restricionInnerForm.setValue({
       description: 'abc',

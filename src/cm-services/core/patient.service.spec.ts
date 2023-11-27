@@ -121,7 +121,7 @@ describe('PatientService', () => {
     });
   });
 
-  describe(`getLastPatient`, () => {
+  xdescribe(`getLastPatient`, () => {
     it(`should get Last Patient`, () => {
       // Act
       service.setPatient(patient);

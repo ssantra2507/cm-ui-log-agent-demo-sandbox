@@ -254,23 +254,21 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems() {
+  public setHeaderItems(endsWith: boolean, formname: string, functionCode: string) {
+    const activationText = endsWith ? 'Activate form' : 'Deactivate form';
+    const qualifyingCriteriaItem = {
+      text: 'View qualifying criteria',
+      icon: 'si-list-checks',
+      key: 'View qualifying criteria',
+    };
     return [
       {
-        text: 'Deactivate form',
-        icon: 'si-power-off',
-        key: 'Deactivate form',
+        text: activationText,
+        icon: endsWith ? 'si-power' : 'si-power-off',
+        key: activationText,
+        disabled: formname === '',
       },
-      {
-        text: 'Activate form',
-        icon: 'si-power',
-        key: 'Activate form',
-      },
-      {
-        text: 'View qualifying criteria',
-        icon: 'si-list-checks',
-        key: 'View qualifying criteria',
-      },
-    ];
+      functionCode === 'FD' ? qualifyingCriteriaItem : null,
+    ].filter((item) => item !== null);
   }
 }
