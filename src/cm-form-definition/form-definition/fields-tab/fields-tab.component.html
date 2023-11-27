@@ -145,9 +145,10 @@
                       <p-dropdown
                         appendTo="body"
                         class="ResponseValidation"
+                        #responseTypeDrop
                         [options]="getResponseTypes(definitionGridData)"
                         formControlName="Name"
-                        (click)="stopPropogation($event, index)"
+                        (click)="handleRowEdit($event, index, 'responseType', definitionGridData)"
                         required="true"
                         [placeholder]="
                           definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -178,7 +179,7 @@
                         <p-dropdown
                           appendTo="body"
                           [options]="getResponseTypes(definitionGridData)"
-                          (click)="stopPropogation($event)"
+                          (click)="handleRowEdit($event)"
                           [placeholder]="
                             definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                               ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -200,7 +201,7 @@
                   <input
                     class="checkbox-input-style checkbox"
                     type="checkbox"
-                    (click)="stopPropogation($event, index)"
+                    (click)="handleRowEdit($event, index)"
                     ng-true-value="true"
                     ng-false-value="false"
                     formControlName="Active"
@@ -229,7 +230,8 @@
                         [options]="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
                         formControlName="Name"
-                        (click)="stopPropogation($event, index)"
+                        #memberDrop
+                        (click)="handleRowEdit($event, index, 'memberof', definitionGridData)"
                         [placeholder]="
                           definitionGridData?.get('MemberOf')?.get('Name')?.value
                             ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -250,7 +252,7 @@
                         <p-dropdown
                           [options]="filterMemberOfDataList(definitionGridData)"
                           appendTo="body"
-                          (click)="stopPropogation($event)"
+                          (click)="handleRowEdit($event)"
                           [placeholder]="
                             definitionGridData?.get('MemberOf')?.get('Name')?.value
                               ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -266,7 +268,7 @@
               </td>
 
               <td
-                (click)="onClickCustomize(index); stopPropogation($event, index)"
+                (click)="onClickCustomize(index); handleRowEdit($event, index, '', definitionGridData)"
                 *ngIf="definitionGridData?.get('isCustomize')?.value"
                 class="icon-column d-flex justify-content-center"
               >
@@ -274,14 +276,19 @@
               </td>
 
               <td *ngIf="!definitionGridData?.get('isCustomize')?.value" class="icon-column quick-menu-align">
-                <sympl-quick-menu
-                  [target]="contextMenuTarget"
-                  #menu
+                <div class="sympl-quick-menu" (click)="toggleContext($event, index, definitionGridData)">
+                  <span class="quick-menu-icon"><i class="large si-more-horizontal" tabindex="0"></i></span>
+                </div>
+                <sympl-contextual-menu
                   [items]="setDefaultMenuItems(definitionGridData)"
                   directional-hint="bottom-end"
+                  [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
-                  (click)="ellipseClick = true; stopPropogation($event, index)"
-                ></sympl-quick-menu>
+                  (click)="contextMenuAction($event, index)"
+                  callout-class="Hello"
+                  [visible]="definitionGridData?.get('contextVisible')?.value"
+                  (menuClose)="menuClose(definitionGridData)"
+                ></sympl-contextual-menu>
               </td>
 
               <td class="d-none">
