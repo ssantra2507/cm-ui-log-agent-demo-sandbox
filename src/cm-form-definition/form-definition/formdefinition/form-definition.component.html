@@ -114,7 +114,7 @@
                     [readonly]="isEsd"
                     (focusout)="ValidateFormName()"
                     (input)="onFormNameChange($event)"
-                    [maxlength]="maxcount"
+                    maxlength="35"
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
