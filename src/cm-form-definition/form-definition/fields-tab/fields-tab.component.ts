@@ -517,7 +517,7 @@ export class FieldsTabComponent
    * @param selectedField - Selected row controller
    * @returns True/False based on condition
    */
-  private isParentDeactivated(selectedField): boolean {
+  isParentDeactivated(selectedField): boolean {
     return this.fieldTabService.isParentDeactivated(selectedField, this.fieldsTab);
   }
   private isChild(selectedField): boolean {

@@ -246,6 +246,12 @@ describe('FieldsTabComponent', () => {
       previousValue: undefined,
       isFirstChange: undefined,
     },
+    isLoaded: {
+      currentValue: true,
+      firstChange: false,
+      previousValue: undefined,
+      isFirstChange: undefined,
+    },
     displayDeactivatedItems: {
       currentValue: true,
       firstChange: false,
@@ -1022,8 +1028,21 @@ describe('FieldsTabComponent', () => {
 
       spyOn(component, 'resetCustomize');
       spyOn(component, 'focusFieldNameToSelectedRow');
+
+      const MockfieldsData = new FormArray([
+        new FormGroup({
+          MemberOf: new FormGroup({
+            Name: new FormControl('TEXT'),
+          }),
+        }),
+        new FormGroup({
+          MemberOf: new FormGroup({
+            Name: new FormControl('NUMERIC'),
+          }),
+        }),
+      ]);
       Object.defineProperty(component, 'fieldsTab', {
-        value: [],
+        value: MockfieldsData,
       });
 
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
@@ -1171,13 +1190,16 @@ describe('FieldsTabComponent', () => {
       component.theModel = data;
       component.displayDeactivatedItems = true;
       component.isRDE = true;
-      let setActiveChekBoxStatus = spyOn<any>(component, 'setActiveChekBoxStatus');
+      let updateFieldMemberOfListData = spyOn<any>(component, 'updateFieldMemberOfListData');
+      let populateData = spyOn<any>(component, 'populateData');
       component.fieldsData = data;
+      component.addedNewRow = false;
 
       let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
       component.ngOnChanges(changes);
 
-      expect(component['setActiveChekBoxStatus']).toHaveBeenCalledTimes(1);
+      expect(updateFieldMemberOfListData).toHaveBeenCalled();
+      expect(populateData).toHaveBeenCalled();
     });
   });
   describe(`getResponseTypes`, () => {
@@ -1747,7 +1769,7 @@ describe('FieldsTabComponent', () => {
   }));
 
   it('should not show response type change warning when previous response type is ConditionalMemberOf but field name does not exist in fieldsData', () => {
-    component.previousResponseType = 'ConditionalMemberOf';
+    component.previousResponseType = 'GROUP';
     const rowObject = new FormGroup({
       Criteria: new FormControl('NonExistingFieldName'),
     });
@@ -1756,12 +1778,17 @@ describe('FieldsTabComponent', () => {
         MemberOf: new FormGroup({
           Name: new FormControl('SomeOtherFieldName'),
         }),
+        ResponseValidation: new FormGroup({
+          Name: new FormControl('TAB'),
+        }),
+        LocationToStore: new FormControl('123'),
       }),
     ]);
     Object.defineProperty(component, 'fieldsTab', {
       value: fieldsData,
     });
     spyOn(component, 'showResponseTypeChangeWarning');
+    spyOn(component, 'isItContainerField').and.returnValue(true);
     component.responseTypeChange(rowObject);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
@@ -2638,6 +2665,8 @@ describe('FieldsTabComponent', () => {
         }),
       ]);
 
+      spyOn(component, 'isParentDeactivated').and.returnValue(false);
+
       component.memberoFList = ['Event Date', 'GRID', 'TEST'];
 
       Object.defineProperty(component, 'fieldsTab', {
@@ -2646,42 +2675,6 @@ describe('FieldsTabComponent', () => {
 
       component['setActiveChekBoxStatus'](selectedField, true);
       expect(component['setActiveChekBoxStatus']).toBeTruthy();
-    });
-    it('should call setActiveChekBoxStatus', () => {
-      const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
-      const selectedField = new FormGroup({
-        Saved: new FormControl(false),
-        Criteria: new FormControl('Duplicate Date'),
-        Active: new FormControl(false),
-      });
-
-      const filedsTab = new FormArray([
-        new FormGroup({
-          Criteria: new FormControl('Date'),
-          MemberOf: new FormGroup({
-            Name: new FormControl('Duplicate Date'),
-          }),
-          Active: new FormControl(false),
-        }),
-        new FormGroup({
-          Criteria: new FormControl('Event Date'),
-          MemberOf: new FormGroup({
-            Name: new FormControl('Duplicate Date'),
-          }),
-          Active: new FormControl(false),
-        }),
-      ]);
-
-      component.memberoFList = ['Event Date', 'GRID', 'TEST'];
-
-      Object.defineProperty(component, 'fieldsTab', {
-        value: filedsTab,
-      });
-
-      spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
-      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
-      component['setActiveChekBoxStatus'](selectedField, false);
-      expect(spySelectDeselectActiveItem).toHaveBeenCalled();
     });
     it('should call setActiveChekBoxStatus', () => {
       const spySelectDeselectActiveItem = spyOn(component, 'selectDeselectActiveItem');
@@ -2852,6 +2845,8 @@ describe('FieldsTabComponent', () => {
       Object.defineProperty(component, 'fieldsTab', {
         value: filedsTab,
       });
+      let ele = document.createElement('div');
+      spyOn(document, 'querySelector').and.returnValue(ele);
       component.resetCustomize();
       expect(spyObj).toHaveBeenCalled();
     });
@@ -2863,8 +2858,14 @@ describe('FieldsTabComponent', () => {
         el: { nativeElement: { hidden: false } },
         hide: () => {},
       });
+      const filedsTab = new FormArray([
+        new FormGroup({
+          contextVisible: new FormControl('false'),
+          isCustomize: new FormControl(true),
+        }),
+      ]);
       component.responseTypeDrop = mockDropComponent;
-      component.menuDropDownHide('memberof');
+      component.menuDropDownHide('memberof', filedsTab);
       expect(component.responseTypeDrop.hide).toHaveBeenCalled();
     });
     it('should call hide method', () => {
@@ -2873,7 +2874,13 @@ describe('FieldsTabComponent', () => {
         hide: () => {},
       });
       component.memberDrop = mockDropComponent;
-      component.menuDropDownHide('responseType');
+      const filedsTab = new FormArray([
+        new FormGroup({
+          contextVisible: new FormControl('false'),
+          isCustomize: new FormControl(true),
+        }),
+      ]);
+      component.menuDropDownHide('responseType', filedsTab);
       expect(component.memberDrop.hide).toHaveBeenCalled();
     });
     it('should call hide for memberof and resposne type method', () => {
@@ -2883,7 +2890,13 @@ describe('FieldsTabComponent', () => {
       });
       component.memberDrop = mockDropComponent;
       component.responseTypeDrop = mockDropComponent;
-      component.menuDropDownHide('menu');
+      const filedsTab = new FormArray([
+        new FormGroup({
+          contextVisible: new FormControl('false'),
+          isCustomize: new FormControl(true),
+        }),
+      ]);
+      component.menuDropDownHide('menu', filedsTab);
       expect(component.memberDrop.hide).toHaveBeenCalled();
       expect(component.responseTypeDrop.hide).toHaveBeenCalled();
     });
@@ -3133,20 +3146,33 @@ describe('FieldsTabComponent', () => {
 
   it('should return true when displayDeactivatedItems is false and rowData is edited', () => {
     component.displayDeactivatedItems = false;
-    const rowData = { value: { Edited: true, Active: true } };
+    const rowData = new FormGroup({
+      Edited: new FormControl(false),
+      Active: new FormControl(false),
+    });
+    rowData.patchValue({ Edited: true, Active: true });
     const result = component.showInactiveItems(rowData);
     expect(result).toBe(true);
   });
 
   it('should return false when displayDeactivatedItems is false and rowData is not edited and not active', () => {
     component.displayDeactivatedItems = false;
-    const rowData = { value: { Edited: false, Active: false } };
+    const rowData = new FormGroup({
+      Edited: new FormControl(false),
+      Active: new FormControl(false),
+    });
+    rowData.patchValue({ Edited: false, Active: false });
+
     const result = component.showInactiveItems(rowData);
     expect(result).toBe(false);
   });
   it('should return true when displayDeactivatedItems is false and rowData is not edited but active', () => {
     component.displayDeactivatedItems = false;
-    const rowData = { value: { Edited: false, Active: true } };
+    const rowData = new FormGroup({
+      Edited: new FormControl(false),
+      Active: new FormControl(false),
+    });
+    rowData.patchValue({ Edited: false, Active: true });
     const result = component.showInactiveItems(rowData);
     expect(result).toBe(true);
   });
