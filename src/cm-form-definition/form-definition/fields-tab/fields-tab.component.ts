@@ -109,6 +109,7 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
+  addedNewRow: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -397,7 +398,7 @@ export class FieldsTabComponent
           this.fieldTabStateChage();
         });
     }
-    if (changes?.isLoaded?.currentValue) {
+    if (changes?.isLoaded?.currentValue && !this.addedNewRow) {
       this.populateData();
       this.updateFieldMemberOfListData();
     }
@@ -775,6 +776,7 @@ export class FieldsTabComponent
    * @param index index to add new row
    */
   addNewRow(index, newForm?) {
+    this.addedNewRow = true;
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
