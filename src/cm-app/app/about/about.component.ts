@@ -1,4 +1,4 @@
-import { Component, OnInit, VERSION, SecurityContext } from '@angular/core';
+import { Component, OnInit, SecurityContext } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, Patient, CMComponent } from 'src/cm-model/public-api';
 import { DomSanitizer } from '@angular/platform-browser';
