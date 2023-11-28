@@ -906,7 +906,7 @@ export class Utilities {
       return new FormControl(control?.value);
     } else if (control instanceof FormGroup) {
       const formgroupInstanceCopy = new FormGroup({});
-      const lengthofObjectControls = Object.keys(control.controls).length;
+      const lengthofObjectControls = Object.keys(control?.controls)?.length;
       for (let i = 0; i < lengthofObjectControls; i++) {
         formgroupInstanceCopy.addControl(
           Object.keys(control.controls)[i],
