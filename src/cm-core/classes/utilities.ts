@@ -192,7 +192,7 @@ export class Utilities {
     }
 
     if (submittedInvalid && field.hasError('required')) {
-      return fieldLabel === '' ? 'Required' : fieldLabel + ' is required';
+      return fieldLabel + ' is required';
     }
 
     if (submittedInvalid && field.hasError('conditionallyRequired')) {
