@@ -101,8 +101,8 @@
           </div>
           <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
             <div class="col-12">
-              <div class="row" [ngClass]="isUserFieldDefinition ? 'pb-3' : 'pb-0'">
-                <div class="col-6 pr-0">
+              <div class="row pb-3">
+                <div class="col-6 pr-0 position-relative">
                   <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
                   <cm-text
                     [placeholder]="'Form name here'"
@@ -118,7 +118,10 @@
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
-                  <span class="text-invalid" *ngIf="!theForm?.controls?.name?.valid || isDuplicateName">
+                  <span
+                    class="text-invalid position-absolute"
+                    *ngIf="!theForm?.controls?.name?.valid || isDuplicateName"
+                  >
                     {{ validationError(theForm?.get('name'), 'Name') }}
                     {{ DuplicateErrorMessage }}
                   </span>
