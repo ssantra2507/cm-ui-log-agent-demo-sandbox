@@ -17,10 +17,23 @@ export interface SystemInfo {
     ServerName?: string;
     SiteCode?: string;
     Namespace?: string;
+    DBVersion?: string;
+    DBRevision?: string;
+    DBExpectedEXEVersion?: string;
+    WSVersion?: string;
     AppVersion?: string;
+    RDEVersionExpected?: string;
+    SQLPortNumber?: number;
+    KBSQLPortNumber?: number;
     CacheVersion?: string;
+    CacheMajorVersion?: string;
     URLMidasPlus?: string;
+    URLACS?: string;
     URLClientsOnly?: string;
+    MainMDITimeOut?: number;
+    LoginTimeOut?: number;
+    TimeOutCloseForms?: boolean;
+    PrivInqBypassLogin?: boolean;
     DisplayVersion?: string;
     Patchlevel?: string;
 }

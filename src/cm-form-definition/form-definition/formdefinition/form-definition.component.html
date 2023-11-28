@@ -61,7 +61,7 @@
                           class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
                           *ngIf="authentication"
                         >
-                          Authorization
+                          Authentication
                         </div>
                         <div
                           class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
@@ -122,7 +122,7 @@
                     class="text-invalid position-absolute"
                     *ngIf="!theForm?.controls?.name?.valid || isDuplicateName"
                   >
-                    {{ validationError(theForm?.get('name'), 'Name') }}
+                    {{ validationError(theForm?.get('name')) }}
                     {{ DuplicateErrorMessage }}
                   </span>
                 </div>

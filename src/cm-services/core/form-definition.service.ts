@@ -33,12 +33,16 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
+  public saveAndClose = new Subject<void>();
+  public saveAndContinue = new Subject<void>();
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
+  saveAndClose$ = this.saveAndClose.asObservable();
+  saveAndContinue$ = this.saveAndContinue.asObservable();
   formDefinitionType: string = '';
 
   constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
@@ -106,6 +110,12 @@ export class FormDefinitionService {
   }
   triggerClassToggleFav() {
     this.FavouriteClass.next();
+  }
+  triggersaveAndClose() {
+    this.saveAndClose.next();
+  }
+  triggersaveAndContinue() {
+    this.saveAndContinue.next();
   }
 
   toggleAddAboveFD(newValue: boolean): void {
