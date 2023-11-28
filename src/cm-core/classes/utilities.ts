@@ -909,16 +909,16 @@ export class Utilities {
       const lengthofObjectControls = Object.keys(control?.controls)?.length;
       for (let i = 0; i < lengthofObjectControls; i++) {
         formgroupInstanceCopy.addControl(
-          Object.keys(control.controls)[i],
-          this.cloningFormControl(control.controls[Object.keys(control.controls)[i]])
+          Object.keys(control?.controls)[i],
+          this.cloningFormControl(control?.controls[Object.keys(control?.controls)[i]])
         );
       }
       return formgroupInstanceCopy;
     } else if (control instanceof FormArray) {
       const formarrayInstanceCopy = new FormArray([]);
-      const lengthofControls = control.controls.length;
+      const lengthofControls = control?.controls?.length;
       for (let j = 0; j < lengthofControls; j++) {
-        formarrayInstanceCopy.push(this.cloningFormControl(control.controls[j]));
+        formarrayInstanceCopy.push(this.cloningFormControl(control?.controls[j]));
       }
       return formarrayInstanceCopy;
     }
