@@ -261,6 +261,7 @@ export class FormDefinitionComponent
     this.saveAndContinuesubscription = this.formDefinitionService.saveAndContinue$.subscribe(() => {
       console.log('save & continue');
     });
+    this.maxcount = this.functionCode === MidasFunctions.ESD || this.functionCode === MidasFunctions.ESDI ? 100 : 35;
     const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
     this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
     this.checkOrientation();

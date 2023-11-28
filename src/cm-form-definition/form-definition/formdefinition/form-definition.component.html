@@ -120,7 +120,7 @@
                   ></cm-text>
                   <span
                     class="text-invalid position-absolute"
-                    *ngIf="!theForm?.controls?.name?.valid || isDuplicateName"
+                    *ngIf="(!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName"
                   >
                     {{ validationError(theForm?.get('name')) }}
                     {{ DuplicateErrorMessage }}
