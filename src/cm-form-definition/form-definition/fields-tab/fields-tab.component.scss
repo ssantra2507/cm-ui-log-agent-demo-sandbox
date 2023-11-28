@@ -596,3 +596,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
 }
+#tblFieldsTab {
+  .p-hidden-accessible {
+    margin-bottom: 1px;
+    position: relative;
+  }
+}
