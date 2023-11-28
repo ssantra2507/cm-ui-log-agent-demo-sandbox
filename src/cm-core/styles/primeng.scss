@@ -486,6 +486,7 @@ body .p-datatable .p-editable-column input:focus {
 }
 body .p-datatable .p-datatable-tbody > tr {
   background-color: var(--alloy-comp-color-table-background-default);
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   border-top-width: 0px;
   outline: none;
   color: var(--alloy-comp-color-table-text-default);
@@ -537,7 +538,7 @@ body
   cursor: pointer;
   background-color: var(--alloy-comp-color-table-background-light);
   color: var(--alloy-comp-color-table-text-default);
-}
+  }
 body .p-datatable .p-column-resizer-helper {
   background-color: #007ad9;
 }
