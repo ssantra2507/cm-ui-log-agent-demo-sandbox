@@ -18,12 +18,14 @@
   <form [formGroup]="modalForm">
     <div class="row my-3">
       <div class="col-4 ps-0">
-        <label class="charcoal-text-color font-bold">Begin with</label>
-        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin"> </cm-text>
+        <label class="charcoal-text-color font-bold">Begins with</label>
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin" class="font-header">
+        </cm-text>
       </div>
       <div class="col-4">
         <label class="charcoal-text-color font-bold">Contains</label>
-        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains"> </cm-text>
+        <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains" class="font-header">
+        </cm-text>
       </div>
       <div class="col-4 pe-0 font-bold">
         <label class="charcoal-text-color">Search by</label>
@@ -50,6 +52,7 @@
         scrollHeight="18.75rem"
         selectionMode="single"
         (onRowSelect)="onSelectRow($event)"
+        (onRowUnselect)="unSelectRow()"
         [tableStyleClass]="noRecord"
       >
         <ng-template pTemplate="header">
@@ -62,8 +65,15 @@
         <ng-template pTemplate="body" let-tableValue>
           <tr [pSelectableRow]="tableValue">
             <td *ngIf="tableValue.Code">{{ tableValue.Code }}</td>
-            <td>
-              <div>{{ tableValue.Description }}</div>
+            <td
+              #ResDict
+              [isDisabled]="disableTooltip(ResDict)"
+              containerClass="customTooltip"
+              [tooltip]="tableValue.Description"
+              [adaptivePosition]="false"
+              [container]="isTabDevice ? null : 'body'"
+            >
+              <div class="focus-restriction">{{ tableValue.Description }}</div>
             </td>
             <td class="text-center">
               <sympl-icon-button

@@ -54,12 +54,12 @@ xdescribe('DictLookupComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`onRowSelect`, () => {
-    it(`should select row`, () => {
+  xdescribe(`onRowSelect`, () => {
+    xit(`should select row`, () => {
       // Arrange
       const event = { originalEvent: { ctrlKey: true, shiftKey: true } };
       component.selectionMode = 'single';
@@ -72,7 +72,7 @@ xdescribe('DictLookupComponent', () => {
       expect(saveSpy).toHaveBeenCalled();
     });
 
-    it(`should select row`, () => {
+    xit(`should select row`, () => {
       // Arrange
       const event = { originalEvent: { ctrlKey: false, shiftKey: false } };
       component.selectionMode = 'multiple';
@@ -86,8 +86,8 @@ xdescribe('DictLookupComponent', () => {
     });
   });
 
-  describe(`updateGridHeight`, () => {
-    it(`should update Grid Height`, () => {
+  xdescribe(`updateGridHeight`, () => {
+    xit(`should update Grid Height`, () => {
       // Arrange
       component.selectionMode = 'multiple';
       component.paging = {

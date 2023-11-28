@@ -264,23 +264,26 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems() {
-    return [
-      {
-        text: 'Deactivate form',
-        icon: 'si-power-off',
-        key: 'Deactivate form',
-      },
-      {
-        text: 'Activate form',
-        icon: 'si-power',
-        key: 'Activate form',
-      },
-      {
-        text: 'View qualifying criteria',
-        icon: 'si-list-checks',
-        key: 'View qualifying criteria',
-      },
-    ];
+  public setHeaderItems(endsWith: boolean, formname: string, functionCode: string) {
+    const activationText = endsWith ? 'Activate form' : 'Deactivate form';
+    const items: object[] = [];
+    const qualifyingCriteriaItem = {
+      text: 'View qualifying criteria',
+      icon: 'si-list-checks',
+      key: 'View qualifying criteria',
+    };
+    const activationItem = {
+      text: activationText,
+      icon: endsWith ? 'si-power' : 'si-power-off',
+      key: activationText,
+      disabled: formname === '',
+    };
+    if (functionCode !== 'ESD' && functionCode !== 'ESDI') {
+      items?.push(activationItem);
+    }
+    if (functionCode === 'FD') {
+      items?.push(qualifyingCriteriaItem);
+    }
+    return items;
   }
 }

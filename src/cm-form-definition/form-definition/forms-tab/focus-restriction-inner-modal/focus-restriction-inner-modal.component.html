@@ -8,9 +8,15 @@
       </div>
       <div class="col-2 text-end">
         <button type="button" class="border-0 px-0 bg-transparent" aria-label="Help" (click)="loadHelpDocument()">
-          <i class="si si-help-circle si-sm"></i>
+          <i class="si si-help-circle si-sm mr-2"></i>
         </button>
-        <button type="button" class="border-0 pe-1 bg-transparent si-padding" aria-label="Close" (click)="closeModal()">
+
+        <button
+          type="button"
+          class="text-conduentblue border-0 bg-white pe-1 pr-0 modal-close-button"
+          aria-label="Close"
+          (click)="closeModal()"
+        >
           <i class="si si-x si-sm"></i>
         </button>
       </div>
@@ -23,7 +29,15 @@
         <div class="col">
           <label class="required-after font-bold add-focus-description-label">Description</label>
         </div>
-        <div class="col">
+        <div
+          class="col"
+          #ResDictNew
+          [isDisabled]="disableTooltip(ResDictNew)"
+          containerClass="customTooltip"
+          [tooltip]="this.restricionInnerForm.get('description')?.value"
+          [adaptivePosition]="false"
+          [container]="isTabDevice ? null : 'body'"
+        >
           <cm-text
             formControlName="description"
             id="description"
@@ -31,11 +45,13 @@
             [maxlength]="200"
             autofocus="autofocus"
             [showMaxLengthError]="false"
-            class="add-focus-input"
+            class="add-focus-input focus-restriction"
           >
           </cm-text>
           <span
-            *ngIf="restricionInnerForm.get('description')?.invalid && restricionInnerForm.get('description')?.touched"
+            *ngIf="
+              restricionInnerForm.get('description')?.value === '' && restricionInnerForm.get('description')?.touched
+            "
             class="d-block hasTexError text-invalid pt-1 error-required"
             >Required
           </span>
@@ -43,6 +59,15 @@
             *ngIf="!uniqueDescription && this.restricionInnerForm.get('description').valid"
             class="d-block hasTexError text-alloy-warning pt-1 text-invalid descp-error"
             >Given description already exist
+          </span>
+          <span
+            class="d-block hasTexError text-invalid pt-1 error-required"
+            *ngIf="
+              validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') &&
+              restricionInnerForm.get('description')?.value !== ''
+            "
+          >
+            {{ validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') }}
           </span>
         </div>
       </div>
@@ -52,18 +77,26 @@
         <div class="col">
           <label class="required-after font-bold add-focus-description-label">Code</label>
         </div>
-        <div class="col">
+        <div
+          class="col"
+          #ResDictNewCode
+          [isDisabled]="disableTooltip(ResDictNewCode)"
+          containerClass="customTooltip"
+          [tooltip]="this.restricionInnerForm.get('code')?.value"
+          [adaptivePosition]="false"
+          [container]="isTabDevice ? null : 'body'"
+        >
           <cm-text
             id="code"
             formControlName="code"
             [maxlength]="15"
             (onblur)="verifyDetailsExists(true)"
             [showMaxLengthError]="false"
-            class="add-focus-input"
+            class="add-focus-input focus-restriction"
           >
           </cm-text>
           <span
-            *ngIf="restricionInnerForm.get('code')?.invalid && restricionInnerForm.get('code')?.touched"
+            *ngIf="restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched"
             class="d-block hasTexError text-invalid error-required pt-1"
             >Required
           </span>
@@ -71,6 +104,15 @@
             *ngIf="!uniqueCode && this.restricionInnerForm.get('code').valid"
             class="d-block hasTexError text-invalid pt-1 descp-error"
             >Code should be unique
+          </span>
+          <span
+            class="d-block hasTexError text-invalid pt-1 error-required"
+            *ngIf="
+              validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') &&
+              restricionInnerForm.get('code')?.value !== ''
+            "
+          >
+            {{ validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') }}
           </span>
         </div>
       </div>

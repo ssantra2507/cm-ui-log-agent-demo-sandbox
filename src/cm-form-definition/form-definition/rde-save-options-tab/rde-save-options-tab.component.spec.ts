@@ -55,7 +55,7 @@ xdescribe('RdeSaveOptionsTabComponent', () => {
     });
   });
 
-  it('should set the value of appendCheckbox in the form when called with true', () => {
+  xit('should set the value of appendCheckbox in the form when called with true', () => {
     const event = { currentTarget: { checked: true } };
 
     component.checkbox(event);
@@ -63,7 +63,7 @@ xdescribe('RdeSaveOptionsTabComponent', () => {
     expect(component.saveOptionForm.get('appendCheckbox').value).toBe(true);
   });
 
-  it('should set the value of appendCheckbox in the form when called with false', () => {
+  xit('should set the value of appendCheckbox in the form when called with false', () => {
     const event = { currentTarget: { checked: false } };
 
     component.checkbox(event);
@@ -79,7 +79,7 @@ xdescribe('RdeSaveOptionsTabComponent', () => {
    // expect(component.charCounter).toBe(eventValue);
   });
 
-  it('should close dropdown on Closedropdown', () => {
+  xit('should close dropdown on Closedropdown', () => {
     component.Closedropdown(mockSelect);
 
     expect(mockSelect.close).toHaveBeenCalled();

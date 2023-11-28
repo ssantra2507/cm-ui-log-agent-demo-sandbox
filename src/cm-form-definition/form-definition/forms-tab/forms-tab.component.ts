@@ -16,7 +16,7 @@ import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restr
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
   @Input() PromptColumnWidth;
   @Input() AllowLoadFromLastEntry;
-  @Input() FocusRestriction:FocusRestrictionResponse;
+  @Input() focusRestriction:FocusRestrictionResponse;
   @Input() formDesignerType;
   @Input() theForm: FormGroup;
   @Input() theModel;
@@ -43,10 +43,10 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
         ? true
         : false;
     this.dictService.getSelectedValue().subscribe(data => {
-      this.FocusRestriction.Name = data?.DisplayValue;
-      this.FocusRestriction.Code = data?.Code;
-      this.FocusRestriction.OID = data?.OID;
-      this.theForm.get('FocusRestriction').setValue(this.FocusRestriction);
+      this.focusRestriction.Name = data?.DisplayValue;
+      this.focusRestriction.Code = data?.Code;
+      this.focusRestriction.OID = data?.OID;
+      this.theForm.get('FocusRestriction').setValue(this.focusRestriction);
       this.selectedFocusRestirctionValue = data?.DisplayValue;
     });
   }
@@ -54,7 +54,8 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
       this.theForm.patchValue(this.theModel);
-      this.FocusRestriction = this.theModel?.FocusRestriction;
+      this.focusRestriction = this.theModel?.FocusRestriction;
+      this.selectedFocusRestirctionValue = this.focusRestriction?.Name;
       this.theForm?.markAsPristine();
     }
   }

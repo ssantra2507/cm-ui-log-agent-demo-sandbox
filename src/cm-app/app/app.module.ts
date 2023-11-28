@@ -7,8 +7,6 @@ import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive'; // this includes NgIdleModule but includes keepalive providers for easy wireup
 import { NgSelectModule } from '@ng-select/ng-select';
 import { GridsterModule } from 'angular-gridster2';
-import { DxReportDesignerModule, DxReportViewerModule } from 'devexpress-reporting-angular';
-import { DxChartModule, DxPieChartModule, DxPolarChartModule } from 'devextreme-angular';
 import 'focus-within-polyfill';
 import { ModalModule, BsModalService } from 'ngx-bootstrap/modal';
 import { SortableModule } from 'ngx-bootstrap/sortable';
@@ -78,12 +76,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     AddWidgetComponent,
   ],
   imports: [
-    DxChartModule,
-    DxReportViewerModule,
-    DxReportDesignerModule,
-    DxPolarChartModule,
-    DxPieChartModule,
-    DxReportViewerModule,
     BrowserModule,
     GridsterModule,
     CmCoreModule,

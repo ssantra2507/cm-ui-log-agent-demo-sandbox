@@ -132,10 +132,12 @@ export class FormDefinitionComponent
   fieldClass: string;
   scrollbarRDE: string;
   cmFunctions;
+  maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
+  public formnamelocal: string = '';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -343,6 +345,9 @@ export class FormDefinitionComponent
        * Save and continue/Close Logic
        */
       /** Build data for save method */
+      if (this.isDuplicateName) {
+        return;
+      }
       this.theData = {
         OID: this.formOID,
         Name: this.theForm?.getRawValue()?.name,
@@ -366,6 +371,11 @@ export class FormDefinitionComponent
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
     this.isExistingFormName = true;
+    if (this.theForm?.value?.name?.includes('@')) {
+      this.maxcount = 36;
+    } else {
+      this.maxcount = 35;
+    }
   }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '') {
@@ -416,6 +426,7 @@ export class FormDefinitionComponent
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
+            this.formnamelocal = response.Name;
           } else {
             this.theForm.get('name').setValue(this.userSelectedValue);
             this.name = this.userSelectedValue;
@@ -505,10 +516,10 @@ export class FormDefinitionComponent
             this.txtareaQualifying = 'textarea-comment';
             this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+            this.ToggleFormClass(false);
           }
         });
     }
-    this.ToggleFormClass(false);
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
@@ -889,13 +900,24 @@ export class FormDefinitionComponent
     window.addEventListener('resize', orientationChange);
   }
   setHeaderItems() {
-    return this.formDefinitionService.setHeaderItems();
+    let endsWithAt: boolean = false;
+    if (this.theForm?.value?.name?.includes('@')) {
+      endsWithAt = true;
+    }
+    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
   }
+
   onHeaderMenu(menuItemKey): void {
     switch (menuItemKey.detail) {
       case 'View qualifying criteria':
         //open model pop up
         this.openQCModal();
+        break;
+      case 'Activate form':
+      case 'Deactivate form':
+        this.enableEditBInfo();
+        this.nameFieldValue(menuItemKey.detail);
+        break;
     }
     return;
   }
@@ -910,5 +932,20 @@ export class FormDefinitionComponent
     );
     modalOptions.ignoreBackdropClick = false;
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  nameFieldValue(selectedValue: string) {
+    let fieldValue = this.theForm?.getRawValue()?.name;
+    if (selectedValue === 'Deactivate form') {
+      this.maxcount = 36;
+      this.theForm?.patchValue({
+        name: fieldValue + '@',
+      });
+    } else {
+      this.maxcount = 35;
+      this.theForm?.patchValue({
+        name: fieldValue?.replace('@', ''),
+      });
+    }
   }
 }

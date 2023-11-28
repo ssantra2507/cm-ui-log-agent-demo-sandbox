@@ -44,6 +44,7 @@ import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { Dropdown } from 'primeng/dropdown';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -65,6 +66,7 @@ export class FieldsTabComponent
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
+  @Input() isLoaded;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
   @Input() isInquiryMode: boolean;
@@ -72,8 +74,10 @@ export class FieldsTabComponent
   @ViewChild('datatable') pTable: Table;
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
-  @ViewChild('menu') public menu;
+  @ViewChild('menu') public menu: ElementRef;
   @ViewChild('tableDrag') FormsTable: Table;
+  @ViewChild('memberDrop') memberDrop: Dropdown;
+  @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
 
   columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   selectedField;
@@ -108,6 +112,7 @@ export class FieldsTabComponent
   newRowAdd: boolean = false;
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
+  addedNewRow: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -117,7 +122,8 @@ export class FieldsTabComponent
     private fieldTabService: FieldTabService,
     private rdeService: RdeService,
     public renderer: Renderer2,
-    public elementRef: ElementRef
+    public elementRef: ElementRef,
+    private cdr: ChangeDetectorRef
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -162,6 +168,7 @@ export class FieldsTabComponent
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
     });
+
     this.resetCustomize();
   }
 
@@ -361,6 +368,7 @@ export class FieldsTabComponent
       });
     } else {
       this.fieldsTab?.removeAt(rowIndex);
+      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       this.unselected();
       //on deletion of row set SelectedField = none
       this.selectedField = [];
@@ -376,18 +384,30 @@ export class FieldsTabComponent
       this.checkStatus = true;
 
       this.fieldsData = this.theModel;
+      this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
+
+      this.isRDE =
+        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
+        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
+        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
+          ? true
+          : false;
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
       }
-      this.updateFieldMemberOfListData();
-      this.populateData();
+
       of({}) //Added another delay so that scrolling in the previous delay can be completed
         .pipe(delay(10))
         .subscribe(() => {
           this.fieldTabStateChage();
         });
     }
+    if (changes?.isLoaded?.currentValue && !this.addedNewRow) {
+      this.populateData();
+      this.updateFieldMemberOfListData();
+    }
   }
+
   private modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
@@ -415,7 +435,12 @@ export class FieldsTabComponent
         if (selectedField?.value?.Active === false && this.isRowCloned === true) {
           selectedField?.get('Active')?.setValue(false);
         } else {
-          this.setFieldValue(selectedField, 'Active', true);
+          if (!this.isParentDeactivated(selectedField)) {
+            this.setFieldValue(selectedField, 'Active', true);
+            this.setActiveChekBoxStatus(selectedField, true);
+          } else {
+            this.setFieldValue(selectedField, 'Active', true);
+          }
         }
       }
     } else {
@@ -460,7 +485,7 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(selectedField, false);
       }
     }
-    if (!this.fieldTabService?.isDBFields(selectedField?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+    if (this.checkRDEDBFormFields(selectedField)) {
       selectedField?.get('Active')?.disable();
     }
   }
@@ -533,7 +558,7 @@ export class FieldsTabComponent
           }
         }
       }
-      if (!this.fieldTabService?.isDBFields(rowData?.get('ResponseValidation')?.get('Name')?.value, this.isRDE)) {
+      if (this.checkRDEDBFormFields(rowData)) {
         rowData?.get('Active')?.disable();
       }
     });
@@ -638,13 +663,26 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
+  resetContextMenu(definitionGridData) {
+    const toggle = definitionGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      definitionGridData?.get('contextVisible')?.setValue(!toggle);
+    }
+  }
+
+  menuClose(definitionGridData) {
+    definitionGridData?.get('contextVisible')?.setValue(false);
+  }
+
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
+        this.resetContextMenu(definitionGridData);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
+        this.resetContextMenu(definitionGridData);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -755,6 +793,7 @@ export class FieldsTabComponent
    * @param index index to add new row
    */
   addNewRow(index, newForm?) {
+    this.addedNewRow = true;
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.populateDatatableForm());
@@ -1134,6 +1173,12 @@ export class FieldsTabComponent
     return this.fieldTabService.populateFieldTable();
   }
 
+  toggleContext($event, index, definitionGridData) {
+    const toggle = !definitionGridData?.get('contextVisible')?.value;
+    definitionGridData?.get('contextVisible')?.setValue(toggle);
+    this.handleRowEdit($event, index, 'menu');
+  }
+
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
@@ -1156,13 +1201,8 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
-        if (
-          !this.fieldTabService?.isDBFields(
-            this.fieldsTab?.controls[index]?.get('ResponseValidation')?.get('Name')?.value,
-            this.isRDE
-          )
-        ) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        if (this.checkRDEDBFormFields(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Active').disable();
         }
       }
     });
@@ -1172,6 +1212,7 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(data, data?.get('Active')?.value, false, true);
       }
     });
+    this.checkStatus = false;
   }
   /**
    *
@@ -1223,9 +1264,37 @@ export class FieldsTabComponent
       this.selectDeselectActiveItem(selectedField, true);
     }
   }
+
+  menuDropDownHide(elementKey, rowFormData) {
+    if (elementKey === 'menu') {
+      if (this.memberDrop) {
+        this.memberDrop?.hide();
+      }
+      if (this.responseTypeDrop) {
+        this.responseTypeDrop?.hide();
+      }
+    } else {
+      if (rowFormData?.get('contextVisible')?.value) {
+        const toggle = !rowFormData?.get('contextVisible')?.value;
+        rowFormData?.get('contextVisible')?.setValue(toggle);
+      }
+      if (elementKey === 'memberof' && this.responseTypeDrop && !this.responseTypeDrop?.el?.nativeElement?.hidden) {
+        this.responseTypeDrop?.hide();
+      } else if (elementKey === 'responseType' && this.memberDrop && !this.memberDrop?.el?.nativeElement?.hidden) {
+        this.memberDrop?.hide();
+      }
+    }
+  }
+
+  contextMenuAction($event, index) {
+    this.ellipseClick = true;
+    this.handleRowEdit($event, index, 'menu');
+  }
+
   //Added Stoppropogation to stop click on Row Field to close the rowEdit State
-  stopPropogation(event, index): void {
+  handleRowEdit(event, index, path?: string, rowData?): void {
     if (index >= 0 && index === this.selectedIndex) {
+      this.menuDropDownHide(path, rowData);
       event?.stopPropagation();
       this.ellipseClick = false;
     }
@@ -1261,6 +1330,9 @@ export class FieldsTabComponent
           elementsToRemove?.forEach((element) => {
             element?.parentNode?.removeChild(element);
           });
+        }
+        if (newForm === false) {
+          this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });

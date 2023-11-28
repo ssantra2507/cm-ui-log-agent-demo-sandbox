@@ -146,8 +146,9 @@
     .row-Edit {
       position: relative;
       // by default it was 12px want to overwrite to 14px .
-      font-size: 0.75rem;
+      font-size: 0.875rem;
       font-weight: 400;
+      font-size: 0.75rem!important;
       // #2D4460 color took from Figma
       color: $table-dropdown-item-color !important;
     }
@@ -176,6 +177,9 @@
     }
   }
 
+  .font-header input {
+    font-size: 0.875rem !important;
+  }
   .Search {
     .p-dropdown {
       width: 100% !important;
@@ -223,16 +227,15 @@
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
       background-color: $alloyMenuhoverColor !important;
     }
-
+    .ng-dropdown-panel .ng-dropdown-panel-items .ng-option{
+      font-size: 0.75rem !important;
+    }
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected {
       background-color: $activeLink !important;
     }
-    .ng-select-container,
-    .ng-select-container .ng-value-container .ng-input > input,
-    span {
-      color: var(--alloy-alias-color-text-midtone) !important;
+    .ng-value-label {
+      font-size: 0.875rem;
     }
-
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
     .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked .ng-option-label {
       font-weight: 400 !important;
