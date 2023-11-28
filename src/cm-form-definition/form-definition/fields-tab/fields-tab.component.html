@@ -277,7 +277,13 @@
 
               <td *ngIf="!definitionGridData?.get('isCustomize')?.value" class="icon-column quick-menu-align">
                 <div class="sympl-quick-menu" (click)="toggleContext($event, index, definitionGridData)">
-                  <span class="quick-menu-icon"><i class="large si-more-horizontal" tabindex="0"></i></span>
+                  <span class="quick-menu-icon"
+                    ><i
+                      class="large si-more-horizontal"
+                      [ngClass]="definitionGridData?.get('contextVisible')?.value ? 'bg' : ''"
+                      tabindex="0"
+                    ></i
+                  ></span>
                 </div>
                 <sympl-contextual-menu
                   [items]="setDefaultMenuItems(definitionGridData)"
