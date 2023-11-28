@@ -1598,7 +1598,11 @@ describe('FieldsTabComponent', () => {
     });
     component.responseTypeChange(rowObject);
 
-    expect(component.showResponseTypeChangeWarning).toHaveBeenCalledWith(component.previousResponseType, rowObject);
+    expect(component.showResponseTypeChangeWarning).toHaveBeenCalledWith(
+      component.previousResponseType,
+      rowObject,
+      true
+    );
   });
   it('Should call showResponseTypeChangeWarning - OK', fakeAsync(() => {
     component.previousResponseType = 'GROUP';
@@ -1769,7 +1773,7 @@ describe('FieldsTabComponent', () => {
   }));
 
   it('should not show response type change warning when previous response type is ConditionalMemberOf but field name does not exist in fieldsData', () => {
-    component.previousResponseType = 'GROUP';
+    component.previousResponseType = 'ConditionalMemberOf';
     const rowObject = new FormGroup({
       Criteria: new FormControl('NonExistingFieldName'),
     });
@@ -2665,7 +2669,7 @@ describe('FieldsTabComponent', () => {
         }),
       ]);
 
-      spyOn(component, 'isParentDeactivated').and.returnValue(false);
+      spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
 
       component.memberoFList = ['Event Date', 'GRID', 'TEST'];
 
