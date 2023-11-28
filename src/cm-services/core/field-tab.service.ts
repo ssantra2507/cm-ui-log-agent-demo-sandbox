@@ -40,6 +40,7 @@ export class FieldTabService {
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
       Mandatory: new FormControl(false),
+      contextVisible: new FormControl(false),
     });
   }
 
