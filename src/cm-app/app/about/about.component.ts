@@ -150,8 +150,33 @@ export class AboutComponent extends CleanUpComponent implements OnInit {
           this.info += this.systemDetails.Namespace ? '\n' : '';
           this.info += 'Cache Version: ' + this.systemDetails.CacheVersion;
           this.info += this.systemDetails.CacheVersion ? '\n' : '';
+          this.info += 'Midas Database Version: ' + this.systemDetails.DBVersion;
+          this.info += this.systemDetails.DBVersion ? '\n' : '';
           this.info += 'Deployment Patch Level: ' + this.systemDetails.Patchlevel;
           this.info += this.systemDetails.Patchlevel ? '\n' : '';
+          this.info += 'Keyoti Version: ' + this.authenticationService.Config.SpellCheckVersion + '\n';
+          this.info += this.authenticationService.Config.SpellCheckVersion ? '\n' : '';
+          this.info += 'System Environment Info: ' + '\n';
+          this.info += 'Machine: ' + this.machineIP;
+          this.info += this.machineIP ? '\n' : '';
+          this.info += 'User Agent: ' + this.deviceDetectService.userAgent + '\n';
+          this.info += 'Browser: ' + this.deviceDetectService.browser + '\n';
+          this.info += 'Browser Version: ' + this.deviceDetectService.browser_version + '\n';
+          this.info += 'OS: ' + this.deviceDetectService.os + '\n';
+          this.info += 'OS Version: ' + this.deviceDetectService.os_version + '\n';
+          if (this.deviceDetectService.isDesktop()) {
+            this.deviceType = 'Desktop';
+          } else if (this.deviceDetectService.isMobile()) {
+            this.deviceType = 'Mobile';
+          } else if (this.deviceDetectService.isTablet()) {
+            this.deviceType = 'Tablet';
+          }
+          this.info += 'Device Type: ' + this.deviceType;
+          this.info += this.deviceType ? '\n' : '';
+          this.info += 'Angular Version: ' + VERSION.full + '\n';
+          this.info += VERSION ? '\n' : '';
+          this.info = this.getCurrentPatientInfo();
+          this.info = this.getOpenPages();
           this.aboutInfo = this.info;
         } else {
           this.info = 'Problem in getting the System Data';
