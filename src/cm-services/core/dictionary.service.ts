@@ -30,7 +30,7 @@ export class DictionaryService {
   }
 
   private modalValuePass = new Subject();
-  private modalValuePassObs:Observable<DictionaryObject> = this.modalValuePass?.asObservable();
+  private modalValuePassObs: Observable<DictionaryObject> = this.modalValuePass?.asObservable();
 
   private focusOut = new Subject();
   private focusOutObs = this.focusOut?.asObservable();
@@ -44,7 +44,7 @@ export class DictionaryService {
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
     let body = {
       DictNum: dictNum,
-      ShowDeactivatedTerms: false,
+      ShowDeactivatedTerms: addlParameters.ShowDeactivatedTerms,
       DisplayFields: DictDisplayFields.DefaultValue,
       SortColumnDirection: SortColumnDirection.Ascending,
       MaxToReturn: this.authenticationService.Config.DictLookupMaxToReturn,
@@ -76,21 +76,22 @@ export class DictionaryService {
 
     let notCachedDictionary = from(dictionaries).except(cachedDictionary).toArray();
 
-    return iif(() => notCachedDictionary.length > 0,
+    return iif(
+      () => notCachedDictionary.length > 0,
       this.apiCoreService.dictionariesLookup(notCachedDictionary),
       of([])
-      ).pipe(
-          map((result: MultipleDictLookupResults[])=> {
-            for (let newDictionary of result) {
-              DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
-            }
+    ).pipe(
+      map((result: MultipleDictLookupResults[]) => {
+        for (let newDictionary of result) {
+          DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
+        }
 
-            for (let oldDictionary of cachedDictionary) {
-              result.push(DictionaryService.dictionaryCache.get(oldDictionary));
-            }
-            return result;
-          })
-      )
+        for (let oldDictionary of cachedDictionary) {
+          result.push(DictionaryService.dictionaryCache.get(oldDictionary));
+        }
+        return result;
+      })
+    );
   }
 
   /**Get new code
@@ -171,15 +172,15 @@ export class DictionaryService {
     return this.apiCoreService.hasAddOrEditPermission(dictNum);
   }
 
-  public selectedValuePass(selectedValue){
+  public selectedValuePass(selectedValue) {
     this.modalValuePass?.next(selectedValue);
   }
 
-  public getSelectedValue(): Observable<DictionaryObject>{
+  public getSelectedValue(): Observable<DictionaryObject> {
     return this.modalValuePassObs;
   }
 
-  public focusOutObsMethod(selectedValue){
+  public focusOutObsMethod(selectedValue) {
     this.focusOut?.next(selectedValue);
   }
 
