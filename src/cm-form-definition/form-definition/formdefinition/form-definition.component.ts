@@ -403,7 +403,7 @@ export class FormDefinitionComponent
         if (response) {
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData ? '' : (this.fieldsTabData = response?.Criteria);
+          this.fieldsTabData = storedData ? JSON.parse(JSON.stringify(storedData?.fielDataTable)) : response?.Criteria;
           this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
