@@ -130,7 +130,7 @@ export class FieldTabService {
           this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE) &&
           definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
           definitionGridData.get('Criteria')?.value &&
-          this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isUFD)
+          !(isUFD && definitionGridData.get('SystemField').value)
             ? false
             : true,
       },
@@ -147,7 +147,7 @@ export class FieldTabService {
         disabled:
           isInquiryMode ||
           (isRDE && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE)) ||
-          (isUFD && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isUFD))
+          (isUFD && definitionGridData.get('SystemField').value)
             ? true
             : false,
       },
