@@ -32,7 +32,6 @@
       }
 
       .p-treenode .p-treenode-content {
-        padding-left: 5px;
         border-bottom: 1px solid $greyback;
         width: 100%;
         outline: none;
@@ -40,23 +39,14 @@
           outline: none;
         }
 
-        span {
-          padding-left: 5px;
-        }
-
         .p-treenode-label {
           position: relative;
           width: 100%;
           margin: 0;
-          padding: 0;
-          line-height: 28px;
+          line-height: var(--alloy-alias-type-bodysm-height);
           outline: none;
           :focus {
             outline: none;
-          }
-
-          span {
-            padding-left: 11px;
           }
         }
         .p-treenode-label.p-highlight {
@@ -82,7 +72,7 @@
       .p-treenode.encounters {
         font-weight: 400;
         position: relative;
-        left: -12px;
+        // left: -12px;
         width: 105%;
 
         .p-treenode-content {
@@ -126,13 +116,11 @@
 
   .col-4 {
     min-height: 30px;
-    border: 1px solid $greyback;
+    border: 1px solid var(--alloy-comp-color-table-border-default);
     margin: 0;
     padding: 0;
   }
   span {
-    font-size: 12px;
-    line-height: 25px;
     cursor: pointer;
     width: fit-content;
     padding: 0;
@@ -140,7 +128,7 @@
 }
 
 .pt-explorer-tree-container-expanded {
-  height: calc(100vh - 250px);
+  height: calc(100vh - 225px);
 }
 
 .pt-explorer-tree-container-collapsed {
@@ -148,15 +136,10 @@
 }
 
 .pt-explorer-tree-header {
-  padding: 0 15px;
-  margin: 0;
-  border-bottom: 1px solid $greyback;
-  border-right: 1px solid $greyback;
+  font-size: var(--alloy-alias-type-headingmd-size);
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  border-right: 1px solid var(--alloy-comp-color-table-border-default);
   background-color: var(--alloy-comp-color-table-background-default);
-
-  .divider {
-    padding: 0 5px 4px;
-  }
 }
 
 .pt-explorer-encounter-data {
