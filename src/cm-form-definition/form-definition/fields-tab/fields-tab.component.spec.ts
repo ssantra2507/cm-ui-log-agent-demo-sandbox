@@ -1227,6 +1227,20 @@ describe('FieldsTabComponent', () => {
       const result = component.getResponseTypes(definitionRowData);
       expect(result).toEqual(RDEResponseTypes);
     });
+    it('should return ResponseTypes if isUFDForm returns true', () => {
+      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
+      spyRoute.and.callFake((paramNameToRead) => {
+        if (paramNameToRead === 'FunctionCode') {
+          return 'ESD';
+        }
+      });
+      component['isUFDForm']('ESD');
+      const definitionRowData = new FormGroup({
+        Saved: new FormControl('false'),
+      });
+      const result = component.getResponseTypes(definitionRowData);
+      expect(result).toEqual(RDEResponseTypes);
+    });
     it('should return UFDResponseTypes if neither of the conditions is met', () => {
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
       spyRoute.and.callFake((paramNameToRead) => {
