@@ -536,7 +536,6 @@ body .p-datatable .p-datatable-tbody > tr:nth-child(even).p-highlight a {
 }
 */
 body .p-datatable .p-datatable-tbody > tr:nth-child(even).p-contextmenu-selected {
-  // background-color: #007ad9;
   color: #ffffff;
 }
 body
@@ -1168,11 +1167,6 @@ body {
   table-layout: auto !important;
   background-color: white !important;
 }
-
-// .p-datatable .p-datatable-tbody > tr.p-highlight {
-//   /* This one removes border from selected rows in table */
-//   border: none !important;
-// }
 
 .text {
   cursor: text;
