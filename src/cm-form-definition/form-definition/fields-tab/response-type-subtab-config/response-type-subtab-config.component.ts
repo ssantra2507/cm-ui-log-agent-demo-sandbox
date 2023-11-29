@@ -16,6 +16,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
   @Input() isInquiryMode;
   @Input() screenModeValue;
   @Input() index;
+  @Input() selectedResponse;
 
   private functionCode;
   private isRDE: boolean = false;

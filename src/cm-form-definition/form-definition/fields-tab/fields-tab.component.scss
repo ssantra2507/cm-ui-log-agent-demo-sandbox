@@ -472,21 +472,12 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   background-color: var(--alloy-alias-color-background-primary-light) !important;
 }
 
-.customize {
-  font-size: 16px;
-
-  .checkbox {
-    width: 0.875rem;
-    height: 0.875rem;
-  }
-}
-
 .checkbox-text {
   position: absolute;
   right: 0;
   input {
-    width: 18px;
-    height: 18px;
+    width: 18px !important;
+    height: 18px !important;
     position: relative;
     left: 0.1rem;
     top: 0.2rem;

@@ -55,3 +55,49 @@
   box-sizing: border-box;
   background: $bg-white;
 }
+
+.checkbox-text {
+  position: absolute;
+  right: 0;
+  .custom-control-label-M {
+    font-weight: 400;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  input {
+    position: relative !important;
+    left: 0.1rem !important;
+    top: 0.2rem !important;
+  }
+}
+
+.customize {
+  font-size: 16px;
+  width: 96%;
+  margin: auto;
+}
+
+.fieldTab-custom-checkbox-style {
+  .form-check-input:disabled ~ .checkbox:after {
+    color: $table-row-border-color !important;
+  }
+
+  .checkboxinput .checkbox:after {
+    color: $checkbox-active-color !important;
+  }
+}
+
+.mandatory-label {
+  margin-top: 2px;
+}
+
+.sympl-tabs-header {
+  padding: 0 !important;
+}
+
+.disabled-font-color {
+  color: var(--alloy-alias-color-text-subtle) !important;
+}
+.checkboxinput .checkbox:after {
+  color: $checkbox-active-color !important;
+}
