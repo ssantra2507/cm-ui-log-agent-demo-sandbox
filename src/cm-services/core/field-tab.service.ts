@@ -114,7 +114,12 @@ export class FieldTabService {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
-  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false, isRDE: boolean = false) {
+  public setDefaultMenuItems(
+    definitionGridData,
+    isInquiryMode: boolean = false,
+    isRDE: boolean = false,
+    isUFD: boolean = false
+  ) {
     return [
       {
         text: 'Copy & paste row',
@@ -124,7 +129,8 @@ export class FieldTabService {
           !isInquiryMode &&
           this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE) &&
           definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
-          definitionGridData.get('Criteria')?.value
+          definitionGridData.get('Criteria')?.value &&
+          this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isUFD)
             ? false
             : true,
       },
@@ -134,7 +140,17 @@ export class FieldTabService {
         key: 'Customize',
         disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
       },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete', disabled: isInquiryMode ? true : false },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+        disabled:
+          isInquiryMode ||
+          (isRDE && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE)) ||
+          (isUFD && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isUFD))
+            ? true
+            : false,
+      },
     ];
   }
 
@@ -150,6 +166,21 @@ export class FieldTabService {
       isRDEForm = false;
     }
     return isRDEForm;
+  }
+
+  public isUFDForm(functionCode: string): boolean {
+    let isUFDForm: boolean = false;
+    if (functionCode === MidasFunctions.ESD) {
+      isUFDForm = true;
+    } else if (
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP ||
+      functionCode === MidasFunctions.FD
+    ) {
+      isUFDForm = false;
+    }
+    return isUFDForm;
   }
 
   /**

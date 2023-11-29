@@ -88,6 +88,7 @@ export class FieldsTabComponent
   hasTexError: boolean = false;
   hasErrorindex: number;
   isESD: boolean = false;
+  isUFD: boolean = false;
   contMenuExpand: boolean = true;
   splChar: string = '';
   type: string = '';
@@ -782,7 +783,8 @@ export class FieldsTabComponent
     this.isCustomize = value;
   }
   setDefaultMenuItems(definitionGridData) {
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE);
+    this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
+    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE, this.isUFD);
   }
   /**
    *
@@ -869,6 +871,10 @@ export class FieldsTabComponent
    */
   private isRDEForm(functionCode: string): boolean {
     return this.fieldTabService.isRDEForm(functionCode);
+  }
+
+  private isUFDForm(functionCode: string): boolean {
+    return this.fieldTabService.isUFDForm(functionCode);
   }
   /**
    * This method is used to hold previously selected response type
