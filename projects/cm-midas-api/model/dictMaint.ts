@@ -14,7 +14,6 @@ import { Dictionary } from './dictionary';
 
 export interface DictMaint { 
     DictionaryName?: string;
-    DisplayValue?: string;
     DictionaryNumber?: Dictionary;
     Fields?: Array<BaseField>;
     LockID?: number;
@@ -22,6 +21,5 @@ export interface DictMaint {
     OID?: number;
     ReadOnly?: boolean;
     SessionID?: string;
-    Code?: string;
     WorkID?: string;
 }
