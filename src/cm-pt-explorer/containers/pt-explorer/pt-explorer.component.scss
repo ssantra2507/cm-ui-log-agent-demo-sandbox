@@ -32,7 +32,7 @@
       }
 
       .p-treenode .p-treenode-content {
-        border-bottom: 1px solid $greyback;
+        border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
         width: 100%;
         outline: none;
         :focus {
