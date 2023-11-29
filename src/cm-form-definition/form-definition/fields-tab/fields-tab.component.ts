@@ -66,7 +66,6 @@ export class FieldsTabComponent
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
-  @Input() isLoaded;
   @ViewChild('fields') fieldsTableWrapper: Table;
   @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
   @Input() isInquiryMode: boolean;
@@ -395,16 +394,13 @@ export class FieldsTabComponent
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
       }
-
+      this.populateData();
+      this.updateFieldMemberOfListData();
       of({}) //Added another delay so that scrolling in the previous delay can be completed
         .pipe(delay(10))
         .subscribe(() => {
           this.fieldTabStateChage();
         });
-    }
-    if (changes?.isLoaded?.currentValue && !this.addedNewRow) {
-      this.populateData();
-      this.updateFieldMemberOfListData();
     }
   }
 
