@@ -1,12 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { DictMaint_Ext } from 'src/cm-model/form-definition';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { DictLookupParameters, DictLookupResults, DictMaint, Dictionary } from 'projects/cm-midas-api';
+import { DictLookupParameters, DictLookupResults, Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionModalComponent } from '../../focus-restriction-modal/focus-restriction-modal.component';
 
 @Component({
@@ -73,7 +74,7 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   /** Save changes made to existing or new entry*/
   public saveDictData(): void {
     if (this.restricionInnerForm.valid) {
-      let saveParams: DictMaint = {
+      let saveParams: DictMaint_Ext = {
         DictionaryName: this.dictionaryName,
         DisplayValue: this.restricionInnerForm.value?.description,
         DictionaryNumber: this.dictionaryType,

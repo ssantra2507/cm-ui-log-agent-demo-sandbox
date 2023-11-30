@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
 import { from } from 'linq-to-typescript';
+import { DictionaryObject } from 'src/cm-model/form-definition';
 import {
   CoreService,
   DictDisplayFields,
   Dictionary,
-  DictionaryObject,
   DictLookupParameters,
   DictLookupResults,
   DictMaint,
