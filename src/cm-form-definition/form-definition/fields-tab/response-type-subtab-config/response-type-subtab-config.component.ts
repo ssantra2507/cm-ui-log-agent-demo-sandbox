@@ -4,6 +4,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'cm-app-response-type-subtab-config',
@@ -12,7 +13,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
   encapsulation: ViewEncapsulation.None,
 })
 export class ResponseTypeSubtabConfigComponent implements OnInit {
-  @Input() defGridRowData;
+  @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
   @Input() screenModeValue;
   @Input() index;

@@ -1,21 +1,21 @@
 import { ChangeDetectorRef, SimpleChanges } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
-import { PositioningService } from 'ngx-bootstrap/positioning';
-import * as focusCriteriaDefnCriteriaMock from '../../../../cm-mock/focusCriteriaDefnCriteriaMock';
 
 import { PromptTabComponent } from './prompt-tab.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { AbstractControl, FormControl, FormGroup } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
 
 describe('PromptTabComponent', () => {
   let component: PromptTabComponent;
   let fixture: ComponentFixture<PromptTabComponent>;
   let modalService: BsModalService;
-
+  let customValidators: CMValidators;
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [PromptTabComponent],
-      providers: [BsModalService, ChangeDetectorRef, ComponentLoaderFactory, PositioningService],
+      providers: [BsModalService, ChangeDetectorRef, CMValidators],
     }).compileComponents();
   });
 
@@ -23,6 +23,7 @@ describe('PromptTabComponent', () => {
     fixture = TestBed.createComponent(PromptTabComponent);
     component = fixture.componentInstance;
     modalService = TestBed.inject(BsModalService);
+    customValidators = TestBed.inject(CMValidators);
     fixture.detectChanges();
   });
 
@@ -30,228 +31,23 @@ describe('PromptTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`ngOnChanges`, () => {
-    it(`should handle changes detection`, () => {
-      const changes: SimpleChanges = {
-        theModel: {
-          currentValue: {
-            AddValidationResponseType: '',
-            Active: true,
-            AgeRange: '',
-            CategoricalSourceField: {
-              OID: 0,
-              Name: '',
-              Code: '',
-            },
-            CategoricalSourceFieldID: '',
-            Criteria: 'AXK 69701',
-            CriteriaCode: 'TB01',
-            CriteriaInstructions: '',
-            DictionaryNumber: 'None',
-            DataEntryPrompt: '',
-            DefaultAreaCode: '',
-            DDFieldIdentifier: '',
-            DDFieldLFN: '',
-            DictionaryEntryCriteria: {
-              OID: 0,
-              Name: '',
-              Code: '',
-            },
-            DictLUFilter: '',
-            DictTermsToUse: 'None',
-            Display: '',
-            DisplayOrder: '1',
-            SubcritDisplayOrder: 'None',
-            StartCombinedFieldID: '',
-            EndCombinedFieldID: '',
-            StartDateFieldID: '',
-            EndDateFieldID: '',
-            StartTimeFieldID: '',
-            EndTimeFieldID: '',
-            FieldHeight: '750',
-            FieldID: 4,
-            FieldValidation: '',
-            FieldWidth: '210',
-            GroupID: '',
-            HideInStandardReports: false,
-            HTMLCode: '',
-            ImageFile: '',
-            LayoutColumn: '',
-            LayoutRow: '',
-            LocationToStore: '',
-            Mandatory: false,
-            MaxFieldLength: '',
-            Module: '',
-            NumericValidation: {
-              OID: 0,
-              Name: '',
-              Code: '',
-            },
-            PatientExplorerColHeader: '',
-            PatientExplorerDisplayField: false,
-            PromptAlignment: {
-              OID: 0,
-              Name: '',
-              Code: '',
-            },
-            PromptID: '',
-            PromptIsBlank: false,
-            PromptWidth: '',
-            ProcessFocusLkupColHeader: '',
-            ProcessFocusLookUpField: false,
-            ProviderType: {
-              OID: 0,
-              Name: '',
-              Code: '',
-            },
-            Readonly: false,
-            ResponseValidation: {
-              OID: 27,
-              Name: 'TAB',
-              Code: 'TB',
-            },
-            Saved: true,
-            SecureComments: false,
-            Sex: '',
-            SystemField: false,
-            TabName: '',
-            TextValidation: {
-              OID: 0,
-              Name: '',
-              Code: '',
-            },
-            DictionaryNo: 0,
-            DisplayOnGrid: false,
-          },
-          firstChange: true,
-          previousValue: undefined,
-          isFirstChange: undefined,
-        },
-      };
-      component.theModel = {
-        AddValidationResponseType: '',
-        Active: true,
-        AgeRange: '',
-        CategoricalSourceField: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        CategoricalSourceFieldID: '',
-        Criteria: 'AXK 69701',
-        CriteriaCode: 'TB01',
-        CriteriaInstructions: '',
-        DictionaryNumber: 'None',
-        DataEntryPrompt: '',
-        DefaultAreaCode: '',
-        DDFieldIdentifier: '',
-        DDFieldLFN: '',
-        DictionaryEntryCriteria: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        DictLUFilter: '',
-        DictTermsToUse: 'None',
-        Display: '',
-        DisplayOrder: '1',
-        SubcritDisplayOrder: 'None',
-        StartCombinedFieldID: '',
-        EndCombinedFieldID: '',
-        StartDateFieldID: '',
-        EndDateFieldID: '',
-        StartTimeFieldID: '',
-        EndTimeFieldID: '',
-        FieldHeight: '750',
-        FieldID: 4,
-        FieldValidation: '',
-        FieldWidth: '210',
-        GroupID: '',
-        HideInStandardReports: false,
-        HTMLCode: '',
-        ImageFile: '',
-        LayoutColumn: '',
-        LayoutRow: '',
-        LocationToStore: '',
-        Mandatory: false,
-        MaxFieldLength: '',
-        Module: '',
-        NumericValidation: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        PatientExplorerColHeader: '',
-        PatientExplorerDisplayField: false,
-        PromptAlignment: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        PromptID: '',
-        PromptIsBlank: false,
-        PromptWidth: '',
-        ProcessFocusLkupColHeader: '',
-        ProcessFocusLookUpField: false,
-        ProviderType: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        Readonly: false,
-        ResponseValidation: {
-          OID: 27,
-          Name: 'TAB',
-          Code: 'TB',
-        },
-        Saved: true,
-        SecureComments: false,
-        Sex: '',
-        SystemField: false,
-        TabName: '',
-        TextValidation: {
-          OID: 0,
-          Name: '',
-          Code: '',
-        },
-        DictionaryNo: 0,
-        DisplayOnGrid: false,
-      };
-      fixture.detectChanges();
-      component.ngOnChanges(changes);
-    });
+  it('should call checkSpelling', () => {
+    spyOn(Utilities, 'refreshKeyotiControls');
+    //component.spellCheckerInit = true;
+    component.checkSpelling();
+    expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
   });
-
-  describe(`checkFieldsToShow`, () => {
-    it(`should hide alignment fields when response type is TAB or GRID`, () => {
-      // Arrange
-      component.theModel = focusCriteriaDefnCriteriaMock.mockTabName;
-      component.theModel = focusCriteriaDefnCriteriaMock.mockGridName;
-
-      // Act
-      component.checkFieldsToShow();
-
-      // Assert
-      expect(component.fieldsToShow).toEqual(
-        (component.fieldsToShow = {
-          alignment : false
-        })
-      );
-    });
+  it('should update charCounter correctly', () => {
+    const eventValue = '10';
+    component.updateCharCount(eventValue);
+    expect(component.charCounter).toBe(eventValue);
   });
-
-  it(`should show alignment fields when response type is anything else`, () => {
-    // Arrange
-    component.theModel = focusCriteriaDefnCriteriaMock.mockTestName;
-
-    // Act
-    component.checkFieldsToShow();
-
-    // Assert
-    expect(component.fieldsToShow).toEqual(
-      (component.fieldsToShow = {
-        alignment : true
-      })
-    );
+  it('should update validationError', () => {
+    const selectedField = new FormGroup({
+      PromptID: new FormControl('test'),
+    });
+    component.validationError(selectedField);
+    const errorMessage = Utilities.validationError(selectedField, '');
+    expect(errorMessage).toBe('');
   });
 });

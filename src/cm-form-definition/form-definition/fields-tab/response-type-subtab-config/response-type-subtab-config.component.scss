@@ -93,6 +93,7 @@
 
 .sympl-tabs-header {
   padding: 0 !important;
+  height: auto;
 }
 
 .disabled-font-color {
@@ -100,4 +101,24 @@
 }
 .checkboxinput .checkbox:after {
   color: $checkbox-active-color !important;
+}
+.inputstyle .form-control {
+  border: 1px solid #627388;
+  border-top-right-radius: 2px !important;
+  border-bottom-right-radius: 2px !important;
+  height: 34px;
+  border-radius: 2px;
+}
+.pl-l59 {
+  padding-left: 1.59rem !important;
+}
+.sympl-tabs-content {
+  padding-bottom: 20px;
+}
+.form-icon-field:focus,
+.form-icon-field:active {
+  border: 1px solid #627388;
+}
+.pl-26 {
+  padding-left: 0.26rem;
 }
