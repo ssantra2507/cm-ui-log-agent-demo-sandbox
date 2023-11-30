@@ -59,7 +59,7 @@
           <tr>
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
-            <th class="text-center action-column">Actions</th>
+            <th class="text-center action-column" [ngClass]="isTabDevice ? 'ipad-width' : 'desktop-width'">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
@@ -74,7 +74,7 @@
             >
               <div class="focus-restriction">{{ tableValue.Description }}</div>
             </td>
-            <td class="text-center">
+            <td class="text-center" [ngClass]="isTabDevice ? 'edit-btn' : ''">
               <sympl-icon-button
                 name="si-edit si-sm"
                 (click)="editDictionaryEntry(tableValue)"

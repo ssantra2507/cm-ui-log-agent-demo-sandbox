@@ -109,8 +109,15 @@
     background: $table-header-bg-color !important;
     padding: 0.375rem 0.375rem;
   }
-  th:nth-child(3) {
+  .desktop-width {
     width: 4.1rem !important;
+  }
+  .ipad-width {
+    width: 4.6rem !important;
+  }
+  .edit-btn{
+    position: relative;
+    right: 5px;
   }
   #modal-table .p-datatable .p-datatable-tbody .p-highlight {
     background-color: $table-hover-color !important;
