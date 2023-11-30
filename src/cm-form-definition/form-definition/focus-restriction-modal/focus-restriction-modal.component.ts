@@ -1,8 +1,9 @@
 import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 import { debounceTime, switchMap } from 'rxjs';
+import { DictionaryObject } from 'src/cm-model/form-definition';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
@@ -219,7 +220,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
-  ngDestory(){
+  ngDestory() {
     this.modalService.hide();
   }
 }

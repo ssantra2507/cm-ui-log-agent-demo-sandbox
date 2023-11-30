@@ -13,6 +13,7 @@ import { DictTerm } from './dictTerm';
 import { FocusCriteriaDefnCriteria } from './focusCriteriaDefnCriteria';
 import { FocusDefnCriteriaOrigin } from './focusDefnCriteriaOrigin';
 import { FocusDefnType } from './focusDefnType';
+import { LockItem } from './lockItem';
 import { OnlineAppDefnPage } from './onlineAppDefnPage';
 import { RDESaveButtonDisplay } from './rDESaveButtonDisplay';
 import { UserFormDefnRule } from './userFormDefnRule';
@@ -30,6 +31,7 @@ export interface FocusCriteriaDefn {
     LastUpdate?: string;
     LockID?: number;
     LockMessage?: string;
+    LockItems?: Array<LockItem>;
     Name?: string;
     NextFieldID?: number;
     OID?: number;
