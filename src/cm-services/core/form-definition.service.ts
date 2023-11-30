@@ -214,16 +214,16 @@ export class FormDefinitionService {
   public getFormDefinitionType(functionCode: string, formResData?) {
     switch (functionCode) {
       case MidasFunctions.RDEDR:
-      case MidasFunctions.RDEDRI: {
+      case 'RDEDRI': {
         this.formDefinitionType = 'Risk';
         break;
       }
       case MidasFunctions.RDEEHE:
-      case MidasFunctions.RDEEHEI: {
+      case 'RDEEHEI': {
         this.formDefinitionType = 'Employee Health';
         break;
       }
-      case MidasFunctions.RDEDPI:
+      case 'RDEDPI':
       case MidasFunctions.RDEDP: {
         this.formDefinitionType = 'Patient Relations';
         break;
