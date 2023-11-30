@@ -62,7 +62,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     FocusRestrictionInnerModalComponent,
     FocusRestrictionFieldComponent,
     QualifyingCreteriaModalComponent,
-    ResponseTypeSubtabConfigComponent
+    ResponseTypeSubtabConfigComponent,
   ],
   imports: [
     CommonModule,
@@ -82,7 +82,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     DropdownModule,
     MultiSelectModule,
     ContextMenuModule,
-    DragDropModule,
+    DragDropModule
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
