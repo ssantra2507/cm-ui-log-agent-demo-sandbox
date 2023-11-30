@@ -1,4 +1,4 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -412,3 +412,13 @@ export const GetRDEFormDefinition = () => {
 };
 
 export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD'];
+export interface DictMaint_Ext extends DictMaint {
+  DisplayValue?: string;
+  Code?: string;
+}
+export interface DictionaryObject {
+  OID?: number;
+  Name?: string;
+  Code?: string;
+  DisplayValue?: string;
+}
