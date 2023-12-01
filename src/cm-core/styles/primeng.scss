@@ -642,11 +642,7 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-label
   margin: 0;
   vertical-align: middle;
   display: inline-block;
-  padding: 8px;
-
-  span span{
-    padding-left: 40px;
-  }
+  padding: 0.5rem;
 }
 body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-chkbox {
   margin: 0 0.5em 0 0;
