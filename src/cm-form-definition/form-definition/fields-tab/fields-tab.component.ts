@@ -227,6 +227,7 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
+
     this.delaySubscriptions = of({})
       .pipe(delay(0))
       .subscribe(() => {
@@ -330,6 +331,7 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(copyrow);
+    this.updateFieldMemberOfListData(copyrow);
   }
 
   removeRow(rowIndex, selectedRowData) {
