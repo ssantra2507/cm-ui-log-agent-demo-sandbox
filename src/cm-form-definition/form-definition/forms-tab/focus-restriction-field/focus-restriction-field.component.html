@@ -1,12 +1,41 @@
-<div class="col-9 focus-definition ml-1 pr-4 pb-1" [formGroup]="focusModal">
-  <input type="text" class="number-input number-border" [placeholder]="''" [value]="focusRestrictionValue" formControlName="focusRestricationField" (input)="focusInput()" />
+<div
+  class="col-9 focus-definition ml-1 pr-4 pb-1"
+  [formGroup]="focusModal"
+  #fRestriction
+  [isDisabled]="disableTooltip(fRestriction)"
+  containerClass="customTooltip"
+  [tooltip]="focusRestrictionValue"
+>
+  <input
+    type="text"
+    class="number-input number-border focus-restriction"
+    [placeholder]="''"
+    [value]="focusRestrictionValue"
+    formControlName="focusRestricationField"
+    (input)="focusInput()"
+  />
   <!-- <span class="si-x focus-def-close" (click)="close()" *ngIf="closeIcon"></span> -->
-  <span class="si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
+  <span class="pr-1 si-search focus-def-search" (click)="onClickFocusRestriction()"></span>
 </div>
 
 <div class="drop-wrapper ml-1" *ngIf="listDisable">
-  <div class="drop-down-list " *ngFor="let data of tableValues" (click)="selectRow(data)">
-    <span containerClass="field-restrction-toolTip" [tooltip]="data.DisplayValue" placement="bottom" [isDisabled]="data.isDisable">{{data.DisplayValue}}</span>
-    <span class="oid-wrapper">{{data.OID}}</span>
-  </div>
+  <ng-container *ngIf="!tableValues.length">
+    <div (click)="noRecordSelection()" class="drop-down-list">No results found.</div>
+  </ng-container>
+
+  <ng-container *ngIf="tableValues.length">
+    <div
+      class="drop-down-list"
+      *ngFor="let data of tableValues"
+      (click)="selectRow(data)"
+      #fRestrictionList
+      [isDisabled]="disableTooltip(fRestrictionList)"
+      containerClass="customTooltip"
+      [tooltip]="data.DisplayValue"      
+      [container]="isTabDevice ? null : 'body'"
+    >
+      <span class="focus-restriction">{{ data.DisplayValue }}</span>
+      <span class="oid-wrapper">{{ data.OID }}</span>
+    </div>
+  </ng-container>
 </div>

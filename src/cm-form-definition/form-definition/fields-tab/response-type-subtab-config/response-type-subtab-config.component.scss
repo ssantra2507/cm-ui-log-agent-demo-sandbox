@@ -56,7 +56,69 @@
   background: $bg-white;
 }
 
-.checkbox-input-style {
-  width: 0.875rem;
-  height: 0.875rem;
+.checkbox-text {
+  position: absolute;
+  right: 0;
+  .custom-control-label-M {
+    font-weight: 400;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  input {
+    position: relative !important;
+    left: 0.1rem !important;
+    top: 0.2rem !important;
+  }
+}
+
+.customize {
+  font-size: 16px;
+  width: 96%;
+  margin: auto;
+}
+
+.fieldTab-custom-checkbox-style {
+  .form-check-input:disabled ~ .checkbox:after {
+    color: $table-row-border-color !important;
+  }
+
+  .checkboxinput .checkbox:after {
+    color: $checkbox-active-color !important;
+  }
+}
+
+.mandatory-label {
+  margin-top: 2px;
+}
+
+.sympl-tabs-header {
+  padding: 0 !important;
+  height: auto;
+}
+
+.disabled-font-color {
+  color: var(--alloy-alias-color-text-subtle) !important;
+}
+.checkboxinput .checkbox:after {
+  color: $checkbox-active-color !important;
+}
+.inputstyle .form-control {
+  border: 0.063px solid var(--alloy-alias-color-text-subtle);
+  border-top-right-radius: 0.125rem !important;
+  border-bottom-right-radius: 0.125rem !important;
+  height: 2.125rem;
+  border-radius: 0.125rem;
+}
+.pl-l59 {
+  padding-left: 1.59rem !important;
+}
+.sympl-tabs-content {
+  padding-bottom: 1.25rem;
+}
+.form-icon-field:focus,
+.form-icon-field:active {
+  border: 0.063rem solid var(--alloy-alias-color-text-subtle);
+}
+.pl-26 {
+  padding-left: 0.26rem;
 }

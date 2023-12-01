@@ -1,6 +1,14 @@
 /* eslint-disable prefer-arrow/prefer-arrow-functions */
 import { Injectable } from '@angular/core';
-import { AbstractControl, FormArray, FormControl, FormGroup, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as moment from 'moment';
 import { BaseFieldTypes, DictTerm, RuleAction } from 'projects/cm-midas-api';
@@ -184,7 +192,7 @@ export class Utilities {
     }
 
     if (submittedInvalid && field.hasError('required')) {
-      return fieldLabel + ' is required';
+      return fieldLabel === '' ? 'Required' : fieldLabel + ' is required';
     }
 
     if (submittedInvalid && field.hasError('conditionallyRequired')) {
@@ -895,21 +903,24 @@ export class Utilities {
   //method to clone FormControl creates new instance of form control
   public static cloningFormControl(control: AbstractControl) {
     if (control instanceof FormControl) {
-        return new FormControl(control?.value);
+      return new FormControl(control?.value);
     } else if (control instanceof FormGroup) {
-        const formgroupInstanceCopy = new FormGroup({});
-        const lengthofObjectControls = Object.keys(control.controls).length;
-        for(let i = 0; i < lengthofObjectControls; i++){
-          formgroupInstanceCopy.addControl(Object.keys(control.controls)[i], this.cloningFormControl(control.controls[Object.keys(control.controls)[i]]));
-        }
-        return formgroupInstanceCopy;
+      const formgroupInstanceCopy = new FormGroup({});
+      const lengthofObjectControls = Object.keys(control?.controls)?.length;
+      for (let i = 0; i < lengthofObjectControls; i++) {
+        formgroupInstanceCopy.addControl(
+          Object.keys(control?.controls)[i],
+          this.cloningFormControl(control?.controls[Object.keys(control?.controls)[i]])
+        );
+      }
+      return formgroupInstanceCopy;
     } else if (control instanceof FormArray) {
-        const formarrayInstanceCopy = new FormArray([]);
-        const lengthofControls = (control.controls).length;
-        for(let j = 0; j < lengthofControls; j++){
-          formarrayInstanceCopy.push(this.cloningFormControl((control.controls)[j]));
-        }
-        return formarrayInstanceCopy;
+      const formarrayInstanceCopy = new FormArray([]);
+      const lengthofControls = control?.controls?.length;
+      for (let j = 0; j < lengthofControls; j++) {
+        formarrayInstanceCopy.push(this.cloningFormControl(control?.controls[j]));
+      }
+      return formarrayInstanceCopy;
     }
   }
   /** Function to Validate URL passed as parameter

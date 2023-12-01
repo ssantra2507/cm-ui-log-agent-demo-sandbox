@@ -11,6 +11,9 @@
   color: var(--alloy-comp-color-table-strong) !important;
 }
 
+.add-focus-description-label {
+  font-size: 0.75rem !important;
+}
 .center {
   min-height: calc(100% - var(--bs-modal-margin) * 3) !important;
   height: calc(100% - var(--bs-modal-margin) * 3) !important;
@@ -22,6 +25,8 @@
 
 .error-required {
   position: absolute;
+  font-size: .75rem;
+  font-family: Lato!important;
 }
 
 .si-padding {
@@ -30,9 +35,4 @@
 
 .descp-error {
   position: absolute;
-}
-
-#description > div > .form-icon-field,
-#code > div > .form-icon-field {
-  color: $table-contest-reponse-color !important;
 }

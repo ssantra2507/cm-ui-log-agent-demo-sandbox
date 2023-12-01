@@ -1,12 +1,13 @@
 import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 import { debounceTime, switchMap } from 'rxjs';
+import { DictionaryObject } from 'src/cm-model/form-definition';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { Dictionary } from 'projects/cm-midas-api';
 import { FocusRestrictionInnerModalComponent } from '../forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 import { ADD_TITLE, DICTIONARY_NAME, EDIT_TITLE } from './focus-restriction.modal.const';
@@ -25,7 +26,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     { option: 'Description', name: 'Description' },
   ];
   public tableHeader: string[];
-  public tableData: DictLookupResults['Results'][];
+  public tableData: DictLookupResults['Results'][] = [];
   public noRecord: string;
   public selectedRowValue;
   public selectedField;
@@ -37,12 +38,14 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   public securityCheck: boolean = false;
   private subSink = new SubSink();
   protected isRowSelectedCheck: boolean = true;
-
+  public isTabDevice: boolean = false;
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
     private modalService: BsModalService
-  ) {}
+  ) {
+    this.isTabDevice = isIOSDevice();
+  }
   ngOnInit() {
     this.disableEditMode();
     this.modalForm = new FormGroup({
@@ -134,6 +137,10 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     this.selectedRowValue = event?.data;
     this.isRowSelectedCheck = false;
   }
+  public unSelectRow() {
+    this.selectedRowValue = '';
+    this.isRowSelectedCheck = true;
+  }
   public onChangeDropDownValue(event) {
     this.selectedDropValue = event;
     const searchQuery = this.buildSearchValue();
@@ -207,5 +214,13 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
       .subscribe((allowed: boolean) => {
         this.securityCheck = allowed;
       });
+  }
+  disableTooltip(elementRef) {
+    let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+  }
+
+  ngDestory() {
+    this.modalService.hide();
   }
 }

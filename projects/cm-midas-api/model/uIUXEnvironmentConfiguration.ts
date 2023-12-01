@@ -12,7 +12,6 @@
 
 export interface UIUXEnvironmentConfiguration { 
     DBServerName?: string;
-    DBServerPort?: number;
     DBServerNameSpace?: string;
     SpellCheckVersion?: string;
     DictLookupMaxToReturn?: number;

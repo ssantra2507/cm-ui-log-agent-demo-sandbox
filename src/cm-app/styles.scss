@@ -1621,3 +1621,8 @@ $typeahead-z: var(--typeahead-z);
 .p-datatable {
   background-color: var(--alloy-comp-color-table-background-default);
 }
+#description > div > .form-icon-field,
+#code > div > .form-icon-field {
+  color: $table-contest-reponse-color !important;
+  font-size: 0.875rem !important;
+}

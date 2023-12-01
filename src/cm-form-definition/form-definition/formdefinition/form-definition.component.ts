@@ -132,10 +132,12 @@ export class FormDefinitionComponent
   fieldClass: string;
   scrollbarRDE: string;
   cmFunctions;
+  maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
+  public formnamelocal: string = '';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -213,6 +215,7 @@ export class FormDefinitionComponent
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
+    this.formDefinitionService?.resetFormDefinitiontype();
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
@@ -250,6 +253,8 @@ export class FormDefinitionComponent
     this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
       this.ToggleFormClass(0);
     });
+    this.maxcount =
+      this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions) ? 100 : 35;
     const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
     this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
     this.checkOrientation();
@@ -273,7 +278,7 @@ export class FormDefinitionComponent
         this.disabledAddabove = value;
         this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
       });
-    } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === MidasFunctions.ESDI) {
+    } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
       this.formDefinitionService.disableAddaboveESD$.subscribe((value: boolean) => {
         this.disabledAddabove = value;
@@ -334,6 +339,9 @@ export class FormDefinitionComponent
        * Save and continue/Close Logic
        */
       /** Build data for save method */
+      if (this.isDuplicateName) {
+        return;
+      }
       this.theData = {
         OID: this.formOID,
         Name: this.theForm?.getRawValue()?.name,
@@ -357,6 +365,11 @@ export class FormDefinitionComponent
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
     this.isExistingFormName = true;
+    if (this.theForm?.value?.name?.includes('@')) {
+      this.maxcount = 36;
+    } else {
+      this.maxcount = 35;
+    }
   }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '') {
@@ -389,13 +402,9 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
-          this.displayDeactivatedItems = response.DisplayDeactivatedItems;
           const storedData = this.getStoredData();
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          storedData
-            ? ''
-            : ((this.fieldsTabData = response?.Criteria),
-              this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems));
+          this.fieldsTabData = storedData ? JSON.parse(JSON.stringify(storedData?.fielDataTable)) : response?.Criteria;
           this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
@@ -404,13 +413,14 @@ export class FormDefinitionComponent
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
           this.type = response.Type;
-          if (this.functionCode === MidasFunctions.ESD || this.functionCode === MidasFunctions.ESDI) {
+          if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
             this.isUserFieldDefinition = true;
           }
           this.rulesTabData = response.Rules;
           if (this.userSelectedValue === response.Name) {
             this.theForm.get('name').setValue(response.Name);
             this.name = response.Name;
+            this.formnamelocal = response.Name;
           } else {
             this.theForm.get('name').setValue(this.userSelectedValue);
             this.name = this.userSelectedValue;
@@ -437,6 +447,8 @@ export class FormDefinitionComponent
               PromptColumnWidth: response.PromptColumnWidth,
               AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
             };
+            this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+            this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
           }
           if (this.isEdit) {
             this.assignFields(false);
@@ -461,24 +473,29 @@ export class FormDefinitionComponent
 
   public applyChange(): void {
     this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
-    this.name = this.theForm.value.name;
-    this.openService.userSelectedValue = this.theForm.value.name;
-    if (this.userSelectedValue && this.theForm.value.name !== this.userSelectedValue) {
-      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm.value.name);
-      this.userSelectedValue = this.theForm.value.name;
+    this.name = this.theForm?.getRawValue()?.name;
+    this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
+    if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
+      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
+      this.userSelectedValue = this.theForm?.getRawValue()?.name;
     }
-    this.draft = this.theForm.value.draft;
-    this.authentication = this.theForm.value.authentication;
-    this.displayDeactivatedItems = this.theForm.value.displayDeactivatedItems;
-    this.preview = this.theForm.value.preview;
-    if (this.theForm?.value?.name !== '') {
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTabData.forEach((data) => {
+      data.Edited = false;
+    });
+    this.draft = this.theForm?.getRawValue()?.draft;
+    this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.preview = this.theForm?.getRawValue()?.preview;
+    if (this.theForm?.getRawValue()?.name !== '') {
       this.subSink.sink = this.formDefinitionService
-        ?.isRdeFormExist(this.theForm?.value?.name)
+        ?.isRdeFormExist(this.theForm?.getRawValue()?.name)
         .subscribe((response) => {
           if (
             response?.IsDuplicate &&
             this.isExistingFormName &&
-            this.NotDuplicateFormName !== this.theForm?.value?.name
+            this.NotDuplicateFormName !== this.theForm?.getRawValue()?.name
           ) {
             this.isEditBInfo = true;
             this.txtareaQualifying = 'textarea-comment-small';
@@ -493,10 +510,10 @@ export class FormDefinitionComponent
             this.txtareaQualifying = 'textarea-comment';
             this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
             this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+            this.ToggleFormClass(false);
           }
         });
     }
-    this.ToggleFormClass(false);
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
@@ -615,19 +632,21 @@ export class FormDefinitionComponent
     if (fromStorage) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.functionCode = storedData.functionCode;
-        this.encounterOID = storedData.encounterOID;
-        this.patientOID = storedData.patientOID;
-        this.episodeOID = storedData.episodeOID;
-        this.AccessLogID = storedData.accessLogID;
-        this.formOID = storedData.formOID;
-        this.isDirty = storedData.isDirty;
-        this.userSelectedValue = storedData.formName;
-        this.fieldsTabData = storedData.fielDataTable;
-        this.rdesaveOptionsData = storedData.rdeSaveOptions;
-        this.qualifyingCriteria = storedData.qualifyingCriteria;
-        this.formsTabData = storedData.forms;
-        this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.functionCode = storedData?.functionCode;
+        this.encounterOID = storedData?.encounterOID;
+        this.patientOID = storedData?.patientOID;
+        this.episodeOID = storedData?.episodeOID;
+        this.AccessLogID = storedData?.accessLogID;
+        this.formOID = storedData?.formOID;
+        this.isDirty = storedData?.isDirty;
+        this.userSelectedValue = storedData?.formName;
+        this.fieldsTabData = storedData?.fielDataTable;
+        this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+        this.qualifyingCriteria = storedData?.qualifyingCriteria;
+        this.formsTabData = storedData?.forms;
+        this.invalidTabAndFields = storedData?.invalidTabAndFields;
+        this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+        this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -678,34 +697,34 @@ export class FormDefinitionComponent
     let definitionName = '';
     switch (functionCode) {
       case MidasFunctions.RDEDR:
-      case MidasFunctions.RDEDRI: {
+      case 'RDEDRI': {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
         this.formTitle = 'Risk Remote Data Entry Definition';
-        this.setEntryInquiryCodes(MidasFunctions.RDEDR, MidasFunctions.RDEDRI);
+        this.setEntryInquiryCodes(MidasFunctions.RDEDR, 'RDEEHEI' as MidasFunctions);
         break;
       }
       case MidasFunctions.RDEEHE:
-      case MidasFunctions.RDEEHEI: {
+      case 'RDEEHEI': {
         this.isRDE = true;
         definitionName = constantRDE.employeeHealthRDE;
         this.formTitle = 'Employee Health Remote Data Entry Definition';
-        this.setEntryInquiryCodes(MidasFunctions.RDEEHE, MidasFunctions.RDEEHEI);
+        this.setEntryInquiryCodes(MidasFunctions.RDEEHE, 'RDEEHEI' as MidasFunctions);
         break;
       }
       case MidasFunctions.RDEDP:
-      case MidasFunctions.RDEDPI: {
+      case 'RDEDPI': {
         this.isRDE = true;
         definitionName = constantRDE.patrelRDE;
         this.formTitle = 'Pat Rel Remote Data Entry Definition';
-        this.setEntryInquiryCodes(MidasFunctions.RDEDP, MidasFunctions.RDEDPI);
+        this.setEntryInquiryCodes(MidasFunctions.RDEDP, 'RDEDPI' as MidasFunctions);
         break;
       }
       case MidasFunctions.ESD:
-      case MidasFunctions.ESDI: {
+      case 'ESDI': {
         definitionName = constantRDE.UserFieldDefinition;
         this.formTitle = 'User Fields Definition';
-        this.setEntryInquiryCodes(MidasFunctions.ESD, MidasFunctions.ESDI);
+        this.setEntryInquiryCodes(MidasFunctions.ESD, 'ESDI' as MidasFunctions);
         break;
       }
       case MidasFunctions.FD:
@@ -761,6 +780,7 @@ export class FormDefinitionComponent
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
       forms: this.theForm?.getRawValue()?.formTab,
+      displayDeactivatedItems: this.displayDeactivatedItems,
     };
   }
 
@@ -874,13 +894,24 @@ export class FormDefinitionComponent
     window.addEventListener('resize', orientationChange);
   }
   setHeaderItems() {
-    return this.formDefinitionService.setHeaderItems();
+    let endsWithAt: boolean = false;
+    if (this.theForm?.value?.name?.includes('@')) {
+      endsWithAt = true;
+    }
+    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
   }
+
   onHeaderMenu(menuItemKey): void {
     switch (menuItemKey.detail) {
       case 'View qualifying criteria':
         //open model pop up
         this.openQCModal();
+        break;
+      case 'Activate form':
+      case 'Deactivate form':
+        this.enableEditBInfo();
+        this.nameFieldValue(menuItemKey.detail);
+        break;
     }
     return;
   }
@@ -895,5 +926,20 @@ export class FormDefinitionComponent
     );
     modalOptions.ignoreBackdropClick = false;
     this.focusResInnerRef = this.modalService.show(QualifyingCreteriaModalComponent, modalOptions);
+  }
+
+  nameFieldValue(selectedValue: string) {
+    let fieldValue = this.theForm?.getRawValue()?.name;
+    if (selectedValue === 'Deactivate form') {
+      this.maxcount = 36;
+      this.theForm?.patchValue({
+        name: fieldValue + '@',
+      });
+    } else {
+      this.maxcount = 35;
+      this.theForm?.patchValue({
+        name: fieldValue?.replace('@', ''),
+      });
+    }
   }
 }

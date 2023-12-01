@@ -61,7 +61,7 @@
                           class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
                           *ngIf="authentication"
                         >
-                          Authorization
+                          Authentication
                         </div>
                         <div
                           class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
@@ -87,12 +87,11 @@
                     </sympl-icon-button>
                   </div>
                   <div class="quick-action-menu px-2 col-auto">
-                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
                     <sympl-quick-menu
-                      *ngIf="isFD"
                       [items]="setHeaderItems()"
                       directional-hint="bottom-end"
                       (selected)="onHeaderMenu($event)"
+                      [disabled]="isInquiryMode ? true : false"
                     >
                     </sympl-quick-menu>
                   </div>
@@ -102,8 +101,8 @@
           </div>
           <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
             <div class="col-12">
-              <div class="row" [ngClass]="isUserFieldDefinition ? 'pb-3' : 'pb-0'">
-                <div class="col-6 pr-0">
+              <div class="row pb-3">
+                <div class="col-6 pr-0 position-relative">
                   <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
                   <cm-text
                     [placeholder]="'Form name here'"
@@ -115,12 +114,15 @@
                     [readonly]="isEsd"
                     (focusout)="ValidateFormName()"
                     (input)="onFormNameChange($event)"
-                    maxlength="35"
+                    [maxlength]="maxcount"
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
-                  <span class="text-invalid" *ngIf="!isUserFieldDefinition">
-                    {{ validationError(theForm?.get('name'), 'invalidCacheCharacters') }}
+                  <span
+                    class="text-invalid position-absolute"
+                    *ngIf="(!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName"
+                  >
+                    {{ validationError(theForm?.get('name')) }}
                     {{ DuplicateErrorMessage }}
                   </span>
                 </div>
@@ -139,12 +141,11 @@
                 </div>
                 <div class="col-2 pr-2">
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
-                    <i *ngIf="!isFD" class="si-more-horizontal alloyMenu-More"></i>
                     <sympl-quick-menu
-                      *ngIf="isFD"
                       [items]="setHeaderItems()"
                       directional-hint="bottom-end"
                       (selected)="onHeaderMenu($event)"
+                      [disabled]="isInquiryMode ? true : false"
                     >
                     </sympl-quick-menu>
                   </div>

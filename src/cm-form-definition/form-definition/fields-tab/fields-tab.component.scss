@@ -18,10 +18,6 @@
     opacity: 0;
   }
 }
-.checkbox-input-style {
-  width: 0.875rem;
-  height: 0.875rem;
-}
 
 input[type='checkbox'] {
   accent-color: $checkbox-active-color;
@@ -290,7 +286,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 #tblFieldsTab .p-dropdown {
   align-items: center;
   width: 100% !important;
-  height: 34px;
+  height: 2rem;
   border: 1px solid $table-edit-item-border;
   color: $table-edit_content-color;
   .p-dropdown-label {
@@ -476,21 +472,12 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   background-color: var(--alloy-alias-color-background-primary-light) !important;
 }
 
-.customize {
-  font-size: 16px;
-
-  .checkbox {
-    width: 0.875rem;
-    height: 0.875rem;
-  }
-}
-
 .checkbox-text {
   position: absolute;
   right: 0;
   input {
-    width: 18px;
-    height: 18px;
+    width: 18px !important;
+    height: 18px !important;
     position: relative;
     left: 0.1rem;
     top: 0.2rem;
@@ -505,7 +492,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   border-bottom: none !important;
 }
 .tab-height {
-  height: 310px;
+  min-height: 19.375rem;
 }
 
 .tab-div {
@@ -594,4 +581,15 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   text-overflow: ellipsis;
   white-space: nowrap;
   margin: 0 !important;
+}
+
+.p-component {
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+#tblFieldsTab {
+  .p-hidden-accessible {
+    margin-bottom: 1px;
+    position: relative;
+  }
 }

@@ -2,13 +2,12 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  EventEmitter,
   OnDestroy,
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { GridsterConfig, GridsterItem } from 'angular-gridster2';
+import { GridsterConfig } from 'angular-gridster2';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
@@ -30,8 +29,6 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { AddWidgetComponent } from './dashboard/addwidget.component';
-
 /** Hyperlink Object Interface */
 interface HyperlinkObject {
   /** Hyperlink Object */
@@ -64,28 +61,8 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
   /** object containing modal panel */
   private bsModalRef: BsModalRef;
   private isInEditMode: boolean = false;
-  showEditor:boolean= false;
-  // public editModeChangeEvent: EventEmitter<boolean> = new EventEmitter<boolean>();
-
-  // public get showEditor(): boolean {
-  //   return this.isInEditMode;
-  // }
-
-  // public set showEditor(value: boolean) {
-  //   this.isInEditMode = value;
-  //   this.dashboardOptions.draggable.enabled = this.isInEditMode;
-  //   this.dashboardOptions.resizable.enabled = this.isInEditMode;
-
-  //   if (this.dashboardOptions?.api?.optionsChanged) {
-  //     this.dashboardOptions.api.optionsChanged();
-  //   }
-  //   this.editModeChangeEvent.emit(this.isInEditMode);
-  //   // if (!this.isInEditMode) {
-  //   //   this.dashboardService.saveActiveDashboard();
-  //   // }
-  // }
-
-  public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
+  showEditor: boolean = false;
+  // public resizeEvent: EventEmitter<GridsterItem> = new EventEmitter<GridsterItem>();
 
   public dashboardOptions: GridsterConfig;
   public accessRSSList = new BehaviorSubject('<div class="happytext">Loading...</div>');
@@ -115,7 +92,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     private encounterService: EncounterService,
     public dashboardService: DashboardService,
     private changeDetector: ChangeDetectorRef,
-    public homeService: HomeService,
+    public homeService: HomeService
   ) {
     super(openItemsService, modalService, router);
   }
@@ -132,7 +109,7 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     this.ptService.clearLastPatient(); // clear the last patient so that when we're on the home page the patient lookup doesn't show a current patient.
     this.homeService.loadRSSContents(this.midasUser.Preferences.Feed.URL);
     this.homeService.updateWorkListLabel();
-    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds)=>{
+    this.homeService.holdLatestRSSFeeds.subscribe((latestRSSFeeds) => {
       this.accessRSSList.next(latestRSSFeeds);
     });
 
@@ -152,51 +129,36 @@ export class HomeComponent extends OpenComponent<PillEntity> implements OnInit, 
     }
   }
 
-    /** Get User Preferences
+  /** Get User Preferences
    */
-    public getUserPreferences() {
-      this.midasUser = this.authenticationService.getUser();
-      if (this.midasUser) {
-        this.setUserHomeDetails();
-      } else {
-        return this.homeService.getUserPreferences().subscribe(
-          (response) => {
-            this.midasUser.Preferences = response;
-            if (this.midasUser) {
-              this.setUserHomeDetails();
-            }
-          },
-          (err) => console.log(err)
-        );
-      }
+  public getUserPreferences() {
+    this.midasUser = this.authenticationService.getUser();
+    if (this.midasUser) {
+      this.setUserHomeDetails();
+    } else {
+      return this.homeService.getUserPreferences().subscribe(
+        (response) => {
+          this.midasUser.Preferences = response;
+          if (this.midasUser) {
+            this.setUserHomeDetails();
+          }
+        },
+        (err) => console.log(err)
+      );
     }
-    /** Store modified Home Page Details, reformat lay-out if needed */
-    setUserHomeDetails() {
-      this.showRSS = this.midasUser.Preferences.Feed.EnableFeed;
-    }
-    /** Get Board Messages for Home Page
-     */
-    public getBoardMessages(): void {
-      this.homeService.getBoardMessages().subscribe((response) => {
-        this.boardMessages = response;
-      });
-    }
-
-  public editDashboardClick(): void {
-    this.showEditor = !this.showEditor;
   }
-
-  public addWidgetClick(): void {
-    const modalOptions = Utilities.getModalOptions<AddWidgetComponent>({}, 'patient-lookup-modal');
-
-    this.bsModalRef = this.modalService.show(AddWidgetComponent, modalOptions);
-
-    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
-      if (this.modalService.getModalsCount() === 0) {
-        finishedSubscriber.unsubscribe();
-            }
+  /** Store modified Home Page Details, reformat lay-out if needed */
+  setUserHomeDetails() {
+    this.showRSS = this.midasUser.Preferences.Feed.EnableFeed;
+  }
+  /** Get Board Messages for Home Page
+   */
+  public getBoardMessages(): void {
+    this.homeService.getBoardMessages().subscribe((response) => {
+      this.boardMessages = response;
     });
   }
+
   /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
    */
   initializePageTracking() {
