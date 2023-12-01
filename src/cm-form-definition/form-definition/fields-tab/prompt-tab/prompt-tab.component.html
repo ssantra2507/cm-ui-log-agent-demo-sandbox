@@ -51,6 +51,7 @@
                 ng-true-value="true"
                 ng-false-value="false"
                 formControlName="promptEnabled"
+                (change)="promptDisabled($event)"
               />
               <label class="lbtext pl-2 mb-0 pb-0">No Prompt</label>
             </div>
