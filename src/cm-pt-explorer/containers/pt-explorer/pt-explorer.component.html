@@ -45,7 +45,7 @@
       <p-tree
         #expandingTree
         [value]="dataTree"
-        styleClass="pt-explorer-tree"
+        styleClass="pt-explorer-tree color-table"
         selectionMode="single"
         [(selection)]="selectedNode"
         (onNodeSelect)="nodeSelect($event)"
@@ -65,7 +65,7 @@
           "
         >
           <p-table
-            class="w-100"
+            class="w-100 color-table"
             #selectedDataTable
             [columns]="this.columnDefs"
             [value]="this.records"
@@ -110,7 +110,7 @@
     </div>
     <ng-template #patientNode>
       <div #eContainer *ngIf="patient" class="col px-0">
-        <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw">
+        <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw color-table">
           <ng-template pTemplate="header">
             <tr>
               <th pResizableColumn>Name</th>

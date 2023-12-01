@@ -21,7 +21,6 @@
       width: 100%;
       border-top: none;
       border-bottom: none;
-      border-left: 1px solid $greyback;
       display: block;
       overflow-y: auto;
       overflow-x: hidden;
@@ -32,7 +31,6 @@
       }
 
       .p-treenode .p-treenode-content {
-        border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
         width: 100%;
         outline: none;
         :focus {
@@ -43,18 +41,15 @@
           position: relative;
           width: 100%;
           margin: 0;
-          line-height: var(--alloy-alias-type-bodysm-height);
           outline: none;
           :focus {
             outline: none;
           }
         }
         .p-treenode-label.p-highlight {
-          background-color: $conduentbluelighter;
           background-size: 100%;
           margin: 0;
           padding: 0;
-          color: black;
           border-radius: 0;
           width: 105%;
           outline: none;
@@ -66,9 +61,7 @@
           display: none;
         }
       }
-      .p-treenode-content-selected {
-        background-color: $conduentbluelighter;
-      }
+
       .p-treenode.encounters {
         font-weight: 400;
         position: relative;
@@ -90,20 +83,11 @@
   }
 }
 
-.pt-explorer-topbar {
-  height: 55px;
-  line-height: 55px;
-  color: var(--alloy-alias-color-text-strong);
-}
 
 .pt-explorer-topbar__title {
+  @include typography-content('headingmd',--alloy-alias-color-text-strong);
   width: 95%;
   display: inline-flex;
-  font-size: var(--alloy-alias-type-headingmd-size);
-  line-height: var(--alloy-alias-type-headingmd-height);
-  letter-spacing: var(--alloy-alias-type-headingmd-spacing);
-  font-weight: var(--alloy-alias-type-headingmd-weight);
-  color: var(--alloy-alias-color-text-strong);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -112,11 +96,9 @@
 .pt-explorer-tree-container {
   margin: 0;
   padding: 0;
-  // width: 100%;
 
   .col-4 {
     min-height: 30px;
-    border: 1px solid var(--alloy-comp-color-table-border-default);
     margin: 0;
     padding: 0;
   }
@@ -128,7 +110,7 @@
 }
 
 .pt-explorer-tree-container-expanded {
-  height: calc(100vh - 225px);
+  height: calc(100vh - 213px);
 }
 
 .pt-explorer-tree-container-collapsed {

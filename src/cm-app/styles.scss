@@ -1597,3 +1597,27 @@ $typeahead-z: var(--typeahead-z);
   font-weight: 400;
   line-height: 16px; /* 133.333% */
 }
+
+.color-table {
+  background-color: var(--alloy-comp-color-table-background-default);
+
+  thead tr th {
+    @include typography-content('supportlabelsm',--alloy-alias-color-text-strong);
+    @include border(--alloy-comp-color-table-border-light,'');
+    background-color: var(--alloy-comp-color-table-background-subtle);
+  }
+
+  tbody tr, .p-treenode-content.p-treenode-selectable {
+    @include typography-content('bodymd',--alloy-alias-color-text-default);
+    @include border(--alloy-comp-color-table-border-default,'bottom');
+    background-color: var(--alloy-comp-color-table-background-default);
+
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+}
+
+.p-datatable {
+  background-color: var(--alloy-comp-color-table-background-default);
+}
