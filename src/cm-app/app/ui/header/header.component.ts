@@ -56,6 +56,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private menuItemsCenter: MenuItem[];
   /** array of items for the megaMenu */
   private megaMenuItems: MegaMenuItem[];
+  /** array of items for the megaMenu - System Management */
+  private megaMenuSMItems: MegaMenuItem[];
   /** Variable for getting initial innerwidth of the window */
   private windowWidth: number;
 
@@ -107,8 +109,9 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.menuService.securityFilterMenus();
     // Set Menus (standard)
     this.setMenuItems();
-    // Set Mega Menu
+    // Set Mega Menus
     this.megaMenuItems = this.menuService.getMegaMenuItems();
+    this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
 
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',
@@ -306,8 +309,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
-    this.menuItemsCenter = this.menuItemsCenter.concat(this.menuService.getMenuItems(this.isIPadScreen));
-
     // Right HEADER Menu
     if (this.authenticationService.isAppModeCM()) {
       this.menuItemsRight = [
@@ -504,6 +505,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    * @returns path for base assets folder
    */
   public getpath() {
-    return Utilities.getbasepath() + 'assets/symplr_Logo_RGB_White.svg';
+    return Utilities.getbasepath() + 'assets/Midas Logo_Care Management White.svg';
   }
 }
