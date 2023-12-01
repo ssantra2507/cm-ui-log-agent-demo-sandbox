@@ -34,7 +34,7 @@
           #ResDictNew
           [isDisabled]="disableTooltip(ResDictNew)"
           containerClass="customTooltip"
-          [tooltip]="this.restricionInnerForm.get('description')?.value"          
+          [tooltip]="this.restricionInnerForm?.get('description')?.value"          
           [container]="isTabDevice ? null : 'body'"
         >
           <cm-text

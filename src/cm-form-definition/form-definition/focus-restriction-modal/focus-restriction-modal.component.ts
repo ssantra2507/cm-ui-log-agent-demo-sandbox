@@ -26,7 +26,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     { option: 'Description', name: 'Description' },
   ];
   public tableHeader: string[];
-  public tableData: DictLookupResults['Results'][];
+  public tableData: DictLookupResults['Results'][] = [];
   public noRecord: string;
   public selectedRowValue;
   public selectedField;
