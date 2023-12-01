@@ -32,7 +32,7 @@
           class="form-control border-rounded doubleicon grid-comment-input"
           [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
           #formcontrol
-          [value]="secureCommentsDisplay"
+          [value]="secureCommentsDisplayVal()"
           [attr.grid-name]="gridName"
           [attr.grid-field-name]="fieldID"
           name="formcontrol"
