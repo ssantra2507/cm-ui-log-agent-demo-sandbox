@@ -27,14 +27,10 @@ export class MenuService {
   private cmFunctions: CareManagementFunctions;
   /** Stored Header Menu Bar Items List */
   private storedHeaderMenuItems: MenuItem[];
-  /** JSON Array for loading the Entry menu and rendering through user security */
-  private entryArray: CMFunction[] = [];
-  /** JSON Array for loading the Lookup menu and rendering through user security */
-  private lookupArray: CMFunction[] = [];
-  /** JSON Array for loading the Form Designer menu and rendering through user security */
-  private formDesignerRDESubMenuArray: CMFunction[] = [];
   /** JSON Array for loading the Mega Menu and rendering through user security */
   private megaMenuArray: CMFunction[] = [];
+  /** JSON Array for loading the Mega Menu (System Management) and rendering through user security */
+  private megaMenuSMArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
 
@@ -106,55 +102,42 @@ export class MenuService {
     return megaMenuItems;
   }
 
-  /** getMenuItems is the main point of entry for MenuBar Module
-   * @param isHeader - boolean - To determine if this is the header - Affects what event to trigger
-   * @returns MenuItem[] - An array of menu items
+  /** getMegaMenuSMItems is the main point of entry for Mega Menu (System Management) Module
+   * @returns MegaMenuItem[] - An array of menu items within MegaMenuItem wrapper
    */
-  public getMenuItems(isIPadScreen: boolean = false): MenuItem[] {
-    // Initialize menu items if not already done so
-    //  This may no longer be needed since called within header component ngOnInit()
-    if (this.storedHeaderMenuItems === undefined || this.storedHeaderMenuItems === null) {
-      this.securityFilterMenus();
-    }
-    // Store menu items to memory
-    let menuItems = this.storedHeaderMenuItems;
-    // If Menu has not been loaded prior, build out MenuBar module for use in HTML
-    if (!menuItems) {
-      menuItems = [] as MenuItem[];
-      if (this.entryArray.length > 0) {
-        menuItems.push({
-          label: 'Entry',
-          icon: isIPadScreen ? 'fa fa-plus' : '',
-          styleClass: 'p-menuitem-showdrop text-center',
-          items: this.entryArray.map((item) => {
-            return this.buildMenuItem(item, false, isIPadScreen);
-          }),
-        });
-      }
-      if (this.lookupArray.length > 0) {
-        menuItems.push({
-          label: 'Lookup',
-          icon: isIPadScreen ? 'fa fa-search' : '',
-          styleClass: 'p-menuitem-showdrop text-center',
-          items: this.lookupArray.map((item) => {
-            return this.buildMenuItem(item, false, isIPadScreen);
-          }),
-        });
-      }
+  public getMegaMenuSMItems(): MegaMenuItem[] {
+    // Initialize MegaMenu Header
+    let megaMenuItems = [] as MegaMenuItem[];
+    megaMenuItems = [
+      {
+        label: 'System Management',
+        styleClass: 'p-menuitem-showdrop text-center',
+        items: [],
+      },
+    ];
 
-      if (this.formDesignerRDESubMenuArray.length > 0) {
-        menuItems.push({
-          label: 'Form Designer',
-          icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-          styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
-          items: this.formDesignerRDESubMenuArray.map((item) => {
-            return this.buildMenuItem(item, true, isIPadScreen);
-          }),
-        });
+    // Add MenuItems as needed for MegaMenu structure
+    if (this.megaMenuSMArray.length > 0) {
+      // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
+      for (const cmFunction of this.megaMenuSMArray) {
+        const columns = new Array<MenuItem>();
+        const rows = new Array<MenuItem>();
+        const i = { items: [] } as MenuItem;
+        // Create Header Row
+        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
+        // Loop cmFunction SubMenus to set remaining row items
+        for (const sub of cmFunction.SubMenus) {
+          i.items.push(this.buildMenuItem(sub, false));
+        }
+        // Push Items into MenuItem[] rows array
+        rows.push(i);
+        // Push MenuItem[] rows array into MenuItem[] columns array
+        columns.push(rows[0]);
+        // Push MenuItem[] columns array into MegaMenuItem[] array
+        megaMenuItems[0].items.push(columns);
       }
     }
-    this.storedHeaderMenuItems = menuItems;
-    return menuItems;
+    return megaMenuItems;
   }
 
   /** securityFilterMenus - Runs full access menus up against user security to determine which functions should appear.
@@ -164,9 +147,7 @@ export class MenuService {
     this.loadMenuArrays();
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
-    this.traverseCMFunctionForAccess(this.entryArray);
-    this.traverseCMFunctionForAccess(this.lookupArray);
-    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray);
+    this.traverseCMFunctionForAccess(this.megaMenuSMArray);
   }
 
   /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
@@ -175,12 +156,8 @@ export class MenuService {
   private loadMenuArrays(): void {
     // MegaMenu
     this.megaMenuArray = this.cmFunctions.getMegaMenuNavigationMenu();
-    // EntryArray
-    this.entryArray = this.cmFunctions.getEntryNavigationMenu();
-    // LookupArray
-    this.lookupArray = this.cmFunctions.getLookupNavigationMenu();
-    // RDE form designer
-    this.formDesignerRDESubMenuArray = this.cmFunctions.getFormDesignerNavigationSubMenu();
+    // MegaMenu - System Management
+    this.megaMenuSMArray = this.cmFunctions.getMegaMenuSMNavigationMenu();
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
@@ -370,8 +347,7 @@ export class MenuService {
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
     this.megaMenuArray = null;
-    this.entryArray = null;
-    this.lookupArray = null;
+    this.megaMenuSMArray = null;
     this.storedHeaderMenuItems = null;
   }
 
