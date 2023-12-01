@@ -27,6 +27,7 @@
       <div class="pt-3 Subheading pb-1">URL (must start with https:// or http://)</div>
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
+          appLongPress
           class="customLinkWidth"
           [ngClass]="
             customLinkURL +
@@ -87,6 +88,7 @@
           Label
         </div>
         <cm-text
+          appLongPress
           formControlName="RDESaveLinkLabel"
           label="RDESaveLinkLabel"
           placeholder=""
