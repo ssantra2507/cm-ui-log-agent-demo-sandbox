@@ -227,7 +227,6 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
-
     this.delaySubscriptions = of({})
       .pipe(delay(0))
       .subscribe(() => {
