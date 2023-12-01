@@ -87,7 +87,7 @@ describe('FormsTabComponent', () => {
       }),
     });
     component.PromptColumnWidth = 10;
-    component.FocusRestriction = {
+    component.focusRestriction = {
       'Name': 'Some Description',
       'Code': '123',
       'OID': 12
@@ -118,7 +118,7 @@ describe('FormsTabComponent', () => {
     expect(dictSpy).toHaveBeenCalled();
     tick();
 
-    expect(component.FocusRestriction).toEqual(selectedContent);
+    expect(component.focusRestriction).toEqual(selectedContent);
     expect(component.theForm.get('FocusRestriction').value).toEqual(selectedContent);
   }))
 });
