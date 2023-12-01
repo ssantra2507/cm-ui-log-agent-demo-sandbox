@@ -46,7 +46,6 @@
     "@symplr-ux/alloy": "^1.28.0",
     "@symplr-ux/alloy-ng": "^1.23.0",
     "angular-gridster2": "^15.0.3",
-    "angular-resize-event": "^1.2.0",
     "bootstrap": "^5.0.0",
     "escape-string-regexp": "^5.0.0",
     "file-saver": "^2.0.5",
