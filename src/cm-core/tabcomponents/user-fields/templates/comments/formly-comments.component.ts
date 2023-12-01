@@ -115,8 +115,8 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   }
 
   /**accessing securecomments and displaying it in control */
-  secureCommentsDisplayVal(){
-    const securecommentsValue = this.formControl && this.formControl.value !== null ? (this.formControl.value.split('---')[2] ?? this.formControl.value) : ''
+  public secureCommentsDisplayVal(){
+    const securecommentsValue = this.formControl && this.formControl?.value !== null ? (this.formControl?.value.split('---')[2] ?? this.formControl?.value) : ''
     return securecommentsValue;
   }
 }
