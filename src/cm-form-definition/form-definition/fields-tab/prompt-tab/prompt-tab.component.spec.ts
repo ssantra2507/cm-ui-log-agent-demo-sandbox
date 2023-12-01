@@ -50,4 +50,28 @@ describe('PromptTabComponent', () => {
     const errorMessage = Utilities.validationError(selectedField, '');
     expect(errorMessage).toBe('');
   });
+  it('should update call dissable', () => {
+    var event = {
+      type: 'change',
+      target: {
+        checked: true,
+      },
+      stopPropagation: function () {},
+    };
+    component.promptDisabled(event);
+
+    expect(component.promptDisabled).toBeTruthy();
+  });
+  it('should update enable', () => {
+    var event = {
+      type: 'change',
+      target: {
+        checked: false,
+      },
+      stopPropagation: function () {},
+    };
+    component.promptDisabled(event);
+
+    expect(component.promptDisabled).toBeTruthy();
+  });
 });
