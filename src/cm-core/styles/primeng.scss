@@ -1,6 +1,4 @@
 @charset "UTF-8";
-@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
-@import 'src/cm-app/variables.scss';
 
 * {
   -moz-box-sizing: border-box;
@@ -633,11 +631,6 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-toggl
   float: none;
   margin: 0 0.143em 0 0;
 }
-body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon {
-  font-size: var(--alloy-alias-type-headingsm-size);
-  vertical-align: middle;
-  display: inline-block;
-}
 body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-label {
   margin: 0;
   vertical-align: middle;
@@ -649,9 +642,6 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-chkbox {
 }
 body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-chkbox .p-chkbox-icon {
   margin: 1px 0 0 0;
-}
-body .p-tree .p-tree-container .p-treenode .p-treenode-content > span {
-  line-height: inherit;
 }
 body .p-tree .p-tree-container .p-treenode-droppoint.p-treenode-droppoint-active {
   background-color: #007ad9;
@@ -1047,15 +1037,6 @@ body .p-datatable-thead > tr > th {
   }
 }
 
-body {
-  .pt-12px {
-    padding-top: 0.75rem !important;
-  }
-
-  .shift-right .p-treenode-content .p-treenode-label span {
-    padding-left: 1.1rem;
-  }
-}
 
 /* fix issue with x-axis scrollbar. */
 .p-datatable-scrollable-body {

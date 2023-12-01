@@ -51,6 +51,28 @@ $input-border-color: $mediumgrey;
 
 // Standard Styles for the application below this point.
 
+@mixin typography-content($size, $fontColor) {
+  font-family: var(--alloy-alias-type-#{$size}-font);
+  font-size: var(--alloy-alias-type-#{$size}-size);
+  line-height: var(--alloy-alias-type-#{$size}-height);
+  letter-spacing: var(--alloy-alias-type-#{$size}-spacing);
+  font-weight: var(--alloy-alias-type-#{$size}-weight);
+  @if $fontColor {color: var($fontColor);}
+  @else {color: var(--alloy-alias-color-text-default);}
+}
+
+@mixin border($token-value, $placement) {
+  @if($placement == 'top') {border-top: 1px solid var($token-value);}
+  @else if($placement == 'bottom') {border-bottom: 1px solid var($token-value);}
+  @else if($placement == 'left') {border-left: 1px solid var($token-value);}
+  @else if($placement == 'right') {border-right: 1px solid var($token-value);}
+  @else if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
+  @else if($placement == 'y') {border-top: 1px solid var($token-value);border-bottom: 1px solid var($token-value);}
+  @else {
+  border: 1px solid var($token-value);
+  }
+}
+
 // Support minimum width equal to a tablet's smallest width.  This will keep windows browsers from shrinking the resolution so small that they can't see anything.
 // for Phone, need to update to:  min-width:320px;
 html {
@@ -1618,9 +1640,37 @@ $typeahead-z: var(--typeahead-z);
   }
 }
 
+.pt-12px {
+  padding-top: 0.75rem !important;
+}
+
+.shift-right .p-treenode-content .p-treenode-label span {
+  padding-left: 1.1rem;
+}
+
 .p-datatable {
   background-color: var(--alloy-comp-color-table-background-default);
 }
+
+.page-title {
+  @include typography-content('headingmd',--alloy-alias-color-text-strong);
+}
+
+.pt-explorer-tree-header {
+  @include typography-content('headingmd',--alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
+  @include border (--alloy-comp-color-table-border-default, 'right');
+  background-color: var(--alloy-comp-color-table-background-default);
+}
+
+// Note: This will possibly be removed once alloy icons are implemented
+body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon {
+  font-size: var(--alloy-alias-type-headingsm-size);
+  line-height: var(--alloy-alias-type-headingsm-height);
+  vertical-align: middle;
+  display: inline-block;
+}
+
 #description > div > .form-icon-field,
 #code > div > .form-icon-field {
   color: $table-contest-reponse-color !important;

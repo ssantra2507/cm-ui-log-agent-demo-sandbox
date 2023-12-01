@@ -69,25 +69,3 @@ $bg-white: #ffff;
 $black-color: #000;
 $red-color: #ff0000;
 $drop-down-border:#c8c8c8;
-
-@mixin typography-content($size, $fontColor) {
-    font-family: var(--alloy-alias-type-#{$size}-font);
-    font-size: var(--alloy-alias-type-#{$size}-size);
-    line-height: var(--alloy-alias-type-#{$size}-height);
-    letter-spacing: var(--alloy-alias-type-#{$size}-spacing);
-    font-weight: var(--alloy-alias-type-#{$size}-weight);
-    @if $fontColor {color: var($fontColor);}
-    @else {color: var(--alloy-alias-color-text-default);}
-}
-
-@mixin border($token-value, $placement) {
-    @if($placement == 'top') {border-top: 1px solid var($token-value);}
-    @else if($placement == 'bottom') {border-bottom: 1px solid var($token-value);}
-    @else if($placement == 'left') {border-left: 1px solid var($token-value);}
-    @else if($placement == 'right') {border-right: 1px solid var($token-value);}
-    @else if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
-    @else if($placement == 'y') {border-top: 1px solid var($token-value);border-bottom: 1px solid var($token-value);}
-    @else {
-    border: 1px solid var($token-value);
-    }
-}
