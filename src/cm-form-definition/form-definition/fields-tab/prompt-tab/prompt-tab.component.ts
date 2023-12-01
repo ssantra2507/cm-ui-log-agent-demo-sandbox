@@ -33,11 +33,11 @@ export class PromptTabComponent implements OnInit {
   }
   promptDisabled($event) {
     if ($event?.target?.checked) {
-      this.definitionGridData?.get('PromptAlignment')?.get('Name').disable();
+      this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
     } else {
-      this.definitionGridData?.get('PromptAlignment')?.get('Name').enable();
+      this.definitionGridData?.get('PromptAlignment')?.get('Name')?.enable();
       this.definitionGridData?.get('DataEntryPrompt')?.enable();
       this.definitionGridData?.get('PromptID')?.enable();
     }
