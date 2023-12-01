@@ -103,21 +103,21 @@
   color: $checkbox-active-color !important;
 }
 .inputstyle .form-control {
-  border: 1px solid #627388;
-  border-top-right-radius: 2px !important;
-  border-bottom-right-radius: 2px !important;
-  height: 34px;
-  border-radius: 2px;
+  border: 0.063px solid var(--alloy-alias-color-text-subtle);
+  border-top-right-radius: 0.125rem !important;
+  border-bottom-right-radius: 0.125rem !important;
+  height: 2.125rem;
+  border-radius: 0.125rem;
 }
 .pl-l59 {
   padding-left: 1.59rem !important;
 }
 .sympl-tabs-content {
-  padding-bottom: 20px;
+  padding-bottom: 1.25rem;
 }
 .form-icon-field:focus,
 .form-icon-field:active {
-  border: 1px solid #627388;
+  border: 0.063rem solid var(--alloy-alias-color-text-subtle);
 }
 .pl-26 {
   padding-left: 0.26rem;

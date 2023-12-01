@@ -18,20 +18,20 @@ td {
   margin-bottom: 0px !important ;
 }
 .inputstyle {
-  font-size: 14px;
-  border-radius: 2px !important;
-  color: #5f6268;
-  height: 34px;
+  font-size: 0.875rem;
+  border-radius: 0.125rem !important;
+  color: var(--alloy-alias-color-status-draft-strong);
+  height: 2.125rem;
   box-shadow: none;
   display: block;
 }
 .lbtext {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
 .mb-m4 {
-  margin-bottom: -4px;
+  margin-bottom: -0.25rem;
 }
 input.inputstyle.ng-dirty.ng-valid.ng-touched {
   outline: none;
