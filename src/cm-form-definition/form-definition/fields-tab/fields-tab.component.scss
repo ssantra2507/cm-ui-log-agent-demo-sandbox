@@ -52,6 +52,9 @@ input[type='checkbox']:disabled {
 #tblFieldsTab .p-datatable-tbody > tr {
   position: relative;
 }
+#tblFieldsTab .p-datatable-thead {
+  padding: 0px;
+}
 #tblFieldsTab .p-datatable-tbody > tr > td,
 .rt_disable_container {
   overflow: hidden !important;
