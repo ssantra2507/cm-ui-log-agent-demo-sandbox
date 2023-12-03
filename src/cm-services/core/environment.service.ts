@@ -29,7 +29,6 @@ export class EnvironmentService {
     AppVersion: '',
     Production: false,
     DBServerName: '',
-    DBServerPort: 0,
     DBServerNameSpace: '',
     SpellCheckVersion: '',
     DictLookupMaxToReturn: 0,

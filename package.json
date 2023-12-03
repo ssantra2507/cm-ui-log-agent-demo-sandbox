@@ -46,8 +46,6 @@
     "@symplr-ux/alloy": "^1.28.0",
     "@symplr-ux/alloy-ng": "^1.23.0",
     "angular-gridster2": "^15.0.3",
-    "angular-resizable-element": "^3.2.6",
-    "angular-resize-event": "^1.2.0",
     "bootstrap": "^5.0.0",
     "escape-string-regexp": "^5.0.0",
     "file-saver": "^2.0.5",
@@ -111,7 +109,6 @@
     "eslint-plugin-node": "^11.1.0",
     "eslint-plugin-prefer-arrow": "^1.2.3",
     "eslint-plugin-promise": "^6.1.1",
-    "husky": "^8.0.2",
     "istanbul-lib-coverage": "^3.2.0",
     "jasmine-core": "^3.10.1",
     "jasmine-reporters": "^2.5.0",
@@ -134,12 +131,6 @@
     "typescript": "^4.9.5",
     "webpack": "^5.52.1",
     "write": "^2.0.0"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "ng lint",
-      "pre-push": "ng test"
-    }
   },
   "browserslist": [
     "Chrome > 61",

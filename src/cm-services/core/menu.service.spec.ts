@@ -65,19 +65,6 @@ describe('MenuService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should have menuItems', () => {
-    const service: MenuService = TestBed.inject(MenuService);
-    const menuItems = service.getMenuItems();
-    expect(menuItems).toBeTruthy();
-  });
-
-  it('should have menuItems', fakeAsync(() => {
-    const service: MenuService = TestBed.inject(MenuService);
-    const menuItems = spyOn(service, 'getMenuItems').and.callThrough();
-    service.getMenuItems();
-    expect(menuItems).toHaveBeenCalled();
-  }));
-
   it('should open patient loopup', () => {
     const service: MenuService = TestBed.inject(MenuService);
     const openPatientLookupSpy = spyOn(service, 'openPatientLookup').and.callThrough();

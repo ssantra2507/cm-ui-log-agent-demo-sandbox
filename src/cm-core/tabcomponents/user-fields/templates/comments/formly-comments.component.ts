@@ -113,4 +113,11 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
       finishedSubscriber.unsubscribe();
     });
   }
+
+  /**accessing securecomments and displaying it in control */
+  public secureCommentsDisplayVal(){
+    const securecommentsValue = this.formControl && this.formControl?.value !== null ? (this.formControl?.value.split('---')[2] ?? this.formControl?.value) : ''
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return securecommentsValue;
+  }
 }
