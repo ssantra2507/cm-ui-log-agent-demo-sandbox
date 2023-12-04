@@ -1,12 +1,12 @@
 <div class="home-container">
   <div class="row card-area">
     <div class="full-height messages" id="MessagePanel" [ngClass]="showRSS ? 'col-lg-6 h-md-50' : 'col-lg-12'">
-      <div class="card msg-box-left-padding full-height">
+      <div class="card">
         <div class="card-body my-1">
-          <div class="card-title fs-xl font-weight-bold">
+          <div class="card-title">
             <span>Messages</span>
           </div>
-          <div class="card-subtitle mb-2 text-muted">
+          <div class="card-subtitle mb-2">
             {{ this.homeService.getWorkListLabel() }}
             <button
               class="btn btn-primary btn-circle btn-circle-xxs m-1"
@@ -20,11 +20,11 @@
 
           <div *ngFor="let BoardMessage of boardMessages?.Messages">
             <div class="card-text">
-              <div class="fs-lg font-weight-bold">{{ BoardMessage.Subject }}</div>
-              <div class="fs-xs text-lightgrey">
+              <div class="msg-subject">{{ BoardMessage.Subject }}</div>
+              <div class="time-stamp">
                 {{ BoardMessage.ClientStartDate }} {{ BoardMessage.ClientStartTime }}
               </div>
-              <div class="fs-md mt-3 mb-3">{{ BoardMessage.Message }}</div>
+              <div class="msg-content mt-3 mb-3">{{ BoardMessage.Message }}</div>
             </div>
           </div>
         </div>

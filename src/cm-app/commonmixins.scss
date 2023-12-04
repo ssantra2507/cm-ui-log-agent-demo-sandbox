@@ -1,0 +1,58 @@
+/*
+  $property contains css propertyName
+  $value contains value we define to that property(
+    only single value is allowed here for one property not multiple values like we define for box-shadow, border and etc
+    )
+*/
+@mixin commonStyles($commonReq...){
+    @each $property, $value in $commonReq{
+      #{$property} : $value;
+    }
+  }
+  /*
+    $property contains property names like border-radius/top/bottom etc
+    $width contains thickness like 1px or 2px and etc as defined
+    $style contains solid, dashed, light and etc 
+    $color contains color of the border
+    */
+  @mixin htmlBorderStyles($borderReq...){
+    @each $property, $width, $style, $color in $borderReq{
+      #{$property}: $width $style $color;
+    }
+  }
+  /*
+    $property contains property names margin/padding/margin-top/padding-top etc
+    $top, $right, $bottom, $left contains values respectively as user defined
+    if you pass only one value to any of it ($top, $right, $bottom, $left) then that value will apply allsides
+    padding:4px apply all sides in similar way to margin as well
+  */
+  @mixin padding-marginStyles($padding-marginReq...){
+    @each $property, $top, $right, $bottom, $left in $padding-marginReq{
+      #{$property}: $top $right $bottom $left;
+    }
+  }
+
+  // Standard Styles for the application below this point.
+
+@mixin typography-content($size, $fontColor) {
+    font-family: var(--alloy-alias-type-#{$size}-font);
+    font-size: var(--alloy-alias-type-#{$size}-size);
+    line-height: var(--alloy-alias-type-#{$size}-height);
+    letter-spacing: var(--alloy-alias-type-#{$size}-spacing);
+    font-weight: var(--alloy-alias-type-#{$size}-weight);
+    @if $fontColor {color: var($fontColor);}
+    @else {color: var(--alloy-alias-color-text-default);}
+  }
+  
+  
+  @mixin border($token-value, $placement) {
+    @if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
+    @else if($placement == 'y') {border-top: 1px solid var($token-value);border-bottom: 1px solid var($token-value);}
+    @else if($placement != ''){
+      border-#{$placement}: 1px solid var($token-value);
+    }
+    @else{
+      border: 1px solid var($token-value);
+    }
+  }
+  

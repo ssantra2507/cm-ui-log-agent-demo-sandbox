@@ -23,6 +23,7 @@ import { AuthenticationService, CoreService, HomeService, OpenitemsService } fro
 import { of } from 'rxjs';
 import * as testData from '../test-data/variables';
 import { HomeComponent } from './home.component';
+import { By } from '@angular/platform-browser';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -356,4 +357,83 @@ describe('HomeComponent', () => {
       expect(markTraversalSpy).toHaveBeenCalled();
     });
   });
+
+  describe('homeComponent styles',()=>{
+    const rgbCodeToHex = (rbgColorFormat) => `#${rbgColorFormat.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/).slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('')}`;
+    it('cardLayout card',()=>{
+      const el = fixture?.debugElement?.query(By.css('.card'))?.nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const backgroundColor = rgbCodeToHex(accessProperties?.backgroundColor);
+      const borderColor = rgbCodeToHex(accessProperties?.borderColor);
+      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor])
+        .toEqual(["#ffffff", "4px", "1px", "#c0c7cf"]);
+    })
+    it('cardLayout cardTitle',()=>{
+      const el = fixture?.debugElement?.query(By.css('.card-title'))?.nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const color = rgbCodeToHex(accessProperties?.color);
+      expect([
+        accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
+        .toEqual(["Lato","18px","#292e35", "700"]);
+    });
+    it('cardLayout cardSubtitle',()=>{
+      const el = fixture?.debugElement?.query(By.css('.card-subtitle'))?.nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const color = rgbCodeToHex(accessProperties?.color);
+      expect([
+        accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
+        .toEqual(["Lato","16px","#292e35", "400"]);
+    });
+    //-------------------- from here the elements are under ngfor loop -------------------------
+    it('cardLayout msgSubject',()=>{
+      const el =  fixture?.debugElement?.queryAll(By.css('.msg-subject'));
+      for(let i= 0; i < el?.length; i++){
+        const accessProperties = getComputedStyle(el[i]?.nativeElement);
+        const color = rgbCodeToHex(accessProperties?.color);
+        expect([
+          accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
+          .toEqual(["Lato","16px","#292e35", "700"]);
+      }
+    });
+    it('cardLayout msgcontent',()=>{
+      const el = fixture?.debugElement?.queryAll(By.css('.msg-content'));
+      for(let i =0; i < el?.length; i++){
+        const accessProperties = getComputedStyle(el[i].nativeElement);
+      const color = rgbCodeToHex(accessProperties?.color);
+      expect([
+        accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
+        .toEqual(["Lato","12px","#292e35", "400"]);
+      }
+    });
+    it('cardLayout timeStamp',()=>{
+      const el = fixture?.debugElement?.queryAll(By.css('.time-stamp'));
+      for(let i = 0; i <el?.length; i++ ){
+        const accessProperties = getComputedStyle(el[i].nativeElement);
+        const color = rgbCodeToHex(accessProperties?.color);
+        expect([
+          accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
+          .toEqual(["Lato","12px","#5f6268", "400"]);
+      }
+    });
+    it('artcile or a tag in rss feeds',()=>{
+      const el = fixture?.debugElement?.queryAll(By.css('.articletitle'));
+      for(let i = 0; i < el?.length; i++){
+        const accessProperties = getComputedStyle(el[i].nativeElement);
+        const color = rgbCodeToHex(accessProperties?.color);
+        expect([
+          accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight, accessProperties?.textDecoration])
+          .toEqual(["Lato","14px","#007b97", "400", "underline"]);
+      }
+    });
+    it('hr tag',()=>{
+      const el = fixture?.debugElement?.queryAll(By.css('articletitle'));
+      for(let i = 0; i < el?.length; i++){
+        const accessProperties = getComputedStyle(el[i].nativeElement);
+        const color = rgbCodeToHex(accessProperties?.color);
+        expect([
+          color, accessProperties?.opacity])
+          .toEqual(["#c0c7cf", "1"]);
+      }
+    })
+  })
 });
