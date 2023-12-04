@@ -1,5 +1,5 @@
 @import 'src/cm-app/variables.scss';
-
+@import './commonmixins.scss';
 @media print {
   .modal-dialog {
     display: none !important;
@@ -14,10 +14,9 @@
 }
 
 .modal-header {
-  color: $conduentblue;
-  font-weight: bolder;
+  @include typography-content('headingmd', --alloy-alias-color-text-strong);
   display: block;
-  text-align: center;
+  text-align: start;
   padding: 10px;
   background-color: #f5f5f7;
 }

@@ -64,7 +64,7 @@ body {
   min-height: -webkit-fill-available;
   @include commonStyles(
     background var(--alloy-alias-color-background-default),
-    font-family  var(--alloy-alias-type-bodylg-font)
+    font-family var(--alloy-alias-type-bodylg-font)
   );
 }
 
@@ -105,9 +105,9 @@ body {
 .fs-xl {
   font-size: 18px;
 }
-.fs-xxl {
-  font-size: 19px;
-}
+// .fs-xxl {
+//   font-size: 19px;
+// }
 .fs-xxxl {
   font-size: 26px;
 }
@@ -149,9 +149,9 @@ body {
   .fs-xl {
     font-size: 18px;
   }
-  .fs-xxl {
-    font-size: 19px;
-  }
+  // .fs-xxl {
+  //   font-size: 19px;
+  // }
   .fs-xxxl {
     font-size: 26px;
   }
@@ -196,9 +196,9 @@ body {
   .fs-xl {
     font-size: 18px;
   }
-  .fs-xxl {
-    font-size: 19px;
-  }
+  // .fs-xxl {
+  //   font-size: 19px;
+  // }
   .fs-xxxl {
     font-size: 26px;
   }
@@ -237,9 +237,9 @@ body {
   .fs-xl {
     font-size: 18px;
   }
-  .fs-xxl {
-    font-size: 19px;
-  }
+  // .fs-xxl {
+  //   font-size: 19px;
+  // }
   .fs-xxxl {
     font-size: 26px;
   }
@@ -284,9 +284,9 @@ body {
   .fs-xl {
     font-size: 18px;
   }
-  .fs-xxl {
-    font-size: 19px;
-  }
+  // .fs-xxl {
+  //   font-size: 19px;
+  // }
   .fs-xxxl {
     font-size: 26px;
   }
@@ -745,8 +745,7 @@ input:active {
 }
 
 .happy-text {
-  font-size: 18px;
-  color: $mediumgrey;
+  @include typography-content('bodymd', --alloy-alias-color-graphic-strong);
 }
 
 .unhappy-text {
@@ -1582,14 +1581,15 @@ $typeahead-z: var(--typeahead-z);
   background-color: var(--alloy-comp-color-table-background-default);
 
   thead tr th {
-    @include typography-content('supportlabelsm',--alloy-alias-color-text-strong);
-    @include border(--alloy-comp-color-table-border-light,'');
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @include border(--alloy-comp-color-table-border-light, '');
     background-color: var(--alloy-comp-color-table-background-subtle);
   }
 
-  tbody tr, .p-treenode-content.p-treenode-selectable {
-    @include typography-content('bodymd',--alloy-alias-color-text-default);
-    @include border(--alloy-comp-color-table-border-default,'bottom');
+  tbody tr,
+  .p-treenode-content.p-treenode-selectable {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    @include border(--alloy-comp-color-table-border-default, 'bottom');
     background-color: var(--alloy-comp-color-table-background-default);
 
     &:hover {
@@ -1611,13 +1611,13 @@ $typeahead-z: var(--typeahead-z);
 }
 
 .page-title {
-  @include typography-content('headingmd',--alloy-alias-color-text-strong);
+  @include typography-content('headingmd', --alloy-alias-color-text-strong);
 }
 
 .pt-explorer-tree-header {
-  @include typography-content('headingmd',--alloy-alias-color-text-default);
+  @include typography-content('headingmd', --alloy-alias-color-text-default);
   @include border(--alloy-comp-color-table-border-default, 'bottom');
-  @include border (--alloy-comp-color-table-border-default, 'right');
+  @include border(--alloy-comp-color-table-border-default, 'right');
   background-color: var(--alloy-comp-color-table-background-default);
 }
 
