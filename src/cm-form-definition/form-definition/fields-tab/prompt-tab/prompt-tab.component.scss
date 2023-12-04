@@ -1,3 +1,9 @@
+@import 'src/cm-app/variables.scss';
+
+::ng-deep .new-comment-non-secure iframe {
+  min-width: 10px !important ;
+  cursor: pointer !important;
+}
 td {
   padding: 5px;
 }
@@ -20,7 +26,7 @@ td {
 .inputstyle {
   font-size: 0.875rem;
   border-radius: 0.125rem !important;
-  color: var(--alloy-alias-color-status-draft-strong);
+  color: var(--alloy-alias-color-status-draft-strong) !important;
   height: 2.125rem;
   box-shadow: none;
   display: block;

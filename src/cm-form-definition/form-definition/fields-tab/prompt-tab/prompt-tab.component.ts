@@ -19,7 +19,9 @@ export class PromptTabComponent implements OnInit {
   @Input() definitionGridData: FormGroup;
   constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.promptDisabled(this.definitionGridData?.value?.promptEnabled);
+  }
 
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
@@ -32,7 +34,7 @@ export class PromptTabComponent implements OnInit {
     this.charCounter = $event;
   }
   promptDisabled($event) {
-    if ($event?.target?.checked) {
+    if ($event) {
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
