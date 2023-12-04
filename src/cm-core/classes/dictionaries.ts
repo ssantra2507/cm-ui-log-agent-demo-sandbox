@@ -837,3 +837,6 @@ export class DictionaryColumn {
   field: string;
   width?: number;
 }
+export enum DictionaryConfigs {
+  MaxToReturn = 21,
+}

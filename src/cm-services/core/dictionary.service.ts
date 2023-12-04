@@ -44,7 +44,7 @@ export class DictionaryService {
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
     let body = {
       DictNum: dictNum,
-      ShowDeactivatedTerms: false,
+      ShowDeactivatedTerms: addlParameters?.ShowDeactivatedTerms,
       DisplayFields: DictDisplayFields.DefaultValue,
       SortColumnDirection: SortColumnDirection.Ascending,
       MaxToReturn: this.authenticationService.Config.DictLookupMaxToReturn,
