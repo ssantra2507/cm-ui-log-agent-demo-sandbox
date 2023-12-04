@@ -40,6 +40,25 @@ export class FieldTabService {
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
       Mandatory: new FormControl(false),
+      PromptAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      DataEntryPrompt: new FormControl('', {
+        validators: [Validators.maxLength(32500)],
+      }),
+      PromptID: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(7),
+          Validators.minLength(1),
+        ],
+      }),
+      CriteriaInstructions: new FormControl('', {
+        validators: [Validators.maxLength(32500)],
+      }),
+      promptEnabled: new FormControl(''),
       contextVisible: new FormControl(false),
     });
   }

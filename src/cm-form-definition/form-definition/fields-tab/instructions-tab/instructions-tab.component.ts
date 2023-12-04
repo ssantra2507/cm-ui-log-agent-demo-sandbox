@@ -1,29 +1,27 @@
-import { ChangeDetectorRef, Component, OnInit, OnChanges, SimpleChanges } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { ChangeDetectorRef, Component, OnInit, Input } from '@angular/core';
+import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-instructions-tab',
   templateUrl: './instructions-tab.component.html',
   styleUrls: ['./instructions-tab.component.scss'],
 })
-export class InstructionsTabComponent
-  extends MidasTabPushComponent<FocusCriteriaDefnCriteria>
-  implements OnInit, OnChanges
-{
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
-    super(modalService, cdRef);
-  }
+export class InstructionsTabComponent implements OnInit {
+  private maxlen: number = 32500;
 
-  ngOnInit(): void {
-    this.theForm.addControl('instruction', new FormControl(''));
-  }
+  public charCounter: string = `0/${this.maxlen} characters`;
+  @Input() definitionGridData: FormGroup;
+  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theModel && this.theModel) {
-      this.addControllerToGroup('instruction', this.theModel.CriteriaInstructions);
-    }
+  ngOnInit(): void {}
+
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
+  }
+  updateCharCount($event) {
+    this.charCounter = $event;
   }
 }

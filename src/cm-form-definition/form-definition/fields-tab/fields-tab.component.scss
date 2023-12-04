@@ -52,6 +52,9 @@ input[type='checkbox']:disabled {
 #tblFieldsTab .p-datatable-tbody > tr {
   position: relative;
 }
+#tblFieldsTab .p-datatable-thead {
+  padding: 0px;
+}
 #tblFieldsTab .p-datatable-tbody > tr > td,
 .rt_disable_container {
   overflow: hidden !important;
@@ -492,7 +495,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   border-bottom: none !important;
 }
 .tab-height {
-  height: 310px;
+  min-height: 19.375rem;
 }
 
 .tab-div {

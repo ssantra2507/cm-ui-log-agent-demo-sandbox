@@ -1,6 +1,7 @@
 /* You can add global styles to this file, and also import other style files */
 $popover-arrow-outer-color: #000000;
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 // Fonts
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
@@ -50,6 +51,28 @@ $input-border-color: $mediumgrey;
 @import 'node_modules/ngx-toastr/toastr.css';
 
 // Standard Styles for the application below this point.
+
+@mixin typography-content($size, $fontColor) {
+  font-family: var(--alloy-alias-type-#{$size}-font);
+  font-size: var(--alloy-alias-type-#{$size}-size);
+  line-height: var(--alloy-alias-type-#{$size}-height);
+  letter-spacing: var(--alloy-alias-type-#{$size}-spacing);
+  font-weight: var(--alloy-alias-type-#{$size}-weight);
+  @if $fontColor {color: var($fontColor);}
+  @else {color: var(--alloy-alias-color-text-default);}
+}
+
+
+@mixin border($token-value, $placement) {
+  @if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
+  @else if($placement == 'y') {border-top: 1px solid var($token-value);border-bottom: 1px solid var($token-value);}
+  @else if($placement != ''){
+    border-#{$placement}: 1px solid var($token-value);
+  }
+  @else{
+    border: 1px solid var($token-value);
+  }
+}
 
 // Support minimum width equal to a tablet's smallest width.  This will keep windows browsers from shrinking the resolution so small that they can't see anything.
 // for Phone, need to update to:  min-width:320px;
@@ -1326,6 +1349,7 @@ body.sidebar-is-open .reviewer-dictionary {
 
 .alloyheader {
   background-color: $alloy-header-background;
+  padding-left: 12px !important;
 }
 
 .alloy-dark-icon {
@@ -1596,6 +1620,57 @@ $typeahead-z: var(--typeahead-z);
   font-style: normal;
   font-weight: 400;
   line-height: 16px; /* 133.333% */
+}
+
+.color-table {
+  background-color: var(--alloy-comp-color-table-background-default);
+
+  thead tr th {
+    @include typography-content('supportlabelsm',--alloy-alias-color-text-strong);
+    @include border(--alloy-comp-color-table-border-light,'');
+    background-color: var(--alloy-comp-color-table-background-subtle);
+  }
+
+  tbody tr, .p-treenode-content.p-treenode-selectable {
+    @include typography-content('bodymd',--alloy-alias-color-text-default);
+    @include border(--alloy-comp-color-table-border-default,'bottom');
+    background-color: var(--alloy-comp-color-table-background-default);
+
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+}
+
+.pt-12px {
+  padding-top: 0.75 * symplr-tools.get-spacing('sm') !important;
+}
+
+.shift-right .p-treenode-content .p-treenode-label span {
+  padding-left: 1.1rem;
+}
+
+.p-datatable {
+  background-color: var(--alloy-comp-color-table-background-default);
+}
+
+.page-title {
+  @include typography-content('headingmd',--alloy-alias-color-text-strong);
+}
+
+.pt-explorer-tree-header {
+  @include typography-content('headingmd',--alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
+  @include border (--alloy-comp-color-table-border-default, 'right');
+  background-color: var(--alloy-comp-color-table-background-default);
+}
+
+// Note: This will possibly be removed once alloy icons are implemented
+body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon {
+  font-size: var(--alloy-alias-type-headingsm-size);
+  line-height: var(--alloy-alias-type-headingsm-height);
+  vertical-align: middle;
+  display: inline-block;
 }
 
 #description > div > .form-icon-field,

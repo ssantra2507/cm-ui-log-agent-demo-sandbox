@@ -36,14 +36,12 @@
     <div class="grid col-12">
       <sympl-tabs #responseTypeTabs>
         <sympl-tab *ngFor="let tabItem of tabSetConfig" name="{{ tabItem.tabTitle }}" [ngSwitch]="tabItem.tabTitle">
-          <p class="pt-3 px-3">{{ tabItem.tabTitle }}</p>
+          <p class="pt-3 pl-26">{{ tabItem.tabTitle }}</p>
           <div *ngSwitchCase="'Instructions'">
-            <label for="Instructions"></label>
-            <textarea class="form-control customize-textarea" id="InstructionsTextarea" rows="4"></textarea>
+            <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
           </div>
           <div *ngSwitchCase="'Prompt'">
-            <label for="Prompt"></label>
-            <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
+            <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
           </div>
           <div *ngSwitchCase="'Layout'">
             <label for="Layout"></label>

@@ -78,6 +78,7 @@
                 lookuptitle="Form Designer"
                 filter="{{ filterparam }}"
                 [filterParameter]="cmFunction?.FunctionCode === 'FD' ? userFocusPermissions : userRemotePermissions"
+                [showDeactivate]="true"
                 fieldLabelText="{{ title }}"
                 autofocus="autofocus"
               ></cm-dictionary>

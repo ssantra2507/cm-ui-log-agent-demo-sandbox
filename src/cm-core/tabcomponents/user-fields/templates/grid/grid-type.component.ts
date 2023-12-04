@@ -6,6 +6,7 @@ import {
   UntypedFormControl,
   UntypedFormGroup,
 } from '@angular/forms';
+import { DomSanitizer } from '@angular/platform-browser';
 import { FieldArrayType, FormlyFieldConfig } from '@ngx-formly/core';
 import { ColumnMode, TableColumn } from '@swimlane/ngx-datatable';
 import { filter } from 'rxjs/operators';
@@ -55,7 +56,7 @@ enum minWidth {
       <p class="text-center">
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span
-          [innerHTML]="this.fieldData.field?.Prompt ? this.fieldData.field.Prompt : this.field.templateOptions.label"
+          [innerHTML]="this.fieldData.field?.Prompt ? sanitizeHtml(this.fieldData?.field?.Prompt) : this.field.templateOptions.label"
         ></span>
       </p>
     </div>
@@ -69,7 +70,7 @@ enum minWidth {
         [columns]="to.columns"
         [columnMode]="ColumnMode.standard"
         [rowHeight]="to.rowHeight"
-        [headerHeight]="50"
+        [headerHeight]="'100%'"
         [footerHeight]="to.footerHeight"
         [limit]="to.limit"
         [scrollbarH]="to.scrollbarH"
@@ -93,7 +94,7 @@ enum minWidth {
                 class="column-caption-text two-line-wrap"
                 [tooltip]="col?.name"
                 container="body"
-                [innerText]="col?.name"
+                [innerHTML]="sanitizeHtml(col?.name)"
               ></div>
               <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
             </div>
@@ -324,7 +325,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   constructor(
     private ruleService: RulesService,
     public utils: Utilities,
-    protected fieldRulesService: FieldRulesService
+    protected fieldRulesService: FieldRulesService,
+    private sanitizer: DomSanitizer
   ) {
     super();
   }
@@ -961,5 +963,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         this.gridMandatoryFields?.set(k, v);
       }
     });
+  }
+
+  sanitizeHtml(data: string) {
+    return this.sanitizer.bypassSecurityTrustHtml(data)
   }
 }
