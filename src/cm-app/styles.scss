@@ -204,7 +204,7 @@ button:disabled {
 // Link color (default)
 body a,
 body a:hover {
-  color: $conduentblue;
+  color: var(--alloy-comp-color-action-link-text-default);
 }
 
 // Circle Buttons
