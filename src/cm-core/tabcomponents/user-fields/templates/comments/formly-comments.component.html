@@ -48,8 +48,8 @@
     </div>
     <div
       *ngIf="
-        (!fieldData.inGrid && !this.fieldData?.field?.Column) ||
-        (this.fieldData?.field?.Column && fieldData.rulesDisplayData.length)
+        (!fieldData?.inGrid && !this.fieldData?.field?.Column) ||
+        (this.fieldData?.field?.Column && fieldData?.rulesDisplayData?.length)
       "
       class="col-3 ps-2"
     >
