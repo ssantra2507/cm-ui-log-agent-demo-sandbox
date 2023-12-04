@@ -43,14 +43,14 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     this.checkMandatoryField();
   }
 
-  checkMandatoryField() {
+  private checkMandatoryField() {
     if (this.isMandatoryFieldDisabled(this.defGridRowData) || this.isReadOnlyDisabled(this.responseType)) {
       this.defGridRowData?.get('Mandatory')?.disable();
     } else {
       this.defGridRowData?.get('Mandatory')?.enable();
     }
   }
-  updateResponseTab() {
+  private updateResponseTab() {
     const responseTypeTab = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     Object.keys(responseTypeTab).forEach((tabKey) => {
       if (tabKey === this.responseType) {
@@ -64,11 +64,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     });
   }
 
-  isMandatoryFieldDisabled(rowData) {
+  public isMandatoryFieldDisabled(rowData) {
     return this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
   }
 
-  isReadOnlyDisabled(resType: string): boolean {
+  public isReadOnlyDisabled(resType: string): boolean {
     let isReadOnlyEnabled: boolean = false;
     isReadOnlyEnabled =
       this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, 'ExcludeFromMandatory');
