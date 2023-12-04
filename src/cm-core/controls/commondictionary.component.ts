@@ -14,7 +14,7 @@ import { DictFilter, DictLookupParameters, DictLookupResults, DictTerm, MidasFun
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { Dictionaries, DictionaryEnum } from '../classes/dictionaries';
+import { Dictionaries, DictionaryEnum, DictionaryConfigs } from '../classes/dictionaries';
 import { getStyledText, Utilities } from '../classes/utilities';
 
 export interface DictTermItem extends DictTerm {
@@ -410,7 +410,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       ...filter,
       ...functionCode,
       ...searchColumn,
-      MaxToReturn: 21,
+      MaxToReturn: DictionaryConfigs?.MaxToReturn,
       ShowDeactivatedTerms: this.showDeactivate,
     };
   }
