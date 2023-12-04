@@ -17,17 +17,11 @@
         [showCounter]="true"
       ></cm-comment>
     </div>
-
-    <div
-      class="col-lg-12 col-md-12 d-flex flex-column pl-3"
-      (mouseenter)="disableTooltip('url', 'customLinkWidth input')"
-      (mouseenter)="disableTooltip('label', 'customLinkLabel input')"
-    >
+    <div class="col-lg-12 col-md-12 d-flex flex-column pl-3">
       <div class="Subheading-head">Custom Link</div>
       <div class="pt-3 Subheading pb-1">URL (must start with https:// or http://)</div>
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
-          appLongPress
           class="customLinkWidth"
           [ngClass]="
             customLinkURL +
@@ -40,16 +34,12 @@
           placeholder="https://www.symplr.com"
           value=""
           (onfocus)="showError = false"
-          (mouseenter)="disableTooltip('url', 'customLinkWidth input')"
-          (mouseleave)="disableTooltip('url', 'customLinkWidth input')"
-          (touchstart)="disableTooltip('url', 'customLinkWidth input')"
           (onblur)="showError = true"
-          [setTooltip]="false"
           maxlength="32767"
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkUrl').getRawValue()"
           containerClass="rdeTooltip"
-          [isDisabled]="this.urlDisabled"
+          [isDisabled]="disableTooltip('url', 'customLinkWidth input')"
         ></cm-text>
         <span
           class="text-invalid-error position-absolute d-flex text-invalid"
@@ -88,20 +78,14 @@
           Label
         </div>
         <cm-text
-          appLongPress
           formControlName="RDESaveLinkLabel"
           label="RDESaveLinkLabel"
           placeholder=""
           value=""
           class="customLinkLabel"
-          [setTooltip]="false"
-          (mouseenter)="disableTooltip('label', 'customLinkLabel input')"
-          (mouseleave)="disableTooltip('label', 'customLinkLabel input')"
-          (touchstart)="disableTooltip('label', 'customLinkLabel input')"
           [readonly]="
             validationError(saveOptionForm?.get('RDESaveLinkUrl')) || saveOptionForm?.get('RDESaveLinkUrl').value === ''
           "
-          [setTooltip]="false"
           [ngClass]="{
             'input-invalid': validationError(saveOptionForm?.get('RDESaveLinkLabel')),
             linkInput: !validationError(saveOptionForm?.get('RDESaveLinkLabel')),
@@ -111,7 +95,7 @@
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkLabel').getRawValue()"
           containerClass="rdeTooltip"
-          [isDisabled]="this.labelDisabled"
+          [isDisabled]="disableTooltip('label', 'customLinkLabel input')"
           [adaptivePosition]="false"
           placement="top"
           [container]="'.customLinkLabel'"

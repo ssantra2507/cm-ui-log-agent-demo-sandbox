@@ -1,4 +1,13 @@
-import { Component, ViewEncapsulation, OnInit, Input, OnChanges, SimpleChanges, ElementRef } from '@angular/core';
+import {
+  Component,
+  ViewEncapsulation,
+  OnInit,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -10,6 +19,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   templateUrl: './rde-save-options-tab.component.html',
   styleUrls: ['./rde-save-options-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   rDESaveButtonDisplay: string;
@@ -31,7 +41,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   checkedCheckbox: boolean;
   urlDisabled: boolean = true;
   labelDisabled: boolean = true;
-  constructor(protected fb: FormBuilder, protected customValidators: CMValidators, public elementRef: ElementRef) {}
+  constructor(protected fb: FormBuilder, protected customValidators: CMValidators, private elementRef: ElementRef) {}
   isIOSDevice = isIOSDevice;
 
   ngOnInit(): void {
@@ -104,10 +114,10 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   disableTooltip(type, selector) {
     let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector('.' + selector);
     if (type === 'url') {
-      this.urlDisabled = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+      return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
     }
     if (type === 'label') {
-      this.labelDisabled = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+      return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
     }
   }
 }
