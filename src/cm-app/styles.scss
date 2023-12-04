@@ -1,6 +1,7 @@
 /* You can add global styles to this file, and also import other style files */
 $popover-arrow-outer-color: #000000;
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 // Fonts
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
@@ -61,15 +62,15 @@ $input-border-color: $mediumgrey;
   @else {color: var(--alloy-alias-color-text-default);}
 }
 
+
 @mixin border($token-value, $placement) {
-  @if($placement == 'top') {border-top: 1px solid var($token-value);}
-  @else if($placement == 'bottom') {border-bottom: 1px solid var($token-value);}
-  @else if($placement == 'left') {border-left: 1px solid var($token-value);}
-  @else if($placement == 'right') {border-right: 1px solid var($token-value);}
-  @else if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
+  @if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
   @else if($placement == 'y') {border-top: 1px solid var($token-value);border-bottom: 1px solid var($token-value);}
-  @else {
-  border: 1px solid var($token-value);
+  @else if($placement != ''){
+    border-#{$placement}: 1px solid var($token-value);
+  }
+  @else{
+    border: 1px solid var($token-value);
   }
 }
 
@@ -1641,7 +1642,7 @@ $typeahead-z: var(--typeahead-z);
 }
 
 .pt-12px {
-  padding-top: 0.75rem !important;
+  padding-top: 0.75 * symplr-tools.get-spacing('sm') !important;
 }
 
 .shift-right .p-treenode-content .p-treenode-label span {

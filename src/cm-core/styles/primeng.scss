@@ -436,7 +436,7 @@ body .p-datatable .p-datatable-summary {
 }
 
 body .p-datatable .p-datatable-tbody > tr > td {
-  padding: 8px;
+  padding: symplr-tools.get-spacing('xs');
 }
 body .p-datatable .p-datatable-tfoot > tr > td {
   padding: 0.571em 0.857em;
