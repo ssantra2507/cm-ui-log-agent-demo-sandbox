@@ -87,6 +87,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public filter: DictFilter;
   /** filter parameter */
   public filterParameter: string;
+  public showDeactivate: boolean = false;
   /** functionCode parameter */
   public functionCode: MidasFunctions;
   /** localDataSearch boolean to tell control to look at local data instead of database data */
@@ -364,6 +365,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     }
     if (this.filterParameter) {
       additionalParameters.FilterParameter = this.filterParameter;
+    }
+    if (this.showDeactivate) {
+      additionalParameters.ShowDeactivatedTerms = this.showDeactivate;
     }
     // This is a Special Case for Focus Lookup (Entry/Inquiry) functionality where  the Dictionary FocusCriteriaDefn
     // is not a true dictionary in Cache, but a global ^MIDPFC (Focus Criteria Definition) and Code is not property for this and Search by Code
