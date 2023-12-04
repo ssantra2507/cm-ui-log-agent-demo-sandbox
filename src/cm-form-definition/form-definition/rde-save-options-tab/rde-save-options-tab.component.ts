@@ -39,8 +39,6 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   constantRDE = constantRDE;
   searchSelectors = [];
   checkedCheckbox: boolean;
-  urlDisabled: boolean = true;
-  labelDisabled: boolean = true;
   constructor(protected fb: FormBuilder, protected customValidators: CMValidators, private elementRef: ElementRef) {}
   isIOSDevice = isIOSDevice;
 
@@ -111,13 +109,8 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     Utilities.refreshKeyotiControls();
   }
 
-  disableTooltip(type, selector) {
+  disableTooltip(selector) {
     let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector('.' + selector);
-    if (type === 'url') {
-      return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
-    }
-    if (type === 'label') {
-      return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
-    }
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }

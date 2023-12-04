@@ -39,7 +39,7 @@
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkUrl').getRawValue()"
           containerClass="rdeTooltip"
-          [isDisabled]="disableTooltip('url', 'customLinkWidth input')"
+          [isDisabled]="disableTooltip('customLinkWidth input')"
         ></cm-text>
         <span
           class="text-invalid-error position-absolute d-flex text-invalid"
@@ -95,7 +95,7 @@
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkLabel').getRawValue()"
           containerClass="rdeTooltip"
-          [isDisabled]="disableTooltip('label', 'customLinkLabel input')"
+          [isDisabled]="disableTooltip('customLinkLabel input')"
           [adaptivePosition]="false"
           placement="top"
           [container]="'.customLinkLabel'"
