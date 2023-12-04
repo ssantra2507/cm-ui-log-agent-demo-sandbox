@@ -38,8 +38,7 @@
         <sympl-tab *ngFor="let tabItem of tabSetConfig" name="{{ tabItem.tabTitle }}" [ngSwitch]="tabItem.tabTitle">
           <p class="pt-3 pl-26">{{ tabItem.tabTitle }}</p>
           <div *ngSwitchCase="'Instructions'">
-            <label for="Instructions"></label>
-            <textarea class="form-control customize-textarea" id="InstructionsTextarea" rows="4"></textarea>
+            <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
           </div>
           <div *ngSwitchCase="'Prompt'">
             <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
