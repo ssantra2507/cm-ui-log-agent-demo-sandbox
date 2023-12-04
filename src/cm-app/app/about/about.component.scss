@@ -1,4 +1,5 @@
 @import 'src/cm-app/variables.scss';
+@import './commonmixins.scss';
 
 .radio-line {
   padding-top: 12px;
@@ -35,6 +36,11 @@
 
 .focus-row {
   padding-bottom: 10px;
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+.focus-row-bold {
+  padding-bottom: 10px;
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
 }
 
 .go-to-form-container {
@@ -87,7 +93,6 @@
   -webkit-hyphens: auto;
   hyphens: auto;
   overflow-y: scroll;
-  font-size: 12px;
   height: 100%;
   width: 100%;
   resize: none;
