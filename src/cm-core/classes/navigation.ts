@@ -180,6 +180,12 @@ export class Navigation {
     globref: string,
     FMDictNo: number
   ): void {
+    if (globref === null && this.functioncode !== MidasFunctions.NAV) {
+      this.toastr.error('', 'Entries available on Desktop Application only', {
+        positionClass: 'toast-top-center',
+      });
+      return;
+    }
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }
