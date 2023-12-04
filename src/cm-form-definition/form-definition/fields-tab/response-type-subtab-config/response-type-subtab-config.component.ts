@@ -40,10 +40,18 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     this.isESD = this.functionCode === MidasFunctions.ESD;
     this.responseType = this.defGridRowData?.get('ResponseValidation')?.get('Name')?.value;
     this.updateResponseTab();
+    this.checkMandatoryField();
   }
 
-  updateResponseTab() {
-    const responseTypeTab = this.formDefinitionService.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
+  private checkMandatoryField() {
+    if (this.isMandatoryFieldDisabled(this.defGridRowData) || this.isReadOnlyDisabled(this.responseType)) {
+      this.defGridRowData?.get('Mandatory')?.disable();
+    } else {
+      this.defGridRowData?.get('Mandatory')?.enable();
+    }
+  }
+  private updateResponseTab() {
+    const responseTypeTab = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     Object.keys(responseTypeTab).forEach((tabKey) => {
       if (tabKey === this.responseType) {
         const headerData = responseTypeTab[tabKey]?.split('|');
@@ -56,11 +64,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     });
   }
 
-  isMandatoryFieldDisabled(rowData) {
-    return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
+  public isMandatoryFieldDisabled(rowData) {
+    return this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
   }
 
-  isReadOnlyDisabled(resType: string): boolean {
+  public isReadOnlyDisabled(resType: string): boolean {
     let isReadOnlyEnabled: boolean = false;
     isReadOnlyEnabled =
       this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, 'ExcludeFromMandatory');
