@@ -275,7 +275,7 @@ xdescribe('FocusRestrictionModalComponent', () => {
     expect(dictLookupSpy).toHaveBeenCalled();
   }))
 
-  xit('should call load documents', () => {
+  it('should call load documents', () => {
     const loadDocService = fixture.debugElement.injector.get(Helper)
     const loadDocSpy = spyOn(loadDocService, 'loadHelpDocument');
 

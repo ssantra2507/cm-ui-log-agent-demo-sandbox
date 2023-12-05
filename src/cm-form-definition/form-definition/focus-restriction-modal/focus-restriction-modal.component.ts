@@ -223,7 +223,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   }
 
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('');
+    this.helpService?.loadHelpDocument('');
   }
   ngDestory() {
     this.modalService.hide();
