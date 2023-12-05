@@ -279,7 +279,7 @@ xdescribe('FocusRestrictionModalComponent', () => {
     const loadDocService = fixture.debugElement.injector.get(Helper)
     const loadDocSpy = spyOn(loadDocService, 'loadHelpDocument');
 
-    component.loadHelpDocument();
+    component.helpIconClick();
 
     expect(loadDocSpy).toHaveBeenCalled();
   })

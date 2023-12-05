@@ -222,7 +222,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
-  public loadHelpDocument(): void {
+  public helpIconClick(): void {
     this.helpService?.loadHelpDocument('');
   }
   ngDestory() {
