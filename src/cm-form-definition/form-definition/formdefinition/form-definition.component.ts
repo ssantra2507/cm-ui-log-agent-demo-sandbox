@@ -932,4 +932,5 @@ export class FormDefinitionComponent
       });
     }
   }
+  addRemoteData() {}
 }
