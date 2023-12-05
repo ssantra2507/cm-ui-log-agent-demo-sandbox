@@ -8,6 +8,7 @@
         (changed)="checkSpelling()"
         class="bg-white form-area br-1 px-0 p-relative col-lg-6 cursor-pointer cm_dataEntryPrompt"
         id="cm_dataEntryPrompt"
+        [ngClass]="definitionGridData?.get('DataEntryPrompt')?.invalid ? 'form-icon-field-invalid' : ''"
         [showCounter]="true"
       ></cm-comment>
     </div>
@@ -41,6 +42,7 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
+            [ngClass]="definitionGridData?.get('PromptID')?.invalid ? 'field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
