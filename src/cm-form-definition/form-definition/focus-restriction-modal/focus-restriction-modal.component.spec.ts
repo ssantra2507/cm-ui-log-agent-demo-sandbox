@@ -3,6 +3,7 @@ import { FocusRestrictionModalComponent } from './focus-restriction-modal.compon
 import { DictionaryService } from 'src/cm-services/public-api';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AuthService, CoreService, HelpService } from 'projects/cm-midas-api';
+import { HelpService as Helper } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Idle, IdleExpiry } from '@ng-idle/core';
 import { Keepalive } from '@ng-idle/keepalive';
@@ -49,6 +50,7 @@ xdescribe('FocusRestrictionModalComponent', () => {
         CMValidators,
         CoreService,
         HelpService,
+        Helper,
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
@@ -272,4 +274,13 @@ xdescribe('FocusRestrictionModalComponent', () => {
     expect(buildQuerySpy).toHaveBeenCalled();
     expect(dictLookupSpy).toHaveBeenCalled();
   }))
+
+  xit('should call load documents', () => {
+    const loadDocService = fixture.debugElement.injector.get(Helper)
+    const loadDocSpy = spyOn(loadDocService, 'loadHelpDocument');
+
+    component.loadHelpDocument();
+
+    expect(loadDocSpy).toHaveBeenCalled();
+  })
 });
