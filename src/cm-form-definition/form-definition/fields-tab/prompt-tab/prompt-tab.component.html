@@ -41,6 +41,7 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
+            [ngClass]="definitionGridData?.get('PromptID')?.invalid ? 'field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
