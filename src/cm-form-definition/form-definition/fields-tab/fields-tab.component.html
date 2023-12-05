@@ -156,7 +156,7 @@
                             ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                             : 'Response type'
                         "
-                        (onChange)="responseTypeChange(definitionGridData)"
+                        (onChange)="responseTypeChange(definitionGridData, index)"
                         [disabled]="isResponseTypeDisabled(definitionGridData)"
                         (onFocus)="
                           getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
