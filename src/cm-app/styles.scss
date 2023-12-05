@@ -64,7 +64,7 @@ body {
   min-height: -webkit-fill-available;
   @include commonStyles(
     background var(--alloy-alias-color-background-default),
-    font-family var(--alloy-alias-type-bodylg-font)
+    font-family var(--alloy-alias-type-bodylg-font) font-family var(--alloy-alias-type-bodylg-font)
   );
 }
 
@@ -88,41 +88,6 @@ body {
   }
 }
 
-// Extra small devices (portrait phones, less than 576px)
-// No media query since this is the default in Bootstrap
-.fs-xs {
-  font-size: 10px;
-}
-.fs-sm {
-  font-size: 11px;
-}
-.fs-md {
-  font-size: 12px;
-}
-.fs-lg {
-  font-size: 14px;
-}
-.fs-xl {
-  font-size: 18px;
-}
-// .fs-xxl {
-//   font-size: 19px;
-// }
-.fs-xxxl {
-  font-size: 26px;
-}
-
-// fa styles refer to the sizes for font-awesome.
-.fa-sm {
-  font-size: 12px;
-}
-.fa-md {
-  font-size: 16px;
-}
-.fa-lg {
-  font-size: 37px;
-}
-
 // Pending user story to handle sizing for entire application.
 .worklist-label {
   font-size: 12px;
@@ -134,36 +99,6 @@ body {
 
 // Small devices (landscape phones, 576px and up)
 @media (min-width: 576px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  // .fs-xxl {
-  //   font-size: 19px;
-  // }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 12px;
@@ -181,36 +116,6 @@ body {
 
 // Medium devices (tablets, 768px and up)
 @media (min-width: 768px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  // .fs-xxl {
-  //   font-size: 19px;
-  // }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 12px;
@@ -222,36 +127,6 @@ body {
 
 // Large devices (desktops, 992px and up)
 @media (min-width: 992px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  // .fs-xxl {
-  //   font-size: 19px;
-  // }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 14px;
@@ -269,36 +144,6 @@ body {
 
 // Extra large devices (large desktops, 1200px and up)
 @media (min-width: 1200px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  // .fs-xxl {
-  //   font-size: 19px;
-  // }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 16px;
@@ -359,7 +204,7 @@ button:disabled {
 // Link color (default)
 body a,
 body a:hover {
-  color: $conduentblue;
+  color: var(--alloy-comp-color-action-link-text-default);
 }
 
 // Circle Buttons
@@ -1437,6 +1282,10 @@ body .p-dropdown .p-dropdown-trigger {
 
 .sympl-list-item-disabled .sympl-list-item-text {
   color: var(--almostBlack-tint-75) !important;
+}
+
+textarea {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .textarea-comment {
