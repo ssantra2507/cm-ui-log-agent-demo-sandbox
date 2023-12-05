@@ -2,6 +2,7 @@ import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy }
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { debounceTime, switchMap } from 'rxjs';
 import { DictionaryObject } from 'src/cm-model/form-definition';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -42,7 +43,8 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private helpService: HelpService,
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -220,6 +222,9 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
+  public helpIconClick(): void {
+    this.helpService?.loadHelpDocument('');
+  }
   ngDestory() {
     this.modalService.hide();
   }
