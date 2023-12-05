@@ -64,7 +64,7 @@ body {
   min-height: -webkit-fill-available;
   @include commonStyles(
     background var(--alloy-alias-color-background-default),
-    font-family var(--alloy-alias-type-bodylg-font) font-family var(--alloy-alias-type-bodylg-font)
+    font-family var(--alloy-alias-type-bodylg-font)
   );
 }
 
