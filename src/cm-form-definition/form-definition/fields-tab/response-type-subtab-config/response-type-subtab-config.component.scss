@@ -142,7 +142,7 @@ div#cm_dataEntryPrompt,
   cursor: pointer !important;
   ::-webkit-scrollbar {
     width: 0.625rem;
-    background-color: #ffffff;
+    background-color: var(--alloy-alias-color-background-light);
     border-radius: 0.25em;
   }
   ::-webkit-scrollbar-thumb {
