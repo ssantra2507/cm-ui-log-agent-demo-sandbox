@@ -222,7 +222,6 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
-  /** Loads Help Documentation*/
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('');
   }
