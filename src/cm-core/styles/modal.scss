@@ -15,7 +15,7 @@
 .modal-header {
   @include typography-content('headingmd', --alloy-alias-color-text-strong);
   display: block;
-  padding: 10px;
+  padding: 0.625 * symplr-tools.get-spacing('sm');
 }
 .modal-header .modal-subtitle {
   margin-top: 6px;
