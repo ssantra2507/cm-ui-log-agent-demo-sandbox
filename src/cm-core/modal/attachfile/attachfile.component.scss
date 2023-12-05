@@ -1,6 +1,9 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-
+@import './commonmixins.scss';
+#AttachContainer {
+  overflow-y: hidden;
+}
 .display-box {
   width: 100%;
   height: calc(100% - 135px);
@@ -55,4 +58,18 @@
 }
 .obj-fit-contain {
   object-fit: contain !important;
+}
+.attached-file-name {
+  white-space: nowrap;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @include typography-content('bodymd', --alloy-comp-color-table-text-default);
+}
+
+.file-format {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+}
+.attached-file {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }

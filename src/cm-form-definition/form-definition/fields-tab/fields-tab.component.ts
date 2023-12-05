@@ -331,7 +331,7 @@ export class FieldsTabComponent
     const formattedCount = String(count).padStart(2, '0');
     copyrow = `${rowName} ${formattedCount}`;
     this.fieldsTab?.controls[nextIndex]?.get('Criteria')?.setValue(copyrow);
-    this.updateFieldMemberOfListData(copyrow);
+    this.updateFieldMemberOfListData(originalRow);
   }
 
   removeRow(rowIndex, selectedRowData) {

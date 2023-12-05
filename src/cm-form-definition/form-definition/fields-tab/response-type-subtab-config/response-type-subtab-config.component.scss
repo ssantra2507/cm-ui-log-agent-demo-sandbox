@@ -109,6 +109,12 @@
   height: 2.125rem;
   border-radius: 0.125rem;
 }
+.inputstyle.field-invalid {
+  input {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+}
+
 .pl-l59 {
   padding-left: 1.59rem !important;
 }

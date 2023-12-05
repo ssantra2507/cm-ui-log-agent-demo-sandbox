@@ -1,5 +1,5 @@
 @import 'src/cm-app/variables.scss';
-
+@import './commonmixins.scss';
 @media print {
   .modal-dialog {
     display: none !important;
@@ -14,7 +14,8 @@
 }
 .modal-header {
   @include typography-content('headingmd', --alloy-alias-color-text-strong);
-  padding: 10px;
+  display: block;
+  padding: 0.625 * symplr-tools.get-spacing('sm');
 }
 .modal-header .modal-subtitle {
   margin-top: 6px;
