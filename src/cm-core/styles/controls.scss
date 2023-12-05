@@ -2,7 +2,6 @@
 
 textarea:disabled,
 textarea[readonly] {
-  color: $lightgrey !important;
   cursor: default;
   background-color: $whiteback !important;
   border: 1px solid $mediumgrey !important;
