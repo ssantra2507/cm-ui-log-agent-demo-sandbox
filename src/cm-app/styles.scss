@@ -590,8 +590,7 @@ input:active {
 }
 
 .happy-text {
-  font-size: 18px;
-  color: $mediumgrey;
+  @include typography-content('bodymd', --alloy-alias-color-graphic-strong);
 }
 
 .unhappy-text {
