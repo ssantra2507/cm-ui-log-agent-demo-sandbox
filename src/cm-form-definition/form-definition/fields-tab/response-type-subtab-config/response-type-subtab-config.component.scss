@@ -1,8 +1,5 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-::ng-deep .new-comment-non-secure iframe {
-  min-width: 10px !important ;
-}
 
 .fieldTab-custom-checkbox-style {
   .checkboxinput .checkbox:after {
