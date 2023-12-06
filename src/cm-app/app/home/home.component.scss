@@ -1,6 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-
+@import './../../commonmixins.scss';
 .home-container {
   height: 100%;
   overflow-x: auto;
@@ -8,12 +8,6 @@
   padding-bottom: 0px;
   padding-top: 0px;
   padding-left: 15px;
-}
-
-.cellitem {
-  border: lightgrey;
-  border-width: 1px;
-  border-style: solid;
 }
 
 .dashboard-button {
@@ -37,4 +31,110 @@
 }
 .min-h-400-px {
   min-height: 400px;
+}
+.card{
+  @include commonStyles(
+    background-color var(--alloy-alias-color-background-light),
+  );
+  @include htmlBorderStyles(
+    border-radius 4px,
+    border 1px solid var(--alias-border-subtle, #C0C7CF)
+  );
+  box-shadow: 0px 0px 8px 0px rgba(41, 46, 53, 0.15);
+}
+.card-title{
+  @include commonStyles(
+    font-size var(--alloy-alias-type-bodyxlbold-size),
+    color var(--alloy-alias-color-text-default),
+    font-family var(--alloy-alias-type-bodyxlbold-font),
+    font-weight var(--alloy-alias-type-bodyxlbold-weight),
+    line-height var(--alloy-alias-type-bodyxlbold-height),
+    letter-spacing var(--alloy-alias-type-bodyxlbold-spacing)
+  );
+}
+.card-subtitle{
+  @include commonStyles(
+    font-size var(--alloy-alias-type-bodylg-size), 
+    color var(--alloy-alias-color-text-default),
+    font-family var(--alloy-alias-type-bodylg-font),
+    font-weight var(--alloy-alias-type-bodylg-weight),
+    line-height var(--alloy-alias-type-bodylg-height),
+    letter-spacing var(--alloy-alias-type-bodylg-spacing)
+  );
+}
+
+.msg-subject{
+  @include commonStyles(
+    font-family var(--alloy-alias-type-bodylgbold-font),
+    font-size var(--alloy-alias-type-bodylgbold-size),
+    font-weight var(--alloy-alias-type-bodylgbold-weight),
+    letter-spacing var(--alloy-alias-type-bodylgbold-spacing),
+    line-height var(--alloy-alias-type-bodylgbold-height),
+    color var(--alloy-alias-color-text-default)
+  );
+}
+.msg-content{
+  @include commonStyles(
+    font-family var(--alloy-alias-type-bodysm-font),
+    font-size var(--alloy-alias-type-bodysm-size),
+    font-weight var(--alloy-alias-type-bodysm-weight),
+    letter-spacing var(--alloy-alias-type-bodysm-spacing),
+    line-height var(--alloy-alias-type-bodysm-height),
+    color var(--alloy-alias-color-text-default)
+  );
+}
+.time-stamp{
+  @include commonStyles(
+    font-family var(--alloy-alias-type-bodysm-font),
+    font-size var(--alloy-alias-type-bodysm-size),
+    font-weight var(--alloy-alias-type-bodysm-weight),
+    letter-spacing var(--alloy-alias-type-bodysm-spacing),
+    line-height var(--alloy-alias-type-bodysm-height),
+    color var(--alloy-alias-color-text-midtone)
+  );
+}
+.pubdate{
+  @extend .time-stamp;
+}
+.rssfeedcontents{
+  .card-title {
+    & + p{
+      @extend .card-subtitle;
+    }
+    & + p + div{
+      @include commonStyles(
+        font-family var(--alloy-alias-type-bodymd-font),
+        font-size var(--alloy-alias-type-bodymd-size),
+        font-weight var(--alloy-alias-type-bodymd-weight),
+        letter-spacing var(--alloy-alias-type-bodymd-spacing),
+        line-height var(--alloy-alias-type-bodymd-height),
+        color var(--alloy-alias-color-text-default)
+      );
+    }
+  }
+}
+.rssfeedcontents > div > a{
+  @include commonStyles(
+    font-family var(--alloy-alias-type-bodymdlink-font),
+    font-size var(--alloy-alias-type-bodymdlink-size),
+    font-weight var(--alloy-alias-type-bodymdlink-weight),
+    letter-spacing var(--alloy-alias-type-bodymdlink-spacing),
+    line-height var(--alloy-alias-type-bodymdlink-height),
+    color var(--alloy-comp-color-action-link-text-default),
+    text-decoration var(--alloy-alias-type-bodymdlink-decoration)
+  );
+}
+.rssfeedcontents{
+  .feeddescription{
+    @extend .msg-content;
+    @include padding-marginStyles(
+      margin-bottom 10px
+    );
+  }
+  hr{
+    @include commonStyles(
+      color var(--alloy-alias-color-border-subtle),
+      opacity 1
+    );
+  }
 }

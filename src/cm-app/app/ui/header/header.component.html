@@ -7,26 +7,17 @@
       <span>
         <img class="symplr-header-logo" [src]="getpath()" alt="Symplr" />
       </span>
-      <a (click)="this.appTitleClicked($event)" class="d-lg-inline d-xl-inline fs-lg app-title header-text">
-        <span> MIDAS </span>
-        <span class="fw-bold">
-          {{
-            this.authenticationService.isAppModeRDE()
-              ? 'REMOTE DATA ENTRY'
-              : this.authenticationService.isAppModeFOCUSRDE()
-              ? 'FOCUS STUDY'
-              : 'CARE MANAGEMENT'
-          }}
-        </span>
-      </a>
     </span>
     <span class="divider-vertical"></span>
   </p-menubar>
 
-  <!-- MegaMenu Template -->
-  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuItems"></p-megaMenu>
   <!-- Menu Bar Items (Center) -->
   <p-menubar *ngIf="this.authenticationService.isAppModeCM()" [model]="menuItemsCenter"></p-menubar>
+
+  <!-- MegaMenu Templates -->
+  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuItems"></p-megaMenu>
+  <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuSMItems"></p-megaMenu>
+
   <!-- Menu Bar Items (Right) -->
   <div class="right-container">
     <p-menubar

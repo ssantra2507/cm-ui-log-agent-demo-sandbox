@@ -478,172 +478,6 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
-  public static DrugTherapy: CMModuleFunction = {
-    IDEdit: MidasFunctions.DTE,
-    IDView: MidasFunctions.DTI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/drugtherapy/',
-    MidFMNumber: 18,
-    GlobalReference: ['MIDDRUG', 'MIDDRUGE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
-  // public static CriticalCare: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.CE,
-  //   IDView: MidasFunctions.CI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/criticalcare/',
-  //   MidFMNumber: 13,
-  //   GlobalReference: ['MIDCC', 'MIDCCE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Surgery: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.SE,
-  //   IDView: MidasFunctions.SI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/surgery/',
-  //   MidFMNumber: 12,
-  //   GlobalReference: ['MIDSURG', 'MIDSURGE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Neonatal: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.NNE,
-  //   IDView: MidasFunctions.NNI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/neonatal/',
-  //   MidFMNumber: 21,
-  //   GlobalReference: ['MIDNEO', 'MIDNEOE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Obstetrics: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.OBE,
-  //   IDView: MidasFunctions.OBI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/obstetrics/',
-  //   MidFMNumber: 20,
-  //   GlobalReference: ['MIDOB', 'MIDOBE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static InfectionControl: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.IE,
-  //   IDView: MidasFunctions.II,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/infectioncontrol/infectioncontrol/',
-  //   MidFMNumber: 14,
-  //   GlobalReference: ['MIDINF', 'MIDINFE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Microbiology: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.MICE,
-  //   IDView: MidasFunctions.MICI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/infectioncontrol/microbiology/',
-  //   MidFMNumber: 25,
-  //   GlobalReference: ['MIDMICR', 'MIDMICRE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static ConcurrentReview: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.URE,
-  //   IDView: MidasFunctions.URI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/casemanagement/concurrentreview/',
-  //   MidFMNumber: 34,
-  //   GlobalReference: ['MIDUR', 'MIDURE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
 }
 
 /** Reference Class for all Care Management Functions */
@@ -807,7 +641,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDR,
-      DisplayName: 'Risk',
+      DisplayName: 'RDE Definition - Risk',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -815,7 +649,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Patient Relations',
+      DisplayName: 'RDE Definition - Patient Relations',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -823,7 +657,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
-      DisplayName: 'Employee Health',
+      DisplayName: 'RDE Definition - Employee Health',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -1188,173 +1022,35 @@ export class CareManagementFunctions {
     return result;
   }
 
-  /** Navigation Menu for Application Header Entry Dropdown
-   * Entries with no submenues loaded from functionList
+  /** MegaMenu System Management Navigation Menu for Application Header Function Dropdown
    * @return JSON Array of Navigation Menu with no permissions filters
    */
-  public getEntryNavigationMenu(): CMFunction[] {
-    let result = [
-      {
-        DisplayCode: 'RG',
-        FunctionCode: MidasFunctions.REG,
-        DisplayName: 'Registration',
-      },
-      {
-        DisplayCode: 'EN',
-        FunctionCode: MidasFunctions.EE,
-        DisplayName: 'Encounter',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.DC,
-          },
-          {
-            FunctionCode: MidasFunctions.EE,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'QM',
-        FunctionCode: MidasFunctions.QAE,
-        DisplayName: 'Quality Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.QAE,
-          },
-          {
-            FunctionCode: MidasFunctions.QAR,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'RM',
-        FunctionCode: MidasFunctions.RE,
-        DisplayName: 'Risk Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.PRE,
-          },
-          {
-            FunctionCode: MidasFunctions.RE,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.ANGFE,
-      },
-    ];
-
-    for (let cmFunction of result) {
-      this.applyFunctionProperty(cmFunction);
-    }
-
-    return result;
-  }
-
-  /** Navigation Sub Menu for Application Header Form Designer Dropdown's submenu RDE */
-  public getFormDesignerNavigationSubMenu(): CMFunction[] {
+  public getMegaMenuSMNavigationMenu(): CMFunction[] {
     let result = [
       {
         FunctionCode: MidasFunctions.FD,
-        DisplayName: 'Focus Definition',
-        DisplayCode: 'RDEDP',
-      },
-      {
-        DisplayCode: 'ESD',
-        FunctionCode: MidasFunctions.ESD,
-        DisplayName: 'User Fields Definition',
-      },
-      {
-        DisplayCode: 'RDEDR',
-        FunctionCode: MidasFunctions.RDEDR,
-        DisplayName: 'Remote Data Entry Definition',
+        DisplayName: 'Form Designer',
+        icon: 'si-brush',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.RDEDR,
-            DisplayName: 'Risk',
-            DisplayCode: 'RDEDR',
+            FunctionCode: MidasFunctions.FD,
           },
           {
-            DisplayCode: 'RDEDP',
+            FunctionCode: MidasFunctions.ESD,
+          },
+          {
+            FunctionCode: MidasFunctions.RDEDR,
+          },
+          {
             FunctionCode: MidasFunctions.RDEDP,
-            DisplayName: 'Patient Relation',
           },
           {
             FunctionCode: MidasFunctions.RDEEHE,
-            DisplayName: 'Employee Health',
-            DisplayCode: 'RDEEHE',
           },
           {
             FunctionCode: MidasFunctions.RDEP,
-            DisplayName: 'Parameter',
-            DisplayCode: 'RDEP',
           },
         ],
-      },
-    ];
-    for (let cmFunction of result) {
-      this.applyFunctionProperty(cmFunction);
-    }
-    return result;
-  }
-
-  /** Navigation Menu for Application Header Lookup Dropdown
-   * Entries with no submenues loaded from functionList
-   * @return JSON Array of Navigation Menu with no permissions filters
-   */
-  public getLookupNavigationMenu(): CMFunction[] {
-    let result = [
-      {
-        FunctionCode: MidasFunctions.NAV,
-      },
-      /*  {
-        FunctionCode: MidasFunctions.REGI,
-      }, */
-      {
-        DisplayCode: 'RG',
-        FunctionCode: MidasFunctions.REG,
-        DisplayName: 'Registration',
-      },
-      {
-        DisplayCode: 'EN',
-        FunctionCode: MidasFunctions.EI,
-        DisplayName: 'Encounter',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.DI,
-          },
-          {
-            FunctionCode: MidasFunctions.EI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'QM',
-        FunctionCode: MidasFunctions.QAI,
-        DisplayName: 'Quality Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.QAI,
-          },
-          {
-            FunctionCode: MidasFunctions.QARI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'RM',
-        FunctionCode: MidasFunctions.RI,
-        DisplayName: 'Risk Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.PRI,
-          },
-          {
-            FunctionCode: MidasFunctions.RI,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.ANGFI,
       },
     ];
 

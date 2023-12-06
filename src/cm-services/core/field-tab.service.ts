@@ -40,6 +40,26 @@ export class FieldTabService {
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
       Mandatory: new FormControl(false),
+      PromptAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      DataEntryPrompt: new FormControl('', {
+        validators: [Validators.maxLength(32500)],
+      }),
+      PromptID: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(7),
+          Validators.minLength(1),
+        ],
+      }),
+      CriteriaInstructions: new FormControl('', {
+        validators: [Validators.maxLength(32500)],
+      }),
+      promptEnabled: new FormControl(''),
+      contextVisible: new FormControl(false),
     });
   }
 
@@ -113,7 +133,12 @@ export class FieldTabService {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
-  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false, isRDE: boolean = false) {
+  public setDefaultMenuItems(
+    definitionGridData,
+    isInquiryMode: boolean = false,
+    isRDE: boolean = false,
+    isUFD: boolean = false
+  ) {
     return [
       {
         text: 'Copy & paste row',
@@ -123,7 +148,8 @@ export class FieldTabService {
           !isInquiryMode &&
           this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE) &&
           definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
-          definitionGridData.get('Criteria')?.value
+          definitionGridData.get('Criteria')?.value &&
+          !(isUFD && definitionGridData.get('SystemField')?.value)
             ? false
             : true,
       },
@@ -133,7 +159,17 @@ export class FieldTabService {
         key: 'Customize',
         disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
       },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete', disabled: isInquiryMode ? true : false },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+        disabled:
+          isInquiryMode ||
+          (isRDE && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE)) ||
+          (isUFD && definitionGridData.get('SystemField')?.value)
+            ? true
+            : false,
+      },
     ];
   }
 
@@ -149,6 +185,21 @@ export class FieldTabService {
       isRDEForm = false;
     }
     return isRDEForm;
+  }
+
+  public isUFDForm(functionCode: string): boolean {
+    let isUFDForm: boolean = false;
+    if (functionCode === MidasFunctions.ESD) {
+      isUFDForm = true;
+    } else if (
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP ||
+      functionCode === MidasFunctions.FD
+    ) {
+      isUFDForm = false;
+    }
+    return isUFDForm;
   }
 
   /**

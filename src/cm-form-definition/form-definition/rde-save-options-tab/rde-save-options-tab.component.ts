@@ -1,4 +1,13 @@
-import { Component, ViewEncapsulation, OnInit, Input, OnChanges, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  ViewEncapsulation,
+  OnInit,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  ElementRef,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { NgSelectComponent } from '@ng-select/ng-select';
 import { constantRDE } from 'src/cm-core/classes/constant';
@@ -10,6 +19,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
   templateUrl: './rde-save-options-tab.component.html',
   styleUrls: ['./rde-save-options-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   rDESaveButtonDisplay: string;
@@ -29,7 +39,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
   constantRDE = constantRDE;
   searchSelectors = [];
   checkedCheckbox: boolean;
-  constructor(protected fb: FormBuilder, protected customValidators: CMValidators) {}
+  constructor(protected fb: FormBuilder, protected customValidators: CMValidators, private elementRef: ElementRef) {}
   isIOSDevice = isIOSDevice;
 
   ngOnInit(): void {
@@ -47,7 +57,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
         value: 'MakeAnotherEntryCloseRDE',
       },
     ];
-    this.rdeSaveOptions.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
+    this.rdeSaveOptions?.addControl('rdeSaveOptions', new FormGroup(this.saveOptionForm.controls));
     this.classToggleRDE(this.isIOSDevice());
   }
   Closedropdown(select: NgSelectComponent) {
@@ -67,7 +77,7 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes?.theModel) {
-      this.saveOptionForm.patchValue(this.theModel);
+      this.saveOptionForm?.patchValue(this.theModel);
       this.checkedCheckbox = this.theModel?.RDESaveLinkPtName;
       if (this.theModel === undefined) {
         /*Set Default value*/
@@ -89,13 +99,18 @@ export class RdeSaveOptionsTabComponent implements OnInit, OnChanges {
     });
   }
   get rdeSaveOptions() {
-    return this.rdeSaveForm.get('rdeSaveOptions') as FormGroup;
+    return this.rdeSaveForm?.get('rdeSaveOptions') as FormGroup;
   }
 
   checkbox(event) {
-    this.saveOptionForm.get('RDESaveLinkPtName').setValue(event.currentTarget.checked);
+    this.saveOptionForm?.get('RDESaveLinkPtName').setValue(event.currentTarget.checked);
   }
   checkSpelling() {
     Utilities.refreshKeyotiControls();
+  }
+
+  disableTooltip(selector) {
+    let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector('.' + selector);
+    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 }

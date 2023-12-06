@@ -34,8 +34,7 @@
           #ResDictNew
           [isDisabled]="disableTooltip(ResDictNew)"
           containerClass="customTooltip"
-          [tooltip]="this.restricionInnerForm.get('description')?.value"
-          [adaptivePosition]="false"
+          [tooltip]="this.restricionInnerForm?.get('description')?.value"          
           [container]="isTabDevice ? null : 'body'"
         >
           <cm-text
@@ -83,7 +82,6 @@
           [isDisabled]="disableTooltip(ResDictNewCode)"
           containerClass="customTooltip"
           [tooltip]="this.restricionInnerForm.get('code')?.value"
-          [adaptivePosition]="false"
           [container]="isTabDevice ? null : 'body'"
         >
           <cm-text

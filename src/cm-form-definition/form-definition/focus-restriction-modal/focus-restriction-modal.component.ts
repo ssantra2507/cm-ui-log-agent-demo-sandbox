@@ -1,8 +1,10 @@
 import { Component, OnInit, ViewEncapsulation, Output, EventEmitter, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictDisplayFields, DictLookupResults, DictionaryObject } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { debounceTime, switchMap } from 'rxjs';
+import { DictionaryObject } from 'src/cm-model/form-definition';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
@@ -25,7 +27,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
     { option: 'Description', name: 'Description' },
   ];
   public tableHeader: string[];
-  public tableData: DictLookupResults['Results'][];
+  public tableData: DictLookupResults['Results'][] = [];
   public noRecord: string;
   public selectedRowValue;
   public selectedField;
@@ -41,7 +43,8 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private helpService: HelpService,
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -217,5 +220,12 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   disableTooltip(elementRef) {
     let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+  }
+
+  public helpIconClick(): void {
+    this.helpService?.loadHelpDocument('');
+  }
+  ngDestory() {
+    this.modalService.hide();
   }
 }

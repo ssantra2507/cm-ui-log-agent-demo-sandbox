@@ -1,5 +1,5 @@
 @import 'src/cm-app/variables.scss';
-
+@import './commonmixins.scss';
 @media print {
   .modal-dialog {
     display: none !important;
@@ -12,16 +12,11 @@
   justify-content: center;
   align-items: center;
 }
-
 .modal-header {
-  color: $conduentblue;
-  font-weight: bolder;
+  @include typography-content('headingmd', --alloy-alias-color-text-strong);
   display: block;
-  text-align: center;
-  padding: 10px;
-  background-color: #f5f5f7;
+  padding: 0.625 * symplr-tools.get-spacing('sm');
 }
-
 .modal-header .modal-subtitle {
   margin-top: 6px;
   font-weight: normal;
@@ -50,6 +45,7 @@ modal-container .modal-dialog {
   overflow-y: auto;
   min-width: 500px;
   min-height: 490px;
+  background: var(--alloy-alias-color-background-light);
 }
 
 .large-modal-content {

@@ -61,7 +61,7 @@
                           class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
                           *ngIf="authentication"
                         >
-                          Authorization
+                          Authentication
                         </div>
                         <div
                           class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
@@ -101,8 +101,8 @@
           </div>
           <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
             <div class="col-12">
-              <div class="row" [ngClass]="isUserFieldDefinition ? 'pb-3' : 'pb-0'">
-                <div class="col-6 pr-0">
+              <div class="row pb-3">
+                <div class="col-6 pr-0 position-relative">
                   <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
                   <cm-text
                     [placeholder]="'Form name here'"
@@ -114,12 +114,15 @@
                     [readonly]="isEsd"
                     (focusout)="ValidateFormName()"
                     (input)="onFormNameChange($event)"
-                    maxlength="35"
+                    [maxlength]="maxcount"
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
                   ></cm-text>
-                  <span class="text-invalid" *ngIf="theForm?.get('name').invalid">
-                    {{ validationError(theForm?.get('name'), 'Name') }}
+                  <span
+                    class="text-invalid position-absolute"
+                    *ngIf="(!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName"
+                  >
+                    {{ validationError(theForm?.get('name')) }}
                     {{ DuplicateErrorMessage }}
                   </span>
                 </div>
@@ -338,7 +341,6 @@
                   [displayDeactivatedItems]="displayDeactivatedItems"
                   [screenModeValue]="screenMode"
                   [isInquiryMode]="isInquiryMode"
-                  [isLoaded]="theData"
                 ></cm-app-fields-tab>
               </sympl-tab>
               <sympl-tab name="Rules"> Rules </sympl-tab>

@@ -214,16 +214,16 @@ export class FormDefinitionService {
   public getFormDefinitionType(functionCode: string, formResData?) {
     switch (functionCode) {
       case MidasFunctions.RDEDR:
-      case MidasFunctions.RDEDRI: {
+      case 'RDEDRI': {
         this.formDefinitionType = 'Risk';
         break;
       }
       case MidasFunctions.RDEEHE:
-      case MidasFunctions.RDEEHEI: {
+      case 'RDEEHEI': {
         this.formDefinitionType = 'Employee Health';
         break;
       }
-      case MidasFunctions.RDEDPI:
+      case 'RDEDPI':
       case MidasFunctions.RDEDP: {
         this.formDefinitionType = 'Patient Relations';
         break;
@@ -256,19 +256,24 @@ export class FormDefinitionService {
 
   public setHeaderItems(endsWith: boolean, formname: string, functionCode: string) {
     const activationText = endsWith ? 'Activate form' : 'Deactivate form';
+    const items: object[] = [];
     const qualifyingCriteriaItem = {
       text: 'View qualifying criteria',
       icon: 'si-list-checks',
       key: 'View qualifying criteria',
     };
-    return [
-      {
-        text: activationText,
-        icon: endsWith ? 'si-power' : 'si-power-off',
-        key: activationText,
-        disabled: formname === '',
-      },
-      functionCode === 'FD' ? qualifyingCriteriaItem : null,
-    ].filter((item) => item !== null);
+    const activationItem = {
+      text: activationText,
+      icon: endsWith ? 'si-power' : 'si-power-off',
+      key: activationText,
+      disabled: formname === '',
+    };
+    if (functionCode !== 'ESD' && functionCode !== 'ESDI') {
+      items?.push(activationItem);
+    }
+    if (functionCode === 'FD') {
+      items?.push(qualifyingCriteriaItem);
+    }
+    return items;
   }
 }

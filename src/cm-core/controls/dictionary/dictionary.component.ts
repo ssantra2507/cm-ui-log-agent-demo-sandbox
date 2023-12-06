@@ -280,6 +280,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         : this.dictionaryFilter;
 
     const filter = this.filter ? this.filter : null;
+    const showDeactivate = this.showDeactivate ? this.showDeactivate : false;
     const filterParameter = this.filterParameter ? this.filterParameter : null;
     const functionCode = this.functionCode ? this.functionCode : null;
 
@@ -302,6 +303,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         filter,
         filterParameter,
         functionCode,
+        showDeactivate,
       },
       'dictionary-lookup-modal',
       false
@@ -337,8 +339,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
-    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
-      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
+      this.dictionaryDropdownLeftAlignment(
+        '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'
+      );
     } else {
       this.dictionaryDropdownLeftAlignment('0px');
       this.typeAh.updateTypeAheadPosition();

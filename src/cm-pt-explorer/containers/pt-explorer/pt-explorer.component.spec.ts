@@ -37,7 +37,7 @@ class MockAuthenticationService extends AuthenticationService {
   }
 }
 
-class TestingComponent {}
+class TestingComponent { }
 
 describe('PtExplorerComponent', () => {
   let component: PtExplorerComponent;
@@ -535,4 +535,50 @@ describe('PtExplorerComponent', () => {
       expect(component.returnSecurityTooltip(true, true)).toEqual('Read-Only');
     });
   });
+
+  describe('CSS verification', () => {
+    const font_size = {
+      'sm': '12px',
+      'md': '14px',
+      'header': '24px'
+    };
+
+    const color = {
+      'table-bg-header': 'rgb(217, 228, 241)',
+      'table-bg-default': 'rgb(255,255,255)',
+      'table-bg-selected': 'rgb(230, 247, 251)',
+      'table-text': 'rgb(41, 46, 53)',
+      'header-text': 'rgb(45, 68, 96)',
+      'table-border-subtle': 'rgb(192, 199, 207)'
+    };
+
+    it('header should have large text', () => {
+      const header_properties = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.pt-explorer-topbar__title'));
+
+      expect(header_properties.fontSize).toBe(font_size?.header);
+      expect(header_properties.color).toBe(color['header-text']);
+    })
+
+    it('table header should have dark backgound and 12px text', () => {
+      const table_headers = fixture?.debugElement?.nativeElement?.querySelector('.selected_node_header')
+      for (let indx = 0; indx = table_headers?.length; indx++) {
+        let styles = getComputedStyle(table_headers[indx]);
+
+        expect(styles?.fontSize).toBe(font_size['sm']);
+        expect(styles?.color).toBe(color['header-text']);
+        expect(styles?.backgroundColor).toBe(color['table-bg-header']);
+      }
+    })
+
+    it('table data should have light backgound and 14px text', () => {
+      const table_headers = fixture?.debugElement?.nativeElement?.querySelector('.pat-node .p-resizable-column')
+      for (let indx = 0; indx = table_headers?.length; indx++) {
+        let styles = getComputedStyle(table_headers[indx]);
+
+        expect(styles?.fontSize).toBe(font_size['md']);
+        expect(styles?.color).toBe(color['table-text']);
+        expect(styles?.backgroundColor).toBe(color['table-bg-default']);
+      }
+    })
+  })
 });

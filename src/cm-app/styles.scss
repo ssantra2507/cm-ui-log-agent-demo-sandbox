@@ -1,6 +1,7 @@
 /* You can add global styles to this file, and also import other style files */
 $popover-arrow-outer-color: #000000;
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 // Fonts
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
@@ -9,6 +10,7 @@ $popover-arrow-outer-color: #000000;
 
 @import '@symplr-ux/alloy-theme/dist/fonts/lato.css';
 @import '@symplr-ux/alloy-icons/dist/icons.css';
+@import './commonmixins.scss';
 
 // Theme
 $theme-colors: (
@@ -49,8 +51,6 @@ $input-border-color: $mediumgrey;
 // toastr styles
 @import 'node_modules/ngx-toastr/toastr.css';
 
-// Standard Styles for the application below this point.
-
 // Support minimum width equal to a tablet's smallest width.  This will keep windows browsers from shrinking the resolution so small that they can't see anything.
 // for Phone, need to update to:  min-width:320px;
 html {
@@ -62,7 +62,10 @@ body {
   min-height: 100%; /* Fallback for browsers that do not support Custom Properties */
   height: 100%;
   min-height: -webkit-fill-available;
-  font-family: $alloy-font-family;
+  @include commonStyles(
+    background var(--alloy-alias-color-background-default),
+    font-family var(--alloy-alias-type-bodylg-font)
+  );
 }
 
 @-ms-viewport {
@@ -85,41 +88,6 @@ body {
   }
 }
 
-// Extra small devices (portrait phones, less than 576px)
-// No media query since this is the default in Bootstrap
-.fs-xs {
-  font-size: 10px;
-}
-.fs-sm {
-  font-size: 11px;
-}
-.fs-md {
-  font-size: 12px;
-}
-.fs-lg {
-  font-size: 14px;
-}
-.fs-xl {
-  font-size: 18px;
-}
-.fs-xxl {
-  font-size: 19px;
-}
-.fs-xxxl {
-  font-size: 26px;
-}
-
-// fa styles refer to the sizes for font-awesome.
-.fa-sm {
-  font-size: 12px;
-}
-.fa-md {
-  font-size: 16px;
-}
-.fa-lg {
-  font-size: 37px;
-}
-
 // Pending user story to handle sizing for entire application.
 .worklist-label {
   font-size: 12px;
@@ -131,36 +99,6 @@ body {
 
 // Small devices (landscape phones, 576px and up)
 @media (min-width: 576px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  .fs-xxl {
-    font-size: 19px;
-  }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 12px;
@@ -178,36 +116,6 @@ body {
 
 // Medium devices (tablets, 768px and up)
 @media (min-width: 768px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  .fs-xxl {
-    font-size: 19px;
-  }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 12px;
@@ -219,36 +127,6 @@ body {
 
 // Large devices (desktops, 992px and up)
 @media (min-width: 992px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  .fs-xxl {
-    font-size: 19px;
-  }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 14px;
@@ -266,36 +144,6 @@ body {
 
 // Extra large devices (large desktops, 1200px and up)
 @media (min-width: 1200px) {
-  .fs-xs {
-    font-size: 10px;
-  }
-  .fs-sm {
-    font-size: 11px;
-  }
-  .fs-md {
-    font-size: 12px;
-  }
-  .fs-lg {
-    font-size: 14px;
-  }
-  .fs-xl {
-    font-size: 18px;
-  }
-  .fs-xxl {
-    font-size: 19px;
-  }
-  .fs-xxxl {
-    font-size: 26px;
-  }
-  .fa-sm {
-    font-size: 12px;
-  }
-  .fa-md {
-    font-size: 16px;
-  }
-  .fa-lg {
-    font-size: 37px;
-  }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
     font-size: 16px;
@@ -356,7 +204,7 @@ button:disabled {
 // Link color (default)
 body a,
 body a:hover {
-  color: $conduentblue;
+  color: var(--alloy-comp-color-action-link-text-default);
 }
 
 // Circle Buttons
@@ -742,8 +590,7 @@ input:active {
 }
 
 .happy-text {
-  font-size: 18px;
-  color: $mediumgrey;
+  @include typography-content('bodymd', --alloy-alias-color-graphic-strong);
 }
 
 .unhappy-text {
@@ -777,14 +624,6 @@ input:active {
   font-size: 11px;
 }
 
-.rssfeedcontents a {
-  font-weight: 700;
-}
-
-.rssfeedcontents .articletitle {
-  font-size: 14px;
-}
-
 .rssfeedcontents .errordetails {
   margin-top: 15px;
   font-style: italic;
@@ -793,28 +632,12 @@ input:active {
   text-align: center;
 }
 
-.rssfeedcontents .pubdate {
-  font-size: 10px;
-  color: $mediumgrey;
-}
-
-.rssfeedcontents .feeddescription {
-  font-size: 12px;
-  margin-bottom: 10px;
-  color: #555b5a;
-}
-
 .rssfeedcontents .rsswarning {
   background-color: rgba(255, 204, 0, 0.5);
   text-align: center;
   border-radius: 5px;
   line-height: 34px;
 }
-
-.rssfeedcontents .rsstext {
-  color: #555b5a;
-}
-
 .pt-fulldata-popover {
   width: 400px;
 }
@@ -1326,6 +1149,7 @@ body.sidebar-is-open .reviewer-dictionary {
 
 .alloyheader {
   background-color: $alloy-header-background;
+  padding-left: 12px !important;
 }
 
 .alloy-dark-icon {
@@ -1458,6 +1282,10 @@ body .p-dropdown .p-dropdown-trigger {
 
 .sympl-list-item-disabled .sympl-list-item-text {
   color: var(--almostBlack-tint-75) !important;
+}
+
+textarea {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .textarea-comment {
@@ -1596,6 +1424,58 @@ $typeahead-z: var(--typeahead-z);
   font-style: normal;
   font-weight: 400;
   line-height: 16px; /* 133.333% */
+}
+
+.color-table {
+  background-color: var(--alloy-comp-color-table-background-default);
+
+  thead tr th {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @include border(--alloy-comp-color-table-border-light, '');
+    background-color: var(--alloy-comp-color-table-background-subtle);
+  }
+
+  tbody tr,
+  .p-treenode-content.p-treenode-selectable {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    @include border(--alloy-comp-color-table-border-default, 'bottom');
+    background-color: var(--alloy-comp-color-table-background-default);
+
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+}
+
+.pt-12px {
+  padding-top: 0.75 * symplr-tools.get-spacing('sm') !important;
+}
+
+.shift-right .p-treenode-content .p-treenode-label span {
+  padding-left: 1.1rem;
+}
+
+.p-datatable {
+  background-color: var(--alloy-comp-color-table-background-default);
+}
+
+.page-title {
+  @include typography-content('headingmd', --alloy-alias-color-text-strong);
+}
+
+.pt-explorer-tree-header {
+  @include typography-content('headingmd', --alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
+  @include border(--alloy-comp-color-table-border-default, 'right');
+  background-color: var(--alloy-comp-color-table-background-default);
+}
+
+// Note: This will possibly be removed once alloy icons are implemented
+body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon {
+  font-size: var(--alloy-alias-type-headingsm-size);
+  line-height: var(--alloy-alias-type-headingsm-height);
+  vertical-align: middle;
+  display: inline-block;
 }
 
 #description > div > .form-icon-field,

@@ -12,7 +12,7 @@ import { isIOSDevice } from 'src/cm-core/classes/utilities';
   encapsulation: ViewEncapsulation.None,
 })
 export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
-  @Input() focusRestrictionValue;
+  @Input() focusRestrictionValue:string = '';
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
   protected focusModal: FormGroup;
   protected listDisable: boolean = false;
@@ -29,7 +29,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   }
   ngOnInit(): void {
     this.focusModal = new FormGroup({
-      focusRestricationField: new FormControl(),
+      focusRestricationField: new FormControl(this.focusRestrictionValue),
     });
     this.dictionaryService.getfocusOutObs().subscribe(() => {
       this.listDisable = false;
