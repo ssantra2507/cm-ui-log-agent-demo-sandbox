@@ -7,7 +7,11 @@ import {
   FocusCriteriaDefnCheckName,
   RDEParameters,
   MidasFunctions,
+  CoreService,
+  DictLookupResults,
+  DictFilter,
 } from 'projects/cm-midas-api';
+import { DictLookupParameters } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import {
   ExcludeGridFromListedResponseType,
@@ -41,7 +45,11 @@ export class FormDefinitionService {
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
 
-  constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
+  constructor(
+    private rdeDefinitionService: RDEService,
+    private focusService: FocusService,
+    private coreservice: CoreService
+  ) {}
 
   /** Verifies the given Name is not already in use. Returns 1 if it is, 0 if not, in result object.
    * @param formName The form name to search on
@@ -63,6 +71,44 @@ export class FormDefinitionService {
    */
   public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
     return this.focusService.getUserFormDefinition(focusOID);
+  }
+
+  /**
+   * getResponseType this methode is to get form details based on form id
+   * @param focusOID  form id
+   * @returns  form details
+   */
+  public getResponseType(functionCode): Observable<DictLookupResults> {
+    let filterValue: DictFilter;
+    // if (functionCode === MidasFunctions.RDEDR || functionCode === MidasFunctions.RDEEHE || functionCode === MidasFunctions.RDEDP) {
+    //   filterValue = 'FocusDefnLabelTypes';
+    // }else{
+    //   filterValue = 'FocusDefnFocusTypes'
+    // }
+
+    filterValue =
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP
+        ? 'FocusDefnLabelTypes'
+        : 'FocusDefnFocusTypes';
+
+    const modalStructure: DictLookupParameters = {
+      DictNum: 'CriteriaRespValid_94',
+      MaxToReturn: 1000,
+      PageSize: 500,
+      DisplayFields: 'DefaultValue',
+      Filter: filterValue, // Assign the value of filter based on the condition
+      FilterParameter: '',
+      Fetch: 'DefaultValue',
+      FunctionCode: functionCode,
+      IndexExactMatch: 'DefaultValue',
+      SearchIndices: 'DefaultValue',
+      ShowDeactivatedTerms: false,
+      SortColumnDirection: 'Descending',
+    };
+    //console.log(modalStructure)
+    return this.coreservice.dictionaryLookup(modalStructure);
   }
 
   /**  Service to get form module global options
