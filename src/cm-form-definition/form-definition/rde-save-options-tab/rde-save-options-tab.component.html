@@ -17,7 +17,10 @@
         [showCounter]="true"
       ></cm-comment>
     </div>
-    <div class="col-lg-12 col-md-12 d-flex flex-column pl-3">
+    <div
+      class="col-lg-12 col-md-12 d-flex flex-column pl-3"
+      (mouseenter)="disableTooltip('customLinkWidth input'); disableTooltip('customLinkLabel input')"
+    >
       <div class="Subheading-head">Custom Link</div>
       <div class="pt-3 Subheading pb-1">URL (must start with https:// or http://)</div>
       <div class="pb-1 position-relative d-flex flex-row">
@@ -36,6 +39,7 @@
           (onfocus)="showError = false"
           (onblur)="showError = true"
           maxlength="32767"
+          [setTooltip]="false"
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkUrl').getRawValue()"
           containerClass="rdeTooltip"
@@ -92,6 +96,7 @@
             customLinkLabelIpad: isIOSDevice() && !validationError(saveOptionForm?.get('RDESaveLinkLabel'))
           }"
           maxlength="32767"
+          [setTooltip]="false"
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkLabel').getRawValue()"
           containerClass="rdeTooltip"
