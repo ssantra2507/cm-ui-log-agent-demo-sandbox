@@ -17,10 +17,7 @@
         [showCounter]="true"
       ></cm-comment>
     </div>
-    <div
-      class="col-lg-12 col-md-12 d-flex flex-column pl-3"
-      (mouseenter)="disableTooltip('customLinkWidth input'); disableTooltip('customLinkLabel input')"
-    >
+    <div class="col-lg-12 col-md-12 d-flex flex-column pl-3">
       <div class="Subheading-head">Custom Link</div>
       <div class="pt-3 Subheading pb-1">URL (must start with https:// or http://)</div>
       <div class="pb-1 position-relative d-flex flex-row">
@@ -42,10 +39,12 @@
           [setTooltip]="false"
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkUrl').getRawValue()"
+          triggers="mouseenter:mouseleave"
+          (mouseenter)="disableTooltip('url', 'customLinkWidth input')"
           containerClass="rdeTooltip"
           [adaptivePosition]="false"
           placement="top"
-          [isDisabled]="disableTooltip('customLinkWidth input')"
+          [isDisabled]="this.urlTooltip"
         ></cm-text>
         <span
           class="text-invalid-error position-absolute d-flex text-invalid"
@@ -102,7 +101,9 @@
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkLabel').getRawValue()"
           containerClass="rdeTooltip"
-          [isDisabled]="disableTooltip('customLinkLabel input')"
+          triggers="mouseenter:mouseleave"
+          (mouseenter)="disableTooltip('Label', 'customLinkLabel input')"
+          [isDisabled]="this.labelTooltip"
           [adaptivePosition]="false"
           placement="top"
           [container]="'.customLinkLabel'"
