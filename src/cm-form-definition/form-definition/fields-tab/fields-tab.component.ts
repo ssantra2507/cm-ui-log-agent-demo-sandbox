@@ -32,6 +32,7 @@ import {
   RDEResponseTypes,
   MemberOfTypes,
   ExcludeGridFromListedResponseType,
+  ResponseTypeObject,
 } from 'src/cm-model/form-definition';
 import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -896,7 +897,7 @@ export class FieldsTabComponent
    * This method is used to update response type
    * @param selectedRowData Selected row data
    */
-  responseTypeChange(selectedRowData) {
+  responseTypeChange(selectedRowData, rowIndex) {
     let excludeFromNew = false;
     if (selectedRowData?.get('Criteria')?.value !== '') {
       this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
@@ -949,6 +950,11 @@ export class FieldsTabComponent
         selectedRowData?.get('Mandatory')?.enable();
       }
     }
+
+    let responseObj = {} as ResponseTypeObject;
+    responseObj.index = rowIndex;
+    responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
+    this.formDefinitionService.triggerReponseTypeChange(responseObj);
   }
 
   /**

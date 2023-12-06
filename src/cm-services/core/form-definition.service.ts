@@ -18,6 +18,7 @@ import {
   ExcludeList,
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
+  ResponseTypeObject,
 } from 'src/cm-model/form-definition';
 
 @Injectable({
@@ -37,6 +38,7 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
+  public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -44,6 +46,7 @@ export class FormDefinitionService {
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
+  updateReponseType$ = this.updateReponseType.asObservable();
 
   constructor(
     private rdeDefinitionService: RDEService,
@@ -257,7 +260,7 @@ export class FormDefinitionService {
    * @param formResData: form resposne data
    */
 
-  public getFormDefinitionType(functionCode: string, formResData?) {
+  public getFormDefinitionType(functionCode: string, formResData?, userDefinedFormType?) {
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case 'RDEDRI': {
@@ -276,8 +279,8 @@ export class FormDefinitionService {
       }
     }
 
-    if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
-      this.formDefinitionType = formResData.Type;
+    if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
+      this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
     }
 
     return this.formDefinitionType;
@@ -321,5 +324,9 @@ export class FormDefinitionService {
       items?.push(qualifyingCriteriaItem);
     }
     return items;
+  }
+
+  triggerReponseTypeChange(responseType) {
+    this.updateReponseType.next(responseType);
   }
 }

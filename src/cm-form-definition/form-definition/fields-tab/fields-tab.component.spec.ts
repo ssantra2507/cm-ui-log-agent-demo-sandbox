@@ -1610,7 +1610,7 @@ describe('FieldsTabComponent', () => {
     Object.defineProperty(component, 'fieldsTab', {
       value: MockfieldsData,
     });
-    component.responseTypeChange(rowObject);
+    component.responseTypeChange(rowObject, 0);
 
     expect(component.showResponseTypeChangeWarning).toHaveBeenCalledWith(
       component.previousResponseType,
@@ -1807,7 +1807,7 @@ describe('FieldsTabComponent', () => {
     });
     spyOn(component, 'showResponseTypeChangeWarning');
     spyOn(component, 'isItContainerField').and.returnValue(true);
-    component.responseTypeChange(rowObject);
+    component.responseTypeChange(rowObject, 0);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
 
@@ -1831,7 +1831,7 @@ describe('FieldsTabComponent', () => {
     });
 
     spyOn(component, 'showResponseTypeChangeWarning');
-    component.responseTypeChange(rowObject);
+    component.responseTypeChange(rowObject, 0);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
   it('should not show response type change warning when previous response null and  Computational Grids', () => {
@@ -1855,7 +1855,7 @@ describe('FieldsTabComponent', () => {
     });
 
     spyOn(component, 'showResponseTypeChangeWarning');
-    component.responseTypeChange(rowObject);
+    component.responseTypeChange(rowObject, 0);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
   it('should not show response type change warning when previous response type and Computational Grids', () => {
@@ -1879,7 +1879,7 @@ describe('FieldsTabComponent', () => {
     });
 
     spyOn(component, 'showResponseTypeChangeWarning');
-    component.responseTypeChange(rowObject);
+    component.responseTypeChange(rowObject, 0);
     expect(component.showResponseTypeChangeWarning).not.toHaveBeenCalled();
   });
   it('should return true if fieldData is saved and of type GRID', () => {
