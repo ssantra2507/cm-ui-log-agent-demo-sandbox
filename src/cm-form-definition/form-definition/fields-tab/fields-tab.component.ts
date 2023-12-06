@@ -114,6 +114,7 @@ export class FieldsTabComponent
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
   addedNewRow: boolean = false;
+  responseObj;
 
   constructor(
     protected modalService: BsModalService,
@@ -951,10 +952,9 @@ export class FieldsTabComponent
       }
     }
 
-    let responseObj = {} as ResponseTypeObject;
-    responseObj.index = rowIndex;
-    responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
-    this.formDefinitionService.triggerReponseTypeChange(responseObj);
+    this.responseObj = {} as ResponseTypeObject;
+    this.responseObj.index = rowIndex;
+    this.responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
   }
 
   /**
