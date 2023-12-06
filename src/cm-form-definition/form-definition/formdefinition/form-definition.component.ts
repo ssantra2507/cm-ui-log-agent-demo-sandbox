@@ -7,6 +7,7 @@ import {
   ViewChild,
   ElementRef,
   Renderer2,
+  Input,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -53,6 +54,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 
 @Component({
   selector: 'cm-app-formdefinition',
@@ -135,9 +137,15 @@ export class FormDefinitionComponent
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
+  @ViewChild(RemoteDataentryLookupComponent, { static: true })
+  RemoteDataentryLookupComponent: RemoteDataentryLookupComponent;
+  @Input() childMessage: boolean = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public formnamelocal: string = '';
+  disableFocusDefnTypeList: boolean = true;
+  showButton: boolean = true;
+  public NewformsActivate: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param patientService is the patient service
@@ -258,6 +266,14 @@ export class FormDefinitionComponent
     const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
     this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
     this.checkOrientation();
+    this.openItemsService.rdepassObs.subscribe((rdeValue) => {
+      if (rdeValue) {
+        this.NewformsActivate = true;
+        console.log(rdeValue);
+        this.enableEditBInfo();
+      }
+    });
+    // this.NewformsActivate = this.RemoteDataentryLookupComponent.addRemoteDataEntryButton;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -898,6 +914,7 @@ export class FormDefinitionComponent
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
+
     return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
   }
 
@@ -938,7 +955,7 @@ export class FormDefinitionComponent
     } else {
       this.maxcount = 35;
       this.theForm?.patchValue({
-        name: fieldValue?.replace('@', ''),
+        name: fieldValue?.replaceAll('@', ''),
       });
     }
   }

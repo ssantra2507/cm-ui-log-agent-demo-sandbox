@@ -54,6 +54,9 @@ export class OpenitemsService implements OnDestroy {
   public userSelectedValue: string;
   /** user selected value at focus definition pop up */
   public userSelectedFocusDefTypeValue: string;
+
+  public rdepassSub = new Subject();
+  public rdepassObs = this.rdepassSub.asObservable();
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service
@@ -76,6 +79,10 @@ export class OpenitemsService implements OnDestroy {
    */
   set loadAction(value: 'C' | '') {
     this.pLoadAction = value;
+  }
+
+  public rdepassMethod(data) {
+    this.rdepassSub.next(data);
   }
 
   /** loadAction Getter.

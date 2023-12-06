@@ -266,9 +266,9 @@ export class FormDefinitionService {
       text: activationText,
       icon: endsWith ? 'si-power' : 'si-power-off',
       key: activationText,
-      disabled: formname === '',
+      
     };
-    if (functionCode !== 'ESD' && functionCode !== 'ESDI') {
+    if (functionCode !== 'ESD' && functionCode !== 'ESDI' &&  formname !== '') {
       items?.push(activationItem);
     }
     if (functionCode === 'FD') {
