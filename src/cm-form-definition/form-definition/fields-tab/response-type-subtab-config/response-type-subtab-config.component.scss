@@ -103,22 +103,57 @@
   color: $checkbox-active-color !important;
 }
 .inputstyle .form-control {
-  border: 0.063px solid var(--alloy-alias-color-text-subtle);
+  border: 0.004rem solid var(--alloy-alias-color-text-subtle) !important;
   border-top-right-radius: 0.125rem !important;
   border-bottom-right-radius: 0.125rem !important;
   height: 2.125rem;
   border-radius: 0.125rem;
 }
+.inputstyle.field-invalid {
+  input {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+}
+
 .pl-l59 {
   padding-left: 1.59rem !important;
 }
 .sympl-tabs-content {
-  padding-bottom: 1.25rem;
+  padding-bottom: 2rem;
 }
 .form-icon-field:focus,
 .form-icon-field:active {
-  border: 0.063rem solid var(--alloy-alias-color-text-subtle);
+  border: 0.063rem solid var(--alloy-alias-color-text-subtle) !important;
 }
 .pl-26 {
   padding-left: 0.626rem;
+}
+div#cm_dataEntryPrompt,
+#cm_criteriaInstructions {
+  .form-control:focus,
+  .form-control:active {
+    border: 1px solid var(--alloy-alias-color-border-default) !important;
+    border-radius: 0px !important;
+  }
+  textarea.form-control {
+    border-radius: 0px !important;
+    font-size: 0.875rem !important;
+    resize: none;
+    cursor: pointer !important;
+  }
+
+  .new-comment {
+    padding-right: 0px !important;
+  }
+  cursor: pointer !important;
+  ::-webkit-scrollbar {
+    width: 0.625rem;
+    background-color: var(--alloy-alias-color-background-light);
+    border-radius: 0.25em;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 0.438rem;
+    background-color: #dadddc;
+    border: 0.063rem solid #aaafb9;
+  }
 }

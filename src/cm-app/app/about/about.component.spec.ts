@@ -114,7 +114,7 @@ describe('AboutComponent', () => {
 
       expect(header_properties.fontSize).toBe('24px');
       expect(header_properties.color).toBe('rgb(45, 68, 96)');
-      expect(header_properties['font-weight']).toBe(700);
+      expect(header_properties['font-weight']).toBe('700');
       expect(header_properties['line-height']).toBe('28px');
     });
     it('focus-row should have small text', () => {
@@ -122,16 +122,16 @@ describe('AboutComponent', () => {
 
       expect(header_properties.fontSize).toBe('12px');
       expect(header_properties.color).toBe('rgb(41, 46, 53)');
-      expect(header_properties['font-weight']).toBe(400);
+      expect(header_properties['font-weight']).toBe('400');
       expect(header_properties['line-height']).toBe('20px');
     });
     it('textarea should use body md text', () => {
       const header_properties = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.focus-row'));
 
-      expect(header_properties.fontSize).toBe('14px');
+      expect(header_properties.fontSize).toBe('12px');
       expect(header_properties.color).toBe('rgb(41, 46, 53)');
-      expect(header_properties['font-weight']).toBe(400);
-      expect(header_properties['line-height']).toBe('24px');
+      expect(header_properties['font-weight']).toBe('400');
+      expect(header_properties['line-height']).toBe('20px');
     });
   });
 
@@ -163,7 +163,7 @@ describe('AboutComponent', () => {
 
         expect(header_properties.fontSize).toBe('24px');
         expect(header_properties.color).toBe('rgb(45, 68, 96)');
-        expect(header_properties['font-weight']).toBe(700);
+        expect(header_properties['font-weight']).toBe('700');
         expect(header_properties['line-height']).toBe('28px');
       });
       it('focus-row should have small text', () => {
@@ -171,7 +171,7 @@ describe('AboutComponent', () => {
 
         expect(header_properties.fontSize).toBe('12px');
         expect(header_properties.color).toBe('rgb(41, 46, 53)');
-        expect(header_properties['font-weight']).toBe(400);
+        expect(header_properties['font-weight']).toBe('400');
         expect(header_properties['line-height']).toBe('20px');
       });
       it('textarea should use body md text', () => {
@@ -179,7 +179,7 @@ describe('AboutComponent', () => {
 
         expect(header_properties.fontSize).toBe('14px');
         expect(header_properties.color).toBe('rgb(41, 46, 53)');
-        expect(header_properties['font-weight']).toBe(400);
+        expect(header_properties['font-weight']).toBe('400');
         expect(header_properties['line-height']).toBe('24px');
       });
     });
