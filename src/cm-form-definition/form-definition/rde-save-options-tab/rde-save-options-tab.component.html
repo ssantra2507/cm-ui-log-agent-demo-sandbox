@@ -43,6 +43,8 @@
           [showMaxLengthError]="false"
           [tooltip]="saveOptionForm?.get('RDESaveLinkUrl').getRawValue()"
           containerClass="rdeTooltip"
+          [adaptivePosition]="false"
+          placement="top"
           [isDisabled]="disableTooltip('customLinkWidth input')"
         ></cm-text>
         <span
