@@ -297,7 +297,6 @@ export class FormDefinitionComponent
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
     this.ToggleFormClass(true);
-    this.ResponseType();
   }
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
@@ -395,14 +394,6 @@ export class FormDefinitionComponent
           });
       }
     }
-  }
-
-  public ResponseType() {
-    this.subSink.sink = this.formDefinitionService
-      .getResponseType(this.functionCode)
-      .subscribe((response: FocusCriteriaDefn) => {
-        console.log(response);
-      });
   }
 
   /** get form value from backend  */
