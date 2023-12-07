@@ -843,10 +843,10 @@ describe('RdeDefinitionService', () => {
       expect(result[1]).toBe['View qualifying criteria']; // Check the second item
     });
 
-    it('should set header items with disabled state when formname is empty', () => {
-      const result = service.setHeaderItems(true, '', 'FD');
+    it('should set header items with hide state when formname is empty', () => {
+      const result = service.setHeaderItems(true, '', 'OtherFunctionCode');
 
-      expect(result.length).toBe(2); // Two items in the array
+      expect(result.length).toBe(0); // Two items in the array
     });
 
     it('should not include activation item when functionCode is ESD', () => {

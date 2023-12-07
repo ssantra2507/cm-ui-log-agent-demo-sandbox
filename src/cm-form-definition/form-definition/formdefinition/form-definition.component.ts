@@ -939,7 +939,7 @@ export class FormDefinitionComponent
     } else {
       this.maxcount = 35;
       this.theForm?.patchValue({
-        name: fieldValue?.replace('@', ''),
+        name: fieldValue?.replaceAll('@', ''),
       });
     }
   }
