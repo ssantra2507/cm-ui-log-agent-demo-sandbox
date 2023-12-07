@@ -559,6 +559,7 @@ export class FormDefinitionComponent
     }
     if (!this.deftype) {
       this.deftype = this.userSelectedFocusDefTypeValue;
+      this.formDefinitionService?.getFormDefinitionType(this.functionCode, '', this.userSelectedFocusDefTypeValue);
     }
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {

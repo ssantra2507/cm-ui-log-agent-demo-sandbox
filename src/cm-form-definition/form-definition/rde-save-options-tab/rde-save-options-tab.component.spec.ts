@@ -114,9 +114,9 @@ describe('RdeSaveOptionsTabComponent', () => {
       scrollWidth: 80,
     });
 
-    const result = component.disableTooltip('tooltip-1');
+    const result = component.disableTooltip('url', 'tooltip-1');
 
-    expect(result).toBeFalse();
+    expect(component.urlTooltip).toBeFalse();
   });
 
   it('should set labelDisabled to false if label tooltip overflows', () => {
@@ -126,8 +126,8 @@ describe('RdeSaveOptionsTabComponent', () => {
       scrollWidth: 90,
     });
 
-    const result = component.disableTooltip('tooltip-2');
+    const result = component.disableTooltip('label', 'tooltip-2');
 
-    expect(result).toBeFalse();
+    expect(component.labelTooltip).toBeFalse();
   });
 });

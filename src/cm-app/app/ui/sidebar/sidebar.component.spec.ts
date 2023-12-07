@@ -28,6 +28,7 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { MenuService } from 'src/cm-services/core/menu.service';
+import { By } from '@angular/platform-browser';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -414,4 +415,47 @@ describe('SidebarComponent', () => {
       expect(component.clickEventHandler).toHaveBeenCalled();
     });
   });
+
+  describe('sideBarComponent Styles',()=>{
+    const rgbCodeToHex = (rbgColorFormat) => `#${rbgColorFormat.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/).slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('')}`;
+    it('.sidenav-section',()=>{
+      const el = fixture?.debugElement?.query(By.css('.sidenav-section')).nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const bgColor = rgbCodeToHex(accessProperties?.backgroundColor);
+      const border_color =  rgbCodeToHex(accessProperties?.borderColor)
+      expect([bgColor,border_color, accessProperties?.borderWidth, accessProperties?.borderStyle])
+      .toEqual(["#ffffff","#c0c7cf","1px", "solid"]);
+    });
+    it('sidebar-item',()=>{
+      const el = fixture?.debugElement?.query(By.css('.sidebar-item')).nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const borderTopColor = rgbCodeToHex(accessProperties?.borderTopColor);
+      const borderBottomColor = rgbCodeToHex(accessProperties?.borderBottomColor);
+      expect([borderTopColor, borderBottomColor, accessProperties?.borderTopWidth, accessProperties?.borderBlockWidth, accessProperties?.borderTopStyle, accessProperties?.borderBottomStyle])
+      .toEqual(["#c0c7cf","#c0c7cf","1px", "1px", "solid", "solid"]);
+    });
+    it('sidebar-item-header',()=>{
+      const el = fixture?.debugElement?.query(By.css('.sidebar-item-header')).nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const color = rgbCodeToHex(accessProperties?.color);
+      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize])
+      .toEqual(["#292e35", "Lato", "700", "14px"]);
+    });
+    it('sidenav-item', ()=>{
+      const el = fixture?.debugElement?.query(By.css('.sidenav-item')).nativeElement;
+      const accessProperties = getComputedStyle(el);
+      const color = rgbCodeToHex(accessProperties?.color);
+      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize])
+      .toEqual(["#007b97", "Lato", "400", "14px"]);
+    });
+    it('time-stamp',()=>{
+      const el = fixture?.debugElement?.queryAll(By.css('.time-stamp'));
+      for(let i = 0; i < el?.length; i++){
+        const accessProperties = getComputedStyle(el[i].nativeElement);
+        const color = rgbCodeToHex(accessProperties?.color);
+        expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize])
+        .toEqual(["#5f6268", "Lato", "400", "12px"]);
+      }
+    });
+  })
 });
