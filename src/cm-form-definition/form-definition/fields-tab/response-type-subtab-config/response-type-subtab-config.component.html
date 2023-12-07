@@ -40,11 +40,11 @@
           <div class="form-group px-3 pb-3" [ngSwitch]="tabItem.tabTitle">
             <div *ngSwitchCase="'Instructions'">
               <label for="Instructions"></label>
-              <textarea class="form-control customize-textarea" id="InstructionsTextarea" rows="4"></textarea>
+              <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
             </div>
             <div *ngSwitchCase="'Prompt'">
               <label for="Prompt"></label>
-              <textarea class="form-control customize-textarea" id="PromptTextarea" rows="4"></textarea>
+              <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
             </div>
             <div *ngSwitchCase="'Layout'">
               <label for="Layout"></label>
