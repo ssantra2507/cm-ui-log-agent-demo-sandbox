@@ -156,6 +156,10 @@ div#cm_dataEntryPrompt,
     background-color: #dadddc;
     border: 0.063rem solid #aaafb9;
   }
+  iframe {
+    width: 100% !important;
+    min-width: 100% !important;
+  }
 }
 
 .tab-container {
