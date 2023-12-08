@@ -1010,11 +1010,6 @@ export class FieldsTabComponent
    * @param fieldName - Edited field name
    */
   removeMemberOfDataFromField(fieldName: string) {
-    this.fieldsData?.forEach((data) => {
-      if (data?.MemberOf?.Name === fieldName) {
-        data.MemberOf = {};
-      }
-    });
     const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
