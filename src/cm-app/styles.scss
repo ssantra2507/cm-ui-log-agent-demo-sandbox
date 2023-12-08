@@ -613,8 +613,8 @@ input:active {
 }
 
 .text-invalid {
+  @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   display: inline-block;
-  font-size: 11px;
   word-wrap: break-word;
 }
 

@@ -335,19 +335,14 @@ div > .required-grid-control::before {
 }
 
 .form-icon {
+  color: var(--alloy-alias-color-background-strong);
   position: relative;
   float: right;
-  margin-top: -20px !important;
   right: 10px;
   border: none;
   background-color: transparent;
   margin: 0 0 0 0;
   padding: 0px;
-  color: $conduentblue;
-}
-
-.form-icon:disabled {
-  color: $mediumgrey;
 }
 
 form-icon:focus {
@@ -397,24 +392,28 @@ form-icon:active {
 }
 
 .form-control {
-  border-radius: 6px;
-  color: black;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  @include border(--alloy-alias-color-border-default, '', 2px);
   padding-left: 5px;
   padding-right: 5px;
+
+  &::placeholder {
+    color: var(--alloy-alias-color-graphic-strong) !important;
+  }
 }
 
 .form-control:focus,
-.form-control:active {
-  border: 2px solid $conduentblue !important;
-  box-shadow: none;
+.form-control:active,
+.form-control:hover {
+  @include border(--alloy-alias-color-border-secondary-strong,'', 2px);
+  box-shadow: 0 0 1px 1px var(--alloy-alias-color-border-secondary-subtle);
+  // box-shadow: none;
 }
 
-.form-control:disabled,
-.form-control[readonly] {
-  color: $lightgrey !important;
-  cursor: default;
-  background-color: $whiteback !important;
-  border: 1px solid $mediumgrey !important;
+.form-control[readonly], .form-control:disabled {
+  @include border(--alloy-alias-color-background-subtle, '', 2px);
+  background-color: var(--alloy-alias-color-background-subtle) !important;
+  box-shadow: none;
 }
 
 .form-icon-multiple {
@@ -426,7 +425,7 @@ form-icon:active {
 }
 
 .form-icon-mult-x {
-  right: 40px;
+  right: 30px;
 }
 
 .form-icon-sub-x {
@@ -435,7 +434,6 @@ form-icon:active {
 
 .form-icon-field {
   padding-right: 20px; // allow for fa-times and fa-search icon spacing
-  border: 1px solid #aaafb9 !important;
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
 }
@@ -443,7 +441,6 @@ form-icon:active {
 .form-icon-field:focus,
 .form-icon-field:active {
   padding-right: 20px; // allow for fa-times and fa-search icon spacing
-  border: 2px solid $conduentblue !important;
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
 }
@@ -481,15 +478,17 @@ label {
   opacity: 1;
 }
 
-.form-icon-field:focus {
-  box-shadow: none !important;
+.col-form-label-span {
+  @include typography-content('supportlabelsm');
 }
 
 .select-field-invalid {
-  border: 1px solid #aaafb9 !important;
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
-  box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6);
+  @include border(--alloy-alias-color-status-critical-strong,'');
+
+  &:focus, &:hover {
+    @include border(--alloy-alias-color-status-critical-strong,'');
+    box-shadow: 0px 2px 4px var(--alloy-alias-color-status-critical-default);
+  }
 }
 
 .form-icon-field-invalid {
@@ -1115,11 +1114,10 @@ label {
 }
 
 .formly-text-invalid {
+  @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   text-overflow: ellipsis;
   overflow: hidden;
   display: block;
-  font-size: 0.9em !important;
-  color: #c92500;
   white-space: nowrap;
   padding-left: 20px;
 }
@@ -1134,7 +1132,6 @@ select {
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
   border-radius: 6px;
-  color: white;
   padding-right: 0px;
   box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6);
 }
@@ -1143,7 +1140,6 @@ select {
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
   border-radius: 6px;
-  color: white;
   padding-right: 0px;
 }
 

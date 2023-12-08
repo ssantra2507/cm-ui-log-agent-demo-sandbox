@@ -76,10 +76,10 @@
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
               [class]="commentsCSS"
-              [ngClass]="{
-                'form-icon-field-invalid': !commentsCSS && commentForm.get('NewComment').invalid,
-                'textarea-default': !commentsCSS
-              }"
+              [ngClass]="!commentsCSS ? 
+                'textarea-default' + commentForm.get('NewComment').invalid ? ' form-icon-field-invalid' : '' :
+                ''
+              "
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"
