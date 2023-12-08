@@ -34,21 +34,24 @@
       </div>
     </div>
     <div class="grid col-12">
-      <sympl-tabs #responseTypeTabs>
-        <sympl-tab *ngFor="let tabItem of tabSetConfig" name="{{ tabItem.tabTitle }}" [ngSwitch]="tabItem.tabTitle">
-          <p class="pt-3 pl-26 lbtext">{{ tabItem.tabTitle }}</p>
-          <div *ngSwitchCase="'Instructions'">
-            <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
+      <tabset>
+        <tab *ngFor="let tabItem of tabSetConfig" heading="{{ tabItem.tabTitle }}">
+          <p class="pt-2 px-3">{{ tabItem.tabTitle }}</p>
+          <div class="form-group px-3 pb-1" [ngSwitch]="tabItem.tabTitle">
+            <div *ngSwitchCase="'Instructions'">
+              <label for="Instructions"></label>
+              <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
+            </div>
+            <div *ngSwitchCase="'Prompt'">
+              <label for="Prompt"></label>
+              <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
+            </div>
+            <div *ngSwitchCase="'Layout'">
+              <label for="Layout"></label>
+            </div>
           </div>
-          <div *ngSwitchCase="'Prompt'">
-            <cm-app-prompt-tab [definitionGridData]="defGridRowData"></cm-app-prompt-tab>
-          </div>
-          <div *ngSwitchCase="'Layout'">
-            <label for="Layout"></label>
-            <textarea class="form-control customize-textarea" id="LayoutTextarea" rows="4"></textarea>
-          </div>
-        </sympl-tab>
-      </sympl-tabs>
+        </tab>
+      </tabset>
     </div>
   </div>
 </form>
