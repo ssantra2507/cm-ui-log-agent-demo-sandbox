@@ -36,7 +36,7 @@
     <div class="grid col-12">
       <sympl-tabs #responseTypeTabs>
         <sympl-tab *ngFor="let tabItem of tabSetConfig" name="{{ tabItem.tabTitle }}" [ngSwitch]="tabItem.tabTitle">
-          <p class="pt-3 pl-26">{{ tabItem.tabTitle }}</p>
+          <p class="pt-3 pl-26 lbtext">{{ tabItem.tabTitle }}</p>
           <div *ngSwitchCase="'Instructions'">
             <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>
           </div>
