@@ -16,6 +16,8 @@
   @include typography-content('headingmd', --alloy-alias-color-text-strong);
   display: block;
   padding: 0.625 * symplr-tools.get-spacing('sm');
+  padding-left: 18px;
+  @include border(--alloy-alias-color-border-subtle, 'bottom');
 }
 .modal-header .modal-subtitle {
   margin-top: 6px;
@@ -37,6 +39,7 @@ modal-container .modal-dialog {
 }
 
 .modal-content {
+  @include border(--alloy-alias-color-border-subtle, '');
   border-radius: 10px;
   border-bottom-right-radius: 0px;
   box-shadow: 0 6px 30px rgba(85, 89, 90, 0.3);
