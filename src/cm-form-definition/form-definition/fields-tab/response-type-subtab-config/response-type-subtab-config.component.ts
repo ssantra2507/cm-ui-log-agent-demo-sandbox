@@ -62,18 +62,16 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     }
   }
   private updateResponseTab() {
-    if (this.responseTypeTabs) {
-      Object.keys(this.responseTypeTabs).forEach((tabKey) => {
-        if (tabKey === this.responseType) {
-          const headerData = this.responseTypeTabs[tabKey]?.split('|');
-          if (headerData && headerData.length > 0) {
-            this.tabSetConfig = headerData.map((tabName, index) => {
-              return { tabTitle: tabName, id: index };
-            });
-          }
+    Object.keys(this.responseTypeTabs).forEach((tabKey) => {
+      if (tabKey === this.responseType) {
+        const headerData = this.responseTypeTabs[tabKey]?.split('|');
+        if (headerData && headerData.length > 0) {
+          this.tabSetConfig = headerData.map((tabName, index) => {
+            return { tabTitle: tabName, id: index };
+          });
         }
-      });
-    }
+      }
+    });
   }
 
   public isMandatoryFieldDisabled(rowData) {
