@@ -16,7 +16,7 @@
   @include typography-content('headingmd', --alloy-alias-color-text-strong);
   display: block;
   padding: 0.625 * symplr-tools.get-spacing('sm');
-  padding-left: 18px;
+  padding-left: 1.125 * symplr-tools.get-spacing('sm');
   @include border(--alloy-alias-color-border-subtle, 'bottom');
 }
 .modal-header .modal-subtitle {
