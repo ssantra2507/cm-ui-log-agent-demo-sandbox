@@ -128,6 +128,11 @@
 .pl-26 {
   padding-left: 0.626rem;
 }
+.lbtext {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-action-secondarycta-text-default);
+}
 div#cm_dataEntryPrompt,
 #cm_criteriaInstructions {
   .form-control:focus,
@@ -141,7 +146,11 @@ div#cm_dataEntryPrompt,
     resize: none;
     cursor: pointer !important;
   }
-
+  span.text-invalid,
+  .counter-qualifying {
+    line-height: 1rem;
+    display: block;
+  }
   .new-comment {
     padding-right: 0px !important;
   }
