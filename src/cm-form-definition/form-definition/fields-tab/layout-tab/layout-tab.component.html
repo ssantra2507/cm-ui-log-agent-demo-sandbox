@@ -2,54 +2,48 @@
   <div class="row mt-0">
     <div class="col-sm-12">
       <div class="row">
-        <ng-container *ngIf="fieldsToShow.promptWidth">
-          <div class="form-group col-sm-4">
-            <label class="lbtext">Prompt Width</label>
-            <cm-text
-              type="text"
-              formControlName="PromptWidth"
-              [placeholder]=""
-              maxlength="3"
-              minlength="0"
-              [showMaxLengthError]="false"
-              class="inputstyle"
-              [ngClass]="definitionGridData?.get('PromptWidth')?.invalid ? 'field-invalid' : ''"
-              [setTooltip]="false"
-            ></cm-text>
-          </div>
-        </ng-container>
-        <ng-container *ngIf="fieldsToShow.layoutRow">
-          <div class="form-group col-sm-4">
-            <label class="lbtext">Row</label>
-            <cm-text
-              type="text"
-              formControlName="LayoutRow"
-              [placeholder]=""
-              maxlength="3"
-              minlength="0"
-              [showMaxLengthError]="false"
-              class="inputstyle"
-              [ngClass]="definitionGridData?.get('LayoutRow')?.invalid ? 'field-invalid' : ''"
-              [setTooltip]="false"
-            ></cm-text>
-          </div>
-        </ng-container>
-        <ng-container *ngIf="fieldsToShow.fieldWidth">
-          <div class="form-group col-sm-4">
-            <label class="lbtext">Field Width</label>
-            <cm-text
-              type="text"
-              formControlName="FieldWidth"
-              [placeholder]=""
-              maxlength="4"
-              minlength="0"
-              [showMaxLengthError]="false"
-              class="inputstyle"
-              [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
-              [setTooltip]="false"
-            ></cm-text>
-          </div>
-        </ng-container>
+        <div *ngIf="fieldsToShow.promptWidth" class="form-group col-sm-4">
+          <label class="lbtext">Prompt Width</label>
+          <cm-text
+            type="text"
+            formControlName="PromptWidth"
+            [placeholder]=""
+            maxlength="3"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [ngClass]="definitionGridData?.get('PromptWidth')?.invalid ? 'field-invalid' : ''"
+            [setTooltip]="false"
+          ></cm-text>
+        </div>
+        <div *ngIf="fieldsToShow.layoutRow" class="form-group col-sm-4">
+          <label class="lbtext">Row</label>
+          <cm-text
+            type="text"
+            formControlName="LayoutRow"
+            [placeholder]=""
+            maxlength="3"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [ngClass]="definitionGridData?.get('LayoutRow')?.invalid ? 'field-invalid' : ''"
+            [setTooltip]="false"
+          ></cm-text>
+        </div>
+        <div *ngIf="fieldsToShow.fieldWidth" class="form-group col-sm-4">
+          <label class="lbtext">Field Width</label>
+          <cm-text
+            type="text"
+            formControlName="FieldWidth"
+            [placeholder]=""
+            maxlength="4"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
+            [setTooltip]="false"
+          ></cm-text>
+        </div>
       </div>
       <div class="row">
         <div class="col-sm-4">
@@ -73,38 +67,34 @@
   <div class="row mt-0">
     <div class="col-sm-12">
       <div class="row">
-        <ng-container *ngIf="fieldsToShow.layoutColumn">
-          <div class="form-group col-sm-4">
-            <label class="lbtext">Column</label>
-            <cm-text
-              type="text"
-              formControlName="LayoutColumn"
-              [placeholder]=""
-              maxlength="2"
-              minlength="0"
-              [showMaxLengthError]="false"
-              class="inputstyle"
-              [ngClass]="definitionGridData?.get('LayoutColumn')?.invalid ? 'field-invalid' : ''"
-              [setTooltip]="false"
-            ></cm-text>
-          </div>
-        </ng-container>
-        <ng-container *ngIf="fieldsToShow.fieldHeight">
-          <div class="form-group col-sm-4">
-            <label class="lbtext">Field Height</label>
-            <cm-text
-              type="text"
-              formControlName="FieldHeight"
-              [placeholder]=""
-              maxlength="4"
-              minlength="0"
-              [showMaxLengthError]="false"
-              class="inputstyle"
-              [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
-              [setTooltip]="false"
-            ></cm-text>
-          </div>
-        </ng-container>
+        <div *ngIf="fieldsToShow.layoutColumn" class="form-group col-sm-4">
+          <label class="lbtext">Column</label>
+          <cm-text
+            type="text"
+            formControlName="LayoutColumn"
+            [placeholder]=""
+            maxlength="2"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [ngClass]="definitionGridData?.get('LayoutColumn')?.invalid ? 'field-invalid' : ''"
+            [setTooltip]="false"
+          ></cm-text>
+        </div>
+        <div *ngIf="fieldsToShow.fieldHeight" class="form-group col-sm-4">
+          <label class="lbtext">Field Height</label>
+          <cm-text
+            type="text"
+            formControlName="FieldHeight"
+            [placeholder]=""
+            maxlength="4"
+            minlength="0"
+            [showMaxLengthError]="false"
+            class="inputstyle"
+            [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
+            [setTooltip]="false"
+          ></cm-text>
+        </div>
       </div>
       <div class="row">
         <div class="col-sm-4">

@@ -19,7 +19,7 @@ export class LayoutTabComponent implements OnInit, OnChanges {
     layoutColumn: false,
   };
   @Input() definitionGridData: FormGroup;
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
+  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {}
 
   ngOnInit(): void {}
 
