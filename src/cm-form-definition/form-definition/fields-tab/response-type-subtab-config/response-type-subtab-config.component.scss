@@ -170,3 +170,35 @@ div#cm_dataEntryPrompt,
     min-width: 100% !important;
   }
 }
+
+.tab-container {
+  .nav-tab.active {
+    border-bottom: 2px solid var(--alloy-alias-color-text-strong) !important;
+  }
+  .nav-item {
+    background-color: transparent;
+    border: 0 !important;
+    border-width: 0 0 2px;
+    border-style: solid;
+    border-color: transparent;
+    color: var(--alloy-alias-color-text-strong);
+    padding: 0rem 0.5rem;
+    white-space: nowrap;
+    max-width: none;
+    flex-grow: 0 !important;
+
+    .nav-link {
+      color: var(--alloy-alias-color-text-strong) !important;
+      border: 0 !important;
+      padding: 0.5rem;
+      &.active {
+        background-color: transparent !important;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+.mandatory-label {
+  margin-top: 0px;
+}
