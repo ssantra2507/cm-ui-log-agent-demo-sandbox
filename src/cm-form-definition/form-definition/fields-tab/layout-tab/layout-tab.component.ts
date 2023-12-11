@@ -1,15 +1,16 @@
-import { ChangeDetectorRef, Component, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
+
 import { constantSubTabs } from 'src/cm-core/classes/constant';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   selector: 'cm-app-layout-tab',
   templateUrl: './layout-tab.component.html',
   styleUrls: ['./layout-tab.component.scss'],
 })
-export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnCriteria> implements OnInit, OnChanges {
+export class LayoutTabComponent implements OnInit, OnChanges {
   fieldsToShow = {
     promptWidth: false,
     fieldWidth: false,
@@ -17,21 +18,19 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
     layoutRow: false,
     layoutColumn: false,
   };
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
-    super(modalService, cdRef);
-  }
+  @Input() definitionGridData: FormGroup;
+  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {}
 
   ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theModel && this.theModel) {
-      this.addControllerToGroup('promptWidth', this.theModel.PromptWidth);
-      this.addControllerToGroup('fieldWidth', this.theModel.FieldWidth);
-      this.addControllerToGroup('fieldHeight', this.theModel.FieldHeight);
-      this.addControllerToGroup('layoutRow', this.theModel.LayoutRow);
-      this.addControllerToGroup('layoutColumn', this.theModel.LayoutColumn);
+    if (changes?.definitionGridData) {
       this.checkFieldsToShow();
     }
+  }
+
+  validationError(validate: AbstractControl) {
+    return Utilities.validationError(validate);
   }
 
   checkFieldsToShow() {
@@ -67,12 +66,12 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         constantSubTabs.yesNoNABlank,
         constantSubTabs.yesNoUnknown,
         constantSubTabs.yesNoUnknownBlank,
-      ].includes(this.theModel.ResponseValidation.Name)
+      ].includes(this.definitionGridData?.value?.ResponseValidation?.Name)
     ) {
       this.fieldsToShow = {
-        promptWidth: this.theModel.ResponseValidation.Name === constantSubTabs.space ? false : true,
+        promptWidth: this.definitionGridData?.value?.ResponseValidation?.Name === constantSubTabs.space ? false : true,
         fieldWidth: true,
-        fieldHeight: this.theModel.ResponseValidation.Name === constantSubTabs.space ? true : false,
+        fieldHeight: this.definitionGridData?.value?.ResponseValidation?.Name === constantSubTabs.space ? true : false,
         layoutRow: true,
         layoutColumn: true,
       };
@@ -83,7 +82,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         constantSubTabs.selectMultiple,
         constantSubTabs.wordProcessing,
         constantSubTabs.multiText,
-      ].includes(this.theModel.ResponseValidation.Name)
+      ].includes(this.definitionGridData?.value?.ResponseValidation?.Name)
     ) {
       this.fieldsToShow = {
         promptWidth: true,
@@ -92,7 +91,11 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if ([constantSubTabs.htmlCode, constantSubTabs.image].includes(this.theModel.ResponseValidation.Name)) {
+    } else if (
+      [constantSubTabs.htmlCode, constantSubTabs.image].includes(
+        this.definitionGridData?.value?.ResponseValidation?.Name
+      )
+    ) {
       this.fieldsToShow = {
         promptWidth: false,
         fieldWidth: false,
@@ -100,7 +103,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if (constantSubTabs.label === this.theModel.ResponseValidation.Name) {
+    } else if (constantSubTabs.label === this.definitionGridData?.value?.ResponseValidation?.Name) {
       this.fieldsToShow = {
         promptWidth: true,
         fieldWidth: false,
@@ -108,7 +111,7 @@ export class LayoutTabComponent extends MidasTabPushComponent<FocusCriteriaDefnC
         layoutRow: true,
         layoutColumn: true,
       };
-    } else if (constantSubTabs.set === this.theModel.ResponseValidation.Name) {
+    } else if (constantSubTabs.set === this.definitionGridData?.value?.ResponseValidation?.Name) {
       this.fieldsToShow = {
         promptWidth: true,
         fieldWidth: true,

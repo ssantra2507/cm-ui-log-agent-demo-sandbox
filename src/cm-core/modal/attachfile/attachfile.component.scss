@@ -10,15 +10,17 @@
 }
 
 .left-column {
-  border-top: 1px solid $mediumgrey;
-  border-left: 1px solid $mediumgrey;
-  border-bottom: 1px solid $mediumgrey;
+  @include htmlBorderStyles(
+    border-top 1px solid var(--alloy-alias-color-border-subtle),
+    border-left 1px solid var(--alloy-alias-color-border-subtle),
+    border-bottom 1px solid var(--alloy-alias-color-border-subtle)
+  );
   overflow-y: auto;
   overflow-x: hidden !important;
 }
 
 .right-column {
-  border: 1px solid $mediumgrey;
+  @include border(--alloy-alias-color-border-subtle, '');
 }
 
 .custom-pad {
@@ -27,7 +29,7 @@
 }
 
 .separator-border {
-  border-bottom: 2px solid #c8c8c8;
+  @include htmlBorderStyles(border-bottom 2px solid var(--alloy-alias-color-border-subtle));
 }
 
 .img {
