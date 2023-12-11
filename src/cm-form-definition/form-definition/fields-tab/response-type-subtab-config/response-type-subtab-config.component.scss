@@ -133,6 +133,17 @@
   font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
+
+.responseType_sub_tab {
+  margin-bottom: 1.563rem;
+}
+.responseType_sub_tab {
+  tabset.tab-container ul.nav.nav-tabs {
+    margin-left: 1rem;
+    margin-right: 1rem;
+  }
+}
+
 div#cm_dataEntryPrompt,
 #cm_criteriaInstructions {
   .form-control:focus,
@@ -201,4 +212,9 @@ div#cm_dataEntryPrompt,
 
 .mandatory-label {
   margin-top: 0px;
+}
+.lbtext {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-action-secondarycta-text-default);
 }

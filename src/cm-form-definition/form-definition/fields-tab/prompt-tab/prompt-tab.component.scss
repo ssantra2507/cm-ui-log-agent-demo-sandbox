@@ -38,3 +38,8 @@ td {
 input.inputstyle.ng-dirty.ng-valid.ng-touched {
   outline: none;
 }
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .mb-m4 {
+    margin-bottom: 0.313rem;
+  }
+}
