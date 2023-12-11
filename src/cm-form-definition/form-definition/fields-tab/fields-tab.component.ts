@@ -13,6 +13,7 @@ import {
   AfterContentChecked,
   Renderer2,
   ElementRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -52,6 +53,7 @@ import { Dropdown } from 'primeng/dropdown';
   templateUrl: './fields-tab.component.html',
   styleUrls: ['./fields-tab.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
@@ -115,7 +117,7 @@ export class FieldsTabComponent
   isRowCloned: boolean = false;
   addedNewRow: boolean = false;
   responseObj;
-
+  private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -124,8 +126,7 @@ export class FieldsTabComponent
     private fieldTabService: FieldTabService,
     private rdeService: RdeService,
     public renderer: Renderer2,
-    public elementRef: ElementRef,
-    private cdr: ChangeDetectorRef
+    public elementRef: ElementRef
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -163,7 +164,7 @@ export class FieldsTabComponent
     });
     this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
       this.setCustomizeRowReset();
-      this.addNewRow(this.fieldsTab?.value.length ? this.fieldsTab?.value.length : 0);
+      this.addNewRow(this.fieldsTab?.getRawValue()?.length ? this.fieldsTab?.getRawValue()?.length : 0);
     });
     this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.setCustomizeRowReset();
@@ -182,7 +183,7 @@ export class FieldsTabComponent
       if (field.get('isCustomize').value) {
         let Btn: string = 'btnName' + fieldIndex;
         const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = document.querySelector(btnSelct);
+        const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
         this.setFieldData(fieldIndex, 'isCustomize', false);
         eleValue.click();
       }
@@ -713,7 +714,7 @@ export class FieldsTabComponent
       this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
         let btuttonName = 'btnEditSave';
         btuttonName += fieldIndex;
-        let btuttonNameElement: HTMLElement = document?.querySelector(`#${btuttonName}`);
+        let btuttonNameElement: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#${btuttonName}`);
 
         if (
           field?.get('Criteria')?.value !== '' &&
@@ -724,12 +725,13 @@ export class FieldsTabComponent
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
             ? btuttonNameElement?.parentElement?.parentElement?.classList?.remove('errordata')
             : '';
-          btuttonNameElement?.click();
+          this.checkForSelectedRow(fieldIndex);
         } else {
           // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           btuttonNameElement?.parentElement?.parentElement?.classList?.contains('errordata')
             ? ''
             : btuttonNameElement?.parentElement?.parentElement?.classList?.add('errordata');
+          this.selectedRowIds.push(fieldIndex);
         }
       });
       this.selectedIndex = this?.selectedIndex === -1 ? this?.editRow : this?.selectedIndex;
@@ -744,7 +746,7 @@ export class FieldsTabComponent
           ? 'btnEdit'
           : 'btnEditSave';
       btnName += action === 'edit' ? this?.selectedIndex : this?.editRow;
-      const btnElement: HTMLElement = document?.querySelector(`#${btnName}`);
+      const btnElement: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#${btnName}`);
       btnElement?.click();
     }
     let allowfocus = true;
@@ -779,7 +781,7 @@ export class FieldsTabComponent
   toggleBtnClick(fieldIndex, value) {
     let Btn: string = 'btnName' + fieldIndex;
     const btnSelct = `#${Btn}`;
-    const eleValue: HTMLElement = document.querySelector(btnSelct);
+    const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
     this.setFieldData(fieldIndex, 'isCustomize', value);
     eleValue.click();
     this.customizedRow = fieldIndex;
@@ -789,6 +791,7 @@ export class FieldsTabComponent
     this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
     return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE, this.isUFD);
   }
+
   /**
    *
    * @param index index to add new row
@@ -804,16 +807,18 @@ export class FieldsTabComponent
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
     this.fieldsTab?.controls[index]?.markAsDirty();
+    this.updateUserSelectedRows(index);
     of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
         this.newRowAdd = true;
-        const specificRow = document?.querySelector(`.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria`);
+        const specificRow = this.elementRef?.nativeElement?.querySelector(`#cm_rowId` + index + ` td.p-criteria`);
         (specificRow as HTMLElement)?.click();
         if (newForm && !this.isTabDevice) {
           this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
         }
       });
+    this.cdRef.detectChanges();
     this.newRowAdded = true;
   }
 
@@ -1293,6 +1298,7 @@ export class FieldsTabComponent
         this.memberDrop?.hide();
       }
     }
+    this.cdRef.detectChanges();
   }
 
   contextMenuAction($event, index) {
@@ -1313,7 +1319,7 @@ export class FieldsTabComponent
       if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
         let cmRowId = 'cm_rowId';
         cmRowId += fieldIndex;
-        let buttonNameElement: HTMLElement = document?.querySelector(`#${cmRowId}`);
+        let buttonNameElement: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#${cmRowId}`);
         buttonNameElement?.classList?.add('errordata');
         this.fieldsTab.controls[fieldIndex]?.markAsTouched();
         buttonNameElement?.click();
@@ -1330,7 +1336,7 @@ export class FieldsTabComponent
       .subscribe(() => {
         if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex])) {
           const InputField = this.elementRef?.nativeElement?.querySelector(
-            `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
+            `#cm_rowId` + rowIndex + ` td.p-criteria input`
           );
           if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
@@ -1350,7 +1356,7 @@ export class FieldsTabComponent
   scrollToRow(newRow, rowIndex) {
     let selector = newRow ? 'td span p-celleditor span' : ' ';
     const spanField = this.elementRef?.nativeElement?.querySelector(
-      `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) ${selector}`
+      `.p-datatable-tbody tr:nth-child(${rowIndex}) ${selector}`
     );
     if (newRow === true) {
       (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -1369,5 +1375,39 @@ export class FieldsTabComponent
   /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
+  }
+
+  /**
+   * Adding row ID in store
+   * @param rowID Selected row ID
+   */
+  public getSelectedRows(rowID?) {
+    if (this.selectedRowIds.indexOf(rowID) === -1) {
+      this.selectedRowIds.push(rowID);
+    }
+  }
+
+  /**
+   * Updating row index when user adding a new row
+   * @param index  - Row index
+   */
+  private updateUserSelectedRows(index) {
+    if (index === 0) {
+      for (let i = 0; i < this.selectedRowIds.length; i++) {
+        this.selectedRowIds[i] += 1;
+      }
+      this.selectedRowIds.push(index);
+    }
+  }
+  /**
+   * This method will trigger cancel edit drictive based on previously selected row
+   * @param index - Row index
+   */
+  private checkForSelectedRow(index) {
+    if (this.selectedRowIds.indexOf(index) !== -1) {
+      const btuttonNameElements: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#btnEditSave${index}`);
+      btuttonNameElements?.click();
+      this.selectedRowIds.splice(this.selectedRowIds.indexOf(index));
+    }
   }
 }

@@ -62,6 +62,7 @@
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [class.p-highlight]="index === selectedIndex"
+              (click)="getSelectedRows(index)"
               *ngIf="showInactiveItems(definitionGridData)"
             >
               <td class="p-1 re-order-icon-column">
