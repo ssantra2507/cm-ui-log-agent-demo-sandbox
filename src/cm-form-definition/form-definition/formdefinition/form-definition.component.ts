@@ -400,77 +400,72 @@ export class FormDefinitionComponent
   public getFormValue(FormOID): void {
     this.spinner?.show();
     const storedData = this.getStoredData();
-    if (!storedData) {
-      this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
-        (response: FocusCriteriaDefn) => {
-          if (response) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-            this.fieldsTabData = storedData
-              ? JSON.parse(JSON.stringify(storedData?.fielDataTable))
-              : response?.Criteria;
-            this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-            if (
-              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) &&
-              !response.Type
-            ) {
-              this.deftype = this.userSelectedFocusDefTypeValue;
-            } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-              this.deftype = response.Type;
-            }
-            this.theForm.get('focusDefnType').setValue(this.deftype);
-            this.type = response.Type;
-            if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
-              this.isUserFieldDefinition = true;
-            }
-            this.rulesTabData = response.Rules;
-            if (this.userSelectedValue === response.Name) {
-              this.theForm.get('name').setValue(response.Name);
-              this.name = response.Name;
-              this.formnamelocal = response.Name;
-            } else {
-              this.theForm.get('name').setValue(this.userSelectedValue);
-              this.name = this.userSelectedValue;
-            }
-            this.draft = response.Draft;
-            this.theForm.get('draft').setValue(response.Draft);
-            this.authentication = response.AuthenticationRequired;
-            this.theForm.get('authentication').setValue(response.AuthenticationRequired);
-            this.preview = response.Preview;
-            this.theForm.get('preview').setValue(response.Preview);
-            this.theData = response;
-            if (!storedData) {
-              this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
-              this.rdesaveOptionsData = {
-                RDESaveLinkUrl: response?.RDESaveLinkUrl,
-                RDESaveLinkLabel: response?.RDESaveLinkLabel,
-                RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-                RDESaveText: response?.RDESaveText?.trimEnd(),
-                RDESaveLinkPtName: response?.RDESaveLinkPtName,
-              };
-              /**Form Tab Related Data */
-              this.formsTabData = {
-                FocusRestriction: response.FocusRestriction,
-                PromptColumnWidth: response.PromptColumnWidth,
-                AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
-              };
-              this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
-              this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-            }
-            if (this.isEdit) {
-              this.assignFields(false);
-            }
-            this.spinner.hide();
+    //if (!storedData) {
+    this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
+      (response: FocusCriteriaDefn) => {
+        if (response) {
+          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+          this.fieldsTabData = storedData ? JSON.parse(JSON.stringify(storedData?.fielDataTable)) : response?.Criteria;
+          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+          if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
+            this.deftype = this.userSelectedFocusDefTypeValue;
+          } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+            this.deftype = response.Type;
           }
-          this.NotDuplicateFormName = response.Name;
-        },
-        (err) => {
+          this.theForm.get('focusDefnType').setValue(this.deftype);
+          this.type = response.Type;
+          if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
+            this.isUserFieldDefinition = true;
+          }
+          this.rulesTabData = response.Rules;
+          if (this.userSelectedValue === response.Name) {
+            this.theForm.get('name').setValue(response.Name);
+            this.name = response.Name;
+            this.formnamelocal = response.Name;
+          } else {
+            this.theForm.get('name').setValue(this.userSelectedValue);
+            this.name = this.userSelectedValue;
+          }
+          this.draft = response.Draft;
+          this.theForm.get('draft').setValue(response.Draft);
+          this.authentication = response.AuthenticationRequired;
+          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+          this.preview = response.Preview;
+          this.theForm.get('preview').setValue(response.Preview);
+          this.theData = response;
+          if (!storedData) {
+            this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
+            this.rdesaveOptionsData = {
+              RDESaveLinkUrl: response?.RDESaveLinkUrl,
+              RDESaveLinkLabel: response?.RDESaveLinkLabel,
+              RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+              RDESaveText: response?.RDESaveText?.trimEnd(),
+              RDESaveLinkPtName: response?.RDESaveLinkPtName,
+            };
+            /**Form Tab Related Data */
+            this.formsTabData = {
+              FocusRestriction: response.FocusRestriction,
+              PromptColumnWidth: response.PromptColumnWidth,
+              AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+            };
+            this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+            this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+          }
+          if (this.isEdit) {
+            this.assignFields(false);
+          }
           this.spinner.hide();
-          this.handleError(err, 'Something went wrong, please try after sometime.');
         }
-      );
-    } else {
-      this.spinner?.hide();
-    }
+        this.NotDuplicateFormName = response.Name;
+      },
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.');
+      }
+    );
+    // } else {
+    //   this.spinner?.hide();
+    // }
   }
 
   toggleFieldWrapperClass(className) {
