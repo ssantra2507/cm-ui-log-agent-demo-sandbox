@@ -789,7 +789,13 @@ export class FieldsTabComponent
   }
   setDefaultMenuItems(definitionGridData) {
     this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE, this.isUFD);
+    return this.fieldTabService.setDefaultMenuItems(
+      definitionGridData,
+      this.isInquiryMode,
+      this.isRDE,
+      this.isUFD,
+      this.rdeFormMandatoryFields
+    );
   }
 
   /**
