@@ -152,7 +152,8 @@ export class FieldTabService {
     definitionGridData,
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
-    isUFD: boolean = false
+    isUFD: boolean = false,
+    rdeFormMandatoryFields?
   ) {
     return [
       {
@@ -180,8 +181,8 @@ export class FieldTabService {
         key: 'Delete',
         disabled:
           isInquiryMode ||
-          (isRDE && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE)) ||
-          (isUFD && definitionGridData.get('SystemField')?.value)
+          (isUFD && definitionGridData.get('SystemField')?.value) ||
+          (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
             ? true
             : false,
       },
