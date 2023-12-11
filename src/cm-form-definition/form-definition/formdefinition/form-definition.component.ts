@@ -915,8 +915,7 @@ export class FormDefinitionComponent
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-
-    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formnamelocal, this.functionCode);
+    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
   }
 
   onHeaderMenu(menuItemKey): void {
