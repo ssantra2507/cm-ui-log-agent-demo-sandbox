@@ -393,7 +393,7 @@ form-icon:active {
 
 .form-control {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
-  @include border(--alloy-alias-color-border-default, '', 2px);
+  @include border(--alloy-alias-color-border-default, '');
   padding-left: 5px;
   padding-right: 5px;
 
@@ -403,15 +403,13 @@ form-icon:active {
 }
 
 .form-control:focus,
-.form-control:active,
-.form-control:hover {
-  @include border(--alloy-alias-color-border-secondary-strong,'', 2px);
-  box-shadow: 0 0 1px 1px var(--alloy-alias-color-border-secondary-subtle);
-  // box-shadow: none;
+.form-control:active {
+  @include border(--alloy-alias-color-border-secondary-strong,'');
+  box-shadow: 0 0 4px 0 var(--alloy-alias-color-border-secondary-subtle);
 }
 
 .form-control[readonly], .form-control:disabled {
-  @include border(--alloy-alias-color-background-subtle, '', 2px);
+  @include border(--alloy-alias-color-background-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
   box-shadow: none;
 }
@@ -485,9 +483,9 @@ label {
 .select-field-invalid {
   @include border(--alloy-alias-color-status-critical-strong,'');
 
-  &:focus, &:hover {
+  &:focus {
     @include border(--alloy-alias-color-status-critical-strong,'');
-    box-shadow: 0px 2px 4px var(--alloy-alias-color-status-critical-default);
+    box-shadow: 0 0 4px 0 var(--alloy-alias-color-status-critical-strong);
   }
 }
 

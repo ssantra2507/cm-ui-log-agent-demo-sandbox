@@ -33,10 +33,10 @@
               (blur)="updateValues()"
               [maxlength]="maximumCharacters(seq)"
               id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
-              [class]="
-                commentsCSS
+              [ngClass]="
+                commentsCSS?.length
                   ? commentsCSS
-                  : 'form-control w-100' + (item.get('CommentText').invalid ? ' form-icon-field-invalid' : '')
+                  : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm ? ' form-icon-field-invalid' : ''
               "
               formControlName="CommentText"
               class="w-100 min-h-10-vh"
@@ -76,10 +76,10 @@
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
               [class]="commentsCSS"
-              [ngClass]="!commentsCSS ? 
-                'textarea-default' + commentForm.get('NewComment').invalid ? ' form-icon-field-invalid' : '' :
-                ''
-              "
+              [ngClass]="{
+                'form-icon-field-invalid': !commentsCSS && commentForm.get('NewComment').invalid,
+                'textarea-default': !commentsCSS
+              }"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"

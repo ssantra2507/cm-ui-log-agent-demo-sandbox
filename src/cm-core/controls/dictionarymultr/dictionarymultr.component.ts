@@ -13,6 +13,7 @@ import { DictTerm } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -75,6 +76,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   private selectedIndex: Number = null;
 
   private lastControl;
+
+  clikedsaveForm: boolean = false;
 
   /** disabled setter */
   @Input()
@@ -144,7 +147,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     parent: FormGroupDirective,
     private cdRef: ChangeDetectorRef,
     private UIControlCompService: UIControlComponentService,
-    public typeAh: TypeaheadService
+    public typeAh: TypeaheadService,
+    private rulesService: RulesService
   ) {
     super(dictionaryService);
     this.controlForm = parent;
@@ -167,6 +171,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
       if (fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
     });
+    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
   }
 
   /**
