@@ -257,7 +257,7 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems(endsWith: boolean, formname: string, functionCode: string) {
+  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string) {
     const activationText = endsWith ? 'Activate form' : 'Deactivate form';
     const items: object[] = [];
     const qualifyingCriteriaItem = {
@@ -269,9 +269,8 @@ export class FormDefinitionService {
       text: activationText,
       icon: endsWith ? 'si-power' : 'si-power-off',
       key: activationText,
-      disabled: formname === '',
     };
-    if (functionCode !== 'ESD' && functionCode !== 'ESDI') {
+    if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
     }
     if (functionCode === 'FD') {
