@@ -14,6 +14,7 @@ import {
   ExcludeList,
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
+  ResponseTypeObject,
 } from 'src/cm-model/form-definition';
 
 @Injectable({
@@ -33,6 +34,7 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
+  public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -40,6 +42,7 @@ export class FormDefinitionService {
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
+  updateReponseType$ = this.updateReponseType.asObservable();
 
   constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
 
@@ -267,12 +270,16 @@ export class FormDefinitionService {
       icon: endsWith ? 'si-power' : 'si-power-off',
       key: activationText,
     };
-    if (functionCode !== 'ESD' && functionCode !== 'ESDI' && formOID !== 0) {
+    if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
     }
     if (functionCode === 'FD') {
       items?.push(qualifyingCriteriaItem);
     }
     return items;
+  }
+
+  triggerReponseTypeChange(responseType) {
+    this.updateReponseType.next(responseType);
   }
 }
