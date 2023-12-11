@@ -179,24 +179,28 @@ export class FieldsTabComponent
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
   resetCustomize() {
-    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
-      if (field.get('isCustomize').value) {
-        let Btn: string = 'btnName' + fieldIndex;
-        const btnSelct = `#${Btn}`;
-        const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
-        this.setFieldData(fieldIndex, 'isCustomize', false);
-        eleValue.click();
+    if (this.fieldsTab?.controls?.length)
+      for (let i = 0; i <= this.fieldsTab?.controls?.length; i++) {
+        if (this.fieldsTab?.controls[i]?.get('isCustomize').value) {
+          let Btn: string = 'btnName' + i;
+          const btnSelct = `#${Btn}`;
+          const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
+          this.setFieldData(i, 'isCustomize', false);
+          eleValue.click();
+          i = this.fieldsTab?.controls?.length + 1;
+        }
       }
-    });
   }
 
   setCustomizeRowReset() {
-    this.fieldsTab?.controls.forEach((field, fieldIndex) => {
-      if (field.get('isCustomize').value) {
-        this.toggleBtnClick(fieldIndex, false);
-        this.ellipseClick = false;
+    if (this.fieldsTab?.controls?.length)
+      for (let i = 0; i <= this.fieldsTab?.controls?.length; i++) {
+        if (this.fieldsTab?.controls[i]?.get('isCustomize')?.value) {
+          this.toggleBtnClick(i, false);
+          this.ellipseClick = false;
+          i = this.fieldsTab?.controls?.length + 1;
+        }
       }
-    });
   }
 
   ngOnDestroy(): void {
@@ -230,7 +234,7 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
-    this.delaySubscriptions = of({})
+    this.subSink.sink = of({})
       .pipe(delay(0))
       .subscribe(() => {
         this.newRowAdd = true;
@@ -239,8 +243,8 @@ export class FieldsTabComponent
         );
         if (firstInvalidControl) {
           firstInvalidControl?.click();
-          this.delaySubscriptions = of({})
-            .pipe(delay(2))
+          this.subSink.sink = of({})
+            .pipe(delay(0))
             .subscribe(() => {
               const InputField = this.elementRef?.nativeElement?.querySelector(
                 `.p-datatable-tbody tr:nth-child(${nextIndex + 1}) td.p-criteria input`
@@ -248,11 +252,7 @@ export class FieldsTabComponent
               if (InputField !== null) {
                 this.renderer?.selectRootElement(InputField)?.focus();
               }
-              this.delaySubscriptions = of({})
-                .pipe(delay(5))
-                .subscribe(() => {
-                  this.scrollToRow(true, rowIndex);
-                });
+              this.scrollToRow(true, rowIndex);
             });
         }
       });
@@ -608,7 +608,7 @@ export class FieldsTabComponent
       ?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
     this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
     this.subtabList = [];
-    this.cdRef.detectChanges();
+    this.cdRef?.detectChanges();
     if (this.selectedField?.value?.ResponseValidation?.Name) {
       if (this.isRDE) {
         this.subtabList = FieldSubTabsRDE[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
@@ -824,7 +824,7 @@ export class FieldsTabComponent
           this.focusFieldNameToSelectedRow(this.selectedIndex, true, true);
         }
       });
-    this.cdRef.detectChanges();
+    this.cdRef?.markForCheck();
     this.newRowAdded = true;
   }
 
@@ -1034,6 +1034,7 @@ export class FieldsTabComponent
         this.setFieldDataObject(index, 'MemberOf', 'Code', '');
       }
     });
+    this.cdRef?.markForCheck();
   }
 
   /**
@@ -1207,23 +1208,16 @@ export class FieldsTabComponent
         this.fieldsTab?.controls[index].patchValue(data);
         this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
         if (
-          this.isReadOnlyDisabled(data?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-          this.disableRowForInfectionControlField(this.fieldsTab?.controls[index]) ||
-          this.isMandatoryFieldDisabled(this.fieldsTab?.controls[index])
+          this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
+          this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
         ) {
-          this.fieldsTab?.controls[index]?.get('Mandatory')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Mandatory')?.enable();
-        }
-
-        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
           this.fieldsTab?.controls[index]?.get('Active')?.disable();
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
-        if (this.checkRDEDBFormFields(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Active').disable();
-        }
+        // if (this.checkRDEDBFormFields(this.fieldsTab?.controls[index])) {
+        //   this.fieldsTab?.controls[index]?.get('Active').disable();
+        // }
       }
     });
     this.checkStatus = false;
@@ -1251,7 +1245,7 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
 
-    this.fieldsTab?.value?.forEach((data) => {
+    this.fieldsTab?.getRawValue()?.forEach((data) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
@@ -1304,7 +1298,7 @@ export class FieldsTabComponent
         this.memberDrop?.hide();
       }
     }
-    this.cdRef.detectChanges();
+    this.cdRef?.markForCheck();
   }
 
   contextMenuAction($event, index) {
@@ -1320,7 +1314,8 @@ export class FieldsTabComponent
       this.ellipseClick = false;
     }
   }
-  fieldTabStateChage() {
+
+  private fieldTabStateChage() {
     this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
       if (field?.get('Criteria')?.invalid || field?.get('ResponseValidation')?.get('Name')?.invalid) {
         let cmRowId = 'cm_rowId';
@@ -1399,7 +1394,7 @@ export class FieldsTabComponent
    */
   private updateUserSelectedRows(index) {
     if (index === 0) {
-      for (let i = 0; i < this.selectedRowIds.length; i++) {
+      for (let i = 0; i < this.selectedRowIds?.length; i++) {
         this.selectedRowIds[i] += 1;
       }
       this.selectedRowIds.push(index);
