@@ -43,4 +43,47 @@ describe('FieldTabService', () => {
     expect(formGroup.get('LayoutColumn')).toBeTruthy();
     expect(formGroup.get('FieldHeight')).toBeTruthy();
   });
+
+  it('should have a populated form group', () => {
+    const formGroup = service.populateFieldTable();
+
+    expect(formGroup.get('Criteria')).toBeTruthy();
+    expect(formGroup.get('ResponseValidation')).toBeTruthy();
+  });
+
+  it('should check RDE DB form fields correctly', () => {
+    const rowData = { value: { LocationToStore: 'someLocation' } };
+    const isRDE = true;
+    const rdeMandatoryFields = { Fields: [{ LocatationToStore: 'someLocation' }] };
+
+    const result = service.checkRDEDBFormFields(rowData, isRDE, rdeMandatoryFields);
+    expect(result).toBeTruthy();
+  });
+
+  it('should set default menu items correctly', () => {
+    const definitionGridData = service.populateFieldTable();
+    const isInquiryMode = false;
+    const isRDE = false;
+    const isUFD = false;
+    const rdeFormMandatoryFields = null;
+
+    const defaultMenuItems = service.setDefaultMenuItems(
+      definitionGridData,
+      isInquiryMode,
+      isRDE,
+      isUFD,
+      rdeFormMandatoryFields
+    );
+
+    expect(defaultMenuItems).toBeDefined();
+    expect(defaultMenuItems.length).toBe(3);
+  });
+
+  it('should correctly identify DB fields', () => {
+    const responseType = 'someResponseType';
+    const isRDE = true;
+
+    const result = service.isDBFields(responseType, isRDE);
+    expect(result).toBeFalsy();
+  });
 });
