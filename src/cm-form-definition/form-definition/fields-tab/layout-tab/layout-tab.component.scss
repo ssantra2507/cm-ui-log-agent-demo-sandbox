@@ -1,8 +1,33 @@
+@import 'src/cm-app/variables.scss';
+
 td {
   padding: 5px;
 }
 
 .label-style {
   font-weight: normal;
-  width: 32% !important;
+}
+
+:host ::ng-deep cm-text input {
+  min-width: 80px !important;
+}
+
+.inputstyle {
+  font-size: 0.875rem;
+  border-radius: 0.125rem !important;
+  color: var(--alloy-alias-color-status-draft-strong);
+  height: 2.125rem;
+  box-shadow: none;
+  display: block;
+}
+.lbtext {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-action-secondarycta-text-default);
+}
+.mb-m4 {
+  margin-bottom: -0.25rem;
+}
+input.inputstyle.ng-dirty.ng-valid.ng-touched {
+  outline: none;
 }

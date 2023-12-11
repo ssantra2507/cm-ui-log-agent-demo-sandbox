@@ -114,6 +114,7 @@ export class FieldsTabComponent
   cloneRowvar: boolean = false;
   isRowCloned: boolean = false;
   addedNewRow: boolean = false;
+  responseObj;
 
   constructor(
     protected modalService: BsModalService,
@@ -786,7 +787,13 @@ export class FieldsTabComponent
   }
   setDefaultMenuItems(definitionGridData) {
     this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
-    return this.fieldTabService.setDefaultMenuItems(definitionGridData, this.isInquiryMode, this.isRDE, this.isUFD);
+    return this.fieldTabService.setDefaultMenuItems(
+      definitionGridData,
+      this.isInquiryMode,
+      this.isRDE,
+      this.isUFD,
+      this.rdeFormMandatoryFields
+    );
   }
   /**
    *
@@ -951,10 +958,9 @@ export class FieldsTabComponent
       }
     }
 
-    let responseObj = {} as ResponseTypeObject;
-    responseObj.index = rowIndex;
-    responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
-    this.formDefinitionService.triggerReponseTypeChange(responseObj);
+    this.responseObj = {} as ResponseTypeObject;
+    this.responseObj.index = rowIndex;
+    this.responseObj.responseType = selectedRowData?.get('ResponseValidation')?.get('Name')?.value;
   }
 
   /**
