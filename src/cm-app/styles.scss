@@ -1621,7 +1621,6 @@ $typeahead-z: var(--typeahead-z);
 .pt-explorer-tree-header {
   @include typography-content('headingmd', --alloy-alias-color-text-default);
   @include border(--alloy-comp-color-table-border-default, 'bottom');
-  @include border(--alloy-comp-color-table-border-default, 'right');
   background-color: var(--alloy-comp-color-table-background-default);
 }
 
