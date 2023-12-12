@@ -117,6 +117,8 @@ export class FieldsTabComponent
   isRowCloned: boolean = false;
   addedNewRow: boolean = false;
   responseObj;
+  disableTooltipStatus: boolean = true;
+
   private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
@@ -1120,7 +1122,7 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    return this.fieldTabService.disableTooltip(elementRef);
+    this.disableTooltipStatus = this.fieldTabService.disableTooltip(elementRef);
   }
   /*
    * This method will be called when rows are reordered.
