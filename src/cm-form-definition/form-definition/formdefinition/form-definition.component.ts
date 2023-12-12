@@ -372,27 +372,23 @@ export class FormDefinitionComponent
     }
   }
   ValidateFormName() {
-    if (this.theForm?.value?.name !== '') {
-      if (this.NotDuplicateFormName !== this.theForm.value?.name) {
-        this.subSink.sink = this.formDefinitionService
-          ?.isRdeFormExist(this.theForm?.value?.name)
-          .subscribe((response) => {
-            if (response?.IsDuplicate && this.isExistingFormName) {
-              this.isDuplicateName = true;
-              const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-              if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
-
-              if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-                this.DuplicateErrorMessage =
-                  this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
-              } else {
-                this.DuplicateErrorMessage = this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
-              }
-            } else {
-              this.isDuplicateName = false;
-            }
-          });
-      }
+    if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
+      this.subSink.sink = this.formDefinitionService
+        ?.isRdeFormExist(this.theForm?.value?.name)
+        .subscribe((response) => {
+          if (response?.IsDuplicate && this.isExistingFormName) {
+            this.isDuplicateName = true;
+            this.enableEditBInfo();
+            const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+            if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+            this.DuplicateErrorMessage =
+              this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI
+                ? this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg
+                : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
+          } else {
+            this.isDuplicateName = false;
+          }
+        });
     }
   }
 
@@ -511,33 +507,13 @@ export class FormDefinitionComponent
 
     this.preview = this.theForm?.getRawValue()?.preview;
     this.theForm.get('preview').setValue(this.preview);
-
-    if (this.theForm?.getRawValue()?.name !== '') {
-      this.subSink.sink = this.formDefinitionService
-        ?.isRdeFormExist(this.theForm?.getRawValue()?.name)
-        .subscribe((response) => {
-          if (
-            response?.IsDuplicate &&
-            this.isExistingFormName &&
-            this.NotDuplicateFormName !== this.theForm?.getRawValue()?.name
-          ) {
-            this.isEditBInfo = true;
-            this.txtareaQualifying = 'textarea-comment-small';
-            this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
-            this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
-            this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
-            this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
-          } else {
-            this.isEditBInfo = false;
-            this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
-            this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
-            this.txtareaQualifying = 'textarea-comment';
-            this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
-            this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-            this.ToggleFormClass(false);
-          }
-        });
-    }
+    this.isEditBInfo = false;
+    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
+    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
+    this.txtareaQualifying = 'textarea-comment';
+    this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
+    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+    this.ToggleFormClass(false);
     this.setBreadCrumbValues();
     this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
