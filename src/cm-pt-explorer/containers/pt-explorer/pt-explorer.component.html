@@ -1,5 +1,5 @@
 <div class="container-fluid">
-  <div class="row justify-content-between pt-explorer-topbar pt-explorer-alignment ps-5" (click)="topLevelPatientShow()">
+  <div class="row justify-content-between pt-explorer-topbar ps-5" [ngClass]="returnRightStyle()" (click)="topLevelPatientShow()">
     <div class="col ps-0">
       <h3 class="pt-explorer-topbar__title page-title">
         Patient: {{ patientName }}
@@ -16,7 +16,7 @@
   </div>
 </div>
 <div class="container-fluid px-0">
-  <div class="row pt-explorer-alignment">
+  <div class="row" [ngClass]="returnRightStyle()">
     <div
       #dataTreeContainer
       class="col-6 pt-explorer-tree-container"
