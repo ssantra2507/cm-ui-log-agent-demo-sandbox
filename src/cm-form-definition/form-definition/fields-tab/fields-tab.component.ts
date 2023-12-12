@@ -34,7 +34,6 @@ import {
   ExcludeGridFromListedResponseType,
   ResponseTypeObject,
 } from 'src/cm-model/form-definition';
-import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -57,11 +56,11 @@ export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
   implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
-  responseTypeChangeModelRef: BsModalRef;
-  cancelSubscription;
-  previousResponseType: string = '';
-  previousFieldName: string = '';
-  rdeFormMandatoryFields;
+  protected responseTypeChangeModelRef: BsModalRef;
+  protected cancelSubscription;
+  protected previousResponseType: string = '';
+  protected previousFieldName: string = '';
+  private rdeFormMandatoryFields;
   @Input() theModel;
   @Input() theType;
   @Input() theForm: FormGroup;
@@ -74,47 +73,43 @@ export class FieldsTabComponent
   @ViewChild('datatable') pTable: Table;
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
-  @ViewChild('menu') public menu: ElementRef;
-  @ViewChild('tableDrag') FormsTable: Table;
-  @ViewChild('memberDrop') memberDrop: Dropdown;
-  @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
+  @ViewChild('menu') protected menu: ElementRef;
+  @ViewChild('tableDrag') protected FormsTable: Table;
+  @ViewChild('memberDrop') protected memberDrop: Dropdown;
+  @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
 
-  columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
-  selectedField;
-  fieldsData = [];
-  subtabList: string[] = [];
-  isRDE: boolean = false;
-  isFD: boolean = false;
-  isCustomize: boolean = false;
-  hasTexError: boolean = false;
-  hasErrorindex: number;
-  isESD: boolean = false;
-  isUFD: boolean = false;
-  contMenuExpand: boolean = true;
-  splChar: string = '';
-  type: string = '';
-  selectedTab = '';
-  statuses: SelectItem[] = [];
-  memberoFList = [];
-  items: ISymplContextualMenuItem[] = [];
-  dragging = false;
-  fieldClassName: string;
-  itemsbtn: ISymplContextualMenuItem[] = [];
-  selectedIndex: number;
-  duplicateWarningRef;
-  public isTabDevice: boolean = false;
+  protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
+  protected selectedField;
+  protected fieldsData = [];
+  private subtabList: string[] = [];
+  protected isRDE: boolean = false;
+  protected isFD: boolean = false;
+  private isCustomize: boolean = false;
+  private hasTexError: boolean = false;
+  protected isESD: boolean = false;
+  protected isUFD: boolean = false;
+  protected type: string = '';
+  protected selectedTab = '';
+  protected memberoFList = [];
+  protected items: ISymplContextualMenuItem[] = [];
+  protected dragging = false;
+  protected fieldClassName: string;
+  protected itemsbtn: ISymplContextualMenuItem[] = [];
+  protected selectedIndex: number;
+  protected duplicateWarningRef;
+  protected isTabDevice: boolean = false;
   private FunctionCode: string;
-  rowCounters: object = {};
-  editRow: number = 0;
-  newRowAdded: boolean = false;
-  customizedRow: number;
-  rowClone: boolean = false;
-  ellipseClick: boolean = false;
-  newRowAdd: boolean = false;
-  cloneRowvar: boolean = false;
-  isRowCloned: boolean = false;
-  addedNewRow: boolean = false;
-  responseObj;
+  private rowCounters: object = {};
+  private editRow: number = 0;
+  protected newRowAdded: boolean = false;
+  protected customizedRow: number;
+  protected rowClone: boolean = false;
+  protected ellipseClick: boolean = false;
+  protected newRowAdd: boolean = false;
+  protected cloneRowvar: boolean = false;
+  protected isRowCloned: boolean = false;
+  protected addedNewRow: boolean = false;
+  protected responseObj;
 
   constructor(
     protected modalService: BsModalService,
