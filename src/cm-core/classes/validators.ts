@@ -890,6 +890,9 @@ export class CMValidators {
       if (control.value) {
         current = control.value;
       }
+      if (control.value === '<Blocked>') {
+        ok = true;
+      }
       if (RegExp('^[0-9]{9}$').test(current)) {
         ok = true;
       }
