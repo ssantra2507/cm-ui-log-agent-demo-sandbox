@@ -117,6 +117,9 @@ export class FieldsTabComponent
   isRowCloned: boolean = false;
   addedNewRow: boolean = false;
   responseObj;
+  RDEResponseTypesDrop = RDEResponseTypes;
+  reseponseTypesDrop = UFDResponseTypes;
+  selectResponseTypeDrop = ResponseSingleSelectDropDownType;
   private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
@@ -948,20 +951,6 @@ export class FieldsTabComponent
     if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
       selectedRowData?.get('Active')?.enable();
     }
-    if (
-      this.formDefinitionService?.checkValidity(
-        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-        'ExcludeFromMandatory'
-      ) ||
-      this.disableRowForInfectionControlField(selectedRowData)
-    ) {
-      selectedRowData?.get('Mandatory')?.setValue(false);
-      selectedRowData?.get('Mandatory')?.disable();
-    } else {
-      if (!this.isItContainerField(selectedRowData)) {
-        selectedRowData?.get('Mandatory')?.enable();
-      }
-    }
 
     this.responseObj = {} as ResponseTypeObject;
     this.responseObj.index = rowIndex;
@@ -1156,10 +1145,6 @@ export class FieldsTabComponent
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
-  }
-
-  private isMandatoryFieldDisabled(rowData) {
-    return this.isFormInquiryModeEnabled() || this.checkRDEDBFormFields(rowData);
   }
 
   private checkRDEDBFormFields(rowData): boolean {
