@@ -92,7 +92,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     if (changes?.selectedResponse?.currentValue) {
       this.responseType = changes?.selectedResponse?.currentValue?.responseType;
       this.tabSetConfig = [];
-      this.updateResponseTab();
+      if (this.responseTypeTabs) {
+        this.updateResponseTab();
+      }
       this.checkMandatoryField();
     }
   }

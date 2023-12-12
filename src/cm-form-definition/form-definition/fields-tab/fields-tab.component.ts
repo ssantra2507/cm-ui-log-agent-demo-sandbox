@@ -8,8 +8,6 @@ import {
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
-  ViewChildren,
-  QueryList,
   AfterContentChecked,
   Renderer2,
   ElementRef,
@@ -18,8 +16,6 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-
-import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
@@ -59,7 +55,7 @@ export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
   implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
-  responseTypeChangeModelRef: BsModalRef;
+  private responseTypeChangeModelRef: BsModalRef;
   cancelSubscription;
   previousResponseType: string = '';
   previousFieldName: string = '';
@@ -69,15 +65,8 @@ export class FieldsTabComponent
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
-  @ViewChild('fields') fieldsTableWrapper: Table;
-  @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
   @Input() isInquiryMode: boolean;
-
-  @ViewChild('datatable') pTable: Table;
-
-  @ViewChild('tableDrag', { static: false }) tableDrag: Table;
   @ViewChild('menu') public menu: ElementRef;
-  @ViewChild('tableDrag') FormsTable: Table;
   @ViewChild('memberDrop') memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
 
@@ -117,6 +106,8 @@ export class FieldsTabComponent
   isRowCloned: boolean = false;
   addedNewRow: boolean = false;
   responseObj;
+  disableTooltipStatus: boolean = true;
+
   private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
@@ -186,7 +177,8 @@ export class FieldsTabComponent
           const btnSelct = `#${Btn}`;
           const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
           this.setFieldData(i, 'isCustomize', false);
-          eleValue.click();
+          if (eleValue) eleValue.click();
+
           i = this.fieldsTab?.controls?.length + 1;
         }
       }
@@ -1120,7 +1112,7 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    return this.fieldTabService.disableTooltip(elementRef);
+    this.disableTooltipStatus = this.fieldTabService.disableTooltip(elementRef);
   }
   /*
    * This method will be called when rows are reordered.
@@ -1163,10 +1155,6 @@ export class FieldsTabComponent
     return isActiveDisable;
   }
 
-  private isMandatoryFieldDisabled(rowData) {
-    return this.isFormInquiryModeEnabled() || this.checkRDEDBFormFields(rowData);
-  }
-
   private checkRDEDBFormFields(rowData): boolean {
     return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
   }
@@ -1203,7 +1191,7 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.light !== 1) {
+      if (data?.Criteria?.length) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
         this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
@@ -1215,9 +1203,6 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
-        // if (this.checkRDEDBFormFields(this.fieldsTab?.controls[index])) {
-        //   this.fieldsTab?.controls[index]?.get('Active').disable();
-        // }
       }
     });
     this.checkStatus = false;
