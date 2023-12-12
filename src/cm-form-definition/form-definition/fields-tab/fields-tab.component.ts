@@ -953,7 +953,7 @@ export class FieldsTabComponent
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
         'ExcludeFromMandatory'
       ) ||
-      this.disableRowForInfectionControlField(selectedRowData)
+      this.isSystemFieldRow(selectedRowData)
     ) {
       selectedRowData?.get('Mandatory')?.setValue(false);
       selectedRowData?.get('Mandatory')?.disable();
@@ -995,7 +995,7 @@ export class FieldsTabComponent
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-              this.disableRowForInfectionControlField(selectedRowData)
+              this.isSystemFieldRow(selectedRowData)
             ) {
               selectedRowData?.get('Mandatory')?.disable();
             } else {
@@ -1065,7 +1065,7 @@ export class FieldsTabComponent
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
       this.isFormInquiryModeEnabled() ||
-      this.disableRowForInfectionControlField(fieldData) ||
+      this.isSystemFieldRow(fieldData) ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
           fieldData?.get('ResponseValidation')?.get('Name')?.value,
@@ -1107,7 +1107,7 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      this.disableRowForInfectionControlField(selectedRowData) ||
+      this.isSystemFieldRow(selectedRowData) ||
       (selectedRowData?.value?.LocationToStore &&
         this.formDefinitionService?.isSelectedMemberOfIsGrid(
           selectedRowData?.value?.MemberOf?.Name,
@@ -1148,7 +1148,7 @@ export class FieldsTabComponent
     return (
       this.isFormInquiryModeEnabled() ||
       this.fieldFacilityCheckForRDE(fieldRowData) ||
-      this.disableRowForInfectionControlField(fieldRowData)
+      this.isSystemFieldRow(fieldRowData)
     );
   }
 
@@ -1157,7 +1157,7 @@ export class FieldsTabComponent
     isActiveDisable =
       fieldRowData?.get('Readonly')?.value ||
       this.isFormInquiryModeEnabled() ||
-      this.disableRowForInfectionControlField(fieldRowData) ||
+      this.isSystemFieldRow(fieldRowData) ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
@@ -1182,8 +1182,8 @@ export class FieldsTabComponent
     return this.formDefinitionService.ReturnMax(this.fieldsTab.value);
   }
 
-  private disableRowForInfectionControlField(rowData) {
-    return this.isESD && rowData?.value?.SystemField ? true : false;
+  private isSystemFieldRow(rowData) {
+    return rowData?.value?.SystemField ? true : false;
   }
 
   get fieldsTab(): FormArray {
