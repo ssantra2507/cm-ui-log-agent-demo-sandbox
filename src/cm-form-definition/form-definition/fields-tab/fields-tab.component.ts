@@ -1411,4 +1411,8 @@ export class FieldsTabComponent
       this.selectedRowIds.splice(this.selectedRowIds.indexOf(index));
     }
   }
+
+  public rowTrackBy(row) {
+    return row.FieldID as Number;
+  }
 }
