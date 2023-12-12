@@ -545,14 +545,13 @@ input:-webkit-autofill:active {
 // Override bootstrap background color for menu drop downs.
 .dropdown-item:hover,
 .dropdown-item:focus {
-  background-color: $whiteback;
+  background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
 }
 
-.dropdown-item.active,
-.dropdown-item:active {
-  color: black;
+.dropdown-item.active, .dropdown-item:active {
+  color: var(--alloy-alias-color-text-default) !important;
   text-decoration: none;
-  background-color: $whiteback;
+  background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
 }
 
 .dropdown-item-disabled {
@@ -574,14 +573,6 @@ input {
 
 input::-ms-clear {
   display: none;
-}
-
-.input-error {
-  border-color: #c92500;
-}
-
-input:active {
-  border: 2px solid $conduentblue;
 }
 
 /* Helper class to override default opacity to full. */
@@ -1483,4 +1474,15 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon 
 #code > div > .form-icon-field {
   color: $table-contest-reponse-color !important;
   font-size: 0.875rem !important;
+}
+
+typeahead-container {
+  &.dropdown-menu {
+    @include border(--alloy-alias-color-border-subtle);
+  }
+
+  .dropdown-item {
+    @include typography-content('bodymd');
+    @extend .dropdown-item;
+  }
 }
