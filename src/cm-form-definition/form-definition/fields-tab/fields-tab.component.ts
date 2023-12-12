@@ -1394,10 +1394,18 @@ export class FieldsTabComponent
    */
   private updateUserSelectedRows(index) {
     if (index === 0) {
+      // If any row adding above selected then update the index
       for (let i = 0; i < this.selectedRowIds?.length; i++) {
         this.selectedRowIds[i] += 1;
       }
       this.selectedRowIds.push(index);
+    } else if (index !== this.fieldsTab?.length) {
+      // If any row adding above selected then update the index
+      for (let i = 0; i < this.selectedRowIds?.length; i++) {
+        if (this.selectedRowIds[i] >= index) {
+          this.selectedRowIds[i] += 1;
+        }
+      }
     }
   }
   /**

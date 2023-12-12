@@ -372,27 +372,25 @@ export class FormDefinitionComponent
     }
   }
   ValidateFormName() {
-    if (this.theForm?.value?.name !== '') {
-      if (this.NotDuplicateFormName !== this.theForm.value?.name) {
-        this.subSink.sink = this.formDefinitionService
-          ?.isRdeFormExist(this.theForm?.value?.name)
-          .subscribe((response) => {
-            if (response?.IsDuplicate && this.isExistingFormName) {
-              this.isDuplicateName = true;
-              const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-              if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+    if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
+      this.subSink.sink = this.formDefinitionService
+        ?.isRdeFormExist(this.theForm?.value?.name)
+        .subscribe((response) => {
+          if (response?.IsDuplicate && this.isExistingFormName) {
+            this.isDuplicateName = true;
+            const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+            if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
 
-              if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-                this.DuplicateErrorMessage =
-                  this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
-              } else {
-                this.DuplicateErrorMessage = this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
-              }
+            if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+              this.DuplicateErrorMessage =
+                this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
             } else {
-              this.isDuplicateName = false;
+              this.DuplicateErrorMessage = this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
             }
-          });
-      }
+          } else {
+            this.isDuplicateName = false;
+          }
+        });
     }
   }
 
@@ -476,7 +474,13 @@ export class FormDefinitionComponent
       if (this.isEdit) {
         this.assignFields(false);
       }
-      this.spinner?.hide();
+      this.subSink.sink = of({})
+        .pipe(
+          delay(10) // Adjust the delay time as needed (in milliseconds)
+        )
+        .subscribe(() => {
+          this.spinner?.hide();
+        });
     }
   }
 
