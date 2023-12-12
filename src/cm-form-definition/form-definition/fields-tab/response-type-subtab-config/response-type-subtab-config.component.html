@@ -36,7 +36,6 @@
     <div class="grid col-12 responseType_sub_tab">
       <tabset>
         <tab *ngFor="let tabItem of tabSetConfig" heading="{{ tabItem.tabTitle }}">
-          <p *ngIf="tabItem.tabTitle !== 'Layout'" class="pt-3 px-3 lbtext">{{ tabItem.tabTitle }}</p>
           <div class="form-group px-3 pb-1" [ngSwitch]="tabItem.tabTitle">
             <div *ngSwitchCase="'Instructions'">
               <cm-app-instructions-tab [definitionGridData]="defGridRowData"></cm-app-instructions-tab>

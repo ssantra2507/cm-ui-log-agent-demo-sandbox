@@ -403,15 +403,13 @@ export class FormDefinitionComponent
             this.fieldsTabData = storedData
               ? JSON.parse(JSON.stringify(storedData?.fielDataTable))
               : response?.Criteria;
+
+            this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             if (
               (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) &&
               !response.Type
             ) {
               this.deftype = this.userSelectedFocusDefTypeValue;
-            } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-              this.deftype = response.Type;
-            } else {
-              this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             }
             this.theForm.get('focusDefnType').setValue(this.deftype);
 
@@ -472,7 +470,13 @@ export class FormDefinitionComponent
       if (this.isEdit) {
         this.assignFields(false);
       }
-      this.spinner?.hide();
+      this.subSink.sink = of({})
+        .pipe(
+          delay(10) // Adjust the delay time as needed (in milliseconds)
+        )
+        .subscribe(() => {
+          this.spinner?.hide();
+        });
     }
   }
 

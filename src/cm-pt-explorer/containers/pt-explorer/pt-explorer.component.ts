@@ -1095,4 +1095,9 @@ export class PtExplorerComponent
   returnSecurityTooltip(isSecured: boolean, isReadOnly: boolean): string {
     return !isSecured ? '' : isReadOnly ? 'Read-Only' : 'No security to open this Event';
   }
+
+  returnRightStyle() {
+    return this.authenticationService.getSideBarState()
+    ? 'pt-explorer-alignment-3' : 'pt-explorer-alignment-4';
+  }
 }
