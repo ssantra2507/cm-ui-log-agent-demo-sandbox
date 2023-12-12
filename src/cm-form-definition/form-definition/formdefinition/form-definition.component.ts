@@ -400,19 +400,19 @@ export class FormDefinitionComponent
   public getFormValue(FormOID): void {
     this.spinner?.show();
     const storedData = this.getStoredData();
-    //if (!storedData) {
     this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
       (response: FocusCriteriaDefn) => {
         if (response) {
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
           this.fieldsTabData = storedData ? JSON.parse(JSON.stringify(storedData?.fielDataTable)) : response?.Criteria;
           this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+
           if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
             this.deftype = this.userSelectedFocusDefTypeValue;
           } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
             this.deftype = response.Type;
           }
           this.theForm.get('focusDefnType').setValue(this.deftype);
+
           this.type = response.Type;
           if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
             this.isUserFieldDefinition = true;
@@ -426,12 +426,6 @@ export class FormDefinitionComponent
             this.theForm.get('name').setValue(this.userSelectedValue);
             this.name = this.userSelectedValue;
           }
-          this.draft = response.Draft;
-          this.theForm.get('draft').setValue(response.Draft);
-          this.authentication = response.AuthenticationRequired;
-          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
-          this.preview = response.Preview;
-          this.theForm.get('preview').setValue(response.Preview);
           this.theData = response;
           if (!storedData) {
             this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
@@ -450,6 +444,15 @@ export class FormDefinitionComponent
             };
             this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
             this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+
+            this.draft = response.Draft;
+            this.theForm.get('draft').setValue(response.Draft);
+
+            this.authentication = response.AuthenticationRequired;
+            this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+
+            this.preview = response.Preview;
+            this.theForm.get('preview').setValue(response.Preview);
           }
           if (this.isEdit) {
             this.assignFields(false);
@@ -463,9 +466,6 @@ export class FormDefinitionComponent
         this.handleError(err, 'Something went wrong, please try after sometime.');
       }
     );
-    // } else {
-    //   this.spinner?.hide();
-    // }
   }
 
   toggleFieldWrapperClass(className) {
@@ -489,10 +489,17 @@ export class FormDefinitionComponent
       data.Edited = false;
     });
     this.draft = this.theForm?.getRawValue()?.draft;
+    this.theForm.get('draft').setValue(this.draft);
+
     this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.theForm.get('authentication').setValue(this.authentication);
+
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+
     this.preview = this.theForm?.getRawValue()?.preview;
+    this.theForm.get('preview').setValue(this.preview);
+
     if (this.theForm?.getRawValue()?.name !== '') {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.getRawValue()?.name)
@@ -653,6 +660,16 @@ export class FormDefinitionComponent
         this.invalidTabAndFields = storedData?.invalidTabAndFields;
         this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
         this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+
+        this.preview = storedData?.preview;
+        this.theForm?.get('preview')?.setValue(this.preview);
+
+        this.authentication = storedData?.authentication;
+        this.theForm?.get('authentication')?.setValue(this.authentication);
+
+        this.draft = storedData?.draft;
+        this.theForm?.get('draft')?.setValue(this.draft);
+
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -787,6 +804,9 @@ export class FormDefinitionComponent
       invalidTabAndFields: this.invalidTabAndFields,
       forms: this.theForm?.getRawValue()?.formTab,
       displayDeactivatedItems: this.displayDeactivatedItems,
+      draft: this.draft,
+      authentication: this.authentication,
+      preview: this.preview,
     };
   }
 

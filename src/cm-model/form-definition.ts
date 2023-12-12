@@ -14,6 +14,9 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   forms: {};
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
+  draft?: boolean;
+  authentication?: boolean;
+  preview?: boolean;
 }
 
 export enum UFDTabs {
