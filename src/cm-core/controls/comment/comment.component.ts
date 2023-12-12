@@ -259,7 +259,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+      this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
   }
 
   @Input()
@@ -668,5 +668,15 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
       ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
+  }
+
+  getCommentStyle() {
+    let style: string = this.commentsCSS || 'textarea-default';
+    if(this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
+      style = style.split('form-icon-field-invalid').join('');
+    } else if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').invalid) {
+      style += ' form-icon-field-invalid';
+    }
+    return style;
   }
 }
