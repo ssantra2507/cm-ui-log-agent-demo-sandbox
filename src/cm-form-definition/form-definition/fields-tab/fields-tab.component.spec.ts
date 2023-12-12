@@ -2923,8 +2923,8 @@ describe('FieldsTabComponent', () => {
   describe('fieldTabStateChage,Stoppropogation ', () => {
     it('should call fieldTabStateChage', () => {
       component.fieldsTab.controls[0].get('Criteria').setErrors({ invalid: true });
-      component.fieldTabStateChage();
-      expect(component.fieldTabStateChage).toBeTruthy();
+      component['fieldTabStateChage']();
+      expect(component['fieldTabStateChage']).toBeTruthy();
     });
     it('should call Stoppropogation', () => {
       let index = 1;

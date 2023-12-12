@@ -14,6 +14,10 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   forms: {};
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
+  draft?: boolean;
+  authentication?: boolean;
+  preview?: boolean;
+  theData?: {};
 }
 
 export enum UFDTabs {
@@ -38,7 +42,7 @@ export enum FieldSubTabsUFD {
   'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
   'DATE' = 'Instructions|Prompt|Layout',
   'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
+  'ELAPSED COMBINE DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
   'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
   'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
   'GRID' = 'Prompt|Layout',
@@ -72,14 +76,14 @@ export enum FieldSubTabsRDE {
   'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
   'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
+  'ELAPSED COMBINE DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
   'GRID' = 'Prompt|Layout',
   'GROUP' = 'Layout',
   'HTML CODE' = 'HTML|Layout',
   'IMAGE' = 'Image|Layout',
   'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
-  'NUMERIC' = 'Instructions|Prompt|Layout',
+  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
   'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
@@ -102,7 +106,7 @@ export enum FocusSubTabProcess {
   'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Lookup',
   'DATE' = 'Instructions|Prompt|Layout|Lookup',
   'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout|Lookup',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Lookup',
+  'ELAPSED COMBINE DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Lookup',
   'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Lookup',
   'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Lookup',
   'GRID' = 'Prompt|Layout',
@@ -135,7 +139,7 @@ export enum FocusSubTabPatient {
   'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Explorer',
   'DATE' = 'Instructions|Prompt|Layout|Explorer',
   'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED COMBINE DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
   'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Explorer',
   'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Explorer',
   'GRID' = 'Prompt|Layout',
@@ -168,7 +172,7 @@ export enum FocusSubTabEncounter {
   'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Explorer',
   'DATE' = 'Instructions|Prompt|Layout|Explorer',
   'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED COMBINE DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
   'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Explorer',
   'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Explorer',
   'GRID' = 'Prompt|Layout',

@@ -372,97 +372,118 @@ export class FormDefinitionComponent
     }
   }
   ValidateFormName() {
-    if (this.theForm?.value?.name !== '') {
-      if (this.NotDuplicateFormName !== this.theForm.value?.name) {
-        this.subSink.sink = this.formDefinitionService
-          ?.isRdeFormExist(this.theForm?.value?.name)
-          .subscribe((response) => {
-            if (response?.IsDuplicate && this.isExistingFormName) {
-              this.isDuplicateName = true;
-              const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
-              if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+    if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
+      this.subSink.sink = this.formDefinitionService
+        ?.isRdeFormExist(this.theForm?.value?.name)
+        .subscribe((response) => {
+          if (response?.IsDuplicate && this.isExistingFormName) {
+            this.isDuplicateName = true;
+            const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+            if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
 
-              if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-                this.DuplicateErrorMessage =
-                  this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
-              } else {
-                this.DuplicateErrorMessage = this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
-              }
+            if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+              this.DuplicateErrorMessage =
+                this.theForm?.value?.name + ' ' + this.constantFocusDefinition?.duplicateFocusDefinitionEntryMsg;
             } else {
-              this.isDuplicateName = false;
+              this.DuplicateErrorMessage = this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
             }
-          });
-      }
+          } else {
+            this.isDuplicateName = false;
+          }
+        });
     }
   }
 
   /** get form value from backend  */
   public getFormValue(FormOID): void {
-    this.spinner.show();
-    this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
-      (response: FocusCriteriaDefn) => {
-        if (response) {
-          const storedData = this.getStoredData();
-          // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-          this.fieldsTabData = storedData ? JSON.parse(JSON.stringify(storedData?.fielDataTable)) : response?.Criteria;
-          this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-          if ((this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type) {
-            this.deftype = this.userSelectedFocusDefTypeValue;
-          } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
-            this.deftype = response.Type;
+    this.spinner?.show();
+    const storedData = this.getStoredData();
+    if (!storedData) {
+      this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
+        (response: FocusCriteriaDefn) => {
+          if (response) {
+            this.fieldsTabData = storedData
+              ? JSON.parse(JSON.stringify(storedData?.fielDataTable))
+              : response?.Criteria;
+            if (
+              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) &&
+              !response.Type
+            ) {
+              this.deftype = this.userSelectedFocusDefTypeValue;
+            } else if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+              this.deftype = response.Type;
+            } else {
+              this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+            }
+            this.theForm.get('focusDefnType').setValue(this.deftype);
+
+            this.type = response.Type;
+            if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
+              this.isUserFieldDefinition = true;
+            }
+            this.rulesTabData = response.Rules;
+            if (this.userSelectedValue === response.Name) {
+              this.theForm.get('name').setValue(response.Name);
+              this.name = response.Name;
+              this.formnamelocal = response.Name;
+            } else {
+              this.theForm.get('name').setValue(this.userSelectedValue);
+              this.name = this.userSelectedValue;
+            }
+            if (!storedData) {
+              this.theData = response;
+              this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
+              this.rdesaveOptionsData = {
+                RDESaveLinkUrl: response?.RDESaveLinkUrl,
+                RDESaveLinkLabel: response?.RDESaveLinkLabel,
+                RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+                RDESaveText: response?.RDESaveText?.trimEnd(),
+                RDESaveLinkPtName: response?.RDESaveLinkPtName,
+              };
+              /**Form Tab Related Data */
+              this.formsTabData = {
+                FocusRestriction: response.FocusRestriction,
+                PromptColumnWidth: response.PromptColumnWidth,
+                AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+              };
+              this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+              this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+
+              this.draft = response.Draft;
+              this.theForm.get('draft').setValue(response.Draft);
+
+              this.authentication = response.AuthenticationRequired;
+              this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+
+              this.preview = response.Preview;
+              this.theForm.get('preview').setValue(response.Preview);
+            }
+            if (this.isEdit) {
+              this.assignFields(false);
+            }
+            this.spinner.hide();
           }
-          this.theForm.get('focusDefnType').setValue(this.deftype);
-          this.type = response.Type;
-          if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
-            this.isUserFieldDefinition = true;
-          }
-          this.rulesTabData = response.Rules;
-          if (this.userSelectedValue === response.Name) {
-            this.theForm.get('name').setValue(response.Name);
-            this.name = response.Name;
-            this.formnamelocal = response.Name;
-          } else {
-            this.theForm.get('name').setValue(this.userSelectedValue);
-            this.name = this.userSelectedValue;
-          }
-          this.draft = response.Draft;
-          this.theForm.get('draft').setValue(response.Draft);
-          this.authentication = response.AuthenticationRequired;
-          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
-          this.preview = response.Preview;
-          this.theForm.get('preview').setValue(response.Preview);
-          this.theData = response;
-          if (!storedData) {
-            this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
-            this.rdesaveOptionsData = {
-              RDESaveLinkUrl: response?.RDESaveLinkUrl,
-              RDESaveLinkLabel: response?.RDESaveLinkLabel,
-              RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-              RDESaveText: response?.RDESaveText?.trimEnd(),
-              RDESaveLinkPtName: response?.RDESaveLinkPtName,
-            };
-            /**Form Tab Related Data */
-            this.formsTabData = {
-              FocusRestriction: response.FocusRestriction,
-              PromptColumnWidth: response.PromptColumnWidth,
-              AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
-            };
-            this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
-            this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-          }
-          if (this.isEdit) {
-            this.assignFields(false);
-          }
+          this.NotDuplicateFormName = response.Name;
+        },
+        (err) => {
           this.spinner.hide();
+          this.handleError(err, 'Something went wrong, please try after sometime.');
         }
-        this.NotDuplicateFormName = response.Name;
-      },
-      (err) => {
-        this.spinner.hide();
-        this.handleError(err, 'Something went wrong, please try after sometime.');
+      );
+    } else {
+      if (this.isEdit) {
+        this.assignFields(false);
       }
-    );
+      this.subSink.sink = of({})
+        .pipe(
+          delay(10) // Adjust the delay time as needed (in milliseconds)
+        )
+        .subscribe(() => {
+          this.spinner?.hide();
+        });
+    }
   }
+
   toggleFieldWrapperClass(className) {
     this.formDefinitionService.updateClassNamefield(className);
   }
@@ -484,10 +505,17 @@ export class FormDefinitionComponent
       data.Edited = false;
     });
     this.draft = this.theForm?.getRawValue()?.draft;
+    this.theForm.get('draft').setValue(this.draft);
+
     this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.theForm.get('authentication').setValue(this.authentication);
+
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+
     this.preview = this.theForm?.getRawValue()?.preview;
+    this.theForm.get('preview').setValue(this.preview);
+
     if (this.theForm?.getRawValue()?.name !== '') {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.getRawValue()?.name)
@@ -648,6 +676,16 @@ export class FormDefinitionComponent
         this.invalidTabAndFields = storedData?.invalidTabAndFields;
         this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
         this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+        this.theData = storedData?.theData;
+        this.preview = storedData?.preview;
+        this.theForm?.get('preview')?.setValue(this.preview);
+
+        this.authentication = storedData?.authentication;
+        this.theForm?.get('authentication')?.setValue(this.authentication);
+
+        this.draft = storedData?.draft;
+        this.theForm?.get('draft')?.setValue(this.draft);
+
         setTimeout(() => {
           if (this.theData) {
             this.finishLoading();
@@ -782,6 +820,10 @@ export class FormDefinitionComponent
       invalidTabAndFields: this.invalidTabAndFields,
       forms: this.theForm?.getRawValue()?.formTab,
       displayDeactivatedItems: this.displayDeactivatedItems,
+      draft: this.draft,
+      authentication: this.authentication,
+      preview: this.preview,
+      theData: this.theData,
     };
   }
 
