@@ -56,7 +56,7 @@ export class FormDefinitionService {
    * @returns  object with isduplicate key
    */
   public isRdeFormExist(formName): Observable<FocusCriteriaDefnCheckName> {
-    let formNamevalue = formName.replaceAll('@', '');
+    let formNamevalue = formName?.replaceAll('@', '');
     return this.rdeDefinitionService.userFormDefnCheckName(formNamevalue);
   }
 
