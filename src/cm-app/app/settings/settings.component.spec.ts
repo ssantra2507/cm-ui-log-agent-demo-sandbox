@@ -368,4 +368,18 @@ describe('SettingsComponent', () => {
       expect(saveHomePreferencesSpy).not.toHaveBeenCalled();
     });
   });
+  describe('SCSS Verification', () => {
+    it('.website-cred-label should have specified typography styles', () => {
+      const websiteCredLabelStyles = getComputedStyle(
+        fixture?.debugElement?.nativeElement?.querySelector('.website-cred-label')
+      );
+
+      expect(websiteCredLabelStyles.fontFamily).toBe('Lato');
+      expect(websiteCredLabelStyles.fontSize).toBe('12px');
+      expect(websiteCredLabelStyles.lineHeight).toBe('16px');
+      expect(websiteCredLabelStyles.fontWeight).toBe('700');
+      expect(websiteCredLabelStyles.color).toBe('rgb(45, 68, 96)');
+      expect(websiteCredLabelStyles.paddingLeft).toBe('10px');
+    });
+  });
 });

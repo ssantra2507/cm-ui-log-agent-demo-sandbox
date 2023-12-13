@@ -71,7 +71,10 @@ body {
 @-ms-viewport {
   width: device-width;
 }
-
+.row-header {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  padding-left: 0px;
+}
 @media print {
   app-layout,
   .tooltip,
@@ -1022,7 +1025,9 @@ input:active {
   font-size: 12px;
   font-family: $alloy-font-family;
 }
-
+.checkboxlabel {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
 .form-check-input:checked {
   background: $conduentblue;
   color: white;
