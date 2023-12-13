@@ -19,11 +19,6 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
-  FieldSubTabsUFD,
-  FieldSubTabsRDE,
-  FocusSubTabProcess,
-  FocusSubTabPatient,
-  FocusSubTabEncounter,
   UFDResponseTypes,
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
@@ -78,7 +73,6 @@ export class FieldsTabComponent
   protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   protected selectedField;
   protected fieldsData = [];
-  private subtabList: string[] = [];
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
@@ -597,35 +591,11 @@ export class FieldsTabComponent
 
   getSubtabList() {
     this.checkValidTab();
-    const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab
       ?.getRawValue()
-      ?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+      ?.findIndex((row) => row?.FieldID === this.selectedField?.value?.FieldID);
     this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
-    this.subtabList = [];
     this.cdRef?.detectChanges();
-    if (this.selectedField?.value?.ResponseValidation?.Name) {
-      if (this.isRDE) {
-        this.subtabList = FieldSubTabsRDE[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-      } else if (this.isFD) {
-        if (this.theType === 'Process') {
-          this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList?.filter((element) => element !== 'Lookup');
-          }
-        } else {
-          this.subtabList =
-            this.theType === 'Patient'
-              ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
-              : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList?.filter((element) => element !== 'Explorer');
-          }
-        }
-      } else {
-        this.subtabList = FieldSubTabsUFD[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-      }
-    }
   }
 
   selected() {
