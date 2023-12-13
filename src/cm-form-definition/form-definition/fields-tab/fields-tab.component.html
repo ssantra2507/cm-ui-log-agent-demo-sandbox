@@ -3,7 +3,6 @@
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
       <div [class]="fieldClassName">
         <p-table
-          #tableDrag
           [id]="'tblFieldsTab'"
           [value]="fieldsTab.controls"
           [lazy]="true"
@@ -13,8 +12,8 @@
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
           [scrollable]="true"
-          (onRowSelect)="getSubtabList(); selected(); handleRowButtonClick('edit')"
-          (onRowUnselect)="unselected(); handleRowButtonClick('save')"
+          (onRowSelect)="getSubtabList(); rowSelected(false); handleRowButtonClick('edit')"
+          (onRowUnselect)="rowSelected(true); handleRowButtonClick('save')"
           [class.dragging]="dragging"
           selectionMode="single"
           compareSelectionBy="equals"
@@ -349,7 +348,7 @@
                   (click)="contextMenuAction($event, index)"
                   callout-class="Hello"
                   [visible]="definitionGridData?.get('contextVisible')?.value"
-                  (menuClose)="menuClose(definitionGridData)"
+                  (menuClose)="resetContextMenu(definitionGridData, true)"
                 ></sympl-contextual-menu>
               </td>
 
