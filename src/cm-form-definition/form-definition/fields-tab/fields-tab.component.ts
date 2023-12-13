@@ -328,7 +328,7 @@ export class FieldsTabComponent
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
               this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-              this.unselected();
+              this.rowSelected(true);
               //on deletion of row set SelectedField = none
               this.selectedField = [];
             }
@@ -338,7 +338,7 @@ export class FieldsTabComponent
     } else {
       this.fieldsTab?.removeAt(rowIndex);
       this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-      this.unselected();
+      this.rowSelected(true);
       //on deletion of row set SelectedField = none
       this.selectedField = [];
     }
@@ -595,25 +595,17 @@ export class FieldsTabComponent
     }
   }
 
-  selected() {
+  rowSelected(status: boolean = false) {
     if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(false);
+      this.formDefinitionService?.toggleAddAboveFD(status);
     } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(false);
+      this.formDefinitionService?.toggleAddAboveRDE(status);
     } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(false);
+      this.formDefinitionService?.toggleAddAboveESD(status);
     }
-  }
-  unselected() {
-    if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(true);
-    } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(true);
-    } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(true);
+    if (status) {
+      this.selectedIndex = null;
     }
-    //To remove last selectedIndex Value on unselection
-    this.selectedIndex = null;
   }
 
   getResponseTypes(definitionRowData) {

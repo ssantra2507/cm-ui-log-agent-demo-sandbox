@@ -1519,42 +1519,42 @@ describe('FieldsTabComponent', () => {
   //Selected
   it('should disable add above FD when FD is selected', () => {
     component['isFD'] = true;
-    component.selected();
+    component.rowSelected(false);
 
     expect(formDefinitionService.disableAddaboveFD.value).toBe(false);
   });
 
   it('should disable add above RDE when RDE is selected', () => {
     component['isRDE'] = true;
-    component.selected();
+    component.rowSelected(false);
 
     expect(formDefinitionService.disableAddaboveRDE.value).toBe(false);
   });
 
   it('should disable add above ESD when ESD is selected', () => {
     component['isESD'] = true;
-    component.selected();
+    component.rowSelected(false);
 
     expect(formDefinitionService.disableAddaboveESD.value).toBe(false);
   });
 
   it('should enable add above FD when FD is unselected', () => {
     component['isFD'] = true;
-    component.unselected();
+    component.rowSelected(true);
 
     expect(formDefinitionService.disableAddaboveFD.value).toBe(true);
   });
 
   it('should enable add above RDE when RDE is unselected', () => {
     component['isRDE'] = true;
-    component.unselected();
+    component.rowSelected(true);
 
     expect(formDefinitionService.disableAddaboveRDE.value).toBe(true);
   });
 
   it('should enable add above ESD when ESD is unselected', () => {
     component['isESD'] = true;
-    component.unselected();
+    component.rowSelected(true);
 
     expect(formDefinitionService.disableAddaboveESD.value).toBe(true);
   });
