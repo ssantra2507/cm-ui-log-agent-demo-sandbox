@@ -1172,18 +1172,16 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.length) {
-        this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index].patchValue(data);
-        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (
-          this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
-          this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
-        ) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Active')?.enable();
-        }
+      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab?.controls[index].patchValue(data);
+      this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      if (
+        this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
+        this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
+      ) {
+        this.fieldsTab?.controls[index]?.get('Active')?.disable();
+      } else {
+        this.fieldsTab?.controls[index]?.get('Active')?.enable();
       }
     });
     this.checkStatus = false;
