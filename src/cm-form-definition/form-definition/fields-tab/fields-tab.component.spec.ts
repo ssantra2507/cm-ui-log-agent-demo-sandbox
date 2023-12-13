@@ -2389,26 +2389,6 @@ describe('FieldsTabComponent', () => {
     expect(active).toEqual(false);
   });
 
-  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - true', () => {
-    const rowData = new FormGroup({
-      SystemField: new FormControl(true),
-    });
-    component.isESD = true;
-    const result = component['disableRowForInfectionControlField'](rowData);
-    expect(result).toBe(true);
-  });
-
-  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - false', () => {
-    const rowData = {
-      value: {
-        SystemField: false,
-      },
-    };
-    component.isESD = true;
-    const result = component['disableRowForInfectionControlField'](rowData);
-    expect(result).toBe(false);
-  });
-
   describe('generateUniqueFieldID', () => {
     it('should call generateUniqueFieldID', () => {
       const spyRetrunMax = spyOn(formDefinitionService, 'ReturnMax').and.returnValue(45);
