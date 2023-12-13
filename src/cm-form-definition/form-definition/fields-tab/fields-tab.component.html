@@ -253,6 +253,7 @@
                     type="checkbox"
                     (click)="handleRowEdit($event, index)"
                     formControlName="Active"
+                    [disabled]="isActiveDisabled(definitionGridData)"
                     (change)="selectDeselectActiveItem(definitionGridData); isEdited(definitionGridData)"
                 /></label>
               </td>

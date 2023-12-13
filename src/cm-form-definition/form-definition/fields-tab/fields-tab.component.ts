@@ -60,7 +60,7 @@ export class FieldsTabComponent
   protected previousResponseType: string = '';
   protected previousFieldName: string = '';
   private rdeFormMandatoryFields;
-  @Input() theModel;
+  @Input() theModel = [];
   @Input() theType;
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
@@ -349,12 +349,9 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+      this.subSink.sink = this.modalService?.onHide.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
-          if (this.cancelSubscription) {
-            this.cancelSubscription?.unsubscribe();
-          }
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedRowData, true);
@@ -1176,17 +1173,13 @@ export class FieldsTabComponent
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
         this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (
-          this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
-          this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
-        ) {
+        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
           this.fieldsTab?.controls[index]?.get('Active')?.disable();
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
       }
     });
-    this.checkStatus = false;
     this.fieldsTab?.controls?.forEach((data) => {
       if (data?.get('Active')?.value === false) {
         this.setActiveChekBoxStatus(data, data?.get('Active')?.value, false, true);
