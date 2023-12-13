@@ -618,26 +618,26 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
-  resetContextMenu(definitionGridData) {
-    const toggle = definitionGridData?.get('contextVisible')?.value;
-    if (toggle) {
-      definitionGridData?.get('contextVisible')?.setValue(!toggle);
+  resetContextMenu(definitionGridData, flag) {
+    if (flag === true) {
+      definitionGridData?.get('contextVisible')?.setValue(false);
+    } else {
+      const toggle = definitionGridData?.get('contextVisible')?.value;
+      if (toggle) {
+        definitionGridData?.get('contextVisible')?.setValue(!toggle);
+      }
     }
-  }
-
-  menuClose(definitionGridData) {
-    definitionGridData?.get('contextVisible')?.setValue(false);
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData);
+        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData);
+        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
