@@ -75,7 +75,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   }
 
   public isMandatoryFieldDisabled(rowData) {
-    return this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
+    let isDisabled: boolean = false;
+    isDisabled =
+      this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields) ||
+      (this.isESD && rowData?.value?.SystemField);
+    return isDisabled;
   }
 
   public isReadOnlyDisabled(resType: string): boolean {
@@ -88,7 +92,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     if (changes?.selectedResponse?.currentValue) {
       this.responseType = changes?.selectedResponse?.currentValue?.responseType;
       this.tabSetConfig = [];
-      this.updateResponseTab();
+      if (this.responseTypeTabs) {
+        this.updateResponseTab();
+      }
+      this.checkMandatoryField();
     }
   }
 

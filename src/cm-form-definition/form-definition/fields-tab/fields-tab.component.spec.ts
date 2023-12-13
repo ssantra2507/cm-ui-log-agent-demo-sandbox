@@ -1660,16 +1660,16 @@ describe('FieldsTabComponent', () => {
       }),
     ]);
     component.showResponseTypeChangeWarning(component.previousResponseType, rowObject);
-    component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
+    component['responseTypeChangeModelRef'] = component['modalService'].show(MessageComponent, modalOptions);
 
     Object.defineProperty(component, 'fieldsTab', {
       value: MockfieldsData,
     });
-    component.responseTypeChangeModelRef.content.formsaved = true;
-    component.responseTypeChangeModelRef.content.value = 'OK';
+    component['responseTypeChangeModelRef'].content.formsaved = true;
+    component['responseTypeChangeModelRef'].content.value = 'OK';
     flush();
-    expect(component.responseTypeChangeModelRef.content.formsaved).toEqual(true);
-    expect(component.responseTypeChangeModelRef.content.value).toBe('OK');
+    expect(component['responseTypeChangeModelRef'].content.formsaved).toEqual(true);
+    expect(component['responseTypeChangeModelRef'].content.value).toBe('OK');
     expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
   }));
   it('Should call showResponseTypeChangeWarning - OK', fakeAsync(() => {
@@ -1718,20 +1718,20 @@ describe('FieldsTabComponent', () => {
     ]);
 
     component.showResponseTypeChangeWarning(component.previousResponseType, rowObject);
-    component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
+    component['responseTypeChangeModelRef'] = component['modalService'].show(MessageComponent, modalOptions);
 
     Object.defineProperty(component, 'fieldsTab', {
       value: MockfieldsData,
     });
 
-    component.responseTypeChangeModelRef.content.formsaved = true;
-    component.responseTypeChangeModelRef.content.value = 'OK';
+    component['responseTypeChangeModelRef'].content.formsaved = true;
+    component['responseTypeChangeModelRef'].content.value = 'OK';
     spyOn(formDefinitionService, 'checkValidity').and.returnValue(true);
 
     flush();
 
-    expect(component.responseTypeChangeModelRef.content.formsaved).toEqual(true);
-    expect(component.responseTypeChangeModelRef.content.value).toBe('OK');
+    expect(component['responseTypeChangeModelRef'].content.formsaved).toEqual(true);
+    expect(component['responseTypeChangeModelRef'].content.value).toBe('OK');
     //expect(result).toBe(false);
     expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
   }));
@@ -1775,14 +1775,14 @@ describe('FieldsTabComponent', () => {
       }),
     ]);
     component.showResponseTypeChangeWarning(component.previousResponseType, rowObject);
-    component.responseTypeChangeModelRef = component['modalService'].show(MessageComponent, modalOptions);
+    component['responseTypeChangeModelRef'] = component['modalService'].show(MessageComponent, modalOptions);
 
     Object.defineProperty(component, 'fieldsTab', {
       value: MockfieldsData,
     });
-    component.responseTypeChangeModelRef.content.value = 'Cancel';
+    component['responseTypeChangeModelRef'].content.value = 'Cancel';
     flush();
-    expect(component.responseTypeChangeModelRef.content.value).toBe('Cancel');
+    expect(component['responseTypeChangeModelRef'].content.value).toBe('Cancel');
     expect(component.removeMemberOfDataFromField).not.toHaveBeenCalledWith('GROUP-NAME-1');
   }));
 
@@ -2389,26 +2389,6 @@ describe('FieldsTabComponent', () => {
     expect(active).toEqual(false);
   });
 
-  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - true', () => {
-    const rowData = new FormGroup({
-      SystemField: new FormControl(true),
-    });
-    component.isESD = true;
-    const result = component['disableRowForInfectionControlField'](rowData);
-    expect(result).toBe(true);
-  });
-
-  it('should disable the row for Infection Control Field if isESD is true and SystemField is present - false', () => {
-    const rowData = {
-      value: {
-        SystemField: false,
-      },
-    };
-    component.isESD = true;
-    const result = component['disableRowForInfectionControlField'](rowData);
-    expect(result).toBe(false);
-  });
-
   describe('generateUniqueFieldID', () => {
     it('should call generateUniqueFieldID', () => {
       const spyRetrunMax = spyOn(formDefinitionService, 'ReturnMax').and.returnValue(45);
@@ -2518,7 +2498,7 @@ describe('FieldsTabComponent', () => {
       const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
       modalService.onHide = of(true) as any;
 
-      component.responseTypeChangeModelRef = spyShow;
+      component['responseTypeChangeModelRef'] = spyShow;
       component.cancelSubscription = new Subscription();
       const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
@@ -2562,7 +2542,7 @@ describe('FieldsTabComponent', () => {
       const spyShow: any = spyOn(modalService, 'show').and.returnValue(resModelRef);
       modalService.onHide = of(true) as any;
 
-      component.responseTypeChangeModelRef = spyShow;
+      component['responseTypeChangeModelRef'] = spyShow;
       component.cancelSubscription = new Subscription();
       const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
       component.selectDeselectActiveItem(selectedField, false);
@@ -2782,7 +2762,7 @@ describe('FieldsTabComponent', () => {
       modalService.onHide = of(true) as any;
       component.cancelSubscription = new Subscription();
       const subscription = spyOn(component.cancelSubscription, 'unsubscribe');
-      component.responseTypeChangeModelRef = spyShow;
+      component['responseTypeChangeModelRef'] = spyShow;
       component['isMemberChained'](selectedField);
       expect(spyShow).toHaveBeenCalled();
     });
@@ -2923,8 +2903,8 @@ describe('FieldsTabComponent', () => {
   describe('fieldTabStateChage,Stoppropogation ', () => {
     it('should call fieldTabStateChage', () => {
       component.fieldsTab.controls[0].get('Criteria').setErrors({ invalid: true });
-      component.fieldTabStateChage();
-      expect(component.fieldTabStateChage).toBeTruthy();
+      component['fieldTabStateChage']();
+      expect(component['fieldTabStateChage']).toBeTruthy();
     });
     it('should call Stoppropogation', () => {
       let index = 1;

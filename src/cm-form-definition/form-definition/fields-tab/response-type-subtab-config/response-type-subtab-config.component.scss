@@ -134,7 +134,7 @@
   tabset.tab-container ul.nav.nav-tabs {
     margin-left: 1rem;
     margin-right: 1rem;
-    .nav-link.active {
+    .nav-item.active {
       border-bottom: 2px solid var(--alloy-alias-color-text-strong) !important;
       text-shadow: 0 0 1px var(--alloy-alias-color-text-strong);
     }
@@ -214,4 +214,9 @@ div#cm_dataEntryPrompt,
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
+}
+#cm_criteriaInstructions {
+  textarea.textarea-default {
+    height: 12.5rem;
+  }
 }

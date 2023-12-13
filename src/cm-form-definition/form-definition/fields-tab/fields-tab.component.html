@@ -22,6 +22,7 @@
           dataKey="value.FieldID"
           (onRowReorder)="onRowReorder($event)"
           [editMode]="isInquiryMode ? '' : 'row'"
+          [rowTrackBy]="rowTrackBy"
         >
           <ng-template pTemplate="header" let-columns pReorderableColumn>
             <tr>
@@ -62,6 +63,7 @@
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [class.p-highlight]="index === selectedIndex"
+              (click)="getSelectedRows(index)"
               *ngIf="showInactiveItems(definitionGridData)"
             >
               <td class="p-1 re-order-icon-column">
@@ -79,13 +81,17 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
-                appLongPress
+                (longPress)="Criteria.show()"
+                (hideTooltip)="Criteria.hide()"
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(Name)"
+                [isDisabled]="disableTooltipStatus"
                 [ngClass]="setClassUpdate(definitionGridData)"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(Name)"
                 [id]="'cm_criteria' + index"
                 #Name
+                #Criteria="bs-tooltip"
               >
                 <span>
                   <p-cellEditor *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
@@ -134,10 +140,14 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
-                appLongPress
+                (longPress)="ResponseTypeTd.show()"
+                (hideTooltip)="ResponseTypeTd.hide()"
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(ResponseType)"
+                [isDisabled]="disableTooltipStatus"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(ResponseType)"
+                #ResponseTypeTd="bs-tooltip"
                 #ResponseType
               >
                 <span>
@@ -207,7 +217,6 @@
                     ng-false-value="false"
                     formControlName="Active"
                     (change)="selectDeselectActiveItem(definitionGridData); isEdited(definitionGridData)"
-                    [disabled]="isActiveDisabled(definitionGridData)"
                 /></label>
               </td>
 
@@ -218,10 +227,16 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
-                appLongPress
                 [container]="isTabDevice ? null : 'body'"
                 placement="top"
-                [isDisabled]="disableTooltip(MemberOf)"
+                (longPress)="MemberOfTd.show()"
+                (hideTooltip)="MemberOfTd.hide()"
+                placement="top"
+                [container]="isTabDevice ? null : 'body'"
+                [isDisabled]="disableTooltipStatus"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(MemberOf)"
+                #MemberOfTd="bs-tooltip"
                 #MemberOf
               >
                 <span>
