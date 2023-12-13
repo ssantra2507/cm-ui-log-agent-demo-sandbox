@@ -42,7 +42,6 @@ import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/con
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
-import { Table } from 'primeng/table';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -65,12 +64,7 @@ export class FieldsTabComponent
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
   @Input() isInquiryMode: boolean;
-
-  @ViewChild('datatable') pTable: Table;
-
-  @ViewChild('tableDrag', { static: false }) tableDrag: Table;
   @ViewChild('menu') protected menu: ElementRef;
-  @ViewChild('tableDrag') protected FormsTable: Table;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
 
@@ -81,7 +75,6 @@ export class FieldsTabComponent
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
-  private hasTexError: boolean = false;
   protected isESD: boolean = false;
   protected isUFD: boolean = false;
   protected type: string = '';
