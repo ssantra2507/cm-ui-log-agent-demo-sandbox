@@ -28,11 +28,7 @@ import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 
-class TestFieldsTabComponent extends FieldsTabComponent {
-  public addTopsubscription = this.addTopsubscription;
-  public addBottomsubscription = this.addBottomsubscription;
-  public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
-}
+class TestFieldsTabComponent extends FieldsTabComponent {}
 
 describe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
@@ -922,15 +918,6 @@ describe('FieldsTabComponent', () => {
     // Clean up subscriptions
     component.ngOnDestroy();
     // Clean up the subscriptions after each test
-    component.addTopsubscription.unsubscribe();
-    component.addBottomsubscription.unsubscribe();
-    component.addAboveSelectedsubscription.unsubscribe();
-    if (component.delaySubscriptions) {
-      component.delaySubscriptions.unsubscribe(); // Ensure we unsubscribe to avoid memory leaks
-    }
-    if (component.delaySubscriptionclone) {
-      component.delaySubscriptionclone.unsubscribe(); // Ensure we unsubscribe to avoid memory leaks
-    }
   });
 
   it('should create', () => {
@@ -3041,7 +3028,9 @@ describe('FieldsTabComponent', () => {
     component['selectedIndex'] = 1;
     tick(1); // Simulate the delay
 
-    expect(component.isFieldNameDisabled).toHaveBeenCalledWith(component.fieldsTab.controls[component['selectedIndex']]);
+    expect(component.isFieldNameDisabled).toHaveBeenCalledWith(
+      component.fieldsTab.controls[component['selectedIndex']]
+    );
     expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
     );
@@ -3117,11 +3106,6 @@ describe('FieldsTabComponent', () => {
     spyOn(component, 'createInputElement');
     spyOn(component.elementRef.nativeElement, 'querySelector');
     spyOn(component.renderer, 'selectRootElement');
-
-    // Create the observable for delaySubscriptionclone
-    const delaySubscriptioncloneObservable = of({}).pipe(delay(0));
-    component.delaySubscriptionclone = delaySubscriptioncloneObservable.subscribe();
-
     tick(1); // Simulate the delay
 
     // Expect that no actions are performed and cloneRowvar remains true

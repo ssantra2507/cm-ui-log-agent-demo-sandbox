@@ -35,7 +35,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { Subscription, delay, of } from 'rxjs';
+import { delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
@@ -56,7 +56,6 @@ export class FieldsTabComponent
   implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
-  protected cancelSubscription;
   protected previousResponseType: string = '';
   protected previousFieldName: string = '';
   private rdeFormMandatoryFields;
@@ -127,12 +126,7 @@ export class FieldsTabComponent
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
   }
-  private previewSubscription: Subscription;
-  public addTopsubscription: Subscription;
-  public addBottomsubscription: Subscription;
-  public addAboveSelectedsubscription: Subscription;
-  public delaySubscriptions: Subscription;
-  public delaySubscriptionclone: Subscription;
+
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
       this.addNewRow(0, true);
@@ -150,19 +144,19 @@ export class FieldsTabComponent
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
 
-    this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
+    this.subSink.sink = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
-    this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.addtopRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(0);
       this.selectedIndex += 1;
     });
-    this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.addbottomRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.fieldsTab?.getRawValue()?.length ? this.fieldsTab?.getRawValue()?.length : 0);
     });
-    this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
@@ -201,24 +195,7 @@ export class FieldsTabComponent
   }
 
   ngOnDestroy(): void {
-    if (this.previewSubscription) {
-      this.previewSubscription.unsubscribe();
-    }
-    if (this.addTopsubscription) {
-      this.addTopsubscription.unsubscribe();
-    }
-    if (this.addBottomsubscription) {
-      this.addBottomsubscription.unsubscribe();
-    }
-    if (this.addAboveSelectedsubscription) {
-      this.addAboveSelectedsubscription.unsubscribe();
-    }
-    if (this.delaySubscriptions) {
-      this.delaySubscriptions.unsubscribe();
-    }
-    if (this.delaySubscriptionclone) {
-      this.delaySubscriptionclone.unsubscribe();
-    }
+    this.subSink?.unsubscribe();
   }
 
   cloneRow(rowIndex, definitionGridData) {
@@ -266,7 +243,7 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       if (this.newRowAdded) {
         this.createInputElement();
-        this.delaySubscriptions = of({})
+        this.subSink.sink = of({})
           .pipe(
             delay(0) // Use delay operator to introduce a delay of 0 milliseconds
           )
@@ -282,7 +259,7 @@ export class FieldsTabComponent
       }
       if (this.cloneRowvar) {
         this.createInputElement();
-        this.delaySubscriptionclone = of({})
+        this.subSink.sink = of({})
           .pipe(
             delay(0) // Use delay operator to introduce a delay of 0 milliseconds
           )
@@ -349,12 +326,9 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+      this.subSink.sink = this.modalService?.onHide.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
-          if (this.cancelSubscription) {
-            this.cancelSubscription?.unsubscribe();
-          }
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedRowData, true);
@@ -455,12 +429,9 @@ export class FieldsTabComponent
         modalOptions.ignoreBackdropClick = true;
         this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+        this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
           if (this.responseTypeChangeModelRef) {
             this.responseTypeChangeModelRef?.hide();
-            if (this.cancelSubscription) {
-              this.cancelSubscription?.unsubscribe();
-            }
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedField, false);
             } else {
@@ -967,12 +938,9 @@ export class FieldsTabComponent
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-    this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+    this.subSink.sink = this.modalService?.onHide.subscribe(() => {
       if (this.responseTypeChangeModelRef) {
         this.responseTypeChangeModelRef?.hide();
-        if (this.cancelSubscription) {
-          this.cancelSubscription?.unsubscribe();
-        }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.setActiveChekBoxStatus(selectedRowData, true, responseTypeChange);
@@ -1224,13 +1192,9 @@ export class FieldsTabComponent
           const modalOptions = this.modelWindow(message, false);
           modalOptions.ignoreBackdropClick = true;
           this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-          this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+          this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
             if (this.responseTypeChangeModelRef) {
               this.responseTypeChangeModelRef?.hide();
-
-              if (this.cancelSubscription) {
-                this.cancelSubscription?.unsubscribe();
-              }
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
@@ -1294,7 +1258,7 @@ export class FieldsTabComponent
 
   //Focus to fieldName of SelectedRow
   public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
-    this.delaySubscriptions = of({})
+    this.subSink.sink = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
