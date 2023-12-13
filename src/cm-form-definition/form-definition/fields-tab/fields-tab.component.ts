@@ -8,8 +8,6 @@ import {
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
-  ViewChildren,
-  QueryList,
   AfterContentChecked,
   Renderer2,
   ElementRef,
@@ -18,8 +16,6 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-
-import { Table } from 'primeng/table';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
@@ -35,7 +31,6 @@ import {
   ExcludeGridFromListedResponseType,
   ResponseTypeObject,
 } from 'src/cm-model/form-definition';
-import { SelectItem } from 'primeng/api';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -47,6 +42,7 @@ import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/con
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
+import { Table } from 'primeng/table';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -59,64 +55,64 @@ export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
   implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
-  responseTypeChangeModelRef: BsModalRef;
-  cancelSubscription;
-  previousResponseType: string = '';
-  previousFieldName: string = '';
-  rdeFormMandatoryFields;
+  protected responseTypeChangeModelRef: BsModalRef;
+  protected cancelSubscription;
+  protected previousResponseType: string = '';
+  protected previousFieldName: string = '';
+  private rdeFormMandatoryFields;
   @Input() theModel;
   @Input() theType;
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
-  @ViewChild('fields') fieldsTableWrapper: Table;
-  @ViewChildren('rowExpansionContent') rowExpansionContentList: QueryList<unknown>;
   @Input() isInquiryMode: boolean;
 
   @ViewChild('datatable') pTable: Table;
 
   @ViewChild('tableDrag', { static: false }) tableDrag: Table;
-  @ViewChild('menu') public menu: ElementRef;
-  @ViewChild('tableDrag') FormsTable: Table;
-  @ViewChild('memberDrop') memberDrop: Dropdown;
-  @ViewChild('responseTypeDrop') responseTypeDrop: Dropdown;
+  @ViewChild('menu') protected menu: ElementRef;
+  @ViewChild('tableDrag') protected FormsTable: Table;
+  @ViewChild('memberDrop') protected memberDrop: Dropdown;
+  @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
 
-  columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
-  selectedField;
-  fieldsData = [];
-  subtabList: string[] = [];
-  isRDE: boolean = false;
-  isFD: boolean = false;
-  isCustomize: boolean = false;
-  hasTexError: boolean = false;
-  hasErrorindex: number;
-  isESD: boolean = false;
-  isUFD: boolean = false;
-  contMenuExpand: boolean = true;
-  splChar: string = '';
-  type: string = '';
-  selectedTab = '';
-  statuses: SelectItem[] = [];
-  memberoFList = [];
-  items: ISymplContextualMenuItem[] = [];
-  dragging = false;
-  fieldClassName: string;
-  itemsbtn: ISymplContextualMenuItem[] = [];
-  selectedIndex: number;
-  duplicateWarningRef;
-  public isTabDevice: boolean = false;
+  protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
+  protected selectedField;
+  protected fieldsData = [];
+  private subtabList: string[] = [];
+  protected isRDE: boolean = false;
+  protected isFD: boolean = false;
+  private isCustomize: boolean = false;
+  private hasTexError: boolean = false;
+  protected isESD: boolean = false;
+  protected isUFD: boolean = false;
+  protected type: string = '';
+  protected selectedTab = '';
+  protected memberoFList = [];
+  protected items: ISymplContextualMenuItem[] = [];
+  protected dragging = false;
+  protected fieldClassName: string;
+  protected itemsbtn: ISymplContextualMenuItem[] = [];
+  protected selectedIndex: number;
+  protected duplicateWarningRef;
+  protected isTabDevice: boolean = false;
   private FunctionCode: string;
-  rowCounters: object = {};
-  editRow: number = 0;
-  newRowAdded: boolean = false;
-  customizedRow: number;
-  rowClone: boolean = false;
-  ellipseClick: boolean = false;
-  newRowAdd: boolean = false;
-  cloneRowvar: boolean = false;
-  isRowCloned: boolean = false;
-  addedNewRow: boolean = false;
-  responseObj;
+
+  protected RDEResponseTypesDrop = RDEResponseTypes;
+  protected reseponseTypesDrop = UFDResponseTypes;
+  protected selectResponseTypeDrop = ResponseSingleSelectDropDownType;
+  private rowCounters: object = {};
+  private editRow: number = 0;
+  protected newRowAdded: boolean = false;
+  protected customizedRow: number;
+  protected rowClone: boolean = false;
+  protected ellipseClick: boolean = false;
+  protected newRowAdd: boolean = false;
+  protected cloneRowvar: boolean = false;
+  protected isRowCloned: boolean = false;
+  protected addedNewRow: boolean = false;
+  protected responseObj;
+  protected disableTooltipStatus: boolean = true;
+
   private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
@@ -186,7 +182,8 @@ export class FieldsTabComponent
           const btnSelct = `#${Btn}`;
           const eleValue: HTMLElement = this.elementRef?.nativeElement?.querySelector(btnSelct);
           this.setFieldData(i, 'isCustomize', false);
-          eleValue.click();
+          if (eleValue) eleValue.click();
+
           i = this.fieldsTab?.controls?.length + 1;
         }
       }
@@ -233,6 +230,7 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
+    this.fieldsTab?.controls[nextIndex]?.get('contextVisible')?.setValue(false);
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.subSink.sink = of({})
       .pipe(delay(0))
@@ -948,20 +946,6 @@ export class FieldsTabComponent
     if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
       selectedRowData?.get('Active')?.enable();
     }
-    if (
-      this.formDefinitionService?.checkValidity(
-        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-        'ExcludeFromMandatory'
-      ) ||
-      this.disableRowForInfectionControlField(selectedRowData)
-    ) {
-      selectedRowData?.get('Mandatory')?.setValue(false);
-      selectedRowData?.get('Mandatory')?.disable();
-    } else {
-      if (!this.isItContainerField(selectedRowData)) {
-        selectedRowData?.get('Mandatory')?.enable();
-      }
-    }
 
     this.responseObj = {} as ResponseTypeObject;
     this.responseObj.index = rowIndex;
@@ -995,7 +979,7 @@ export class FieldsTabComponent
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-              this.disableRowForInfectionControlField(selectedRowData)
+              selectedRowData?.value?.SystemField
             ) {
               selectedRowData?.get('Mandatory')?.disable();
             } else {
@@ -1021,11 +1005,6 @@ export class FieldsTabComponent
    * @param fieldName - Edited field name
    */
   removeMemberOfDataFromField(fieldName: string) {
-    this.fieldsData?.forEach((data) => {
-      if (data?.MemberOf?.Name === fieldName) {
-        data.MemberOf = {};
-      }
-    });
     const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
@@ -1065,7 +1044,7 @@ export class FieldsTabComponent
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
       this.isFormInquiryModeEnabled() ||
-      this.disableRowForInfectionControlField(fieldData) ||
+      fieldData?.value?.SystemField ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
           fieldData?.get('ResponseValidation')?.get('Name')?.value,
@@ -1107,7 +1086,7 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      this.disableRowForInfectionControlField(selectedRowData) ||
+      selectedRowData?.value?.SystemField ||
       (selectedRowData?.value?.LocationToStore &&
         this.formDefinitionService?.isSelectedMemberOfIsGrid(
           selectedRowData?.value?.MemberOf?.Name,
@@ -1120,7 +1099,7 @@ export class FieldsTabComponent
     }
   }
   disableTooltip(elementRef) {
-    return this.fieldTabService.disableTooltip(elementRef);
+    this.disableTooltipStatus = this.fieldTabService.disableTooltip(elementRef);
   }
   /*
    * This method will be called when rows are reordered.
@@ -1145,11 +1124,9 @@ export class FieldsTabComponent
   }
 
   public isFieldNameDisabled(fieldRowData) {
-    return (
-      this.isFormInquiryModeEnabled() ||
+    return (this.isFormInquiryModeEnabled() ||
       this.fieldFacilityCheckForRDE(fieldRowData) ||
-      this.disableRowForInfectionControlField(fieldRowData)
-    );
+      fieldRowData?.value?.SystemField) as Boolean;
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
@@ -1157,14 +1134,10 @@ export class FieldsTabComponent
     isActiveDisable =
       fieldRowData?.get('Readonly')?.value ||
       this.isFormInquiryModeEnabled() ||
-      this.disableRowForInfectionControlField(fieldRowData) ||
+      fieldRowData?.value?.SystemField ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
     return isActiveDisable;
-  }
-
-  private isMandatoryFieldDisabled(rowData) {
-    return this.isFormInquiryModeEnabled() || this.checkRDEDBFormFields(rowData);
   }
 
   private checkRDEDBFormFields(rowData): boolean {
@@ -1180,10 +1153,6 @@ export class FieldsTabComponent
    */
   generateUniqueFieldID() {
     return this.formDefinitionService.ReturnMax(this.fieldsTab.value);
-  }
-
-  private disableRowForInfectionControlField(rowData) {
-    return this.isESD && rowData?.value?.SystemField ? true : false;
   }
 
   get fieldsTab(): FormArray {
@@ -1203,7 +1172,7 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.light !== 1) {
+      if (data?.Criteria?.length) {
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
         this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
@@ -1215,9 +1184,6 @@ export class FieldsTabComponent
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
-        // if (this.checkRDEDBFormFields(this.fieldsTab?.controls[index])) {
-        //   this.fieldsTab?.controls[index]?.get('Active').disable();
-        // }
       }
     });
     this.checkStatus = false;
