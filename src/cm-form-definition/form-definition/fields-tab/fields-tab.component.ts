@@ -96,6 +96,10 @@ export class FieldsTabComponent
   protected duplicateWarningRef;
   protected isTabDevice: boolean = false;
   private FunctionCode: string;
+
+  protected RDEResponseTypesDrop = RDEResponseTypes;
+  protected reseponseTypesDrop = UFDResponseTypes;
+  protected selectResponseTypeDrop = ResponseSingleSelectDropDownType;
   private rowCounters: object = {};
   private editRow: number = 0;
   protected newRowAdded: boolean = false;
@@ -942,20 +946,6 @@ export class FieldsTabComponent
     if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
       selectedRowData?.get('Active')?.enable();
     }
-    if (
-      this.formDefinitionService?.checkValidity(
-        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-        'ExcludeFromMandatory'
-      ) ||
-      selectedRowData?.value?.SystemField
-    ) {
-      selectedRowData?.get('Mandatory')?.setValue(false);
-      selectedRowData?.get('Mandatory')?.disable();
-    } else {
-      if (!this.isItContainerField(selectedRowData)) {
-        selectedRowData?.get('Mandatory')?.enable();
-      }
-    }
 
     this.responseObj = {} as ResponseTypeObject;
     this.responseObj.index = rowIndex;
@@ -1015,11 +1005,6 @@ export class FieldsTabComponent
    * @param fieldName - Edited field name
    */
   removeMemberOfDataFromField(fieldName: string) {
-    this.fieldsData?.forEach((data) => {
-      if (data?.MemberOf?.Name === fieldName) {
-        data.MemberOf = {};
-      }
-    });
     const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
