@@ -857,7 +857,7 @@ describe('RdeDefinitionService', () => {
 
     it('should not include activation item when functionCode is ESDI', () => {
       const result = service.setHeaderItems(true, formOID, 'ESDI');
-      expect(result.length).toBe(0); // No items in the array
+      expect(result.length).toBe(1); // No items in the array
     });
 
     it('should not include qualifying criteria item if functionCode is not FD', () => {

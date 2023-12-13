@@ -81,12 +81,17 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                (longPress)="Criteria.show()"
+                (hideTooltip)="Criteria.hide()"
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(Name)"
+                [isDisabled]="disableTooltipStatus"
                 [ngClass]="setClassUpdate(definitionGridData)"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(Name)"
                 [id]="'cm_criteria' + index"
                 #Name
+                #Criteria="bs-tooltip"
               >
                 <span>
                   <p-cellEditor *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
@@ -135,9 +140,14 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                (longPress)="ResponseTypeTd.show()"
+                (hideTooltip)="ResponseTypeTd.hide()"
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(ResponseType)"
+                [isDisabled]="disableTooltipStatus"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(ResponseType)"
+                #ResponseTypeTd="bs-tooltip"
                 #ResponseType
               >
                 <span>
@@ -247,7 +257,6 @@
                     ng-false-value="false"
                     formControlName="Active"
                     (change)="selectDeselectActiveItem(definitionGridData); isEdited(definitionGridData)"
-                    [disabled]="isActiveDisabled(definitionGridData)"
                 /></label>
               </td>
 
@@ -260,7 +269,14 @@
                 [adaptivePosition]="false"
                 [container]="isTabDevice ? null : 'body'"
                 placement="top"
-                [isDisabled]="disableTooltip(MemberOf)"
+                (longPress)="MemberOfTd.show()"
+                (hideTooltip)="MemberOfTd.hide()"
+                placement="top"
+                [container]="isTabDevice ? null : 'body'"
+                [isDisabled]="disableTooltipStatus"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(MemberOf)"
+                #MemberOfTd="bs-tooltip"
                 #MemberOf
               >
                 <span>
