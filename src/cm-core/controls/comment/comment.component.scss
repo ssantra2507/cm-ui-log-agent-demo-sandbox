@@ -83,7 +83,7 @@ textarea.h-500 {
     min-width: unset;
 
     &:focus {
-      border: 0.0625 solid var(--alloy-alias-color-border-secondary-strong) !important;
+      border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
       box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
     }
   }
