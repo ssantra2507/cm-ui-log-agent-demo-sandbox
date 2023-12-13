@@ -108,23 +108,47 @@
               [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-text
+                *ngIf="
+                  !(
+                    item?.get('PatientIDType')?.value &&
+                    item.get('PatientIDType')?.value?.Code === 'SSN' &&
+                    item.get('PatientIDNumber')?.value === '<Blocked>'
+                  );
+                  else showPrivateIcon
+                "
                 name="PatientIDNumber"
                 formControlName="PatientIDNumber"
                 maxlength="25"
                 (onfocus)="setCurrentRow(i)"
-                [readonly]="functionCode === 'REGI'"
+                [readonly]="setPatientIDReadOnly(item)"
                 [cmclass]="
                   hasError(item.get('PatientIDNumber')) || isInvalidPatientID(i)
                     ? 'form-icon-field-invalid'
                     : 'form-icon-field'
                 "
-                (changed)="errorCheck(item, patientIdTemplate)"
-                (cleared)="errorCheck(item, patientIdTemplate)"
+                (changed)="
+                  item.get('PatientIDNumber')?.value !== '<Blocked>' ? errorCheck(item, patientIdTemplate) : null
+                "
+                (cleared)="
+                  item.get('PatientIDNumber')?.value !== '<Blocked>' ? errorCheck(item, patientIdTemplate) : null
+                "
                 class="w-100"
               ></cm-text>
-              <span *ngIf="patientIdValidation.length > 0 && patientIdValidation[i]?.Valid" class="invalid-id">{{
-                patientIdValidation[i]?.Valid
-              }}</span>
+              <ng-template #showPrivateIcon>
+                <span class="private" tooltip="Private"></span>
+              </ng-template>
+              <span
+                *ngIf="
+                  (patientIdValidation.length > 0 &&
+                    patientIdValidation[i]?.Valid &&
+                    item.get('PatientIDType')?.value?.Name === 'SSN' &&
+                    item.get('PatientIDType')?.value?.Code === 'SSN' &&
+                    item.get('PatientIDNumber')?.value !== '<Blocked>') ||
+                  item.get('PatientIDNumber')?.value === ''
+                "
+                class="invalid-id"
+                >{{ patientIdValidation[i]?.Valid }}</span
+              >
             </div>
             <div
               class="col ps-1 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
