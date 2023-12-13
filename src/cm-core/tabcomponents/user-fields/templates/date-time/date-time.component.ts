@@ -59,11 +59,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
   styles: [
     `
       .cmtimestyles {
-        min-width: 100px;
+        min-width: 6.25rem;
       }
 
       .cmdatestyles {
-        min-width: 135px;
+        min-width: 8.4375rem;
       }
     `,
   ],

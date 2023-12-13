@@ -34,7 +34,7 @@
               [maxlength]="maximumCharacters(seq)"
               id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
               [ngClass]="
-                commentsCSS?.length
+                commentsCSS
                   ? commentsCSS
                   : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm ? ' form-icon-field-invalid' : ''
               "

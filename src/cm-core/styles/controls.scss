@@ -405,7 +405,7 @@ form-icon:active {
 .form-control:focus,
 .form-control:active {
   @include border(--alloy-alias-color-border-secondary-strong,'');
-  box-shadow: 0 0 4px 0 var(--alloy-alias-color-border-secondary-subtle);
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
 
 .form-control[readonly], .form-control:disabled {
@@ -423,7 +423,7 @@ form-icon:active {
 }
 
 .form-icon-mult-x {
-  right: 30px;
+  right: 1.875rem;
 }
 
 .form-icon-sub-x {
@@ -485,7 +485,7 @@ label {
 
   &:focus {
     @include border(--alloy-alias-color-status-critical-strong,'');
-    box-shadow: 0 0 4px 0 var(--alloy-alias-color-status-critical-strong);
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-strong);
   }
 }
 
