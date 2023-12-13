@@ -106,7 +106,6 @@
                         required="true"
                         class="Criteria"
                         (blur)="checkDuplicateEntry(definitionGridData)"
-                        (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
