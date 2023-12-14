@@ -1085,7 +1085,6 @@ export class FieldsTabComponent
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
-      fieldRowData?.get('Readonly')?.value ||
       this.isFormInquiryModeEnabled() ||
       fieldRowData?.value?.SystemField ||
       this.checkRDEDBFormFields(fieldRowData) ||
