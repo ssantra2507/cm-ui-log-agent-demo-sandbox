@@ -3,7 +3,7 @@
     <div class="col-sm-12">
       <div class="row">
         <div *ngIf="fieldsToShow.promptWidth" class="form-group col-sm-4">
-          <label class="lbtext">Prompt Width</label>
+          <label class="lbtext">Prompt width</label>
           <cm-text
             type="text"
             formControlName="PromptWidth"
@@ -31,7 +31,7 @@
           ></cm-text>
         </div>
         <div *ngIf="fieldsToShow.fieldWidth" class="form-group col-sm-4">
-          <label class="lbtext">Field Width</label>
+          <label class="lbtext">Field width</label>
           <cm-text
             type="text"
             formControlName="FieldWidth"
@@ -46,17 +46,17 @@
         </div>
       </div>
       <div class="row">
-        <div class="col-sm-4">
+        <div *ngIf="fieldsToShow.promptWidth" class="col-sm-4">
           <span *ngIf="definitionGridData?.get('PromptWidth')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('PromptWidth'), '') }}
           </span>
         </div>
-        <div class="col-sm-4">
+        <div *ngIf="fieldsToShow.layoutRow" class="col-sm-4">
           <span *ngIf="definitionGridData?.get('LayoutRow')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('LayoutRow'), '') }}
           </span>
         </div>
-        <div class="col-sm-4">
+        <div *ngIf="fieldsToShow.fieldWidth" class="col-sm-4">
           <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
           </span>
@@ -82,7 +82,7 @@
           ></cm-text>
         </div>
         <div *ngIf="fieldsToShow.fieldHeight" class="form-group col-sm-4">
-          <label class="lbtext">Field Height</label>
+          <label class="lbtext">Field height</label>
           <cm-text
             type="text"
             formControlName="FieldHeight"
@@ -97,12 +97,12 @@
         </div>
       </div>
       <div class="row">
-        <div class="col-sm-4">
+        <div *ngIf="fieldsToShow.layoutColumn" class="col-sm-4">
           <span *ngIf="definitionGridData?.get('LayoutColumn')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
           </span>
         </div>
-        <div class="col-sm-4">
+        <div *ngIf="fieldsToShow.fieldHeight" class="col-sm-4">
           <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
           </span>

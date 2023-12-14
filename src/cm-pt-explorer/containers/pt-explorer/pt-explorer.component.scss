@@ -81,6 +81,10 @@
   }
 }
 
+.pt-explorer-topbar {
+  margin-top: 1.125rem;
+  margin-bottom: 1.125rem;
+}
 
 .pt-explorer-topbar__title {
   width: 95%;
@@ -110,11 +114,11 @@
 }
 
 .pt-explorer-tree-container-expanded {
-  height: calc(100vh - 228px);
+  height: calc(100vh - 16rem);
 }
 
 .pt-explorer-tree-container-collapsed {
-  height: calc(100vh - 228px);
+  height: calc(100vh - 13rem);
 }
 
 .pt-explorer-encounter-data {
