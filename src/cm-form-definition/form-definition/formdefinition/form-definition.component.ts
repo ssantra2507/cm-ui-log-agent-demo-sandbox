@@ -224,8 +224,11 @@ export class FormDefinitionComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
-    this.tabPanelContentValue = this.isTabDevice ? 'Preview' : 'Expand';
-    this.viewPanelContentValue = this.isTabDevice ? 'Fields' : 'Expand';
+    this.setExpandCollapse({
+      tabPanelContentValue: this.isTabDevice ? 'Preview' : 'Expand',
+      viewPanelContentValue: this.isTabDevice ? 'Fields' : 'Expand',
+    });
+
     this.openService.getStoreItem().subscribe((response) => {
       response.forEach((storeResponse) => {
         let componentSplitVlaue = storeResponse.componentKey.split('|');
@@ -808,26 +811,34 @@ export class FormDefinitionComponent
   }
 
   protected cleanUpForm(): void {}
+
+  private setExpandCollapse(data) {
+    this.tabPanelContentValue = data?.tabPanelContentValue;
+    this.viewPanelContentValue = data?.viewPanelContentValue;
+  }
   /**
    *
    * @param mode : accept screen mode value
    */
   public togglePanel(mode: string = 'default'): void {
     this.screenMode = mode;
-    this.tabPanelContentValue = this.isTabDevice
-      ? 'Preview'
-      : mode === 'expandFeild'
-      ? 'Collapse'
-      : mode === 'iPadDefault'
-      ? 'Preview'
-      : 'Expand';
-    this.viewPanelContentValue = this.isTabDevice
-      ? 'Fields'
-      : mode === 'expandPreview'
-      ? 'Collapse'
-      : mode === 'iPadPreview'
-      ? 'Fields'
-      : 'Expand';
+    const data = {
+      tabPanelContentValue: this.isTabDevice
+        ? 'Preview'
+        : mode === 'expandFeild'
+        ? 'Collapse'
+        : mode === 'iPadDefault'
+        ? 'Preview'
+        : 'Expand',
+      viewPanelContentValue: this.isTabDevice
+        ? 'Fields'
+        : mode === 'expandPreview'
+        ? 'Collapse'
+        : mode === 'iPadPreview'
+        ? 'Fields'
+        : 'Expand',
+    };
+    this.setExpandCollapse(data);
   }
 
   public toggleMinMax(mode: string = 'default'): void {
