@@ -234,39 +234,30 @@ export class FieldsTabComponent
 
   ngAfterContentChecked() {
     if (this.isTabDevice) {
+      this.getCustomizeNativeElement();
       if (this.newRowAdded) {
-        this.createInputElement();
-        this.subSink.sink = of({})
-          .pipe(
-            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-          )
-          .subscribe(() => {
-            let index = this.selectedIndex;
-            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-            const InputField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-            );
-            this.renderer?.selectRootElement(InputField)?.focus();
-          });
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
-        this.createInputElement();
-        this.subSink.sink = of({})
-          .pipe(
-            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-          )
-          .subscribe(() => {
-            let index = this.selectedIndex;
-            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-            const InputField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-            );
-            this.renderer?.selectRootElement(InputField)?.focus();
-          });
         this.cloneRowvar = false;
       }
     }
+  }
+
+  private getCustomizeNativeElement(){
+    this.createInputElement();
+    this.subSink.sink = of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+    .subscribe(() => {
+      let index = this.selectedIndex;
+      index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+      const InputField = this.elementRef?.nativeElement?.querySelector(
+        `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+      );
+      this.renderer?.selectRootElement(InputField)?.focus();
+    });
   }
   /**
    * This method is used to get the value of new copied Row and update the rowCounter.
