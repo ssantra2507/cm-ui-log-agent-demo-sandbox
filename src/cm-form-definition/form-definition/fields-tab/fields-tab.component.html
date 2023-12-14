@@ -71,6 +71,7 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                appLongPress
                 (longPress)="Criteria.show()"
                 (hideTooltip)="Criteria.hide()"
                 placement="top"
@@ -129,6 +130,7 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                appLongPress
                 (longPress)="ResponseTypeTd.show()"
                 (hideTooltip)="ResponseTypeTd.hide()"
                 placement="top"
@@ -164,7 +166,6 @@
                             : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData, index)"
-                        [disabled]="isResponseTypeDisabled(definitionGridData)"
                         (onFocus)="
                           getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         "
@@ -193,7 +194,6 @@
                             : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData, index)"
-                        [disabled]="isResponseTypeDisabled(definitionGridData)"
                         (onFocus)="
                           getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         "
@@ -254,8 +254,7 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
-                [container]="isTabDevice ? null : 'body'"
-                placement="top"
+                appLongPress
                 (longPress)="MemberOfTd.show()"
                 (hideTooltip)="MemberOfTd.hide()"
                 placement="top"
@@ -332,7 +331,7 @@
                   ></span>
                 </div>
                 <sympl-contextual-menu
-                  [items]="setDefaultMenuItems(definitionGridData)"
+                  [items]="rowBasedContextList"
                   directional-hint="bottom-end"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
@@ -340,6 +339,7 @@
                   callout-class="Hello"
                   [visible]="definitionGridData?.get('contextVisible')?.value"
                   (menuClose)="resetContextMenu(definitionGridData, true)"
+                  (menuOpen)="setDefaultMenuItems(definitionGridData)"
                 ></sympl-contextual-menu>
               </td>
 

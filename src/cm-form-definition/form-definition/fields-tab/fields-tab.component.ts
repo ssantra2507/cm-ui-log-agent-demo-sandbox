@@ -98,7 +98,7 @@ export class FieldsTabComponent
   protected addedNewRow: boolean = false;
   protected responseObj;
   protected disableTooltipStatus: boolean = true;
-
+  public rowBasedContextList: Array<{}> = []; // This will hold conext menu items list based on row
   private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
@@ -228,39 +228,30 @@ export class FieldsTabComponent
 
   ngAfterContentChecked() {
     if (this.isTabDevice) {
+      this.getCustomizeNativeElement();
       if (this.newRowAdded) {
-        this.createInputElement();
-        this.subSink.sink = of({})
-          .pipe(
-            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-          )
-          .subscribe(() => {
-            let index = this.selectedIndex;
-            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-            const InputField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-            );
-            this.renderer?.selectRootElement(InputField)?.focus();
-          });
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
-        this.createInputElement();
-        this.subSink.sink = of({})
-          .pipe(
-            delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-          )
-          .subscribe(() => {
-            let index = this.selectedIndex;
-            index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-            const InputField = this.elementRef?.nativeElement?.querySelector(
-              `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-            );
-            this.renderer?.selectRootElement(InputField)?.focus();
-          });
         this.cloneRowvar = false;
       }
     }
+  }
+
+  private getCustomizeNativeElement() {
+    this.createInputElement();
+    this.subSink.sink = of({})
+      .pipe(
+        delay(0) // Use delay operator to introduce a delay of 0 milliseconds
+      )
+      .subscribe(() => {
+        let index = this.selectedIndex;
+        index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+        );
+        this.renderer?.selectRootElement(InputField)?.focus();
+      });
   }
   /**
    * This method is used to get the value of new copied Row and update the rowCounter.
@@ -713,13 +704,14 @@ export class FieldsTabComponent
   }
   setDefaultMenuItems(definitionGridData) {
     this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
-    return this.fieldTabService.setDefaultMenuItems(
+    this.rowBasedContextList = this.fieldTabService.setDefaultMenuItems(
       definitionGridData,
       this.isInquiryMode,
       this.isRDE,
       this.isUFD,
       this.rdeFormMandatoryFields
     );
+    this.cdRef?.detectChanges();
   }
 
   /**
@@ -1103,6 +1095,12 @@ export class FieldsTabComponent
           this.fieldsTab?.controls[index]?.get('Active')?.disable();
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
+        }
+
+        if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Name')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Name')?.enable();
         }
       }
     });
