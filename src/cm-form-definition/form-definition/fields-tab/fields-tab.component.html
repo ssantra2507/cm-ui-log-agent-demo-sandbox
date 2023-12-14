@@ -26,8 +26,12 @@
           <ng-template pTemplate="header" let-columns pReorderableColumn>
             <tr>
               <th class="re-order-icon-column border-none p-0"></th>
-              <th class="pt-0 required-table-header-col border-right-color-col border-left-color col-field-name-width">Field Name</th>
-              <th class="pt-0 required-table-header-col border-right-color-col col-response-type-width">Response Type</th>
+              <th class="pt-0 required-table-header-col border-right-color-col border-left-color col-field-name-width">
+                Field Name
+              </th>
+              <th class="pt-0 required-table-header-col border-right-color-col col-response-type-width">
+                Response Type
+              </th>
               <th class="pt-0 border-right-color-col col-active-width">Active</th>
               <th class="pt-0 border-right-color-col col-member-of-width">Member Of</th>
               <th class="icon-column"></th>
@@ -67,6 +71,7 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                appLongPress
                 (longPress)="Criteria.show()"
                 (hideTooltip)="Criteria.hide()"
                 placement="top"
@@ -125,6 +130,7 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
+                appLongPress
                 (longPress)="ResponseTypeTd.show()"
                 (hideTooltip)="ResponseTypeTd.hide()"
                 placement="top"
@@ -250,8 +256,7 @@
                 containerClass="customTooltip"
                 [isTextControl]="true"
                 [adaptivePosition]="false"
-                [container]="isTabDevice ? null : 'body'"
-                placement="top"
+                appLongPress
                 (longPress)="MemberOfTd.show()"
                 (hideTooltip)="MemberOfTd.hide()"
                 placement="top"
