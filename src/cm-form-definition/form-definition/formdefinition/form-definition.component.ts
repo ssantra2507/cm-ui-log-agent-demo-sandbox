@@ -224,13 +224,8 @@ export class FormDefinitionComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
-    if (this.isTabDevice) {
-      this.tabPanelContentValue = 'Preview';
-      this.viewPanelContentValue = 'Fields';
-    } else {
-      this.tabPanelContentValue = 'Expand';
-      this.viewPanelContentValue = 'Expand';
-    }
+    this.tabPanelContentValue = this.isTabDevice ? 'Preview' : 'Expand';
+    this.viewPanelContentValue = this.isTabDevice ? 'Fields' : 'Expand';
     this.openService.getStoreItem().subscribe((response) => {
       response.forEach((storeResponse) => {
         let componentSplitVlaue = storeResponse.componentKey.split('|');
