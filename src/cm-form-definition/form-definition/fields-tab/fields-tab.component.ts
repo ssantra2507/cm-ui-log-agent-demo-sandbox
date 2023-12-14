@@ -35,14 +35,13 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { Subscription, delay, of } from 'rxjs';
+import { delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
-import { Table } from 'primeng/table';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -56,7 +55,6 @@ export class FieldsTabComponent
   implements OnInit, OnChanges, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
-  protected cancelSubscription;
   protected previousResponseType: string = '';
   protected previousFieldName: string = '';
   private rdeFormMandatoryFields;
@@ -66,12 +64,7 @@ export class FieldsTabComponent
   @Input() displayDeactivatedItems;
   @Input() screenModeValue;
   @Input() isInquiryMode: boolean;
-
-  @ViewChild('datatable') pTable: Table;
-
-  @ViewChild('tableDrag', { static: false }) tableDrag: Table;
   @ViewChild('menu') protected menu: ElementRef;
-  @ViewChild('tableDrag') protected FormsTable: Table;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
 
@@ -82,7 +75,6 @@ export class FieldsTabComponent
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
-  private hasTexError: boolean = false;
   protected isESD: boolean = false;
   protected isUFD: boolean = false;
   protected type: string = '';
@@ -96,6 +88,10 @@ export class FieldsTabComponent
   protected duplicateWarningRef;
   protected isTabDevice: boolean = false;
   private FunctionCode: string;
+
+  protected RDEResponseTypesDrop = RDEResponseTypes;
+  protected reseponseTypesDrop = UFDResponseTypes;
+  protected selectResponseTypeDrop = ResponseSingleSelectDropDownType;
   private rowCounters: object = {};
   private editRow: number = 0;
   protected newRowAdded: boolean = false;
@@ -123,12 +119,7 @@ export class FieldsTabComponent
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
   }
-  private previewSubscription: Subscription;
-  public addTopsubscription: Subscription;
-  public addBottomsubscription: Subscription;
-  public addAboveSelectedsubscription: Subscription;
-  public delaySubscriptions: Subscription;
-  public delaySubscriptionclone: Subscription;
+
   ngOnInit(): void {
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
       this.addNewRow(0, true);
@@ -146,19 +137,19 @@ export class FieldsTabComponent
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
 
-    this.previewSubscription = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
+    this.subSink.sink = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
-    this.addTopsubscription = this.formDefinitionService.addtopRow$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.addtopRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(0);
       this.selectedIndex += 1;
     });
-    this.addBottomsubscription = this.formDefinitionService.addbottomRow$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.addbottomRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.fieldsTab?.getRawValue()?.length ? this.fieldsTab?.getRawValue()?.length : 0);
     });
-    this.addAboveSelectedsubscription = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.addaboveSelectedRow$.subscribe(() => {
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
@@ -197,24 +188,7 @@ export class FieldsTabComponent
   }
 
   ngOnDestroy(): void {
-    if (this.previewSubscription) {
-      this.previewSubscription.unsubscribe();
-    }
-    if (this.addTopsubscription) {
-      this.addTopsubscription.unsubscribe();
-    }
-    if (this.addBottomsubscription) {
-      this.addBottomsubscription.unsubscribe();
-    }
-    if (this.addAboveSelectedsubscription) {
-      this.addAboveSelectedsubscription.unsubscribe();
-    }
-    if (this.delaySubscriptions) {
-      this.delaySubscriptions.unsubscribe();
-    }
-    if (this.delaySubscriptionclone) {
-      this.delaySubscriptionclone.unsubscribe();
-    }
+    this.subSink?.unsubscribe();
   }
 
   cloneRow(rowIndex, definitionGridData) {
@@ -272,7 +246,7 @@ export class FieldsTabComponent
 
   private getCustomizeNativeElement(){
     this.createInputElement();
-    this.delaySubscriptions = of({})
+    this.subSink.sink = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
@@ -336,19 +310,16 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+      this.subSink.sink = this.modalService?.onHide.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
-          if (this.cancelSubscription) {
-            this.cancelSubscription?.unsubscribe();
-          }
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedRowData, true);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
               this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-              this.unselected();
+              this.rowSelected(true);
               //on deletion of row set SelectedField = none
               this.selectedField = [];
             }
@@ -358,7 +329,7 @@ export class FieldsTabComponent
     } else {
       this.fieldsTab?.removeAt(rowIndex);
       this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-      this.unselected();
+      this.rowSelected(true);
       //on deletion of row set SelectedField = none
       this.selectedField = [];
     }
@@ -442,12 +413,9 @@ export class FieldsTabComponent
         modalOptions.ignoreBackdropClick = true;
         this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-        this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+        this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
           if (this.responseTypeChangeModelRef) {
             this.responseTypeChangeModelRef?.hide();
-            if (this.cancelSubscription) {
-              this.cancelSubscription?.unsubscribe();
-            }
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
               this.setActiveChekBoxStatus(selectedField, false);
             } else {
@@ -618,25 +586,17 @@ export class FieldsTabComponent
     }
   }
 
-  selected() {
+  rowSelected(status: boolean = false) {
     if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(false);
+      this.formDefinitionService?.toggleAddAboveFD(status);
     } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(false);
+      this.formDefinitionService?.toggleAddAboveRDE(status);
     } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(false);
+      this.formDefinitionService?.toggleAddAboveESD(status);
     }
-  }
-  unselected() {
-    if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(true);
-    } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(true);
-    } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(true);
+    if (status) {
+      this.selectedIndex = null;
     }
-    //To remove last selectedIndex Value on unselection
-    this.selectedIndex = null;
   }
 
   getResponseTypes(definitionRowData) {
@@ -649,26 +609,26 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
-  resetContextMenu(definitionGridData) {
-    const toggle = definitionGridData?.get('contextVisible')?.value;
-    if (toggle) {
-      definitionGridData?.get('contextVisible')?.setValue(!toggle);
+  resetContextMenu(definitionGridData, flag) {
+    if (flag === true) {
+      definitionGridData?.get('contextVisible')?.setValue(false);
+    } else {
+      const toggle = definitionGridData?.get('contextVisible')?.value;
+      if (toggle) {
+        definitionGridData?.get('contextVisible')?.setValue(!toggle);
+      }
     }
-  }
-
-  menuClose(definitionGridData) {
-    definitionGridData?.get('contextVisible')?.setValue(false);
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData);
+        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData);
+        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -933,20 +893,6 @@ export class FieldsTabComponent
     if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
       selectedRowData?.get('Active')?.enable();
     }
-    if (
-      this.formDefinitionService?.checkValidity(
-        selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
-        'ExcludeFromMandatory'
-      ) ||
-      selectedRowData?.value?.SystemField
-    ) {
-      selectedRowData?.get('Mandatory')?.setValue(false);
-      selectedRowData?.get('Mandatory')?.disable();
-    } else {
-      if (!this.isItContainerField(selectedRowData)) {
-        selectedRowData?.get('Mandatory')?.enable();
-      }
-    }
 
     this.responseObj = {} as ResponseTypeObject;
     this.responseObj.index = rowIndex;
@@ -968,12 +914,9 @@ export class FieldsTabComponent
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-    this.cancelSubscription = this.modalService?.onHide.subscribe(() => {
+    this.subSink.sink = this.modalService?.onHide.subscribe(() => {
       if (this.responseTypeChangeModelRef) {
         this.responseTypeChangeModelRef?.hide();
-        if (this.cancelSubscription) {
-          this.cancelSubscription?.unsubscribe();
-        }
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.setActiveChekBoxStatus(selectedRowData, true, responseTypeChange);
@@ -1006,11 +949,6 @@ export class FieldsTabComponent
    * @param fieldName - Edited field name
    */
   removeMemberOfDataFromField(fieldName: string) {
-    this.fieldsData?.forEach((data) => {
-      if (data?.MemberOf?.Name === fieldName) {
-        data.MemberOf = {};
-      }
-    });
     const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
     memberOfData?.forEach((rowData, index) => {
       if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
@@ -1178,18 +1116,16 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.length) {
-        this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index].patchValue(data);
-        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (
-          this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
-          this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
-        ) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Active')?.enable();
-        }
+      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab?.controls[index].patchValue(data);
+      this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      if (
+        this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
+        this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
+      ) {
+        this.fieldsTab?.controls[index]?.get('Active')?.disable();
+      } else {
+        this.fieldsTab?.controls[index]?.get('Active')?.enable();
       }
     });
     this.checkStatus = false;
@@ -1232,13 +1168,9 @@ export class FieldsTabComponent
           const modalOptions = this.modelWindow(message, false);
           modalOptions.ignoreBackdropClick = true;
           this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-          this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+          this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
             if (this.responseTypeChangeModelRef) {
               this.responseTypeChangeModelRef?.hide();
-
-              if (this.cancelSubscription) {
-                this.cancelSubscription?.unsubscribe();
-              }
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
@@ -1302,7 +1234,7 @@ export class FieldsTabComponent
 
   //Focus to fieldName of SelectedRow
   public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
-    this.delaySubscriptions = of({})
+    this.subSink.sink = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )

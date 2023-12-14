@@ -127,6 +127,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
+  margin-bottom: 0px;
 }
 
 .responseType_sub_tab {
@@ -218,5 +219,25 @@ div#cm_dataEntryPrompt,
 #cm_criteriaInstructions {
   textarea.textarea-default {
     height: 12.5rem;
+  }
+}
+#tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata.customizeborder,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-touched.ng-dirty.p-highlight.ng-invalid.customizeborder,
+#tblFieldsTab
+  .p-datatable
+  .p-datatable-tbody
+  > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched.customizeborder {
+  height: 4.125rem !important;
+  td {
+    height: 2.8125rem !important;
+  }
+  td.col-field-name-width.p-criteria.editable.trhasError {
+    height: 3.875rem !important;
+    ~ td {
+      height: 3.875rem !important;
+    }
   }
 }

@@ -55,9 +55,8 @@ export class FormDefinitionService {
    * @param formName  form  name
    * @returns  object with isduplicate key
    */
-  public isRdeFormExist(formName): Observable<FocusCriteriaDefnCheckName> {
-    let formNamevalue = formName?.replaceAll('@', '');
-    return this.rdeDefinitionService.userFormDefnCheckName(formNamevalue);
+  public isRdeFormExist(formName: string): Observable<FocusCriteriaDefnCheckName> {
+    return this.rdeDefinitionService.userFormDefnCheckName(formName);
   }
 
   /**
@@ -163,11 +162,12 @@ export class FormDefinitionService {
    */
   public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
     let status: boolean = false;
-    fieldData?.forEach((data) => {
-      if (data?.Criteria === memberOfItemName && data?.ResponseValidation?.Name === type) {
+    for (let i = 0; i <= fieldData?.length; i++) {
+      if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
+        i = fieldData.length + 1;
       }
-    });
+    }
     return status;
   }
   /**
