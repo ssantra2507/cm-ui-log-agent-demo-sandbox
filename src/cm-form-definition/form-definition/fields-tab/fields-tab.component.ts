@@ -19,11 +19,6 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
-  FieldSubTabsUFD,
-  FieldSubTabsRDE,
-  FocusSubTabProcess,
-  FocusSubTabPatient,
-  FocusSubTabEncounter,
   UFDResponseTypes,
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
@@ -58,7 +53,7 @@ export class FieldsTabComponent
   protected previousResponseType: string = '';
   protected previousFieldName: string = '';
   private rdeFormMandatoryFields;
-  @Input() theModel;
+  @Input() theModel = [];
   @Input() theType;
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
@@ -71,7 +66,6 @@ export class FieldsTabComponent
   protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   protected selectedField;
   protected fieldsData = [];
-  private subtabList: string[] = [];
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
@@ -244,20 +238,20 @@ export class FieldsTabComponent
     }
   }
 
-  private getCustomizeNativeElement(){
+  private getCustomizeNativeElement() {
     this.createInputElement();
     this.subSink.sink = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
-    .subscribe(() => {
-      let index = this.selectedIndex;
-      index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
-      const InputField = this.elementRef?.nativeElement?.querySelector(
-        `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
-      );
-      this.renderer?.selectRootElement(InputField)?.focus();
-    });
+      .subscribe(() => {
+        let index = this.selectedIndex;
+        index += this.isCustomize && this.selectedIndex > this.customizedRow ? 1 : 0;
+        const InputField = this.elementRef?.nativeElement?.querySelector(
+          `.p-datatable-tbody tr:nth-child(${index + 1}) td.p-criteria input`
+        );
+        this.renderer?.selectRootElement(InputField)?.focus();
+      });
   }
   /**
    * This method is used to get the value of new copied Row and update the rowCounter.
@@ -555,35 +549,11 @@ export class FieldsTabComponent
 
   getSubtabList() {
     this.checkValidTab();
-    const selectedRow = this.selectedField;
     this.selectedIndex = this.fieldsTab
       ?.getRawValue()
-      ?.findIndex((row) => row?.FieldID === selectedRow?.value?.FieldID);
+      ?.findIndex((row) => row?.FieldID === this.selectedField?.value?.FieldID);
     this.fieldsTab.controls[this.selectedIndex]?.markAsTouched();
-    this.subtabList = [];
     this.cdRef?.detectChanges();
-    if (this.selectedField?.value?.ResponseValidation?.Name) {
-      if (this.isRDE) {
-        this.subtabList = FieldSubTabsRDE[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-      } else if (this.isFD) {
-        if (this.theType === 'Process') {
-          this.subtabList = FocusSubTabProcess[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList?.filter((element) => element !== 'Lookup');
-          }
-        } else {
-          this.subtabList =
-            this.theType === 'Patient'
-              ? FocusSubTabPatient[this.selectedField?.value?.ResponseValidation?.Name]?.split('|')
-              : FocusSubTabEncounter[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-          if (this.type === 'GRID') {
-            this.subtabList = this.subtabList?.filter((element) => element !== 'Explorer');
-          }
-        }
-      } else {
-        this.subtabList = FieldSubTabsUFD[this.selectedField?.value?.ResponseValidation?.Name]?.split('|');
-      }
-    }
   }
 
   rowSelected(status: boolean = false) {
@@ -1116,19 +1086,23 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      this.fieldsTab.push(this.populateDatatableForm());
-      this.fieldsTab?.controls[index].patchValue(data);
-      this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-      if (
-        this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
-        this.checkRDEDBFormFields(this.fieldsTab?.controls[index])
-      ) {
-        this.fieldsTab?.controls[index]?.get('Active')?.disable();
-      } else {
-        this.fieldsTab?.controls[index]?.get('Active')?.enable();
+      if (data?.Criteria?.length) {
+        this.fieldsTab.push(this.populateDatatableForm());
+        this.fieldsTab?.controls[index].patchValue(data);
+        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Active')?.enable();
+        }
+
+        if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
+          this.fieldsTab?.controls[index]?.get('Name')?.disable();
+        } else {
+          this.fieldsTab?.controls[index]?.get('Name')?.enable();
+        }
       }
     });
-    this.checkStatus = false;
     this.fieldsTab?.controls?.forEach((data) => {
       if (data?.get('Active')?.value === false) {
         this.setActiveChekBoxStatus(data, data?.get('Active')?.value, false, true);
