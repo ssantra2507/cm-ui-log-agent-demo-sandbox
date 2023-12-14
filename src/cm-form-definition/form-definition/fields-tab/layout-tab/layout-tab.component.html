@@ -21,6 +21,8 @@
           <cm-text
             type="text"
             formControlName="LayoutRow"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            pattern="\d*"
             [placeholder]=""
             maxlength="3"
             minlength="0"
@@ -72,6 +74,8 @@
           <cm-text
             type="text"
             formControlName="LayoutColumn"
+            onkeypress="return event.charCode > 47 && event.charCode < 58;"
+            pattern="\d*"
             [placeholder]=""
             maxlength="2"
             minlength="0"
