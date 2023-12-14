@@ -814,13 +814,20 @@ export class FormDefinitionComponent
    */
   public togglePanel(mode: string = 'default'): void {
     this.screenMode = mode;
-    if (this.isTabDevice) {
-      this.tabPanelContentValue = 'Preview';
-      this.viewPanelContentValue = 'Fields';
-    } else {
-      this.tabPanelContentValue = mode === 'expandFeild' ? 'Collapse' : mode === 'iPadDefault' ? 'Preview' : 'Expand';
-      this.viewPanelContentValue = mode === 'expandPreview' ? 'Collapse' : mode === 'iPadPreview' ? 'Fields' : 'Expand';
-    }
+    this.tabPanelContentValue = this.isTabDevice
+      ? 'Preview'
+      : mode === 'expandFeild'
+      ? 'Collapse'
+      : mode === 'iPadDefault'
+      ? 'Preview'
+      : 'Expand';
+    this.viewPanelContentValue = this.isTabDevice
+      ? 'Fields'
+      : mode === 'expandPreview'
+      ? 'Collapse'
+      : mode === 'iPadPreview'
+      ? 'Fields'
+      : 'Expand';
   }
 
   public toggleMinMax(mode: string = 'default'): void {
