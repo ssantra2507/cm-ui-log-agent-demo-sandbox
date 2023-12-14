@@ -3,7 +3,6 @@
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
       <div [class]="fieldClassName">
         <p-table
-          #tableDrag
           [id]="'tblFieldsTab'"
           [value]="fieldsTab.controls"
           [lazy]="true"
@@ -13,8 +12,8 @@
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
           [scrollable]="true"
-          (onRowSelect)="getSubtabList(); selected(); handleRowButtonClick('edit')"
-          (onRowUnselect)="unselected(); handleRowButtonClick('save')"
+          (onRowSelect)="getSubtabList(); rowSelected(false); handleRowButtonClick('edit')"
+          (onRowUnselect)="rowSelected(true); handleRowButtonClick('save')"
           [class.dragging]="dragging"
           selectionMode="single"
           compareSelectionBy="equals"
@@ -27,23 +26,10 @@
           <ng-template pTemplate="header" let-columns pReorderableColumn>
             <tr>
               <th class="re-order-icon-column border-none p-0"></th>
-              <th
-                class="pt-0"
-                [ngClass]="{
-                  'required-table-header-col': col === 'Field Name' || col === 'Response Type',
-                  'border-right-color-col':
-                    col === 'Field Name' || col === 'Response Type' || col === 'Active' || col === 'Member Of',
-                  'border-left-color': col === 'Field Name',
-                  'col-field-name-width': col === 'Field Name',
-                  'col-response-type-width': col === 'Response Type',
-                  'col-active-width': col === 'Active',
-                  'col-member-of-width': col === 'Member Of',
-                  'border-left-color': col === 'Field Name'
-                }"
-                *ngFor="let col of columns"
-              >
-                {{ col }}
-              </th>
+              <th class="pt-0 required-table-header-col border-right-color-col border-left-color col-field-name-width">Field Name</th>
+              <th class="pt-0 required-table-header-col border-right-color-col col-response-type-width">Response Type</th>
+              <th class="pt-0 border-right-color-col col-active-width">Active</th>
+              <th class="pt-0 border-right-color-col col-member-of-width">Member Of</th>
               <th class="icon-column"></th>
             </tr>
           </ng-template>
@@ -350,7 +336,7 @@
                   (click)="contextMenuAction($event, index)"
                   callout-class="Hello"
                   [visible]="definitionGridData?.get('contextVisible')?.value"
-                  (menuClose)="menuClose(definitionGridData)"
+                  (menuClose)="resetContextMenu(definitionGridData, true)"
                 ></sympl-contextual-menu>
               </td>
 

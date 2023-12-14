@@ -28,11 +28,7 @@ import { Idle, IdleExpiry } from '@ng-idle/core';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
 
-class TestFieldsTabComponent extends FieldsTabComponent {
-  public addTopsubscription = this.addTopsubscription;
-  public addBottomsubscription = this.addBottomsubscription;
-  public addAboveSelectedsubscription = this.addAboveSelectedsubscription;
-}
+class TestFieldsTabComponent extends FieldsTabComponent {}
 
 describe('FieldsTabComponent', () => {
   let modalRef: BsModalRef;
@@ -922,15 +918,6 @@ describe('FieldsTabComponent', () => {
     // Clean up subscriptions
     component.ngOnDestroy();
     // Clean up the subscriptions after each test
-    component.addTopsubscription.unsubscribe();
-    component.addBottomsubscription.unsubscribe();
-    component.addAboveSelectedsubscription.unsubscribe();
-    if (component.delaySubscriptions) {
-      component.delaySubscriptions.unsubscribe(); // Ensure we unsubscribe to avoid memory leaks
-    }
-    if (component.delaySubscriptionclone) {
-      component.delaySubscriptionclone.unsubscribe(); // Ensure we unsubscribe to avoid memory leaks
-    }
   });
 
   it('should create', () => {
@@ -1532,42 +1519,42 @@ describe('FieldsTabComponent', () => {
   //Selected
   it('should disable add above FD when FD is selected', () => {
     component['isFD'] = true;
-    component.selected();
+    component.rowSelected(false);
 
     expect(formDefinitionService.disableAddaboveFD.value).toBe(false);
   });
 
   it('should disable add above RDE when RDE is selected', () => {
     component['isRDE'] = true;
-    component.selected();
+    component.rowSelected(false);
 
     expect(formDefinitionService.disableAddaboveRDE.value).toBe(false);
   });
 
   it('should disable add above ESD when ESD is selected', () => {
     component['isESD'] = true;
-    component.selected();
+    component.rowSelected(false);
 
     expect(formDefinitionService.disableAddaboveESD.value).toBe(false);
   });
 
   it('should enable add above FD when FD is unselected', () => {
     component['isFD'] = true;
-    component.unselected();
+    component.rowSelected(true);
 
     expect(formDefinitionService.disableAddaboveFD.value).toBe(true);
   });
 
   it('should enable add above RDE when RDE is unselected', () => {
     component['isRDE'] = true;
-    component.unselected();
+    component.rowSelected(true);
 
     expect(formDefinitionService.disableAddaboveRDE.value).toBe(true);
   });
 
   it('should enable add above ESD when ESD is unselected', () => {
     component['isESD'] = true;
-    component.unselected();
+    component.rowSelected(true);
 
     expect(formDefinitionService.disableAddaboveESD.value).toBe(true);
   });
@@ -3041,7 +3028,9 @@ describe('FieldsTabComponent', () => {
     component['selectedIndex'] = 1;
     tick(1); // Simulate the delay
 
-    expect(component.isFieldNameDisabled).toHaveBeenCalledWith(component.fieldsTab.controls[component['selectedIndex']]);
+    expect(component.isFieldNameDisabled).toHaveBeenCalledWith(
+      component.fieldsTab.controls[component['selectedIndex']]
+    );
     expect(component.elementRef.nativeElement.querySelector).toHaveBeenCalledWith(
       `.p-datatable-tbody tr:nth-child(${rowIndex + 1}) td.p-criteria input`
     );
@@ -3117,11 +3106,6 @@ describe('FieldsTabComponent', () => {
     spyOn(component, 'createInputElement');
     spyOn(component.elementRef.nativeElement, 'querySelector');
     spyOn(component.renderer, 'selectRootElement');
-
-    // Create the observable for delaySubscriptionclone
-    const delaySubscriptioncloneObservable = of({}).pipe(delay(0));
-    component.delaySubscriptionclone = delaySubscriptioncloneObservable.subscribe();
-
     tick(1); // Simulate the delay
 
     // Expect that no actions are performed and cloneRowvar remains true
