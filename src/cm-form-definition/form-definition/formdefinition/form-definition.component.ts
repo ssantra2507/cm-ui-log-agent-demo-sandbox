@@ -224,13 +224,11 @@ export class FormDefinitionComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
-    if (this.isTabDevice) {
-      this.tabPanelContentValue = 'Preview';
-      this.viewPanelContentValue = 'Fields';
-    } else {
-      this.tabPanelContentValue = 'Expand';
-      this.viewPanelContentValue = 'Expand';
-    }
+    this.setExpandCollapse({
+      tabPanelContentValue: this.isTabDevice ? 'Preview' : 'Expand',
+      viewPanelContentValue: this.isTabDevice ? 'Fields' : 'Expand',
+    });
+
     this.openService.getStoreItem().subscribe((response) => {
       response.forEach((storeResponse) => {
         let componentSplitVlaue = storeResponse.componentKey.split('|');
@@ -301,12 +299,9 @@ export class FormDefinitionComponent
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
     const FDOptions = new Array();
-    const updatedDefType = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
+    const updatedDefType = this.formDefinitionService?.formDefinitionType;
     if (updatedDefType) {
-      this.deftype = updatedDefType;
-    }
-    if (this.deftype) {
-      FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
+      FDOptions.push({ FocusDefnType: updatedDefType, type: updatedDefType });
     }
     this.fdList = [...FDOptions];
   }
@@ -816,19 +811,34 @@ export class FormDefinitionComponent
   }
 
   protected cleanUpForm(): void {}
+
+  private setExpandCollapse(data) {
+    this.tabPanelContentValue = data?.tabPanelContentValue;
+    this.viewPanelContentValue = data?.viewPanelContentValue;
+  }
   /**
    *
    * @param mode : accept screen mode value
    */
   public togglePanel(mode: string = 'default'): void {
     this.screenMode = mode;
-    if (this.isTabDevice) {
-      this.tabPanelContentValue = 'Preview';
-      this.viewPanelContentValue = 'Fields';
-    } else {
-      this.tabPanelContentValue = mode === 'expandFeild' ? 'Collapse' : mode === 'iPadDefault' ? 'Preview' : 'Expand';
-      this.viewPanelContentValue = mode === 'expandPreview' ? 'Collapse' : mode === 'iPadPreview' ? 'Fields' : 'Expand';
-    }
+    const data = {
+      tabPanelContentValue: this.isTabDevice
+        ? 'Preview'
+        : mode === 'expandFeild'
+        ? 'Collapse'
+        : mode === 'iPadDefault'
+        ? 'Preview'
+        : 'Expand',
+      viewPanelContentValue: this.isTabDevice
+        ? 'Fields'
+        : mode === 'expandPreview'
+        ? 'Collapse'
+        : mode === 'iPadPreview'
+        ? 'Fields'
+        : 'Expand',
+    };
+    this.setExpandCollapse(data);
   }
 
   public toggleMinMax(mode: string = 'default'): void {

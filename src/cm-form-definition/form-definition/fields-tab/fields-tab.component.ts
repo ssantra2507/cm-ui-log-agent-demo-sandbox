@@ -104,7 +104,7 @@ export class FieldsTabComponent
   protected addedNewRow: boolean = false;
   protected responseObj;
   protected disableTooltipStatus: boolean = true;
-
+  public rowBasedContextList: Array<{}> = []; // This will hold conext menu items list based on row
   private selectedRowIds = []; // This array hold the previously selected rows index
   constructor(
     protected modalService: BsModalService,
@@ -734,13 +734,14 @@ export class FieldsTabComponent
   }
   setDefaultMenuItems(definitionGridData) {
     this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
-    return this.fieldTabService.setDefaultMenuItems(
+    this.rowBasedContextList = this.fieldTabService.setDefaultMenuItems(
       definitionGridData,
       this.isInquiryMode,
       this.isRDE,
       this.isUFD,
       this.rdeFormMandatoryFields
     );
+    this.cdRef?.detectChanges();
   }
 
   /**
