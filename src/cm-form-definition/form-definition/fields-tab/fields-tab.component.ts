@@ -260,13 +260,11 @@ export class FieldsTabComponent
 
   ngAfterContentChecked() {
     if (this.isTabDevice) {
+      this.getCustomizeNativeElement();
       if (this.newRowAdded) {
-        this.getCustomizeNativeElement();
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
-        this.createInputElement();
-        this.getCustomizeNativeElement();
         this.cloneRowvar = false;
       }
     }
