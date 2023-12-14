@@ -64,13 +64,13 @@ export class FieldTabService {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
       }),
       LayoutRow: new FormControl('', {
-        validators: [this.customValidators.positiveInteger(), Validators.maxLength(3), Validators.minLength(1)],
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(1)],
       }),
       FieldWidth: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(1)],
       }),
       LayoutColumn: new FormControl('', {
-        validators: [this.customValidators.positiveInteger(), Validators.maxLength(2), Validators.minLength(0)],
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(2), Validators.minLength(0)],
       }),
       FieldHeight: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
