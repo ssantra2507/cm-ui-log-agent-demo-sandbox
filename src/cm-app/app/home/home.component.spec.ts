@@ -360,13 +360,19 @@ describe('HomeComponent', () => {
 
   describe('homeComponent styles',()=>{
     const rgbCodeToHex = (rbgColorFormat) => `#${rbgColorFormat.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/).slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('')}`;
+    it('cardLayout card-area',()=>{
+      const el = fixture?.debugElement?.query(By.css('.card-area'))?.nativeElement;
+      const accessProperties = getComputedStyle(el);
+      expect([accessProperties?.padding])
+        .toEqual([ "0px 40px 0px 45px"]);
+    });
     it('cardLayout card',()=>{
       const el = fixture?.debugElement?.query(By.css('.card'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
       const backgroundColor = rgbCodeToHex(accessProperties?.backgroundColor);
       const borderColor = rgbCodeToHex(accessProperties?.borderColor);
-      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor])
-        .toEqual(["#ffffff", "4px", "1px", "#c0c7cf"]);
+      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor, accessProperties?.padding])
+        .toEqual(["#ffffff", "4px", "1px", "#c0c7cf", "16px"]);
     })
     it('cardLayout cardTitle',()=>{
       const el = fixture?.debugElement?.query(By.css('.card-title'))?.nativeElement;
