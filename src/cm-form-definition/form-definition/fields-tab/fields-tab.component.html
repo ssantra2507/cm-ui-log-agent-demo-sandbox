@@ -3,7 +3,6 @@
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
       <div [class]="fieldClassName">
         <p-table
-          #tableDrag
           [id]="'tblFieldsTab'"
           [value]="fieldsTab.controls"
           [lazy]="true"
@@ -13,8 +12,8 @@
           [columnResizeMode]="'expand'"
           responsiveLayout="scroll"
           [scrollable]="true"
-          (onRowSelect)="getSubtabList(); selected(); handleRowButtonClick('edit')"
-          (onRowUnselect)="unselected(); handleRowButtonClick('save')"
+          (onRowSelect)="getSubtabList(); rowSelected(false); handleRowButtonClick('edit')"
+          (onRowUnselect)="rowSelected(true); handleRowButtonClick('save')"
           [class.dragging]="dragging"
           selectionMode="single"
           compareSelectionBy="equals"
@@ -22,10 +21,12 @@
           dataKey="value.FieldID"
           (onRowReorder)="onRowReorder($event)"
           [editMode]="isInquiryMode ? '' : 'row'"
+          [rowTrackBy]="rowTrackBy"
         >
           <ng-template pTemplate="header" let-columns pReorderableColumn>
             <tr>
               <th class="re-order-icon-column border-none p-0"></th>
+<<<<<<< HEAD
               <th
                 [ngClass]="{
                   'required-table-header-col': col === 'Field Name' || col === 'Response Type',
@@ -41,7 +42,16 @@
                 *ngFor="let col of columns"
               >
                 {{ col }}
+=======
+              <th class="pt-0 required-table-header-col border-right-color-col border-left-color col-field-name-width">
+                Field Name
+>>>>>>> 11.0.2-develop
               </th>
+              <th class="pt-0 required-table-header-col border-right-color-col col-response-type-width">
+                Response Type
+              </th>
+              <th class="pt-0 border-right-color-col col-active-width">Active</th>
+              <th class="pt-0 border-right-color-col col-member-of-width">Member Of</th>
               <th class="icon-column"></th>
             </tr>
           </ng-template>
@@ -61,6 +71,7 @@
               formGroupName="{{ index }}"
               [id]="'cm_rowId' + index"
               [class.p-highlight]="index === selectedIndex"
+              (click)="getSelectedRows(index)"
               *ngIf="showInactiveItems(definitionGridData)"
             >
               <td class="p-1 re-order-icon-column">
@@ -79,12 +90,17 @@
                 [isTextControl]="true"
                 [adaptivePosition]="false"
                 appLongPress
+                (longPress)="Criteria.show()"
+                (hideTooltip)="Criteria.hide()"
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(Name)"
+                [isDisabled]="disableTooltipStatus"
                 [ngClass]="setClassUpdate(definitionGridData)"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(Name)"
                 [id]="'cm_criteria' + index"
                 #Name
+                #Criteria="bs-tooltip"
               >
                 <span>
                   <p-cellEditor *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
@@ -99,7 +115,6 @@
                         required="true"
                         class="Criteria"
                         (blur)="checkDuplicateEntry(definitionGridData)"
-                        (keydown.enter)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
                       />
@@ -134,19 +149,32 @@
                 [isTextControl]="true"
                 [adaptivePosition]="false"
                 appLongPress
+                (longPress)="ResponseTypeTd.show()"
+                (hideTooltip)="ResponseTypeTd.hide()"
                 placement="top"
                 [container]="isTabDevice ? null : 'body'"
-                [isDisabled]="disableTooltip(ResponseType)"
+                [isDisabled]="disableTooltipStatus"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(ResponseType)"
+                #ResponseTypeTd="bs-tooltip"
                 #ResponseType
               >
                 <span>
                   <p-cellEditor *ngIf="!isResponseTypeDisabled(definitionGridData); else staticResponseTemplate">
                     <ng-template pTemplate="input">
                       <p-dropdown
+                        *ngIf="isRDE"
                         appendTo="body"
                         class="ResponseValidation"
                         #responseTypeDrop
-                        [options]="getResponseTypes(definitionGridData)"
+                        [options]="
+                          definitionGridData.get('LocationToStore')?.value &&
+                          (definitionGridData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
+                            definitionGridData.get('ResponseValidation')?.get('Name')?.value ===
+                              'DROP DOWN SINGLE SELECT')
+                            ? selectResponseTypeDrop
+                            : RDEResponseTypesDrop
+                        "
                         formControlName="Name"
                         (click)="handleRowEdit($event, index, 'responseType', definitionGridData)"
                         required="true"
@@ -155,8 +183,35 @@
                             ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                             : 'Response type'
                         "
-                        (onChange)="responseTypeChange(definitionGridData)"
-                        [disabled]="isResponseTypeDisabled(definitionGridData)"
+                        (onChange)="responseTypeChange(definitionGridData, index)"
+                        (onFocus)="
+                          getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
+                        "
+                        panelStyleClass="tabFieldsDropDown"
+                      ></p-dropdown>
+
+                      <p-dropdown
+                        *ngIf="!isRDE"
+                        appendTo="body"
+                        class="ResponseValidation"
+                        #responseTypeDrop
+                        [options]="
+                          definitionGridData.get('LocationToStore')?.value &&
+                          (definitionGridData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
+                            definitionGridData.get('ResponseValidation')?.get('Name')?.value ===
+                              'DROP DOWN SINGLE SELECT')
+                            ? selectResponseTypeDrop
+                            : reseponseTypesDrop
+                        "
+                        formControlName="Name"
+                        (click)="handleRowEdit($event, index, 'responseType', definitionGridData)"
+                        required="true"
+                        [placeholder]="
+                          definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                            ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                            : 'Response type'
+                        "
+                        (onChange)="responseTypeChange(definitionGridData, index)"
                         (onFocus)="
                           getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         "
@@ -178,8 +233,11 @@
                       <div class="rt_disabled_type">
                         <p-dropdown
                           appendTo="body"
-                          [options]="getResponseTypes(definitionGridData)"
-                          (click)="handleRowEdit($event)"
+                          [options]="[
+                            definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                              ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                              : 'Response type'
+                          ]"
                           [placeholder]="
                             definitionGridData?.get('ResponseValidation')?.get('Name')?.value
                               ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -202,11 +260,8 @@
                     class="checkbox"
                     type="checkbox"
                     (click)="handleRowEdit($event, index)"
-                    ng-true-value="true"
-                    ng-false-value="false"
                     formControlName="Active"
                     (change)="selectDeselectActiveItem(definitionGridData); isEdited(definitionGridData)"
-                    [disabled]="isActiveDisabled(definitionGridData)"
                 /></label>
               </td>
 
@@ -218,9 +273,14 @@
                 [isTextControl]="true"
                 [adaptivePosition]="false"
                 appLongPress
-                [container]="isTabDevice ? null : 'body'"
+                (longPress)="MemberOfTd.show()"
+                (hideTooltip)="MemberOfTd.hide()"
                 placement="top"
-                [isDisabled]="disableTooltip(MemberOf)"
+                [container]="isTabDevice ? null : 'body'"
+                [isDisabled]="disableTooltipStatus"
+                triggers="mouseenter:mouseleave"
+                (mouseenter)="disableTooltip(MemberOf)"
+                #MemberOfTd="bs-tooltip"
                 #MemberOf
               >
                 <span>
@@ -250,9 +310,12 @@
                     <div>
                       <div class="rt_disabled_type">
                         <p-dropdown
-                          [options]="filterMemberOfDataList(definitionGridData)"
+                          [options]="[
+                            definitionGridData?.get('MemberOf')?.get('Name')?.value
+                              ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                              : 'Member of'
+                          ]"
                           appendTo="body"
-                          (click)="handleRowEdit($event)"
                           [placeholder]="
                             definitionGridData?.get('MemberOf')?.get('Name')?.value
                               ? definitionGridData?.get('MemberOf')?.get('Name')?.value
@@ -286,14 +349,15 @@
                   ></span>
                 </div>
                 <sympl-contextual-menu
-                  [items]="setDefaultMenuItems(definitionGridData)"
+                  [items]="rowBasedContextList"
                   directional-hint="bottom-end"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
                   (click)="contextMenuAction($event, index)"
                   callout-class="Hello"
                   [visible]="definitionGridData?.get('contextVisible')?.value"
-                  (menuClose)="menuClose(definitionGridData)"
+                  (menuClose)="resetContextMenu(definitionGridData, true)"
+                  (menuOpen)="setDefaultMenuItems(definitionGridData)"
                 ></sympl-contextual-menu>
               </td>
 
@@ -323,6 +387,7 @@
                 [defGridRowData]="definitionGridData"
                 [screenMode]="screenModeValue"
                 [index]="index"
+                [selectedResponse]="responseObj"
               ></cm-app-response-type-subtab-config>
             </div>
           </ng-template>

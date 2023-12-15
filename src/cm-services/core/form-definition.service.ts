@@ -14,6 +14,7 @@ import {
   ExcludeList,
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
+  ResponseTypeObject,
 } from 'src/cm-model/form-definition';
 
 @Injectable({
@@ -33,6 +34,7 @@ export class FormDefinitionService {
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
+  public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -40,6 +42,7 @@ export class FormDefinitionService {
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
+  updateReponseType$ = this.updateReponseType.asObservable();
 
   constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
 
@@ -159,11 +162,12 @@ export class FormDefinitionService {
    */
   public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
     let status: boolean = false;
-    fieldData?.forEach((data) => {
-      if (data?.Criteria === memberOfItemName && data?.ResponseValidation?.Name === type) {
+    for (let i = 0; i <= fieldData?.length; i++) {
+      if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
+        i = fieldData.length + 1;
       }
-    });
+    }
     return status;
   }
   /**
@@ -211,7 +215,7 @@ export class FormDefinitionService {
    * @param formResData: form resposne data
    */
 
-  public getFormDefinitionType(functionCode: string, formResData?) {
+  public getFormDefinitionType(functionCode: string, formResData?, userDefinedFormType?) {
     switch (functionCode) {
       case MidasFunctions.RDEDR:
       case 'RDEDRI': {
@@ -230,8 +234,8 @@ export class FormDefinitionService {
       }
     }
 
-    if (formResData && (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI)) {
-      this.formDefinitionType = formResData.Type;
+    if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
+      this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
     }
 
     return this.formDefinitionType;
@@ -254,7 +258,7 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems(endsWith: boolean, formname: string, functionCode: string) {
+  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string) {
     const activationText = endsWith ? 'Activate form' : 'Deactivate form';
     const items: object[] = [];
     const qualifyingCriteriaItem = {
@@ -266,14 +270,17 @@ export class FormDefinitionService {
       text: activationText,
       icon: endsWith ? 'si-power' : 'si-power-off',
       key: activationText,
-      disabled: formname === '',
     };
-    if (functionCode !== 'ESD' && functionCode !== 'ESDI') {
+    if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
     }
     if (functionCode === 'FD') {
       items?.push(qualifyingCriteriaItem);
     }
     return items;
+  }
+
+  triggerReponseTypeChange(responseType) {
+    this.updateReponseType.next(responseType);
   }
 }

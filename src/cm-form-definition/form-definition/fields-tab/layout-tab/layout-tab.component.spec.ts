@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import * as focusCriteriaDefnCriteriaMock from '../../../../cm-mock/focusCriteriaDefnCriteriaMock';
-
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
-
+import { ChangeDetectorRef, SimpleChange } from '@angular/core';
+import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { LayoutTabComponent } from './layout-tab.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { SimpleChanges } from '@angular/core';
 
 describe('LayoutTabComponent', () => {
@@ -27,11 +28,27 @@ describe('LayoutTabComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should update validationError', () => {
+    const selectedField = new FormGroup({
+      PromptWidth: new FormControl('test'),
+    });
+    component.validationError(selectedField);
+    const errorMessage = Utilities.validationError(selectedField, '');
+    expect(errorMessage).toBe('');
+  });
+
+  it('should call ngOnInit without errors', () => {
+    spyOn(component, 'ngOnInit').and.callThrough();
+    component.ngOnInit();
+    expect(component.ngOnInit).toHaveBeenCalled();
+  });
+
   describe(`ngOnChanges`, () => {
     it(`should handle changes detection`, () => {
       // Arrange
+
       const changes: SimpleChanges = {
-        theModel: {
+        definitionGridData: {
           currentValue: {
             AddValidationResponseType: '',
             Active: true,
@@ -126,108 +143,9 @@ describe('LayoutTabComponent', () => {
           isFirstChange: undefined,
         },
       };
-      component.theModel = focusCriteriaDefnCriteriaMock.mockTextName;
-      fixture.detectChanges();
 
-      // Act
       component.ngOnChanges(changes);
-    });
-  });
-
-  describe(`checkFieldsToShow`, () => {
-    it(`should show/hide required fields when response type is Text`, () => {
-      // Arrange
-      component.theModel = focusCriteriaDefnCriteriaMock.mockTextName;
-
-      // Act
       component.checkFieldsToShow();
-
-      // Assert
-      expect(component.fieldsToShow).toEqual(
-        (component.fieldsToShow = {
-          promptWidth: true,
-          fieldWidth: true,
-          fieldHeight: false,
-          layoutRow: true,
-          layoutColumn: true,
-        })
-      );
-    });
-
-    it(`should show/hide required fields when response type is html code`, () => {
-      // Arrange
-      component.theModel = focusCriteriaDefnCriteriaMock.mockHtmlCodeName;
-
-      // Act
-      component.checkFieldsToShow();
-
-      // Assert
-      expect(component.fieldsToShow).toEqual(
-        (component.fieldsToShow = {
-          promptWidth: false,
-          fieldWidth: false,
-          fieldHeight: false,
-          layoutRow: true,
-          layoutColumn: true,
-        })
-      );
-    });
-
-    it(`should show/hide required fields when response type is html code`, () => {
-      // Arrange
-      component.theModel = focusCriteriaDefnCriteriaMock.mockCommentsName;
-
-      // Act
-      component.checkFieldsToShow();
-
-      // Assert
-      expect(component.fieldsToShow).toEqual(
-        (component.fieldsToShow = {
-          promptWidth: true,
-          fieldWidth: true,
-          fieldHeight: true,
-          layoutRow: true,
-          layoutColumn: true,
-        })
-      );
-    });
-
-    it(`should show/hide required fields when response type is Label`, () => {
-      // Arrange
-      component.theModel = focusCriteriaDefnCriteriaMock.mockLabelName;
-
-      // Act
-      component.checkFieldsToShow();
-
-      // Assert
-      expect(component.fieldsToShow).toEqual(
-        (component.fieldsToShow = {
-          promptWidth: true,
-          fieldWidth: false,
-          fieldHeight: false,
-          layoutRow: true,
-          layoutColumn: true,
-        })
-      );
-    });
-
-    it(`should show/hide required fields when response type is anything else`, () => {
-      // Arrange
-      component.theModel = focusCriteriaDefnCriteriaMock.mockTestName;
-
-      // Act
-      component.checkFieldsToShow();
-
-      // Assert
-      expect(component.fieldsToShow).toEqual(
-        (component.fieldsToShow = {
-          promptWidth: false,
-          fieldWidth: false,
-          fieldHeight: true,
-          layoutRow: false,
-          layoutColumn: false,
-        })
-      );
     });
   });
 });

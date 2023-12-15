@@ -14,6 +14,10 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   forms: {};
   focusRestrictionFeild?: string;
   displayDeactivatedItems: boolean;
+  draft?: boolean;
+  authentication?: boolean;
+  preview?: boolean;
+  theData?: {};
 }
 
 export enum UFDTabs {
@@ -79,7 +83,7 @@ export enum FieldSubTabsRDE {
   'IMAGE' = 'Image|Layout',
   'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
-  'NUMERIC' = 'Instructions|Prompt|Layout',
+  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
   'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
@@ -128,69 +132,69 @@ export enum FocusSubTabProcess {
 }
 
 export enum FocusSubTabPatient {
-  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout',
-  'CHECKBOX' = 'Instructions|Prompt|Layout',
-  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
+  'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
+  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
-  'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
-  'DATE' = 'Instructions|Prompt|Layout',
-  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
-  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
-  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
+  'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Explorer',
+  'DATE' = 'Instructions|Prompt|Layout|Explorer',
+  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Explorer',
   'GRID' = 'Prompt|Layout',
   'GROUP' = 'Layout',
   'HTML CODE' = 'HTML|Layout',
   'IMAGE' = 'Image|Layout',
   'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
-  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
-  'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
+  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout|Explorer',
+  'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout|Explorer',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
-  'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
+  'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
   'SPACE' = 'Layout',
   'TAB' = 'Prompt|Layout',
-  'TEXT' = 'Text|Instructions|Prompt|Layout',
-  'TIME' = 'Instructions|Prompt|Layout',
+  'TEXT' = 'Text|Instructions|Prompt|Layout|Explorer',
+  'TIME' = 'Instructions|Prompt|Layout|Explorer',
   'WORD PROCESSING' = 'Instructions|Prompt|Layout',
-  'YES/NO' = 'Instructions|Prompt|Layout',
-  'YES/NO/BLANK' = 'Instructions|Prompt|Layout',
-  'YES/NO/NA/BLANK' = 'Instructions|Prompt|Layout',
-  'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout',
-  'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
+  'YES/NO' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/BLANK' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/NA/BLANK' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
 
 export enum FocusSubTabEncounter {
-  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout',
-  'CHECKBOX' = 'Instructions|Prompt|Layout',
-  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
+  'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
+  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
-  'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
-  'DATE' = 'Instructions|Prompt|Layout',
-  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
-  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
-  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
+  'COMPUTED' = 'Computed|Instructions|Prompt|Layout|Explorer',
+  'DATE' = 'Instructions|Prompt|Layout|Explorer',
+  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout|Explorer',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout|Explorer',
   'GRID' = 'Prompt|Layout',
   'GROUP' = 'Layout',
   'HTML CODE' = 'HTML|Layout',
   'IMAGE' = 'Image|Layout',
   'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
-  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
-  'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
+  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout|Explorer',
+  'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout|Explorer',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
-  'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
+  'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout|Explorer',
   'SPACE' = 'Layout',
   'TAB' = 'Prompt|Layout',
-  'TEXT' = 'Text|Instructions|Prompt|Layout',
-  'TIME' = 'Instructions|Prompt|Layout',
+  'TEXT' = 'Text|Instructions|Prompt|Layout|Explorer',
+  'TIME' = 'Instructions|Prompt|Layout|Explorer',
   'WORD PROCESSING' = 'Instructions|Prompt|Layout',
-  'YES/NO' = 'Instructions|Prompt|Layout',
-  'YES/NO/BLANK' = 'Instructions|Prompt|Layout',
-  'YES/NO/NA/BLANK' = 'Instructions|Prompt|Layout',
-  'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout',
-  'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
+  'YES/NO' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/BLANK' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/NA/BLANK' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout|Explorer',
+  'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
 
 export const responseTypeSubTabCommonConfig = {
@@ -263,7 +267,7 @@ export const UFDResponseTypes = [
   { label: 'COMPUTED', value: 'COMPUTED' },
   { label: 'DATE', value: 'DATE' },
   { label: 'DROP DOWN SINGLE SELECT', value: 'DROP DOWN SINGLE SELECT' },
-  { label: 'ELAPSED COMBINE DAYS/TIME', value: 'ELAPSED COMBINE DAYS/TIME' },
+  { label: 'ELAPSED COMBINED DAYS/TIME', value: 'ELAPSED COMBINED DAYS/TIME' },
   { label: 'ELAPSED DAYS', value: 'ELAPSED DAYS' },
   { label: 'ELAPSED TIME', value: 'ELAPSED TIME' },
   { label: 'GRID', value: 'GRID' },
@@ -330,7 +334,7 @@ export const ExcludeList = {
     'COMPUTED',
     'CATEGORICAL',
     'ELAPSED DAYS',
-    'ELAPSED COMBINE DAYS/TIME',
+    'ELAPSED COMBINED DAYS/TIME',
     'ELAPSED TIME',
     'GROUP',
     'HTML CODE',
@@ -351,7 +355,7 @@ export const ExcludeList = {
     'SELECT SINGLE',
     'DROP DOWN SINGLE SELECT',
   ],
-  ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINE DAYS/TIME', 'ELAPSED TIME'],
+  ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINED DAYS/TIME', 'ELAPSED TIME'],
 };
 
 export const RDEFormTypeWithMandatory = {
@@ -421,4 +425,9 @@ export interface DictionaryObject {
   Name?: string;
   Code?: string;
   DisplayValue?: string;
+}
+
+export interface ResponseTypeObject {
+  index: string;
+  responseType: string;
 }

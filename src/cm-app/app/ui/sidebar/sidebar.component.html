@@ -1,7 +1,7 @@
 <div class="sidenav-section py-0" id="sideBarSection" *ngIf="this.authenticationService.isAppModeCM()">
   <div [hidden]="!checkFavoritesEnabled()" class="sidebar-item me-0 ms-0" id="favoritesHeader">
     <div
-      class="sidebar-item-header fs-lg fw-bold expander align-self-center"
+      class="sidebar-item-header expander align-self-center"
       (click)="toggleFavorites()"
       [ngClass]="isFavoritesCollapsed ? 'collapsed' : ''"
       aria-controls="collapseFavorites"
@@ -54,7 +54,7 @@
   </div>
   <div [hidden]="!checkRemindersEnabled()" class="sidebar-item" id="notesHeader">
     <div
-      class="sidebar-item-header fs-lg fw-bold align-self-center mb-0 pb-0"
+      class="sidebar-item-header align-self-center mb-0 pb-0"
       (click)="toggleNotes()"
       [ngClass]="editReminderNotes ? 'pad-rnhead' : isNotesCollapsed ? 'expander collapsed' : 'expander'"
       aria-controls="collapseNotes"
@@ -68,7 +68,7 @@
       tooltip="Click to select or unselect all."
       [ngClass]="
         getRNState()
-          ? 'fs-xl fas fa-check-square text-conduentblue border-0'
+          ? 'fas fa-check-square text-conduentblue border-0'
           : getRNState() === false
           ? ''
           : 'tri-state-undefined'
@@ -139,12 +139,12 @@
                 <div class="checkbox"></div>
               </label>
               <div
-                class="fs-md ms-1 check-box-item"
+                class="ms-1 check-box-item"
                 [ngClass]="!editReminderNotes ? 'sidenav-item-notes' : ''"
                 (click)="AddEditReminderNote(i)"
               >
                 {{ reminder.Subject }}
-                <div [hidden]="!editReminderNotes" class="fs-xs">
+                <div [hidden]="!editReminderNotes" class="time-stamp">
                   {{ reminder.CreationDate }} {{ reminder.CreationTime }}
                 </div>
               </div>

@@ -60,6 +60,21 @@ export class FieldTabService {
       }),
       promptEnabled: new FormControl(''),
       contextVisible: new FormControl(false),
+      PromptWidth: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
+      }),
+      LayoutRow: new FormControl('', {
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(1)],
+      }),
+      FieldWidth: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(1)],
+      }),
+      LayoutColumn: new FormControl('', {
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(2), Validators.minLength(0)],
+      }),
+      FieldHeight: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
+      }),
     });
   }
 
@@ -137,7 +152,8 @@ export class FieldTabService {
     definitionGridData,
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
-    isUFD: boolean = false
+    isUFD: boolean = false,
+    rdeFormMandatoryFields?
   ) {
     return [
       {
@@ -165,8 +181,8 @@ export class FieldTabService {
         key: 'Delete',
         disabled:
           isInquiryMode ||
-          (isRDE && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE)) ||
-          (isUFD && definitionGridData.get('SystemField')?.value)
+          (isUFD && definitionGridData.get('SystemField')?.value) ||
+          (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
             ? true
             : false,
       },

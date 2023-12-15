@@ -7,7 +7,9 @@
 .placeholder {
   color: #aca899;
 }
-
+html {
+  cursor: pointer;
+}
 .RS_MultiLineTB {
   margin: 0px;
   padding: 0px;
