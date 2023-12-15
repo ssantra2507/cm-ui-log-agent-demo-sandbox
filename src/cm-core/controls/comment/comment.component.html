@@ -75,7 +75,7 @@
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
               spellcheck="false"
-              [ngClass]="getCommentStyle()"
+              [ngClass]="commentStyles"
               [rows]="commentRows"
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"

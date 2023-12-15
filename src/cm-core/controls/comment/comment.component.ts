@@ -1,4 +1,5 @@
 import {
+  AfterContentChecked,
   AfterViewInit,
   ChangeDetectorRef,
   Component,
@@ -41,7 +42,7 @@ import { UIControlComponent } from '../uicontrol.component';
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
+export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, AfterContentChecked {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
@@ -70,6 +71,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Array of original comment texts */
   public comments: Array<string>;
+
+  commentStyles: string = '';
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
@@ -251,6 +254,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     super();
   }
 
+  ngAfterContentChecked(): void {
+    this.commentStyles = this.getCommentStyle();
+  }
+
   ngOnInit(): void {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
@@ -259,7 +266,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-      this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+      this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+        this.clikedsaveForm = data;
+      });
   }
 
   @Input()
