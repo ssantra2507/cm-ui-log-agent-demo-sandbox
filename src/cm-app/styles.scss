@@ -1029,9 +1029,23 @@ input:active {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 .form-check-input:checked {
-  background: $conduentblue;
+  background: var(--alloy-alias-color-background-secondary-strong);
   color: white;
   border: 1px solid gray;
+}
+input[type='checkbox'] {
+  @include commonStyles(
+    // background-color var(--alloy-alias-color-background-secondary-strong),
+    width 20px,
+    height 20px
+  );
+  &:not(:checked) {
+    @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-default));
+  }
+  &:checked {
+    @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
+    @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-secondary-strong));
+  }
 }
 .form-check-input {
   cursor: pointer;
@@ -1049,7 +1063,6 @@ input:active {
   display: block;
 }
 .form-check-input:after {
-  content: ' ';
   position: relative;
   left: 39%;
   top: 0;
