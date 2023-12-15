@@ -38,7 +38,6 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
@@ -182,7 +181,6 @@ export class FormDefinitionComponent
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
-    private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
     private focusResInnerRef: BsModalRef,
@@ -303,7 +301,8 @@ export class FormDefinitionComponent
     const FDOptions = new Array();
     const updatedDefType = this.formDefinitionService?.formDefinitionType;
     if (updatedDefType) {
-      FDOptions.push({ FocusDefnType: updatedDefType, type: updatedDefType });
+      this.deftype = updatedDefType;
+      FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
     this.fdList = [...FDOptions];
   }
@@ -401,13 +400,10 @@ export class FormDefinitionComponent
               ? JSON.parse(JSON.stringify(storedData?.fielDataTable))
               : response?.Criteria;
 
-            this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-            if (
-              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) &&
-              !response.Type
-            ) {
-              this.deftype = this.userSelectedFocusDefTypeValue;
-            }
+            this.deftype =
+              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+                ? this.userSelectedFocusDefTypeValue
+                : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             this.theForm.get('focusDefnType').setValue(this.deftype);
 
             this.type = response.Type;
