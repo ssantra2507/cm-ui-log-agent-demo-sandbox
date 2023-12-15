@@ -5,12 +5,12 @@
 .form-header {
   display: flex;
 }
-// .bg-alloy {
-//   background: $alloy-body-background;
-// }
-.sympl-tabs-content {
-  width: 161.3% !important;
-  border-top: 1px solid #c0c7cf;
+#TabwidthId {
+  width: 62% !important;
+  .sympl-tabs-content {
+    width: 161.3% !important;
+    border-top: 1px solid #c0c7cf;
+  }
 }
 .p-relative {
   position: relative;
@@ -168,9 +168,6 @@
 }
 .preview-header-height {
   height: 4.375rem;
-}
-.Tabwidth {
-  width: 62% !important;
 }
 .definition-name {
   font-weight: 700 !important;
