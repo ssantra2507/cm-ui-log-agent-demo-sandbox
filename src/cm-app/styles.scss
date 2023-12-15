@@ -1632,12 +1632,12 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon 
 //checkbox releated styles
 input[type=checkbox]{
   @include commonStyles(
-    width 20px,
-    height 20px,
+    width 1.25rem,
+    height 1.25rem,
   );
   &:not(:checked){
     @include htmlBorderStyles(
-      border 1px solid var(--alloy-alias-color-border-default)
+      border 0.063rem solid var(--alloy-alias-color-border-default)
     );
   }
   &:checked{
@@ -1645,7 +1645,7 @@ input[type=checkbox]{
       accent-color var( --alloy-alias-color-background-secondary-strong),
     );
     @include htmlBorderStyles(
-      border 1px solid var(--alloy-alias-color-border-secondary-strong)
+      border 0.063rem solid var(--alloy-alias-color-border-secondary-strong)
     );
   }
 }

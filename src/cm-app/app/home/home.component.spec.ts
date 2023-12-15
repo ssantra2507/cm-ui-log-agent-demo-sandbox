@@ -364,7 +364,7 @@ describe('HomeComponent', () => {
       const el = fixture?.debugElement?.query(By.css('.card-area'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
       expect([accessProperties?.padding])
-        .toEqual([ "0px 40px 0px 45px"]);
+        .toEqual([ "0px 32px 0px 40px"]);
     });
     it('cardLayout card',()=>{
       const el = fixture?.debugElement?.query(By.css('.card'))?.nativeElement;
