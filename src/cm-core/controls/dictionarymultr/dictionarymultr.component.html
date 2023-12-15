@@ -47,7 +47,7 @@
             triggers="pointerenter:pointerout:click hover"
             container="body"
             [adaptivePosition]="false"
-            [ngClass]="isDuplicateValue(i) || (fa?.invalid && clikedsaveForm) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [ngClass]="(duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [tabIndex]="tabIDX"
             [disabled]="disabled"
             [spellcheck]="false"

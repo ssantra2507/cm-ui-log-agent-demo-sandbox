@@ -692,18 +692,6 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     }
   }
 
-  /** isDuplicateValue - Checks to see if a given index of the array has any duplicates in the array. Used to determine CSS class application
-   * @param itemindex - The index of the item to chec
-   * @return boolean - Whether or not the item is a duplicate
-   */
-  public isDuplicateValue(itemindex: number): boolean {
-    if (this.duplicateValue && this.duplicateValue[itemindex]) {
-      return true;
-    } else {
-      return false;
-    }
-  }
-
   public onInput(event, index: number): void {
     this.valueName = event.target.value?.trim();
 
