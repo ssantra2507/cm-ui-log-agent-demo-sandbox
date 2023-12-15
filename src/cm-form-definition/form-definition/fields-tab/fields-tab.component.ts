@@ -703,12 +703,10 @@ export class FieldsTabComponent
     this.isCustomize = value;
   }
   setDefaultMenuItems(definitionGridData) {
-    this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
     this.rowBasedContextList = this.fieldTabService.setDefaultMenuItems(
       definitionGridData,
       this.isInquiryMode,
       this.isRDE,
-      this.isUFD,
       this.rdeFormMandatoryFields
     );
     this.cdRef?.detectChanges();
