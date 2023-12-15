@@ -228,11 +228,12 @@ export class FieldsTabComponent
 
   ngAfterContentChecked() {
     if (this.isTabDevice) {
-      this.getCustomizeNativeElement();
       if (this.newRowAdded) {
+        this.getCustomizeNativeElement();
         this.newRowAdded = false;
       }
       if (this.cloneRowvar) {
+        this.getCustomizeNativeElement();
         this.cloneRowvar = false;
       }
     }
@@ -579,26 +580,21 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
-  resetContextMenu(definitionGridData, flag) {
-    if (flag === true) {
-      definitionGridData?.get('contextVisible')?.setValue(false);
-    } else {
-      const toggle = definitionGridData?.get('contextVisible')?.value;
-      if (toggle) {
-        definitionGridData?.get('contextVisible')?.setValue(!toggle);
-      }
+  resetContextMenu(definitionGridData) {
+    const toggle = definitionGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      definitionGridData?.get('contextVisible')?.setValue(!toggle);
     }
+    //}
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -1298,7 +1294,7 @@ export class FieldsTabComponent
     }
   }
 
-  public rowTrackBy(row) {
-    return row.FieldID as Number;
+  public rowTrackBy(index, row) {
+    return row?.FieldID as number;
   }
 }
