@@ -821,13 +821,20 @@ export class FormDefinitionComponent
   }
 
   public toggleMinMax(mode: string = 'default'): void {
-    if (mode === 'Preview') {
-      this.isTabPanelMaximize = true;
-      this.isViewPanelMaximize = false;
-    }
-    if (mode === 'Feild') {
-      this.isTabPanelMaximize = false;
-      this.isViewPanelMaximize = true;
+    switch (mode) {
+      case 'Preview':
+        this.isTabPanelMaximize = true;
+        this.isViewPanelMaximize = false;
+        break;
+      case 'Feild':
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = true;
+        break;
+      default:
+        // Default case when mode is not 'Preview' or 'Feild'
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = false;
+        break;
     }
   }
 
