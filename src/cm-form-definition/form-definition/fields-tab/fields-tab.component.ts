@@ -258,12 +258,6 @@ export class FieldsTabComponent
    * This method is used to get the value of new copied Row and update the rowCounter.
    */
   ClonerowFunctionality(rowIndex, nextIndex) {
-    if (
-      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
-      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
-    ) {
-      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
-    }
     // Get current counter for this row
     const originalRow = this.fieldsTab?.controls[rowIndex]?.get('Criteria')?.value;
     // Use a regular expression to check if fieldName ends with 2 digits
@@ -273,6 +267,13 @@ export class FieldsTabComponent
     // Extract the text before the digits
     const match = originalRowName.match(/\d{2}$/);
     let rowName = originalRowName;
+    if (
+      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
+      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
+    ) {
+      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
+    }
+
     if (match) {
       rowName = originalRowName.slice(0, -2);
       if (rowName.charAt(rowName.length - 1) === ' ') {
@@ -352,7 +353,7 @@ export class FieldsTabComponent
       }
       this.populateData();
       this.updateFieldMemberOfListData();
-      of({}) //Added another delay so that scrolling in the previous delay can be completed
+      this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
         .pipe(delay(10))
         .subscribe(() => {
           this.fieldTabStateChage();
@@ -699,12 +700,10 @@ export class FieldsTabComponent
     this.isCustomize = value;
   }
   setDefaultMenuItems(definitionGridData) {
-    this.isUFD = this.isUFDForm(this.route?.snapshot?.paramMap?.get('FunctionCode'));
     this.rowBasedContextList = this.fieldTabService.setDefaultMenuItems(
       definitionGridData,
       this.isInquiryMode,
       this.isRDE,
-      this.isUFD,
       this.rdeFormMandatoryFields
     );
     this.cdRef?.detectChanges();
@@ -726,7 +725,7 @@ export class FieldsTabComponent
     this.setFieldData(index, 'Active', true);
     this.fieldsTab?.controls[index]?.markAsDirty();
     this.updateUserSelectedRows(index);
-    of({}) //Added another delay so that scrolling in the previous delay can be completed
+    this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
       .pipe(delay(0))
       .subscribe(() => {
         this.newRowAdd = true;
@@ -741,7 +740,7 @@ export class FieldsTabComponent
   }
 
   scrollToSelectedRow() {
-    of({})
+    this.subSink.sink = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
