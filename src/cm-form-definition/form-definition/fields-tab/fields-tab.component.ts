@@ -1293,7 +1293,7 @@ export class FieldsTabComponent
     }
   }
 
-  public rowTrackBy(index, row) {
-    return row?.FieldID as number;
+  public rowTrackBy(row) {
+    return row?.getRawValue()?.FieldID as number;
   }
 }
