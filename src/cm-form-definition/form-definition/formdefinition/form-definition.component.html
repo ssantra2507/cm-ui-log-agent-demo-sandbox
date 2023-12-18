@@ -270,6 +270,19 @@
                   (menuClose)="contextVisible = false"
                 ></sympl-contextual-menu>
               </div>
+              <div class="mt-2">
+                <sympl-icon-button
+                  *ngIf="isRDE"
+                  #DatabaseFileds
+                  id="Databasefields"
+                  icon="si-database"
+                  text="Database fields"
+                  size="sm"
+                  type="button"
+                  [disabled]="isInquiryMode ? true : false"
+                >
+                </sympl-icon-button>
+              </div>
               <div
                 *ngIf="!isTabDevice"
                 class="mt-2"
@@ -327,56 +340,58 @@
                 </sympl-icon-button>
               </div>
             </div>
-            <sympl-tabs
-              has-separator="false"
-              active-index="0"
-              class="remove-outline tabstyle"
-              has-extended-separator="false"
-              #definitionTabs
-            >
-              <sympl-tab name="Fields">
-                <cm-app-fields-tab
-                  [theModel]="fieldsTabData"
-                  [theForm]="theForm"
-                  [displayDeactivatedItems]="displayDeactivatedItems"
-                  [screenModeValue]="screenMode"
-                  [isInquiryMode]="isInquiryMode"
-                ></cm-app-fields-tab>
-              </sympl-tab>
-              <sympl-tab name="Rules"> Rules </sympl-tab>
-              <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
-                <cm-app-qualifying-criteria-tab
-                  [theModel]="qualifyingCriteria"
-                  [placeHolder]="placeHolderText.quality"
-                  [theForm]="theForm.get('qualifyingTab')"
-                  [ngClass]="txtareaQualifying"
-                ></cm-app-qualifying-criteria-tab>
-              </sympl-tab>
-              <sympl-tab *ngIf="isRDE" name="Description">
-                <cm-app-qualifying-criteria-tab
-                  [theModel]="qualifyingCriteria"
-                  [theForm]="theForm.get('qualifyingTab')"
-                  [placeHolder]="''"
-                  [ngClass]="txtareaQualifying"
-                ></cm-app-qualifying-criteria-tab>
-              </sympl-tab>
-              <sympl-tab name="Form">
-                <cm-app-forms-tab
-                  [theForm]="theForm.get('formTab')"
-                  [formDesignerType]="isFD"
-                  [theModel]="formsTabData"
-                  [focusRestrictionValue]="focusRestrictionValue"
-                ></cm-app-forms-tab>
-              </sympl-tab>
-              <sympl-tab *ngIf="isRDE" name="Save Options">
-                <cm-app-rde-save-options-tab
-                  [theModel]="rdesaveOptionsData"
-                  [ngClass]="scrollbarRDE"
-                  class="rde-save-options"
-                  [rdeSaveForm]="theForm"
-                ></cm-app-rde-save-options-tab>
-              </sympl-tab>
-            </sympl-tabs>
+            <div class="Tabwidth" id="TabwidthId">
+              <sympl-tabs
+                has-separator="false"
+                active-index="0"
+                class="remove-outline tabstyle"
+                has-extended-separator="false"
+                #definitionTabs
+              >
+                <sympl-tab name="Fields">
+                  <cm-app-fields-tab
+                    [theModel]="fieldsTabData"
+                    [theForm]="theForm"
+                    [displayDeactivatedItems]="displayDeactivatedItems"
+                    [screenModeValue]="screenMode"
+                    [isInquiryMode]="isInquiryMode"
+                  ></cm-app-fields-tab>
+                </sympl-tab>
+                <sympl-tab name="Rules"> Rules </sympl-tab>
+                <sympl-tab *ngIf="isFD" name="Qualifying Criteria">
+                  <cm-app-qualifying-criteria-tab
+                    [theModel]="qualifyingCriteria"
+                    [placeHolder]="placeHolderText.quality"
+                    [theForm]="theForm.get('qualifyingTab')"
+                    [ngClass]="txtareaQualifying"
+                  ></cm-app-qualifying-criteria-tab>
+                </sympl-tab>
+                <sympl-tab *ngIf="isRDE" name="Description">
+                  <cm-app-qualifying-criteria-tab
+                    [theModel]="qualifyingCriteria"
+                    [theForm]="theForm.get('qualifyingTab')"
+                    [placeHolder]="''"
+                    [ngClass]="txtareaQualifying"
+                  ></cm-app-qualifying-criteria-tab>
+                </sympl-tab>
+                <sympl-tab name="Form">
+                  <cm-app-forms-tab
+                    [theForm]="theForm.get('formTab')"
+                    [formDesignerType]="isFD"
+                    [theModel]="formsTabData"
+                    [focusRestrictionValue]="focusRestrictionValue"
+                  ></cm-app-forms-tab>
+                </sympl-tab>
+                <sympl-tab *ngIf="isRDE" name="Save Options">
+                  <cm-app-rde-save-options-tab
+                    [theModel]="rdesaveOptionsData"
+                    [ngClass]="scrollbarRDE"
+                    class="rde-save-options"
+                    [rdeSaveForm]="theForm"
+                  ></cm-app-rde-save-options-tab>
+                </sympl-tab>
+              </sympl-tabs>
+            </div>
           </div>
 
           <div
