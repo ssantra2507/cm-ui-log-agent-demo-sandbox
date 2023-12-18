@@ -64,14 +64,12 @@ describe('FieldTabService', () => {
     const definitionGridData = service.populateFieldTable();
     const isInquiryMode = false;
     const isRDE = false;
-    const isUFD = false;
     const rdeFormMandatoryFields = null;
 
     const defaultMenuItems = service.setDefaultMenuItems(
       definitionGridData,
       isInquiryMode,
       isRDE,
-      isUFD,
       rdeFormMandatoryFields
     );
 

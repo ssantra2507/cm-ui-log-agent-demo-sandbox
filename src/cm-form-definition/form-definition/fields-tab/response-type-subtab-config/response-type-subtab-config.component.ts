@@ -78,7 +78,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     let isDisabled: boolean = false;
     isDisabled =
       this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields) ||
-      (this.isESD && rowData?.value?.SystemField);
+      rowData?.value?.SystemField;
     return isDisabled;
   }
 
