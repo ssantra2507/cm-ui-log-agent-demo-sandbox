@@ -70,7 +70,7 @@
               #inp
               #textarea
               class="form-control w-100"
-              (blur)="updateValues()"
+              (blur)="updateValues();onBlur($event)"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
@@ -80,6 +80,7 @@
               (keyUp)="onKeyUp()"
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
+              (focus)="onFocus($event)"
             ></textarea>
             <span
               *ngIf="secure"
