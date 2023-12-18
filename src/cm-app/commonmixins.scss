@@ -1,3 +1,4 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 /*
   $property contains css propertyName
   $value contains value we define to that property(
@@ -32,7 +33,7 @@
     }
   }
 
-  // Standard Styles for the application below this point.
+  // Standard Styles for the application below this point
 
 @mixin typography-content($size, $fontColor) {
     font-family: var(--alloy-alias-type-#{$size}-font);
@@ -56,3 +57,20 @@
     }
   }
   
+  /*
+  $sizes-------------------
+  $spacing-sizes: (
+  xxs: $_spacing-base * 0.25, // 4px,
+  xs: $_spacing-base * 0.5, // 8px,
+  sm: $_spacing-base, // 16px,
+  md: $_spacing-base * 1.5, // 24px,
+  lg: $_spacing-base * 3, // 48px,
+  xl: $_spacing-base * 6 // 96px
+  --------
+);
+$val --holds custom val
+  */
+
+  @function spaceVal($size, $val:1){
+    @return (symplr-tools.get-spacing($size) * symplr-tools.to-number($val));
+  }
