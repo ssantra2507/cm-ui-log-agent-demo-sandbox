@@ -162,8 +162,8 @@ textarea.h-500 {
 }
 
 .old-comments {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   display: inline-block;
-  font-size: 14px !important;
 }
 
 .focus-shadow {

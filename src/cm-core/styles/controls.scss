@@ -475,7 +475,7 @@ label {
 }
 
 .col-form-label-span {
-  @include typography-content('supportlabelsm');
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }
 
 .select-field-invalid {
