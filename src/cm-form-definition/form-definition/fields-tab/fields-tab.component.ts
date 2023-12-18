@@ -553,13 +553,7 @@ export class FieldsTabComponent
   }
 
   rowSelected(status: boolean = false) {
-    if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(status);
-    } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(status);
-    } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(status);
-    }
+    this.formDefinitionService?.toggleAddAbove(status);
     if (status) {
       this.selectedIndex = null;
     }
