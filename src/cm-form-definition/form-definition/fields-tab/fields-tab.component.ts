@@ -1081,21 +1081,19 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.length) {
-        this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index].patchValue(data);
-        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Active')?.enable();
-        }
+      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab?.controls[index].patchValue(data);
+      this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+        this.fieldsTab?.controls[index]?.get('Active')?.disable();
+      } else {
+        this.fieldsTab?.controls[index]?.get('Active')?.enable();
+      }
 
-        if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Name')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Name')?.enable();
-        }
+      if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
+        this.fieldsTab?.controls[index]?.get('Name')?.disable();
+      } else {
+        this.fieldsTab?.controls[index]?.get('Name')?.enable();
       }
     });
     this.fieldsTab?.controls?.forEach((data) => {
@@ -1293,7 +1291,7 @@ export class FieldsTabComponent
     }
   }
 
-  public rowTrackBy(row) {
-    return row?.getRawValue()?.FieldID as number;
+  public rowTrackBy(index, row) {
+    return row?.value?.FieldID as number;
   }
 }
