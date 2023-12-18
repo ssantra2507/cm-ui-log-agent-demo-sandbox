@@ -7,6 +7,7 @@ import {
   ViewChild,
   ElementRef,
   Renderer2,
+  ViewEncapsulation,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -58,6 +59,7 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
   templateUrl: './form-definition.component.html',
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
@@ -268,27 +270,14 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
     ];
+    this.formDefinitionService.disableAddabove$.subscribe((value: boolean) => {
+      this.disabledAddabove = value;
+      this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
+    });
     if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
       this.isFD = true;
-      this.formDefinitionService.disableAddaboveFD$.subscribe((value: boolean) => {
-        this.disabledAddabove = value;
-        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-      });
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
-      this.formDefinitionService.disableAddaboveESD$.subscribe((value: boolean) => {
-        this.disabledAddabove = value;
-        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-      });
-    } else if (
-      this.functionCode === MidasFunctions.RDEDR ||
-      this.functionCode === MidasFunctions.RDEEHE ||
-      this.functionCode === MidasFunctions.RDEDP
-    ) {
-      this.formDefinitionService.disableAddaboveRDE$.subscribe((value: boolean) => {
-        this.disabledAddabove = value;
-        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-      });
     }
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
