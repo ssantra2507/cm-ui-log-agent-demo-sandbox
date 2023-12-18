@@ -46,7 +46,6 @@ import {
   CoreService,
   LockingService,
   OpenitemsService,
-  PatientService,
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -65,6 +64,7 @@ export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
   implements OnInit, AfterViewInit
 {
+  public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
   public fdList: Array<[]>;
   /** rdeForm is the form group for remote data entry */
@@ -72,10 +72,6 @@ export class FormDefinitionComponent
   public name: string;
   /** Focus Entry Form */
   public theForm = this.getDefaultFormDefinition();
-  /** submitForm Subscription */
-  private submitFormSubscription: Subscription;
-  /** cancelForm Subscription */
-  private cancelFormSubscription: Subscription;
   //FormOID - form OID */
   public formOID: number = 0;
   /**   constantRDE  for constants */
@@ -141,7 +137,6 @@ export class FormDefinitionComponent
   public formnamelocal: string = '';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
-   * @param patientService is the patient service
    * @param fb is the form builder
    * @param router is the Router
    * @param route is the activated route
@@ -164,7 +159,6 @@ export class FormDefinitionComponent
   public viewPanelContentValue: string;
   constructor(
     protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
     protected fb: FormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
@@ -190,7 +184,7 @@ export class FormDefinitionComponent
   ) {
     super(
       authenticationService,
-      patientService,
+      null,
       fb,
       router,
       route,
@@ -907,12 +901,13 @@ export class FormDefinitionComponent
     };
     window.addEventListener('resize', orientationChange);
   }
+
   setHeaderItems() {
     let endsWithAt: boolean = false;
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
+    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
   }
 
   onHeaderMenu(menuItemKey): void {
