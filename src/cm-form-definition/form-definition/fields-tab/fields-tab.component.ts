@@ -1073,15 +1073,14 @@ export class FieldsTabComponent
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
       if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
-        this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        this.updateFromControl(index, 'Active', true);
       } else {
-        this.fieldsTab?.controls[index]?.get('Active')?.enable();
+        this.updateFromControl(index, 'Active', false);
       }
-
       if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
-        this.fieldsTab?.controls[index]?.get('Name')?.disable();
+        this.updateFromControl(index, 'Name', true);
       } else {
-        this.fieldsTab?.controls[index]?.get('Name')?.enable();
+        this.updateFromControl(index, 'Name', false);
       }
     });
     this.fieldsTab?.controls?.forEach((data) => {
@@ -1090,6 +1089,14 @@ export class FieldsTabComponent
       }
     });
     this.checkStatus = false;
+  }
+
+  private updateFromControl(index, controlName, isDisable) {
+    if (isDisable) {
+      this.fieldsTab?.controls[index]?.get(controlName)?.disable();
+    } else {
+      this.fieldsTab?.controls[index]?.get(controlName)?.enable();
+    }
   }
   /**
    *
