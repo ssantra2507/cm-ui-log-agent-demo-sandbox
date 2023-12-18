@@ -93,7 +93,6 @@ export class FieldsTabComponent
   protected rowClone: boolean = false;
   protected ellipseClick: boolean = false;
   protected newRowAdd: boolean = false;
-  protected cloneRowvar: boolean = false;
   protected isRowCloned: boolean = false;
   protected addedNewRow: boolean = false;
   protected responseObj;
@@ -220,7 +219,6 @@ export class FieldsTabComponent
       });
 
     this.ClonerowFunctionality(rowIndex, nextIndex);
-    this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
     this.newRowAdded = true;
@@ -228,12 +226,9 @@ export class FieldsTabComponent
 
   ngAfterContentChecked() {
     if (this.isTabDevice) {
-      this.getCustomizeNativeElement();
       if (this.newRowAdded) {
+        this.getCustomizeNativeElement();
         this.newRowAdded = false;
-      }
-      if (this.cloneRowvar) {
-        this.cloneRowvar = false;
       }
     }
   }
@@ -580,26 +575,21 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
-  resetContextMenu(definitionGridData, flag) {
-    if (flag === true) {
-      definitionGridData?.get('contextVisible')?.setValue(false);
-    } else {
-      const toggle = definitionGridData?.get('contextVisible')?.value;
-      if (toggle) {
-        definitionGridData?.get('contextVisible')?.setValue(!toggle);
-      }
+  resetContextMenu(definitionGridData) {
+    const toggle = definitionGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      definitionGridData?.get('contextVisible')?.setValue(!toggle);
     }
+    //}
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -1085,21 +1075,19 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.length) {
-        this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index].patchValue(data);
-        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Active')?.enable();
-        }
+      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab?.controls[index].patchValue(data);
+      this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+        this.fieldsTab?.controls[index]?.get('Active')?.disable();
+      } else {
+        this.fieldsTab?.controls[index]?.get('Active')?.enable();
+      }
 
-        if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Name')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Name')?.enable();
-        }
+      if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
+        this.fieldsTab?.controls[index]?.get('Name')?.disable();
+      } else {
+        this.fieldsTab?.controls[index]?.get('Name')?.enable();
       }
     });
     this.fieldsTab?.controls?.forEach((data) => {
@@ -1297,7 +1285,7 @@ export class FieldsTabComponent
     }
   }
 
-  public rowTrackBy(row) {
-    return row.FieldID as Number;
+  public rowTrackBy(index, row) {
+    return row?.value?.FieldID as number;
   }
 }
