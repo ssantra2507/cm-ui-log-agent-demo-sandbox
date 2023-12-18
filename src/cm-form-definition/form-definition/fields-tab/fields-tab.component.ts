@@ -329,15 +329,12 @@ export class FieldsTabComponent
       this.selectedField = [];
     }
   }
-  public checkStatus: boolean = false;
   ngOnChanges(changes: SimpleChanges): void {
     if (
       (changes.theModel || changes.displayDeactivatedItems) &&
       this.theModel &&
       this.displayDeactivatedItems !== undefined
     ) {
-      this.checkStatus = true;
-
       this.fieldsData = this.theModel;
       this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
 
@@ -1059,7 +1056,24 @@ export class FieldsTabComponent
         this.fieldsTab.push(this.populateDatatableForm());
         this.fieldsTab?.controls[index].patchValue(data);
         this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+        if (
+          this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
+          this.checkRDEDBFormFields(this.fieldsTab?.controls[index]) ||
+          ((this.fieldsTab?.controls[index]?.get('Active')?.value === '' ||
+            !this.fieldsTab?.controls[index]?.get('Active')?.value) &&
+            this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.value !== '' &&
+            !this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value))
+        ) {
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+        } else if (
+          this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
+          this.checkRDEDBFormFields(this.fieldsTab?.controls[index]) ||
+          ((this.fieldsTab?.controls[index]?.get('Active')?.value === '' ||
+            !this.fieldsTab?.controls[index]?.get('Active')?.value) &&
+            this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.value !== '' &&
+            this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value) &&
+            this.isParentDeactivated(this.fieldsTab?.controls[index]))
+        ) {
           this.fieldsTab?.controls[index]?.get('Active')?.disable();
         } else {
           this.fieldsTab?.controls[index]?.get('Active')?.enable();
@@ -1072,12 +1086,6 @@ export class FieldsTabComponent
         }
       }
     });
-    this.fieldsTab?.controls?.forEach((data) => {
-      if (data?.get('Active')?.value === false) {
-        this.setActiveChekBoxStatus(data, data?.get('Active')?.value, false, true);
-      }
-    });
-    this.checkStatus = false;
   }
   /**
    *
