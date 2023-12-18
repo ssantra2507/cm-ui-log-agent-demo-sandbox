@@ -93,7 +93,6 @@ export class FieldsTabComponent
   protected rowClone: boolean = false;
   protected ellipseClick: boolean = false;
   protected newRowAdd: boolean = false;
-  protected cloneRowvar: boolean = false;
   protected isRowCloned: boolean = false;
   protected addedNewRow: boolean = false;
   protected responseObj;
@@ -220,7 +219,6 @@ export class FieldsTabComponent
       });
 
     this.ClonerowFunctionality(rowIndex, nextIndex);
-    this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
     this.newRowAdded = true;
@@ -231,10 +229,6 @@ export class FieldsTabComponent
       if (this.newRowAdded) {
         this.getCustomizeNativeElement();
         this.newRowAdded = false;
-      }
-      if (this.cloneRowvar) {
-        this.getCustomizeNativeElement();
-        this.cloneRowvar = false;
       }
     }
   }

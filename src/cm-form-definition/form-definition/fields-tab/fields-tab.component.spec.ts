@@ -3115,7 +3115,6 @@ describe('FieldsTabComponent', () => {
   it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
     // Mock properties and methods
     component['isTabDevice'] = true;
-    component['cloneRowvar'] = true;
     component['selectedIndex'] = 1;
 
     // Mock required DOM elements
