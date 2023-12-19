@@ -8,6 +8,7 @@ import {
   ElementRef,
   Renderer2,
   ViewEncapsulation,
+  AfterViewChecked,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -46,7 +47,6 @@ import {
   CoreService,
   LockingService,
   OpenitemsService,
-  PatientService,
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -63,8 +63,9 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
-  implements OnInit, AfterViewInit
+  implements OnInit, AfterViewInit, AfterViewChecked
 {
+  public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
   public fdList: Array<[]>;
   /** rdeForm is the form group for remote data entry */
@@ -72,10 +73,6 @@ export class FormDefinitionComponent
   public name: string;
   /** Focus Entry Form */
   public theForm = this.getDefaultFormDefinition();
-  /** submitForm Subscription */
-  private submitFormSubscription: Subscription;
-  /** cancelForm Subscription */
-  private cancelFormSubscription: Subscription;
   //FormOID - form OID */
   public formOID: number = 0;
   /**   constantRDE  for constants */
@@ -141,7 +138,6 @@ export class FormDefinitionComponent
   public formnamelocal: string = '';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
-   * @param patientService is the patient service
    * @param fb is the form builder
    * @param router is the Router
    * @param route is the activated route
@@ -164,7 +160,6 @@ export class FormDefinitionComponent
   public viewPanelContentValue: string;
   constructor(
     protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
     protected fb: FormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
@@ -190,7 +185,7 @@ export class FormDefinitionComponent
   ) {
     super(
       authenticationService,
-      patientService,
+      null,
       fb,
       router,
       route,
@@ -211,7 +206,9 @@ export class FormDefinitionComponent
     this.cmFunctions = new CareManagementFunctions();
   }
   public favourite: Subscription;
-
+  ngAfterViewChecked(): void {
+    this.cd?.detectChanges();
+  }
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
@@ -504,7 +501,6 @@ export class FormDefinitionComponent
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
-    this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
@@ -827,13 +823,20 @@ export class FormDefinitionComponent
   }
 
   public toggleMinMax(mode: string = 'default'): void {
-    if (mode === 'Preview') {
-      this.isTabPanelMaximize = true;
-      this.isViewPanelMaximize = false;
-    }
-    if (mode === 'Feild') {
-      this.isTabPanelMaximize = false;
-      this.isViewPanelMaximize = true;
+    switch (mode) {
+      case 'Preview':
+        this.isTabPanelMaximize = true;
+        this.isViewPanelMaximize = false;
+        break;
+      case 'Feild':
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = true;
+        break;
+      default:
+        // Default case when mode is not 'Preview' or 'Feild'
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = false;
+        break;
     }
   }
 
@@ -907,12 +910,13 @@ export class FormDefinitionComponent
     };
     window.addEventListener('resize', orientationChange);
   }
+
   setHeaderItems() {
     let endsWithAt: boolean = false;
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
+    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
   }
 
   onHeaderMenu(menuItemKey): void {

@@ -429,14 +429,14 @@ form-icon:active {
 }
 
 .form-icon-field {
-  padding-right: 20px; // allow for fa-times and fa-search icon spacing
+  padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
 }
 
 .form-icon-field:focus,
 .form-icon-field:active {
-  padding-right: 20px; // allow for fa-times and fa-search icon spacing
+  padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
   border-top-right-radius: 6px !important;
   border-bottom-right-radius: 6px !important;
 }

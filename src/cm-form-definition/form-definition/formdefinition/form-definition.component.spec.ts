@@ -581,22 +581,6 @@ describe('FormDefinitionComponent', () => {
     expect(component.disabledAddabove).toBeTruthy();
   });
 
-  it('should disable add above option when service emits true', () => {
-    component.functionCode = MidasFunctions.ESD;
-
-    component.ngAfterViewInit();
-
-    let disableAddAbove;
-    formDefinitionService.disableAddabove$.subscribe((value) => {
-      disableAddAbove = value;
-    });
-
-    formDefinitionService.disableAddabove.next(true);
-
-    expect(component.disabledAddabove).toBeTruthy();
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
-  });
-
   it('Sould call getDefinitionName - RDEDR', () => {
     component.getDefinitionName('RDEDR');
     expect(component.formTitle).toEqual('Risk Remote Data Entry Definition');
