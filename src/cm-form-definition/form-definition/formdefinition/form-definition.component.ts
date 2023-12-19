@@ -7,6 +7,7 @@ import {
   ViewChild,
   ElementRef,
   Renderer2,
+  ViewEncapsulation,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -37,7 +38,6 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import {
   AccessLogService,
@@ -46,7 +46,6 @@ import {
   CoreService,
   LockingService,
   OpenitemsService,
-  PatientService,
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
@@ -59,11 +58,13 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
   templateUrl: './form-definition.component.html',
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  encapsulation: ViewEncapsulation.None,
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
   implements OnInit, AfterViewInit
 {
+  public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
   public fdList: Array<[]>;
   /** rdeForm is the form group for remote data entry */
@@ -71,10 +72,6 @@ export class FormDefinitionComponent
   public name: string;
   /** Focus Entry Form */
   public theForm = this.getDefaultFormDefinition();
-  /** submitForm Subscription */
-  private submitFormSubscription: Subscription;
-  /** cancelForm Subscription */
-  private cancelFormSubscription: Subscription;
   //FormOID - form OID */
   public formOID: number = 0;
   /**   constantRDE  for constants */
@@ -140,7 +137,6 @@ export class FormDefinitionComponent
   public formnamelocal: string = '';
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
-   * @param patientService is the patient service
    * @param fb is the form builder
    * @param router is the Router
    * @param route is the activated route
@@ -163,7 +159,6 @@ export class FormDefinitionComponent
   public viewPanelContentValue: string;
   constructor(
     protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
     protected fb: FormBuilder,
     protected router: Router,
     protected route: ActivatedRoute,
@@ -180,7 +175,6 @@ export class FormDefinitionComponent
     protected fieldRulesService: FieldRulesService,
     public utils: Utilities,
     protected loaderService: LoaderService,
-    private storageService: SessionStorageService,
     public formDefinitionService: FormDefinitionService,
     private openService: OpenitemsService,
     private focusResInnerRef: BsModalRef,
@@ -190,7 +184,7 @@ export class FormDefinitionComponent
   ) {
     super(
       authenticationService,
-      patientService,
+      null,
       fb,
       router,
       route,
@@ -224,13 +218,11 @@ export class FormDefinitionComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
-    if (this.isTabDevice) {
-      this.tabPanelContentValue = 'Preview';
-      this.viewPanelContentValue = 'Fields';
-    } else {
-      this.tabPanelContentValue = 'Expand';
-      this.viewPanelContentValue = 'Expand';
-    }
+    this.setExpandCollapse({
+      tabPanelContentValue: this.isTabDevice ? 'Preview' : 'Expand',
+      viewPanelContentValue: this.isTabDevice ? 'Fields' : 'Expand',
+    });
+
     this.openService.getStoreItem().subscribe((response) => {
       response.forEach((storeResponse) => {
         let componentSplitVlaue = storeResponse.componentKey.split('|');
@@ -272,27 +264,14 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
     ];
+    this.formDefinitionService.disableAddabove$.subscribe((value: boolean) => {
+      this.disabledAddabove = value;
+      this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
+    });
     if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
       this.isFD = true;
-      this.formDefinitionService.disableAddaboveFD$.subscribe((value: boolean) => {
-        this.disabledAddabove = value;
-        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-      });
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
-      this.formDefinitionService.disableAddaboveESD$.subscribe((value: boolean) => {
-        this.disabledAddabove = value;
-        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-      });
-    } else if (
-      this.functionCode === MidasFunctions.RDEDR ||
-      this.functionCode === MidasFunctions.RDEEHE ||
-      this.functionCode === MidasFunctions.RDEDP
-    ) {
-      this.formDefinitionService.disableAddaboveRDE$.subscribe((value: boolean) => {
-        this.disabledAddabove = value;
-        this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-      });
     }
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
@@ -301,11 +280,9 @@ export class FormDefinitionComponent
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
     const FDOptions = new Array();
-    const updatedDefType = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
+    const updatedDefType = this.formDefinitionService?.formDefinitionType;
     if (updatedDefType) {
       this.deftype = updatedDefType;
-    }
-    if (this.deftype) {
       FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
     }
     this.fdList = [...FDOptions];
@@ -404,13 +381,10 @@ export class FormDefinitionComponent
               ? JSON.parse(JSON.stringify(storedData?.fielDataTable))
               : response?.Criteria;
 
-            this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-            if (
-              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) &&
-              !response.Type
-            ) {
-              this.deftype = this.userSelectedFocusDefTypeValue;
-            }
+            this.deftype =
+              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+                ? this.userSelectedFocusDefTypeValue
+                : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             this.theForm.get('focusDefnType').setValue(this.deftype);
 
             this.type = response.Type;
@@ -816,29 +790,51 @@ export class FormDefinitionComponent
   }
 
   protected cleanUpForm(): void {}
+
+  private setExpandCollapse(data) {
+    this.tabPanelContentValue = data?.tabPanelContentValue;
+    this.viewPanelContentValue = data?.viewPanelContentValue;
+  }
   /**
    *
    * @param mode : accept screen mode value
    */
   public togglePanel(mode: string = 'default'): void {
     this.screenMode = mode;
-    if (this.isTabDevice) {
-      this.tabPanelContentValue = 'Preview';
-      this.viewPanelContentValue = 'Fields';
-    } else {
-      this.tabPanelContentValue = mode === 'expandFeild' ? 'Collapse' : mode === 'iPadDefault' ? 'Preview' : 'Expand';
-      this.viewPanelContentValue = mode === 'expandPreview' ? 'Collapse' : mode === 'iPadPreview' ? 'Fields' : 'Expand';
-    }
+    const data = {
+      tabPanelContentValue: this.isTabDevice
+        ? 'Preview'
+        : mode === 'expandFeild'
+        ? 'Collapse'
+        : mode === 'iPadDefault'
+        ? 'Preview'
+        : 'Expand',
+      viewPanelContentValue: this.isTabDevice
+        ? 'Fields'
+        : mode === 'expandPreview'
+        ? 'Collapse'
+        : mode === 'iPadPreview'
+        ? 'Fields'
+        : 'Expand',
+    };
+    this.setExpandCollapse(data);
   }
 
   public toggleMinMax(mode: string = 'default'): void {
-    if (mode === 'Preview') {
-      this.isTabPanelMaximize = true;
-      this.isViewPanelMaximize = false;
-    }
-    if (mode === 'Feild') {
-      this.isTabPanelMaximize = false;
-      this.isViewPanelMaximize = true;
+    switch (mode) {
+      case 'Preview':
+        this.isTabPanelMaximize = true;
+        this.isViewPanelMaximize = false;
+        break;
+      case 'Feild':
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = true;
+        break;
+      default:
+        // Default case when mode is not 'Preview' or 'Feild'
+        this.isTabPanelMaximize = false;
+        this.isViewPanelMaximize = false;
+        break;
     }
   }
 
@@ -912,12 +908,13 @@ export class FormDefinitionComponent
     };
     window.addEventListener('resize', orientationChange);
   }
+
   setHeaderItems() {
     let endsWithAt: boolean = false;
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-    return this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
+    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
   }
 
   onHeaderMenu(menuItemKey): void {

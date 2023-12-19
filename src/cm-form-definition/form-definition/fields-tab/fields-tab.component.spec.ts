@@ -1520,43 +1520,13 @@ describe('FieldsTabComponent', () => {
   it('should disable add above FD when FD is selected', () => {
     component['isFD'] = true;
     component.rowSelected(false);
-
-    expect(formDefinitionService.disableAddaboveFD.value).toBe(false);
-  });
-
-  it('should disable add above RDE when RDE is selected', () => {
-    component['isRDE'] = true;
-    component.rowSelected(false);
-
-    expect(formDefinitionService.disableAddaboveRDE.value).toBe(false);
-  });
-
-  it('should disable add above ESD when ESD is selected', () => {
-    component['isESD'] = true;
-    component.rowSelected(false);
-
-    expect(formDefinitionService.disableAddaboveESD.value).toBe(false);
+    expect(formDefinitionService.disableAddabove.value).toBe(false);
   });
 
   it('should enable add above FD when FD is unselected', () => {
     component['isFD'] = true;
     component.rowSelected(true);
-
-    expect(formDefinitionService.disableAddaboveFD.value).toBe(true);
-  });
-
-  it('should enable add above RDE when RDE is unselected', () => {
-    component['isRDE'] = true;
-    component.rowSelected(true);
-
-    expect(formDefinitionService.disableAddaboveRDE.value).toBe(true);
-  });
-
-  it('should enable add above ESD when ESD is unselected', () => {
-    component['isESD'] = true;
-    component.rowSelected(true);
-
-    expect(formDefinitionService.disableAddaboveESD.value).toBe(true);
+    expect(formDefinitionService.disableAddabove.value).toBe(true);
   });
   //end
 
@@ -3115,7 +3085,6 @@ describe('FieldsTabComponent', () => {
   it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
     // Mock properties and methods
     component['isTabDevice'] = true;
-    component['cloneRowvar'] = true;
     component['selectedIndex'] = 1;
 
     // Mock required DOM elements

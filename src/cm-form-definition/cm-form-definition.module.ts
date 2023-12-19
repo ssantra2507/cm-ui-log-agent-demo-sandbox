@@ -29,7 +29,6 @@ import { FormDefinitionComponent } from './form-definition/formdefinition/form-d
 import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.component';
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
 import { QualifyingCriteriaTabComponent } from './form-definition/qualifying-criteria-tab/qualifying-criteria-tab.component';
-import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-option-tab.component';
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
 import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
@@ -50,7 +49,6 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     LayoutTabComponent,
     DynamicSubTabComponent,
     QualifyingCriteriaTabComponent,
-    SaveOptionTabComponent,
     PreviewScreenComponent,
     ButtonsTabComponent,
     BreadCrumbComponent,
@@ -82,7 +80,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     DropdownModule,
     MultiSelectModule,
     ContextMenuModule,
-    DragDropModule
+    DragDropModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

@@ -166,7 +166,6 @@
                             : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData, index)"
-                        [disabled]="isResponseTypeDisabled(definitionGridData)"
                         (onFocus)="
                           getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         "
@@ -195,7 +194,6 @@
                             : 'Response type'
                         "
                         (onChange)="responseTypeChange(definitionGridData, index)"
-                        [disabled]="isResponseTypeDisabled(definitionGridData)"
                         (onFocus)="
                           getpreviousResponseType(definitionGridData?.get('ResponseValidation')?.get('Name')?.value)
                         "
@@ -282,7 +280,6 @@
                             : 'Member of'
                         "
                         panelStyleClass="tabFieldsDropDown"
-                        [disabled]="isMemberDisabled(definitionGridData)"
                         (onChange)="isMemberChained(definitionGridData)"
                       ></p-dropdown>
                     </ng-template>
@@ -333,14 +330,15 @@
                   ></span>
                 </div>
                 <sympl-contextual-menu
-                  [items]="setDefaultMenuItems(definitionGridData)"
+                  [items]="rowBasedContextList"
                   directional-hint="bottom-end"
                   [target]="contextMenuTarget"
                   (selected)="oncontextMenuClick($event.detail, index, definitionGridData)"
                   (click)="contextMenuAction($event, index)"
                   callout-class="Hello"
                   [visible]="definitionGridData?.get('contextVisible')?.value"
-                  (menuClose)="resetContextMenu(definitionGridData, true)"
+                  (menuClose)="resetContextMenu(definitionGridData)"
+                  (menuOpen)="setDefaultMenuItems(definitionGridData)"
                 ></sympl-contextual-menu>
               </td>
 
