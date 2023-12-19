@@ -227,8 +227,8 @@ export class FieldsTabComponent
   ngAfterContentChecked() {
     if (this.isTabDevice) {
       if (this.newRowAdded) {
-        this.newRowAdded = false;
         this.getCustomizeNativeElement();
+        this.newRowAdded = false;
       }
     }
   }
