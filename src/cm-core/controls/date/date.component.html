@@ -41,7 +41,7 @@
 
 <button
   type="button"
-  class="fa fa-times form-icon form-icon-sub-x"
+  class="fa fa-times form-icon form-icon-sub-x mt-n4"
   [disabled]="disabled"
   [hidden]="readonly || this.value === null || this.value === ''"
   (click)="this.value = ''"
@@ -52,7 +52,7 @@
   (keydown)="onKeyPress($event)"
   [disabled]="disabled || readonly"
   type="button"
-  class="far fa-calendar-alt form-icon"
+  class="far fa-calendar-alt form-icon mt-n4"
   (click)="onCalendarButtonClick()"
   [tabindex]="tabIDX"
 ></button>

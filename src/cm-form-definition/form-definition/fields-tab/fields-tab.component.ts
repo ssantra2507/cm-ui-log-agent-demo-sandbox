@@ -93,7 +93,6 @@ export class FieldsTabComponent
   protected rowClone: boolean = false;
   protected ellipseClick: boolean = false;
   protected newRowAdd: boolean = false;
-  protected cloneRowvar: boolean = false;
   protected isRowCloned: boolean = false;
   protected addedNewRow: boolean = false;
   protected responseObj;
@@ -190,7 +189,7 @@ export class FieldsTabComponent
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
     const nextIndex = rowIndex + 1;
-    this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+    this.fieldsTab?.insert(nextIndex, this.fieldTabService?.populateFieldTable());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
@@ -220,7 +219,6 @@ export class FieldsTabComponent
       });
 
     this.ClonerowFunctionality(rowIndex, nextIndex);
-    this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
     this.newRowAdded = true;
@@ -230,10 +228,8 @@ export class FieldsTabComponent
     if (this.isTabDevice) {
       this.getCustomizeNativeElement();
       if (this.newRowAdded) {
+        this.getCustomizeNativeElement();
         this.newRowAdded = false;
-      }
-      if (this.cloneRowvar) {
-        this.cloneRowvar = false;
       }
     }
   }
@@ -558,48 +554,27 @@ export class FieldsTabComponent
   }
 
   rowSelected(status: boolean = false) {
-    if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(status);
-    } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(status);
-    } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(status);
-    }
+    this.formDefinitionService?.toggleAddAbove(status);
     if (status) {
       this.selectedIndex = null;
     }
   }
 
-  getResponseTypes(definitionRowData) {
-    return definitionRowData.get('Saved')?.value &&
-      (definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
-        definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'DROP DOWN SINGLE SELECT')
-      ? ResponseSingleSelectDropDownType
-      : this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))
-      ? RDEResponseTypes
-      : UFDResponseTypes;
-  }
-
-  resetContextMenu(definitionGridData, flag) {
-    if (flag === true) {
-      definitionGridData?.get('contextVisible')?.setValue(false);
-    } else {
-      const toggle = definitionGridData?.get('contextVisible')?.value;
-      if (toggle) {
-        definitionGridData?.get('contextVisible')?.setValue(!toggle);
-      }
+  resetContextMenu(definitionGridData) {
+    const toggle = definitionGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      definitionGridData?.get('contextVisible')?.setValue(!toggle);
     }
+    //}
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -721,9 +696,9 @@ export class FieldsTabComponent
     this.addedNewRow = true;
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
-      this.fieldsTab?.insert(index, this.populateDatatableForm());
+      this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable());
     } else {
-      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
@@ -942,13 +917,6 @@ export class FieldsTabComponent
   }
 
   /**
-   * @returns if the form in inquirymode it will return true else false
-   */
-  private isFormInquiryModeEnabled(): boolean {
-    return this.isInquiryMode;
-  }
-
-  /**
    *
    * @param fieldData - Completed selected field object
    * @returns if condtion match retuen true else false
@@ -957,7 +925,7 @@ export class FieldsTabComponent
     let isResponseDisable: boolean = false;
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
-      this.isFormInquiryModeEnabled() ||
+      this.isInquiryMode ||
       fieldData?.value?.SystemField ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
@@ -1007,7 +975,7 @@ export class FieldsTabComponent
           this.fieldsData,
           'GRID'
         )) ||
-      this.isFormInquiryModeEnabled()
+      this.isInquiryMode
     ) {
       return true;
     }
@@ -1034,11 +1002,11 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
-    return this.isFormInquiryModeEnabled() || this.formDefinitionService?.checkValidity(resType, filterList);
+    return this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
   public isFieldNameDisabled(fieldRowData) {
-    return (this.isFormInquiryModeEnabled() ||
+    return (this.isInquiryMode ||
       this.fieldFacilityCheckForRDE(fieldRowData) ||
       fieldRowData?.value?.SystemField) as Boolean;
   }
@@ -1046,7 +1014,7 @@ export class FieldsTabComponent
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
-      this.isFormInquiryModeEnabled() ||
+      this.isInquiryMode ||
       fieldRowData?.value?.SystemField ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
@@ -1072,10 +1040,6 @@ export class FieldsTabComponent
     return this.theForm.get('fieldsTab') as FormArray;
   }
 
-  populateDatatableForm(): FormGroup {
-    return this.fieldTabService.populateFieldTable();
-  }
-
   toggleContext($event, index, definitionGridData) {
     const toggle = !definitionGridData?.get('contextVisible')?.value;
     definitionGridData?.get('contextVisible')?.setValue(toggle);
@@ -1085,21 +1049,18 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      if (data?.Criteria?.length) {
-        this.fieldsTab.push(this.populateDatatableForm());
-        this.fieldsTab?.controls[index].patchValue(data);
-        this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
-        if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Active')?.enable();
-        }
-
-        if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Name')?.disable();
-        } else {
-          this.fieldsTab?.controls[index]?.get('Name')?.enable();
-        }
+      this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
+      this.fieldsTab?.controls[index].patchValue(data);
+      this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
+        this.updateFromControl(index, 'Active', true);
+      } else {
+        this.updateFromControl(index, 'Active', false);
+      }
+      if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
+        this.updateFromControl(index, 'Name', true);
+      } else {
+        this.updateFromControl(index, 'Name', false);
       }
     });
     this.fieldsTab?.controls?.forEach((data) => {
@@ -1108,6 +1069,14 @@ export class FieldsTabComponent
       }
     });
     this.checkStatus = false;
+  }
+
+  private updateFromControl(index, controlName, isDisable) {
+    if (isDisable) {
+      this.fieldsTab?.controls[index]?.get(controlName)?.disable();
+    } else {
+      this.fieldsTab?.controls[index]?.get(controlName)?.enable();
+    }
   }
   /**
    *
@@ -1297,7 +1266,7 @@ export class FieldsTabComponent
     }
   }
 
-  public rowTrackBy(row) {
-    return row.FieldID as Number;
+  public rowTrackBy(index, row) {
+    return row?.value?.FieldID as number;
   }
 }

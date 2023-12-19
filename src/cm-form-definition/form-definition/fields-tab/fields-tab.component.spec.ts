@@ -1189,60 +1189,7 @@ describe('FieldsTabComponent', () => {
       expect(populateData).toHaveBeenCalled();
     });
   });
-  describe(`getResponseTypes`, () => {
-    it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('true'),
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('DROP DOWN SINGLE SELECT'),
-        }),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(ResponseSingleSelectDropDownType);
-    });
-    it('should return RDEResponseTypes if isRDEForm returns true', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'RDEDR';
-        }
-      });
-      component['isRDEForm']('RDEDR');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(RDEResponseTypes);
-    });
-    it('should return ResponseTypes if isUFDForm returns true', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'ESD';
-        }
-      });
-      component['isUFDForm']('ESD');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(RDEResponseTypes);
-    });
-    it('should return UFDResponseTypes if neither of the conditions is met', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'FD';
-        }
-      });
-      component['isRDEForm']('FD');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(UFDResponseTypes);
-    });
-  });
+
   describe(`getSubtabList`, () => {
     it(`should handle getSubtabList unselect true selectedField null`, () => {
       component['fieldsData'] = theModel;
@@ -1520,43 +1467,13 @@ describe('FieldsTabComponent', () => {
   it('should disable add above FD when FD is selected', () => {
     component['isFD'] = true;
     component.rowSelected(false);
-
-    expect(formDefinitionService.disableAddaboveFD.value).toBe(false);
-  });
-
-  it('should disable add above RDE when RDE is selected', () => {
-    component['isRDE'] = true;
-    component.rowSelected(false);
-
-    expect(formDefinitionService.disableAddaboveRDE.value).toBe(false);
-  });
-
-  it('should disable add above ESD when ESD is selected', () => {
-    component['isESD'] = true;
-    component.rowSelected(false);
-
-    expect(formDefinitionService.disableAddaboveESD.value).toBe(false);
+    expect(formDefinitionService.disableAddabove.value).toBe(false);
   });
 
   it('should enable add above FD when FD is unselected', () => {
     component['isFD'] = true;
     component.rowSelected(true);
-
-    expect(formDefinitionService.disableAddaboveFD.value).toBe(true);
-  });
-
-  it('should enable add above RDE when RDE is unselected', () => {
-    component['isRDE'] = true;
-    component.rowSelected(true);
-
-    expect(formDefinitionService.disableAddaboveRDE.value).toBe(true);
-  });
-
-  it('should enable add above ESD when ESD is unselected', () => {
-    component['isESD'] = true;
-    component.rowSelected(true);
-
-    expect(formDefinitionService.disableAddaboveESD.value).toBe(true);
+    expect(formDefinitionService.disableAddabove.value).toBe(true);
   });
   //end
 
@@ -2039,46 +1956,6 @@ describe('FieldsTabComponent', () => {
     spyOn(modalService, 'show');
     component.checkDuplicateEntry(fieldObj);
     expect(modalService.show).toHaveBeenCalled();
-  });
-  describe(`getResponseTypes`, () => {
-    it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('true'),
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('DROP DOWN SINGLE SELECT'),
-        }),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(ResponseSingleSelectDropDownType);
-    });
-    it('should return RDEResponseTypes if isRDEForm returns true', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'RDEDR';
-        }
-      });
-      component['isRDEForm']('RDEDR');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(RDEResponseTypes);
-    });
-    it('should return UFDResponseTypes if neither of the conditions is met', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'FD';
-        }
-      });
-      component['isRDEForm']('FD');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(UFDResponseTypes);
-    });
   });
 
   it('Validate member of list - when there is no duplicate entry ', () => {
@@ -3115,7 +2992,6 @@ describe('FieldsTabComponent', () => {
   it('should create and focus an input element when isTabDevice is true and newRowAdded is true', fakeAsync(() => {
     // Mock properties and methods
     component['isTabDevice'] = true;
-    component['cloneRowvar'] = true;
     component['selectedIndex'] = 1;
 
     // Mock required DOM elements
