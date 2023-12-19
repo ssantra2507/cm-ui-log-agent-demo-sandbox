@@ -1,3 +1,5 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@import 'src/cm-app/commonmixins.scss';
 .tab-selected {
   color: white;
   font-size: 12px;
@@ -33,4 +35,9 @@
 
 .container-min-h {
   min-height: 340px;
+}
+.website-cred-label {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  padding-left: 0.625 * symplr-tools.get-spacing('sm');
+  margin-top: 0.625 * symplr-tools.get-spacing('sm');
 }

@@ -7,6 +7,8 @@
           <cm-text
             type="text"
             formControlName="PromptWidth"
+            onkeypress="return event.charCode > 46 && event.charCode < 58;"
+            pattern="\d*"
             [placeholder]=""
             maxlength="3"
             minlength="0"
@@ -15,6 +17,24 @@
             [ngClass]="definitionGridData?.get('PromptWidth')?.invalid ? 'field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
+        </div>
+        <div *ngIf="layoutColRow1 === 'FieldWidth'" class="form-group col-sm-4">
+          <div *ngIf="fieldsToShow.fieldWidth">
+            <label class="lbtext">Field width</label>
+            <cm-text
+              type="text"
+              formControlName="FieldWidth"
+              onkeypress="return event.charCode > 46 && event.charCode < 58;"
+              pattern="\d*"
+              [placeholder]=""
+              maxlength="4"
+              minlength="0"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
+          </div>
         </div>
         <div *ngIf="fieldsToShow.layoutRow" class="form-group col-sm-4">
           <label class="lbtext">Row</label>
@@ -32,20 +52,6 @@
             [setTooltip]="false"
           ></cm-text>
         </div>
-        <div *ngIf="fieldsToShow.fieldWidth" class="form-group col-sm-4">
-          <label class="lbtext">Field width</label>
-          <cm-text
-            type="text"
-            formControlName="FieldWidth"
-            [placeholder]=""
-            maxlength="4"
-            minlength="0"
-            [showMaxLengthError]="false"
-            class="inputstyle"
-            [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
-            [setTooltip]="false"
-          ></cm-text>
-        </div>
       </div>
       <div class="row">
         <div *ngIf="fieldsToShow.promptWidth" class="col-sm-4">
@@ -53,14 +59,16 @@
             {{ validationError(definitionGridData?.get('PromptWidth'), '') }}
           </span>
         </div>
+        <div *ngIf="layoutColRow1 === 'FieldWidth'">
+          <div *ngIf="fieldsToShow.fieldWidth" class="col-sm-4">
+            <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
+            </span>
+          </div>
+        </div>
         <div *ngIf="fieldsToShow.layoutRow" class="col-sm-4">
           <span *ngIf="definitionGridData?.get('LayoutRow')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('LayoutRow'), '') }}
-          </span>
-        </div>
-        <div *ngIf="fieldsToShow.fieldWidth" class="col-sm-4">
-          <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
           </span>
         </div>
       </div>
@@ -69,6 +77,42 @@
   <div class="row mt-0">
     <div class="col-sm-12">
       <div class="row">
+        <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
+          <div *ngIf="fieldsToShow.fieldWidth">
+            <label class="lbtext">Field width</label>
+            <cm-text
+              type="text"
+              formControlName="FieldWidth"
+              onkeypress="return event.charCode > 46 && event.charCode < 58;"
+              pattern="\d*"
+              [placeholder]=""
+              maxlength="4"
+              minlength="0"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
+          </div>
+        </div>
+        <div *ngIf="layoutColRow2 === 'FieldHeight'" class="form-group col-sm-4">
+          <div *ngIf="fieldsToShow.fieldHeight">
+            <label class="lbtext">Field height</label>
+            <cm-text
+              type="text"
+              formControlName="FieldHeight"
+              onkeypress="return event.charCode > 46 && event.charCode < 58;"
+              pattern="\d*"
+              [placeholder]=""
+              maxlength="4"
+              minlength="0"
+              [showMaxLengthError]="false"
+              class="inputstyle"
+              [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
+              [setTooltip]="false"
+            ></cm-text>
+          </div>
+        </div>
         <div *ngIf="fieldsToShow.layoutColumn" class="form-group col-sm-4">
           <label class="lbtext">Column</label>
           <cm-text
@@ -85,31 +129,57 @@
             [setTooltip]="false"
           ></cm-text>
         </div>
-        <div *ngIf="fieldsToShow.fieldHeight" class="form-group col-sm-4">
-          <label class="lbtext">Field height</label>
-          <cm-text
-            type="text"
-            formControlName="FieldHeight"
-            [placeholder]=""
-            maxlength="4"
-            minlength="0"
-            [showMaxLengthError]="false"
-            class="inputstyle"
-            [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
-            [setTooltip]="false"
-          ></cm-text>
+        <div class="row">
+          <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="col-sm-4">
+            <div *ngIf="fieldsToShow.fieldWidth">
+              <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
+                {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
+              </span>
+            </div>
+          </div>
+          <div *ngIf="layoutColRow2 === 'FieldHeight'">
+            <div *ngIf="fieldsToShow.fieldHeight" class="col-sm-4">
+              <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
+                {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
+              </span>
+            </div>
+          </div>
+          <div *ngIf="fieldsToShow.layoutColumn" class="col-sm-4">
+            <span *ngIf="definitionGridData?.get('LayoutColumn')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
+            </span>
+          </div>
         </div>
       </div>
-      <div class="row">
-        <div *ngIf="fieldsToShow.layoutColumn" class="col-sm-4">
-          <span *ngIf="definitionGridData?.get('LayoutColumn')?.invalid" class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
-          </span>
+    </div>
+    <div class="row mt-0">
+      <div class="col-sm-12">
+        <div class="row">
+          <div *ngIf="layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4 pr-0">
+            <div *ngIf="fieldsToShow.fieldHeight">
+              <label class="lbtext">Field height</label>
+              <cm-text
+                type="text"
+                formControlName="FieldHeight"
+                onkeypress="return event.charCode > 46 && event.charCode < 58;"
+                pattern="\d*"
+                [placeholder]=""
+                maxlength="4"
+                minlength="0"
+                [showMaxLengthError]="false"
+                class="inputstyle"
+                [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
+                [setTooltip]="false"
+              ></cm-text>
+            </div>
+          </div>
         </div>
-        <div *ngIf="fieldsToShow.fieldHeight" class="col-sm-4">
-          <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
-            {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
-          </span>
+        <div class="row">
+          <div *ngIf="fieldsToShow.fieldHeight" class="col-sm-4">
+            <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
+              {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
+            </span>
+          </div>
         </div>
       </div>
     </div>

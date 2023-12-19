@@ -14,10 +14,9 @@
     class="form-control form-icon-field"
     autocomplete="off"
     [value]="value"
-    [ngClass]="{
-      cmclass,
-      'p-2':paddingTextBox
-    }"
+    [ngClass]="
+      paddingTextBox ? cmclass + ' p-2' : cmclass
+    "
     [type]="type"
     [placeholder]="placeholder"
     [tabindex]="tabIDX"
@@ -26,6 +25,7 @@
     (focus)="onFocus($event)"
     (blur)="onBlur($event)"
     [disabled]="disabled"
+    [readonly]="readonly"
     triggers="pointerenter:pointerout"
     placement="top"
     container="body"
@@ -35,14 +35,14 @@
 <button
   *ngIf="replaceSelect; else ngbtnTemplate"
   type="button"
-  class="bg-transparent border-1 fa fa-caret-down form-icon pr-10-px"
+  class="bg-transparent border-1 fa fa-caret-down form-icon pr-10-px mt-n4"
   [disabled]="disabled"
   tabindex="-1"
 ></button>
 <ng-template #ngbtnTemplate
   ><button
     type="button"
-    class="fa fa-times form-icon text-conduentblue"
+    class="fa fa-times form-icon mt-n4"
     (click)="clear()"
     (touchstart)="clear()"
     [disabled]="disabled"
