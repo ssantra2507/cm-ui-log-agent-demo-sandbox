@@ -1034,11 +1034,7 @@ input:active {
   border: 1px solid gray;
 }
 input[type='checkbox'] {
-  @include commonStyles(
-    // background-color var(--alloy-alias-color-background-secondary-strong),
-    width 20px,
-    height 20px
-  );
+  @include commonStyles(width 1.25rem, height 1.25rem);
   &:not(:checked) {
     @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-default));
   }
