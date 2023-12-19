@@ -559,16 +559,6 @@ export class FieldsTabComponent
     }
   }
 
-  getResponseTypes(definitionRowData) {
-    return definitionRowData.get('Saved')?.value &&
-      (definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
-        definitionRowData.get('ResponseValidation')?.get('Name')?.value === 'DROP DOWN SINGLE SELECT')
-      ? ResponseSingleSelectDropDownType
-      : this.isRDEForm(this.route?.snapshot?.paramMap?.get('FunctionCode'))
-      ? RDEResponseTypes
-      : UFDResponseTypes;
-  }
-
   resetContextMenu(definitionGridData) {
     const toggle = definitionGridData?.get('contextVisible')?.value;
     if (toggle) {
@@ -926,13 +916,6 @@ export class FieldsTabComponent
   }
 
   /**
-   * @returns if the form in inquirymode it will return true else false
-   */
-  private isFormInquiryModeEnabled(): boolean {
-    return this.isInquiryMode;
-  }
-
-  /**
    *
    * @param fieldData - Completed selected field object
    * @returns if condtion match retuen true else false
@@ -941,7 +924,7 @@ export class FieldsTabComponent
     let isResponseDisable: boolean = false;
     isResponseDisable =
       fieldData?.get('Readonly')?.value ||
-      this.isFormInquiryModeEnabled() ||
+      this.isInquiryMode ||
       fieldData?.value?.SystemField ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
@@ -991,7 +974,7 @@ export class FieldsTabComponent
           this.fieldsData,
           'GRID'
         )) ||
-      this.isFormInquiryModeEnabled()
+      this.isInquiryMode
     ) {
       return true;
     }
@@ -1018,11 +1001,11 @@ export class FieldsTabComponent
    * @returns True/False based on condition
    */
   private isReadOnlyDisabled(resType: string, filterList: string): boolean {
-    return this.isFormInquiryModeEnabled() || this.formDefinitionService?.checkValidity(resType, filterList);
+    return this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, filterList);
   }
 
   public isFieldNameDisabled(fieldRowData) {
-    return (this.isFormInquiryModeEnabled() ||
+    return (this.isInquiryMode ||
       this.fieldFacilityCheckForRDE(fieldRowData) ||
       fieldRowData?.value?.SystemField) as Boolean;
   }
@@ -1030,7 +1013,7 @@ export class FieldsTabComponent
   private isActiveDisabled(fieldRowData): Boolean {
     let isActiveDisable: boolean = false;
     isActiveDisable =
-      this.isFormInquiryModeEnabled() ||
+      this.isInquiryMode ||
       fieldRowData?.value?.SystemField ||
       this.checkRDEDBFormFields(fieldRowData) ||
       this.fieldFacilityCheckForRDE(fieldRowData);
