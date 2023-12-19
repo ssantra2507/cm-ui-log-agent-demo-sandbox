@@ -7,7 +7,6 @@ import {
   ViewChild,
   ElementRef,
   Renderer2,
-  ViewEncapsulation,
   AfterViewChecked,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
@@ -59,7 +58,6 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
   templateUrl: './form-definition.component.html',
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
