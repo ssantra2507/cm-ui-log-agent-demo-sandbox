@@ -8,6 +8,7 @@ import {
   ElementRef,
   Renderer2,
   ViewEncapsulation,
+  AfterViewChecked,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -62,7 +63,7 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
-  implements OnInit, AfterViewInit
+  implements OnInit, AfterViewInit, AfterViewChecked
 {
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
@@ -205,7 +206,9 @@ export class FormDefinitionComponent
     this.cmFunctions = new CareManagementFunctions();
   }
   public favourite: Subscription;
-
+  ngAfterViewChecked(): void {
+    this.cd?.detectChanges();
+  }
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
@@ -498,7 +501,6 @@ export class FormDefinitionComponent
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
-    this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
