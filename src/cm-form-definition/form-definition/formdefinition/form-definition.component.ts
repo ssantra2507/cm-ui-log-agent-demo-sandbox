@@ -7,6 +7,7 @@ import {
   ViewChild,
   ElementRef,
   Renderer2,
+  AfterViewChecked,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -60,7 +61,7 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
-  implements OnInit, AfterViewInit
+  implements OnInit, AfterViewInit, AfterViewChecked
 {
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
@@ -203,7 +204,9 @@ export class FormDefinitionComponent
     this.cmFunctions = new CareManagementFunctions();
   }
   public favourite: Subscription;
-
+  ngAfterViewChecked(): void {
+    this.cd?.detectChanges();
+  }
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
@@ -496,7 +499,6 @@ export class FormDefinitionComponent
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
-    this.getDefinitionType();
     this.isEditBInfo = true;
     this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
@@ -514,7 +516,7 @@ export class FormDefinitionComponent
 
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
-    if (this.name === undefined || this.name === '' || this.name !== this.userSelectedValue) {
+    if (!this.name || this.name !== this.userSelectedValue) {
       this.name = this.userSelectedValue;
     }
     if (!this.deftype) {
@@ -605,42 +607,8 @@ export class FormDefinitionComponent
       componentKey,
     };
     const fromStorage = this.getOrInitializePill(pillParams);
-
     if (fromStorage) {
-      const storedData = this.getStoredData();
-      if (storedData) {
-        this.functionCode = storedData?.functionCode;
-        this.encounterOID = storedData?.encounterOID;
-        this.patientOID = storedData?.patientOID;
-        this.episodeOID = storedData?.episodeOID;
-        this.AccessLogID = storedData?.accessLogID;
-        this.formOID = storedData?.formOID;
-        this.isDirty = storedData?.isDirty;
-        this.userSelectedValue = storedData?.formName;
-        this.fieldsTabData = storedData?.fielDataTable;
-        this.rdesaveOptionsData = storedData?.rdeSaveOptions;
-        this.qualifyingCriteria = storedData?.qualifyingCriteria;
-        this.formsTabData = storedData?.forms;
-        this.invalidTabAndFields = storedData?.invalidTabAndFields;
-        this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
-        this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
-        this.theData = storedData?.theData;
-        this.preview = storedData?.preview;
-        this.theForm?.get('preview')?.setValue(this.preview);
-
-        this.authentication = storedData?.authentication;
-        this.theForm?.get('authentication')?.setValue(this.authentication);
-
-        this.draft = storedData?.draft;
-        this.theForm?.get('draft')?.setValue(this.draft);
-
-        setTimeout(() => {
-          if (this.theData) {
-            this.finishLoading();
-            this.assignFields(fromStorage);
-          }
-        }, 10); // JT 20200313 allow isLoading to propogate down.
-      }
+      this.updateFromStorage(fromStorage);
     } else {
       this.functionCode = parameters.FunctionCode;
       this.encounterOID = Number(parameters.EncounterOID);
@@ -668,6 +636,41 @@ export class FormDefinitionComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+  }
+
+  private updateFromStorage(fromStorage) {
+    const storedData = this.getStoredData();
+    if (storedData) {
+      this.functionCode = storedData?.functionCode;
+      this.encounterOID = storedData?.encounterOID;
+      this.patientOID = storedData?.patientOID;
+      this.episodeOID = storedData?.episodeOID;
+      this.AccessLogID = storedData?.accessLogID;
+      this.formOID = storedData?.formOID;
+      this.isDirty = storedData?.isDirty;
+      this.userSelectedValue = storedData?.formName;
+      this.fieldsTabData = storedData?.fielDataTable;
+      this.rdesaveOptionsData = storedData?.rdeSaveOptions;
+      this.qualifyingCriteria = storedData?.qualifyingCriteria;
+      this.formsTabData = storedData?.forms;
+      this.invalidTabAndFields = storedData?.invalidTabAndFields;
+      this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
+      this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
+      this.theData = storedData?.theData;
+      this.preview = storedData?.preview;
+      this.theForm?.get('preview')?.setValue(this.preview);
+
+      this.authentication = storedData?.authentication;
+      this.theForm?.get('authentication')?.setValue(this.authentication);
+
+      this.draft = storedData?.draft;
+      this.theForm?.get('draft')?.setValue(this.draft);
+
+      if (this.theData) {
+        this.finishLoading();
+        this.assignFields(fromStorage);
+      }
+    }
   }
 
   private getUserFormRDEMandatoryFields() {

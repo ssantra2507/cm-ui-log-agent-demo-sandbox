@@ -8,6 +8,7 @@ import {
   HostBinding,
   Input,
   NgZone,
+  OnChanges,
   OnInit,
   Output,
   QueryList,
@@ -41,7 +42,7 @@ import { UIControlComponent } from '../uicontrol.component';
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
+export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
@@ -70,6 +71,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Array of original comment texts */
   public comments: Array<string>;
+
+  commentStyles: string = '';
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
@@ -251,7 +254,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     super();
   }
 
-  ngOnInit(): void {
+  ngOnChanges() {
+    this.commentStyles = this.getCommentStyle();
+  }
+
+  ngOnInit() {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
     this.subSink.sink = this.commonProperties.commentTextArea
@@ -259,7 +266,14 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+      this.clikedsaveForm = data;
+    });
+    this.subSink.sink = this.commentForm.get('NewComment')?.statusChanges?.subscribe(() => {
+      this.commentStyles = this.getCommentStyle();
+      this.applyFocusShadow(this.isFocused);
+      this.commentStyles = this.getCommentStyle();
+    });
   }
 
   @Input()
@@ -301,6 +315,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public onFocus(event): void {
     this.onfocus.emit(event);
     this.isFocused = true;
+    this.applyFocusShadow(true);
+    this.commentStyles = this.getCommentStyle();
   }
 
   /** onBlur - event emitter for onBlur event
@@ -309,6 +325,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public onBlur(event): void {
     this.onblur.emit(event);
     this.isFocused = false;
+    this.applyFocusShadow(false);
+    this.commentStyles = this.getCommentStyle();
   }
 
   /** createArray - Create local array of comments from input string
@@ -667,6 +685,25 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       ref?.controls[index].setErrors({ maxLength: null });
       const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
       ref?.controls[index]?.get('CommentText')?.setValue(newComment);
+    }
+  }
+
+  getCommentStyle() {
+    let someClass: string = this.commentsCSS || 'textarea-default';
+    if(this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
+      someClass = someClass?.split('form-icon-field-invalid').join('');
+    } else if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').invalid) {
+      someClass += ' form-icon-field-invalid';
+    }
+    return someClass;
+  }
+
+  applyFocusShadow(focused: boolean) {
+    let fieldInvalid = this.commentStyles?.includes('form-icon-field-invalid');
+    this.commentsCSS = this.commentsCSS?.split(' invalid-focus-shadow').join('');
+    this.commentsCSS = this.commentsCSS?.split(' focus-shadow').join('');
+    if (focused) {
+      this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' :' focus-shadow';
     }
   }
 }

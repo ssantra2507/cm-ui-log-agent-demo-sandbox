@@ -68,7 +68,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         <div class="row flex-nowrap">
           <div class="col-6">
             <span
-              class="invalid-feedback ps-2 text-invalid d-block"
+              class="invalid-feedback ps-3 text-invalid d-block"
               *ngIf="
                 ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) &&
                   !to.disabled &&
