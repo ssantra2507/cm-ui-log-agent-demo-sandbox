@@ -802,47 +802,47 @@ describe('RdeDefinitionService', () => {
     });
   });
 
-  // describe('', () => {
-  //   const formOID = 1;
-  //   it('should set header items for activation', () => {
-  //     const result = service.setHeaderItems(true, formOID, 'FD');
+  describe('', () => {
+    const formOID = 1;
+    it('should set header items for activation', () => {
+      const result = service.setHeaderItems(true, formOID, 'FD');
 
-  //     expect(result.length).toBe(2); // Two items in the array
-  //     expect(result[0]).toBe['Activate form']; // Check the first item
-  //     expect(result[1]).toBe['View qualifying criteria']; // Check the second item
-  //   });
+      expect(result.length).toBe(2); // Two items in the array
+      expect(result[0]).toBe['Activate form']; // Check the first item
+      expect(result[1]).toBe['View qualifying criteria']; // Check the second item
+    });
 
-  //   it('should set header items for deactivation', () => {
-  //     const result = service.setHeaderItems(false, formOID, 'FD');
+    it('should set header items for deactivation', () => {
+      const result = service.setHeaderItems(false, formOID, 'FD');
 
-  //     expect(result.length).toBe(2); // Two items in the array
-  //     expect(result[0]).toBe['Deactivate form']; // Check the first item
-  //     expect(result[1]).toBe['View qualifying criteria']; // Check the second item
-  //   });
+      expect(result.length).toBe(2); // Two items in the array
+      expect(result[0]).toBe['Deactivate form']; // Check the first item
+      expect(result[1]).toBe['View qualifying criteria']; // Check the second item
+    });
 
-  //   it('should set header items with hide state when formname is empty', () => {
-  //     const result = service.setHeaderItems(true, 0, 'OtherFunctionCode');
+    it('should set header items with hide state when formname is empty', () => {
+      const result = service.setHeaderItems(true, 0, 'OtherFunctionCode');
 
-  //     expect(result.length).toBe(0); // Two items in the array
-  //   });
+      expect(result.length).toBe(0); // Two items in the array
+    });
 
-  //   it('should not include activation item when functionCode is ESD', () => {
-  //     const result = service.setHeaderItems(true, formOID, 'ESD');
-  //     expect(result.length).toBe(0); // No items in the array
-  //   });
+    it('should not include activation item when functionCode is ESD', () => {
+      const result = service.setHeaderItems(true, formOID, 'ESD');
+      expect(result.length).toBe(0); // No items in the array
+    });
 
-  //   it('should not include activation item when functionCode is ESDI', () => {
-  //     const result = service.setHeaderItems(true, formOID, 'ESDI');
-  //     expect(result.length).toBe(1); // No items in the array
-  //   });
+    it('should not include activation item when functionCode is ESDI', () => {
+      const result = service.setHeaderItems(true, formOID, 'ESDI');
+      expect(result.length).toBe(1); // No items in the array
+    });
 
-  //   it('should not include qualifying criteria item if functionCode is not FD', () => {
-  //     const result = service.setHeaderItems(true, formOID, 'OtherFunctionCode');
+    it('should not include qualifying criteria item if functionCode is not FD', () => {
+      const result = service.setHeaderItems(true, formOID, 'OtherFunctionCode');
 
-  //     expect(result.length).toBe(1); // Only one item in the array
-  //     expect(result[0]).toBe['Activate form']; // Check the first item
-  //   });
-  // });
+      expect(result.length).toBe(1); // Only one item in the array
+      expect(result[0]).toBe['Activate form']; // Check the first item
+    });
+  });
 
   it('should return Observable<DictLookupResults> for FocusDefnLabelTypes', () => {
     const functionCode = MidasFunctions.RDEDR; // Replace with the appropriate value
