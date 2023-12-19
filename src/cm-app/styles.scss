@@ -1418,11 +1418,11 @@ div#form-def-tabpanel {
 .sympl-tab-selected {
   padding: 0;
 }
-#TabwidthId {
+#Tab-width-id {
   width: 62%;
   .sympl-tabs-content {
     width: 161.3% !important;
-    border-top: 1px solid #c0c7cf;
+    border-top: 1px solid $table-row-border-color;
   }
 }
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
