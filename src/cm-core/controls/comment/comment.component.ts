@@ -1,5 +1,4 @@
 import {
-  AfterContentChecked,
   AfterViewInit,
   ChangeDetectorRef,
   Component,
@@ -9,6 +8,7 @@ import {
   HostBinding,
   Input,
   NgZone,
+  OnChanges,
   OnInit,
   Output,
   QueryList,
@@ -42,7 +42,7 @@ import { UIControlComponent } from '../uicontrol.component';
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, AfterContentChecked {
+export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
@@ -254,7 +254,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     super();
   }
 
-  ngAfterContentChecked(): void {
+  ngOnChanges(): void {
     this.commentStyles = this.getCommentStyle();
   }
 
@@ -272,6 +272,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.subSink.sink = this.commentForm.get('NewComment').statusChanges.subscribe(() => {
       this.commentStyles = this.getCommentStyle();
       this.applyFocusShadow(this.isFocused);
+      this.commentStyles = this.getCommentStyle();
     });
   }
 
@@ -312,18 +313,20 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
    * @param event - any - the event to emit.
    */
   public onFocus(event): void {
-    this.applyFocusShadow(true);
     this.onfocus.emit(event);
     this.isFocused = true;
+    this.applyFocusShadow(true);
+    this.commentStyles = this.getCommentStyle();
   }
 
   /** onBlur - event emitter for onBlur event
    * @param event - any - the event to emit.
    */
   public onBlur(event): void {
-    this.applyFocusShadow(false)
     this.onblur.emit(event);
     this.isFocused = false;
+    this.applyFocusShadow(false);
+    this.commentStyles = this.getCommentStyle();
   }
 
   /** createArray - Create local array of comments from input string
@@ -697,13 +700,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   applyFocusShadow(focused: boolean) {
     let fieldInvalid = this.commentStyles.includes('form-icon-field-invalid');
+    this.commentsCSS = this.commentsCSS.split(' invalid-focus-shadow').join('');
+    this.commentsCSS = this.commentsCSS.split(' focus-shadow').join('');
     if (focused) {
-      this.commentsCSS = this.commentsCSS.split(' invalid-focus-shadow').join('');
-      this.commentsCSS = this.commentsCSS.split(' focus-shadow').join('');
       this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' :' focus-shadow';
-    } else {
-      this.commentsCSS = this.commentsCSS.split(' invalid-focus-shadow').join('');
-      this.commentsCSS = this.commentsCSS.split(' focus-shadow').join('');
     }
   }
 }

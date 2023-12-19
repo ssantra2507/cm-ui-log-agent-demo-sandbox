@@ -587,11 +587,11 @@ describe('FormDefinitionComponent', () => {
     component.ngAfterViewInit();
 
     let disableAddAbove;
-    formDefinitionService.disableAddaboveESD$.subscribe((value) => {
+    formDefinitionService.disableAddabove$.subscribe((value) => {
       disableAddAbove = value;
     });
 
-    formDefinitionService.disableAddaboveESD.next(true);
+    formDefinitionService.disableAddabove.next(true);
 
     expect(component.disabledAddabove).toBeTruthy();
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });

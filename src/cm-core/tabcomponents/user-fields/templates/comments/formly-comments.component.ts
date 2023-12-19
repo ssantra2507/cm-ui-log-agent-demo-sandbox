@@ -5,7 +5,7 @@ import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { skip } from 'rxjs';
+import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration */
@@ -58,7 +58,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
         }
       }
     }
-    this.rulesService.formsaveclickedStatus.pipe(skip(1)).subscribe(() => {
+    this.rulesService.formsaveclickedStatus.pipe(filter((data: boolean) => data)).subscribe(() => {
       this.commentCss = this.formControl?.invalid ? 'form-icon-field-invalid' : ''
     })
   }
