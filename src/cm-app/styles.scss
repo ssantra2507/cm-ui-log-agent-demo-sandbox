@@ -331,9 +331,12 @@ body {
 
 // Navbar
 .nav-item .nav-link {
-  color: white;
+  @include htmlBorderStyles('border-bottom' 1px solid var(--alloy-alias-color-border-subtle));
 }
-
+.nav-link:hover {
+  color: var(--alloy-alias-color-text-default) !important;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+}
 cm-app-formdefinition {
   .nav-item {
     max-width: 180px;
@@ -341,11 +344,12 @@ cm-app-formdefinition {
 }
 
 .nav-link.active {
-  color: $activeLink !important;
+  color: var(--alloy-alias-color-text-default) !important;
+  @include htmlBorderStyles('border-bottom' 2px solid var(--alloy-alias-color-text-strong));
 }
 
 a.active {
-  color: $activeLink !important;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
 }
 
 /*  removing this because some buttons need a transparent background.
@@ -434,15 +438,11 @@ body a:hover {
   white-space: nowrap;
   font-size: 11px;
   a {
-    span {
-      line-height: 17px;
-    }
     background-color: #f5f5f7 !important;
-    color: black !important;
+    @include typography-content('bodylg', --alloy-alias-color-text-default);
   }
   a.active {
-    background-color: #526982 !important;
-    color: white !important;
+    @include typography-content('bodylgbold', --alloy-alias-color-text-default);
   }
 }
 
