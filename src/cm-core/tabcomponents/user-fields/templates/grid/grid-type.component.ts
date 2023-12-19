@@ -28,10 +28,10 @@ enum GridErrorType {
 enum minWidth {
   Categorical = 150,
   CheckBox = 75,
-  CombinedDateTime = 225,
+  CombinedDateTime = 245,
   Comments = 200,
   Computed = 75,
-  DateField = 125,
+  DateField = 130,
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
