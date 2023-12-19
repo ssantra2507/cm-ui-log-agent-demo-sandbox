@@ -21,6 +21,7 @@
           dataKey="value.FieldID"
           (onRowReorder)="onRowReorder($event)"
           [editMode]="isInquiryMode ? '' : 'row'"
+          [rowTrackBy]="rowTrackBy"
         >
           <ng-template pTemplate="header" let-columns pReorderableColumn>
             <tr>
