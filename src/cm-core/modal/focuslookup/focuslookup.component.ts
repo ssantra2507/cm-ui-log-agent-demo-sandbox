@@ -157,6 +157,7 @@ export class FocuslookupComponent extends CleanUpComponent implements OnInit {
         }
       } else {
         this.isInquiry = true;
+        this.uiFunctionCode = 'ANGFI';
         // FCI is code for inquiry for encounter AND patient
         if (this.authservice.hasFunctionOrWorklistFunctionSecurity('FCI', true, false, false)) {
           this.userFocusPermissions += 'E,P,';
