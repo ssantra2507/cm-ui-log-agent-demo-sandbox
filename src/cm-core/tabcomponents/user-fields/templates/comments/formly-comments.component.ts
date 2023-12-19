@@ -58,7 +58,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
         }
       }
     }
-    this.rulesService.formsaveclickedStatus.pipe(filter((data: boolean) => data)).subscribe(() => {
+    this.rulesService?.formsaveclickedStatus?.pipe(filter((data: boolean) => data))?.subscribe(() => {
       this.commentCss = this.formControl?.invalid ? 'form-icon-field-invalid' : ''
     })
   }

@@ -269,7 +269,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
       this.clikedsaveForm = data;
     });
-    this.subSink.sink = this.commentForm.get('NewComment').statusChanges.subscribe(() => {
+    this.subSink.sink = this.commentForm.get('NewComment')?.statusChanges?.subscribe(() => {
       this.commentStyles = this.getCommentStyle();
       this.applyFocusShadow(this.isFocused);
       this.commentStyles = this.getCommentStyle();
@@ -691,7 +691,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   getCommentStyle() {
     let style: string = this.commentsCSS || 'textarea-default';
     if(this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
-      style = style.split('form-icon-field-invalid').join('');
+      style = style?.split('form-icon-field-invalid').join('');
     } else if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').invalid) {
       style += ' form-icon-field-invalid';
     }
@@ -699,9 +699,9 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   applyFocusShadow(focused: boolean) {
-    let fieldInvalid = this.commentStyles.includes('form-icon-field-invalid');
-    this.commentsCSS = this.commentsCSS.split(' invalid-focus-shadow').join('');
-    this.commentsCSS = this.commentsCSS.split(' focus-shadow').join('');
+    let fieldInvalid = this.commentStyles?.includes('form-icon-field-invalid');
+    this.commentsCSS = this.commentsCSS?.split(' invalid-focus-shadow').join('');
+    this.commentsCSS = this.commentsCSS?.split(' focus-shadow').join('');
     if (focused) {
       this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' :' focus-shadow';
     }
