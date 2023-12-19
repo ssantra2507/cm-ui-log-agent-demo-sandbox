@@ -45,9 +45,6 @@
     border-radius 4px,
     border 1px solid var(--alloy-alias-color-border-subtle)
   );
-  @include padding-marginStyles(
-    padding spaceVal('sm')
-  );
   box-shadow: 0px 0px 8px 0px rgba(41, 46, 53, 0.15);
 }
 .card-title{
@@ -145,4 +142,9 @@
       opacity 1
     );
   }
+}
+.card-body{
+  @include padding-marginStyles(
+    padding spaceVal('sm')
+  );
 }
