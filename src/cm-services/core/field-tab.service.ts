@@ -58,7 +58,7 @@ export class FieldTabService {
       CriteriaInstructions: new FormControl('', {
         validators: [Validators.maxLength(32500)],
       }),
-      PromptIsBlank: new FormControl(false),
+      promptEnabled: new FormControl(false),
       contextVisible: new FormControl(false),
       PromptWidth: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
