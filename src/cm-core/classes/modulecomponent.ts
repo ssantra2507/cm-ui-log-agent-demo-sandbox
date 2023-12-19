@@ -780,14 +780,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     return this.fb.array([formObject[field]]);
   }
 
-  /**
-   * Gets form group
-   * @param field name of field you want to get
-   */
-  getFormGroup(field, formObject, arrayValidator?) {
-    return this.fb.group([formObject[field], arrayValidator]);
-  }
-
   /** Prep Comment for Save takes a comment and prepares it for saving the module form.
    * @param comment is the string data for the comment.
    * @return string updated comment.
