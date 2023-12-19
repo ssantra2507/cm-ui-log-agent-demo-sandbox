@@ -18,6 +18,9 @@ export class LayoutTabComponent implements OnInit, OnChanges {
     layoutRow: false,
     layoutColumn: false,
   };
+  layoutColRow1: string = '';
+  layoutColRow2: string = '';
+
   @Input() definitionGridData: FormGroup;
   constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {}
 
@@ -75,6 +78,10 @@ export class LayoutTabComponent implements OnInit, OnChanges {
         layoutRow: true,
         layoutColumn: true,
       };
+      if (this.definitionGridData?.value?.ResponseValidation?.Name === constantSubTabs.space) {
+        this.layoutColRow1 = 'FieldWidth';
+        this.layoutColRow2 = 'FieldHeight';
+      }
     } else if (
       [
         constantSubTabs.comments,
@@ -103,6 +110,7 @@ export class LayoutTabComponent implements OnInit, OnChanges {
         layoutRow: true,
         layoutColumn: true,
       };
+      this.layoutColRow2 = 'LayoutColumn';
     } else if (constantSubTabs.label === this.definitionGridData?.value?.ResponseValidation?.Name) {
       this.fieldsToShow = {
         promptWidth: true,
