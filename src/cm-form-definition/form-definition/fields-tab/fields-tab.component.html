@@ -337,7 +337,7 @@
                   (click)="contextMenuAction($event, index)"
                   callout-class="Hello"
                   [visible]="definitionGridData?.get('contextVisible')?.value"
-                  (menuClose)="resetContextMenu(definitionGridData, true)"
+                  (menuClose)="resetContextMenu(definitionGridData)"
                   (menuOpen)="setDefaultMenuItems(definitionGridData)"
                 ></sympl-contextual-menu>
               </td>

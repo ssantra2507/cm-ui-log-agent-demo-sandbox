@@ -21,14 +21,8 @@ import {
   providedIn: 'root',
 })
 export class FormDefinitionService {
-  public disableAddaboveFD = new BehaviorSubject<boolean>(true);
-  public disableAddaboveFD$ = this.disableAddaboveFD.asObservable();
-
-  public disableAddaboveRDE = new BehaviorSubject<boolean>(true);
-  public disableAddaboveRDE$ = this.disableAddaboveRDE.asObservable();
-
-  public disableAddaboveESD = new BehaviorSubject<boolean>(true);
-  public disableAddaboveESD$ = this.disableAddaboveESD.asObservable();
+  public disableAddabove = new BehaviorSubject<boolean>(true);
+  public disableAddabove$ = this.disableAddabove.asObservable();
 
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
@@ -111,14 +105,8 @@ export class FormDefinitionService {
     this.FavouriteClass.next();
   }
 
-  toggleAddAboveFD(newValue: boolean): void {
-    this.disableAddaboveFD.next(newValue);
-  }
-  toggleAddAboveESD(newValue: boolean): void {
-    this.disableAddaboveESD.next(newValue);
-  }
-  toggleAddAboveRDE(newValue: boolean): void {
-    this.disableAddaboveRDE.next(newValue);
+  toggleAddAbove(newValue: boolean): void {
+    this.disableAddabove.next(newValue);
   }
   /**
    * This method is used to validate the member of selection valid or not.

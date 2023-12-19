@@ -93,7 +93,6 @@ export class FieldsTabComponent
   protected rowClone: boolean = false;
   protected ellipseClick: boolean = false;
   protected newRowAdd: boolean = false;
-  protected cloneRowvar: boolean = false;
   protected isRowCloned: boolean = false;
   protected addedNewRow: boolean = false;
   protected responseObj;
@@ -220,7 +219,6 @@ export class FieldsTabComponent
       });
 
     this.ClonerowFunctionality(rowIndex, nextIndex);
-    this.cloneRowvar = true;
     this.rowClone = true;
     this.isRowCloned = true;
     this.newRowAdded = true;
@@ -228,12 +226,9 @@ export class FieldsTabComponent
 
   ngAfterContentChecked() {
     if (this.isTabDevice) {
-      this.getCustomizeNativeElement();
       if (this.newRowAdded) {
+        this.getCustomizeNativeElement();
         this.newRowAdded = false;
-      }
-      if (this.cloneRowvar) {
-        this.cloneRowvar = false;
       }
     }
   }
@@ -525,13 +520,7 @@ export class FieldsTabComponent
   }
 
   rowSelected(status: boolean = false) {
-    if (this.isFD) {
-      this.formDefinitionService?.toggleAddAboveFD(status);
-    } else if (this.isRDE) {
-      this.formDefinitionService?.toggleAddAboveRDE(status);
-    } else if (this.isESD) {
-      this.formDefinitionService?.toggleAddAboveESD(status);
-    }
+    this.formDefinitionService?.toggleAddAbove(status);
     if (status) {
       this.selectedIndex = null;
     }
@@ -547,26 +536,21 @@ export class FieldsTabComponent
       : UFDResponseTypes;
   }
 
-  resetContextMenu(definitionGridData, flag) {
-    if (flag === true) {
-      definitionGridData?.get('contextVisible')?.setValue(false);
-    } else {
-      const toggle = definitionGridData?.get('contextVisible')?.value;
-      if (toggle) {
-        definitionGridData?.get('contextVisible')?.setValue(!toggle);
-      }
+  resetContextMenu(definitionGridData) {
+    const toggle = definitionGridData?.get('contextVisible')?.value;
+    if (toggle) {
+      definitionGridData?.get('contextVisible')?.setValue(!toggle);
     }
+    //}
   }
 
   oncontextMenuClick(menuItemKey: string, rowIndex, definitionGridData): void {
     switch (menuItemKey) {
       case 'CloneRow':
         this.cloneRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Delete':
         this.removeRow(rowIndex, definitionGridData);
-        this.resetContextMenu(definitionGridData, false);
         return;
       case 'Customize':
         this.onClickCustomize(rowIndex);
@@ -1064,7 +1048,7 @@ export class FieldsTabComponent
             this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.value !== '' &&
             !this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value))
         ) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+          this.updateFromControl(index, 'Active', false);
         } else if (
           this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
           this.checkRDEDBFormFields(this.fieldsTab?.controls[index]) ||
@@ -1074,18 +1058,26 @@ export class FieldsTabComponent
             this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value) &&
             this.isParentDeactivated(this.fieldsTab?.controls[index]))
         ) {
-          this.fieldsTab?.controls[index]?.get('Active')?.disable();
+          this.updateFromControl(index, 'Active', false);
         } else {
-          this.fieldsTab?.controls[index]?.get('Active')?.enable();
+          this.updateFromControl(index, 'Active', true);
         }
 
         if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
-          this.fieldsTab?.controls[index]?.get('Name')?.disable();
+          this.updateFromControl(index, 'Active', false);
         } else {
-          this.fieldsTab?.controls[index]?.get('Name')?.enable();
+          this.updateFromControl(index, 'Active', true);
         }
       }
     });
+  }
+
+  private updateFromControl(index, controlName, isDisable) {
+    if (isDisable) {
+      this.fieldsTab?.controls[index]?.get(controlName)?.disable();
+    } else {
+      this.fieldsTab?.controls[index]?.get(controlName)?.enable();
+    }
   }
   /**
    *
@@ -1284,5 +1276,9 @@ export class FieldsTabComponent
       btuttonNameElements?.click();
       this.selectedRowIds.splice(this.selectedRowIds.indexOf(index));
     }
+  }
+
+  public rowTrackBy(index, row) {
+    return row?.value?.FieldID as number;
   }
 }
