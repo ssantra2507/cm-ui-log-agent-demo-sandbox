@@ -1058,15 +1058,15 @@ export class FieldsTabComponent
             this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value) &&
             this.isParentDeactivated(this.fieldsTab?.controls[index]))
         ) {
-          this.updateFromControl(index, 'Active', false);
+          this.fieldsTab?.controls[index]?.get('Active')?.disable();
         } else {
-          this.updateFromControl(index, 'Active', true);
+          this.fieldsTab?.controls[index]?.get('Active')?.enable();
         }
 
         if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
-          this.updateFromControl(index, 'Active', false);
+          this.fieldsTab?.controls[index]?.get('Name')?.disable();
         } else {
-          this.updateFromControl(index, 'Active', true);
+          this.fieldsTab?.controls[index]?.get('Name')?.enable();
         }
       }
     });
