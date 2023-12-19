@@ -666,16 +666,10 @@ export class FormDefinitionComponent
       this.draft = storedData?.draft;
       this.theForm?.get('draft')?.setValue(this.draft);
 
-      this.subSink.sink = of({})
-        .pipe(
-          delay(0) // Use delay operator to introduce a delay of 0 milliseconds
-        )
-        .subscribe(() => {
-          if (this.theData) {
-            this.finishLoading();
-            this.assignFields(fromStorage);
-          }
-        });
+      if (this.theData) {
+        this.finishLoading();
+        this.assignFields(fromStorage);
+      }
     }
   }
 
