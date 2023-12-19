@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit } from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -14,6 +14,7 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
+import { SubSink } from 'subsink';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -37,7 +38,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit {
+export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit, OnDestroy {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -148,7 +149,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     private cdRef: ChangeDetectorRef,
     private UIControlCompService: UIControlComponentService,
     public typeAh: TypeaheadService,
-    private rulesService: RulesService
+    private rulesService: RulesService,
+    private subSink: SubSink
   ) {
     super(dictionaryService);
     this.controlForm = parent;
@@ -168,10 +170,14 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
   }
 
   ngAfterViewInit() {
-    this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
+    this.subSink.sink = this.UIControlCompService.UIControlValueChanges.subscribe(([fieldName]) => {
       if (fieldName === this.dictDisplayValue) this.cdRef.detectChanges();
     });
-    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+  }
+
+  ngOnDestroy() {
+    this.subSink.unsubscribe();
   }
 
   /**
