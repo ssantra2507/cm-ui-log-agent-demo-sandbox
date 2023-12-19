@@ -30,13 +30,14 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { delay, of } from 'rxjs';
+import { Subject, delay, of, take, takeUntil } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
+import { Console } from 'console';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -62,7 +63,8 @@ export class FieldsTabComponent
   @ViewChild('menu') protected menu: ElementRef;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
-
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private readonly unsubscribe$ = new Subject<any>();
   protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   protected selectedField;
   protected fieldsData = [];
@@ -265,7 +267,7 @@ export class FieldsTabComponent
       this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
       this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
     ) {
-      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex]);
+      //this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex]);
     }
 
     if (match) {
@@ -371,7 +373,6 @@ export class FieldsTabComponent
    */
   selectDeselectActiveItem(selectedField) {
     this.isEdited(selectedField);
-
     if (
       selectedField?.value?.Active === false &&
       selectedField?.value?.Criteria !== '' &&
@@ -384,7 +385,7 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
+      this.subSink.sink = this.modalService?.onHide?.pipe(take(1)).subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
@@ -473,6 +474,7 @@ export class FieldsTabComponent
         rowData?.get('Active')?.disable();
       }
     });
+    //this.cdRef.markForCheck();
   }
 
   updateFieldMemberOfListData(newMemberOfName: string = null) {
@@ -761,7 +763,7 @@ export class FieldsTabComponent
    * @param previousValue response type before change
    */
   getpreviousResponseType(previousValue) {
-    this.previousResponseType = previousValue;
+    //this.previousResponseType = previousValue;
   }
 
   private setClassUpdate(definitionGridData) {
@@ -1171,6 +1173,7 @@ export class FieldsTabComponent
       event?.stopPropagation();
       this.ellipseClick = false;
     }
+    this.cdRef?.markForCheck();
   }
 
   private fieldTabStateChage() {
