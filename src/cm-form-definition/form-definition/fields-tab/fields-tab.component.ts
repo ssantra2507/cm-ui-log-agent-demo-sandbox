@@ -270,7 +270,7 @@ export class FieldsTabComponent
       this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
       this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
     ) {
-      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex], true);
+      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex]);
     }
 
     if (match) {
@@ -374,7 +374,7 @@ export class FieldsTabComponent
    * This method is used to update active/inactive field
    * @param selectedField - Selected row controller
    */
-  selectDeselectActiveItem(selectedField, IsChained: boolean = false) {
+  selectDeselectActiveItem(selectedField) {
     this.isEdited(selectedField);
 
     if (
@@ -1188,7 +1188,7 @@ export class FieldsTabComponent
         cmRowId += fieldIndex;
         let buttonNameElement: HTMLElement = this.elementRef?.nativeElement?.querySelector(`#${cmRowId}`);
         buttonNameElement?.classList?.add('errordata');
-        this.fieldsTab.controls[fieldIndex]?.markAsTouched();
+        this.fieldsTab?.controls[fieldIndex]?.markAsTouched();
         buttonNameElement?.click();
       }
     });

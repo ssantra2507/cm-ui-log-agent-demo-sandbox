@@ -58,7 +58,7 @@ export class FieldTabService {
       CriteriaInstructions: new FormControl('', {
         validators: [Validators.maxLength(32500)],
       }),
-      promptEnabled: new FormControl(''),
+      PromptIsBlank: new FormControl(false),
       contextVisible: new FormControl(false),
       PromptWidth: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
@@ -116,6 +116,7 @@ export class FieldTabService {
         rowData?.get('Active')?.value === false
       ) {
         isParentDeactivated = true;
+        return;
       }
     });
     return isParentDeactivated;
