@@ -254,11 +254,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     super();
   }
 
-  ngOnChanges(): void {
+  ngOnChanges() {
     this.commentStyles = this.getCommentStyle();
   }
 
-  ngOnInit(): void {
+  ngOnInit() {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
     this.subSink.sink = this.commonProperties.commentTextArea
@@ -689,13 +689,13 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   }
 
   getCommentStyle() {
-    let style: string = this.commentsCSS || 'textarea-default';
+    let someClass: string = this.commentsCSS || 'textarea-default';
     if(this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
-      style = style?.split('form-icon-field-invalid').join('');
+      someClass = someClass?.split('form-icon-field-invalid').join('');
     } else if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').invalid) {
-      style += ' form-icon-field-invalid';
+      someClass += ' form-icon-field-invalid';
     }
-    return style;
+    return someClass;
   }
 
   applyFocusShadow(focused: boolean) {
