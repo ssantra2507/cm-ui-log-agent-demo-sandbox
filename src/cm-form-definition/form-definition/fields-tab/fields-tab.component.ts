@@ -185,6 +185,10 @@ export class FieldsTabComponent
       }
   }
 
+  /**
+   * This method is used to get the Memeber of from API of not there in Session Storage and Store it in Variable,
+   * if there in session storage set Value from Session Storage
+   */
   SetResponseType() {
     if (this.FunctionCode !== undefined) {
       let code: MidasFunctions;
