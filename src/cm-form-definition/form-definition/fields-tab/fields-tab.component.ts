@@ -189,7 +189,7 @@ export class FieldsTabComponent
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
     const nextIndex = rowIndex + 1;
-    this.fieldsTab?.insert(nextIndex, this.populateDatatableForm());
+    this.fieldsTab?.insert(nextIndex, this.fieldTabService?.populateFieldTable());
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
@@ -705,9 +705,9 @@ export class FieldsTabComponent
     this.addedNewRow = true;
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
-      this.fieldsTab?.insert(index, this.populateDatatableForm());
+      this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable());
     } else {
-      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
@@ -1056,10 +1056,6 @@ export class FieldsTabComponent
     return this.theForm.get('fieldsTab') as FormArray;
   }
 
-  populateDatatableForm(): FormGroup {
-    return this.fieldTabService.populateFieldTable();
-  }
-
   toggleContext($event, index, definitionGridData) {
     const toggle = !definitionGridData?.get('contextVisible')?.value;
     definitionGridData?.get('contextVisible')?.setValue(toggle);
@@ -1069,7 +1065,7 @@ export class FieldsTabComponent
   private populateData() {
     this.fieldsTab.controls = [];
     this.fieldsData?.forEach((data, index) => {
-      this.fieldsTab.push(this.populateDatatableForm());
+      this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
       if (this.isActiveDisabled(this.fieldsTab?.controls[index])) {
