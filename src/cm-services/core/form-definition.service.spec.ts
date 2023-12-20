@@ -8,9 +8,13 @@ import {
   FocusService as ApiFocusService,
   RDEService,
   FocusService,
+  MidasFunctions,
+  DictLookupParameters,
 } from 'projects/cm-midas-api';
 import { SelectItem } from 'primeng/api';
 import { ExcludeList } from 'src/cm-model/form-definition';
+import { Component } from '@angular/core';
+import { Observable, of } from 'rxjs';
 
 describe('RdeDefinitionService', () => {
   let service: FormDefinitionService;
@@ -838,5 +842,62 @@ describe('RdeDefinitionService', () => {
       expect(result.length).toBe(1); // Only one item in the array
       expect(result[0]).toBe['Activate form']; // Check the first item
     });
+  });
+
+  it('should return Observable<DictLookupResults> for FocusDefnLabelTypes', () => {
+    const functionCode = MidasFunctions.RDEDR; // Replace with the appropriate value
+    const expectedFilter = 'FocusDefnLabelTypes';
+    spyOn(service['coreservice'], 'dictionaryLookup').and.returnValue(new Observable()); // Replace 'coreservice' with the actual service/method being called
+
+    const result = service.getResponseType(functionCode);
+
+    expect(result).toBeDefined();
+    expect(service['coreservice'].dictionaryLookup).toHaveBeenCalledWith(
+      jasmine.objectContaining<DictLookupParameters>({
+        DictNum: 'CriteriaRespValid_94',
+        Filter: expectedFilter,
+        FunctionCode: functionCode,
+      })
+    );
+  });
+
+  it('should use existing data from sessionStorage for a functionCode that does not trigger API calls', () => {
+    const existingData = { RDEDP: 'Existing RDEDP Data', Single: 'Existing Single Data' };
+    spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existingData));
+    spyOn(sessionStorage, 'setItem');
+    spyOn(service, 'getResponseType');
+
+    service.ResponseType(MidasFunctions.RDEDP);
+
+    expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    expect(service.getResponseType).not.toHaveBeenCalled();
+  });
+
+  it('should update sessionStorage for FD functionCode', (done) => {
+    spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+    spyOn(sessionStorage, 'setItem');
+    spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: 'FD Response' } }));
+    //spyOn(service, 'forkJoin').and.returnValue(of([{ Results: { Dict: 'RDEDP Response' } }, { Results: { Dict: 'Single Response' } }]));
+
+    service.ResponseType(MidasFunctions.FD);
+
+    setTimeout(() => {
+      expect(sessionStorage.setItem).toHaveBeenCalledWith(
+        'responseType',
+        JSON.stringify({ FD: 'FD Response', Single: 'FD Response' })
+      );
+      done();
+    }, 0);
+  });
+
+  it('should trigger response type change with a valid response type', () => {
+    // Spy on the subject or service method being called
+    spyOn(service.updateReponseType, 'next');
+
+    // Trigger the method
+    service.triggerReponseTypeChange('');
+
+    // Expectations
+    expect(service.updateReponseType.next).toHaveBeenCalled();
   });
 });

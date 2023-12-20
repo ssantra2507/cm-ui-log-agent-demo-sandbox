@@ -148,14 +148,16 @@
                         *ngIf="isRDE"
                         appendTo="body"
                         class="ResponseValidation"
+                        optionValue="DisplayValue"
+                        optionLabel="DisplayValue"
                         #responseTypeDrop
                         [options]="
                           definitionGridData.get('LocationToStore')?.value &&
                           (definitionGridData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
                             definitionGridData.get('ResponseValidation')?.get('Name')?.value ===
                               'DROP DOWN SINGLE SELECT')
-                            ? selectResponseTypeDrop
-                            : RDEResponseTypesDrop
+                            ? Singleresponse
+                            : RDEresponse
                         "
                         formControlName="Name"
                         (click)="handleRowEdit($event, index, 'responseType', definitionGridData)"
@@ -182,9 +184,11 @@
                           (definitionGridData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
                             definitionGridData.get('ResponseValidation')?.get('Name')?.value ===
                               'DROP DOWN SINGLE SELECT')
-                            ? selectResponseTypeDrop
-                            : reseponseTypesDrop
+                            ? Singleresponse
+                            : FDresponse
                         "
+                        optionValue="DisplayValue"
+                        optionLabel="DisplayValue"
                         formControlName="Name"
                         (click)="handleRowEdit($event, index, 'responseType', definitionGridData)"
                         required="true"
