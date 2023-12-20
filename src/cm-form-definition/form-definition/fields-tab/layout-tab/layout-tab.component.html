@@ -145,7 +145,14 @@
             </div>
           </div>
           <div *ngIf="fieldsToShow.layoutColumn" class="col-sm-4">
-            <span *ngIf="definitionGridData?.get('LayoutColumn')?.invalid" class="d-block hasTexError text-invalid">
+            <span
+              *ngIf="definitionGridData?.get('LayoutColumn')?.invalid"
+              [ngClass]="
+                layoutColRow2 !== 'LayoutColumn'
+                  ? 'd-block hasTexError text-invalid pl-2'
+                  : 'd-block hasTexError text-invalid'
+              "
+            >
               {{ validationError(definitionGridData?.get('LayoutColumn'), '') }}
             </span>
           </div>
