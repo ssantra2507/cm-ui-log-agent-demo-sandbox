@@ -80,6 +80,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
 
   clikedsaveForm: boolean = false;
 
+  protected subSink = new SubSink();
+
   /** disabled setter */
   @Input()
   public set disabled(value: boolean) {
@@ -149,8 +151,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     private cdRef: ChangeDetectorRef,
     private UIControlCompService: UIControlComponentService,
     public typeAh: TypeaheadService,
-    private rulesService: RulesService,
-    private subSink: SubSink
+    private rulesService: RulesService
   ) {
     super(dictionaryService);
     this.controlForm = parent;

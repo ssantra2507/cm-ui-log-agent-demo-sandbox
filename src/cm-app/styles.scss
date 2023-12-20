@@ -1034,6 +1034,10 @@ input[type='checkbox'] {
     @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
     @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-secondary-strong));
   }
+  &:focus {
+    box-shadow: 0 0 0 0.1875rem var(--alloy-alias-color-border-secondary-strong);
+    -webkit-box-shadow: 0 0 0 0.1875rem var(--alloy-alias-color-border-secondary-strong);
+  }
 }
 .form-check-input {
   cursor: pointer;
