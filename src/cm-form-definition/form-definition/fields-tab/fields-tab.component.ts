@@ -1027,19 +1027,13 @@ export class FieldsTabComponent
       ) {
         this.fieldsTab?.controls[index]?.get('Active')?.disable();
       } else if (
-        this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
-        this.checkRDEDBFormFields(this.fieldsTab?.controls[index]) ||
-        ((this.fieldsTab?.controls[index]?.get('Active')?.value === '' ||
-          !this.fieldsTab?.controls[index]?.get('Active')?.value) &&
-          this.fieldsTab?.controls[index]?.get('MemberOf')?.get('Name')?.value !== '' &&
-          this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value) &&
-          this.isParentDeactivated(this.fieldsTab?.controls[index]))
+        this.memberoFList?.includes(this.fieldsTab?.controls[index]?.get('Criteria')?.value) &&
+        this.isParentDeactivated(this.fieldsTab?.controls[index])
       ) {
         this.fieldsTab?.controls[index]?.get('Active')?.disable();
       } else {
         this.fieldsTab?.controls[index]?.get('Active')?.enable();
       }
-
       if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
         this.updateFromControl(index, 'Name', true);
       } else {
