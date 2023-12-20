@@ -30,7 +30,7 @@ export class LineTabComponent {
   widthOptions = ['', '100%', '25%', '50%', '75%'];
   alignOptions = ['', 'CENTER', 'LEFT', 'RIGHT'];
 
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
+  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {}
 
   @Input() definitionGridData: FormGroup;
 }

@@ -1,7 +1,7 @@
 @import 'src/cm-app/variables.scss';
 
 td {
-  padding: 5px;
+  padding: 0.313rem;
 }
 
 .label-style {
@@ -9,7 +9,7 @@ td {
 }
 
 :host ::ng-deep cm-text input {
-  min-width: 80px !important;
+  min-width: 5rem !important;
 }
 
 .inputstyle {
