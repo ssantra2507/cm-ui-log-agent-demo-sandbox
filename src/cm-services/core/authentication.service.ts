@@ -654,14 +654,14 @@ export class AuthenticationService {
     // If user has edit, they should be able to see something in read only mode if forced to look at it that way.
     if (this.midasUser) {
       if (checkAuth && this.midasUser.AuthFunctionsObj) {
-        accessCode.split(',').forEach((fc) => {
+        accessCode?.split(',').forEach((fc) => {
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
         });
       }
       if (checkWorklist && this.midasUser.WorklistFunctionsObj) {
-        accessCode.split(',').forEach((fc) => {
+        accessCode?.split(',').forEach((fc) => {
           if (this.midasUser.WorklistFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }

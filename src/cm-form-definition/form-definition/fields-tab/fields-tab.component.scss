@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 .normalField {
   font-weight: lighter;
@@ -89,31 +90,13 @@ p-cellEditor,
   flex-wrap: nowrap;
 }
 
-#tblFieldsTab .p-datatable-thead > tr > th {
-  font-weight: 700;
-  font-size: 12px;
-  color: $table-header-color;
-  height: 30px;
-  background: $table-header-bg-color !important;
-  padding: 6px 6px;
-}
-
-.border-right-color-col {
-  border-right: solid 3px $whiteback !important;
-}
-
 .border-none {
   border: none !important;
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr {
-  background: #ffffff;
-  border-bottom: 1px solid $table-row-border-color !important;
-  border-left: 1px solid $table-row-border-color !important;
-  border-right: 1px solid $table-row-border-color !important;
+  @include border(--alloy-comp-color-table-border-default, 'x');
   border-radius: 2px;
-  font-size: 14px !important;
-  color: $table-content-color;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;

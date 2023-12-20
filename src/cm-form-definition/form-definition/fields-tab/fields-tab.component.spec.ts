@@ -13,7 +13,14 @@ import { TableModule } from 'primeng/table';
 import { ContextMenuModule } from 'primeng/contextmenu';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import createSpyObj = jasmine.createSpyObj;
-import { AuthService, CoreService, FocusService, PatientService, RDEService } from 'projects/cm-midas-api';
+import {
+  AuthService,
+  CoreService,
+  FocusService,
+  MidasFunctions,
+  PatientService,
+  RDEService,
+} from 'projects/cm-midas-api';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { Subject, Subscription, delay, of } from 'rxjs';
 import { fakeAsync, tick, flush } from '@angular/core/testing';
@@ -2314,7 +2321,7 @@ describe('FieldsTabComponent', () => {
       const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
 
-      component.selectDeselectActiveItem(selectedField, true);
+      component.selectDeselectActiveItem(selectedField);
       expect(selectFieldSpy).toHaveBeenCalled();
     });
     it('should invoke setFieldValue is row cloned and isParentDeactivated false', () => {
@@ -2327,7 +2334,7 @@ describe('FieldsTabComponent', () => {
       const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
 
-      component.selectDeselectActiveItem(selectedField, true);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
     it('should invoke setFieldValue isParentDeactivated false', () => {
@@ -2340,7 +2347,7 @@ describe('FieldsTabComponent', () => {
       const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
 
-      component.selectDeselectActiveItem(selectedField, true);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
 
@@ -2385,7 +2392,7 @@ describe('FieldsTabComponent', () => {
       component['responseTypeChangeModelRef'] = spyShow;
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
     it('check deselect activity Cancel', () => {
@@ -2429,7 +2436,7 @@ describe('FieldsTabComponent', () => {
       component['responseTypeChangeModelRef'] = spyShow;
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
     it('active deactiavte for Active', () => {
@@ -2445,7 +2452,7 @@ describe('FieldsTabComponent', () => {
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true);
     });
     it('active deactiavte for id parentisDeactivate', () => {
@@ -2460,7 +2467,7 @@ describe('FieldsTabComponent', () => {
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
@@ -2478,7 +2485,7 @@ describe('FieldsTabComponent', () => {
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
@@ -2492,7 +2499,7 @@ describe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
   });
@@ -3062,5 +3069,37 @@ describe('FieldsTabComponent', () => {
   it('should not throw an error when rowData.get is null', () => {
     const rowObject = new FormGroup({});
     expect(() => component.isEdited(rowObject)).not.toThrowError();
+  });
+
+  it('should set RDEDP response correctly when code is MidasFunctions.RDEDP', () => {
+    const responseType = {
+      Single: 'SingleResponseValue',
+      RDEDP: 'RDEDPResponseValue',
+      FD: 'FDResponseValue',
+      // Add more response types as necessary
+    };
+    const code = MidasFunctions.RDEDP;
+    component.setMemberofResponse(code, responseType);
+
+    // Expectations
+    expect(component.RDEresponse).toEqual('RDEDPResponseValue');
+    expect(component.Singleresponse).toEqual('SingleResponseValue');
+    expect(component.FDresponse).toBeUndefined();
+  });
+
+  it('should set FD response correctly when code is not MidasFunctions.RDEDP', () => {
+    const responseType = {
+      Single: 'SingleResponseValue',
+      RDEDP: 'RDEDPResponseValue',
+      FD: 'FDResponseValue',
+      // Add more response types as necessary
+    };
+    const code = 'AnyCode'; // Code not equal to MidasFunctions.RDEDP
+    component.setMemberofResponse(code, responseType);
+
+    // Expectations
+    expect(component.FDresponse).toEqual('FDResponseValue');
+    expect(component.Singleresponse).toEqual('SingleResponseValue');
+    expect(component.RDEresponse).toBeUndefined();
   });
 });

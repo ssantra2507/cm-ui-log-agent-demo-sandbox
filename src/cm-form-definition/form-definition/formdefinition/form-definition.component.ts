@@ -7,7 +7,6 @@ import {
   ViewChild,
   ElementRef,
   Renderer2,
-  ViewEncapsulation,
   AfterViewChecked,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
@@ -60,7 +59,6 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
   templateUrl: './form-definition.component.html',
   styleUrls: ['./form-definition.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
@@ -122,7 +120,6 @@ export class FormDefinitionComponent
   screenMode: string = 'default';
   public isTabPanelMaximize: boolean = true;
   public isViewPanelMaximize: boolean = true;
-  public isUserFieldDefinition = false;
   public isDuplicateName: boolean = false;
   public isExistingFormName: boolean = false;
   public DuplicateErrorMessage: string;
@@ -395,10 +392,6 @@ export class FormDefinitionComponent
       this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
         (response: FocusCriteriaDefn) => {
           if (response) {
-            this.fieldsTabData = storedData
-              ? JSON.parse(JSON.stringify(storedData?.fielDataTable))
-              : response?.Criteria;
-
             this.deftype =
               (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
                 ? this.userSelectedFocusDefTypeValue
@@ -406,19 +399,17 @@ export class FormDefinitionComponent
             this.theForm.get('focusDefnType').setValue(this.deftype);
 
             this.type = response.Type;
-            if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
-              this.isUserFieldDefinition = true;
-            }
-            this.rulesTabData = response.Rules;
+            this.rulesTabData = response?.Rules;
             if (this.userSelectedValue === response.Name) {
-              this.theForm.get('name').setValue(response.Name);
-              this.name = response.Name;
+              this.theForm.get('name').setValue(response?.Name);
+              this.name = response?.Name;
               this.formnamelocal = response.Name;
             } else {
               this.theForm.get('name').setValue(this.userSelectedValue);
               this.name = this.userSelectedValue;
             }
             if (!storedData) {
+              this.fieldsTabData = response?.Criteria;
               this.theData = response;
               this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
               this.rdesaveOptionsData = {
