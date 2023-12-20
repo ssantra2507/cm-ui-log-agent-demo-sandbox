@@ -2321,7 +2321,7 @@ describe('FieldsTabComponent', () => {
       const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(true);
 
-      component.selectDeselectActiveItem(selectedField, true);
+      component.selectDeselectActiveItem(selectedField);
       expect(selectFieldSpy).toHaveBeenCalled();
     });
     it('should invoke setFieldValue is row cloned and isParentDeactivated false', () => {
@@ -2334,7 +2334,7 @@ describe('FieldsTabComponent', () => {
       const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
 
-      component.selectDeselectActiveItem(selectedField, true);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
     it('should invoke setFieldValue isParentDeactivated false', () => {
@@ -2347,7 +2347,7 @@ describe('FieldsTabComponent', () => {
       const selectFieldSpy = spyOn<any>(component, 'setActiveChekBoxStatus');
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
 
-      component.selectDeselectActiveItem(selectedField, true);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
 
@@ -2392,7 +2392,7 @@ describe('FieldsTabComponent', () => {
       component['responseTypeChangeModelRef'] = spyShow;
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
     it('check deselect activity Cancel', () => {
@@ -2436,7 +2436,7 @@ describe('FieldsTabComponent', () => {
       component['responseTypeChangeModelRef'] = spyShow;
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(component.selectDeselectActiveItem).toBeTruthy();
     });
     it('active deactiavte for Active', () => {
@@ -2452,7 +2452,7 @@ describe('FieldsTabComponent', () => {
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       component['cancelSubscription'] = new Subscription();
       const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, true);
     });
     it('active deactiavte for id parentisDeactivate', () => {
@@ -2467,7 +2467,7 @@ describe('FieldsTabComponent', () => {
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
@@ -2485,7 +2485,7 @@ describe('FieldsTabComponent', () => {
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
       const spySetField = spyOn<any>(component, 'setFieldValue');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spySetField).toHaveBeenCalledWith(selectedField, 'Active', false);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
@@ -2499,7 +2499,7 @@ describe('FieldsTabComponent', () => {
       spyOn<any>(component, 'isParentDeactivated').and.returnValue(false);
       const spyShow = spyOn(modalService, 'show');
       const spyActivateObj = spyOn<any>(component, 'setActiveChekBoxStatus');
-      component.selectDeselectActiveItem(selectedField, false);
+      component.selectDeselectActiveItem(selectedField);
       expect(spyActivateObj).toHaveBeenCalledWith(selectedField, false);
     });
   });
