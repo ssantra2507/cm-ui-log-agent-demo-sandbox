@@ -13,7 +13,14 @@ import { TableModule } from 'primeng/table';
 import { ContextMenuModule } from 'primeng/contextmenu';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import createSpyObj = jasmine.createSpyObj;
-import { AuthService, CoreService, FocusService, PatientService, RDEService } from 'projects/cm-midas-api';
+import {
+  AuthService,
+  CoreService,
+  FocusService,
+  MidasFunctions,
+  PatientService,
+  RDEService,
+} from 'projects/cm-midas-api';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { Subject, Subscription, delay, of } from 'rxjs';
 import { fakeAsync, tick, flush } from '@angular/core/testing';
@@ -3062,5 +3069,37 @@ describe('FieldsTabComponent', () => {
   it('should not throw an error when rowData.get is null', () => {
     const rowObject = new FormGroup({});
     expect(() => component.isEdited(rowObject)).not.toThrowError();
+  });
+
+  it('should set RDEDP response correctly when code is MidasFunctions.RDEDP', () => {
+    const responseType = {
+      Single: 'SingleResponseValue',
+      RDEDP: 'RDEDPResponseValue',
+      FD: 'FDResponseValue',
+      // Add more response types as necessary
+    };
+    const code = MidasFunctions.RDEDP;
+    component.setMemberofResponse(code, responseType);
+
+    // Expectations
+    expect(component.RDEresponse).toEqual('RDEDPResponseValue');
+    expect(component.Singleresponse).toEqual('SingleResponseValue');
+    expect(component.FDresponse).toBeUndefined();
+  });
+
+  it('should set FD response correctly when code is not MidasFunctions.RDEDP', () => {
+    const responseType = {
+      Single: 'SingleResponseValue',
+      RDEDP: 'RDEDPResponseValue',
+      FD: 'FDResponseValue',
+      // Add more response types as necessary
+    };
+    const code = 'AnyCode'; // Code not equal to MidasFunctions.RDEDP
+    component.setMemberofResponse(code, responseType);
+
+    // Expectations
+    expect(component.FDresponse).toEqual('FDResponseValue');
+    expect(component.Singleresponse).toEqual('SingleResponseValue');
+    expect(component.RDEresponse).toBeUndefined();
   });
 });
