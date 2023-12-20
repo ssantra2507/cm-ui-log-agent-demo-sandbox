@@ -371,8 +371,14 @@ describe('HomeComponent', () => {
       const accessProperties = getComputedStyle(el);
       const backgroundColor = rgbCodeToHex(accessProperties?.backgroundColor);
       const borderColor = rgbCodeToHex(accessProperties?.borderColor);
-      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor, accessProperties?.padding])
-        .toEqual(["#ffffff", "4px", "1px", "#c0c7cf", "16px"]);
+      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor])
+        .toEqual(["#ffffff", "4px", "1px", "#c0c7cf"]);
+    });
+    it('cardLayout body',()=>{
+      const el = fixture?.debugElement?.query(By.css('.card-body'))?.nativeElement;
+      const accessProperties = getComputedStyle(el);
+      expect([accessProperties?.padding])
+      .toEqual(["16px"]);
     })
     it('cardLayout cardTitle',()=>{
       const el = fixture?.debugElement?.query(By.css('.card-title'))?.nativeElement;

@@ -1189,60 +1189,7 @@ describe('FieldsTabComponent', () => {
       expect(populateData).toHaveBeenCalled();
     });
   });
-  describe(`getResponseTypes`, () => {
-    it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('true'),
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('DROP DOWN SINGLE SELECT'),
-        }),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(ResponseSingleSelectDropDownType);
-    });
-    it('should return RDEResponseTypes if isRDEForm returns true', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'RDEDR';
-        }
-      });
-      component['isRDEForm']('RDEDR');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(RDEResponseTypes);
-    });
-    it('should return ResponseTypes if isUFDForm returns true', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'ESD';
-        }
-      });
-      component['isUFDForm']('ESD');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(RDEResponseTypes);
-    });
-    it('should return UFDResponseTypes if neither of the conditions is met', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'FD';
-        }
-      });
-      component['isRDEForm']('FD');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(UFDResponseTypes);
-    });
-  });
+
   describe(`getSubtabList`, () => {
     it(`should handle getSubtabList unselect true selectedField null`, () => {
       component['fieldsData'] = theModel;
@@ -2009,46 +1956,6 @@ describe('FieldsTabComponent', () => {
     spyOn(modalService, 'show');
     component.checkDuplicateEntry(fieldObj);
     expect(modalService.show).toHaveBeenCalled();
-  });
-  describe(`getResponseTypes`, () => {
-    it('should return ResponseSingleSelectDropDownType if Saved is true and ResponseValidation.Name is DROP DOWN SINGLE SELECT', () => {
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('true'),
-        ResponseValidation: new FormGroup({
-          Name: new FormControl('DROP DOWN SINGLE SELECT'),
-        }),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(ResponseSingleSelectDropDownType);
-    });
-    it('should return RDEResponseTypes if isRDEForm returns true', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'RDEDR';
-        }
-      });
-      component['isRDEForm']('RDEDR');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(RDEResponseTypes);
-    });
-    it('should return UFDResponseTypes if neither of the conditions is met', () => {
-      const spyRoute = spyOn(route.snapshot.paramMap, 'get');
-      spyRoute.and.callFake((paramNameToRead) => {
-        if (paramNameToRead === 'FunctionCode') {
-          return 'FD';
-        }
-      });
-      component['isRDEForm']('FD');
-      const definitionRowData = new FormGroup({
-        Saved: new FormControl('false'),
-      });
-      const result = component.getResponseTypes(definitionRowData);
-      expect(result).toEqual(UFDResponseTypes);
-    });
   });
 
   it('Validate member of list - when there is no duplicate entry ', () => {

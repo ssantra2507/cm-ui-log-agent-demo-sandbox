@@ -9,7 +9,7 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { FunctionListItem } from 'projects/cm-midas-api';
+import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
@@ -66,6 +66,7 @@ export class MenuService {
 
     // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuArray.length > 0) {
+      let mnuArray = new Array<CMFunction>();
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const [index, cmFunction] of this.megaMenuArray.entries()) {
         const columns = new Array<MenuItem>();
@@ -73,9 +74,50 @@ export class MenuService {
         const i = { items: [] } as MenuItem;
         // Create Header Row
         i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items
+        // Loop cmFunction SubMenus to set remaining row items and
+        // check if user has both Entry and Inquiry access then add Entry Level Submenu as Inquiry is not needed Ref:US#627831
         for (const sub of cmFunction.SubMenus) {
-          i.items.push(this.buildMenuItem(sub, false));
+          const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
+          if (editItem) {
+            mnuArray.push(sub);
+            i.items.push(this.buildMenuItem(sub, true));
+          } else {
+            // If not Entry/Edit function, then check if Inquiry function
+            const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
+            if (viewItem) {
+              if (cmFunction?.DisplayName === 'Focus Study') {
+                // Need to process the Focus Study Functions separately:Both FEE, FPE entries have FCI as Inquiry Mode
+                if (viewItem === MidasFunctions.FCI) {
+                  const focusEntry = this.cmFunctions.getEditFromView(viewItem);
+                  if (focusEntry !== undefined && focusEntry === 'FEE,FPE' && focusEntry?.split(',')?.length > 1) {
+                    // this is Focus Patient Entry permission
+                    // Check if a corresponding Focus Entry Item already Exists in mnuArray, so no need to add Inquiry
+                    const viewEntry = mnuArray.find(
+                      (itm) => itm.FunctionCode === focusEntry?.split(',')[0]?.toString()
+                    );
+                    if (!viewEntry || viewEntry === undefined) {
+                      i.items.push(this.buildMenuItem(sub, true));
+                    }
+                  }
+                } else if (viewItem === MidasFunctions.FPRI) {
+                  const focusEntry = this.cmFunctions.getEditFromView(viewItem);
+                  if (focusEntry && focusEntry !== undefined) {
+                    const procEntry = mnuArray.find((item) => item.DisplayName === sub.DisplayName);
+                    if (!procEntry || procEntry === undefined) {
+                      i.items.push(this.buildMenuItem(sub, true));
+                    }
+                  }
+                }
+              } else {
+                // check if the Display Names match for both the Entries.
+                const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
+                if (!viewEntry || viewEntry === undefined) {
+                  // entry item exist
+                  i.items.push(this.buildMenuItem(sub, true));
+                }
+              }
+            }
+          }
         }
         // Push Items into MenuItem[] rows array
         rows.push(i);

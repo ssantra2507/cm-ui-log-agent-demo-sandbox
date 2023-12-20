@@ -19,7 +19,7 @@ enum defaultminWidth {
   SelectSingleFromLookup = 250,
   SelectMultipleFromLookup = 268,
   TextSingle = 256,
-  TimeField = 120,
+  TimeField = 135,
   WordProcessing = 300,
   YesNo = 300,
   YesNoBlank = 300,
