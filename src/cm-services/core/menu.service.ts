@@ -355,13 +355,7 @@ export class MenuService {
     this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
-  public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
-    if (event?.originalEvent) {
-      event.originalEvent.preventDefault();
-    } else {
-      event.preventDefault();
-    }
-
+  public openRemoteDataEntryLookup(cmFunction: CMFunction): void {
     const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
       {
         cmFunction,

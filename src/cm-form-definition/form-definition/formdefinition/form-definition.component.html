@@ -211,7 +211,7 @@
                       text="Apply"
                       icon="si-check-circle"
                       [disabled]="
-                        !isUserFieldDefinition &&
+                        !(functionCode === 'ESD' || functionCode === 'ESDI') &&
                         (theForm?.controls?.name?.value === '' || !theForm?.controls?.name?.valid || isDuplicateName)
                       "
                       type="button"
