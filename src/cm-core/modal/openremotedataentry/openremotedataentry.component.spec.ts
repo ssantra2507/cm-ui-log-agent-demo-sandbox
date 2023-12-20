@@ -176,9 +176,22 @@ xdescribe('RemotedataentrylookupComponent', () => {
     });
 
     it(`should call addRemoteData`, () => {
-      component.addRemoteDataEntryButton = true;
+      const mockOpenItemsService = jasmine.createSpyObj('OpenItemsService', ['navigate']);
+      const mockNavService = jasmine.createSpyObj('NavService', ['navigate']);
       component.addRemoteData();
-      expect(component.addRemoteData).toBeTruthy();
+
+      expect(openitemsService.newPageStatus).toBeTrue();
+      expect(mockNavService.navigate).toHaveBeenCalledWith(
+        component.cmFunction?.FunctionCode,
+        0,
+        0,
+        0,
+        '',
+        component.messageRef,
+        component.modalRef,
+        component.navParams,
+        0
+      );
     });
 
     it(`should call saveRemoteDataEntry`, () => {
@@ -278,32 +291,6 @@ xdescribe('RemotedataentrylookupComponent', () => {
   });
 
   xdescribe('when focus definition and on click of add button', () => {
-    it('on click of add button call addNewFocusDefinitionData method', () => {
-      component.cmFunction.FunctionCode = 'FD';
-      expect(fixture.debugElement.nativeElement.querySelector('#add_newlookup')).toBeTruthy();
-      spyOn(component, 'addNewFocusDefinitionData');
-      fixture.debugElement.nativeElement.querySelector('#add_newlookup').click();
-      fixture.detectChanges();
-      fixture.whenStable().then(() => {
-        expect(component.addNewFocusDefinitionData).toHaveBeenCalled();
-        expect(fixture.debugElement.nativeElement.querySelector('#add_newlookup')).toBeFalsy();
-      });
-    });
-    it('addNewFocusDefinitionData is called', () => {
-      component.functionCodeFocusDefinition = false;
-      expect(fixture.debugElement.nativeElement.querySelector('#fdTypeSelect')).toBeFalsy();
-      component.theForm = formBuilder.group({
-        focusDefnType: new FormControl(null),
-      });
-      component.theForm.get('focusDefnType').setValidators(Validators.required);
-      component.addNewFocusDefinitionData();
-      fixture.whenStable().then(() => {
-        expect(component.functionCodeFocusDefinition).toEqual(true);
-        expect(component.labelInfo).toEqual(constantFocusDefinition.SecondaryLabel);
-        expect(fixture.debugElement.nativeElement.querySelector('#fdTypeSelect')).toBeTruthy();
-        expect(fixture.debugElement.nativeElement.querySelector('#lookupactions_btndiv')).toBeTruthy();
-      });
-    });
     it('onclick of select dropdown but text field is empty', () => {
       component.theForm.get('rdeName').value.trim().length == 0;
       spyOn(component, 'selectFocusDefnType');
@@ -315,10 +302,10 @@ xdescribe('RemotedataentrylookupComponent', () => {
     it('onclick of select dropdown but text field is empty', () => {
       //component.theForm.get('rdeName').value.trim().length == 1;
       component.disableFocusDefnTypeList = false;
-      spyOn(component, 'selectFocusDefnType');    
+      spyOn(component, 'selectFocusDefnType');
       fixture.detectChanges();
       fixture.whenStable().then(() => {
-            expect(component.selectFocusDefnType).toHaveBeenCalled();
+        expect(component.selectFocusDefnType).toHaveBeenCalled();
       });
     });
 

@@ -55,6 +55,7 @@ export class OpenitemsService implements OnDestroy {
   /** user selected value at focus definition pop up */
   public userSelectedFocusDefTypeValue: string;
 
+  public newPageStatus: boolean;
   public rdepassSub = new Subject();
   public rdepassObs = this.rdepassSub.asObservable();
   /** Openitems Service constructor.
@@ -74,17 +75,6 @@ export class OpenitemsService implements OnDestroy {
     this.notifyPillEvent.unsubscribe();
   }
 
-  /** loadAction Setter.
-   *  @param value - string - The value to set the loadAction to
-   */
-  set loadAction(value: 'C' | '') {
-    this.pLoadAction = value;
-  }
-
-  public rdepassMethod(data) {
-    this.rdepassSub.next(data);
-  }
-
   /** loadAction Getter.
    *  Returns the action of the next loaded component and resets to empty string.
    *  Needed to prevent modals popping up when closing application.
@@ -94,6 +84,17 @@ export class OpenitemsService implements OnDestroy {
     const returnValue = this.pLoadAction;
     this.pLoadAction = '';
     return returnValue;
+  }
+
+  /** loadAction Setter.
+   *  @param value - string - The value to set the loadAction to
+   */
+  set loadAction(value: 'C' | '') {
+    this.pLoadAction = value;
+  }
+
+  public rdepassMethod(data) {
+    this.rdepassSub.next(data);
   }
 
   /** Close All Pills - unlocks all forms and re-directs user to /home

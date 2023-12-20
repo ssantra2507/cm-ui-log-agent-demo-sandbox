@@ -114,7 +114,7 @@
                     [disabled]="isEsd"
                     [readonly]="isEsd"
                     (focusout)="ValidateFormName()"
-                    (input)="onFormNameChange($event)"
+                    (input)="onFormNameChange($event) || cmTextInputVal()"
                     [maxlength]="maxcount"
                     [showMaxLengthError]="false"
                     [hasError]="theForm?.controls?.name?.errors"
@@ -131,14 +131,27 @@
                   <label class="pb-1 label-style-formdef required" *ngIf="functionCode !== 'ESD'">Type</label>
                   <div class="drop-down-align">
                     <p-dropdown
+                      #formType
                       *ngIf="functionCode !== 'ESD'"
+                      id="formType"
+                      appendTo="body"
+                      name="focusDefnType"
                       [options]="fdList"
-                      [placeholder]="this.deftype"
-                      optionLabel="focusDefnType"
-                      [showClear]="false"
-                      [disabled]="true"
+                      placeholder="Select Focus Definition Type"
+                      optionLabel="type"
+                      formControlName="focusDefnType"
+                      [disabled]="isEdit"
+                      [readonly]="disableFocusDefnTypeList || isEdit || isDuplicateName ? true : false"
+                      (click)="functionCode === 'FD' ? getFocusDefinitionType() : getRDEDefinitionType()"
+                      panelStyleClass="tabFieldsDropDown"
                     ></p-dropdown>
                   </div>
+                  <span
+                    class="text-invalid position-absolute"
+                    *ngIf="!theForm?.controls?.focusDefnType?.valid && !isEdit && functionCode !== 'ESD'"
+                  >
+                    {{ validationError(theForm?.get('focusDefnType')) }}
+                  </span>
                 </div>
                 <div class="col-2 pr-2">
                   <div class="mt-0 quick-action-menu d-flex justify-content-end pr-2">
@@ -274,14 +287,14 @@
               </div>
               <div class="mt-2">
                 <sympl-icon-button
-                  *ngIf="isRDE"
+                  *ngIf="isRDE || theForm?.controls?.focusDefnType?.value === '' ? true : false"
                   #DatabaseFileds
                   id="Databasefields"
                   icon="si-database"
                   text="Database fields"
                   size="sm"
                   type="button"
-                  [disabled]="isInquiryMode ? true : false"
+                  [disabled]="isInquiryMode || theForm?.controls?.focusDefnType?.value === '' ? true : false"
                 >
                 </sympl-icon-button>
               </div>

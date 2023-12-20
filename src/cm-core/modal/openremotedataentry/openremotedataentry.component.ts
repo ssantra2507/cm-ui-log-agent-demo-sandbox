@@ -15,7 +15,6 @@ import { Router } from '@angular/router';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { FocusDefnType } from 'projects/cm-midas-api/model/focusDefnType';
 import { take } from 'rxjs/operators';
 import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { AccessLogService } from 'src/cm-services/public-api';
@@ -272,19 +271,14 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   }
   /**Add new data */
   public addRemoteData(): void {
-    this.theForm.get('rdeSearch').setValue('');
-    this.addRemoteDataEntryButton = true;
-    this.tooltip.hide();
-    this.remoteDataName = '';
-    this.modalRef.hide();
-    this.openitemsService.rdepassMethod(true);
+    this.openitemsService.newPageStatus = true;
     this.nv.navigate(this.cmFunction?.FunctionCode, 0, 0, 0, '', this.messageRef, this.modalRef, this.navParams, 0);
   }
 
   /**Save the data */
   public saveRemoteDataEntry(): void {
     this.openitemsService.userSelectedValue = this.theForm?.value?.rdeName;
-   // this.openitemsService.rdepassMethod(true);
+    // this.openitemsService.rdepassMethod(true);
     this.openitemsService.userSelectedFocusDefTypeValue = this.theForm?.value?.focusDefnType;
     this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(
       (responce) => {
@@ -360,14 +354,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('');
   }
-  /** Adding list of focus definition types to a variable to select */
-  private getFocusDefinitionType() {
-    const FDOptions = new Array();
-    FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
-    FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
-    FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
-    this.fdList = [...FDOptions];
-  }
   /** accessing cm-text element to detect any value is present in input field. such that to enable the select field to choose type of focus definition */
   cmTextInputVal() {
     this.cmTextCleared();
@@ -376,10 +362,10 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.theForm.get('rdeName').value.trim().length > 0
       ? (this.disableFocusDefnTypeList = false)
-      : ((this.disableFocusDefnTypeList = true),
-        this.theForm.patchValue({
-          focusDefnType: null,
-        }));
+      : (this.disableFocusDefnTypeList = true),
+      this.theForm.patchValue({
+        focusDefnType: null,
+      });
   }
   selectFocusDefnType() {
     if (this.theForm.get('rdeName').value.trim().length === 0 && this.disableFocusDefnTypeList === true) {
@@ -486,13 +472,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     /* The below line of code is added to the userFocusPermissions which is a FilterParameter to the Focus
        Dictionary FocusCriteriaDefn_27.This will filter out the Focus lookups by User Security permissions */
     this.userFocusPermissions = `${this.userFocusPermissions}^${user.OID}`;
-  }
-  addNewFocusDefinitionData() {
-    this.labelInfo = constantFocusDefinition.SecondaryLabel;
-    this.getFocusDefinitionType();
-    // applying validators.required method to focusDefnType control when cmFunction.functionCode === MidasFunctions.FD
-    this.theForm.get('focusDefnType').setValidators(Validators.required);
-    this.functionCodeFocusDefinition = true;
   }
   closeAccessLog() {
     this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.cmFunction?.FunctionCode);
