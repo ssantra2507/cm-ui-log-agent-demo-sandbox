@@ -427,6 +427,12 @@ export interface DictionaryObject {
   DisplayValue?: string;
 }
 
+export interface ResponseTypeObjectAPI {
+  OID?: number;
+  Description?: string;
+  Code?: string;
+  DisplayValue?: string;
+}
 export interface ResponseTypeObject {
   index: string;
   responseType: string;

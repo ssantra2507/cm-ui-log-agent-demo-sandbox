@@ -7,14 +7,19 @@ import {
   FocusCriteriaDefnCheckName,
   RDEParameters,
   MidasFunctions,
+  DictLookupResults,
+  DictFilter,
+  DictLookupParameters,
+  CoreService,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, Subject } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import {
   ExcludeGridFromListedResponseType,
   ExcludeList,
+  ResponseTypeObject,
+  ResponseTypeObjectAPI,
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
-  ResponseTypeObject,
 } from 'src/cm-model/form-definition';
 
 @Injectable({
@@ -29,6 +34,7 @@ export class FormDefinitionService {
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
   public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
+  public ResponseTypeob = new Subject();
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
@@ -38,7 +44,11 @@ export class FormDefinitionService {
   formDefinitionType: string = '';
   updateReponseType$ = this.updateReponseType.asObservable();
 
-  constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
+  constructor(
+    private rdeDefinitionService: RDEService,
+    private focusService: FocusService,
+    public coreservice: CoreService
+  ) {}
 
   /** Verifies the given Name is not already in use. Returns 1 if it is, 0 if not, in result object.
    * @param formName The form name to search on
@@ -60,6 +70,62 @@ export class FormDefinitionService {
    */
   public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
     return this.focusService.getUserFormDefinition(focusOID);
+  }
+
+  public ResponseType(functionCode): Observable<ResponseTypeObjectAPI> {
+    let code: MidasFunctions;
+    let single = 'Single';
+    let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
+    code =
+      functionCode === MidasFunctions.RDEDP ||
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE
+        ? MidasFunctions.RDEDP
+        : MidasFunctions.FD;
+
+    if (!responseType[code]) {
+      const apiCalls$ = forkJoin([this.getResponseType(functionCode), this.getResponseType(single)]);
+      firstValueFrom(apiCalls$).then(([response1, response2]) => {
+        responseType[code] = response1?.Results?.Dict;
+        responseType[single] = response2?.Results?.Dict;
+        sessionStorage.setItem('responseType', JSON.stringify(responseType));
+        this.ResponseTypeob.next(responseType);
+      });
+    }
+    return this.ResponseTypeob?.asObservable();
+  }
+  /**
+   * getResponseType this method is to get form details based on form id
+   * @param functionCode  form Function code
+   * @returns  Response type object
+   */
+  public getResponseType(functionCode): Observable<DictLookupResults> {
+    let filterValue: DictFilter;
+
+    filterValue =
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP
+        ? 'FocusDefnLabelTypes'
+        : functionCode === 'Single'
+        ? 'FocusDefnSingleTypes'
+        : 'FocusDefnFocusTypes';
+
+    const modalStructure: DictLookupParameters = {
+      DictNum: 'CriteriaRespValid_94',
+      MaxToReturn: 10000,
+      PageSize: 500,
+      DisplayFields: 'DefaultValue',
+      Filter: filterValue, // Assign the value of filter based on the condition
+      FilterParameter: '',
+      Fetch: 'DefaultValue',
+      FunctionCode: functionCode,
+      IndexExactMatch: 'DefaultValue',
+      SearchIndices: 'DefaultValue',
+      ShowDeactivatedTerms: false,
+      SortColumnDirection: 'Descending',
+    };
+    return this.coreservice.dictionaryLookup(modalStructure);
   }
 
   /**  Service to get form module global options
