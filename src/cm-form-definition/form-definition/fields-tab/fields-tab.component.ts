@@ -16,7 +16,7 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   UFDResponseTypes,
@@ -81,7 +81,7 @@ export class FieldsTabComponent
   protected selectedIndex: number;
   protected duplicateWarningRef;
   protected isTabDevice: boolean = false;
-  private FunctionCode: string;
+  public FunctionCode: string;
 
   protected RDEResponseTypesDrop = RDEResponseTypes;
   protected reseponseTypesDrop = UFDResponseTypes;
@@ -98,11 +98,16 @@ export class FieldsTabComponent
   protected responseObj;
   protected disableTooltipStatus: boolean = true;
   public rowBasedContextList: Array<{}> = []; // This will hold conext menu items list based on row
-  private selectedRowIds = []; // This array hold the previously selected rows index
+  private selectedRowIds = []; // This array hold the previously selected rows index  responseTypeObject: object;
+  public responseTypeObject: object;
+  public FDresponse = [];
+  public RDEresponse = [];
+  public Singleresponse = [];
+
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
-    private formDefinitionService: FormDefinitionService,
+    public formDefinitionService: FormDefinitionService,
     protected route: ActivatedRoute,
     private fieldTabService: FieldTabService,
     private rdeService: RdeService,
@@ -119,7 +124,7 @@ export class FieldsTabComponent
     }
 
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
-
+    this.SetResponseType();
     this.isRDE =
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
@@ -180,8 +185,42 @@ export class FieldsTabComponent
       }
   }
 
+  /**
+   * This method is used to get the Memeber of from API of not there in Session Storage and Store it in Variable,
+   * if there in session storage set Value from Session Storage
+   */
+  SetResponseType() {
+    if (this.FunctionCode !== undefined) {
+      let code: MidasFunctions;
+      let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
+      code =
+        this.FunctionCode === MidasFunctions.RDEDP ||
+        this.FunctionCode === MidasFunctions.RDEDR ||
+        this.FunctionCode === MidasFunctions.RDEEHE
+          ? MidasFunctions.RDEDP
+          : MidasFunctions.FD;
+
+      if (!responseType[code]) {
+        this.subSink.sink = this.formDefinitionService?.ResponseType(this.FunctionCode)?.subscribe((response) => {
+          this.setMemberofResponse(code, response);
+        });
+      } else {
+        this.setMemberofResponse(code, responseType);
+      }
+    }
+  }
   ngOnDestroy(): void {
     this.subSink?.unsubscribe();
+  }
+
+  setMemberofResponse(code, responseType) {
+    let singleOB = 'Single';
+    this.Singleresponse = responseType[singleOB];
+    if (code === MidasFunctions.RDEDP) {
+      this.RDEresponse = responseType[MidasFunctions.RDEDP];
+    } else {
+      this.FDresponse = responseType[MidasFunctions.FD];
+    }
   }
 
   cloneRow(rowIndex, definitionGridData) {
@@ -766,6 +805,22 @@ export class FieldsTabComponent
    */
   responseTypeChange(selectedRowData, rowIndex) {
     let excludeFromNew = false;
+    const searchValue = selectedRowData.get('ResponseValidation')?.get('Name')?.value; // Value to search for
+
+    const isSingleSelect =
+      selectedRowData.get('ResponseValidation')?.get('Name')?.value === 'SELECT SINGLE' ||
+      selectedRowData.get('ResponseValidation')?.get('Name')?.value === 'DROP DOWN SINGLE SELECT';
+
+    const foundObject = isSingleSelect
+      ? this.Singleresponse.filter((obj) => obj?.DisplayValue === searchValue)
+      : this.FunctionCode === MidasFunctions.RDEDP ||
+        this.FunctionCode === MidasFunctions.RDEEHE ||
+        this.FunctionCode === MidasFunctions.RDEDR
+      ? this.RDEresponse.filter((obj) => obj?.DisplayValue === searchValue)
+      : this.FDresponse.filter((obj) => obj?.DisplayValue === searchValue);
+
+    selectedRowData.get('ResponseValidation')?.patchValue(foundObject[0]);
+
     if (selectedRowData?.get('Criteria')?.value !== '') {
       this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
     }
@@ -1066,8 +1121,9 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
     this.isEdited(selectedField);
-    this.fieldsTab?.getRawValue()?.forEach((data) => {
+    this.fieldsTab?.getRawValue()?.forEach((data, index) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
+        selectedField.get('MemberOf')?.get('OID').patchValue(index);
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
           const message =
