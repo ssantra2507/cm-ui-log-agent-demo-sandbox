@@ -75,6 +75,21 @@ export class FieldTabService {
       FieldHeight: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
       }),
+      LineColor: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LineWidth: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LineAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
     });
   }
 
