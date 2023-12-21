@@ -73,10 +73,6 @@
   bottom: 4.5%;
 }
 
-.breadcrumb-wrapper {
-  padding-left: 0px !important;
-}
-
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
@@ -272,7 +268,8 @@ input[type='checkbox'] {
   justify-content: center;
 }
 .ipad-form-definition-container-padding {
-  padding: 0px 8px 0px 20px;
+  margin: 0 auto;
+  padding: 0;
 }
 
 .content-wrapper-sidebar-open-form-definition {
