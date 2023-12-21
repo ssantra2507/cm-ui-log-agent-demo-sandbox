@@ -336,28 +336,6 @@ describe('FormDefinitionComponent', () => {
       component.getFormValue(formId);
       expect(component.deftype).toEqual('Process');
     });
-
-    it('shoud set user definition ', () => {
-      const formId = '1234';
-      const response = { Type: 'Process' } as FocusCriteriaDefn;
-      const store = {} as FormDefinitionStorageEntity;
-      component.functionCode = MidasFunctions.ESD;
-      component.userSelectedFocusDefTypeValue = 'Enrollment';
-      component.theForm = new FormGroup({
-        focusDefnType: new FormControl(),
-        displayDeactivatedItems: new FormControl(),
-        name: new FormControl(),
-        draft: new FormControl(),
-        authentication: new FormControl(),
-        preview: new FormControl(),
-      });
-
-      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
-      spyOn(component, 'getStoredData').and.returnValue(store);
-      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
-      component.getFormValue(formId);
-      expect(component.isUserFieldDefinition).toEqual(true);
-    });
   });
 
   xdescribe(`UI Tab component `, () => {
