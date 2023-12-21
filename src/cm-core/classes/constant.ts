@@ -1,5 +1,3 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
-
 /** constants for RDE module */
 export class constantRDE {
   static riskRDE = 'Risk Remote Data Entry Definition';
@@ -121,11 +119,6 @@ export class constantSubTabs {
   static set = 'SET';
 }
 
-export const riskDefinition = {
-  Risk: MidasFunctions.RDEDR,
-  Patient: MidasFunctions.RDEDP,
-  Employee: MidasFunctions.RDEEHE,
-};
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
 }
