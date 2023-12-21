@@ -37,7 +37,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   @ViewChild('rdedAdd', { static: false }) public tooltip: TooltipDirective;
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
-
   /** RDE lookup Entry Form */
   theForm = this.getDefaultRdeLookupForm();
   /** object containing message panel */
@@ -84,7 +83,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   focusType = '';
   // holds either true or flase when cmfunction.FunctionCode == 'FD'
   functionCodeFocusDefinition: boolean = false;
-  parentMessage: boolean = true;
   //holds the text of label(beside name/focus on ui)
   labelInfoToolTip: string = '';
   // holds the label name of text filed
@@ -278,7 +276,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   /**Save the data */
   public saveRemoteDataEntry(): void {
     this.openitemsService.userSelectedValue = this.theForm?.value?.rdeName;
-    // this.openitemsService.rdepassMethod(true);
     this.openitemsService.userSelectedFocusDefTypeValue = this.theForm?.value?.focusDefnType;
     this.subSink.sink = this.rdeDefinitionService.isRdeFormExist(this.theForm.value.rdeName).subscribe(
       (responce) => {

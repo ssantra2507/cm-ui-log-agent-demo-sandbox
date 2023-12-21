@@ -8,7 +8,6 @@ import {
   ElementRef,
   Renderer2,
   AfterViewChecked,
-  Input,
 } from '@angular/core';
 import { delay, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -51,7 +50,6 @@ import {
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
-import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 
@@ -132,14 +130,10 @@ export class FormDefinitionComponent
   maxcount: number = 35;
   @ViewChild('headerheight', { static: true }) myElementRef: ElementRef;
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
-  @ViewChild(RemoteDataentryLookupComponent, { static: true })
-  RemoteDataentryLookupComponent: RemoteDataentryLookupComponent;
-  @Input() childMessage: boolean = false;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public formnamelocal: string = '';
   disableFocusDefnTypeList: boolean = true;
-  showButton: boolean = true;
   public NewformsActivate: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
