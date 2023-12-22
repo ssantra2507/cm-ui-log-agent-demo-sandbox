@@ -65,6 +65,9 @@ export class MenuService {
     ];
 
     // Add MenuItems as needed for MegaMenu structure
+    if (this.megaMenuArray.length === 0) {
+      megaMenuItems = [];
+    }
     if (this.megaMenuArray.length > 0) {
       let mnuArray = new Array<CMFunction>();
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
@@ -157,6 +160,9 @@ export class MenuService {
         items: [],
       },
     ];
+    if (this.megaMenuSMArray.length === 0) {
+      megaMenuItems = [];
+    }
 
     // Add MenuItems as needed for MegaMenu structure
     if (this.megaMenuSMArray.length > 0) {
