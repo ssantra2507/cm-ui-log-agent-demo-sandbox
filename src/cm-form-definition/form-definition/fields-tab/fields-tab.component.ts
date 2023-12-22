@@ -936,6 +936,13 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
   }
 
+  private fieldsDisabilityCheck(fieldData) {
+    return (fieldData?.get('Readonly')?.value ||
+      this.isInquiryMode ||
+      fieldData?.value?.SystemField ||
+      this.fieldFacilityCheckForRDE(fieldData)) as boolean;
+  }
+
   /**
    *
    * @param fieldData - Completed selected field object
@@ -944,15 +951,13 @@ export class FieldsTabComponent
   isResponseTypeDisabled(fieldData): boolean {
     let isResponseDisable: boolean = false;
     isResponseDisable =
-      fieldData?.get('Readonly')?.value ||
-      this.isInquiryMode ||
-      fieldData?.value?.SystemField ||
+      this.fieldsDisabilityCheck(fieldData) ||
       (fieldData?.get('LocationToStore')?.value &&
         !this.formDefinitionService?.checkValidity(
           fieldData?.get('ResponseValidation')?.get('Name')?.value,
           'ExcludeFromActiveResponseType'
-        )) ||
-      this.fieldFacilityCheckForRDE(fieldData);
+        ));
+
     return isResponseDisable;
     /**To DO
      * Implement all coumn based read only rules here
@@ -1032,13 +1037,7 @@ export class FieldsTabComponent
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
-    let isActiveDisable: boolean = false;
-    isActiveDisable =
-      this.isInquiryMode ||
-      fieldRowData?.value?.SystemField ||
-      this.checkRDEDBFormFields(fieldRowData) ||
-      this.fieldFacilityCheckForRDE(fieldRowData);
-    return isActiveDisable;
+    return this.fieldsDisabilityCheck(fieldRowData);
   }
 
   private checkRDEDBFormFields(rowData): boolean {
