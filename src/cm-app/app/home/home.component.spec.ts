@@ -360,11 +360,11 @@ describe('HomeComponent', () => {
 
   describe('homeComponent styles',()=>{
     const rgbCodeToHex = (rbgColorFormat) => `#${rbgColorFormat.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/).slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('')}`;
-    it('cardLayout card-area',()=>{
-      const el = fixture?.debugElement?.query(By.css('.card-area'))?.nativeElement;
+    it('cardLayout message-rssfeeds-outerlayout',()=>{
+      const el = fixture?.debugElement?.query(By.css('.message-rssfeeds-outerlayout'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
       expect([accessProperties?.padding])
-        .toEqual([ "0px 32px 0px 40px"]);
+        .toEqual([ "0px 56px"]);
     });
     it('cardLayout card',()=>{
       const el = fixture?.debugElement?.query(By.css('.card'))?.nativeElement;

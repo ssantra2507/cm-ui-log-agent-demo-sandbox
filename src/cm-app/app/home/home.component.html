@@ -1,6 +1,6 @@
-<div class="home-container">
+<div class="home-container message-rssfeeds-outerlayout">
   <div class="row card-area">
-    <div class="full-height messages" id="MessagePanel" [ngClass]="showRSS ? 'col-lg-6 h-md-50' : 'col-lg-12'">
+    <div class="full-height messages" id="MessagePanel" [ngClass]="showRSS ? 'col-lg-6 h-md-50 pe-2' : 'col-lg-12 pe-0'">
       <div class="card">
         <div class="card-body my-1">
           <div class="card-title">
@@ -30,7 +30,7 @@
         </div>
       </div>
     </div>
-    <div class="col-lg-6 full-height rss h-md-50" id="RSSPanel" [hidden]="!showRSS">
+    <div class="col-lg-6 full-height rss h-md-50 ps-2" id="RSSPanel" [hidden]="!showRSS">
       <div class="card msg-box-left-padding full-height">
         <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
       </div>
