@@ -1,5 +1,6 @@
 // Import Color Variables
 @import '../../../variables.scss';
+@import 'src/cm-app/commonmixins';
 
 .patient-header-label {
   white-space: nowrap;
@@ -8,17 +9,15 @@
 }
 
 .patient-header-data {
-  white-space: nowrap;
-  text-overflow: ellipsis !important;
-  overflow: hidden;
+  @extend .patient-header-label;
+  &:hover {
+    text-overflow: clip;
+    word-break: break-all;
+  }
 }
 
 .tooltip {
   display: contents !important;
-}
-.patient-header-data:hover {
-  text-overflow: clip;
-  word-break: break-all;
 }
 .ellipsis {
   width: 100px;
@@ -26,12 +25,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pt-header-expanded {
-  height: 82px;
-}
 
-.pt-header-collapsed {
-  height: 33px;
+.patientheader {
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .clip {
@@ -54,10 +50,6 @@
   font-style: normal;
 }
 
-.pt-fulldata-popover {
-  width: 400px;
-}
-
 .disabled-button {
   background-color: $greyback;
   color: #555b5a;
@@ -75,67 +67,30 @@
   display: table-cell;
 }
 
-.pt-header-divider-line {
-  color: $disabledgrey;
-}
-
-.pt-label-truncate {
-  white-space: nowrap;
-  text-overflow: ellipsis !important;
-  display: inline-block;
-  overflow: hidden;
-}
-
-// Medium devices (tablets, 768px and up)
-@media (min-width: 768px) {
-  button[name='PE'] {
-    width: 24px;
-    height: 24px;
-    font-size: 12px;
-    text-align: center;
-    margin-left: -8px;
-    padding: 0px;
-  }
-
-  .col-sm-1,
-  .col-sm-2,
-  .col-sm-3,
-  .col-sm-4,
-  .col-sm-5,
-  .col-sm-6,
-  .col-sm-7,
-  .col-sm-8,
-  .col-sm-9,
-  .col-sm-10,
-  .col-sm-12 {
-    padding: 0;
-  }
-}
-
-@media (min-width: 992px) {
-  button[name='PE'] {
-    width: 24px;
-    height: 24px;
-    font-size: 12px;
-    text-align: center;
-    padding: 0px;
-  }
-
-  .col-sm-1,
-  .col-sm-2,
-  .col-sm-3,
-  .col-sm-4,
-  .col-sm-5,
-  .col-sm-6,
-  .col-sm-7,
-  .col-sm-8,
-  .col-sm-9,
-  .col-sm-10,
-  .col-sm-12 {
-    padding: 0;
-  }
+button[name='PE'] {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  text-align: center;
+  padding: 0px;
 }
 
 .tbl-col-max-width {
   max-width: 160px;
+}
+
+.pt-name {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
+}
+
+.pt-main-details {
+  @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+
+.pt-details {
+  @include typography-content('bodysm');
+}
+
+.pt-content {
+  @include typography-content('bodymd')
 }

@@ -793,9 +793,6 @@ input::-ms-clear {
 }
 
 // form layout styles
-.main-content-pt-header-expanded {
-  height: calc(100vh - 215px);
-}
 .main-content-pt-header-expanded-without-patient {
   height: calc(100vh - 28.43rem);
 }
@@ -804,16 +801,16 @@ input::-ms-clear {
   height: calc(100vh - 31.56rem);
 }
 
-.main-content-pt-header-collapsed {
-  height: calc(100vh - 166px);
-}
-
 .form-section-nonmodal {
-  height: calc(100vh - 293px);
+  height: calc(100vh - 312px);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 340px);
+  height: calc(100vh - 410px);
+}
+
+.form-section-nonmodal-expanded-patient {
+  height: calc(100vh - 350px);
 }
 
 .form-section-admin {
@@ -1234,6 +1231,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 .lower-button-bar {
   position: absolute;
+  bottom: 5%;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
