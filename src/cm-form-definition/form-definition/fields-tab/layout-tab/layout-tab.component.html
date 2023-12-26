@@ -137,8 +137,8 @@
               </span>
             </div>
           </div>
-          <div *ngIf="layoutColRow2 === 'FieldHeight'">
-            <div *ngIf="fieldsToShow.fieldHeight" class="col-sm-4">
+          <div *ngIf="layoutColRow2 === 'FieldHeight'" class="col-sm-4">
+            <div *ngIf="fieldsToShow.fieldHeight">
               <span *ngIf="definitionGridData?.get('FieldHeight')?.invalid" class="d-block hasTexError text-invalid">
                 {{ validationError(definitionGridData?.get('FieldHeight'), '') }}
               </span>

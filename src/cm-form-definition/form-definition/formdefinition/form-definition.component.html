@@ -9,69 +9,58 @@
   class="bg-alloy"
 >
   <div
-    class="row container-fluid ipad-form-definition-container-padding"
+    class="row container-fluid ipad-form-definition-container-padding col-lg-11 col-md-11 col-sm-11 col-xs-11"
     [ngClass]="{
       'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
     }"
   >
-    <div class="col d-xs-none d-sm-flex d-md-flex"></div>
-    <div class="col-lg-11 col-md-11 col-sm-11 col-xs-11 pt-3 pb-3 breadcrumb-wrapper">
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 pt-3 pb-3 pl-0">
       <cm-app-bread-crumb [breadCrumbData]="breadCrumbValues"></cm-app-bread-crumb>
     </div>
-    <div class="col d-xs-none d-sm-flex d-md-flex"></div>
-  </div>
 
-  <div class="d-flex flex-column main-content-body-height">
-    <div class="flex-grow-1 d-flex flex-column h-100">
-      <!-- main form pane -->
+    <div class="d-flex flex-column main-content-body-height col-lg-12 col-md-12 col-sm-12 col-xs-12 pl-0">
+      <div class="flex-grow-1 d-flex flex-column h-100">
+        <!-- main form pane -->
 
-      <div
-        #mainform
-        class="row container-fluid ipad-form-definition-container-padding form-background form-overview-card patient-relations-form"
-        [ngClass]="{
-          'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
-        }"
-      >
-        <div class="col d-xs-none d-sm-flex d-md-flex"></div>
         <div
-          #headerheight
-          class="col-lg-11 col-md-11 col-sm-11 col-xs-11 bg-white form-area p-3 border-radius-4 border"
+          class="row container-fluid ipad-form-definition-container-padding form-background form-overview-card patient-relations-form"
+          [ngClass]="{
+            'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
+          }"
         >
-          <div id="readBInfo" *ngIf="!isEditBInfo">
-            <div class="col-lg-12 p-relative">
-              <div class="row">
-                <div class="col-9">
-                  <div class="row">
-                    <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
-                      {{ name }}
-                    </div>
-                    <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">|</div>
-                    <div
-                      class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
-                      *ngIf="functionCode !== 'ESD'"
-                    >
-                      {{ deftype }}
-                    </div>
-                    <div class="col-auto">
-                      <div class="row row-cols-4 pt-1">
-                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
-                          Draft
-                        </div>
-                        <div
-                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                          *ngIf="authentication"
-                        >
-                          Authentication
-                        </div>
-                        <div
-                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                          *ngIf="displayDeactivatedItems"
-                        >
-                          Display deactivated items
-                        </div>
-                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="preview">
-                          Disable rules in preview
-                        </div>
+          <div
+            #headerheight
+            class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
+          >
+            <div id="readBInfo" *ngIf="!isEditBInfo">
+              <div class="col-lg-12 p-relative row">
+                <div class="col-9 row">
+                  <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
+                    {{ name }}
+                  </div>
+                  <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">|</div>
+                  <div class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0" *ngIf="functionCode !== 'ESD'">
+                    {{ deftype }}
+                  </div>
+                  <div class="col-auto">
+                    <div class="row row-cols-4 pt-1">
+                      <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
+                        Draft
+                      </div>
+                      <div
+                        class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                        *ngIf="authentication"
+                      >
+                        Authentication
+                      </div>
+                      <div
+                        class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                        *ngIf="displayDeactivatedItems"
+                      >
+                        Display deactivated items
+                      </div>
+                      <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="preview">
+                        Disable rules in preview
                       </div>
                     </div>
                   </div>
@@ -409,230 +398,234 @@
             </div>
           </div>
 
-          <div
-            #minviewpanel
-            id="minviewpanel-div"
-            [ngClass]="{
-              'd-none': screenMode !== 'expandFeild',
-              'col-lg-1 width-5 ls-hide': screenMode === 'expandFeild' && !isTabDevice,
-              'hide-tab': screenMode !== 'expandFeild'
-            }"
-            class="col-lg-1 bg-white form-area p-relative preview-Panel-bl"
-          >
-            <div class="row h-100 ml-auto mr-auto">
-              <div class="sympalloy-preview-icon">
-                <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandPreview')">
-                  <sympl-icon-button
-                    icon="si-maximize-2"
-                    class="preview-expand-icon"
-                    text="Expand"
-                    size="sm"
-                    type="button"
-                    disabled="false"
-                    (click)="toggleMinMax('Preview')"
-                  >
-                  </sympl-icon-button>
-                </div>
-                <div class="mt-2" *ngIf="isTabDevice">
-                  <sympl-icon-button
-                    icon="si-text-cursor-input"
-                    text="Fields"
-                    size="sm"
-                    type="button"
-                    disabled="false"
-                    (click)="tabView($event)"
-                  >
-                  </sympl-icon-button>
-                </div>
-              </div>
-              <div
-                class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
-              >
-                <div class="position-relative verticaltext_content preview-text text-end mr-auto ml-auto">Preview</div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            #minformpanel
-            id="minformpanel-div"
-            [ngClass]="{
-              'd-none': screenMode !== 'expandPreview',
-              'col-lg-1 width-5': screenMode === 'expandPreview' && !isTabDevice,
-              'hide-tab': screenMode !== 'expandPreview'
-            }"
-            class="col-lg-1 bg-white form-area p-relative form-Panel-br"
-          >
-            <div class="row h-100 ml-auto mr-auto">
-              <div class="sympalloy-preview-icon">
-                <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandFeild')">
-                  <sympl-icon-button
-                    icon="si-maximize-2"
-                    class="preview-expand-icon"
-                    text="Expand"
-                    size="sm"
-                    type="button"
-                    disabled="false"
-                    (click)="toggleMinMax('Feild')"
-                  >
-                  </sympl-icon-button>
-                </div>
-                <div class="mt-2" *ngIf="isTabDevice">
-                  <sympl-icon-button
-                    icon="si-eye"
-                    text="Preview"
-                    size="sm"
-                    type="button"
-                    disabled="false"
-                    (click)="tabView($event)"
-                  >
-                  </sympl-icon-button>
-                </div>
-              </div>
-              <div
-                class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
-              >
-                <div class="position-relative verticaltext_content preview-text text-end mr-auto ml-auto">
-                  Form Designer
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div
-            #viewpanel
-            id="form-def-viewpanel"
-            class="bg-white form-area p-relative h-100"
-            [ngClass]="{
-              'd-none': screenMode !== 'default' && screenMode !== 'expandPreview' && screenMode !== 'iPadPreview',
-              'col-lg-12 expanded width-95': screenMode === 'expandPreview' && !isTabDevice,
-              'col-lg-6 col-md-12 col-sm-12': screenMode === 'default',
-              'col-lg-12 col-md-12 col-sm-12 ': screenMode === 'iPadPreview',
-              'hide-tab': screenMode === 'default'
-            }"
-            [formGroup]="previewScreen"
-          >
-            <div class="d-flex form-def-view-Panel ps-2 pb-1 preview-header-height">
-              <div
-                *ngIf="isFD"
-                class="col-lg-2 col-sm-3 col-md-3 me-3 ms-sm-3 ms-md-3 ms-lg-1"
-                [ngClass]="{
-                  'col-lg-2': screenMode === 'iPadDefault',
-                  'col-lg-3': screenMode !== 'iPadDefault'
-                }"
-              >
-                <label class="label-style-formdef">Date</label>
-                <cm-date
-                  formControlName="reviewDate"
-                  name="reviewDate"
-                  class="align-fix-date"
-                  [placeholder]="'MM/DD/YYYY'"
-                ></cm-date>
-                <div
-                  *ngIf="hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched"
-                  class="text-invalid ipad-ml-3"
-                >
-                  {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
-                </div>
-              </div>
-              <div
-                *ngIf="isFD"
-                class="col-lg-2 col-sm-3 col-md-3"
-                [ngClass]="{
-                  'col-lg-2': screenMode === 'iPadDefault',
-                  'col-lg-3': screenMode !== 'iPadDefault'
-                }"
-              >
-                <label class="label-style-formdef">Focus ID</label>
-                <div>
-                  <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
-                </div>
-              </div>
-              <div class="col-lg-2 col-sm-3 col-md-3 p-2">
-                <div class="sympalloy-icon">
-                  <div *ngIf="!isTabDevice" class="mt-2">
-                    <sympl-icon-button icon="si-refresh-ccw " text="Refresh" size="sm" type="button" disabled="false">
-                    </sympl-icon-button>
-                  </div>
-                  <div
-                    *ngIf="!isTabDevice"
-                    class="mt-2"
-                    (click)="
-                      togglePanel(
-                        isTabDevice
-                          ? screenMode === 'iPadPreview'
-                            ? 'iPadDefault'
-                            : 'iPadPreview'
-                          : screenMode === 'expandPreview'
-                          ? 'default'
-                          : 'expandPreview'
-                      )
-                    "
-                  >
+            <div
+              #minviewpanel
+              id="minviewpanel-div"
+              [ngClass]="{
+                'd-none': screenMode !== 'expandFeild',
+                'col-lg-1 width-5 ls-hide': screenMode === 'expandFeild' && !isTabDevice,
+                'hide-tab': screenMode !== 'expandFeild'
+              }"
+              class="col-lg-1 bg-white form-area p-relative preview-Panel-bl"
+            >
+              <div class="row h-100 ml-auto mr-auto">
+                <div class="sympalloy-preview-icon">
+                  <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandPreview')">
                     <sympl-icon-button
-                      *ngIf="isViewPanelMaximize"
                       icon="si-maximize-2"
+                      class="preview-expand-icon"
                       text="Expand"
                       size="sm"
                       type="button"
                       disabled="false"
-                      (click)="isViewPanelMaximize = !isViewPanelMaximize"
-                    >
-                    </sympl-icon-button>
-                    <sympl-icon-button
-                      *ngIf="!isViewPanelMaximize"
-                      icon="si-minimize-2 "
-                      text="Collapse"
-                      size="sm"
-                      type="button"
-                      disabled="false"
-                      (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                      (click)="toggleMinMax('Preview')"
                     >
                     </sympl-icon-button>
                   </div>
-                  <div
-                    class="mt-2"
-                    *ngIf="isTabDevice"
-                    (click)="
-                      togglePanel(
-                        isTabDevice
-                          ? screenMode === 'iPadPreview'
-                            ? 'iPadDefault'
-                            : 'iPadPreview'
-                          : screenMode === 'expandPreview'
-                          ? 'default'
-                          : 'expandPreview'
-                      )
-                    "
-                  >
+                  <div class="mt-2" *ngIf="isTabDevice">
                     <sympl-icon-button
                       icon="si-text-cursor-input"
                       text="Fields"
                       size="sm"
                       type="button"
                       disabled="false"
-                      (click)="
-                        tabView(
-                          $event,
-                          screenMode === 'iPadPreview'
-                            ? 'iPadDefault'
-                            : screenMode === 'iPadDefault'
-                            ? 'iPadPreview'
-                            : 'iPadPreview'
-                        )
-                      "
-                    ></sympl-icon-button>
+                      (click)="tabView($event)"
+                    >
+                    </sympl-icon-button>
+                  </div>
+                </div>
+                <div
+                  class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
+                >
+                  <div class="position-relative verticaltext_content preview-text text-end mr-auto ml-auto">
+                    Preview
                   </div>
                 </div>
               </div>
             </div>
-            <div class="row pt-2 m-1 pl-2">
-              <cm-app-preview-screen></cm-app-preview-screen>
+
+            <div
+              #minformpanel
+              id="minformpanel-div"
+              [ngClass]="{
+                'd-none': screenMode !== 'expandPreview',
+                'col-lg-1 width-5': screenMode === 'expandPreview' && !isTabDevice,
+                'hide-tab': screenMode !== 'expandPreview'
+              }"
+              class="col-lg-1 bg-white form-area p-relative form-Panel-br"
+            >
+              <div class="row h-100 ml-auto mr-auto">
+                <div class="sympalloy-preview-icon">
+                  <div *ngIf="!isTabDevice" class="mt-2" (click)="togglePanel('expandFeild')">
+                    <sympl-icon-button
+                      icon="si-maximize-2"
+                      class="preview-expand-icon"
+                      text="Expand"
+                      size="sm"
+                      type="button"
+                      disabled="false"
+                      (click)="toggleMinMax('Feild')"
+                    >
+                    </sympl-icon-button>
+                  </div>
+                  <div class="mt-2" *ngIf="isTabDevice">
+                    <sympl-icon-button
+                      icon="si-eye"
+                      text="Preview"
+                      size="sm"
+                      type="button"
+                      disabled="false"
+                      (click)="tabView($event)"
+                    >
+                    </sympl-icon-button>
+                  </div>
+                </div>
+                <div
+                  class="position-relative preview-enabler-sm-device ml-auto mr-auto h-100 mt-3 designer-preview-content"
+                >
+                  <div class="position-relative verticaltext_content preview-text text-end mr-auto ml-auto">
+                    Form Designer
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              #viewpanel
+              id="form-def-viewpanel"
+              class="bg-white form-area p-relative h-100"
+              [ngClass]="{
+                'd-none': screenMode !== 'default' && screenMode !== 'expandPreview' && screenMode !== 'iPadPreview',
+                'col-lg-12 expanded width-95': screenMode === 'expandPreview' && !isTabDevice,
+                'col-lg-6 col-md-12 col-sm-12': screenMode === 'default',
+                'col-lg-12 col-md-12 col-sm-12 ': screenMode === 'iPadPreview',
+                'hide-tab': screenMode === 'default'
+              }"
+              [formGroup]="previewScreen"
+            >
+              <div class="d-flex form-def-view-Panel ps-2 pb-1 preview-header-height">
+                <div
+                  *ngIf="isFD"
+                  class="col-lg-2 col-sm-3 col-md-3 me-3 ms-sm-3 ms-md-3 ms-lg-1"
+                  [ngClass]="{
+                    'col-lg-2': screenMode === 'iPadDefault',
+                    'col-lg-3': screenMode !== 'iPadDefault'
+                  }"
+                >
+                  <label class="label-style-formdef">Date</label>
+                  <cm-date
+                    formControlName="reviewDate"
+                    name="reviewDate"
+                    class="align-fix-date"
+                    [placeholder]="'MM/DD/YYYY'"
+                  ></cm-date>
+                  <div
+                    *ngIf="
+                      hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
+                    "
+                    class="text-invalid ipad-ml-3"
+                  >
+                    {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
+                  </div>
+                </div>
+                <div
+                  *ngIf="isFD"
+                  class="col-lg-2 col-sm-3 col-md-3"
+                  [ngClass]="{
+                    'col-lg-2': screenMode === 'iPadDefault',
+                    'col-lg-3': screenMode !== 'iPadDefault'
+                  }"
+                >
+                  <label class="label-style-formdef">Focus ID</label>
+                  <div>
+                    <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
+                  </div>
+                </div>
+                <div class="col-lg-2 col-sm-3 col-md-3 p-2">
+                  <div class="sympalloy-icon">
+                    <div *ngIf="!isTabDevice" class="mt-2">
+                      <sympl-icon-button icon="si-refresh-ccw " text="Refresh" size="sm" type="button" disabled="false">
+                      </sympl-icon-button>
+                    </div>
+                    <div
+                      *ngIf="!isTabDevice"
+                      class="mt-2"
+                      (click)="
+                        togglePanel(
+                          isTabDevice
+                            ? screenMode === 'iPadPreview'
+                              ? 'iPadDefault'
+                              : 'iPadPreview'
+                            : screenMode === 'expandPreview'
+                            ? 'default'
+                            : 'expandPreview'
+                        )
+                      "
+                    >
+                      <sympl-icon-button
+                        *ngIf="isViewPanelMaximize"
+                        icon="si-maximize-2"
+                        text="Expand"
+                        size="sm"
+                        type="button"
+                        disabled="false"
+                        (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                      >
+                      </sympl-icon-button>
+                      <sympl-icon-button
+                        *ngIf="!isViewPanelMaximize"
+                        icon="si-minimize-2 "
+                        text="Collapse"
+                        size="sm"
+                        type="button"
+                        disabled="false"
+                        (click)="isViewPanelMaximize = !isViewPanelMaximize"
+                      >
+                      </sympl-icon-button>
+                    </div>
+                    <div
+                      class="mt-2"
+                      *ngIf="isTabDevice"
+                      (click)="
+                        togglePanel(
+                          isTabDevice
+                            ? screenMode === 'iPadPreview'
+                              ? 'iPadDefault'
+                              : 'iPadPreview'
+                            : screenMode === 'expandPreview'
+                            ? 'default'
+                            : 'expandPreview'
+                        )
+                      "
+                    >
+                      <sympl-icon-button
+                        icon="si-text-cursor-input"
+                        text="Fields"
+                        size="sm"
+                        type="button"
+                        disabled="false"
+                        (click)="
+                          tabView(
+                            $event,
+                            screenMode === 'iPadPreview'
+                              ? 'iPadDefault'
+                              : screenMode === 'iPadDefault'
+                              ? 'iPadPreview'
+                              : 'iPadPreview'
+                          )
+                        "
+                      ></sympl-icon-button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="row pt-2 m-1 pl-2">
+                <cm-app-preview-screen></cm-app-preview-screen>
+              </div>
             </div>
           </div>
+          <cm-app-buttons></cm-app-buttons>
         </div>
-        <div class="col d-sm-flex d-xs-none d-md-flex mt-5"></div>
-        <cm-app-buttons></cm-app-buttons>
       </div>
     </div>
   </div>
