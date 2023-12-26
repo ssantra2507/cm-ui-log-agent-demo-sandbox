@@ -3,7 +3,6 @@
 @import './../../commonmixins.scss';
 .home-container {
   height: 100%;
-  overflow-x: auto;
   width: 100%;
   padding-bottom: 0px;
   padding-top: 0px;
@@ -31,11 +30,6 @@
 }
 .min-h-400-px {
   min-height: 400px;
-}
-.card-area{
-  @include padding-marginStyles(
-    padding spaceVal('sm',0) spaceVal('sm',2) spaceVal('sm',0) spaceVal('sm',2.5),
-  );
 }
 .card{
   @include commonStyles(
@@ -146,5 +140,15 @@
 .card-body{
   @include padding-marginStyles(
     padding spaceVal('sm')
+  );
+}
+.message-rssfeeds-outerlayout{
+  @include padding-marginStyles(
+    padding  spaceVal('sm',0) spaceVal('lg')+0.5
+  );
+}
+.message-rssfeeds-outerlayout .col-lg-6,.col-lg-12{
+  @include padding-marginStyles(
+    padding-right spaceVal('sm',0)
   );
 }
