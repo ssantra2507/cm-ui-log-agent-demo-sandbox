@@ -133,7 +133,7 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public formnamelocal: string = '';
-  disableFocusDefnTypeList: boolean = true;
+  public disableFocusDefnTypeList: boolean = true;
   public NewformsActivate: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -968,7 +968,7 @@ export class FormDefinitionComponent
     }
   }
   public getFocusDefinitionType() {
-    const FDOptions = new Array();
+    let FDOptions = new Array();
     FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
     FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
     FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
@@ -976,7 +976,7 @@ export class FormDefinitionComponent
     this.fdList = [...FDOptions];
   }
   public getRDEDefinitionType() {
-    const FDOptions = new Array();
+    let FDOptions = new Array();
     FDOptions.push({
       FocusDefnType: MidasFunctions.RDEDR,
       type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR, this.theData),

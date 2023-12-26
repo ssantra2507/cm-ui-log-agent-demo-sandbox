@@ -312,7 +312,7 @@ input[type='checkbox'] {
 }
 
 .drop-down-align {
-  width: 250px !important;
+  width: 15.625rem !important;
 }
 /* End */
 @media only screen and (min-device-width: 1060px) and (max-device-width: 1106px) {
@@ -328,11 +328,4 @@ input[type='checkbox'] {
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
     background-color: $alloyMenuhoverColor !important;
   }
-}
-.p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  padding: 8px 16px !important;
-  height: 34px !important;
-}
-#formType .p-dropdown-label {
-  padding: 0px 0px 25px 0px !important;
 }

@@ -231,7 +231,7 @@ describe('FormDefinitionComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  xdescribe('getFormValue', () => {
+  describe('getFormValue', () => {
     it('should call getFormDefinitionType', () => {
       const formId = '1234';
       const response = {} as FocusCriteriaDefn;
