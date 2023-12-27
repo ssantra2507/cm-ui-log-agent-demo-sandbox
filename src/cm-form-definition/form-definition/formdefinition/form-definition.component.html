@@ -8,6 +8,7 @@
   spellcheck="false"
   class="bg-alloy"
 >
+<div [ngClass]="isTabDevice ? 'page-container' : 'desktop-page-wrapper'">
   <div
     class="row container-fluid ipad-form-definition-container-padding"
     [ngClass]="{
@@ -619,8 +620,11 @@
           </div>
         </div>
         <div class="col d-sm-flex d-xs-none d-md-flex mt-5"></div>
-        <cm-app-buttons></cm-app-buttons>
       </div>
     </div>
   </div>
+</div>
+<div class="button-wrapper">
+  <cm-app-buttons></cm-app-buttons>
+</div>
 </form>

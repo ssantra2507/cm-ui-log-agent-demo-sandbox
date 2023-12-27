@@ -12,6 +12,17 @@
     border-top: 1px solid #c0c7cf;
   }
 }
+
+.desktop-page-wrapper{
+  height: 47.5em;
+  overflow-y: clip;
+}
+
+.page-container{
+  height: 60em;
+  overflow-y: scroll;
+}
+
 .p-relative {
   position: relative;
 }
