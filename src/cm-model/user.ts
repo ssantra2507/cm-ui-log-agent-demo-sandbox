@@ -32,6 +32,8 @@ export interface UserSettings {
   clientUsername: string;
   /** Client Password for Clients Only WebSite(COW) */
   clientPassword: string;
+  rssFeed: DictTerm;
+  showFeed: boolean;
 }
 
 /** Reminder Note Interface */

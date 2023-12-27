@@ -35,25 +35,24 @@
 
   // Standard Styles for the application below this point
 
-@mixin typography-content($size, $fontColor) {
+@mixin typography-content($size, $fontColor:--alloy-alias-color-text-default) {
     font-family: var(--alloy-alias-type-#{$size}-font);
     font-size: var(--alloy-alias-type-#{$size}-size);
     line-height: var(--alloy-alias-type-#{$size}-height);
     letter-spacing: var(--alloy-alias-type-#{$size}-spacing);
     font-weight: var(--alloy-alias-type-#{$size}-weight);
-    @if $fontColor {color: var($fontColor);}
-    @else {color: var(--alloy-alias-color-text-default);}
+    color: var($fontColor) !important;
   }
   
   
-  @mixin border($token-value, $placement) {
-    @if($placement == 'x') {border-left: 1px solid var($token-value);border-right: 1px solid var($token-value);}
-    @else if($placement == 'y') {border-top: 1px solid var($token-value);border-bottom: 1px solid var($token-value);}
+  @mixin border($token-value, $placement:'', $size:0.0625rem) {
+    @if($placement == 'x') {border-left: $size solid var($token-value);border-right: $size solid var($token-value);}
+    @else if($placement == 'y') {border-top: $size solid var($token-value);border-bottom: $size solid var($token-value);}
     @else if($placement != ''){
-      border-#{$placement}: 1px solid var($token-value);
+      border-#{$placement}: $size solid var($token-value);
     }
     @else{
-      border: 1px solid var($token-value);
+      border: $size solid var($token-value);
     }
   }
   

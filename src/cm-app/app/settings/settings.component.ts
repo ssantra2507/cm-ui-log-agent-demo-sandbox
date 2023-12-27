@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { DictTerm } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MidasUser, UserSettings } from 'src/cm-model/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -30,6 +31,14 @@ export class SettingsComponent implements OnInit {
   clientPassWord = '';
   /** extra copy of password, used when saving new settings */
   tmpPassword = '';
+  /** RSS blank */
+  rssBlank = '';
+  /** Flag indicating whether RSS feed should be displayed */
+  showFeed: boolean;
+  /** Name of RSS feed (URL) that should be used */
+  rssFeed: DictTerm;
+  /** Filter parameter for RSS only dictionary lookup */
+  RSSFilter = '';
   /** User Settings */
   userSettings: UserSettings = {
     primaryFacility: null,
@@ -43,6 +52,8 @@ export class SettingsComponent implements OnInit {
     showReminderNotes: true,
     clientUsername: '',
     clientPassword: '',
+    rssFeed: null,
+    showFeed: false,
   };
 
   /** Constructor for current instance
@@ -86,9 +97,41 @@ export class SettingsComponent implements OnInit {
       // They are only assumed to be false when explicitly set to that value.
       this.userSettings.showFavorites = this.commonProperties.getShowFavorites();
       this.userSettings.showReminderNotes = this.commonProperties.getShowReminderNotes();
+      this.userSettings.showFeed = this.midasUser.Preferences?.Feed?.EnableFeed;
+      this.userSettings.rssFeed = this.midasUser.Preferences?.Feed?.URL;
+      this.showFeed = this.midasUser.Preferences.Feed?.EnableFeed;
+      this.rssFeed = this.midasUser.Preferences?.Feed?.URL;
     }
   }
-
+  /** Toggle flag that indicates whether RSS feed should be shown */
+  ToggleFeed() {
+    document.getElementById('ConfigSaveButton').removeAttribute('disabled');
+    if (!this.showFeed) {
+      if (this.rssFeed) {
+        if (this.rssFeed.OID < 1) {
+          document.getElementById('ConfigSaveButton').setAttribute('disabled', 'disabled');
+        }
+      } else {
+        document.getElementById('ConfigSaveButton').setAttribute('disabled', 'disabled');
+      }
+    }
+  }
+  /** Disable the Save button when apprioriate
+   * @return boolean flag indicating whether Save button should be disabled
+   */
+  DisableSaveButton() {
+    if (!this.showFeed) {
+      return false;
+    }
+    if (this.rssFeed) {
+      if (this.rssFeed.OID > 0) {
+        return false;
+      }
+    } else {
+      return true;
+    }
+    return true;
+  }
   /** Close Settings panel */
   close() {
     this.settingsRef.hide();
@@ -110,30 +153,31 @@ export class SettingsComponent implements OnInit {
     if (!this.clientUserName) {
       this.clientUserName = '';
     }
-    // clientUserName or midasUser.Preferences.ClientsOnlyUsername : email address used in COW User registration
-    // tmpPassword or midasUser.Preferences.ClientsOnlyPassword: Encrypted Password used in COW User registration
     this.userSettings.clientUsername = this.clientUserName;
     this.userSettings.clientPassword = this.tmpPassword;
+
+    let hasChangedFeedURL = true;
+    if (this.rssFeed) {
+      if (this.midasUser.Preferences?.Feed) {
+        if (this.midasUser.Preferences?.Feed?.URL?.OID === this.rssFeed?.OID) {
+          hasChangedFeedURL = false;
+        }
+      }
+    }
+    if (!this.rssFeed !== !this.midasUser.Preferences.Feed.URL) {
+      hasChangedFeedURL = true;
+    }
+
+    this.userSettings.rssFeed = this.rssFeed;
+    this.userSettings.showFeed = this.showFeed;
+
     // look in projects\cm-services\src\lib\app\home.service.ts
     return this.homeService.saveHomePreferences(this.userSettings).subscribe((response) => {
       if (response) {
-        this.midasUser.PrimaryFacility = this.userSettings.primaryFacility;
-        this.midasUser.Preferences.DefaultIDLookup = this.userSettings.defaultId;
-        this.midasUser.Preferences.DefaultReviewer = this.userSettings.defaultReviewer;
-        this.midasUser.Preferences.DefaultImageFormat = this.userSettings.defaultImageFormat;
-        this.midasUser.Preferences.CheckSpellingAsYouType = this.userSettings.enableSpellChecker;
-        this.midasUser.Preferences.WorklistStartup = this.userSettings.openWorklist;
-        this.midasUser.Preferences.DemoPanelFullHeight = this.userSettings.expandPatientHeader;
-        this.commonProperties.setExpandHeader(this.userSettings.expandPatientHeader);
-        this.midasUser.Preferences.ClientsOnlyUsername = this.userSettings.clientUsername;
-        this.midasUser.Preferences.ClientsOnlyPassword = this.userSettings.clientPassword;
-        this.patientService.expanded = this.userSettings.expandPatientHeader;
-
         // The remaining ones are only in local storage
         let sideBarChanged =
           this.commonProperties.getShowFavorites() !== this.userSettings.showFavorites ||
           this.commonProperties.getShowReminderNotes() !== this.userSettings.showReminderNotes;
-
         this.commonProperties.setShowFavorites(this.userSettings.showFavorites);
         this.commonProperties.setShowReminderNotes(this.userSettings.showReminderNotes);
         this.authenticationService.setUser(this.midasUser);
@@ -143,6 +187,25 @@ export class SettingsComponent implements OnInit {
             this.commonProperties.getShowFavorites() || this.commonProperties.getShowReminderNotes(),
             true
           );
+        }
+        if (this.rssFeed) {
+          if (hasChangedFeedURL) {
+            this.homeService.getRSSFeedAddress(this.rssFeed.OID).subscribe((data) => {
+              this.midasUser.Preferences.Feed.Address = data;
+              this.authenticationService.setUser(this.midasUser);
+              location.reload();
+              this.close();
+            });
+          } else {
+            this.authenticationService.setUser(this.midasUser);
+            location.reload();
+            this.close();
+          }
+        } else {
+          this.midasUser.Preferences.Feed.Address = null;
+          this.authenticationService.setUser(this.midasUser);
+          location.reload();
+          this.close();
         }
 
         this.close();

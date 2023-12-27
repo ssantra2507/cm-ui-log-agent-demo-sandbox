@@ -71,7 +71,10 @@ body {
 @-ms-viewport {
   width: device-width;
 }
-
+.row-header {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  padding-left: 0px;
+}
 @media print {
   app-layout,
   .tooltip,
@@ -328,9 +331,12 @@ body {
 
 // Navbar
 .nav-item .nav-link {
-  color: white;
+  @include htmlBorderStyles('border-bottom' 1px solid var(--alloy-alias-color-border-subtle));
 }
-
+.nav-link:hover {
+  color: var(--alloy-alias-color-text-default) !important;
+  background-color: var(--alloy-alias-color-background-primary-light) !important;
+}
 cm-app-formdefinition {
   .nav-item {
     max-width: 180px;
@@ -338,11 +344,12 @@ cm-app-formdefinition {
 }
 
 .nav-link.active {
-  color: $activeLink !important;
+  color: var(--alloy-alias-color-text-default) !important;
+  @include htmlBorderStyles('border-bottom' 2px solid var(--alloy-alias-color-text-strong));
 }
 
 a.active {
-  color: $activeLink !important;
+  background-color: var(--alloy-alias-color-background-light) !important;
 }
 
 /*  removing this because some buttons need a transparent background.
@@ -431,15 +438,11 @@ body a:hover {
   white-space: nowrap;
   font-size: 11px;
   a {
-    span {
-      line-height: 17px;
-    }
-    background-color: #f5f5f7 !important;
-    color: black !important;
+    background-color: var(--alloy-alias-color-background-light) !important;
+    @include typography-content('bodylg', --alloy-alias-color-text-default);
   }
   a.active {
-    background-color: #526982 !important;
-    color: white !important;
+    @include typography-content('bodylgbold', --alloy-alias-color-text-default);
   }
 }
 
@@ -700,14 +703,14 @@ input:-webkit-autofill:active {
 // Override bootstrap background color for menu drop downs.
 .dropdown-item:hover,
 .dropdown-item:focus {
-  background-color: $whiteback;
+  background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
 }
 
 .dropdown-item.active,
 .dropdown-item:active {
-  color: black;
+  color: var(--alloy-alias-color-text-default) !important;
   text-decoration: none;
-  background-color: $whiteback;
+  background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
 }
 
 .dropdown-item-disabled {
@@ -729,14 +732,6 @@ input {
 
 input::-ms-clear {
   display: none;
-}
-
-.input-error {
-  border-color: #c92500;
-}
-
-input:active {
-  border: 2px solid $conduentblue;
 }
 
 /* Helper class to override default opacity to full. */
@@ -767,8 +762,8 @@ input:active {
 }
 
 .text-invalid {
+  @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   display: inline-block;
-  font-size: 11px;
   word-wrap: break-word;
 }
 
@@ -1022,11 +1017,27 @@ input:active {
   font-size: 12px;
   font-family: $alloy-font-family;
 }
-
+.checkboxlabel {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
 .form-check-input:checked {
-  background: $conduentblue;
+  background: var(--alloy-alias-color-background-secondary-strong);
   color: white;
   border: 1px solid gray;
+}
+input[type='checkbox'] {
+  @include commonStyles(width 1.25rem, height 1.25rem);
+  &:not(:checked) {
+    @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-default));
+  }
+  &:checked {
+    @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
+    @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-secondary-strong));
+  }
+  &:focus {
+    box-shadow: 0 0 0 0.1875rem var(--alloy-alias-color-border-secondary-strong);
+    -webkit-box-shadow: 0 0 0 0.1875rem var(--alloy-alias-color-border-secondary-strong);
+  }
 }
 .form-check-input {
   cursor: pointer;
@@ -1044,7 +1055,6 @@ input:active {
   display: block;
 }
 .form-check-input:after {
-  content: ' ';
   position: relative;
   left: 39%;
   top: 0;
@@ -1272,7 +1282,6 @@ body.sidebar-is-open .reviewer-dictionary {
   margin-top: 25px;
 }
 
-
 .card-body {
   overflow-y: auto;
 }
@@ -1404,8 +1413,12 @@ div#form-def-tabpanel {
 
 .sympl-tab-selected {
   padding: 0;
+  width: 161.3% !important;
+  border-top: 1px solid $table-row-border-color;
 }
-
+#Tab-width-id {
+  width: 62%;
+}
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
   background-color: #8ceabd;
   color: #2d4460;
@@ -1629,28 +1642,27 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon 
   font-size: 0.875rem !important;
 }
 
-//checkbox releated styles
-input[type=checkbox]{
-  @include commonStyles(
-    width 1.25rem,
-    height 1.25rem,
-  );
-  &:not(:checked){
-    @include htmlBorderStyles(
-      border 0.063rem solid var(--alloy-alias-color-border-default)
-    );
+typeahead-container {
+  &.dropdown-menu {
+    @include border(--alloy-alias-color-border-subtle);
   }
-  &:checked{
-    @include commonStyles(
-      accent-color var( --alloy-alias-color-background-secondary-strong),
-    );
-    @include htmlBorderStyles(
-      border 0.063rem solid var(--alloy-alias-color-border-secondary-strong)
-    );
+
+  .dropdown-item {
+    @include typography-content('bodymd');
+    @extend .dropdown-item;
   }
 }
-.checkboxlabel{
-  @include commonStyles(
-    color var(--alloy-alias-color-text-default)
-  );
+//checkbox releated styles
+input[type='checkbox'] {
+  @include commonStyles(width 1.25rem, height 1.25rem);
+  &:not(:checked) {
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-default));
+  }
+  &:checked {
+    @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+  }
+}
+.checkboxlabel {
+  @include commonStyles(color var(--alloy-alias-color-text-default));
 }

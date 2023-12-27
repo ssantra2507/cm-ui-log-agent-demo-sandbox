@@ -313,7 +313,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.purgeSelf();
 
     // Remove patient from patient service
-    this.patientService.clearPatient();
+    this.patientService?.clearPatient();
   }
 
   /** Handle Error
