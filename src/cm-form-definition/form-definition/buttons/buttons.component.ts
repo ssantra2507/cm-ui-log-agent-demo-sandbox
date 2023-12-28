@@ -1,4 +1,4 @@
-import { Component} from '@angular/core';
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'cm-app-buttons',
@@ -6,10 +6,8 @@ import { Component} from '@angular/core';
   styleUrls: ['./buttons.component.scss'],
 })
 export class ButtonsTabComponent {
-
   onCancel() {}
   onSaveCont() {}
   onSaveClose() {}
-
 
 }
