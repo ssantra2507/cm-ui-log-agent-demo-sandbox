@@ -123,6 +123,7 @@ export class FormDefinitionComponent
   public isExistingFormName: boolean = false;
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
+  protected ipadTabValue:boolean = false;
   containerClass: string;
   fieldClass: string;
   scrollbarRDE: string;
@@ -239,6 +240,21 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
+    if(this.isTabDevice){
+      this.getVhValue();
+      this.checkOrientation();
+    }
+  }
+  public checkOrientation(): void {
+    const orientationChange = () => {
+      this.getVhValue();
+    };
+    window.addEventListener('resize', orientationChange);
+  }
+
+  private getVhValue(){
+    const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
+    this.ipadTabValue = (vh === 10.09) ? true : false;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */

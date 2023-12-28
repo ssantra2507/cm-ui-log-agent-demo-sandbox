@@ -27,7 +27,7 @@ input[type='checkbox']:disabled {
   background-color: $disabledgrey !important;
 }
 .field-tab-wrapper {
-  height: 32em;
+  height: 39em;
   overflow-y: scroll;
 }
 
@@ -36,7 +36,7 @@ and (min-device-width : 768px)
 and (max-device-width : 1024px) {
   
   .field-tab-wrapper {
-    height: 46em!important;
+    height: 51em!important;
     overflow-y: scroll;
   }
 }

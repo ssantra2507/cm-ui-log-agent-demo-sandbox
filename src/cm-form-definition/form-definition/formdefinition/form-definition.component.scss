@@ -14,12 +14,17 @@
 }
 
 .desktop-page-wrapper{
-  height: 47.5em;
+  height: 56em;
   overflow-y: clip;
 }
 
 .page-container{
-  height: 60em;
+  height: 70em;
+  overflow-y: scroll;
+}
+
+.ipad-tab-height{
+  height: 69em;
   overflow-y: scroll;
 }
 
