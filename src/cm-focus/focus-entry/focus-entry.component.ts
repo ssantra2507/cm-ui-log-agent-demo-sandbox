@@ -84,6 +84,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** Focus Form Completed Status */
   isCompletedStatus: boolean;
 
+  isPatientType: boolean = true;
+
   public focusFiles: FileDictTerm[];
 
   /** Constructor for current instance.
@@ -271,6 +273,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
    * @param parameters - JSON object of parameters from URL.
    */
   initializePageTracking(parameters) {
+    this.isPatientType = !parameters?.EncounterOID && parameters?.PatientOID;
     const componentKey =
       parameters.FunctionCode +
       '|' +

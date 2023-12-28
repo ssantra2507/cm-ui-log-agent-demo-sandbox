@@ -6,11 +6,14 @@
 }
 
 .form-section-nonmodal {
-  height: calc(100vh - 223px);
+  height: calc(100vh - 15.8125rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 270px);
+  height: calc(100vh - 18.125rem);
+}
+.form-section-nonmodal-expanded-patient {
+  height: calc(100vh - 18rem);
 }
 .container-alignment {
   overflow-x: auto;

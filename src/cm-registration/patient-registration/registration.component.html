@@ -2,7 +2,6 @@
 <div
   class="d-flex flex-column"
   container="body"
-  [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
 >
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
@@ -32,7 +31,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-demographics
                   [theForm]="patRegForm"
@@ -58,7 +57,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-physicians-directives
                   [theForm]="patRegForm"
@@ -81,7 +80,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-home
                   [theForm]="patRegForm"
@@ -99,7 +98,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-work
                   [theForm]="patRegForm"
@@ -117,7 +116,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-contacts
                   [theForm]="patRegForm"
@@ -143,7 +142,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-insurance
                   [theForm]="patRegForm"
@@ -173,7 +172,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-other-names
                   [theForm]="patRegForm"
@@ -194,7 +193,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-tab-user-fields
                   *ngIf="extScreenData?.RootField"

@@ -548,6 +548,10 @@ input[type='number']::-webkit-inner-spin-button {
 
 .popover {
   border: 2px solid $conduentblue;
+
+  .popover-arrow.arrow {
+    position: absolute;
+  }
 }
 
 .popover-rules-section {
