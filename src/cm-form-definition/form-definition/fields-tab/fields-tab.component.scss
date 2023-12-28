@@ -27,8 +27,18 @@ input[type='checkbox']:disabled {
   background-color: $disabledgrey !important;
 }
 .field-tab-wrapper {
-  height: 100%;
-  overflow: hidden;
+  height: 39em;
+  overflow-y: scroll;
+}
+
+@media only screen 
+and (min-device-width : 768px) 
+and (max-device-width : 1024px) {
+  
+  .field-tab-wrapper {
+    height: 51em!important;
+    overflow-y: scroll;
+  }
 }
 
 .nav-item {
@@ -374,26 +384,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 
 .re-order-icon-column {
   border-right: none !important;
-}
-
-.field-wrapper {
-  height: calc(100vh - 24.18rem);
-}
-.field-wrapper-header-small {
-  height: calc(100vh - 26.68rem);
-}
-
-.field-wrapper-small {
-  height: calc(100vh - 29.12rem);
-}
-.field-wrapper-small-ipad {
-  height: calc((var(--vh, 1vh) * 100) - 29.06rem);
-}
-.field-wrapper-header-ipad {
-  height: calc((var(--vh, 1vh) * 100) - 26.56rem);
-}
-.field-wrapper-ipad {
-  height: calc((var(--vh, 1vh) * 100) - 24.18rem);
 }
 
 .reorderHandler {

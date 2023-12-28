@@ -5,6 +5,29 @@
 .form-header {
   display: flex;
 }
+#TabwidthId {
+  width: 62% !important;
+  .sympl-tabs-content {
+    width: 161.3% !important;
+    border-top: 1px solid #c0c7cf;
+  }
+}
+
+.desktop-page-wrapper{
+  height: 56em;
+  overflow-y: clip;
+}
+
+.page-container{
+  height: 70em;
+  overflow-y: scroll;
+}
+
+.ipad-tab-height{
+  height: 69em;
+  overflow-y: scroll;
+}
+
 .p-relative {
   position: relative;
 }
