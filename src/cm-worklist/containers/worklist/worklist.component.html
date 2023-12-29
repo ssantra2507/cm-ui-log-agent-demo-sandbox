@@ -191,7 +191,7 @@
               (hideTooltip)="PatientName.hide()"
               [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data fw-bold fs-xl worklist-section-header text-truncate worklist-item-text worklist-section-header-row-header"
+              class="patient-header-data worklist-section-header text-truncate worklist-section-header-row-header"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -204,7 +204,7 @@
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md fw-normal"
+              class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
               <span
@@ -229,7 +229,7 @@
           >
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="fw-bold fs-xl worklist-section-header worklist-section-header-row-body"
+              class="worklist-section-header worklist-section-header-row-body"
               [style.width.px]="colitem?.Width"
             >
               {{ getFormattedPatientName(worklist) }}
@@ -250,7 +250,7 @@
             </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md fw-normal"
+              class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
               <span

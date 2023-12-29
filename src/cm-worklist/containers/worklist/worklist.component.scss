@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import './commonmixins.scss';
 
 .modal-lg-wl {
   min-width: 550px !important;
@@ -59,11 +60,13 @@
 }
 
 .worklist-selected-range.top {
-  border-top: 2px solid rgba(70, 140, 255, 0.75);
+  // border-top: 2px solid rgba(70, 140, 255, 0.75);
+  @include border(--alloy-comp-color-table-border-light, 'top', 2px);
 }
 
 .worklist-selected-range.bottom {
-  border-bottom: 2px solid rgba(70, 140, 255, 0.75);
+  // border-bottom: 2px solid rgba(70, 140, 255, 0.75);
+  @include border(--alloy-comp-color-table-border-light, 'bottom', 2px);
 }
 
 .worklist-selected-range.frozen-col {
@@ -71,7 +74,7 @@
 }
 
 .worklist-current-row {
-  background-color: #dae8ff !important;
+  background-color: var(--alloy-comp-color-table-background-light);
 }
 
 .worklist-current-row-header {
@@ -86,12 +89,12 @@
   color: #000000;
 }
 
-.worklist-section-header-row-body {
-  color: #000000;
-}
+// .worklist-section-header-row-body {
+//   color: #000000;
+// }
 
 .worklist-section-data-row-header {
-  color: #0050d6 !important;
+  // color: #0050d6 !important;
   @media (min-width: 768px) and (max-width: 1024px) {
     max-width: 150px;
     width: 100%;
@@ -168,6 +171,7 @@ tr.noAccess td > * {
 }
 
 span.worklist-item-text {
+  @include typography-content('bodymd', --alloy-comp-color-action-link-text-default);
   overflow: hidden;
   text-overflow: ellipsis !important;
   display: inline-block;
@@ -238,12 +242,10 @@ span.worklist-item-text {
     display: none;
   }
   span.worklist-item-text {
-    padding-left: 5px;
+    @include typography-content('bodymd', --alloy-comp-color-action-link-text-default);
     white-space: nowrap;
     text-overflow: ellipsis !important;
     overflow: hidden;
-    font-weight: bold;
-    max-width: 220px;
   }
 
   .work-list-truncate {
@@ -279,4 +281,7 @@ span.worklist-item-text {
 
 .p-frozen-column {
   z-index: 1;
+}
+.patient-header-data {
+  @include typography-content('bodylgbold', --alloy-alias-color-text-default);
 }

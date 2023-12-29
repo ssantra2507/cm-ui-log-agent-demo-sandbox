@@ -5,181 +5,188 @@
     autocorrect="off"
     autocapitalize="off"
     spellcheck="false"
-    class="interview-table-border ipad-form-mb bg-whiteback w-100 px-0"
+    class="interview-table-border ipad-form-mb w-100 px-2 pt-1"
   >
-    <div class="row form-row multiline-table-header">
-      <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-        <div class="form-row row p-0">
-          <div class="col grid-header ps-2 pe-0">Date</div>
-          <div class="col grid-header px-1">Time</div>
-          <div class="col grid-header px-1">Person Interviewed</div>
-          <div class="col grid-header px-0">Location</div>
-          <div class="col-auto grid-header ps-2 pe-0 files-header">Files</div>
+    <div class="grid-table m-0">
+      <div class="row form-row multiline-table-header m-0">
+        <div class="col pt-0">
+          <div class="form-row row p-0">
+            <div class="col grid-header py-1">Date</div>
+            <div class="col grid-header py-1">Time</div>
+            <div class="col grid-header py-1">Person Interviewed</div>
+            <div class="col grid-header py-1">Location</div>
+            <div class="col-auto grid-header py-1 files-header">Files</div>
+          </div>
         </div>
       </div>
-    </div>
-    <div
-      class="table-overflow"
-      [ngClass]="
-        setClasses(
-          isInterviewsTabBtnClicked,
-          interviewsGridLength,
-          intialNumofRows,
-          isInterviewsDependentFieldExpanded,
-          'InterviewsGrid'
-        )
-      "
-      formArrayName="Interviews"
-    >
       <div
-        *ngFor="let item of this.getControls(theForm, 'Interviews'); let i = index"
-        class="form-row row p-0 m-0"
-        [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
-        formGroupName="{{ i }}"
-        id="InterviewsGrid{{ i }}"
+        class="table-overflow"
+        [ngClass]="
+          setClasses(
+            isInterviewsTabBtnClicked,
+            interviewsGridLength,
+            intialNumofRows,
+            isInterviewsDependentFieldExpanded,
+            'InterviewsGrid'
+          )
+        "
+        formArrayName="Interviews"
       >
         <div
-          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          *ngFor="let item of this.getControls(theForm, 'Interviews'); let i = index"
+          class="form-row row p-0 m-0"
+          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+          formGroupName="{{ i }}"
+          id="InterviewsGrid{{ i }}"
         >
-          <!-- can not set min-width on this due to IE rendering issues. -->
-          <cm-date
-            formControlName="DateOfInterview"
-            id="datereferred"
-            class="w-100"
-            (click)="setCurrentRow(i)"
-            [readonly]="isInquiry || disableInterviewsForm"
-            [cmclass]="item.get('DateOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="errorCheck(item, interviewTemplate)"
-            [currentDateError]="this.interviewErrorMessage"
-          ></cm-date>
-        </div>
-        <div
-          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-time
-            formControlName="TimeOfInterview"
-            [readonly]="isInquiry || disableInterviewsForm"
-            [cmclass]="item.get('TimeOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (click)="setCurrentRow(i)"
-            (changed)="errorCheck(item, interviewTemplate)"
-            (cleared)="errorCheck(item, interviewTemplate)"
-            container="body"
-            class="w-100"
-          ></cm-time>
-        </div>
-        <div
-          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ipad-interview-position"
-          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
-        >
-          <cm-text
-            name="PersonInterviewed"
-            formControlName="PersonInterviewed"
-            (click)="setCurrentRow(i)"
-            [readonly]="isInquiry || disableInterviewsForm"
-            maxlength="60"
-            [cmclass]="
-              item.get('PersonInterviewed').invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'
-            "
-            (changed)="errorCheck(item, interviewTemplate)"
-            (cleared)="errorCheck(item, interviewTemplate)"
-            class="w-100"
-          ></cm-text>
-        </div>
-
-        <div
-          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-dictionarylocal
-            name="LocationOfInterview"
-            [dictdata]="locations"
-            formControlName="LocationOfInterview"
-            [readonly]="isInquiry || disableInterviewsForm"
-            (click)="setCurrentRow(i)"
-            (changed)="errorCheck(item, interviewTemplate)"
-            (cleared)="errorCheck(item, interviewTemplate)"
-            container="body"
-            class="w-100"
-            fieldLabelText="Location"
-          ></cm-dictionarylocal>
-        </div>
-        <div class="col-auto my-1 ipad-icon-position">
-          <span class="anchor ipad-anchor-pl">
-            <button
-              class="bg-transparent border-0 ps-0 file-attachment-lh-25"
-              (focus)="this.setCurrentRow(i)"
-              (click)="
-                AttachFile(
-                  item,
-                  bsModalRef,
-                  isInquiry || disableInterviewsForm,
-                  'Persons Interviewed: ' + item.get('DateOfInterview').value,
-                  ['Files', 'PersonInterviewed']
-                )
-              "
-              tooltip="Attachments"
+          <div
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <!-- can not set min-width on this due to IE rendering issues. -->
+            <cm-date
+              formControlName="DateOfInterview"
+              id="datereferred"
+              class="w-100"
+              (click)="setCurrentRow(i)"
+              [readonly]="isInquiry || disableInterviewsForm"
+              [cmclass]="item.get('DateOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="errorCheck(item, interviewTemplate)"
+              [currentDateError]="this.interviewErrorMessage"
+            ></cm-date>
+          </div>
+          <div
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <cm-time
+              formControlName="TimeOfInterview"
+              [readonly]="isInquiry || disableInterviewsForm"
+              [cmclass]="item.get('TimeOfInterview').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (click)="setCurrentRow(i)"
+              (changed)="errorCheck(item, interviewTemplate)"
+              (cleared)="errorCheck(item, interviewTemplate)"
               container="body"
+              class="w-100"
+            ></cm-time>
+          </div>
+          <div
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ipad-interview-position"
+            [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+          >
+            <cm-text
+              name="PersonInterviewed"
+              formControlName="PersonInterviewed"
+              (click)="setCurrentRow(i)"
+              [readonly]="isInquiry || disableInterviewsForm"
+              maxlength="60"
+              [cmclass]="
+                item.get('PersonInterviewed').invalid && submittedInvalid
+                  ? 'form-icon-field-invalid'
+                  : 'form-icon-field'
+              "
+              (changed)="errorCheck(item, interviewTemplate)"
+              (cleared)="errorCheck(item, interviewTemplate)"
+              class="w-100"
+            ></cm-text>
+          </div>
+
+          <div
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <cm-dictionarylocal
+              name="LocationOfInterview"
+              [dictdata]="locations"
+              formControlName="LocationOfInterview"
+              [readonly]="isInquiry || disableInterviewsForm"
+              (click)="setCurrentRow(i)"
+              (changed)="errorCheck(item, interviewTemplate)"
+              (cleared)="errorCheck(item, interviewTemplate)"
+              container="body"
+              class="w-100"
+              fieldLabelText="Location"
+            ></cm-dictionarylocal>
+          </div>
+          <div class="col-auto my-1 ipad-icon-position">
+            <span class="anchor ipad-anchor-pl">
+              <button
+                class="bg-transparent border-0 ps-0 file-attachment-lh-25"
+                (focus)="this.setCurrentRow(i)"
+                (click)="
+                  AttachFile(
+                    item,
+                    bsModalRef,
+                    isInquiry || disableInterviewsForm,
+                    'Persons Interviewed: ' + item.get('DateOfInterview').value,
+                    ['Files', 'PersonInterviewed']
+                  )
+                "
+                tooltip="Attachments"
+                container="body"
+                type="button"
+                [adaptivePosition]="false"
+              >
+                <i class="fa fa-paperclip fa-md" [ngClass]="AttachClass(item)"></i>
+              </button>
+              <span class="counter-grid" [hidden]="CountFiles(item) === 0"
+                >{{ showFileNumberAndErrorCheck(item) }}
+              </span>
+            </span>
+            <button
+              id="interviewMenu{{ i }}"
+              class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-2 action-button-dropdown"
               type="button"
-              [adaptivePosition]="false"
+              [disabled]="isInquiry || disableInterviewsForm"
+              data-bs-toggle="dropdown"
+              aria-haspopup="true"
+              aria-expanded="false"
+              (focus)="this.setCurrentRow(i)"
             >
-              <i class="fa fa-paperclip fa-md" [ngClass]="AttachClass(item)"></i>
+              <i class="fa fa-caret-down"></i>
             </button>
-            <span class="counter-grid" [hidden]="CountFiles(item) === 0">{{ showFileNumberAndErrorCheck(item) }} </span>
-          </span>
-          <button
-            id="interviewMenu{{ i }}"
-            class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-2 action-button-dropdown"
-            type="button"
-            [disabled]="isInquiry || disableInterviewsForm"
-            data-bs-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-            (focus)="this.setCurrentRow(i)"
-          >
-            <i class="fa fa-caret-down"></i>
-          </button>
-          <ul
-            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
-            container="body"
-            aria-labelledby="dropdownMenuButton"
-            [attr.aria-labelledby]="'menu' + i"
-          >
-            <li class="dropdown-header text-body">Row Actions</li>
-            <br />
-            <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, interviewTemplate)">
-              <i class="fa fa-plus" tooltip="Insert Row"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-              (click)="cutItem(i, item, 'interview')"
+            <ul
+              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
+              container="body"
+              aria-labelledby="dropdownMenuButton"
+              [attr.aria-labelledby]="'menu' + i"
             >
-              <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-              (click)="copyItem(i, item, 'interview')"
-            >
-              <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="isClipboardEmpty('interview') ? 'dropdown-item-disabled' : ''"
-              (click)="pasteItem(i, item, 'interview', interviewTemplate)"
-            >
-              <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-              (click)="removeItem(i, item)"
-            >
-              <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
-            </li>
-          </ul>
+              <li class="dropdown-header text-body">Row Actions</li>
+              <br />
+              <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, interviewTemplate)">
+                <i class="fa fa-plus" tooltip="Insert Row"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="cutItem(i, item, 'interview')"
+              >
+                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="copyItem(i, item, 'interview')"
+              >
+                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="isClipboardEmpty('interview') ? 'dropdown-item-disabled' : ''"
+                (click)="pasteItem(i, item, 'interview', interviewTemplate)"
+              >
+                <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                (click)="removeItem(i, item)"
+              >
+                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
+
     <div *ngIf="interviewsGridLength > intialNumofRows" class="cm-view-more-background">
       <div class="btn-view-more-less-container ipad-container-position">
         <button

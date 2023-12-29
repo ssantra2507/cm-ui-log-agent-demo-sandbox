@@ -1648,6 +1648,9 @@ formly-field-datatable {
     }
   }
 }
+.grid-row {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
 .grid-table {
   @include border(--alloy-comp-color-table-border-default, '');
   background-color: var(--alloy-comp-color-table-background-default);

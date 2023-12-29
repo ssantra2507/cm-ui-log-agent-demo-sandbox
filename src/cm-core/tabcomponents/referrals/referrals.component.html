@@ -8,223 +8,224 @@
     class="referal-border ipad-form-mb bg-whiteback pb-1 min-w-100-per px-0"
   >
     <div class="referral-table-overflow">
-      <div class="referral-table-minWidth">
-        <div class="row form-row">
+      <div class="referral-table-minWidth ps-2 pe-2 pt-1">
+        <div class="row form-row grid-table m-0 p-0">
           <div class="col multiline-table-header pt-0">
             <div class="form-row row">
-              <div class="col referral-header py-1">Date</div>
-              <div class="col referral-header py-1">From Department</div>
-              <div class="col referral-header py-1">From Employee</div>
-              <div class="col referral-header py-1">To Department</div>
-              <div class="col referral-header py-1">To Employee</div>
-              <div class="col referral-header py-1">To Other Person</div>
-              <div class="col-auto referral-header py-1 file-label">Files</div>
+              <div class="col grid-header py-1">Date</div>
+              <div class="col grid-header py-1">From Department</div>
+              <div class="col grid-header py-1">From Employee</div>
+              <div class="col grid-header py-1">To Department</div>
+              <div class="col grid-header py-1">To Employee</div>
+              <div class="col grid-header py-1">To Other Person</div>
+              <div class="col-auto grid-header py-1 file-label">Files</div>
             </div>
           </div>
-        </div>
-        <div
-          class="table-overflow"
-          [ngClass]="
-            setClasses(
-              isReferralsTabBtnClicked,
-              referralsGridLength,
-              intialNumofRows,
-              isReferralsDependentFieldExpanded,
-              'ReferralsGrid'
-            )
-          "
-          formArrayName="Referrals"
-        >
           <div
-            *ngFor="let item of this.getControls(theForm, 'Referrals'); let i = index"
-            class="form-row row p-0 m-0"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
-            formGroupName="{{ i }}"
-            id="ReferralsGrid{{ i }}"
+            class="table-overflow p-0"
+            [ngClass]="
+              setClasses(
+                isReferralsTabBtnClicked,
+                referralsGridLength,
+                intialNumofRows,
+                isReferralsDependentFieldExpanded,
+                'ReferralsGrid'
+              )
+            "
+            formArrayName="Referrals"
           >
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              *ngFor="let item of this.getControls(theForm, 'Referrals'); let i = index"
+              class="form-row row"
+              [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+              formGroupName="{{ i }}"
+              id="ReferralsGrid{{ i }}"
             >
-              <!-- can not set min-width on this due to IE rendering issues. -->
-              <cm-date
-                formControlName="DateReferred"
-                id="datereferred"
-                class="w-100"
-                (click)="setCurrentRow(i)"
-                [readonly]="isInquiry || disableReferralsForm"
-                [cmclass]="
-                  isInquiry || disableReferralsForm || item.get('DateReferred').valid
-                    ? 'form-icon-field'
-                    : 'form-icon-field-invalid'
-                "
-                (changed)="errorCheck(item, referralTemplate)"
-                [currentDateError]="this.referralErrorMessage"
-              ></cm-date>
-            </div>
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
-              <cm-dictionarylocal
-                name="RefFromDepartment"
-                [dictdata]="departments"
-                formControlName="RefFromDepartment"
-                [readonly]="isInquiry || disableReferralsForm"
-                (click)="setCurrentRow(i)"
-                (changed)="fillLastItem(item, referralTemplate)"
-                container="body"
-                class="w-100"
-                fieldLabelText="From Department"
-              ></cm-dictionarylocal>
-            </div>
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
-              <cm-dictionary
-                name="RefFromEmployee"
-                dictionary="Employees"
-                formControlName="RefFromEmployee"
-                [readonly]="isInquiry || disableReferralsForm"
-                (click)="setCurrentRow(i)"
-                (changed)="fillLastItem(item, referralTemplate)"
-                container="body"
-                class="w-100"
-                fieldLabelText="From Employee"
-              ></cm-dictionary>
-            </div>
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
-              <cm-dictionarylocal
-                name="RefToDepartment"
-                [dictdata]="departments"
-                formControlName="RefToDepartment"
-                [readonly]="isInquiry || disableReferralsForm"
-                (click)="setCurrentRow(i)"
-                (changed)="fillLastItem(item, referralTemplate)"
-                container="body"
-                class="w-100"
-                fieldLabelText="To Department"
-              ></cm-dictionarylocal>
-            </div>
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
-              <cm-dictionary
-                name="RefToEmployee"
-                dictionary="Employees"
-                formControlName="RefToEmployee"
-                [readonly]="isInquiry || disableReferralsForm"
-                (click)="setCurrentRow(i)"
-                (changed)="fillLastItem(item, referralTemplate)"
-                container="body"
-                class="w-100"
-                fieldLabelText="To Employee"
-              ></cm-dictionary>
-            </div>
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
-              <cm-text
-                name="Person"
-                formControlName="Person"
-                (click)="setCurrentRow(i)"
-                [readonly]="isInquiry || disableReferralsForm"
-                [cmclass]="
-                  isInquiry || disableReferralsForm || item.get('Person').valid
-                    ? 'form-icon-field'
-                    : 'form-icon-field-invalid'
-                "
-                (changed)="errorCheck(item, referralTemplate)"
-                (cleared)="errorCheck(item, referralTemplate)"
-                maxlength="60"
-                class="w-100"
-              ></cm-text>
-            </div>
-            <div class="col-auto ps-3 pe-2 my-1">
-              <span class="anchor">
-                <button
-                  class="bg-transparent border-0 ps-0 file-attachment-lh-25"
-                  (focus)="this.setCurrentRow(i)"
-                  (click)="
-                    AttachFile(
-                      item,
-                      bsModalRef,
-                      isInquiry || disableReferralsForm,
-                      'Referrals: ' + item.get('DateReferred').value,
-                      ['Files', 'Referrals']
-                    )
+              <div
+                class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <!-- can not set min-width on this due to IE rendering issues. -->
+                <cm-date
+                  formControlName="DateReferred"
+                  id="datereferred"
+                  class="w-100"
+                  (click)="setCurrentRow(i)"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  [cmclass]="
+                    isInquiry || disableReferralsForm || item.get('DateReferred').valid
+                      ? 'form-icon-field'
+                      : 'form-icon-field-invalid'
                   "
-                  tooltip="Attachments"
+                  (changed)="errorCheck(item, referralTemplate)"
+                  [currentDateError]="this.referralErrorMessage"
+                ></cm-date>
+              </div>
+              <div
+                class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <cm-dictionarylocal
+                  name="RefFromDepartment"
+                  [dictdata]="departments"
+                  formControlName="RefFromDepartment"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  (click)="setCurrentRow(i)"
+                  (changed)="fillLastItem(item, referralTemplate)"
                   container="body"
-                  type="button"
-                  [adaptivePosition]="false"
-                >
-                  <i class="fa fa-paperclip fa-md" [ngClass]="AttachClass(item)"></i>
-                </button>
-                <span class="counter-grid" [hidden]="CountFiles(item) === 0"
-                  >{{ CountFiles(item) >= 10 ? '9+' : CountFiles(item) }}
+                  class="w-100"
+                  fieldLabelText="From Department"
+                ></cm-dictionarylocal>
+              </div>
+              <div
+                class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <cm-dictionary
+                  name="RefFromEmployee"
+                  dictionary="Employees"
+                  formControlName="RefFromEmployee"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  (click)="setCurrentRow(i)"
+                  (changed)="fillLastItem(item, referralTemplate)"
+                  container="body"
+                  class="w-100"
+                  fieldLabelText="From Employee"
+                ></cm-dictionary>
+              </div>
+              <div
+                class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <cm-dictionarylocal
+                  name="RefToDepartment"
+                  [dictdata]="departments"
+                  formControlName="RefToDepartment"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  (click)="setCurrentRow(i)"
+                  (changed)="fillLastItem(item, referralTemplate)"
+                  container="body"
+                  class="w-100"
+                  fieldLabelText="To Department"
+                ></cm-dictionarylocal>
+              </div>
+              <div
+                class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <cm-dictionary
+                  name="RefToEmployee"
+                  dictionary="Employees"
+                  formControlName="RefToEmployee"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  (click)="setCurrentRow(i)"
+                  (changed)="fillLastItem(item, referralTemplate)"
+                  container="body"
+                  class="w-100"
+                  fieldLabelText="To Employee"
+                ></cm-dictionary>
+              </div>
+              <div
+                class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              >
+                <cm-text
+                  name="Person"
+                  formControlName="Person"
+                  (click)="setCurrentRow(i)"
+                  [readonly]="isInquiry || disableReferralsForm"
+                  [cmclass]="
+                    isInquiry || disableReferralsForm || item.get('Person').valid
+                      ? 'form-icon-field'
+                      : 'form-icon-field-invalid'
+                  "
+                  (changed)="errorCheck(item, referralTemplate)"
+                  (cleared)="errorCheck(item, referralTemplate)"
+                  maxlength="60"
+                  class="w-100"
+                ></cm-text>
+              </div>
+              <div class="col-auto ps-3 pe-2 my-1">
+                <span class="anchor">
+                  <button
+                    class="bg-transparent border-0 ps-0 file-attachment-lh-25"
+                    (focus)="this.setCurrentRow(i)"
+                    (click)="
+                      AttachFile(
+                        item,
+                        bsModalRef,
+                        isInquiry || disableReferralsForm,
+                        'Referrals: ' + item.get('DateReferred').value,
+                        ['Files', 'Referrals']
+                      )
+                    "
+                    tooltip="Attachments"
+                    container="body"
+                    type="button"
+                    [adaptivePosition]="false"
+                  >
+                    <i class="fa fa-paperclip fa-md" [ngClass]="AttachClass(item)"></i>
+                  </button>
+                  <span class="counter-grid" [hidden]="CountFiles(item) === 0"
+                    >{{ CountFiles(item) >= 10 ? '9+' : CountFiles(item) }}
+                  </span>
                 </span>
-              </span>
-              <button
-                id="referralMenu{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
-                type="button"
-                [disabled]="isInquiry || disableReferralsForm"
-                data-bs-toggle="dropdown"
-                aria-haspopup="true"
-                aria-expanded="false"
-                (focus)="this.setCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
-              <ul
-                class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
-                container="body"
-                aria-labelledby="dropdownMenuButton"
-                [attr.aria-labelledby]="'menu' + i"
-              >
-                <li class="dropdown-header text-body">Row Actions</li>
-                <br />
-                <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, referralTemplate)">
-                  <i class="fa fa-plus" tooltip="Insert Row" placement="top"></i>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="cutItem(i, item, 'referral')"
+                <button
+                  id="referralMenu{{ i }}"
+                  class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+                  type="button"
+                  [disabled]="isInquiry || disableReferralsForm"
+                  data-bs-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  (focus)="this.setCurrentRow(i)"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-                  (click)="copyItem(i, item, 'referral')"
+                  <i class="fa fa-caret-down"></i>
+                </button>
+                <ul
+                  class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
+                  container="body"
+                  aria-labelledby="dropdownMenuButton"
+                  [attr.aria-labelledby]="'menu' + i"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
-                  (click)="pasteItem(i, item, 'referral', referralTemplate)"
-                >
-                  <i
-                    class="fa fa-paste"
-                    [tooltip]="isClipboardEmpty('referral') ? '' : 'Paste Row'"
-                    placement="left"
-                  ></i>
-                </li>
-                <li
-                  class="dropdown-item horizontal-dropdown-item"
-                  [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                  (click)="removeItem(i, item)"
-                  (click)="errorCheck(item, referralTemplate)"
-                >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="left"></i>
-                </li>
-              </ul>
+                  <li class="dropdown-header text-body">Row Actions</li>
+                  <br />
+                  <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, referralTemplate)">
+                    <i class="fa fa-plus" tooltip="Insert Row" placement="top"></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                    (click)="cutItem(i, item, 'referral')"
+                  >
+                    <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                    (click)="copyItem(i, item, 'referral')"
+                  >
+                    <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
+                    (click)="pasteItem(i, item, 'referral', referralTemplate)"
+                  >
+                    <i
+                      class="fa fa-paste"
+                      [tooltip]="isClipboardEmpty('referral') ? '' : 'Paste Row'"
+                      placement="left"
+                    ></i>
+                  </li>
+                  <li
+                    class="dropdown-item horizontal-dropdown-item"
+                    [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                    (click)="removeItem(i, item)"
+                    (click)="errorCheck(item, referralTemplate)"
+                  >
+                    <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="left"></i>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
+
         <div *ngIf="referralsGridLength > intialNumofRows" class="cm-view-more-background">
           <div class="btn-view-more-less-container">
             <button

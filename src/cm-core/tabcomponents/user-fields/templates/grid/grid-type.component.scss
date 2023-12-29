@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import './commonmixins.scss';
 
 .two-line-wrap {
   display: -webkit-box;
@@ -111,11 +112,10 @@
 }
 
 .grid-validation-section {
+  @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
   position: relative;
   z-index: 999;
   span {
-    color: $error;
-    font-size: 0.9em;
     text-overflow: ellipsis !important;
     display: inline-block;
     @media (min-width: 768px) and (max-width: 1024px) {
