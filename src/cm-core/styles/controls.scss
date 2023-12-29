@@ -398,6 +398,7 @@ form-icon:active {
 
   &::placeholder {
     color: var(--alloy-alias-color-graphic-strong) !important;
+    line-height: var(--alloy-alias-type-bodymd-height) !important;
   }
 }
 
