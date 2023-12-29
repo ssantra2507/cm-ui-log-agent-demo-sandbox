@@ -9,15 +9,15 @@
   text-overflow: ellipsis;
 }
 
-.grid-header {
-  padding-bottom: 5px;
-  padding-top: 5px;
-  background: rgba(0, 71, 186, 0.2);
-  width: calc(100% + 1px) !important;
-}
+// .grid-header {
+//   padding-bottom: 5px;
+//   padding-top: 5px;
+//   background: rgba(0, 71, 186, 0.2);
+//   width: calc(100% + 1px) !important;
+// }
 
 .grid-header P {
-  margin-bottom: 0px !important;
+  // margin-bottom: 0px !important;
   overflow: hidden;
   white-space: break-spaces;
   word-break: break-word;
@@ -36,33 +36,33 @@
 :host ::ng-deep .ngx-datatable .datatable-body {
   overflow-y: scroll !important;
   min-height: 75px !important;
-  border: 1px solid #dee2e6 !important;
-  width: calc(100% + 1px) !important;
+  // border: 1px solid #dee2e6 !important;
+  width: calc(99.5% + 1px) !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body-row {
-  border: 1px solid #dee2e6 !important;
+  // border: 1px solid #dee2e6 !important;
   min-width: 100% !important;
-   width: fit-content !important;
+  width: fit-content !important;
 }
 
-:host ::ng-deep .ngx-datatable .datatable-header {
-  border: 1px solid #dee2e6 !important;
-  width: calc(100% + 1px) !important;
-}
+// :host ::ng-deep .ngx-datatable .datatable-header {
+//   // border: 1px solid #dee2e6 !important;
+//   // width: calc(100% + 1px) !important;
+// }
 
-:host ::ng-deep .ngx-datatable .datatable-header .datatable-header-cell {
-  white-space: normal !important;
-  text-align: center;
-}
+// :host ::ng-deep .ngx-datatable .datatable-header .datatable-header-cell {
+//   // white-space: normal !important;
+//   // text-align: center;
+// }
 
 :host ::ng-deep .ngx-datatable .datatable-body .datatable-scroll {
   width: 100% !important;
 }
 
-:host ::ng-deep .ngx-datatable.bootstrap.single-selection .datatable-body-row.active {
-  border: 1px solid $conduentblue !important;
-}
+// :host ::ng-deep .ngx-datatable.bootstrap.single-selection .datatable-body-row.active {
+//   border: 1px solid $conduentblue !important;
+// }
 
 :host ::ng-deep .ngx-datatable .form-group {
   margin-bottom: 0;
@@ -80,10 +80,10 @@
   padding: 0px;
 }
 
-:host ::ng-deep .ngx-datatable .datatable-header {
-  font-weight: 600;
-  background: rgba(0, 71, 186, 0.1);
-}
+// :host ::ng-deep .ngx-datatable .datatable-header {
+//   font-weight: 600;
+//   background: rgba(0, 71, 186, 0.1);
+// }
 
 :host ::ng-deep .ngx-datatable .datatable-footer .datatable-footer-inner {
   height: unset !important;

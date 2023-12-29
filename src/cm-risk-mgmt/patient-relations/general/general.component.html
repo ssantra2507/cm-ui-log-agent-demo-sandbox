@@ -272,7 +272,7 @@
               </div>
             </div>
             <div
-              class="table-overflow table-border-color"
+              class="table-overflow"
               [ngClass]="
                 setClasses(isGeneralTabBtnClicked, eventTypeGridLength, intialNumofRows, false, 'EventTypeGrid')
               "
@@ -281,7 +281,7 @@
               <div
                 *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
                 class="form-row row m-0 p-0"
-                [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+                [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
                 formGroupName="{{ i }}"
                 id="EventTypeGrid{{ i }}"
               >

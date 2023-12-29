@@ -27,7 +27,9 @@
               class="col process-grid-row"
               [class.disabled]="isInquiry"
               [ngClass]="
-                i === currentRow ? 'border border-conduentblue qr-row-selected-border qr-row' : 'qr-row qr-row-border'
+                i === currentRow
+                  ? 'grid-selected-row-border grid-selected-row-background qr-row-selected-border qr-row'
+                  : 'qr-row qr-row-border'
               "
               (click)="setCurrentRow(i)"
             >

@@ -403,11 +403,12 @@ form-icon:active {
 
 .form-control:focus,
 .form-control:active {
-  @include border(--alloy-alias-color-border-secondary-strong,'');
+  @include border(--alloy-alias-color-border-secondary-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
 
-.form-control[readonly], .form-control:disabled {
+.form-control[readonly],
+.form-control:disabled {
   @include border(--alloy-alias-color-background-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
   box-shadow: none;
@@ -480,10 +481,10 @@ label {
 }
 
 .select-field-invalid {
-  @include border(--alloy-alias-color-status-critical-strong,'');
+  @include border(--alloy-alias-color-status-critical-strong, '');
 
   &:focus {
-    @include border(--alloy-alias-color-status-critical-strong,'');
+    @include border(--alloy-alias-color-status-critical-strong, '');
     box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-strong);
   }
 }
@@ -600,12 +601,6 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .encounter-table-header {
-  border-top: none !important;
-  border-bottom: 2px solid $mediumgrey !important;
-  border-left: 1px solid $greyback !important;
-  border-right: 1px solid $greyback !important;
-  font-weight: bold;
-  background: transparent !important;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -651,15 +646,6 @@ input[type='number']::-webkit-inner-spin-button {
 .worklist-table-data-row {
   background: transparent !important;
   border: 0 !important;
-}
-
-.worklist-table-header {
-  border-top: none !important;
-  border-bottom: 2px solid $mediumgrey !important;
-  border-left: 1px solid $greyback !important;
-  border-right: 1px solid $greyback !important;
-  font-weight: normal;
-  background: $whiteback !important;
 }
 
 .p-column-freeze-marker {
@@ -1046,14 +1032,6 @@ label {
   height: auto;
   width: 95%;
   border-radius: 0;
-}
-
-.grid-header {
-  margin-top: calc(0.375rem + 1px);
-  background: rgba(#0047ba, 0.1);
-  padding-top: 3px;
-  padding-bottom: 3px;
-  font-weight: 600;
 }
 
 .grid-header-border {

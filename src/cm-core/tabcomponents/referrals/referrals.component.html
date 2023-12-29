@@ -9,16 +9,16 @@
   >
     <div class="referral-table-overflow">
       <div class="referral-table-minWidth">
-        <div class="row form-row multiline-table-header">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row p-0">
-              <div class="col referral-header ps-2 pe-0">Date</div>
-              <div class="col referral-header ps-0">From Department</div>
-              <div class="col referral-header ps-0 pe-1">From Employee</div>
-              <div class="col referral-header ps-0 pe-1">To Department</div>
-              <div class="col referral-header ps-0 pe-1">To Employee</div>
-              <div class="col referral-header ps-0 pe-2">To Other Person</div>
-              <div class="col-auto referral-header ps-0 file-label">Files</div>
+        <div class="row form-row">
+          <div class="col multiline-table-header pt-0">
+            <div class="form-row row">
+              <div class="col referral-header py-1">Date</div>
+              <div class="col referral-header py-1">From Department</div>
+              <div class="col referral-header py-1">From Employee</div>
+              <div class="col referral-header py-1">To Department</div>
+              <div class="col referral-header py-1">To Employee</div>
+              <div class="col referral-header py-1">To Other Person</div>
+              <div class="col-auto referral-header py-1 file-label">Files</div>
             </div>
           </div>
         </div>
@@ -38,7 +38,7 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'Referrals'); let i = index"
             class="form-row row p-0 m-0"
-            [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
             formGroupName="{{ i }}"
             id="ReferralsGrid{{ i }}"
           >

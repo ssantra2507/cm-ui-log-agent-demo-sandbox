@@ -129,10 +129,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
-              <div class="fw-bold">Name</div>
-              <div class="fw-normal">Worklist Item</div>
+              <div>Name</div>
+              <div>Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
+            <span *ngSwitchDefault class="nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
             <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
@@ -148,10 +148,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
-              <div class="fw-bold">Name</div>
-              <div class="fw-normal">Worklist Item</div>
+              <div>Name</div>
+              <div>Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
+            <span *ngSwitchDefault class="nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
           </th>
