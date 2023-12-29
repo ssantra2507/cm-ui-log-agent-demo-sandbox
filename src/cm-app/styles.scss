@@ -1600,9 +1600,7 @@ $typeahead-z: var(--typeahead-z);
 
 // User Field Grid Style
 formly-field-datatable {
-  // @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
   @include border(--alloy-comp-color-table-border-default, '');
-  // background-color: var(--alloy-comp-color-table-background-subtle);
   .grid-header,
   ngx-datatable datatable-header {
     @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);

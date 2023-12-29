@@ -60,12 +60,10 @@
 }
 
 .worklist-selected-range.top {
-  // border-top: 2px solid rgba(70, 140, 255, 0.75);
   @include border(--alloy-comp-color-table-border-light, 'top', 2px);
 }
 
 .worklist-selected-range.bottom {
-  // border-bottom: 2px solid rgba(70, 140, 255, 0.75);
   @include border(--alloy-comp-color-table-border-light, 'bottom', 2px);
 }
 
