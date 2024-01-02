@@ -862,15 +862,15 @@ export class FormDefinitionComponent
   ToggleFormClass() {
     of({})
       .subscribe(() => {
-        const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
-        if (elementHeight > 80 && this.isEditBInfo === false) {
-          this.txtareaQualifying = 'textear-qualifying';
-          this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
-        } else {
-          this.txtareaQualifying = 'textarea-comment';
-          this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-        }
-      });
+      const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
+      if (elementHeight > 80 && this.isEditBInfo === false) {
+        this.txtareaQualifying = 'textear-qualifying';
+        this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
+      } else {
+        this.txtareaQualifying = 'textarea-comment';
+        this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+      }
+    });
   }
 
   /** onAssignedField sets the form field values from the data. */
@@ -936,26 +936,24 @@ export class FormDefinitionComponent
   }
   public getFocusDefinitionType() {
     let FDOptions = new Array();
-    FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
-    FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
-    FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
-
-    this.fdList = [...FDOptions];
-  }
-  public getRDEDefinitionType() {
-    let FDOptions = new Array();
-    FDOptions.push({
-      FocusDefnType: MidasFunctions.RDEDR,
-      type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR, this.theData),
-    });
-    FDOptions.push({
-      FocusDefnType: MidasFunctions.RDEEHE,
-      type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE, this.theData),
-    });
-    FDOptions.push({
-      FocusDefnType: MidasFunctions.RDEDP,
-      type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
-    });
+    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
+    } else {
+      FDOptions.push({
+        FocusDefnType: MidasFunctions.RDEDR,
+        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR, this.theData),
+      });
+      FDOptions.push({
+        FocusDefnType: MidasFunctions.RDEEHE,
+        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE, this.theData),
+      });
+      FDOptions.push({
+        FocusDefnType: MidasFunctions.RDEDP,
+        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
+      });
+    }
     this.fdList = [...FDOptions];
   }
   cmTextInputVal() {
