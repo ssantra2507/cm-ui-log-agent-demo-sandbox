@@ -793,9 +793,6 @@ input::-ms-clear {
 }
 
 // form layout styles
-.main-content-pt-header-expanded {
-  height: calc(100vh - 215px);
-}
 .main-content-pt-header-expanded-without-patient {
   height: calc(100vh - 28.43rem);
 }
@@ -804,16 +801,16 @@ input::-ms-clear {
   height: calc(100vh - 31.56rem);
 }
 
-.main-content-pt-header-collapsed {
-  height: calc(100vh - 166px);
-}
-
 .form-section-nonmodal {
-  height: calc(100vh - 293px);
+  height: calc(100vh - 19.5rem);
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 340px);
+  height: calc(100vh - 25.625rem);
+}
+
+.form-section-nonmodal-expanded-patient {
+  height: calc(100vh - 21.875rem);
 }
 
 .form-section-admin {
@@ -1234,6 +1231,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 .lower-button-bar {
   position: absolute;
+  bottom: 5%;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -1413,7 +1411,7 @@ div#form-def-tabpanel {
 
 .sympl-tab-selected {
   padding: 0;
-  width: 161.3% !important;
+  width: 161% !important;
   border-top: 1px solid $table-row-border-color;
 }
 #Tab-width-id {
@@ -1665,4 +1663,21 @@ input[type='checkbox'] {
 }
 .checkboxlabel {
   @include commonStyles(color var(--alloy-alias-color-text-default));
+}
+
+.p-inputtext {
+  @include border(--alloy-alias-color-border-default, '');
+  background-color: var(--alloy-alias-color-background-light) !important;
+
+  &:focus {
+    @include border(--alloy-alias-color-border-secondary-strong, '');
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+    outline: none;
+  }
+
+  &[readonly], &:disabled {
+    @include border(--alloy-alias-color-background-subtle, '');
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    box-shadow: none;
+  }
 }

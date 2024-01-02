@@ -123,6 +123,7 @@ export class FormDefinitionComponent
   public isExistingFormName: boolean = false;
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
+  protected ipadTabValue:boolean = false;
   containerClass: string;
   fieldClass: string;
   scrollbarRDE: string;
@@ -241,21 +242,25 @@ export class FormDefinitionComponent
         }
       });
     });
-    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
-    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
     this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-    this.toggleFieldWrapperClass(this.fieldClass);
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    this.favourite = this.formDefinitionService.FavouriteClass$.subscribe(() => {
-      this.ToggleFormClass(0);
-    });
-    this.maxcount =
-      this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions) ? 100 : 35;
+    if(this.isTabDevice){
+      this.getVhValue();
+      this.checkOrientation();
+    }
+  }
+  public checkOrientation(): void {
+    const orientationChange = () => {
+      this.getVhValue();
+    };
+    window.addEventListener('resize', orientationChange);
+  }
+
+  private getVhValue(){
     const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-    this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
-    this.checkOrientation();
+    this.ipadTabValue = (vh === 10.09) ? true : false;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -281,7 +286,7 @@ export class FormDefinitionComponent
     }
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
-    this.ToggleFormClass(true);
+    this.ToggleFormClass();
   }
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
@@ -461,12 +466,6 @@ export class FormDefinitionComponent
     }
   }
 
-  toggleFieldWrapperClass(className) {
-    this.formDefinitionService.updateClassNamefield(className);
-  }
-  togglePreviewClass(className) {
-    this.formDefinitionService.updateClassNameprev(className);
-  }
   txtareaQualifying = 'textarea-comment';
 
   public applyChange(): void {
@@ -493,25 +492,18 @@ export class FormDefinitionComponent
     this.preview = this.theForm?.getRawValue()?.preview;
     this.theForm.get('preview').setValue(this.preview);
     this.isEditBInfo = false;
-    this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
-    this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
     this.txtareaQualifying = 'textarea-comment';
-    this.togglePreviewClass('main-content-pt-header-expanded-without-patient');
     this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-    this.ToggleFormClass(false);
+    this.ToggleFormClass();
     this.setBreadCrumbValues();
-    this.toggleFieldWrapperClass(this.fieldClass);
     this.ValidateFormName();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
     this.isEditBInfo = true;
-    this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
     this.txtareaQualifying = 'textarea-comment-small';
     this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
-    this.toggleFieldWrapperClass(this.fieldClass);
-    this.togglePreviewClass('main-content-pt-header-expanded-without-patient-small');
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -867,32 +859,17 @@ export class FormDefinitionComponent
   }
 
   /**This function toggles class of form according to header height */
-  ToggleFormClass(delayT) {
-    let delaytime;
-    delaytime = delayT ? (this.isTabDevice ? 2000 : 1200) : 0;
+  ToggleFormClass() {
     of({})
-      .pipe(
-        delay(delaytime) // Adjust the delay time as needed (in milliseconds)
-      )
       .subscribe(() => {
         const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
         if (elementHeight > 80 && this.isEditBInfo === false) {
-          this.containerClass = this?.isTabDevice
-            ? 'container-height-Ipad-header-small'
-            : 'container-height-header-small';
-          this.fieldClass = this?.isTabDevice ? 'field-wrapper-header-ipad' : 'field-wrapper-header-small';
           this.txtareaQualifying = 'textear-qualifying';
           this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
-        } else if (elementHeight > 80 && this.isEditBInfo === true) {
-          this.containerClass = this.isTabDevice ? 'container-height-Ipad-small' : 'container-height-small';
-          this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
         } else {
-          this.containerClass = this.isTabDevice ? 'container-height-Ipad' : 'container-height';
-          this.fieldClass = this.isTabDevice ? 'field-wrapper-ipad' : 'field-wrapper';
           this.txtareaQualifying = 'textarea-comment';
           this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
         }
-        this.toggleFieldWrapperClass(this?.fieldClass);
       });
   }
 
@@ -906,16 +883,6 @@ export class FormDefinitionComponent
   private setEntryInquiryCodes(EC: MidasFunctions, IC: MidasFunctions): void {
     this.entryCode = EC;
     this.inquiryCode = IC;
-  }
-
-  //** This function toggles class(if needed) when we change orientation of Ipad */
-  public checkOrientation(): void {
-    const orientationChange = () => {
-      const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-      this.elementRef?.nativeElement?.style?.setProperty('--vh', `${vh}px`);
-      this.ToggleFormClass(true);
-    };
-    window.addEventListener('resize', orientationChange);
   }
 
   setHeaderItems() {

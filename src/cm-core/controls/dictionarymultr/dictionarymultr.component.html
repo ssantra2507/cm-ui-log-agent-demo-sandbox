@@ -2,10 +2,10 @@
   <div [style.width.px]="tWidth">
     <div class="row item-row">
       <div class="col-10 item-name-column">
-        <div class="fs-md item-name" [innerHTML]="getStyledText(item.Name, query)"></div>
+        <div class="item-name" [innerHTML]="getStyledText(item.Name, query)"></div>
       </div>
       <div class="col-2 item-code">
-        <div class="fs-md" [innerHTML]="getStyledText(item.Code, query)"></div>
+        <div [innerHTML]="getStyledText(item.Code, query)"></div>
       </div>
     </div>
   </div>
@@ -123,7 +123,7 @@
         </div>
       </div>
       <div
-        class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
+        class="dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
         *ngIf="noResult && noResultItem === item"
       >
         No results found.

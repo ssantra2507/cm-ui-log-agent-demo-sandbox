@@ -398,6 +398,7 @@ form-icon:active {
 
   &::placeholder {
     color: var(--alloy-alias-color-graphic-strong) !important;
+    line-height: var(--alloy-alias-type-bodymd-height) !important;
   }
 }
 
@@ -548,6 +549,10 @@ input[type='number']::-webkit-inner-spin-button {
 
 .popover {
   border: 2px solid $conduentblue;
+
+  .popover-arrow.arrow {
+    position: absolute;
+  }
 }
 
 .popover-rules-section {
