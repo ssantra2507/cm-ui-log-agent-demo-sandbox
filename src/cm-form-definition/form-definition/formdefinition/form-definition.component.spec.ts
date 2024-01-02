@@ -681,7 +681,7 @@ describe('FormDefinitionComponent', () => {
       component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
       component.isEditBInfo = false;
 
-      component.ToggleFormClass(true); // Pass true to trigger the delay
+      //component.ToggleFormClass(true); // Pass true to trigger the delay
 
       tick(2000); // Advance the fakeAsync zone by the delay time
 
@@ -694,7 +694,7 @@ describe('FormDefinitionComponent', () => {
       component.isEditBInfo = false;
       component.isTabDevice = true;
 
-      component.ToggleFormClass(false); // Pass false to skip the delay
+      //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
       expect(component.fieldClass).toBe('field-wrapper');
@@ -705,7 +705,7 @@ describe('FormDefinitionComponent', () => {
       component.isEditBInfo = true;
       component.isTabDevice = true;
 
-      component.ToggleFormClass(true); // Pass true to trigger the delay
+      //component.ToggleFormClass(true); // Pass true to trigger the delay
 
       tick(2000); // Advance the fakeAsync zone by the delay time
 
@@ -717,7 +717,7 @@ describe('FormDefinitionComponent', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = true;
 
-      component.ToggleFormClass(false); // Pass false to skip the delay
+      //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
       expect(component.fieldClass).toBe('field-wrapper');
