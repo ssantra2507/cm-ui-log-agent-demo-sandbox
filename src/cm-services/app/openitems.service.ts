@@ -56,8 +56,6 @@ export class OpenitemsService implements OnDestroy {
   public userSelectedFocusDefTypeValue: string;
 
   public newPageStatus: boolean;
-  private rdepassSub = new Subject();
-  private rdepassObs = this.rdepassSub.asObservable();
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service

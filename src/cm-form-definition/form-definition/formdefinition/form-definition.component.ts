@@ -862,16 +862,16 @@ export class FormDefinitionComponent
   ToggleFormClass() {
     of({})
       .subscribe(() => {
-      const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
-      if (elementHeight > 80 && this.isEditBInfo === false) {
-        this.txtareaQualifying = 'textear-qualifying';
-        this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
-      } else {
-        this.txtareaQualifying = 'textarea-comment';
-        this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-      }
-    });
-  }
+       const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
+       if (elementHeight > 80 && this.isEditBInfo === false) {
+         this.txtareaQualifying = 'textear-qualifying';
+         this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
+       } else {
+         this.txtareaQualifying = 'textarea-comment';
+         this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+       }
+     });
+   }
 
   /** onAssignedField sets the form field values from the data. */
   protected onAssignedField(fromStorage?: boolean): void {
