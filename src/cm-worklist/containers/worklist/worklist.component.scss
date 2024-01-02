@@ -170,6 +170,7 @@ tr.noAccess td > * {
 
 span.worklist-item-text {
   @include typography-content('bodymd', --alloy-comp-color-action-link-text-default);
+  text-decoration-line: underline;
   overflow: hidden;
   text-overflow: ellipsis !important;
   display: inline-block;
@@ -241,6 +242,7 @@ span.worklist-item-text {
   }
   span.worklist-item-text {
     @include typography-content('bodymd', --alloy-comp-color-action-link-text-default);
+    text-decoration-line: underline;
     white-space: nowrap;
     text-overflow: ellipsis !important;
     overflow: hidden;
