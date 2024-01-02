@@ -28,7 +28,7 @@ input[type='checkbox']:disabled {
 }
 .field-tab-wrapper {
   height: 39em;
-  overflow-y: scroll;
+  overflow-y: auto;
 }
 
 @media only screen 
@@ -36,8 +36,8 @@ and (min-device-width : 768px)
 and (max-device-width : 1024px) {
   
   .field-tab-wrapper {
-    height: 51em!important;
-    overflow-y: scroll;
+    height: 64em!important;
+    overflow-y: auto;
   }
 }
 
