@@ -8,12 +8,7 @@
   spellcheck="false"
   class="bg-alloy"
 >
-  <div
-      class="row container-fluid ipad-form-definition-container-padding"
-      [ngClass]="{
-        'content-wrapper-sidebar-open-form-definition': authenticationService.getSideBarState()
-      }"
-    >
+<div [ngClass]="(isTabDevice ? 'page-container' : 'desktop-page-wrapper') +' '+ (ipadTabValue ? 'ipad-tab-height' : '')">
   <div
     class="row container-fluid ipad-form-definition-container-padding col-lg-11 col-md-11 col-sm-11 col-xs-11"
     [ngClass]="{
