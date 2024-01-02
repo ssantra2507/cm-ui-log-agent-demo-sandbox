@@ -1,4 +1,5 @@
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 :host ::ng-deep p-listbox .p-listbox .p-listbox-header .p-listbox-filter-container {
   width: 100%;
@@ -39,6 +40,23 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
 
 .radio-disable {
   opacity: 0.4;
+}
+
+.p-inputtext {
+  @include border(--alloy-alias-color-border-default, '');
+  background-color: var(--alloy-alias-color-background-light) !important;
+
+  &:focus {
+    @include border(--alloy-alias-color-border-secondary-strong, '');
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+    outline: none;
+  }
+
+  &[readonly], &:disabled {
+    @include border(--alloy-alias-color-background-subtle, '');
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+    box-shadow: none;
+  }
 }
 
 .p-listbox-list-wrapper {
