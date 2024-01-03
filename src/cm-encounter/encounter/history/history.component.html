@@ -14,8 +14,11 @@
           <div class="col grid-header py-1">Days in Location</div>
         </div>
       </div>
-      <div class="min-h-50-px border border-greyback w-100 flex-grow-1 over-flow-y-auto over-flow-x-hidden">
-        <div *ngFor="let item of get('LocationHistory'); let i = index" class="form-row row m-0 p-0">
+      <div class="min-h-50-px border border-greyback flex-grow-1 over-flow-y-auto over-flow-x-hidden">
+        <div
+          *ngFor="let item of get('LocationHistory'); let i = index; trackBy: trackByFn"
+          class="form-row row m-0 p-0"
+        >
           <div class="col-2 border-solid border-greyback border p-1">
             {{ item.LocHistoryLocation.Name }}
           </div>
@@ -51,7 +54,7 @@
         </div>
       </div>
       <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden border border-greyback flex-grow-1">
-        <div *ngFor="let item of get('TypeHistory'); let i = index" class="form-row row m-0 p-0">
+        <div *ngFor="let item of get('TypeHistory'); let i = index; trackBy: trackByFn" class="form-row row m-0 p-0">
           <div class="col-6 border-solid border-greyback border p-1">
             {{ item.HistoryType }}
           </div>
@@ -78,7 +81,10 @@
         </div>
       </div>
       <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden border border-greyback flex-grow-1">
-        <div *ngFor="let item of get('AccommodationHistory'); let i = index" class="form-row row m-0 p-0">
+        <div
+          *ngFor="let item of get('AccommodationHistory'); let i = index; trackBy: trackByFn"
+          class="form-row row m-0 p-0"
+        >
           <div class="col-6 border-solid border-greyback border p-1">
             {{ item.AccommodationType.Name }}
           </div>

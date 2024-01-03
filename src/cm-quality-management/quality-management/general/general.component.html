@@ -115,7 +115,7 @@
         <div class="table-overflow qm-event-table-body">
           <div
             class="form-row row ps-2 py-0 pe-0 m-0"
-            *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index"
+            *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index; trackBy: trackByFn"
             formGroupName="{{ i }}"
             [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           >
@@ -357,14 +357,22 @@
                 </div>
                 <div class="table-overflow qm-provider-table-body border-bottom-none">
                   <div
-                    *ngFor="let eventItem of this.getControls(this.theForm, 'Events'); let eventIndex = index"
+                    *ngFor="
+                      let eventItem of this.getControls(this.theForm, 'Events');
+                      let eventIndex = index;
+                      trackBy: trackByFn
+                    "
                     formGroupName="{{ eventIndex }}"
                   >
                     <div *ngIf="currentRow === eventIndex" [formGroup]="eventItem">
                       <div formArrayName="Physicians">
                         <div
                           class="form-row row p-0 m-0"
-                          *ngFor="let physiciansGroup of this.getControls(eventItem, 'Physicians'); let childi = index"
+                          *ngFor="
+                            let physiciansGroup of this.getControls(eventItem, 'Physicians');
+                            let childi = index;
+                            trackBy: trackByFn
+                          "
                           formGroupName="{{ childi }}"
                         >
                           <div
@@ -475,8 +483,19 @@
                               [dictdata]="qmReviewTemplate"
                               fieldLabelText="Template"
                               (changed)="fillLastItem(physiciansGroup, attributeGrid); attributeErrorCheck(childi)"
-                              [disabled]="templateFlagStatus(childi, eventItem)"
-                              [readonly]="isInquiry || templateFlagStatus(childi, eventItem)"
+                              [disabled]="
+                                !(
+                                  physiciansGroup.get('ServiceCommittee')?.value?.Name &&
+                                  physiciansGroup.get('QMDisposition')?.value?.Name
+                                )
+                              "
+                              [readonly]="
+                                isInquiry ||
+                                !(
+                                  physiciansGroup.get('ServiceCommittee')?.value?.Name &&
+                                  physiciansGroup.get('QMDisposition')?.value?.Name
+                                )
+                              "
                             ></cm-dictionarylocal>
                           </div>
                           <div class="border-1 border-rounded border-solid form-icon-wrapper my-1">
@@ -484,7 +503,12 @@
                               <button
                                 type="button"
                                 class="btn text text-decoration-none open-button"
-                                [disabled]="templateFlagStatus(childi, eventItem) || isNavigateToQR"
+                                [disabled]="
+                                  !(
+                                    physiciansGroup.get('ServiceCommittee')?.value?.Name &&
+                                    physiciansGroup.get('QMDisposition')?.value?.Name
+                                  ) || isNavigateToQR
+                                "
                                 (click)="openQrReview(true, childi)"
                               >
                                 <span

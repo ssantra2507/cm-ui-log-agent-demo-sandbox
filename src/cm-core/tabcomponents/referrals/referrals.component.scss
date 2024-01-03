@@ -2,7 +2,7 @@
 @import 'src/cm-app/variables.scss';
 
 .control-line-height {
-  line-height: 29px;
+  line-height: 1.813rem;
 }
 
 .anchor {
@@ -11,16 +11,16 @@
 
 .key-position {
   position: absolute;
-  top: 13px;
-  right: 13px;
+  top: 0.813rem;
+  right: 0.813rem;
 }
 
 .file-label {
-  min-width: 55px;
+  min-width: 3.438rem;
 }
 
 :root {
-  --dictionary-left: '0px';
+  --dictionary-left: '0rem';
 }
 
 $dictionary-left: var(--dictionary-left);
@@ -29,26 +29,26 @@ $dictionary-left: var(--dictionary-left);
   left: $dictionary-left !important;
 }
 ::ng-deep .dropdown-menu.dictionary-no-results {
-  left: 0px !important;
+  left: 0rem !important;
 }
 
 // view more less button styles
 .cm-view-more {
-  height: 160px;
+  height: 10rem;
 }
 .cm-view-less {
-  height: 541px;
+  height: 33.813rem;
 }
 .cm-height-fixed {
-  height: 270px;
+  height: 16.875rem;
 }
 .referal-border {
-  border: 2px solid #dadddc;
+  border: 0.125rem solid #dadddc;
 }
 
 .action-button-dropdown {
-  line-height: 20px !important;
-  width: 20px !important;
+  line-height: 1.25rem !important;
+  width: 1.25rem !important;
 }
 @media (max-width: 960px) {
   .referral-table-overflow {
@@ -56,7 +56,7 @@ $dictionary-left: var(--dictionary-left);
     -webkit-overflow-scrolling: touch;
   }
   .referral-table-minWidth {
-    min-width: 700px;
+    min-width: 43.75rem;
   }
 }
 
@@ -66,7 +66,7 @@ $dictionary-left: var(--dictionary-left);
     -webkit-overflow-scrolling: touch !important;
   }
   .referral-table-minWidth {
-    min-width: 700px;
+    min-width: 43.75rem;
   }
 }
 .cm-view-more-background,
@@ -76,7 +76,7 @@ $dictionary-left: var(--dictionary-left);
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .ipad-form-mb {
-    margin-bottom: 80px !important;
+    margin-bottom: 5rem !important;
   }
 }
 
@@ -85,7 +85,7 @@ $dictionary-left: var(--dictionary-left);
 }
 
 .min-w-50-px {
-  min-width: 50px;
+  min-width: 3.125rem;
 }
 .of-x-h {
   overflow-x: hidden;

@@ -345,7 +345,7 @@ cm-app-formdefinition {
 
 .nav-link.active {
   color: var(--alloy-alias-color-text-default) !important;
-  @include htmlBorderStyles('border-bottom' 2px solid var(--alloy-alias-color-text-strong));
+  @include htmlBorderStyles('border-bottom' 0.125rem solid var(--alloy-alias-color-text-strong));
 }
 
 a.active {
@@ -992,7 +992,7 @@ input::-ms-clear {
 }
 .cm-row-position {
   position: relative;
-  top: -2px;
+  top: -0.125rem;
   font-weight: bolder;
 }
 .cm-twisty-icon-size {
@@ -1055,7 +1055,7 @@ input[type='checkbox'] {
   width: 36%;
   height: 84%;
   border: solid #fff;
-  border-width: 0 2px 2px 0;
+  border-width: 0 0.125rem 0.125rem 0;
   transform: rotate(50deg);
   display: none;
 }
@@ -1142,7 +1142,7 @@ body.sidebar-is-open .reviewer-dictionary {
     padding-right: 0 !important;
   }
   body.sidebar-is-open .quality-review-form .service-committee-container {
-    padding-right: 2px !important;
+    padding-right: 0.125rem !important;
     margin-left: 25px !important;
     width: 100%;
     padding-left: 0 !important;
@@ -1395,7 +1395,7 @@ div#form-def-tabpanel {
 }
 
 .form-def-view-Panel label {
-  padding-top: 2px;
+  padding-top: 0.125rem;
   margin-bottom: 1px;
 }
 
@@ -1610,7 +1610,7 @@ formly-field-datatable {
     background-color: var(--alloy-comp-color-table-background-subtle);
   }
   ngx-datatable datatable-header datatable-header-cell {
-    @include border(--alloy-comp-color-table-border-light, 'right', 2px);
+    @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
   }
   ngx-datatable datatable-body datatable-selection datatable-body-row.active {
     background-color: var(--alloy-comp-color-table-background-light);
@@ -1623,7 +1623,7 @@ formly-field-datatable {
   @include border(--alloy-comp-color-table-border-default, '');
 
   .p-datatable-thead tr th.p-element {
-    @include border(--alloy-comp-color-table-border-light, 'right', 2px);
+    @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
   }
 
   .p-datatable-thead tr th {
@@ -1660,7 +1660,7 @@ formly-field-datatable {
     background-color: var(--alloy-comp-color-table-background-subtle);
     .grid-header,
     .referral-header {
-      @include border(--alloy-comp-color-table-border-light, 'right', 2px);
+      @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
       &:last-child {
         // @include border(none, 'right', 0px);
         border-right: 0 !important;
