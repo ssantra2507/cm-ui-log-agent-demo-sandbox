@@ -794,20 +794,14 @@ input::-ms-clear {
 
 // form layout styles
 .main-content-pt-header-expanded-without-patient {
-  height: 39em;
+  height: calc(100vh - 28.43rem);
 }
 
 .main-content-pt-header-expanded-without-patient-small {
   height: calc(100vh - 31.56rem);
 }
 
-@media only screen 
-and (min-device-width : 768px) 
-and (max-device-width : 1024px) {
-  .main-content-pt-header-expanded-without-patient {
-    height: 67em;
-  }
-}
+
 
 .form-section-nonmodal {
   height: calc(100vh - 19.5rem);
