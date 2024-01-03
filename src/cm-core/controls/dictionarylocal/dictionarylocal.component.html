@@ -2,10 +2,10 @@
   <div [style.width.px]="tWidth">
     <div class="row item-row">
       <div class="col-10 item-name-column">
-        <div class="fs-md item-name" [title]="item.Name" [innerHTML]="getStyledText(item.Name, query)"></div>
+        <div class="item-name" [title]="item.Name" [innerHTML]="getStyledText(item.Name, query)"></div>
       </div>
       <div class="col-2 item-code">
-        <div class="fs-md item-code" [title]="item.Code" [innerHTML]="getStyledText(item.Code, query)"></div>
+        <div class="item-code" [title]="item.Code" [innerHTML]="getStyledText(item.Code, query)"></div>
       </div>
     </div>
   </div>
@@ -69,6 +69,6 @@
   (click)="openDictionarySearch()"
   [tabindex]="tabIDX"
 ></button>
-<div class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results" *ngIf="noResult">
+<div class="dropdown open bottom dropdown-menu text-center font-italic dictionary-no-results" *ngIf="noResult">
   No results found.
 </div>
