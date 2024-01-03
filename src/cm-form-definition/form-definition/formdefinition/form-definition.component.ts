@@ -123,7 +123,7 @@ export class FormDefinitionComponent
   public isExistingFormName: boolean = false;
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
-  protected ipadTabValue:boolean = false;
+  protected ipadTabValue: boolean = false;
   containerClass: string;
   fieldClass: string;
   scrollbarRDE: string;
@@ -240,7 +240,7 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if(this.isTabDevice){
+    if (this.isTabDevice) {
       this.getVhValue();
       this.checkOrientation();
     }
@@ -252,9 +252,9 @@ export class FormDefinitionComponent
     window.addEventListener('resize', orientationChange);
   }
 
-  private getVhValue(){
+  private getVhValue() {
     const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-    this.ipadTabValue = (vh === 10.09) ? true : false;
+    this.ipadTabValue = vh === 10.09 ? true : false;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -333,14 +333,7 @@ export class FormDefinitionComponent
       this.afterSuccessfulSave();
       this.AccessLogSaved = true;
     } else {
-      const SelectedForm = this.isRDE
-        ? RDEFormDefinitionTabs
-        : this.functionCode === MidasFunctions.ESD
-        ? UFFormDefinitionTabs
-        : this.functionCode === MidasFunctions.FD
-        ? FocusFormDefinitionTabs
-        : null;
-      this.processInvalidSave(SelectedForm);
+      this.processInvalidSave(this.setFormDefinitionForm());
     }
   }
   onFormNameChange() {
@@ -845,17 +838,16 @@ export class FormDefinitionComponent
 
   /**This function toggles class of form according to header height */
   ToggleFormClass() {
-    of({})
-      .subscribe(() => {
-        const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
-        if (elementHeight > 80 && this.isEditBInfo === false) {
-          this.txtareaQualifying = 'textear-qualifying';
-          this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
-        } else {
-          this.txtareaQualifying = 'textarea-comment';
-          this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-        }
-      });
+    of({}).subscribe(() => {
+      const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
+      if (elementHeight > 80 && this.isEditBInfo === false) {
+        this.txtareaQualifying = 'textear-qualifying';
+        this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
+      } else {
+        this.txtareaQualifying = 'textarea-comment';
+        this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
+      }
+    });
   }
 
   /** onAssignedField sets the form field values from the data. */
@@ -918,5 +910,24 @@ export class FormDefinitionComponent
         name: fieldValue?.replaceAll('@', ''),
       });
     }
+  }
+
+  private setFormDefinitionForm() {
+    let SelectedForm: { [key: number]: string };
+    if (this.isRDE) {
+      SelectedForm = RDEFormDefinitionTabs;
+    } else {
+      switch (this.functionCode) {
+        case MidasFunctions.ESD:
+          SelectedForm = UFFormDefinitionTabs;
+          break;
+        case MidasFunctions.FD:
+          SelectedForm = FocusFormDefinitionTabs;
+          break;
+        default:
+          SelectedForm = null;
+      }
+    }
+    return SelectedForm;
   }
 }
