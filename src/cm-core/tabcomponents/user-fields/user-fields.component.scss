@@ -11,7 +11,7 @@
     }
     .nav-link.active {
       background-color: #526982;
-      color: white !important;
+      color: var(--alloy-alias-color-text-default) !important;
     }
     .nav-link {
       color: black;
