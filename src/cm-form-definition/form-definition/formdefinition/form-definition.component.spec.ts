@@ -851,16 +851,16 @@ describe('FormDefinitionComponent', () => {
     // Check if theForm has been updated as expected
     expect(component.theForm?.get('name')?.value).toBe('test');
   });
-  describe(`cmTextInputVal`, () => {
-    it(`should load cmTextInputVal`, () => {
+  describe(`cmTextCleared`, () => {
+    it(`should load cmTextCleared`, () => {
       component.theForm.get('name').setValue('test');
-      component.cmTextInputVal();
-      expect(component.cmTextInputVal).toBeTruthy();
+      component.cmTextCleared();
+      expect(component.cmTextCleared).toBeTruthy();
     });
-    it(`should load cmTextInputVal`, () => {
+    it(`should load cmTextCleared`, () => {
       component.theForm.get('name').setValue('');
-      component.cmTextInputVal();
-      expect(component.cmTextInputVal).toBeTruthy();
+      component.cmTextCleared();
+      expect(component.cmTextCleared).toBeTruthy();
     });
   });
   describe(`getFocusDefinitionType`, () => {
