@@ -23,15 +23,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { disableControl, hasValue, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
+import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import {
-  DictItem,
-  DictProperty,
-  DictTerm,
-  QualityManagementEvent,
-} from 'projects/cm-midas-api';
+import { DictItem, DictProperty, DictTerm, QualityManagementEvent } from 'projects/cm-midas-api';
 import { OpenButtonDetails, QMEvent } from 'src/cm-model/public-api';
 import { CoreService, QMService } from 'src/cm-services/public-api';
 import { Observable, of, Subscription } from 'rxjs';
@@ -47,13 +42,12 @@ export class GeneralComponent
   extends MidasTabComponent<QMEvent>
   implements OnInit, OnChanges, OnDestroy, AfterViewInit
 {
-
   @HostListener('wheel', ['$event'])
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend',['$event'])
+  @HostListener('touchend', ['$event'])
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -102,6 +96,8 @@ export class GeneralComponent
   public currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
   public hasValue = hasValue;
+
+  public trackByFn = trackByFn;
   /** disableControl being imported from utilities and made a local function */
   public disableControl = disableControl;
   /** object containing modal panel */
@@ -934,17 +930,16 @@ export class GeneralComponent
     if (pasteItem) {
       const fa = item.parent as FormArray;
       const clonedControl = Utilities.cloningFormControl(pasteItem);
-      try{
-        if(hasValue(item)){
-          fa.insert(index+1,clonedControl);
+      try {
+        if (hasValue(item)) {
+          fa.insert(index + 1, clonedControl);
           this.setCurrentRow(index + 1, gridName);
-        }else{
+        } else {
           item.setValue(clonedControl.value);
           this.setCurrentRow(index, gridName);
         }
-      }
-      // eslint-disable-next-line no-empty
-      catch(err){
+      } catch (err) {
+        // eslint-disable-next-line no-empty
       }
       this.fillLastItem(item, itemTemplate);
     }

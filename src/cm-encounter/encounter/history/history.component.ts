@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { trackByFn } from 'src/cm-core/classes/utilities';
 import { EncounterModel } from '../../classes/encounter-model';
 
 /** component declarator for cm-encounter-history */
@@ -14,6 +15,7 @@ export class HistoryComponent {
    * on this history is readonly and not in a table, so all we need to do is display the data in grids.  As such, the form is not required.
    */
   @Input() theData: EncounterModel;
+  public trackByFn = trackByFn;
 
   /** History constructor */
   constructor() {}
