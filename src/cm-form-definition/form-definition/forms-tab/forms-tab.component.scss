@@ -1,5 +1,15 @@
 @import 'src/cm-app/variables.scss';
 
+
+
+@media only screen 
+and (min-device-width : 768px) 
+and (max-device-width : 1024px) {
+  .form-tab-wrapper{
+    height: 69vh!important;
+  }
+}
+
 .text-size {
   font-family: $alloy-font-family;
   font-size: 0.75rem !important;
