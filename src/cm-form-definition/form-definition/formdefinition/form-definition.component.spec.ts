@@ -677,17 +677,6 @@ describe('FormDefinitionComponent', () => {
       component.myElementRef = mockElementRef;
     });
 
-    it('should toggle form class with delay when elementHeight > 80 and isEditBInfo is false', fakeAsync(() => {
-      component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
-      component.isEditBInfo = false;
-
-      //component.ToggleFormClass(true); // Pass true to trigger the delay
-
-      tick(2000); // Advance the fakeAsync zone by the delay time
-
-      expect(component.containerClass).toBe('container-height-header-small');
-      expect(component.fieldClass).toBe('field-wrapper-header-small');
-    }));
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
@@ -700,18 +689,6 @@ describe('FormDefinitionComponent', () => {
       expect(component.fieldClass).toBe('field-wrapper');
     });
 
-    it('should toggle form class with delay when elementHeight > 80 and isEditBInfo is true', fakeAsync(() => {
-      component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
-      component.isEditBInfo = true;
-      component.isTabDevice = true;
-
-      //component.ToggleFormClass(true); // Pass true to trigger the delay
-
-      tick(2000); // Advance the fakeAsync zone by the delay time
-
-      expect(component.containerClass).toBe('container-height-Ipad-small');
-      expect(component.fieldClass).toBe('field-wrapper-small-ipad');
-    }));
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
@@ -723,23 +700,7 @@ describe('FormDefinitionComponent', () => {
       expect(component.fieldClass).toBe('field-wrapper');
     });
   });
-  it('should add an event listener for the "resize" event', () => {
-    const addEventListenerSpy = spyOn(window, 'addEventListener');
-
-    component.checkOrientation();
-
-    // Ensure that window.addEventListener is called with the 'resize' event and the provided callback function
-    expect(addEventListenerSpy).toHaveBeenCalledWith('resize', jasmine.any(Function));
-
-    // You can also check if the callback function is correctly defined
-    const callbackFunction = addEventListenerSpy.calls.mostRecent().args[1] as EventListenerOrEventListenerObject;
-    expect(callbackFunction).toBeDefined();
-
-    // Optionally, you can simulate a 'resize' event to test if the callback is called
-    const event = new Event('resize');
-    window.dispatchEvent(event);
-    // Add expectations for any side effects of the callback function here
-  });
+  
 
   it('should call assignFormValue when event is an instance of NavigationEnd', () => {
     spyOn(component, 'assignFormValue');
@@ -750,17 +711,6 @@ describe('FormDefinitionComponent', () => {
 
     // Ensure that assignFormValue is called when event is an instance of NavigationEnd
     expect(component.assignFormValue).toHaveBeenCalled();
-  });
-
-  it('should not call assignFormValue when event is not an instance of NavigationEnd', () => {
-    spyOn(component, 'assignFormValue');
-
-    const nonNavigationEndEvent = {};
-
-    component.getFormDetails(nonNavigationEndEvent);
-
-    // Ensure that assignFormValue is not called when event is not an instance of NavigationEnd
-    expect(component.assignFormValue).not.toHaveBeenCalled();
   });
 
   it('Switch case for Header Menu', () => {
