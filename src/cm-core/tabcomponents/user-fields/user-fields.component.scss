@@ -9,6 +9,9 @@
     .nav-tabs {
       background-color: #f5f5f7;
     }
+    .nav-link.active {
+      color: var(--alloy-alias-color-text-default) !important;
+    }
     .nav-link {
       color: black;
     }
