@@ -26,9 +26,9 @@ input[type='checkbox'] {
 input[type='checkbox']:disabled {
   background-color: $disabledgrey !important;
 }
-
+// Table tbody height gave for header should be fixed and tbody alone should scroll
 #tblFieldsTab .p-datatable-table tbody {
-  height: 39em;
+  height: 30em;
 }
 
 @media only screen 
