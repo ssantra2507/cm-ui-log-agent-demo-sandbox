@@ -914,19 +914,19 @@ export class FormDefinitionComponent
 
   private setFormDefinitionForm() {
     let SelectedForm: { [key: number]: string };
-    if (this.isRDE) {
-      SelectedForm = RDEFormDefinitionTabs;
-    } else {
-      switch (this.functionCode) {
-        case MidasFunctions.ESD:
-          SelectedForm = UFFormDefinitionTabs;
-          break;
-        case MidasFunctions.FD:
-          SelectedForm = FocusFormDefinitionTabs;
-          break;
-        default:
-          SelectedForm = null;
-      }
+    const code = this.isRDE ? 'RDE' : this.functionCode;
+    switch (code) {
+      case 'RDE':
+        SelectedForm = RDEFormDefinitionTabs;
+        break;
+      case MidasFunctions.ESD:
+        SelectedForm = UFFormDefinitionTabs;
+        break;
+      case MidasFunctions.FD:
+        SelectedForm = FocusFormDefinitionTabs;
+        break;
+      default:
+        SelectedForm = null;
     }
     return SelectedForm;
   }
