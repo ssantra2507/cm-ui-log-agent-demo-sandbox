@@ -924,10 +924,7 @@ export class FieldsTabComponent
   }
 
   private fieldsDisabilityCheck(fieldData) {
-    return (fieldData?.get('Readonly')?.value ||
-      this.isInquiryMode ||
-      fieldData?.value?.SystemField ||
-      this.fieldFacilityCheckForRDE(fieldData)) as boolean;
+    return (this.isInquiryMode || fieldData?.value?.SystemField || this.fieldFacilityCheckForRDE(fieldData)) as boolean;
   }
 
   /**
