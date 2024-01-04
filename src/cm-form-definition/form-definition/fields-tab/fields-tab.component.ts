@@ -447,7 +447,20 @@ export class FieldsTabComponent
     const memberOfData = this.fieldsTab?.controls?.length ? this.fieldsTab?.controls : [];
     return this.fieldTabService.isItContainerField(selectedField, memberOfData);
   }
-
+  /**
+   * This method is used to set value for a form control object
+   * @param selectedField - Selected row controller
+   * @param fieldName - Specific field name
+   * @param value - Field value
+   */
+  private setFieldValue(selectedField, fieldName, value) {
+    if (fieldName === 'Active' && value === false) {
+      selectedField?.get('Active')?.disable();
+    } else if (fieldName === 'Active' && value === true) {
+      selectedField?.get('Active')?.enable();
+    }
+    selectedField?.get(fieldName)?.setValue(value);
+  }
   /**
    * This method is used to check whether the member of the field is disabled or not
    * @param selectedField - Selected row controller
@@ -1132,8 +1145,7 @@ export class FieldsTabComponent
 
     if (isMemberChained) {
       if (this.isParentDeactivated(selectedField)) {
-        selectedField.get('Active')?.setValue(false);
-        selectedField?.get('Active')?.disable();
+        this.setFieldValue(selectedField, 'Active', false);
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
           this.setActiveChekBoxStatus(selectedField, false);
         }
@@ -1143,8 +1155,7 @@ export class FieldsTabComponent
           this.setActiveChekBoxStatus(selectedField, false, true);
         }
       } else {
-        selectedField.get('Active')?.setValue(true);
-        selectedField?.get('Active')?.enable();
+        this.setFieldValue(selectedField, 'Active', true);
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
           this.setActiveChekBoxStatus(selectedField, true);
         }
