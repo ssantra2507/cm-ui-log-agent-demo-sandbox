@@ -1209,7 +1209,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
 
     // If the user is already on a tab that has invalid fields, remain. Otherwise, navigate to the first invalid tab.
-    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab) {
+    if (firstInvalidTab !== -1 && this.getActiveTabIndex() !== firstInvalidTab && this.formTabs?.tabs) {
       this.selectTab(firstInvalidTab);
     }
 
