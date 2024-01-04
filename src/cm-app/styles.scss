@@ -345,7 +345,7 @@ cm-app-formdefinition {
 
 .nav-link.active {
   color: var(--alloy-alias-color-text-default) !important;
-  @include htmlBorderStyles('border-bottom' 2px solid var(--alloy-alias-color-text-strong));
+  @include htmlBorderStyles('border-bottom' 0.125rem solid var(--alloy-alias-color-text-strong));
 }
 
 a.active {
@@ -801,6 +801,8 @@ input::-ms-clear {
   height: calc(100vh - 31.56rem);
 }
 
+
+
 .form-section-nonmodal {
   height: calc(100vh - 19.5rem);
 }
@@ -976,9 +978,6 @@ input::-ms-clear {
   overflow-y: auto;
   overflow-x: hidden;
 }
-.table-border-color {
-  border: 1px solid #dee2e6 !important;
-}
 .bspicker-today-date {
   font-weight: bold;
   background-color: $conduentbluelighter;
@@ -995,7 +994,7 @@ input::-ms-clear {
 }
 .cm-row-position {
   position: relative;
-  top: -2px;
+  top: -0.125rem;
   font-weight: bolder;
 }
 .cm-twisty-icon-size {
@@ -1058,7 +1057,7 @@ input[type='checkbox'] {
   width: 36%;
   height: 84%;
   border: solid #fff;
-  border-width: 0 2px 2px 0;
+  border-width: 0 0.125rem 0.125rem 0;
   transform: rotate(50deg);
   display: none;
 }
@@ -1145,7 +1144,7 @@ body.sidebar-is-open .reviewer-dictionary {
     padding-right: 0 !important;
   }
   body.sidebar-is-open .quality-review-form .service-committee-container {
-    padding-right: 2px !important;
+    padding-right: 0.125rem !important;
     margin-left: 25px !important;
     width: 100%;
     padding-left: 0 !important;
@@ -1346,9 +1345,6 @@ body.sidebar-is-open .reviewer-dictionary {
 .bg-fff {
   background: #fff;
 }
-.bg-hsl {
-  background: hsl(0, 0%, 100%);
-}
 .min-w-50-px {
   min-width: 50px;
 }
@@ -1401,7 +1397,7 @@ div#form-def-tabpanel {
 }
 
 .form-def-view-Panel label {
-  padding-top: 2px;
+  padding-top: 0.125rem;
   margin-bottom: 1px;
 }
 
@@ -1602,6 +1598,87 @@ $typeahead-z: var(--typeahead-z);
       background-color: var(--alloy-comp-color-table-background-light) !important;
     }
   }
+}
+
+// User Field Grid Style
+formly-field-datatable {
+  @include border(--alloy-comp-color-table-border-default, '');
+  .grid-header,
+  ngx-datatable datatable-header {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+
+    @include border(--alloy-comp-color-table-border-light, '');
+
+    background-color: var(--alloy-comp-color-table-background-subtle);
+  }
+  ngx-datatable datatable-header datatable-header-cell {
+    @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+  }
+  ngx-datatable datatable-body datatable-selection datatable-body-row.active {
+    background-color: var(--alloy-comp-color-table-background-light);
+    @include border(--alloy-comp-color-table-border-default, '');
+  }
+}
+
+// p-datatable
+.p-datatable-table {
+  @include border(--alloy-comp-color-table-border-default, '');
+
+  .p-datatable-thead tr th.p-element {
+    @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+  }
+
+  .p-datatable-thead tr th {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+
+    @include border(--alloy-comp-color-table-border-light, '');
+
+    background-color: var(--alloy-comp-color-table-background-subtle);
+  }
+
+  tbody tr {
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
+    &.p-highlight {
+      @include border(--alloy-comp-color-table-border-default, '');
+      background-color: var(--alloy-comp-color-table-background-light);
+    }
+
+    &:hover {
+      background-color: var(--alloy-comp-color-table-background-light);
+    }
+  }
+}
+.grid-row {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}
+.grid-table {
+  @include border(--alloy-comp-color-table-border-default, '');
+  background-color: var(--alloy-comp-color-table-background-default);
+  .multiline-table-header {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    .grid-header-main {
+      @include border(--alloy-comp-color-table-border-light, 'bottom');
+    }
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    .grid-header,
+    .referral-header {
+      @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+      &:last-child {
+        // @include border(none, 'right', 0px);
+        border-right: 0 !important;
+      }
+    }
+  }
+}
+
+.grid-selected-row-border {
+  @include border(--alloy-comp-color-table-border-default, '');
+}
+.grid-selected-row-background {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+.height-fit-content {
+  height: fit-content;
 }
 
 .pt-12px {

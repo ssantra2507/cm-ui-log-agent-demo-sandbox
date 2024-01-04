@@ -12,9 +12,11 @@
     border-top: 1px solid #c0c7cf;
   }
 }
-
+.form-wrapper-class{
+  height: 100%;
+}
 .desktop-page-wrapper{
-  height: 56em;
+  height: 87%;
   overflow-y: clip;
 }
 
@@ -23,7 +25,7 @@ and (min-device-width : 768px)
 and (max-device-width : 1024px) {
   
   .desktop-page-wrapper{
-    height: 84em!important;
+    height: 84vh!important;
     overflow-y: clip;
   }
 }
@@ -106,6 +108,10 @@ and (max-device-width : 1024px) {
   bottom: 4.5%;
 }
 
+#form-def-tabpanel{
+  height: 57vh!important;
+}
+
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
@@ -130,7 +136,11 @@ and (max-device-width : 1024px) {
     width: 100%;
   }
 }
+#form-def-tabpanel{
+  height: 100vh!important;
+}
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
+  
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }

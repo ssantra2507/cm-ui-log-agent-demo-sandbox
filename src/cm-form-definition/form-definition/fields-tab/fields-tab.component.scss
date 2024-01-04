@@ -27,9 +27,9 @@ input[type='checkbox'] {
 input[type='checkbox']:disabled {
   background-color: $disabledgrey !important;
 }
-.field-tab-wrapper {
-  height: 39em;
-  overflow-y: auto;
+// Table tbody height gave for header should be fixed and tbody alone should scroll
+#tblFieldsTab .p-datatable-table tbody {
+  height: 30em;
 }
 
 @media only screen 
@@ -37,8 +37,11 @@ and (min-device-width : 768px)
 and (max-device-width : 1024px) {
   
   .field-tab-wrapper {
-    height: 64em!important;
-    overflow-y: auto;
+    height: 67em!important;
+  }
+
+  #tblFieldsTab .p-datatable-table tbody {
+    height: 67em!important;
   }
 }
 

@@ -1161,3 +1161,6 @@ export function hasRealTimeValidation(fieldType: string): boolean {
     fieldType === BaseFieldTypes.TimeField
   );
 }
+export function trackByFn(index: number): number {
+  return index;
+}

@@ -129,10 +129,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
-              <div class="fw-bold">Name</div>
-              <div class="fw-normal">Worklist Item</div>
+              <div>Name</div>
+              <div>Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
+            <span *ngSwitchDefault class="nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
             <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
@@ -148,10 +148,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
-              <div class="fw-bold">Name</div>
-              <div class="fw-normal">Worklist Item</div>
+              <div>Name</div>
+              <div>Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
+            <span *ngSwitchDefault class="nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
           </th>
@@ -191,7 +191,7 @@
               (hideTooltip)="PatientName.hide()"
               [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data fw-bold fs-xl worklist-section-header text-truncate worklist-item-text worklist-section-header-row-header"
+              class="patient-header-data worklist-section-header text-truncate worklist-section-header-row-header"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -204,7 +204,7 @@
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md fw-normal"
+              class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
               <span
@@ -229,7 +229,7 @@
           >
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="fw-bold fs-xl worklist-section-header worklist-section-header-row-body"
+              class="worklist-section-header worklist-section-header-row-body"
               [style.width.px]="colitem?.Width"
             >
               {{ getFormattedPatientName(worklist) }}
@@ -250,7 +250,7 @@
             </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md fw-normal"
+              class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
               <span

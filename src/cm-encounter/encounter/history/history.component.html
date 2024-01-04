@@ -1,104 +1,98 @@
 <div class="container-fluid form-section text-wrap d-flex flex-column h-100 pb-3">
   <div class="row top-row fb-50">
-    <div class="form-row row w-100">
-      <div class="col-12 d-flex flex-column">
-        <label class="grid-header text-center mb-0">Location History</label>
-        <div class="row form-row row multiline-table-header py-0 px-0 m-0">
-          <div class="col border border border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row p-0">
-              <div class="col-2 grid-header px-1">Location</div>
-              <div class="col grid-header px-1">Room & Bed</div>
-              <div class="col grid-header px-1">Encounter Type</div>
-              <div class="col grid-header px-1">Date Entered</div>
-              <div class="col grid-header px-1">Transfer Time</div>
-              <div class="col grid-header px-1">Days in Location</div>
-            </div>
-          </div>
+    <div class="form-row row w-100 ms-0 ps-0 me-0 pe-0 pt-0 grid-table">
+      <div class="col-12 d-flex flex-column multiline-table-header px-0 mx-0 height-fit-content">
+        <div class="col-lg-12 col-md-12 mx-0 px-0 text-center grid-header-main">
+          <label>Location History</label>
         </div>
+        <div class="row form-row row py-0 px-0 m-0">
+          <div class="col-2 grid-header py-1">Location</div>
+          <div class="col grid-header py-1">Room & Bed</div>
+          <div class="col grid-header py-1">Encounter Type</div>
+          <div class="col grid-header py-1">Date Entered</div>
+          <div class="col grid-header py-1">Transfer Time</div>
+          <div class="col grid-header py-1">Days in Location</div>
+        </div>
+      </div>
+      <div class="min-h-50-px border border-greyback flex-grow-1 over-flow-y-auto over-flow-x-hidden">
         <div
-          class="min-h-50-px border border-greyback w-100 flex-grow-1 bg-whiteback over-flow-y-auto over-flow-x-hidden"
+          *ngFor="let item of get('LocationHistory'); let i = index; trackBy: trackByFn"
+          class="form-row row m-0 p-0"
         >
-          <div *ngFor="let item of get('LocationHistory'); let i = index" class="form-row row m-0 p-0">
-            <div class="col-2 border-solid border-greyback border p-1">
-              {{ item.LocHistoryLocation.Name }}
-            </div>
-            <div class="col border-solid border-greyback border p-1">
-              {{ item.RoomAndBed }}
-            </div>
-            <div class="col border-solid border-greyback border p-1">
-              {{ item.EncounterType.Name }}
-            </div>
-            <div class="col border-solid border-greyback border p-1">
-              {{ item.DateEnteredLocation }}
-            </div>
-            <div class="col border-solid border-greyback border p-1">
-              {{ item.TimeOfTransfer }}
-            </div>
-            <div class="col border-solid border-greyback border p-1">
-              {{ item.DaysInLocation }}
-            </div>
+          <div class="col-2 border-solid border-greyback border p-1">
+            {{ item.LocHistoryLocation.Name }}
+          </div>
+          <div class="col border-solid border-greyback border p-1">
+            {{ item.RoomAndBed }}
+          </div>
+          <div class="col border-solid border-greyback border p-1">
+            {{ item.EncounterType.Name }}
+          </div>
+          <div class="col border-solid border-greyback border p-1">
+            {{ item.DateEnteredLocation }}
+          </div>
+          <div class="col border-solid border-greyback border p-1">
+            {{ item.TimeOfTransfer }}
+          </div>
+          <div class="col border-solid border-greyback border p-1">
+            {{ item.DaysInLocation }}
           </div>
         </div>
       </div>
     </div>
   </div>
   <div class="row mt-3 fb-25">
-    <div class="form-row row w-100">
-      <div class="col-12 d-flex flex-column">
-        <label class="grid-header text-center mb-0">Type History</label>
-        <div class="row form-row row multiline-table-header py-0 px-0 m-0">
-          <div class="col border border border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row p-0">
-              <div class="col-6 grid-header px-1">Encounter Type</div>
-              <div class="col-3 grid-header px-1">Date Entered</div>
-              <div class="col-3 grid-header px-1">Days</div>
-            </div>
-          </div>
+    <div class="form-row row w-100 ms-0 ps-0 me-0 pe-0 pt-0 grid-table">
+      <div class="col-12 d-flex flex-column multiline-table-header px-0 mx-0 height-fit-content">
+        <div class="col-lg-12 col-md-12 mx-0 px-0 text-center grid-header-main">
+          <label>Type History</label>
         </div>
-        <div
-          class="min-h-20-px over-flow-y-auto over-flow-x-hidden border border-greyback flex-grow-1 bg-whiteback"
-        >
-          <div *ngFor="let item of get('TypeHistory'); let i = index" class="form-row row m-0 p-0">
-            <div class="col-6 border-solid border-greyback border p-1">
-              {{ item.HistoryType }}
-            </div>
-            <div class="col-3 border-solid border-greyback border p-1">
-              {{ item.DateEnteredType }}
-            </div>
-            <div class="col-3 border-solid border-greyback border p-1">
-              {{ item.DaysInType }}
-            </div>
+        <div class="row form-row row py-0 px-0 m-0">
+          <div class="col-6 grid-header py-1">Encounter Type</div>
+          <div class="col-3 grid-header py-1">Date Entered</div>
+          <div class="col-3 grid-header py-1">Days</div>
+        </div>
+      </div>
+      <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden border border-greyback flex-grow-1">
+        <div *ngFor="let item of get('TypeHistory'); let i = index; trackBy: trackByFn" class="form-row row m-0 p-0">
+          <div class="col-6 border-solid border-greyback border p-1">
+            {{ item.HistoryType }}
+          </div>
+          <div class="col-3 border-solid border-greyback border p-1">
+            {{ item.DateEnteredType }}
+          </div>
+          <div class="col-3 border-solid border-greyback border p-1">
+            {{ item.DaysInType }}
           </div>
         </div>
       </div>
     </div>
   </div>
   <div class="row mt-3 fb-25">
-    <div class="form-row row w-100">
-      <div class="col-12 d-flex flex-column">
-        <label class="grid-header text-center mb-0">Accommodation History</label>
-        <div class="row form-row row multiline-table-header py-0 px-0 m-0">
-          <div class="col border border border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row p-0">
-              <div class="col-6 grid-header px-1">Accommodation Type</div>
-              <div class="col-3 grid-header px-1">Date Entered</div>
-              <div class="col-3 grid-header px-1">Days</div>
-            </div>
-          </div>
+    <div class="form-row row w-100 ms-0 ps-0 me-0 pe-0 pt-0 grid-table">
+      <div class="col-12 d-flex flex-column multiline-table-header px-0 mx-0 height-fit-content">
+        <div class="col-lg-12 col-md-12 mx-0 px-0 text-center grid-header-main">
+          <label>Accommodation History</label>
         </div>
+        <div class="row form-row row py-0 px-0 m-0">
+          <div class="col-6 grid-header py-1">Accommodation Type</div>
+          <div class="col-3 grid-header py-1">Date Entered</div>
+          <div class="col-3 grid-header py-1">Days</div>
+        </div>
+      </div>
+      <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden border border-greyback flex-grow-1">
         <div
-          class="min-h-20-px over-flow-y-auto over-flow-x-hidden border border-greyback flex-grow-1 bg-whiteback"
+          *ngFor="let item of get('AccommodationHistory'); let i = index; trackBy: trackByFn"
+          class="form-row row m-0 p-0"
         >
-          <div *ngFor="let item of get('AccommodationHistory'); let i = index" class="form-row row m-0 p-0">
-            <div class="col-6 border-solid border-greyback border p-1">
-              {{ item.AccommodationType.Name }}
-            </div>
-            <div class="col-3 border-solid border-greyback border p-1">
-              {{ item.DateEnteredAccommodation }}
-            </div>
-            <div class="col-3 border-solid border-greyback border p-1">
-              {{ item.DaysInAccommodation }}
-            </div>
+          <div class="col-6 border-solid border-greyback border p-1">
+            {{ item.AccommodationType.Name }}
+          </div>
+          <div class="col-3 border-solid border-greyback border p-1">
+            {{ item.DateEnteredAccommodation }}
+          </div>
+          <div class="col-3 border-solid border-greyback border p-1">
+            {{ item.DaysInAccommodation }}
           </div>
         </div>
       </div>
