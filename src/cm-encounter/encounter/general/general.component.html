@@ -26,7 +26,7 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span class="text-mediumgrey fs-lg" *ngIf="this.encounterTypeCached === null"
+            <span class="text-mediumgrey" *ngIf="this.encounterTypeCached === null"
               >Select an Encounter Type to continue.</span
             >
             <span *ngIf="hasError(theForm.get('EncounterTypeCurrent'))" class="text-invalid ps-md-2 ps-lg-0">
@@ -221,7 +221,7 @@
                 *ngFor="let item of this.getControls(theForm, 'EncounterIDNumbers'); let i = index"
                 class="form-row row pe-lg-2 ipad-trash-icon m-0"
                 [ngClass]="
-                  i === getCurrentRow(gridNameList.EncounterIDNumbersGrid)
+                  i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) && !isInquiry
                     ? 'grid-selected-row-border grid-selected-row-background'
                     : ''
                 "
@@ -320,7 +320,7 @@
         </div>
       </div>
       <div class="col-6 py-0 ps-3 pe-0">
-        <div class="form-row row">
+        <div class="form-row row pe-0">
           <div class="col-lg-3 col-md-12" *ngIf="isInpatient"><label for="inpService">Service</label></div>
           <div class="col-lg-3 col-md-12" *ngIf="!isInpatient">
             <label for="inpService">Prim. Care Physician</label>
@@ -393,14 +393,14 @@
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
         <!-- Providers grid on Inpatient -->
-        <div class="form-row row m-0 pt-0" *ngIf="isInpatient">
+        <div class="form-row row m-0 pt-0 pe-0" *ngIf="isInpatient">
           <div class="col-lg-12 col-md-12 ms-0 ps-0 pe-0 grid-table">
             <div class="row form-row row py-0 px-0 m-0">
               <div class="col-lg-12 col-md-12 ps-0 pe-0 multiline-table-header">
                 <div class="col-lg-12 col-md-12 text-center grid-header-main px-0">
                   <label>Providers</label>
                 </div>
-                <div class="row ms-0 me-0 p-0 border-dep">
+                <div class="row ms-0 me-0 p-0">
                   <div class="col grid-header py-1">
                     <label class="py-0 my-0 ps-3">Provider Type</label>
                   </div>
@@ -427,7 +427,7 @@
                   *ngFor="let item of this.getControls(theForm, 'Providers'); let i = index"
                   class="form-row row m-0"
                   [ngClass]="
-                    i === getCurrentRow(gridNameList.ProvidersGrid)
+                    i === getCurrentRow(gridNameList.ProvidersGrid) && !isInquiry
                       ? 'grid-selected-row-border grid-selected-row-background'
                       : ''
                   "

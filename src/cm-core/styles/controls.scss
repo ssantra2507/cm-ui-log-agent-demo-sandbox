@@ -468,7 +468,8 @@ form-icon:active {
 }
 
 label {
-  padding-top: 8px; // align forms
+  @extend .col-form-label-span;
+  padding-top: 0.5rem; // align forms
   margin-bottom: 0.5rem;
 }
 
@@ -979,11 +980,6 @@ input[type='number']::-webkit-inner-spin-button {
 
 .card-af.super-slim {
   height: 24px;
-}
-
-label {
-  font-weight: 600;
-  color: black;
 }
 
 .counter {

@@ -7,18 +7,18 @@
     spellcheck="false"
     class="ipad-form-mb min-w-100-percent"
   >
-    <div>
-      <div class="row form-row row pt-0 pb-0 ps-0 pe-0 m-0 grid-table">
+    <div class="border-alloy-subtle">
+      <div class="form-row row p-0 m-0 grid-table border-0">
         <div class="col multiline-table-header pt-0">
-          <div class="form-row row border-gray p-0">
-            <div class="col-7 grid-header py-1"><label>Procedure</label></div>
-            <div class="col grid-header py-1"><label>Provider</label></div>
-            <div class="col grid-header py-1"><label>Date</label></div>
+          <div class="form-row row p-0">
+            <label class="col-7 grid-header py-1 mb-0">Procedure</label>
+            <label class="col grid-header py-1 mb-0">Provider</label>
+            <label class="col grid-header py-1 mb-0">Date</label>
             <div class="col-auto grid-header py-1 min-w-35-px"></div>
           </div>
         </div>
         <div
-          class="over-flow-x-hidden over-flow-y-auto ps-0 pe-0"
+          class="over-flow-x-hidden over-flow-y-auto px-0"
           [ngClass]="
             setClasses(
               isProceduresTabBtnClicked,
@@ -32,13 +32,13 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
-            class="form-row row p-0 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+            class="form-row row p-0 m-0"
+            [ngClass]="i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'border-alloy-subtle'"
             formGroupName="{{ i }}"
             id="ProceduresGrid{{ i }}"
           >
             <div
-              class="col-7 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col-7 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
               [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionary
@@ -57,7 +57,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <cm-dictionary
                 name="ProcedureProvider"
@@ -72,7 +72,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2Ks my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2Ks my-1"
             >
               <cm-date
                 name="DateOfProcedure"
@@ -86,10 +86,10 @@
                 [currentDateError]="procedureErrorMessage"
               ></cm-date>
             </div>
-            <div class="col-auto px-1 my-1 min-w-20-px">
+            <div class="col-auto px-1 my-1 min-w-20-px position-relative">
               <button
                 id="proceduresMenu{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+                class="bg-transparent border-0 multi-select-menu action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
@@ -159,17 +159,17 @@
           </button>
         </div>
       </div>
-      <div class="row validation-row mb-3">
+      <div class="row validation-row mb-3 mx-0">
         <div class="col text-invalid">&nbsp;{{ procedureErrorMessage }}</div>
       </div>
-      <div formArrayName="Procedures">
+      <div class="p-2" formArrayName="Procedures">
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let childi = index"
           formGroupName="{{ childi }}"
           [hidden]="childi !== this.currentRow"
         >
           <div *ngIf="isProcedureDependentGridExpanded; else collapsed">
-            <div #proceduresgrid class="border border-rounded border-mediumgrey bg-white mt-2 px-3">
+            <div #proceduresgrid class="border-rounded border-alloy-subtle mt-2 px-3">
               <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
                 <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
@@ -276,7 +276,7 @@
                       <label>CPT Modifier</label>
                     </div>
                     <div
-                      class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey multiline-frame"
+                      class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame"
                       [formGroup]="item"
                     >
                       <cm-dictionarymultr
@@ -334,7 +334,7 @@
           <label>Consultants</label>
         </div>
         <div
-          class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey multiline-frame"
+          class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame"
         >
           <cm-dictionarymultr
             dictionary="Providers"

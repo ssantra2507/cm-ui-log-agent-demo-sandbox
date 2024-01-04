@@ -6,7 +6,7 @@
     <div class="form-row row top-row">
       <div class="col-lg-2 col-md-12"><label for="inpComplaint">Complaints</label></div>
       <div
-        class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+        class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame"
       >
         <cm-multitext
           fgName="Complaints"
@@ -32,30 +32,30 @@
     <!-- Diagnosis -->
     <div class="form-row row">
       <div class="col-lg-2 col-md-12"><label for="diagnosis"></label></div>
-      <div class="col-lg-10 col-md-12 ps-0 pe-0">
-        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col grid-header px-2">Diagnosis</div>
-              <div class="col grid-header px-1 ps-1">Present On Admission</div>
+      <div class="col-lg-10 col-md-12 ps-0 pe-0 grid-table">
+        <div class="form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1 mx-0">
+          <div class="col border-top-rounded pt-0">
+            <div class="form-row row p-0">
+              <label class="col grid-header py-1 mb-0">Diagnosis</label>
+              <label class="col grid-header py-1 mb-0">Present On Admission</label>
               <div class="col-auto grid-header px-1 custom-width-21-px"></div>
             </div>
           </div>
         </div>
         <div
-          class="border-gray bg-whiteback table-overflow"
+          class="table-overflow"
           [ngClass]="setClasses(isDiagnosisTabBtnClicked, diagnosisGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
-            class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+            class="form-row row p-0 pe-2 m-0"
+            [ngClass]="i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : ''"
             formGroupName="{{ i }}"
             id="DiagnosisGrid{{ i }}"
           >
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionary
@@ -73,7 +73,7 @@
               ></cm-dictionary>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 name="PresentOnAdmission"
@@ -91,7 +91,7 @@
             <div class="col-auto px-0 my-0 menu-button">
               <button
                 id="DiagnosisMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
+                class="bg-transparent multi-select-menu ms-0 mt-1 action-button-dropdown border-0"
                 type="button"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
@@ -161,7 +161,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row bg-fff">
+        <div class="row validation-row mx-0">
           <div class="col text-invalid"></div>
         </div>
       </div>
@@ -171,7 +171,7 @@
     <div class="form-row row top-row">
       <div class="col-lg-2 col-md-12"><label for="inpDiagOrd">Diagnostic Order</label></div>
       <div
-        class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
+        class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame"
       >
         <cm-dictionarymultr
           dictionary="DiagnosticTest"

@@ -1,3 +1,4 @@
+@import 'src/cm-app/commonmixins';
 .cm-view-more {
   height: 150px;
 }
@@ -25,4 +26,9 @@
 }
 .min-w-20-px {
   min-width: 20px;
+}
+
+.details-container {
+  @include border(--alloy-alias-color-border-subtle);
+  background-color: var(--alloy-alias-color-background-light);
 }
