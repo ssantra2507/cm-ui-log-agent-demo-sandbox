@@ -1,4 +1,5 @@
 // Import Color Variables
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins';
 
@@ -571,4 +572,13 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     margin-bottom: 1px;
     position: relative;
   }
+}
+.tabFieldsDropDown {
+  .p-dropdown-items-wrapper .p-dropdown-item {
+    padding: symplr-tools.get-spacing('xs') 0.625 * symplr-tools.get-spacing('sm') !important;
+    height: 1.875rem !important;
+  }
+}
+.formType .p-dropdown {
+  padding: symplr-tools.get-spacing('xxs');
 }

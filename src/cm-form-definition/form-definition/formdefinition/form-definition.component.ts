@@ -15,7 +15,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions, AccessLogAction } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
 import { constantRDE, placeHolderText, quickMenu, constantFocusDefinition } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -134,6 +134,8 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public formnamelocal: string = '';
+  public disableFocusDefnTypeList: boolean = true;
+  public NewformsActivate: boolean = false;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -202,6 +204,10 @@ export class FormDefinitionComponent
     );
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
+    if (this.openItemsService.newPageStatus) {
+      this.enableEditBInfo();
+      this.NewformsActivate = true;
+    }
   }
   public favourite: Subscription;
   ngAfterViewChecked(): void {
@@ -294,16 +300,23 @@ export class FormDefinitionComponent
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
-    this.breadCrumbValues = [
-      {
-        text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
-        key: decodeURI(this.router.url),
-      },
-      {
-        text: this.userSelectedValue,
-        key: '',
-      },
-    ];
+    this.breadCrumbValues = this.NewformsActivate
+      ? [
+          {
+            text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
+            key: decodeURI(this.router.url),
+          },
+        ]
+      : [
+          {
+            text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
+            key: decodeURI(this.router.url),
+          },
+          {
+            text: this.userSelectedValue,
+            key: '',
+          },
+        ];
   }
   /** for saving form details */
 
@@ -466,9 +479,9 @@ export class FormDefinitionComponent
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.theForm.get('authentication').setValue(this.authentication);
 
+    this.deftype = this.theForm.get('focusDefnType').value.type;
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-
     this.preview = this.theForm?.getRawValue()?.preview;
     this.theForm.get('preview').setValue(this.preview);
     this.isEditBInfo = false;
@@ -505,6 +518,7 @@ export class FormDefinitionComponent
     if (this.formOID !== 0) {
       this.getFormValue(this.formOID);
       this.isEdit = true;
+      this.theForm?.get('name')?.setValue(this.userSelectedValue);
     } else {
       this.isEdit = false;
       /** theData may required to be changed for the new form once the save functionality is implemented. */
@@ -513,7 +527,6 @@ export class FormDefinitionComponent
         Name: this.theForm.value.name,
       };
     }
-    this.theForm?.get('name')?.setValue(this.userSelectedValue);
   }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
@@ -524,7 +537,9 @@ export class FormDefinitionComponent
       name: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.required],
       }),
-      focusDefnType: new FormControl<string | null>(null),
+      focusDefnType: new FormControl('', {
+        validators: [Validators.required],
+      }),
       draft: new FormControl(true),
       authentication: new FormControl(false),
       displayDeactivatedItems: new FormControl(false),
@@ -929,5 +944,32 @@ export class FormDefinitionComponent
         SelectedForm = null;
     }
     return SelectedForm;
+  }
+  public getFocusDefinitionType() {
+    let FDOptions = new Array();
+    if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Patient, type: FocusDefnType?.Patient });
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Encounter, type: FocusDefnType?.Encounter });
+      FDOptions.push({ FocusDefnType: FocusDefnType?.Process, type: FocusDefnType?.Process });
+    } else {
+      FDOptions.push({
+        FocusDefnType: MidasFunctions.RDEDR,
+        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDR, this.theData),
+      });
+      FDOptions.push({
+        FocusDefnType: MidasFunctions.RDEEHE,
+        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEEHE, this.theData),
+      });
+      FDOptions.push({
+        FocusDefnType: MidasFunctions.RDEDP,
+        type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
+      });
+    }
+  }
+  cmTextCleared() {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    this.theForm.get('name').value.trim().length > 0
+      ? (this.disableFocusDefnTypeList = false)
+      : (this.disableFocusDefnTypeList = true);
   }
 }
