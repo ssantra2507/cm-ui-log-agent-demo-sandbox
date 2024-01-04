@@ -427,6 +427,8 @@ export class FieldsTabComponent
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
             this.setActiveChekBoxStatus(selectedField, false);
+          } else {
+            selectedField?.get('Active')?.setValue(true);
           }
         }
       });
