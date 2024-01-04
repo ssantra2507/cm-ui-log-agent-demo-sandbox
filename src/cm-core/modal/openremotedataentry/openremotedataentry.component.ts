@@ -359,10 +359,10 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     this.theForm.get('rdeName').value.trim().length > 0
       ? (this.disableFocusDefnTypeList = false)
-      : (this.disableFocusDefnTypeList = true),
-      this.theForm.patchValue({
-        focusDefnType: null,
-      });
+      : ((this.disableFocusDefnTypeList = true),
+        this.theForm.patchValue({
+          focusDefnType: null,
+        }));
   }
   selectFocusDefnType() {
     if (this.theForm.get('rdeName').value.trim().length === 0 && this.disableFocusDefnTypeList === true) {
