@@ -965,6 +965,7 @@ export class FormDefinitionComponent
         type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
       });
     }
+    this.fdList = [...FDOptions];
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions

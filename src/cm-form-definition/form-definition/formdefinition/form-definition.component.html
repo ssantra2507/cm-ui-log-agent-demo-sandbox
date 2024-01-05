@@ -103,7 +103,7 @@
                       [disabled]="isEsd"
                       [readonly]="isEsd"
                       (focusout)="ValidateFormName()"
-                      (input)="onFormNameChange($event) || cmTextInputVal()"
+                      (input)="onFormNameChange($event) || cmTextCleared()"
                       [maxlength]="maxcount"
                       [showMaxLengthError]="false"
                       [hasError]="theForm?.controls?.name?.errors"
