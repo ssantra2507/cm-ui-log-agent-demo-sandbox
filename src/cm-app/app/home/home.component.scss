@@ -4,9 +4,7 @@
 .home-container {
   height: 100%;
   width: 100%;
-  padding-bottom: 0rem;
-  padding-top: 0rem;
-  padding-left: 0.938rem;
+  @include padding-marginStyles(padding-left spaceVal('sm')-0.062, padding-bottom 0rem, padding-top 0rem);
 }
 
 .dashboard-button {
