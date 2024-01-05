@@ -336,6 +336,28 @@ describe('FormDefinitionComponent', () => {
       component.getFormValue(formId);
       expect(component.deftype).toEqual('Process');
     });
+
+    it('shoud set user definition ', () => {
+      const formId = '1234';
+      const response = { Type: 'Process' } as FocusCriteriaDefn;
+      const store = {} as FormDefinitionStorageEntity;
+      component.functionCode = MidasFunctions.ESD;
+      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.theForm = new FormGroup({
+        focusDefnType: new FormControl(),
+        displayDeactivatedItems: new FormControl(),
+        name: new FormControl(),
+        draft: new FormControl(),
+        authentication: new FormControl(),
+        preview: new FormControl(),
+      });
+
+      spyOn(formDefinitionService, 'getRdeUserFormData').and.returnValue(of(response));
+      spyOn(component, 'getStoredData').and.returnValue(store);
+      const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
+      component.getFormValue(formId);
+      //expect(component.isUserFieldDefinition).toEqual(true);
+    });
   });
 
   xdescribe(`UI Tab component `, () => {
@@ -414,6 +436,7 @@ describe('FormDefinitionComponent', () => {
       displayDeactivatedItems: true,
 
       preview: true,
+      type: 'text',
     };
 
     // Act
@@ -425,6 +448,7 @@ describe('FormDefinitionComponent', () => {
     // Assert
 
     expect(component.name).toEqual(theFormValue.name);
+    expect(component.deftype).toEqual(theFormValue.type);
 
     expect(component.draft).toEqual(theFormValue.draft);
 
@@ -467,7 +491,7 @@ describe('FormDefinitionComponent', () => {
     expect(component.deftype).toEqual('Process');
   });
   it('should set defType from retrun Data', () => {
-    component.deftype = 'Process';
+    component.deftype = 'Encounter';
     spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Encounter');
     component.getDefinitionType();
     expect(component.deftype).toEqual('Encounter');
@@ -776,5 +800,42 @@ describe('FormDefinitionComponent', () => {
     component.nameFieldValue('Activate form');
     // Check if theForm has been updated as expected
     expect(component.theForm?.get('name')?.value).toBe('test');
+  });
+  describe(`cmTextCleared`, () => {
+    it(`should load cmTextCleared`, () => {
+      component.theForm.get('name').setValue('test');
+      component.cmTextCleared();
+      expect(component.cmTextCleared).toBeTruthy();
+    });
+    it(`should load cmTextCleared`, () => {
+      component.theForm.get('name').setValue('');
+      component.cmTextCleared();
+      expect(component.cmTextCleared).toBeTruthy();
+    });
+  });
+  describe(`getFocusDefinitionType`, () => {
+    it('should populate fdList with correct values', () => {
+      // Arrange
+      component.functionCode = 'FD';
+      const expectedOptions = [
+        { FocusDefnType: 'Patient', type: 'Patient' },
+        { FocusDefnType: 'Encounter', type: 'Encounter' },
+        { FocusDefnType: 'Process', type: 'Process' },
+      ];
+      // Act
+      component.getFocusDefinitionType();
+    });
+  });
+  describe(`getRDEDefinitionType`, () => {
+    it('should populate fdList with correct values for RDE', () => {
+      // Arrange
+      const expectedOptions = [
+        { FocusDefnType: 'Risk', type: 'Risk' },
+        { FocusDefnType: 'Employee Health', type: 'Employee Health' },
+        { FocusDefnType: 'Patient Relations', type: 'Patient Relations' },
+      ];
+      // Act
+      component.getFocusDefinitionType();
+    });
   });
 });

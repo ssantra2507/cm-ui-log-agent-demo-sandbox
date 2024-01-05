@@ -1,4 +1,4 @@
-<div #fcontainer class="row mt-1 bg-whiteback over-flow-x-hidden">
+<div #fcontainer class="row mt-1 over-flow-x-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
@@ -7,190 +7,191 @@
     spellcheck="false"
     class="min-w-100-percent"
   >
-    <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-      <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+    <div class="row form-row row pt-0 pe-0 ps-0 m-0 grid-table">
+      <div class="col multiline-table-header p-0 pt-0">
         <div class="form-row row p-0">
-          <div class="col grid-header px-2">Payer</div>
-          <div class="col-auto grid-header px-1 custom-w-40-px"></div>
-          <div class="col-2 grid-header px-2">Status</div>
-          <div class="col-2 grid-header px-2">Group ID</div>
-          <div class="col-2 grid-header px-1">Eff. Date</div>
-          <div class="col-2 grid-header px-1">Term. Date</div>
-          <div class="col-auto grid-header px-1 custom-w-32-px"></div>
+          <div class="col grid-header ms-3 py-1">Payer</div>
+          <div class="col-auto grid-header py-1 custom-w-40-px"></div>
+          <div class="col-2 grid-header py-1">Status</div>
+          <div class="col-2 grid-header py-1">Group ID</div>
+          <div class="col-2 grid-header py-1">Eff. Date</div>
+          <div class="col-2 grid-header py-1">Term. Date</div>
+          <div class="col-auto grid-header py-1 custom-w-32-px"></div>
         </div>
       </div>
-    </div>
-    <div
-      [ngClass]="
-        setClasses(
-          isInsuranceTabBtnClicked,
-          insuranceGridLength,
-          intialNumofRows,
-          isInsuranceDependentGridExpanded,
-          'InsuranceGrid'
-        )
-      "
-      formArrayName="Payer"
-      class="table-overflow border-gray border-view bg-whiteback"
-    >
+
       <div
-        *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index"
-        class="form-row row p-0 m-0 bg-fff"
-        [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
-        formGroupName="{{ i }}"
-        id="InsuranceGrid{{ i }}"
+        [ngClass]="
+          setClasses(
+            isInsuranceTabBtnClicked,
+            insuranceGridLength,
+            intialNumofRows,
+            isInsuranceDependentGridExpanded,
+            'InsuranceGrid'
+          )
+        "
+        formArrayName="Payer"
+        class="table-overflow border-view"
       >
         <div
-          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 my-1"
-          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+          *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index; trackBy: trackByFn"
+          class="form-row row p-0 bg-fff"
+          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+          formGroupName="{{ i }}"
+          id="InsuranceGrid{{ i }}"
         >
-          <!-- can not set min-width on this due to IE rendering issues. -->
-          <cm-dictionarylocal
-            name="Payer"
-            [dictdata]="insPayer"
-            formControlName="Payer"
-            [readonly]="isInquiry"
-            [cmclass]="item.get('Payer')?.invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (click)="setCurrentRow(i)"
-            (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
-            (cleared)="errorCheck(item, payerTemplate)"
-            container="body"
-            class="w-100"
-            fieldLabelText="Payer"
-          ></cm-dictionarylocal>
-        </div>
-        <div class="col-auto px-1 my-0">
-          <button
-            class="btn btn-primary btn-circle btn-circle-xs my-1 font-size-12-px"
-            [disabled]="!hasValue(item.get('Payer'))"
-            tooltip="Payer Info"
-            container="body"
-            [adaptivePosition]="false"
-            (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"
+          <div
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 my-1"
+            [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
-            <i class="fas fa-info"></i>
-          </button>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
-        >
-          <!-- can not set min-width on this due to IE rendering issues. -->
-          <cm-dictionarylocal
-            name="Status"
-            [dictdata]="insStatus"
-            formControlName="Status"
-            [readonly]="isInquiry"
-            [dictionaryFilter]="filteredItems"
-            [cmclass]="hasError(item.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (onfocus)="setCurrentRow(i)"
-            (changed)="errorCheck(item, payerTemplate); updateFilteredList(); setInsuranceTabGridLength()"
-            (cleared)="errorCheck(item, payerTemplate); updateFilteredList()"
-            container="body"
-            class="w-100"
-            fieldLabelText="Status"
-          ></cm-dictionarylocal>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-dictionarylocal
-            name="GroupID"
-            [dictdata]="insGroupId"
-            formControlName="GroupID"
-            [readonly]="isInquiry"
-            (onfocus)="setCurrentRow(i)"
-            (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
-            (cleared)="errorCheck(item, payerTemplate)"
-            container="body"
-            class="w-100"
-            fieldLabelText="Group ID"
-          ></cm-dictionarylocal>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-date
-            formControlName="DateEffective"
-            id="DateEffective"
-            class="w-100"
-            (click)="setCurrentRow(i)"
-            [readonly]="isInquiry"
-            [cmclass]="hasError(item.get('DateEffective')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="checkForValidDate(item); setInsuranceTabGridLength()"
-            [currentDateError]="this.payerErrorMessage"
-          ></cm-date>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-date
-            formControlName="DateOfTermination"
-            id="DateOfTermination"
-            class="w-100"
-            (click)="setCurrentRow(i)"
-            [readonly]="isInquiry"
-            [cmclass]="hasError(item.get('DateOfTermination')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="checkForValidDate(item); setInsuranceTabGridLength()"
-            [currentDateError]="this.payerErrorMessage"
-          ></cm-date>
-        </div>
-        <div class="col-auto px-1 my-1">
-          <button
-            id="insMenu{{ i }}"
-            class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
-            type="button"
-            [disabled]="isInquiry"
-            data-bs-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-            (focus)="this.setCurrentRow(i)"
+            <!-- can not set min-width on this due to IE rendering issues. -->
+            <cm-dictionarylocal
+              name="Payer"
+              [dictdata]="insPayer"
+              formControlName="Payer"
+              [readonly]="isInquiry"
+              [cmclass]="item.get('Payer')?.invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (click)="setCurrentRow(i)"
+              (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
+              (cleared)="errorCheck(item, payerTemplate)"
+              container="body"
+              class="w-100"
+              fieldLabelText="Payer"
+            ></cm-dictionarylocal>
+          </div>
+          <div class="col-auto px-1 my-0">
+            <button
+              class="btn btn-primary btn-circle btn-circle-xs my-1 font-size-12-px"
+              [disabled]="!hasValue(item.get('Payer'))"
+              tooltip="Payer Info"
+              container="body"
+              [adaptivePosition]="false"
+              (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"
+            >
+              <i class="fas fa-info"></i>
+            </button>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+            [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
-            <i class="fa fa-caret-down"></i>
-          </button>
-          <ul
-            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
-            container="body"
-            aria-labelledby="dropdownMenuButton"
-            [attr.aria-labelledby]="'menu' + i"
+            <!-- can not set min-width on this due to IE rendering issues. -->
+            <cm-dictionarylocal
+              name="Status"
+              [dictdata]="insStatus"
+              formControlName="Status"
+              [readonly]="isInquiry"
+              [dictionaryFilter]="filteredItems"
+              [cmclass]="hasError(item.get('Status')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (onfocus)="setCurrentRow(i)"
+              (changed)="errorCheck(item, payerTemplate); updateFilteredList(); setInsuranceTabGridLength()"
+              (cleared)="errorCheck(item, payerTemplate); updateFilteredList()"
+              container="body"
+              class="w-100"
+              fieldLabelText="Status"
+            ></cm-dictionarylocal>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
           >
-            <li class="dropdown-header text-body">Row Actions</li>
-            <br />
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              (click)="insertItem(i, item, payerTemplate); setInsuranceTabGridLength()"
+            <cm-dictionarylocal
+              name="GroupID"
+              [dictdata]="insGroupId"
+              formControlName="GroupID"
+              [readonly]="isInquiry"
+              (onfocus)="setCurrentRow(i)"
+              (changed)="errorCheck(item, payerTemplate); setInsuranceTabGridLength()"
+              (cleared)="errorCheck(item, payerTemplate)"
+              container="body"
+              class="w-100"
+              fieldLabelText="Group ID"
+            ></cm-dictionarylocal>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <cm-date
+              formControlName="DateEffective"
+              id="DateEffective"
+              class="w-100"
+              (click)="setCurrentRow(i)"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(item.get('DateEffective')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="checkForValidDate(item); setInsuranceTabGridLength()"
+              [currentDateError]="this.payerErrorMessage"
+            ></cm-date>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <cm-date
+              formControlName="DateOfTermination"
+              id="DateOfTermination"
+              class="w-100"
+              (click)="setCurrentRow(i)"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(item.get('DateOfTermination')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="checkForValidDate(item); setInsuranceTabGridLength()"
+              [currentDateError]="this.payerErrorMessage"
+            ></cm-date>
+          </div>
+          <div class="col-auto px-1 my-1">
+            <button
+              id="insMenu{{ i }}"
+              class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
+              type="button"
+              [disabled]="isInquiry"
+              data-bs-toggle="dropdown"
+              aria-haspopup="true"
+              aria-expanded="false"
+              (focus)="this.setCurrentRow(i)"
             >
-              <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-              (click)="cutItem(i, item, 'contact'); setInsuranceTabGridLength()"
+              <i class="fa fa-caret-down"></i>
+            </button>
+            <ul
+              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
+              container="body"
+              aria-labelledby="dropdownMenuButton"
+              [attr.aria-labelledby]="'menu' + i"
             >
-              <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-              (click)="copyItem(i, item, 'contact')"
-            >
-              <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
-              (click)="pasteItem(i, item, 'contact', payerTemplate); setInsuranceTabGridLength()"
-            >
-              <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-              (click)="removeItem(i, item); setInsuranceTabGridLength()"
-            >
-              <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
-            </li>
-          </ul>
+              <li class="dropdown-header text-body">Row Actions</li>
+              <br />
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                (click)="insertItem(i, item, payerTemplate); setInsuranceTabGridLength()"
+              >
+                <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="cutItem(i, item, 'contact'); setInsuranceTabGridLength()"
+              >
+                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="copyItem(i, item, 'contact')"
+              >
+                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
+                (click)="pasteItem(i, item, 'contact', payerTemplate); setInsuranceTabGridLength()"
+              >
+                <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                (click)="removeItem(i, item); setInsuranceTabGridLength()"
+              >
+                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -210,7 +211,7 @@
     </div>
     <div formArrayName="Payer">
       <div
-        *ngFor="let item of this.getControls(theForm, 'Payer'); let childi = index"
+        *ngFor="let item of this.getControls(theForm, 'Payer'); let childi = index; trackBy: trackByFn"
         formGroupName="{{ childi }}"
         [hidden]="childi !== this.currentRow"
       >

@@ -27,12 +27,8 @@
           <ng-template pTemplate="header" let-columns pReorderableColumn>
             <tr>
               <th class="re-order-icon-column"></th>
-              <th class="required-table-header-col border-left-color col-field-name-width">
-                Field Name
-              </th>
-              <th class="required-table-header-col col-response-type-width">
-                Response Type
-              </th>
+              <th class="required-table-header-col border-left-color col-field-name-width">Field Name</th>
+              <th class="required-table-header-col col-response-type-width">Response Type</th>
               <th class="col-active-width">Active</th>
               <th class="col-member-of-width">Member Of</th>
               <th class="icon-column"></th>
@@ -274,7 +270,8 @@
                   <p-cellEditor *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
                     <ng-template pTemplate="input">
                       <p-dropdown
-                        [options]="filterMemberOfDataList(definitionGridData)"
+                        [options]="memberOfListOptions"
+                        (click)="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
                         formControlName="Name"
                         #memberDrop

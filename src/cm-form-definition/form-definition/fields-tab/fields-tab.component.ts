@@ -103,6 +103,7 @@ export class FieldsTabComponent
   public FDresponse = [];
   public RDEresponse = [];
   public Singleresponse = [];
+  public memberOfListOptions; // This will hold member of dropdown options list
 
   constructor(
     protected modalService: BsModalService,
@@ -344,7 +345,7 @@ export class FieldsTabComponent
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-              this.setActiveChekBoxStatus(selectedRowData, true);
+              this.setActiveChekBoxStatus(selectedRowData, true, false, false);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
               this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
@@ -426,13 +427,15 @@ export class FieldsTabComponent
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.setActiveChekBoxStatus(selectedField, false);
+            this.setActiveChekBoxStatus(selectedField, false, false, false);
+          } else {
+            selectedField?.get('Active')?.setValue(true);
           }
         }
       });
     } else if (selectedField?.value?.Active === true) {
       if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-        this.setActiveChekBoxStatus(selectedField, true);
+        this.setActiveChekBoxStatus(selectedField, true, false, false);
       }
     }
 
@@ -488,9 +491,6 @@ export class FieldsTabComponent
           this.isEdited(rowData);
         }
         rowData?.get('Active')?.setValue(checkBoxValue);
-        if (!initialLoad) {
-          this.isEdited(rowData);
-        }
         if (childStatus) {
           rowData?.get('Active')?.enable();
         } else if (rowData?.get('Active')?.value === false && checkBoxValue === false) {
@@ -500,9 +500,9 @@ export class FieldsTabComponent
         }
         if (this.memberoFList?.includes(rowData?.get('Criteria')?.value)) {
           if (!this.isParentDeactivated(rowData) && !this.isActiveDisabled(rowData)) {
-            this.setActiveChekBoxStatus(rowData, true);
+            this.setActiveChekBoxStatus(rowData, true, false, false);
           } else {
-            this.setActiveChekBoxStatus(rowData, checkBoxValue);
+            this.setActiveChekBoxStatus(rowData, checkBoxValue, false, false);
           }
         }
       }
@@ -884,7 +884,12 @@ export class FieldsTabComponent
         this.responseTypeChangeModelRef?.hide();
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
           if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active').value, responseTypeChange);
+            this.setActiveChekBoxStatus(
+              selectedRowData,
+              selectedRowData?.get('Active').value,
+              responseTypeChange,
+              false
+            );
             this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
             if (
               this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
@@ -937,10 +942,7 @@ export class FieldsTabComponent
   }
 
   private fieldsDisabilityCheck(fieldData) {
-    return (fieldData?.get('Readonly')?.value ||
-      this.isInquiryMode ||
-      fieldData?.value?.SystemField ||
-      this.fieldFacilityCheckForRDE(fieldData)) as boolean;
+    return (this.isInquiryMode || fieldData?.value?.SystemField || this.fieldFacilityCheckForRDE(fieldData)) as boolean;
   }
 
   /**
@@ -979,7 +981,7 @@ export class FieldsTabComponent
    */
   private filterMemberOfDataList(selectedRowData) {
     if (selectedRowData && this.memberoFList?.length) {
-      return this.formDefinitionService?.validateMemberOfList(
+      this.memberOfListOptions = this.formDefinitionService?.validateMemberOfList(
         selectedRowData,
         this.memberoFList,
         this.fieldsTab?.value
@@ -1150,12 +1152,17 @@ export class FieldsTabComponent
       if (this.isParentDeactivated(selectedField)) {
         this.setFieldValue(selectedField, 'Active', false);
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-          this.setActiveChekBoxStatus(selectedField, false);
+          this.setActiveChekBoxStatus(selectedField, false, false, false);
         }
       } else if (selectedField.get('MemberOf')?.get('Name').value === '') {
         selectedField?.get('Active')?.enable();
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-          this.setActiveChekBoxStatus(selectedField, false, true);
+          this.setActiveChekBoxStatus(selectedField, false, true, false);
+        }
+      } else {
+        this.setFieldValue(selectedField, 'Active', true);
+        if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
+          this.setActiveChekBoxStatus(selectedField, true, false, false);
         }
       }
     }
