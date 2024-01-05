@@ -134,7 +134,7 @@
                           class="formType"
                           name="focusDefnType"
                           [options]="fdList"
-                          placeholder="Select Focus Definition Type"
+                          [placeholder]="this.typeDisplay"
                           optionLabel="type"
                           formControlName="focusDefnType"
                           [disabled]="isEdit"
@@ -145,7 +145,7 @@
                       </div>
                       <span
                         class="text-invalid position-absolute"
-                        *ngIf="!theForm?.controls?.focusDefnType?.valid && !isEdit && functionCode !== 'ESD'"
+                        *ngIf="functionCode !== 'ESD' && typeDisplay === 'Select Focus Definition Type'"
                       >
                         {{ validationError(theForm?.get('focusDefnType')) }}
                       </span>

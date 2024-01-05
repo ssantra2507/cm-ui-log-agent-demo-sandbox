@@ -136,6 +136,7 @@ export class FormDefinitionComponent
   public formnamelocal: string = '';
   public disableFocusDefnTypeList: boolean = true;
   public NewformsActivate: boolean = false;
+  public typeDisplay: string;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -202,7 +203,8 @@ export class FormDefinitionComponent
     );
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
-    if (this.openItemsService.newPageStatus) {
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    if (this.openItemsService.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.NewformsActivate = true;
     }
@@ -427,6 +429,7 @@ export class FormDefinitionComponent
               this.theForm.get('preview').setValue(response.Preview);
             }
             if (this.isEdit) {
+              this.typeDisplay = this.deftype;
               this.assignFields(false);
             }
             this.spinner.hide();
@@ -472,7 +475,9 @@ export class FormDefinitionComponent
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.theForm.get('authentication').setValue(this.authentication);
 
+    if(this.typeDisplay !== 'Select Focus Definition Type' && !this.isEdit){
     this.deftype = this.theForm.get('focusDefnType').value.type;
+    }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
     this.preview = this.theForm?.getRawValue()?.preview;
@@ -514,6 +519,7 @@ export class FormDefinitionComponent
       this.theForm?.get('name')?.setValue(this.userSelectedValue);
     } else {
       this.isEdit = false;
+      this.typeDisplay = 'Select Focus Definition Type';
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         OID: this.formOID,
@@ -937,7 +943,9 @@ export class FormDefinitionComponent
         type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
       });
     }
+    this.typeDisplay = this.type;
     this.fdList = [...FDOptions];
+
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
