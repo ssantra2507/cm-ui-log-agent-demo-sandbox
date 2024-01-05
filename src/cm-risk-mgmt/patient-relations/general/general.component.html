@@ -260,19 +260,19 @@
     </div>
     <div class="row pt-2 ipad-event-row-position">
       <div class="col-sm-6 col-lg-7 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-12">
+        <div class="form-row row m-0">
+          <div class="col-12 grid-table p-0 m-0">
             <div class="row form-row row multiline-table-header py-0 px-0 m-0">
               <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
                 <div class="form-row row p-0">
-                  <div class="col grid-header px-2 required-grid">Event Type</div>
-                  <div class="col-3 grid-header ps-0">Quantity</div>
-                  <div class="col-auto grid-header px-1 min-w-55-px">Files</div>
+                  <div class="col grid-header py-1 required-grid">Event Type</div>
+                  <div class="col-3 grid-header py-1">Quantity</div>
+                  <div class="col-auto grid-header py-1 min-w-55-px">Files</div>
                 </div>
               </div>
             </div>
             <div
-              class="table-overflow table-border-color"
+              class="table-overflow"
               [ngClass]="
                 setClasses(isGeneralTabBtnClicked, eventTypeGridLength, intialNumofRows, false, 'EventTypeGrid')
               "
@@ -281,7 +281,7 @@
               <div
                 *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
                 class="form-row row m-0 p-0"
-                [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+                [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
                 formGroupName="{{ i }}"
                 id="EventTypeGrid{{ i }}"
               >

@@ -73,8 +73,6 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
       </div>
     </div>
     <div class="row validation-row ps-2" *ngIf="hasValidationError | async">
-      <div class="col-form-label ps-0 pe-1" [ngClass]="fieldData.promptWidth" *ngIf="to.label"></div>
-
       <div
         *ngIf="!field.formControl.valid && !to.disabled"
         class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"

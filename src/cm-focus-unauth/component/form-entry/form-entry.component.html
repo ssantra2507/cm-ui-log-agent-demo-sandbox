@@ -49,7 +49,9 @@
             <div class="container-fluid focus-container">
               <div
                 class="container-fluid mt-3 container-alignment"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded 
+                  ? (theData?.PatientOID && !theData?.EncounterOID ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal-expanded')
+                  : 'form-section-nonmodal'"
               >
                 <cm-tab-user-fields
                   *ngIf="theData?.RootField"

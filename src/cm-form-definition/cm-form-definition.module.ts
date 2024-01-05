@@ -29,7 +29,6 @@ import { FormDefinitionComponent } from './form-definition/formdefinition/form-d
 import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.component';
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
 import { QualifyingCriteriaTabComponent } from './form-definition/qualifying-criteria-tab/qualifying-criteria-tab.component';
-import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-option-tab.component';
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
 import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
@@ -38,6 +37,7 @@ import { FocusRestrictionModalComponent } from './form-definition/focus-restrict
 import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
 import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
+import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab.component';
 
 @NgModule({
   declarations: [
@@ -50,7 +50,6 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     LayoutTabComponent,
     DynamicSubTabComponent,
     QualifyingCriteriaTabComponent,
-    SaveOptionTabComponent,
     PreviewScreenComponent,
     ButtonsTabComponent,
     BreadCrumbComponent,
@@ -63,6 +62,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     FocusRestrictionFieldComponent,
     QualifyingCreteriaModalComponent,
     ResponseTypeSubtabConfigComponent,
+    LineTabComponent,
   ],
   imports: [
     CommonModule,
@@ -82,7 +82,7 @@ import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/
     DropdownModule,
     MultiSelectModule,
     ContextMenuModule,
-    DragDropModule
+    DragDropModule,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

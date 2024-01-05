@@ -1,25 +1,25 @@
-<div class="container-fluid">
-  <div class="row justify-content-between pt-explorer-topbar" (click)="topLevelPatientShow()">
-    <div class="col">
-      <h3 class="pt-explorer-topbar__title page-title">
+<div class="container-fluid px-0">
+  <div class="row justify-content-between pt-explorer-topbar" [ngClass]="rightSideStyle" (click)="topLevelPatientShow()">
+    <div class="col ps-0">
+      <h3 class="pt-explorer-topbar__title page-title m-0">
         Patient: {{ patientName }}
       </h3>
     </div>
-    <div class="col-2 text-end">
-      <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Reload Page">
+    <div class="col-2 text-end pe-0">
+      <button class="btn btn-primary btn-circle btn-circle-xs mx-1" tooltip="Reload Page">
         <i class="fa fa-redo" (click)="reload()"></i>
       </button>
-      <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
+      <button class="btn btn-primary btn-circle btn-circle-xs mx-1" tooltip="Help" (click)="loadHelpDocument()">
         <i class="fa fa-question"></i>
       </button>
     </div>
   </div>
 </div>
-<div class="container-fluid">
-  <div class="row">
+<div class="container-fluid px-0">
+  <div class="row" [ngClass]="rightSideStyle">
     <div
       #dataTreeContainer
-      class="col-5 pt-explorer-tree-container"
+      class="col-6 pt-explorer-tree-container"
       [ngClass]="
         patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
       "
@@ -56,7 +56,7 @@
       </p-tree>
     </div>
 
-    <div *ngIf="records; else patientNode" class="col-7 px-0">
+    <div *ngIf="records; else patientNode" class="col-6 px-0">
       <div #eContainer class="encounter-container row w-100 ms-0">
         <div
           class="col-12 px-0"
@@ -109,7 +109,7 @@
       </div>
     </div>
     <ng-template #patientNode>
-      <div #eContainer *ngIf="patient" class="col px-0">
+      <div #eContainer *ngIf="patient" class="col-6 px-0">
         <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw color-table">
           <ng-template pTemplate="header">
             <tr>

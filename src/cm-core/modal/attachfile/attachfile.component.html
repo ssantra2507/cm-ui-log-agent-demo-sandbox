@@ -2,9 +2,8 @@
   <!-- Spinner -->
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+      <div>
         {{ Title }}
       </div>
     </div>
@@ -47,7 +46,7 @@
 
   <div class="row mt-1 ms-2 pe-3 d-flex flex-grow-1 display-box" id="DisplayBox">
     <div class="col-6 left-column ms-0 me-0 ps-0 pe-0 h-100">
-      <div class="row font-weight-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1">Attached files</div>
+      <div class="row font-weight-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1 attached-file">Attached files</div>
       <div class="row">
         <div class="col">
           <div
@@ -106,7 +105,7 @@
     </div>
   </div>
   <div class="row">
-    <p class="my-1 ms-2">Accepted file formats: {{supportedExtensions.join(', ')}}</p>
+    <p class="my-1 ms-2 file-format">Accepted file formats: {{ supportedExtensions.join(', ') }}</p>
   </div>
 
   <div class="row mt-2 mb-2 btn-footer">

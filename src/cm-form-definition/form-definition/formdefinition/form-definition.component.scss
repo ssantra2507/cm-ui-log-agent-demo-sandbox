@@ -5,9 +5,41 @@
 .form-header {
   display: flex;
 }
-.bg-alloy {
-  background: $alloy-body-background;
+#TabwidthId {
+  width: 62% !important;
+  .sympl-tabs-content {
+    width: 161.3% !important;
+    border-top: 1px solid #c0c7cf;
+  }
 }
+.form-wrapper-class{
+  height: 100%;
+}
+.desktop-page-wrapper{
+  height: 87%;
+  overflow-y: clip;
+}
+
+@media only screen 
+and (min-device-width : 768px) 
+and (max-device-width : 1024px) {
+  
+  .desktop-page-wrapper{
+    height: 84vh!important;
+    overflow-y: clip;
+  }
+}
+
+.page-container{
+  height: 70em;
+  overflow-y: scroll;
+}
+
+.ipad-tab-height{
+  height: 69em;
+  overflow-y: scroll;
+}
+
 .p-relative {
   position: relative;
 }
@@ -53,9 +85,6 @@
 }
 /* End */
 
-.focus-header {
-  border-bottom: 1px solid #000;
-}
 .hid-dsk {
   display: none;
 }
@@ -79,8 +108,8 @@
   bottom: 4.5%;
 }
 
-.breadcrumb-wrapper {
-  padding-left: 0px !important;
+#form-def-tabpanel{
+  height: 57vh!important;
 }
 
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
@@ -107,7 +136,11 @@
     width: 100%;
   }
 }
+#form-def-tabpanel{
+  height: 100vh!important;
+}
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
+  
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }
@@ -278,7 +311,8 @@ input[type='checkbox'] {
   justify-content: center;
 }
 .ipad-form-definition-container-padding {
-  padding: 0px 8px 0px 20px;
+  margin: 0 auto !important;
+  padding: 0 !important;
 }
 
 .content-wrapper-sidebar-open-form-definition {
@@ -321,7 +355,7 @@ input[type='checkbox'] {
 }
 
 .drop-down-align {
-  width: 60% !important;
+  width: 15.625rem !important;
 }
 /* End */
 @media only screen and (min-device-width: 1060px) and (max-device-width: 1106px) {
@@ -330,5 +364,11 @@ input[type='checkbox'] {
   }
   .ls-show {
     display: block !important;
+  }
+}
+.tabFieldsDropDown {
+  .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
+  .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
+    background-color: $alloyMenuhoverColor !important;
   }
 }

@@ -483,9 +483,9 @@ export class CMFunctionsTree {
 /** Reference Class for all Care Management Functions */
 export class CareManagementFunctions {
   /** editFunctions is an array of all features that have edit capabilities */
-  private editFunctions: MidasFunctions[];
+  public editFunctions: MidasFunctions[];
   /** viewFunctions is an array of all features that have view capabilities */
-  private viewFunctions: MidasFunctions[];
+  public viewFunctions: MidasFunctions[];
   /** viewFromEdit is a map object with edit functions as keys and view functions as values */
   private viewFromEdit: Map<MidasFunctions, MidasFunctions>;
   /** editFromView is a map object with edit functions as keys and view functions as values */
@@ -967,11 +967,22 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.REG,
           },
           {
+            FunctionCode: MidasFunctions.REGI,
+          },
+
+          {
             FunctionCode: MidasFunctions.EE,
+          },
+          {
+            FunctionCode: MidasFunctions.EI,
           },
           {
             FunctionCode: MidasFunctions.DC,
           },
+          {
+            FunctionCode: MidasFunctions.DI,
+          },
+
           {
             FunctionCode: MidasFunctions.NAV,
           },
@@ -986,7 +997,13 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.QAE,
           },
           {
+            FunctionCode: MidasFunctions.QAI,
+          },
+          {
             FunctionCode: MidasFunctions.QAR,
+          },
+          {
+            FunctionCode: MidasFunctions.QARI,
           },
         ],
       },
@@ -999,7 +1016,13 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.RE,
           },
           {
+            FunctionCode: MidasFunctions.RI,
+          },
+          {
             FunctionCode: MidasFunctions.PRE,
+          },
+          {
+            FunctionCode: MidasFunctions.PRI,
           },
         ],
       },
@@ -1009,7 +1032,22 @@ export class CareManagementFunctions {
         icon: 'si-disc',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.ANGFE,
+            FunctionCode: MidasFunctions.FEE,
+          },
+          {
+            FunctionCode: MidasFunctions.FPE,
+          },
+          {
+            FunctionCode: MidasFunctions.FPRE,
+          },
+          {
+            FunctionCode: MidasFunctions.ANGFI,
+          },
+          {
+            FunctionCode: MidasFunctions.FCI,
+          },
+          {
+            FunctionCode: MidasFunctions.FPRI,
           },
         ],
       },

@@ -34,15 +34,9 @@
 }
 
 .patient-table-header {
-  border-top: 0 !important;
-  border-bottom: 2px solid $mediumgrey !important;
-  border-left: 1px solid $greyback !important;
-  border-right: 1px solid $greyback !important;
-  font-weight: bold;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  background: transparent !important;
 }
 
 .patient-table-row-fix-size {

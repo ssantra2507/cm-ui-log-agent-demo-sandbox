@@ -1,5 +1,7 @@
 // Import Color Variables
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 .normalField {
   font-weight: lighter;
@@ -25,9 +27,22 @@ input[type='checkbox'] {
 input[type='checkbox']:disabled {
   background-color: $disabledgrey !important;
 }
-.field-tab-wrapper {
-  height: 100%;
-  overflow: hidden;
+// Table tbody height gave for header should be fixed and tbody alone should scroll
+#tblFieldsTab .p-datatable-table tbody {
+  height: 30em;
+}
+
+@media only screen 
+and (min-device-width : 768px) 
+and (max-device-width : 1024px) {
+  
+  .field-tab-wrapper {
+    height: 67em!important;
+  }
+
+  #tblFieldsTab .p-datatable-table tbody {
+    height: 67em!important;
+  }
 }
 
 .nav-item {
@@ -89,31 +104,13 @@ p-cellEditor,
   flex-wrap: nowrap;
 }
 
-#tblFieldsTab .p-datatable-thead > tr > th {
-  font-weight: 700;
-  font-size: 12px;
-  color: $table-header-color;
-  height: 30px;
-  background: $table-header-bg-color !important;
-  padding: 6px 6px;
-}
-
-.border-right-color-col {
-  border-right: solid 3px $whiteback !important;
-}
-
 .border-none {
   border: none !important;
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr {
-  background: #ffffff;
-  border-bottom: 1px solid $table-row-border-color !important;
-  border-left: 1px solid $table-row-border-color !important;
-  border-right: 1px solid $table-row-border-color !important;
+  @include border(--alloy-comp-color-table-border-default, 'x');
   border-radius: 2px;
-  font-size: 14px !important;
-  color: $table-content-color;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -393,26 +390,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   border-right: none !important;
 }
 
-.field-wrapper {
-  height: calc(100vh - 24.18rem);
-}
-.field-wrapper-header-small {
-  height: calc(100vh - 26.68rem);
-}
-
-.field-wrapper-small {
-  height: calc(100vh - 29.12rem);
-}
-.field-wrapper-small-ipad {
-  height: calc((var(--vh, 1vh) * 100) - 29.06rem);
-}
-.field-wrapper-header-ipad {
-  height: calc((var(--vh, 1vh) * 100) - 26.56rem);
-}
-.field-wrapper-ipad {
-  height: calc((var(--vh, 1vh) * 100) - 24.18rem);
-}
-
 .reorderHandler {
   overflow: hidden;
   display: block;
@@ -595,4 +572,13 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     margin-bottom: 1px;
     position: relative;
   }
+}
+.tabFieldsDropDown {
+  .p-dropdown-items-wrapper .p-dropdown-item {
+    padding: symplr-tools.get-spacing('xs') 0.625 * symplr-tools.get-spacing('sm') !important;
+    height: 1.875rem !important;
+  }
+}
+.formType .p-dropdown {
+  padding: symplr-tools.get-spacing('xxs');
 }

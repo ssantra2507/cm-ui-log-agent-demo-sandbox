@@ -1,12 +1,12 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 textarea {
   height: 80px;
   min-height: 10vh;
   width: 100%;
   border-radius: 6px;
-  font-size: 14px;
   overflow: auto;
   overflow-wrap: anywhere;
   word-break: break-all;
@@ -162,6 +162,16 @@ textarea.h-500 {
 }
 
 .old-comments {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   display: inline-block;
-  font-size: 14px !important;
+}
+
+.focus-shadow {
+  @include border(--alloy-alias-color-border-secondary-strong,'');
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
+}
+
+.invalid-focus-shadow {
+  @include border(--alloy-alias-color-status-critical-strong,'');
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-strong);
 }

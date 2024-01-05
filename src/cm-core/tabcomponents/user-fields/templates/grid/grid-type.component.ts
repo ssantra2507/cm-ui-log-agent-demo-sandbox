@@ -28,10 +28,10 @@ enum GridErrorType {
 enum minWidth {
   Categorical = 150,
   CheckBox = 75,
-  CombinedDateTime = 225,
+  CombinedDateTime = 245,
   Comments = 200,
   Computed = 75,
-  DateField = 125,
+  DateField = 130,
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
@@ -52,11 +52,15 @@ enum minWidth {
 @Component({
   selector: 'formly-field-datatable',
   template: `
-    <div class="grid-header" *ngIf="this.field?.templateOptions?.label">
+    <div class="grid-header py-1" *ngIf="this.field?.templateOptions?.label">
       <p class="text-center">
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span
-          [innerHTML]="this.fieldData.field?.Prompt ? sanitizeHtml(this.fieldData?.field?.Prompt) : this.field.templateOptions.label"
+          [innerHTML]="
+            this.fieldData.field?.Prompt
+              ? sanitizeHtml(this.fieldData?.field?.Prompt)
+              : this.field.templateOptions.label
+          "
         ></span>
       </p>
     </div>
@@ -89,7 +93,7 @@ enum minWidth {
           canAutoResize="false"
         >
           <ng-template let-column="col" ngx-datatable-header-template>
-            <div class="d-flex justify-content-center p-1">
+            <div class="d-flex p-1">
               <div
                 class="column-caption-text two-line-wrap"
                 [tooltip]="col?.name"
@@ -966,6 +970,6 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   }
 
   sanitizeHtml(data: string) {
-    return this.sanitizer.bypassSecurityTrustHtml(data)
+    return this.sanitizer.bypassSecurityTrustHtml(data);
   }
 }

@@ -34,7 +34,7 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
           class="form-row row p-0 m-0"
-          [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           formGroupName="{{ i }}"
           id="ProceduresDrgsGrid{{ i }}"
         >

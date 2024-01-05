@@ -137,7 +137,9 @@
 }
 
 .reminder-box-edit {
-  border-bottom: 1px solid lightgrey;
+  @include htmlBorderStyles(
+    border-bottom 1px solid var(--alloy-alias-color-border-subtle)
+  );
   border-radius: 0px 0px 0px 0px;
   margin-left: 2px;
   margin-right: 0px;

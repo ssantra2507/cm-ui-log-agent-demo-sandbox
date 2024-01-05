@@ -14,7 +14,7 @@ import {
 import { UntypedFormGroup, UntypedFormControl, UntypedFormArray, AbstractControl } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
+import { hasValue, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
 import { Subscription } from 'rxjs';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
@@ -94,6 +94,8 @@ export class RGInsuranceComponent extends MidasTabComponent<PatReg> implements O
   currentFormGroup: UntypedFormGroup = null;
   /** hasValue component function: allow imported function to run from HTML Template. */
   hasValue = hasValue;
+
+  trackByFn = trackByFn;
   /** subscription for changes to any Payer, used to manage enabled and disabled state for form fields in the dependent grid */
   changesSub: Subscription;
   /** Invalid SSN check */

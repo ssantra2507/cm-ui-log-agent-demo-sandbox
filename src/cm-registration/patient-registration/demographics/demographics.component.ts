@@ -5,7 +5,7 @@ import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { PatientPatientIDNumbers, UIUXHasFacility } from 'projects/cm-midas-api';
+import { MidasFunctions, PatientPatientIDNumbers, UIUXHasFacility } from 'projects/cm-midas-api';
 import { PatReg } from 'src/cm-model/public-api';
 import { RegistrationService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
@@ -79,7 +79,7 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
     public utils: Utilities,
     private registrationService: RegistrationService,
     protected modalService: BsModalService,
-    protected uiControlComponentService: UIControlComponentService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(modalService, uiControlComponentService);
   }
@@ -87,8 +87,7 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
   /**
    * Initialization Function
    */
-  ngOnInit() {
-  }
+  ngOnInit() {}
 
   /**
    * on changes
@@ -105,7 +104,23 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
       this.errorCheck(item, this.patientIdTemplate);
     }
   }
-
+  /**
+   * Function to set the PatientIDNumber value to Readonly if PatientIDType is SSN
+   * @param item
+   * @returns
+   */
+  setPatientIDReadOnly(item): boolean {
+    if (
+      (item?.get('PatientIDType')?.value &&
+        item.get('PatientIDType')?.value?.Code === 'SSN' &&
+        item.get('PatientIDNumber')?.value === '<Blocked>') ||
+      this.functionCode === MidasFunctions.REGI
+    ) {
+      return true;
+    } else {
+      return false;
+    }
+  }
   /** error Check for PatientID Data */
   errorCheck(item: UntypedFormGroup, itemTemplate) {
     this.updateFormValidity(item.parent);
@@ -187,7 +202,9 @@ export class RGDemographicsComponent extends MidasTabComponent<PatReg> implement
     this.patientIdErrorMessage = refmsg;
     this.fillLastItem(item, itemTemplate);
     // check the last item to make sure that its facility validator is right.
-    const fac: UntypedFormControl = item.parent.controls[(item.parent as UntypedFormArray).length - 1].get('Facility') as UntypedFormControl;
+    const fac: UntypedFormControl = item.parent.controls[(item.parent as UntypedFormArray).length - 1].get(
+      'Facility'
+    ) as UntypedFormControl;
     fac.setValidators(this.customValidators.ptRegFacilityConditionallyRequired(this.hasFacility));
   }
 

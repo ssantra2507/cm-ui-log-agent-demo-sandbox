@@ -1558,7 +1558,7 @@ export class WorklistComponent
   getWorklistHeight() {
     let mainformheight = document.documentElement.clientHeight;
     if (this.selectedArea !== null) {
-      mainformheight = this.patientService.expanded ? mainformheight - 82 : mainformheight - 32.5;
+      mainformheight = this.patientService.expanded ? mainformheight - 147 : mainformheight - 55.5;
     }
     // if paging service is shown then subtract 38
     if (!(this.paging.TotalBatches < 1 || this.paging.TotalBatches == null)) {

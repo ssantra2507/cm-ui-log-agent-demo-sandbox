@@ -58,8 +58,38 @@ export class FieldTabService {
       CriteriaInstructions: new FormControl('', {
         validators: [Validators.maxLength(32500)],
       }),
-      promptEnabled: new FormControl(''),
+      promptEnabled: new FormControl(false),
       contextVisible: new FormControl(false),
+      PromptWidth: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
+      }),
+      LayoutRow: new FormControl('', {
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(1)],
+      }),
+      FieldWidth: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(1)],
+      }),
+      LayoutColumn: new FormControl('', {
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(2), Validators.minLength(0)],
+      }),
+      FieldHeight: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
+      }),
+      LineColor: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LineWidth: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LineAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
     });
   }
 
@@ -101,6 +131,7 @@ export class FieldTabService {
         rowData?.get('Active')?.value === false
       ) {
         isParentDeactivated = true;
+        return;
       }
     });
     return isParentDeactivated;
@@ -137,7 +168,7 @@ export class FieldTabService {
     definitionGridData,
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
-    isUFD: boolean = false
+    rdeFormMandatoryFields?
   ) {
     return [
       {
@@ -149,7 +180,7 @@ export class FieldTabService {
           this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE) &&
           definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
           definitionGridData.get('Criteria')?.value &&
-          !(isUFD && definitionGridData.get('SystemField')?.value)
+          !definitionGridData.get('SystemField')?.value
             ? false
             : true,
       },
@@ -165,8 +196,8 @@ export class FieldTabService {
         key: 'Delete',
         disabled:
           isInquiryMode ||
-          (isRDE && !this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE)) ||
-          (isUFD && definitionGridData.get('SystemField')?.value)
+          definitionGridData.get('SystemField')?.value ||
+          (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
             ? true
             : false,
       },

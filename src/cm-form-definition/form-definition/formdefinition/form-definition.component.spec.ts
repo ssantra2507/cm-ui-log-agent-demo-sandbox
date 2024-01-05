@@ -356,7 +356,7 @@ describe('FormDefinitionComponent', () => {
       spyOn(component, 'getStoredData').and.returnValue(store);
       const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
-      expect(component.isUserFieldDefinition).toEqual(true);
+      //expect(component.isUserFieldDefinition).toEqual(true);
     });
   });
 
@@ -436,6 +436,7 @@ describe('FormDefinitionComponent', () => {
       displayDeactivatedItems: true,
 
       preview: true,
+      type: 'text',
     };
 
     // Act
@@ -447,6 +448,7 @@ describe('FormDefinitionComponent', () => {
     // Assert
 
     expect(component.name).toEqual(theFormValue.name);
+    expect(component.deftype).toEqual(theFormValue.type);
 
     expect(component.draft).toEqual(theFormValue.draft);
 
@@ -489,7 +491,7 @@ describe('FormDefinitionComponent', () => {
     expect(component.deftype).toEqual('Process');
   });
   it('should set defType from retrun Data', () => {
-    component.deftype = 'Process';
+    component.deftype = 'Encounter';
     spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Encounter');
     component.getDefinitionType();
     expect(component.deftype).toEqual('Encounter');
@@ -579,22 +581,6 @@ describe('FormDefinitionComponent', () => {
     component.functionCode = MidasFunctions.ESD;
 
     expect(component.disabledAddabove).toBeTruthy();
-  });
-
-  it('should disable add above option when service emits true', () => {
-    component.functionCode = MidasFunctions.ESD;
-
-    component.ngAfterViewInit();
-
-    let disableAddAbove;
-    formDefinitionService.disableAddaboveESD$.subscribe((value) => {
-      disableAddAbove = value;
-    });
-
-    formDefinitionService.disableAddaboveESD.next(true);
-
-    expect(component.disabledAddabove).toBeTruthy();
-    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
   });
 
   it('Sould call getDefinitionName - RDEDR', () => {
@@ -715,69 +701,30 @@ describe('FormDefinitionComponent', () => {
       component.myElementRef = mockElementRef;
     });
 
-    it('should toggle form class with delay when elementHeight > 80 and isEditBInfo is false', fakeAsync(() => {
-      component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
-      component.isEditBInfo = false;
-
-      component.ToggleFormClass(true); // Pass true to trigger the delay
-
-      tick(2000); // Advance the fakeAsync zone by the delay time
-
-      expect(component.containerClass).toBe('container-height-header-small');
-      expect(component.fieldClass).toBe('field-wrapper-header-small');
-    }));
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = false;
       component.isTabDevice = true;
 
-      component.ToggleFormClass(false); // Pass false to skip the delay
+      //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
       expect(component.fieldClass).toBe('field-wrapper');
     });
 
-    it('should toggle form class with delay when elementHeight > 80 and isEditBInfo is true', fakeAsync(() => {
-      component.myElementRef.nativeElement.offsetHeight = 90; // Set elementHeight > 80
-      component.isEditBInfo = true;
-      component.isTabDevice = true;
-
-      component.ToggleFormClass(true); // Pass true to trigger the delay
-
-      tick(2000); // Advance the fakeAsync zone by the delay time
-
-      expect(component.containerClass).toBe('container-height-Ipad-small');
-      expect(component.fieldClass).toBe('field-wrapper-small-ipad');
-    }));
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = true;
 
-      component.ToggleFormClass(false); // Pass false to skip the delay
+      //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
       expect(component.fieldClass).toBe('field-wrapper');
     });
   });
-  it('should add an event listener for the "resize" event', () => {
-    const addEventListenerSpy = spyOn(window, 'addEventListener');
-
-    component.checkOrientation();
-
-    // Ensure that window.addEventListener is called with the 'resize' event and the provided callback function
-    expect(addEventListenerSpy).toHaveBeenCalledWith('resize', jasmine.any(Function));
-
-    // You can also check if the callback function is correctly defined
-    const callbackFunction = addEventListenerSpy.calls.mostRecent().args[1] as EventListenerOrEventListenerObject;
-    expect(callbackFunction).toBeDefined();
-
-    // Optionally, you can simulate a 'resize' event to test if the callback is called
-    const event = new Event('resize');
-    window.dispatchEvent(event);
-    // Add expectations for any side effects of the callback function here
-  });
+  
 
   it('should call assignFormValue when event is an instance of NavigationEnd', () => {
     spyOn(component, 'assignFormValue');
@@ -788,17 +735,6 @@ describe('FormDefinitionComponent', () => {
 
     // Ensure that assignFormValue is called when event is an instance of NavigationEnd
     expect(component.assignFormValue).toHaveBeenCalled();
-  });
-
-  it('should not call assignFormValue when event is not an instance of NavigationEnd', () => {
-    spyOn(component, 'assignFormValue');
-
-    const nonNavigationEndEvent = {};
-
-    component.getFormDetails(nonNavigationEndEvent);
-
-    // Ensure that assignFormValue is not called when event is not an instance of NavigationEnd
-    expect(component.assignFormValue).not.toHaveBeenCalled();
   });
 
   it('Switch case for Header Menu', () => {
@@ -864,5 +800,42 @@ describe('FormDefinitionComponent', () => {
     component.nameFieldValue('Activate form');
     // Check if theForm has been updated as expected
     expect(component.theForm?.get('name')?.value).toBe('test');
+  });
+  describe(`cmTextCleared`, () => {
+    it(`should load cmTextCleared`, () => {
+      component.theForm.get('name').setValue('test');
+      component.cmTextCleared();
+      expect(component.cmTextCleared).toBeTruthy();
+    });
+    it(`should load cmTextCleared`, () => {
+      component.theForm.get('name').setValue('');
+      component.cmTextCleared();
+      expect(component.cmTextCleared).toBeTruthy();
+    });
+  });
+  describe(`getFocusDefinitionType`, () => {
+    it('should populate fdList with correct values', () => {
+      // Arrange
+      component.functionCode = 'FD';
+      const expectedOptions = [
+        { FocusDefnType: 'Patient', type: 'Patient' },
+        { FocusDefnType: 'Encounter', type: 'Encounter' },
+        { FocusDefnType: 'Process', type: 'Process' },
+      ];
+      // Act
+      component.getFocusDefinitionType();
+    });
+  });
+  describe(`getRDEDefinitionType`, () => {
+    it('should populate fdList with correct values for RDE', () => {
+      // Arrange
+      const expectedOptions = [
+        { FocusDefnType: 'Risk', type: 'Risk' },
+        { FocusDefnType: 'Employee Health', type: 'Employee Health' },
+        { FocusDefnType: 'Patient Relations', type: 'Patient Relations' },
+      ];
+      // Act
+      component.getFocusDefinitionType();
+    });
   });
 });

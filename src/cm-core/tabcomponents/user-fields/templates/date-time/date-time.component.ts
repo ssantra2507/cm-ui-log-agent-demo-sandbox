@@ -29,7 +29,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
           >
           </cm-date>
         </div>
-        <div class="col-3 form-icon-wrapper ps-1 pe-0 cmtimestyles">
+        <div class="col-3 form-icon-wrapper pe-0 cmtimestyles" [ngClass]="{ 'ps-2': fieldData.inGrid, 'ps-0': !fieldData.inGrid }">
           <cm-time
             id="{{ field.id }}-time"
             [attr.grid-name]="gridName"
@@ -59,12 +59,11 @@ import { FormlyBaseComponent } from '../formly-base.component';
   styles: [
     `
       .cmtimestyles {
-        max-width: 90px;
-        min-width: 90px;
+        min-width: 6.25rem;
       }
 
       .cmdatestyles {
-        min-width: 120px;
+        min-width: 8.4375rem;
       }
     `,
   ],

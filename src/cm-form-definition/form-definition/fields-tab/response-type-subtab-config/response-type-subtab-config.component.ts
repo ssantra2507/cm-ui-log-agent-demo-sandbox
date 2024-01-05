@@ -1,4 +1,12 @@
-import { Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnInit,
+  ViewEncapsulation,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -11,8 +19,9 @@ import { FormGroup } from '@angular/forms';
   templateUrl: './response-type-subtab-config.component.html',
   styleUrls: ['./response-type-subtab-config.component.scss'],
   encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResponseTypeSubtabConfigComponent implements OnInit {
+export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
   @Input() screenModeValue;
@@ -25,6 +34,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
   private isESD = false;
   tabSetConfig = [];
   responseType;
+  responseTypeTabs;
 
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -39,6 +49,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     this.rdeFormMandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
     this.isESD = this.functionCode === MidasFunctions.ESD;
     this.responseType = this.defGridRowData?.get('ResponseValidation')?.get('Name')?.value;
+    this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
   }
@@ -51,13 +62,12 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     }
   }
   private updateResponseTab() {
-    const responseTypeTab = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
-    Object.keys(responseTypeTab).forEach((tabKey) => {
+    Object.keys(this.responseTypeTabs).forEach((tabKey) => {
       if (tabKey === this.responseType) {
-        const headerData = responseTypeTab[tabKey]?.split('|');
+        const headerData = this.responseTypeTabs[tabKey]?.split('|');
         if (headerData && headerData.length > 0) {
-          this.tabSetConfig = headerData.map((tabName) => {
-            return { tabTitle: tabName };
+          this.tabSetConfig = headerData.map((tabName, index) => {
+            return { tabTitle: tabName, id: index };
           });
         }
       }
@@ -65,7 +75,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
   }
 
   public isMandatoryFieldDisabled(rowData) {
-    return this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
+    let isDisabled: boolean = false;
+    isDisabled =
+      this.fieldTabService?.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields) ||
+      rowData?.value?.SystemField;
+    return isDisabled;
   }
 
   public isReadOnlyDisabled(resType: string): boolean {
@@ -73,5 +87,19 @@ export class ResponseTypeSubtabConfigComponent implements OnInit {
     isReadOnlyEnabled =
       this.isInquiryMode || this.formDefinitionService?.checkValidity(resType, 'ExcludeFromMandatory');
     return isReadOnlyEnabled;
+  }
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes?.selectedResponse?.currentValue) {
+      this.responseType = changes?.selectedResponse?.currentValue?.responseType;
+      this.tabSetConfig = [];
+      if (this.responseTypeTabs) {
+        this.updateResponseTab();
+      }
+      this.checkMandatoryField();
+    }
+  }
+
+  checkSubTabshow(tabName) {
+    return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
   }
 }

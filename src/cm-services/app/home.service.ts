@@ -64,12 +64,12 @@ export class HomeService {
     return this.apiHomeService.getMessageBoardMessages();
   }
 
-    /** Get User Preferences
+  /** Get User Preferences
    * @return HTTP get object
    */
-    public getUserPreferences(): Observable<UserPreferences> {
-      return this.apiHomeService.getPreferences();
-    }
+  public getUserPreferences(): Observable<UserPreferences> {
+    return this.apiHomeService.getPreferences();
+  }
 
   /** Save User Preferences
    * @param clientUsername is the username for the Clients Only website
@@ -94,19 +94,25 @@ export class HomeService {
     if (!midasUser) {
       return null;
     }
-    midasUser.PrimaryFacility = userSettings.primaryFacility;
-    midasUser.Preferences.DefaultIDLookup = userSettings.defaultId;
-    midasUser.Preferences.DefaultReviewer = userSettings.defaultReviewer;
-    midasUser.Preferences.CheckSpellingAsYouType = userSettings.enableSpellChecker;
-    midasUser.Preferences.WorklistStartup = userSettings.openWorklist;
-    midasUser.Preferences.DefaultImageFormat = userSettings.defaultImageFormat;
-    midasUser.Preferences.DemoPanelFullHeight = userSettings.expandPatientHeader;
-    midasUser.Preferences.ClientsOnlyUsername = userSettings.clientUsername;
-    midasUser.Preferences.ClientsOnlyPassword = userSettings.clientPassword;
+    midasUser.PrimaryFacility = userSettings?.primaryFacility;
+    midasUser.Preferences.DefaultIDLookup = userSettings?.defaultId;
+    midasUser.Preferences.DefaultReviewer = userSettings?.defaultReviewer;
+    midasUser.Preferences.CheckSpellingAsYouType = userSettings?.enableSpellChecker;
+    midasUser.Preferences.WorklistStartup = userSettings?.openWorklist;
+    midasUser.Preferences.DefaultImageFormat = userSettings?.defaultImageFormat;
+    midasUser.Preferences.DemoPanelFullHeight = userSettings?.expandPatientHeader;
+    midasUser.Preferences.ClientsOnlyUsername = userSettings?.clientUsername;
+    midasUser.Preferences.ClientsOnlyPassword = userSettings?.clientPassword;
+    if (!midasUser.Preferences.Feed) {
+      midasUser.Preferences.Feed = {
+        EnableFeed: false,
+        Address: '',
+        URL: { OID: 0, Name: '', Code: '' },
+      };
+    }
+    midasUser.Preferences.Feed.EnableFeed = userSettings?.showFeed;
+    midasUser.Preferences.Feed.URL = userSettings?.rssFeed;
 
-    // TODO: where do we store the remaining ones? (Local Storage)
-    // xxx = showFavorites;
-    // xxx = showReminderNotes;
     const PrimaryFacility = midasUser.PrimaryFacility;
     const allPreferences = { ...midasUser.Preferences, PrimaryFacility };
     this.updateWorkListLabel();
@@ -141,11 +147,15 @@ export class HomeService {
         this.updateLatestRSSFeeds(this.sanitizer.sanitize(SecurityContext.HTML, tParsed));
         return this.sanitizer.sanitize(SecurityContext.HTML, tParsed);
       } catch {
-        this.updateLatestRSSFeeds('<div class="rsswarning">Failed to load News Service.</div><div class="errordetails"></div>');
+        this.updateLatestRSSFeeds(
+          '<div class="rsswarning">Failed to load News Service.</div><div class="errordetails"></div>'
+        );
         return '<div class="rsswarning">Failed to load News Service.</div><div class="errordetails"></div>';
       }
     } else {
-      this.updateLatestRSSFeeds('<div class="rsswarning">RSS feed is not configured.</div><div class="errordetails"></div>')
+      this.updateLatestRSSFeeds(
+        '<div class="rsswarning">RSS feed is not configured.</div><div class="errordetails"></div>'
+      );
       return '<div class="rsswarning">RSS feed is not configured.</div><div class="errordetails"></div>';
     }
   }
@@ -256,35 +266,35 @@ export class HomeService {
   // public deleteDashboard(dashboardOID: number): Observable<string> {
   //   return this.apiHomeService.deleteDashboard(dashboardOID);
   // }
-    /** Save User Preferences
+  /** Save User Preferences
    * @param showFeed Flag indicating whether RSS feed should be displayed
    * @param rssFeed object containing URL for RSS feed
    * @param clientUsername is the username for the Clients Only website
    * @param clientPassword is the (encrypted) password for the Clients Only website
    * @return HTTP post object
    */
-    public saveUserPreferences(
-      showFeed: boolean,
-      rssFeed: DictTerm,
-      clientUsername: string,
-      clientPassword: string
-    ): Observable<boolean> {
-      const midasUser = this.authenticationService.getUser();
-      if (!midasUser.Preferences.Feed) {
-        midasUser.Preferences.Feed = {
-          EnableFeed: false,
-          Address: '',
-          URL: { OID: 0, Name: '', Code: '' },
-        };
-      }
-      midasUser.Preferences.Feed.EnableFeed = showFeed;
-      midasUser.Preferences.Feed.URL = rssFeed;
-      midasUser.Preferences.ClientsOnlyUsername = clientUsername;
-      midasUser.Preferences.ClientsOnlyPassword = clientPassword;
-      return this.apiHomeService.setPreferences(midasUser.Preferences);
+  public saveUserPreferences(
+    showFeed: boolean,
+    rssFeed: DictTerm,
+    clientUsername: string,
+    clientPassword: string
+  ): Observable<boolean> {
+    const midasUser = this.authenticationService.getUser();
+    if (!midasUser.Preferences.Feed) {
+      midasUser.Preferences.Feed = {
+        EnableFeed: false,
+        Address: '',
+        URL: { OID: 0, Name: '', Code: '' },
+      };
     }
+    midasUser.Preferences.Feed.EnableFeed = showFeed;
+    midasUser.Preferences.Feed.URL = rssFeed;
+    midasUser.Preferences.ClientsOnlyUsername = clientUsername;
+    midasUser.Preferences.ClientsOnlyPassword = clientPassword;
+    return this.apiHomeService.setPreferences(midasUser.Preferences);
+  }
 
-      /** getRSSFeedAddress calls into the home service and retrieves the url of the feed.
+  /** getRSSFeedAddress calls into the home service and retrieves the url of the feed.
    * @param feedOID - number - The OID value of the feed in the DB.
    * @return observable for feed address
    */
@@ -292,12 +302,12 @@ export class HomeService {
     return this.apiHomeService.getUserDefnRSSFeedAddress(feedOID);
   }
 
-    /** getRSSContents gets the RSS Feed Contents and transforms them using the RSS XSLT */
-    public loadRSSContents(selectedRSSData) {
-      this.getRSSContents(selectedRSSData);
-    }
+  /** getRSSContents gets the RSS Feed Contents and transforms them using the RSS XSLT */
+  public loadRSSContents(selectedRSSData) {
+    this.getRSSContents(selectedRSSData);
+  }
 
-    updateLatestRSSFeeds(RSSFeeds){
-      this.holdLatestRSSFeeds.next(RSSFeeds)
-    }
+  updateLatestRSSFeeds(RSSFeeds) {
+    this.holdLatestRSSFeeds.next(RSSFeeds);
+  }
 }

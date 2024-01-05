@@ -6,14 +6,14 @@
   margin-left: 10px;
 }
 .form-section-nonmodal {
-  height: calc(100vh - 242px);
-  overflow-y: scroll;
+  height: calc(100vh - 16.125rem);
+  overflow-y: auto;
   overflow-x: hidden;
 }
 
 .form-section-nonmodal-expanded {
-  height: calc(100vh - 290px);
-  overflow-y: scroll;
+  height: calc(100vh - 21.125rem);
+  overflow-y: auto;
   overflow-x: hidden;
 }
 

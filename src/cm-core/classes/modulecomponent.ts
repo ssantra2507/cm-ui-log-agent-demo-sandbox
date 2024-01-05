@@ -313,7 +313,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.purgeSelf();
 
     // Remove patient from patient service
-    this.patientService.clearPatient();
+    this.patientService?.clearPatient();
   }
 
   /** Handle Error
@@ -778,14 +778,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   getFormArray(field, formObject) {
     return this.fb.array([formObject[field]]);
-  }
-
-  /**
-   * Gets form group
-   * @param field name of field you want to get
-   */
-  getFormGroup(field, formObject, arrayValidator?) {
-    return this.fb.group([formObject[field], arrayValidator]);
   }
 
   /** Prep Comment for Save takes a comment and prepares it for saving the module form.

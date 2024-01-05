@@ -18,7 +18,7 @@ import {
   HelpService as ApiHelpService,
 } from 'projects/cm-midas-api';
 
-xdescribe('AttachfileComponent', () => {
+describe('AttachfileComponent', () => {
   let component: AttachfileComponent;
   let fileService: FileService;
   let fixture: ComponentFixture<AttachfileComponent>;
@@ -53,7 +53,7 @@ xdescribe('AttachfileComponent', () => {
     ];
   });
 
-  xit('should create', () => {
+  it('should create', () => {
     expect(component).toBeTruthy();
   });
 
@@ -142,6 +142,52 @@ xdescribe('AttachfileComponent', () => {
     xit(`should save`, () => {
       // Act
       component.save();
+    });
+  });
+  describe('CSS verification', () => {
+    it('.display-box should have specified styles', () => {
+      const displayBoxStyles = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.display-box'));
+
+      expect(displayBoxStyles.width).toBe('755px');
+      expect(displayBoxStyles.height).toBe('28px');
+    });
+
+    it('.left-column should have specified styles', () => {
+      const leftColumnStyles = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.left-column'));
+
+      expect(leftColumnStyles.borderTop).toBe('1px solid rgb(170, 175, 185)');
+      expect(leftColumnStyles.borderLeft).toBe('1px solid rgb(170, 175, 185)');
+      expect(leftColumnStyles.borderBottom).toBe('1px solid rgb(170, 175, 185)');
+      expect(leftColumnStyles.overflowY).toBe('auto');
+      expect(leftColumnStyles.overflowX).toBe('hidden');
+    });
+
+    it('.right-column should have specified styles', () => {
+      const rightColumnStyles = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.right-column'));
+
+      expect(rightColumnStyles.border).toBe('1px solid rgb(170, 175, 185)');
+    });
+
+    // Add similar tests for other classes and styles...
+
+    it('.file-format should have specified typography styles', () => {
+      const fileFormatStyles = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.file-format'));
+
+      expect(fileFormatStyles.fontFamily).toBe('Lato');
+      expect(fileFormatStyles.fontSize).toBe('12px');
+      expect(fileFormatStyles.lineHeight).toBe('20px');
+      expect(fileFormatStyles.fontWeight).toBe('400');
+      // Add more expectations based on your typography mixin and variables...
+    });
+
+    it('.attached-file should have specified typography styles', () => {
+      const fileFormatStyles = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.attached-file'));
+
+      expect(fileFormatStyles.fontFamily).toBe('Lato');
+      expect(fileFormatStyles.fontSize).toBe('12px');
+      expect(fileFormatStyles.lineHeight).toBe('16px');
+      expect(fileFormatStyles.fontWeight).toBe('700');
+      // Add more expectations based on your typography mixin and variables...
     });
   });
 });

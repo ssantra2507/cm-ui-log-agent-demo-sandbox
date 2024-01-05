@@ -1,21 +1,26 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-
+@import './commonmixins.scss';
+#AttachContainer {
+  overflow-y: hidden;
+}
 .display-box {
   width: 100%;
   height: calc(100% - 135px);
 }
 
 .left-column {
-  border-top: 1px solid $mediumgrey;
-  border-left: 1px solid $mediumgrey;
-  border-bottom: 1px solid $mediumgrey;
+  @include htmlBorderStyles(
+    border-top 1px solid var(--alloy-alias-color-border-subtle),
+    border-left 1px solid var(--alloy-alias-color-border-subtle),
+    border-bottom 1px solid var(--alloy-alias-color-border-subtle)
+  );
   overflow-y: auto;
   overflow-x: hidden !important;
 }
 
 .right-column {
-  border: 1px solid $mediumgrey;
+  @include border(--alloy-alias-color-border-subtle, '');
 }
 
 .custom-pad {
@@ -24,7 +29,7 @@
 }
 
 .separator-border {
-  border-bottom: 2px solid #c8c8c8;
+  @include htmlBorderStyles(border-bottom 2px solid var(--alloy-alias-color-border-subtle));
 }
 
 .img {
@@ -55,4 +60,18 @@
 }
 .obj-fit-contain {
   object-fit: contain !important;
+}
+.attached-file-name {
+  white-space: nowrap;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @include typography-content('bodymd', --alloy-comp-color-table-text-default);
+}
+
+.file-format {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+}
+.attached-file {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }
