@@ -232,6 +232,9 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
     this.fieldsTab?.controls[nextIndex]?.get('contextVisible')?.setValue(false);
+    if (definitionGridData?.get('Active').status === 'DISABLED') {
+      this.fieldsTab?.controls[nextIndex]?.get('Active').disable();
+    }
     this.fieldsTab?.controls[nextIndex]?.markAsDirty();
     this.subSink.sink = of({})
       .pipe(delay(0))
@@ -299,12 +302,6 @@ export class FieldsTabComponent
     // Extract the text before the digits
     const match = originalRowName.match(/\d{2}$/);
     let rowName = originalRowName;
-    if (
-      this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value !== '' &&
-      this.memberoFList?.includes(this.fieldsTab?.controls[nextIndex]?.get('MemberOf')?.get('Name')?.value)
-    ) {
-      this.selectDeselectActiveItem(this.fieldsTab?.controls[nextIndex]);
-    }
 
     if (match) {
       rowName = originalRowName.slice(0, -2);
@@ -436,8 +433,6 @@ export class FieldsTabComponent
         this.setActiveChekBoxStatus(selectedField, true, false, false);
       }
     }
-
-    this.cdRef.markForCheck();
   }
   /**
    * This method is used to check whethe the container field is associated with any other member field
