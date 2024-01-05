@@ -265,10 +265,10 @@
                     class="w-100"
                   ></cm-text>
                 </div>
-                <div class="col-1 my-1 min-w-20-px">
+                <div class="col-1 my-1 min-w-20-px align-self-center">
                   <button
                     id="encounterIDMenu{{ i }}"
-                    class="trash-icon-styling line-h-25-px"
+                    class="trash-icon-styling"
                     type="button"
                     [disabled]="isInquiry"
                     (focus)="this.setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)"
@@ -470,10 +470,10 @@
                       fieldLabelText="Provider Name"
                     ></cm-dictionary>
                   </div>
-                  <div class="col-auto px-1 my-1 min-w-20-px">
+                  <div class="col-auto px-1 my-1 min-w-20-px align-self-center">
                     <button
                       id="providerMenu{{ i }}"
-                      class="trash-icon-styling line-h-25-px"
+                      class="trash-icon-styling"
                       type="button"
                       [disabled]="isInquiry"
                       (focus)="this.setCurrentRow(i, gridNameList.ProvidersGrid)"
