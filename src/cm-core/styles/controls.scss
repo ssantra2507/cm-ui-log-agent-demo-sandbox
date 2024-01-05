@@ -652,13 +652,13 @@ input[type='number']::-webkit-inner-spin-button {
 .p-column-freeze-marker {
   background-color: $offwhite;
   // cursor: col-resize;
-  border-left: 1px solid $greyback !important;
-  border-right: 1px solid $greyback !important;
-  width: 4px !important;
+  @include border(--alloy-alias-color-border-midtone, 'right', 0.0625rem);
+  @include border(--alloy-alias-color-border-midtone, 'left', 0.0625rem);
+  width: 0.25rem !important;
   position: absolute;
-  right: 0px;
-  top: 0px;
-  padding: 0px;
+  right: 0rem;
+  top: 0rem;
+  padding: 0rem;
   margin: 0;
 }
 
