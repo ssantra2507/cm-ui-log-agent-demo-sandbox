@@ -103,6 +103,7 @@ export class FieldsTabComponent
   public FDresponse = [];
   public RDEresponse = [];
   public Singleresponse = [];
+  public memberOfListOptions; // This will hold member of dropdown options list
 
   constructor(
     protected modalService: BsModalService,
@@ -978,7 +979,7 @@ export class FieldsTabComponent
    */
   private filterMemberOfDataList(selectedRowData) {
     if (selectedRowData && this.memberoFList?.length) {
-      return this.formDefinitionService?.validateMemberOfList(
+      this.memberOfListOptions = this.formDefinitionService?.validateMemberOfList(
         selectedRowData,
         this.memberoFList,
         this.fieldsTab?.value

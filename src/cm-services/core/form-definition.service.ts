@@ -196,7 +196,7 @@ export class FormDefinitionService {
           return data === selectedRowData?.value?.MemberOf?.Name;
         } else {
           /*Eleminating GRID items*/
-          return data !== selectedRowData?.value?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
+          return data !== selectedRowData?.value?.Criteria;
         }
       });
     } else {
