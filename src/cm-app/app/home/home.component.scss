@@ -33,7 +33,7 @@
 }
 .card {
   @include commonStyles(background-color var(--alloy-alias-color-background-light));
-  @include htmlBorderStyles(border-radius 4px, border 1px solid var(--alias-border-subtle, #c0c7cf));
+  @include htmlBorderStyles(border-radius 0.25rem, border 0.063rem solid var(--alias-border-subtle));
   box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
 }
 .card-title {
@@ -127,18 +127,13 @@
     @include commonStyles(color var(--alloy-alias-color-border-subtle), opacity 1);
   }
 }
-.card-body{
-  @include padding-marginStyles(
-    padding spaceVal('sm')
-  );
+.card-body {
+  @include padding-marginStyles(padding spaceVal('sm'));
 }
-.message-rssfeeds-outerlayout{
-  @include padding-marginStyles(
-    padding  spaceVal('sm',0) spaceVal('lg')+0.5
-  );
+.message-rssfeeds-outerlayout {
+  @include padding-marginStyles(padding spaceVal('sm', 0) spaceVal('lg') + 0.5);
 }
-.message-rssfeeds-outerlayout .col-lg-6,.col-lg-12{
-  @include padding-marginStyles(
-    padding-right spaceVal('sm',0)
-  );
+.message-rssfeeds-outerlayout .col-lg-6,
+.col-lg-12 {
+  @include padding-marginStyles(padding-right spaceVal('sm', 0));
 }
