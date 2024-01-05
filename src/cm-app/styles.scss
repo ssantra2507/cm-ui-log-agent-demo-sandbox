@@ -801,8 +801,6 @@ input::-ms-clear {
   height: calc(100vh - 31.56rem);
 }
 
-
-
 .form-section-nonmodal {
   height: calc(100vh - 19.5rem);
 }
@@ -1740,4 +1738,24 @@ input[type='checkbox'] {
 }
 .checkboxlabel {
   @include commonStyles(color var(--alloy-alias-color-text-default));
+}
+
+//radio button styles
+input[type='radio'] {
+  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
+  &:checked {
+    @include commonStyles(content url('./assets/Group\ 1.svg'));
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+  }
+  &:not(:checked) {
+    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+  }
+}
+// table body row
+tbody.p-element.p-datatable-tbody > tr {
+  @include htmlBorderStyles(border 0.063rem solid var(--alloy-comp-color-table-border-default));
+  &:hover,
+  &.p-highlight {
+    @include commonStyles(background-color var(--alloy-comp-color-table-background-light));
+  }
 }
