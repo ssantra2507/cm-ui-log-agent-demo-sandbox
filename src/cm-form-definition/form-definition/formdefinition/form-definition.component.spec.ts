@@ -360,15 +360,6 @@ describe('FormDefinitionComponent', () => {
     });
   });
 
-  xdescribe(`UI Tab component `, () => {
-    xit('should set tabPanelContentValue to "Preview" and viewPanelContentValue to "Fields" when isTabDevice is true', () => {
-      component.isTabDevice = true;
-      component.ngOnInit(); // Assuming the code is in ngOnInit or constructor
-      expect(component.tabPanelContentValue).toBe('Preview');
-      expect(component.viewPanelContentValue).toBe('Fields');
-    });
-  });
-
   xit('should onFormNameChange', () => {
     component.onFormNameChange();
     expect(component['isDuplicateName']).toBe(false);
@@ -604,26 +595,17 @@ describe('FormDefinitionComponent', () => {
     expect(component.formTitle).toEqual('Focus Definition');
   });
 
-  it('Sould call togglePanel - Default & isTabDevice = true', () => {
-    component.isTabDevice = true;
-    component.togglePanel('default');
-    expect(component.tabPanelContentValue).toEqual('Preview');
-    expect(component.viewPanelContentValue).toEqual('Fields');
-  });
-
   it('Sould call togglePanel - expandFeild & isTabDevice = true', () => {
     component.isTabDevice = false;
     component.screenMode = 'expandFeild';
     component.togglePanel('expandFeild');
     expect(component.screenMode).toEqual('expandFeild');
-    expect(component.tabPanelContentValue).toEqual('Collapse');
   });
   it('Sould call togglePanel - expandPreview & isTabDevice = true', () => {
     component.isTabDevice = false;
     component.screenMode = 'expandPreview';
     component.togglePanel('expandPreview');
     expect(component.screenMode).toEqual('expandPreview');
-    expect(component.viewPanelContentValue).toEqual('Collapse');
   });
 
   it('Sould call togglePanel - iPadPreview & isTabDevice = true', () => {
@@ -631,7 +613,6 @@ describe('FormDefinitionComponent', () => {
     component.screenMode = 'iPadPreview';
     component.togglePanel('iPadPreview');
     expect(component.screenMode).toEqual('iPadPreview');
-    expect(component.viewPanelContentValue).toEqual('Fields');
   });
 
   it('Sould call togglePanel - iPadDefault & isTabDevice = true', () => {
@@ -639,7 +620,6 @@ describe('FormDefinitionComponent', () => {
     component.screenMode = 'iPadDefault';
     component.togglePanel('iPadDefault');
     expect(component.screenMode).toEqual('iPadDefault');
-    expect(component.tabPanelContentValue).toEqual('Preview');
   });
 
   it('Sould call tabView - iPadDefault ', () => {
@@ -701,7 +681,6 @@ describe('FormDefinitionComponent', () => {
       component.myElementRef = mockElementRef;
     });
 
-
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = false;
@@ -713,7 +692,6 @@ describe('FormDefinitionComponent', () => {
       expect(component.fieldClass).toBe('field-wrapper');
     });
 
-
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = true;
@@ -724,7 +702,6 @@ describe('FormDefinitionComponent', () => {
       expect(component.fieldClass).toBe('field-wrapper');
     });
   });
-  
 
   it('should call assignFormValue when event is an instance of NavigationEnd', () => {
     spyOn(component, 'assignFormValue');

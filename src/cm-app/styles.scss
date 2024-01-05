@@ -570,12 +570,13 @@ body a:hover {
 }
 
 .multiline-frame {
-  padding-top: 5px;
-  padding-bottom: 5px;
-  height: 175px;
+  @include border(--alloy-alias-color-border-subtle);
+  padding-top: 0.3125 * symplr-tools.get-spacing('sm');
+  padding-bottom: 0.3125 * symplr-tools.get-spacing('sm');
+  height: 10.9375rem;
   overflow: auto;
-  padding-left: 3px !important;
-  padding-right: 3px !important;
+  padding-left: 0.1875 * symplr-tools.get-spacing('sm') !important;
+  padding-right: 0.1875 * symplr-tools.get-spacing('sm') !important;
 }
 
 .multiline-frame-short {
@@ -944,21 +945,13 @@ input::-ms-clear {
 
 // View more less buttons background mask
 .btn-view-more-less-container {
-  background: transparent linear-gradient(180deg, #f4f4f41a 0%, #f4f4f4cc 28%, #f4f4f4 48%, #f4f4f41a 100%) 0% 0%
-    no-repeat padding-box;
-  border: 1px solid #dee2e6;
-  border-top: none;
+  background-color: var(--alloy-alias-color-background-light);
   width: 100%;
-  bottom: 20px;
   border-bottom: none;
-  height: 30px;
   position: relative;
 }
 .cm-view-more-background {
-  border: 1px solid #dee2e6;
-  background: transparent linear-gradient(180deg, #f4f4f41a 0%, #f4f4f4cc 28%, #f4f4f4 48%, #f4f4f41a 100%) 0% 0%
-    no-repeat padding-box;
-  border-top: none;
+  background-color: var(--alloy-alias-color-background-light);
   position: relative;
   width: 100%;
 }
@@ -1060,10 +1053,10 @@ input[type='checkbox'] {
   display: none;
 }
 .cm-feild-position {
+  @include typography-content('supportlabelmd',--alloy-alias-color-text-strong);
+  background-color: var(--alloy-alias-color-background-light);
   bottom: 11px;
   position: relative;
-  background-color: white;
-  font-weight: 600;
 }
 formly-field-datatable {
   display: inline-block;
@@ -1661,6 +1654,7 @@ formly-field-datatable {
     .grid-header,
     .referral-header {
       @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
+      @include border(--alloy-comp-color-table-border-light, 'bottom');
       &:last-child {
         // @include border(none, 'right', 0px);
         border-right: 0 !important;
@@ -1759,3 +1753,8 @@ tbody.p-element.p-datatable-tbody > tr {
     @include commonStyles(background-color var(--alloy-comp-color-table-background-light));
   }
 }
+
+.border-alloy-subtle {
+  @include border(--alloy-alias-color-border-subtle);
+}
+

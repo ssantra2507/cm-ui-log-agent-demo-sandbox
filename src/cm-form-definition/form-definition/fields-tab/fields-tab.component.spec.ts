@@ -1237,7 +1237,6 @@ describe('FieldsTabComponent', () => {
 
       component['selectedField'] = MockfieldsData;
       component['isFD'] = true;
-      component.theType = 'Process';
 
       component.getSubtabList();
 
@@ -1259,7 +1258,6 @@ describe('FieldsTabComponent', () => {
 
       component['selectedField'] = MockfieldsData;
       component['isFD'] = true;
-      component.theType = 'Patient';
       component['type'] = 'GRID';
       component.getSubtabList();
 
@@ -1277,7 +1275,6 @@ describe('FieldsTabComponent', () => {
       component['selectedField'] = MockfieldsData;
       component['isFD'] = false;
       component['isFD'] = false;
-      component.theType = 'Patient';
       component['selectedTab'] = 'Patient';
 
       component.getSubtabList();

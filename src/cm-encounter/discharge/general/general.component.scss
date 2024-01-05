@@ -45,19 +45,6 @@
   }
 }
 
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
-
-::ng-deep .dropdown-menu {
-  left: $dictionary-left !important;
-}
-::ng-deep .dropdown-menu.dictionary-no-results {
-  left: -9px !important;
-}
-
 .g-container-style {
   overflow-y: auto;
   background-color: none !important;

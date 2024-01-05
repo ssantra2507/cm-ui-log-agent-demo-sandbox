@@ -1,7 +1,7 @@
 <form [formGroup]="theForm">
   <div class="focus-container pb-1 pt-2">
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
-      <div [class]="fieldClassName">
+      <div [class]="fieldClassName" [ngClass]="{'edit-info' : formDefinitionService?.enableEditInfo}">
         <p-table
           class="color-table"
           [id]="'tblFieldsTab'"
@@ -368,7 +368,6 @@
             <div class="tab-row-wrapper tab-height" #rowExpansionContent>
               <cm-app-response-type-subtab-config
                 [defGridRowData]="definitionGridData"
-                [screenMode]="screenModeValue"
                 [index]="index"
                 [selectedResponse]="responseObj"
               ></cm-app-response-type-subtab-config>
