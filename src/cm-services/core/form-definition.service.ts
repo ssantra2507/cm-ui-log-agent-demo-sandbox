@@ -35,6 +35,8 @@ export class FormDefinitionService {
   public FavouriteClass = new Subject<void>();
   public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
   public ResponseTypeob = new Subject();
+  /** edit info at focus designer page */
+  public enableEditInfo: boolean;
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 

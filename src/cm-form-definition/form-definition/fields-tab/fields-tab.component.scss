@@ -28,19 +28,18 @@ input[type='checkbox']:disabled {
 }
 // Table tbody height gave for header should be fixed and tbody alone should scroll
 #tblFieldsTab .p-datatable-table tbody {
-  height: 30em;
+  height: calc(100vh - 27rem);
+}
+
+.edit-info #tblFieldsTab .p-datatable-table tbody  {
+  height: calc(100vh - 31.5rem)!important;
 }
 
 @media only screen 
 and (min-device-width : 768px) 
 and (max-device-width : 1024px) {
-  
-  .field-tab-wrapper {
-    height: 67em!important;
-  }
-
-  #tblFieldsTab .p-datatable-table tbody {
-    height: 67em!important;
+  .form-def-view-Panel #tblFieldsTab .p-datatable-table tbody  {
+    height: calc(100vh - 31.5rem)!important;
   }
 }
 
