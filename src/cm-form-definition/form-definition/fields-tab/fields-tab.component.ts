@@ -54,10 +54,8 @@ export class FieldsTabComponent
   protected previousFieldName: string = '';
   private rdeFormMandatoryFields;
   @Input() theModel = [];
-  @Input() theType;
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
-  @Input() screenModeValue;
   @Input() isInquiryMode: boolean;
   @ViewChild('menu') protected menu: ElementRef;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
