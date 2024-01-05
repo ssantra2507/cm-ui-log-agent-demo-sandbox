@@ -4,44 +4,37 @@
 .home-container {
   height: 100%;
   width: 100%;
-  padding-bottom: 0px;
-  padding-top: 0px;
-  padding-left: 15px;
+  @include padding-marginStyles(padding-left spaceVal('sm')-0.062, padding-bottom 0rem, padding-top 0rem);
 }
 
 .dashboard-button {
   position: fixed;
-  right: 20px;
+  right: 1.25rem;
   z-index: 99999;
   color: #fff;
-  width: 50px;
-  height: 50px;
-  padding-left: 13px;
-  padding-top: 5px;
-  border-radius: 30px;
-  font-size: 25px;
+  width: 3.125rem;
+  height: 3.125rem;
+  padding-left: 0.813rem;
+  padding-top: 0.313rem;
+  border-radius: 1.875rem;
+  font-size: 1.563rem;
   text-align: center;
 }
 .fa-plus-bottom {
-  bottom: 110px;
+  bottom: 6.875rem;
 }
 .fa-edit-bottom {
-  bottom: 50px;
+  bottom: 3.125rem;
 }
 .min-h-400-px {
-  min-height: 400px;
+  min-height: 25rem;
 }
-.card{
-  @include commonStyles(
-    background-color var(--alloy-alias-color-background-light),
-  );
-  @include htmlBorderStyles(
-    border-radius 4px,
-    border 1px solid var(--alloy-alias-color-border-subtle)
-  );
-  box-shadow: 0px 0px 8px 0px rgba(41, 46, 53, 0.15);
+.card {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  @include htmlBorderStyles(border-radius 0.25rem, border 0.063rem solid var(--alias-border-subtle));
+  box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
 }
-.card-title{
+.card-title {
   @include commonStyles(
     font-size var(--alloy-alias-type-bodyxlbold-size),
     color var(--alloy-alias-color-text-default),
@@ -51,9 +44,9 @@
     letter-spacing var(--alloy-alias-type-bodyxlbold-spacing)
   );
 }
-.card-subtitle{
+.card-subtitle {
   @include commonStyles(
-    font-size var(--alloy-alias-type-bodylg-size), 
+    font-size var(--alloy-alias-type-bodylg-size),
     color var(--alloy-alias-color-text-default),
     font-family var(--alloy-alias-type-bodylg-font),
     font-weight var(--alloy-alias-type-bodylg-weight),
@@ -62,7 +55,7 @@
   );
 }
 
-.msg-subject{
+.msg-subject {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodylgbold-font),
     font-size var(--alloy-alias-type-bodylgbold-size),
@@ -72,7 +65,7 @@
     color var(--alloy-alias-color-text-default)
   );
 }
-.msg-content{
+.msg-content {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodysm-font),
     font-size var(--alloy-alias-type-bodysm-size),
@@ -82,7 +75,7 @@
     color var(--alloy-alias-color-text-default)
   );
 }
-.time-stamp{
+.time-stamp {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodysm-font),
     font-size var(--alloy-alias-type-bodysm-size),
@@ -92,15 +85,15 @@
     color var(--alloy-alias-color-text-midtone)
   );
 }
-.pubdate{
+.pubdate {
   @extend .time-stamp;
 }
-.rssfeedcontents{
+.rssfeedcontents {
   .card-title {
-    & + p{
+    & + p {
       @extend .card-subtitle;
     }
-    & + p + div{
+    & + p + div {
       @include commonStyles(
         font-family var(--alloy-alias-type-bodymd-font),
         font-size var(--alloy-alias-type-bodymd-size),
@@ -112,7 +105,7 @@
     }
   }
 }
-.rssfeedcontents > div > a{
+.rssfeedcontents > div > a {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodymdlink-font),
     font-size var(--alloy-alias-type-bodymdlink-size),
@@ -123,32 +116,22 @@
     text-decoration var(--alloy-alias-type-bodymdlink-decoration)
   );
 }
-.rssfeedcontents{
-  .feeddescription{
+.rssfeedcontents {
+  .feeddescription {
     @extend .msg-content;
-    @include padding-marginStyles(
-      margin-bottom 10px
-    );
+    @include padding-marginStyles(margin-bottom 0.625rem);
   }
-  hr{
-    @include commonStyles(
-      color var(--alloy-alias-color-border-subtle),
-      opacity 1
-    );
+  hr {
+    @include commonStyles(color var(--alloy-alias-color-border-subtle), opacity 1);
   }
 }
-.card-body{
-  @include padding-marginStyles(
-    padding spaceVal('sm')
-  );
+.card-body {
+  @include padding-marginStyles(padding spaceVal('sm'));
 }
-.message-rssfeeds-outerlayout{
-  @include padding-marginStyles(
-    padding  spaceVal('sm',0) spaceVal('lg')+0.5
-  );
+.message-rssfeeds-outerlayout {
+  @include padding-marginStyles(padding spaceVal('sm', 0) spaceVal('lg') + 0.5);
 }
-.message-rssfeeds-outerlayout .col-lg-6,.col-lg-12{
-  @include padding-marginStyles(
-    padding-right spaceVal('sm',0)
-  );
+.message-rssfeeds-outerlayout .col-lg-6,
+.col-lg-12 {
+  @include padding-marginStyles(padding-right spaceVal('sm', 0));
 }
