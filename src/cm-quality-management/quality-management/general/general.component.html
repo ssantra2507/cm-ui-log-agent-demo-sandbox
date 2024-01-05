@@ -373,6 +373,12 @@
                             let childi = index;
                             trackBy: trackByFn
                           "
+                          [ngClass]="
+                            childi === getCurrentRow('Physicians')
+                              ? 'grid-selected-row-border grid-selected-row-background'
+                              : ''
+                          "
+                          (click)="this.setCurrentRow(childi, 'Physicians')"
                           formGroupName="{{ childi }}"
                         >
                           <div
