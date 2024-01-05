@@ -111,7 +111,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     return this._fullHeight;
   }
 
-  @Input() showCounter: boolean = false;
+  @Input() showCounter: boolean = true;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
