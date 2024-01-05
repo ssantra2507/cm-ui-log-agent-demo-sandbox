@@ -31,16 +31,20 @@ input[type='checkbox']:disabled {
 #tblFieldsTab .p-datatable-table tbody {
   height: calc(100vh - 27rem);
 }
+.edit-info{
+  @extend .table-height;
+}
 
-.edit-info #tblFieldsTab .p-datatable-table tbody  {
-  height: calc(100vh - 31.5rem)!important;
+
+.table-height {
+  height: calc(100vh - 31.5rem);
 }
 
 @media only screen 
 and (min-device-width : 768px) 
 and (max-device-width : 1024px) {
-  .form-def-view-Panel #tblFieldsTab .p-datatable-table tbody  {
-    height: calc(100vh - 31.5rem)!important;
+  .form-def-view-Panel {
+    @extend .table-height;
   }
 }
 
