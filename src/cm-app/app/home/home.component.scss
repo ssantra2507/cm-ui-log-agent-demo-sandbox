@@ -32,17 +32,12 @@
 .min-h-400-px {
   min-height: 400px;
 }
-.card{
-  @include commonStyles(
-    background-color var(--alloy-alias-color-background-light),
-  );
-  @include htmlBorderStyles(
-    border-radius 4px,
-    border 1px solid var(--alias-border-subtle, #C0C7CF)
-  );
-  box-shadow: 0px 0px 8px 0px rgba(41, 46, 53, 0.15);
+.card {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  @include htmlBorderStyles(border-radius 4px, border 1px solid var(--alias-border-subtle, #c0c7cf));
+  box-shadow: 0 0 0.5rem 0 var(--alloy-alias-color-border-midtone);
 }
-.card-title{
+.card-title {
   @include commonStyles(
     font-size var(--alloy-alias-type-bodyxlbold-size),
     color var(--alloy-alias-color-text-default),
@@ -52,9 +47,9 @@
     letter-spacing var(--alloy-alias-type-bodyxlbold-spacing)
   );
 }
-.card-subtitle{
+.card-subtitle {
   @include commonStyles(
-    font-size var(--alloy-alias-type-bodylg-size), 
+    font-size var(--alloy-alias-type-bodylg-size),
     color var(--alloy-alias-color-text-default),
     font-family var(--alloy-alias-type-bodylg-font),
     font-weight var(--alloy-alias-type-bodylg-weight),
@@ -63,7 +58,7 @@
   );
 }
 
-.msg-subject{
+.msg-subject {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodylgbold-font),
     font-size var(--alloy-alias-type-bodylgbold-size),
@@ -73,7 +68,7 @@
     color var(--alloy-alias-color-text-default)
   );
 }
-.msg-content{
+.msg-content {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodysm-font),
     font-size var(--alloy-alias-type-bodysm-size),
@@ -83,7 +78,7 @@
     color var(--alloy-alias-color-text-default)
   );
 }
-.time-stamp{
+.time-stamp {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodysm-font),
     font-size var(--alloy-alias-type-bodysm-size),
@@ -93,15 +88,15 @@
     color var(--alloy-alias-color-text-midtone)
   );
 }
-.pubdate{
+.pubdate {
   @extend .time-stamp;
 }
-.rssfeedcontents{
+.rssfeedcontents {
   .card-title {
-    & + p{
+    & + p {
       @extend .card-subtitle;
     }
-    & + p + div{
+    & + p + div {
       @include commonStyles(
         font-family var(--alloy-alias-type-bodymd-font),
         font-size var(--alloy-alias-type-bodymd-size),
@@ -113,7 +108,7 @@
     }
   }
 }
-.rssfeedcontents > div > a{
+.rssfeedcontents > div > a {
   @include commonStyles(
     font-family var(--alloy-alias-type-bodymdlink-font),
     font-size var(--alloy-alias-type-bodymdlink-size),
@@ -124,17 +119,12 @@
     text-decoration var(--alloy-alias-type-bodymdlink-decoration)
   );
 }
-.rssfeedcontents{
-  .feeddescription{
+.rssfeedcontents {
+  .feeddescription {
     @extend .msg-content;
-    @include padding-marginStyles(
-      margin-bottom 10px
-    );
+    @include padding-marginStyles(margin-bottom 10px);
   }
-  hr{
-    @include commonStyles(
-      color var(--alloy-alias-color-border-subtle),
-      opacity 1
-    );
+  hr {
+    @include commonStyles(color var(--alloy-alias-color-border-subtle), opacity 1);
   }
 }
