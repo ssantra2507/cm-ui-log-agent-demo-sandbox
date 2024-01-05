@@ -483,6 +483,8 @@ export class FormDefinitionComponent
     this.preview = this.theForm?.getRawValue()?.preview;
     this.theForm.get('preview').setValue(this.preview);
     this.isEditBInfo = false;
+    // when user enable edit info section and to use in child component
+    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.txtareaQualifying = 'textarea-comment';
     this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
     this.ToggleFormClass();
@@ -492,6 +494,8 @@ export class FormDefinitionComponent
   public enableEditBInfo(): void {
     this.getDataToStore();
     this.isEditBInfo = true;
+    // when user enable edit info section and to use in child component
+    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.txtareaQualifying = 'textarea-comment-small';
     this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
