@@ -571,12 +571,12 @@ body a:hover {
 
 .multiline-frame {
   @include border(--alloy-alias-color-border-subtle);
-  padding-top: 5px;
-  padding-bottom: 5px;
-  height: 175px;
+  padding-top: 0.3125 * symplr-tools.get-spacing('sm');
+  padding-bottom: 0.3125 * symplr-tools.get-spacing('sm');
+  height: 10.9375rem;
   overflow: auto;
-  padding-left: 3px !important;
-  padding-right: 3px !important;
+  padding-left: 0.1875 * symplr-tools.get-spacing('sm') !important;
+  padding-right: 0.1875 * symplr-tools.get-spacing('sm') !important;
 }
 
 .multiline-frame-short {
@@ -945,17 +945,13 @@ input::-ms-clear {
 
 // View more less buttons background mask
 .btn-view-more-less-container {
-  // @include border(--alloy-alias-color-border-subtle);
   background-color: var(--alloy-alias-color-background-light);
-  // border-top: none;
   width: 100%;
   border-bottom: none;
   position: relative;
 }
 .cm-view-more-background {
-  // @include border(--alloy-alias-color-border-subtle);
   background-color: var(--alloy-alias-color-background-light);
-  // border-top: none;
   position: relative;
   width: 100%;
 }
