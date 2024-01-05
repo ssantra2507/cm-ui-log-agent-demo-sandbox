@@ -7,7 +7,7 @@ import { RouterTestingModule } from '@angular/router/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ModalModule } from 'ngx-bootstrap/modal';
 
-xdescribe('MessageComponent', () => {
+describe('MessageComponent', () => {
   let component: MessageComponent;
   let fixture: ComponentFixture<MessageComponent>;
   let modalRef: BsModalRef;
@@ -107,5 +107,29 @@ xdescribe('MessageComponent', () => {
     spy = spyOn(modalRef, 'hide');
     component.close();
     expect(spy).toHaveBeenCalled();
+  });
+
+  describe('SCSS Verification', () => {
+    it('.warning-heading should have specified typography styles', () => {
+      const warningHeadingStyles = getComputedStyle(
+        fixture?.debugElement?.nativeElement?.querySelector('.warning-heading')
+      );
+
+      expect(warningHeadingStyles.fontFamily).toBe('Lato');
+      expect(warningHeadingStyles.fontSize).toBe('20px');
+      expect(warningHeadingStyles.lineHeight).toBe('24px');
+      expect(warningHeadingStyles.fontWeight).toBe('700');
+      expect(warningHeadingStyles.color).toBe('rgb(45, 68, 96)');
+    });
+
+    it('.warning-text should have specified typography styles', () => {
+      const warningTextStyles = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.warning-text'));
+
+      expect(warningTextStyles.fontFamily).toBe('Lato');
+      expect(warningTextStyles.fontSize).toBe('14px');
+      expect(warningTextStyles.lineHeight).toBe('24px');
+      expect(warningTextStyles.fontWeight).toBe('400');
+      expect(warningTextStyles.color).toBe('rgb(41, 46, 53)');
+    });
   });
 });
