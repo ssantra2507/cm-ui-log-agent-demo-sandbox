@@ -1,7 +1,7 @@
 <form [formGroup]="theForm">
   <div class="focus-container pb-1 pt-2">
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
-      <div [class]="fieldClassName" [ngClass]="{'edit-info' : formDefinitionService.enableEditInfo}">
+      <div [class]="fieldClassName" [ngClass]="{'edit-info' : formDefinitionService?.enableEditInfo}">
         <p-table
           class="color-table"
           [id]="'tblFieldsTab'"
