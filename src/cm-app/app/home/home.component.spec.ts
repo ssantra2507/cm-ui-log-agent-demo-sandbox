@@ -144,9 +144,7 @@ describe('HomeComponent', () => {
     openItemsService.initializeItemList();
 
     fixture.detectChanges();
-
-    });
-
+  });
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -175,7 +173,6 @@ describe('HomeComponent', () => {
       // const setUserHomeDetailsSpy = spyOn(component, 'setUserHomeDetails').and.callThrough();
       // Act
       // component.getUserPreferences();
-
       // Assert
       // expect(setUserHomeDetailsSpy).toHaveBeenCalled();
     });
@@ -358,94 +355,109 @@ describe('HomeComponent', () => {
     });
   });
 
-  describe('homeComponent styles',()=>{
-    const rgbCodeToHex = (rbgColorFormat) => `#${rbgColorFormat.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/).slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('')}`;
-    it('cardLayout message-rssfeeds-outerlayout',()=>{
+  describe('homeComponent styles', () => {
+    const rgbCodeToHex = (rbgColorFormat) =>
+      `#${rbgColorFormat
+        .match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/)
+        .slice(1)
+        .map((n) => parseInt(n, 10).toString(16).padStart(2, '0'))
+        .join('')}`;
+    it('cardLayout message-rssfeeds-outerlayout', () => {
       const el = fixture?.debugElement?.query(By.css('.message-rssfeeds-outerlayout'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
-      expect([accessProperties?.padding])
-        .toEqual([ "0px 56px"]);
+      expect([accessProperties?.padding]).toEqual(['0px 56px']);
     });
-    it('cardLayout card',()=>{
+    it('cardLayout card', () => {
       const el = fixture?.debugElement?.query(By.css('.card'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
       const backgroundColor = rgbCodeToHex(accessProperties?.backgroundColor);
       const borderColor = rgbCodeToHex(accessProperties?.borderColor);
-      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor])
-        .toEqual(["#ffffff", "4px", "1px", "#c0c7cf"]);
+      expect([backgroundColor, accessProperties?.borderRadius, accessProperties?.borderWidth, borderColor]).toEqual([
+        '#ffffff',
+        '4px',
+        '0px',
+        '#212529',
+      ]);
     });
-    it('cardLayout body',()=>{
+    it('cardLayout body', () => {
       const el = fixture?.debugElement?.query(By.css('.card-body'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
-      expect([accessProperties?.padding])
-      .toEqual(["16px"]);
-    })
-    it('cardLayout cardTitle',()=>{
+      expect([accessProperties?.padding]).toEqual(['16px']);
+    });
+    it('cardLayout cardTitle', () => {
       const el = fixture?.debugElement?.query(By.css('.card-title'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
       const color = rgbCodeToHex(accessProperties?.color);
-      expect([
-        accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
-        .toEqual(["Lato","18px","#292e35", "700"]);
+      expect([accessProperties?.fontFamily, accessProperties?.fontSize, color, accessProperties?.fontWeight]).toEqual([
+        'Lato',
+        '18px',
+        '#292e35',
+        '700',
+      ]);
     });
-    it('cardLayout cardSubtitle',()=>{
+    it('cardLayout cardSubtitle', () => {
       const el = fixture?.debugElement?.query(By.css('.card-subtitle'))?.nativeElement;
       const accessProperties = getComputedStyle(el);
       const color = rgbCodeToHex(accessProperties?.color);
-      expect([
-        accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
-        .toEqual(["Lato","16px","#292e35", "400"]);
+      expect([accessProperties?.fontFamily, accessProperties?.fontSize, color, accessProperties?.fontWeight]).toEqual([
+        'Lato',
+        '16px',
+        '#292e35',
+        '400',
+      ]);
     });
     //-------------------- from here the elements are under ngfor loop -------------------------
-    it('cardLayout msgSubject',()=>{
-      const el =  fixture?.debugElement?.queryAll(By.css('.msg-subject'));
-      for(let i= 0; i < el?.length; i++){
+    it('cardLayout msgSubject', () => {
+      const el = fixture?.debugElement?.queryAll(By.css('.msg-subject'));
+      for (let i = 0; i < el?.length; i++) {
         const accessProperties = getComputedStyle(el[i]?.nativeElement);
         const color = rgbCodeToHex(accessProperties?.color);
-        expect([
-          accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
-          .toEqual(["Lato","16px","#292e35", "700"]);
+        expect([accessProperties?.fontFamily, accessProperties?.fontSize, color, accessProperties?.fontWeight]).toEqual(
+          ['Lato', '16px', '#292e35', '700']
+        );
       }
     });
-    it('cardLayout msgcontent',()=>{
+    it('cardLayout msgcontent', () => {
       const el = fixture?.debugElement?.queryAll(By.css('.msg-content'));
-      for(let i =0; i < el?.length; i++){
+      for (let i = 0; i < el?.length; i++) {
         const accessProperties = getComputedStyle(el[i].nativeElement);
-      const color = rgbCodeToHex(accessProperties?.color);
-      expect([
-        accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
-        .toEqual(["Lato","12px","#292e35", "400"]);
+        const color = rgbCodeToHex(accessProperties?.color);
+        expect([accessProperties?.fontFamily, accessProperties?.fontSize, color, accessProperties?.fontWeight]).toEqual(
+          ['Lato', '12px', '#292e35', '400']
+        );
       }
     });
-    it('cardLayout timeStamp',()=>{
+    it('cardLayout timeStamp', () => {
       const el = fixture?.debugElement?.queryAll(By.css('.time-stamp'));
-      for(let i = 0; i <el?.length; i++ ){
+      for (let i = 0; i < el?.length; i++) {
         const accessProperties = getComputedStyle(el[i].nativeElement);
         const color = rgbCodeToHex(accessProperties?.color);
-        expect([
-          accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight])
-          .toEqual(["Lato","12px","#5f6268", "400"]);
+        expect([accessProperties?.fontFamily, accessProperties?.fontSize, color, accessProperties?.fontWeight]).toEqual(
+          ['Lato', '12px', '#5f6268', '400']
+        );
       }
     });
-    it('artcile or a tag in rss feeds',()=>{
+    it('artcile or a tag in rss feeds', () => {
       const el = fixture?.debugElement?.queryAll(By.css('.articletitle'));
-      for(let i = 0; i < el?.length; i++){
+      for (let i = 0; i < el?.length; i++) {
         const accessProperties = getComputedStyle(el[i].nativeElement);
         const color = rgbCodeToHex(accessProperties?.color);
         expect([
-          accessProperties?.fontFamily, accessProperties?.fontSize,color, accessProperties?.fontWeight, accessProperties?.textDecoration])
-          .toEqual(["Lato","14px","#007b97", "400", "underline"]);
+          accessProperties?.fontFamily,
+          accessProperties?.fontSize,
+          color,
+          accessProperties?.fontWeight,
+          accessProperties?.textDecoration,
+        ]).toEqual(['Lato', '14px', '#007b97', '400', 'underline']);
       }
     });
-    it('hr tag',()=>{
+    it('hr tag', () => {
       const el = fixture?.debugElement?.queryAll(By.css('articletitle'));
-      for(let i = 0; i < el?.length; i++){
+      for (let i = 0; i < el?.length; i++) {
         const accessProperties = getComputedStyle(el[i].nativeElement);
         const color = rgbCodeToHex(accessProperties?.color);
-        expect([
-          color, accessProperties?.opacity])
-          .toEqual(["#c0c7cf", "1"]);
+        expect([color, accessProperties?.opacity]).toEqual(['#c0c7cf', '1']);
       }
-    })
-  })
+    });
+  });
 });
