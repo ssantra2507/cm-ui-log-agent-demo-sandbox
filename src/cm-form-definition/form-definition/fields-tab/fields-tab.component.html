@@ -1,13 +1,12 @@
 <form [formGroup]="theForm">
   <div class="focus-container pb-1 pt-2">
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
-      <div [class]="fieldClassName" [ngClass]="{'edit-info' : formDefinitionService?.enableEditInfo}">
+      <div [class]="fieldClassName" [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }">
         <p-table
           class="color-table"
           [id]="'tblFieldsTab'"
           [value]="fieldsTab.controls"
           [lazy]="true"
-          [columns]="columns"
           [(selection)]="selectedField"
           [scrollHeight]="'flex'"
           [columnResizeMode]="'expand'"
@@ -24,7 +23,7 @@
           [editMode]="isInquiryMode ? '' : 'row'"
           [rowTrackBy]="rowTrackBy"
         >
-          <ng-template pTemplate="header" let-columns pReorderableColumn>
+          <ng-template pTemplate="header" pReorderableColumn>
             <tr>
               <th class="re-order-icon-column"></th>
               <th class="required-table-header-col border-left-color col-field-name-width">Field Name</th>

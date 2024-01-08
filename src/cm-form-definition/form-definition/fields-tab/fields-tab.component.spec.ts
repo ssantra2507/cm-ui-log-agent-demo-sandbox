@@ -904,8 +904,6 @@ describe('FieldsTabComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(FieldsTabComponent);
     component = fixture.componentInstance;
-    component['columns'] = ['Field Name', 'Response Type', 'Active', 'Mandatory', 'Member Of'];
-
     component.theModel = [{ Active: true }];
     modalService = TestBed.inject(BsModalService);
     route = TestBed.get(ActivatedRoute);
