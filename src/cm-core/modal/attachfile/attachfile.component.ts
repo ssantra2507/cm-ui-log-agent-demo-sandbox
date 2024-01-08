@@ -584,11 +584,16 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     let skipIndices: number[] = [];
     let invalidFileFormatss = new Set();
     for (let i=0; i<fileList?.length; i++) {
-      if (!this.validFileTypes.includes(fileList.item(i).type)) {
+      if (!(this.validFileTypes.includes(fileList?.item(i)?.type) && this.textFilesCheck(fileList?.item(i)))) {
         skipIndices.push(i);
         invalidFileFormatss.add(fileList.item(i)?.name.split('.').slice(-1));
       }
     }
     return [skipIndices,[...invalidFileFormatss]];
+  }
+
+  private textFilesCheck(file: File) {
+    const fileExt = file?.name?.split('.');
+    return file?.type !== 'text/plain' || file?.type === 'text/plain' && (fileExt?.length > 1) && fileExt?.at(-1) === 'txt';
   }
 }
