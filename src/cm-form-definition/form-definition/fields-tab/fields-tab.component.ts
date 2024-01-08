@@ -335,7 +335,7 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.subSink.sink = this.modalService?.onHide.subscribe(() => {
+      let removeData = this.modalService?.onHide.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
@@ -343,10 +343,18 @@ export class FieldsTabComponent
               this.setActiveChekBoxStatus(selectedRowData, true, false, false);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
-              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+              if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
+                const removeMemberOFIndex = this.memberoFList?.findIndex(
+                  (row) => row === selectedRowData?.get('Criteria')?.value
+                );
+                this.memberoFList.splice(removeMemberOFIndex);
+              }
               this.rowSelected(true);
-              //on deletion of row set SelectedField = none
+
               this.selectedField = [];
+
+              removeData?.unsubscribe();
+              this.cdRef?.detectChanges();
             }
           }
         }
