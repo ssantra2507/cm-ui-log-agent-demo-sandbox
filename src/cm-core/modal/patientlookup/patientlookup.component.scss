@@ -185,7 +185,7 @@ $dictionary-left: var(--dictionary-left);
 }
 .moreLink,
 .recentSearchLink {
-  @include typography-content(bodymdlink, --alloy-alias-color-text-midtone);
+  @include typography-content(bodymdlink, --alloy-comp-color-action-link-text-default);
 }
 .patientNonPatientSelection {
   @include commonStyles(display flex, align-items center, gap spaceVal('sm'));
@@ -201,4 +201,19 @@ $dictionary-left: var(--dictionary-left);
 }
 .modal-subtitle {
   @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
+}
+.unhappy-text {
+  @include typography-content(bodylgbold, --alloy-alias-color-text-default);
+}
+.notFoundyouarelooking {
+  @include typography-content(bodylg, --alloy-alias-color-text-default);
+}
+.AddEncLink {
+  @include typography-content(bodylg, --alloy-comp-color-action-link-text-default);
+}
+.AddPatientLink {
+  @extend .AddEncLink;
+}
+.modal-header {
+  @include padding-marginStyles(padding 0rem, margin 0rem, padding spaceVal('sm'));
 }
