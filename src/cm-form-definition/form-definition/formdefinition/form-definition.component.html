@@ -375,7 +375,7 @@
                         [theModel]="qualifyingCriteria"
                         [placeHolder]="placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
-                        [ngClass]="(elementHeight > 80 && isEditBInfo === false) ? 'textear-qualifying' : 'textarea-comment'"
+                        class="textarea-comment"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab *ngIf="isRDE" name="Description">
@@ -383,7 +383,7 @@
                         [theModel]="qualifyingCriteria"
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
-                        [ngClass]="(elementHeight > 80 && isEditBInfo === false) ? 'textear-qualifying' : 'textarea-comment'"
+                        class="textarea-comment"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab name="Form">
