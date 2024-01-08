@@ -1053,7 +1053,7 @@ input[type='checkbox'] {
   display: none;
 }
 .cm-feild-position {
-  @include typography-content('supportlabelmd',--alloy-alias-color-text-strong);
+  @include typography-content('supportlabelmd', --alloy-alias-color-text-strong);
   background-color: var(--alloy-alias-color-background-light);
   bottom: 11px;
   position: relative;
@@ -1587,6 +1587,9 @@ $typeahead-z: var(--typeahead-z);
 // User Field Grid Style
 formly-field-datatable {
   @include border(--alloy-comp-color-table-border-default, '');
+  .ngx-datatable .datatable-header-cell {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  }
   .grid-header,
   ngx-datatable datatable-header {
     @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
@@ -1750,4 +1753,3 @@ tbody.p-element.p-datatable-tbody > tr {
 .border-alloy-subtle {
   @include border(--alloy-alias-color-border-subtle);
 }
-

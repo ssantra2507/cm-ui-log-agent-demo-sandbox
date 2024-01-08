@@ -10,7 +10,6 @@
       </div>
       <div class="col-2 modal-header text-end">
         <div [ngClass]="fieldLabelText ? 'my-2' : ''">
-          
           <button
             type="button"
             class="text-conduentblue border-0 form-icon-modal pe-1"
@@ -96,7 +95,7 @@
         <p-table
           #lookupGrid
           [scrollable]="true"
-          scrollHeight="flex"
+          [scrollHeight]="this.gridHeight"
           [selectionMode]="this.selectionMode"
           scrollDirection="both"
           dataKey="OID"
