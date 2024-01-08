@@ -207,9 +207,6 @@ export class FormDefinitionComponent
     if (this.openItemsService.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.NewformsActivate = true;
-      const InputField = this.elementRef?.nativeElement?.querySelector(`#formname cm-text`);
-      if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
-      console.log(InputField);
     }
   }
   public favourite: Subscription;
@@ -495,6 +492,10 @@ export class FormDefinitionComponent
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    if(this.isEdit)
+    {
+      this.typeDisplay =this.deftype
+    }
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
