@@ -60,8 +60,6 @@ export class FieldsTabComponent
   @ViewChild('menu') protected menu: ElementRef;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
-
-  protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   protected selectedField;
   protected fieldsData = [];
   protected isRDE: boolean = false;
