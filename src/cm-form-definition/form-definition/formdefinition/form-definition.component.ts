@@ -474,7 +474,7 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(this.authentication);
 
     if(!this.isEdit){
-    this.deftype = this.theForm.get('focusDefnType').value.type;
+     this.deftype = this.theForm.get('focusDefnType').value.type;
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
