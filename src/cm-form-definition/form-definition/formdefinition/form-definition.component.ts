@@ -124,7 +124,6 @@ export class FormDefinitionComponent
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
   protected ipadTabValue: boolean = false;
-  protected elementHeight:number;
   containerClass: string;
   fieldClass: string;
   scrollbarRDE: string;
@@ -281,7 +280,6 @@ export class FormDefinitionComponent
     }
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
-    this.elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
   }
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
@@ -485,7 +483,6 @@ export class FormDefinitionComponent
     this.isEditBInfo = false;
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-    this.elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
     this.setBreadCrumbValues();
     this.ValidateFormName();
   }
