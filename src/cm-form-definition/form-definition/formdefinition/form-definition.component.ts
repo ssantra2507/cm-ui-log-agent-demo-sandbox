@@ -124,6 +124,7 @@ export class FormDefinitionComponent
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
   protected ipadTabValue: boolean = false;
+  protected elementHeight:number;
   containerClass: string;
   fieldClass: string;
   scrollbarRDE: string;
@@ -237,7 +238,6 @@ export class FormDefinitionComponent
         }
       });
     });
-    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
@@ -281,7 +281,7 @@ export class FormDefinitionComponent
     }
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
-    this.ToggleFormClass();
+    this.elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
   }
   /** Adding list of definition types to a variable to select */
   public getDefinitionType(): void {
@@ -485,9 +485,7 @@ export class FormDefinitionComponent
     this.isEditBInfo = false;
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-    this.txtareaQualifying = 'textarea-comment';
-    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-    this.ToggleFormClass();
+    this.elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
     this.setBreadCrumbValues();
     this.ValidateFormName();
   }
@@ -496,8 +494,6 @@ export class FormDefinitionComponent
     this.isEditBInfo = true;
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-    this.txtareaQualifying = 'textarea-comment-small';
-    this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-small-Ipad' : 'textarea-overflow-small';
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
   }
   /** getFormDetails will check the url changes and call data */
@@ -831,20 +827,6 @@ export class FormDefinitionComponent
         this.formDefinitionService.triggerAddaboveselectedRow();
         return;
     }
-  }
-
-  /**This function toggles class of form according to header height */
-  ToggleFormClass() {
-    of({}).subscribe(() => {
-      const elementHeight = this.myElementRef?.nativeElement?.offsetHeight;
-      if (elementHeight > 80 && this.isEditBInfo === false) {
-        this.txtareaQualifying = 'textear-qualifying';
-        this.scrollbarRDE = this?.isTabDevice ? 'rde-save-option-small-Ipad' : 'rde-save-option-small';
-      } else {
-        this.txtareaQualifying = 'textarea-comment';
-        this.scrollbarRDE = this.isTabDevice ? 'textarea-overflow-Ipad' : 'textarea-overflow';
-      }
-    });
   }
 
   /** onAssignedField sets the form field values from the data. */
