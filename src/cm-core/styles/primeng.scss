@@ -302,7 +302,7 @@ body .p-listbox.ng-dirty.ng-invalid .p-inputtext {
 }
 
 body p {
-  line-height: 1.5;
+  // line-height: 1.5;
   margin: 0;
 }
 body .p-toolbar {
@@ -508,7 +508,7 @@ body
   .p-datatable-tbody
   > tr.p-selectable-row:not(.p-state-highlight):not(.p-contextmenu-selected):hover {
   cursor: pointer;
-  }
+}
 body .p-datatable .p-column-resizer-helper {
   background-color: #007ad9;
 }
@@ -1033,7 +1033,6 @@ body .p-datatable-thead > tr > th {
     border-right: none;
   }
 }
-
 
 /* fix issue with x-axis scrollbar. */
 .p-datatable-scrollable-body {

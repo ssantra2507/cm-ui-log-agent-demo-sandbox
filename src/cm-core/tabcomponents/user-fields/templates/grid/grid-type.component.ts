@@ -35,7 +35,7 @@ enum minWidth {
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
-  Numeric = 100,
+  Numeric = 105,
   SelectSingleFromList = 150,
   SelectSingleFromLookup = 150,
   TextSingle = 200,
@@ -110,7 +110,7 @@ enum minWidth {
             let-row="row"
             let-column="col"
           >
-            <div class="grid-mandatory-row">
+            <div class="grid-mandatory-row py-1">
               <div *ngIf="!fieldData.isInquiry && col.field?.Mandatory">
                 <span
                   style="color: {{
