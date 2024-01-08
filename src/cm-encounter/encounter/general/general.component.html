@@ -192,7 +192,7 @@
       <div class="col-6 py-0 ps-0 pe-3 pt-2">
         <div class="form-row row">
           <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0 grid-table">
-            <div class="row form-row row py-0 px-0 m-0">
+            <div class="form-row row p-0 m-0">
               <div class="col multiline-table-header m-0 p-0">
                 <div class="col-lg-12 col-md-12 text-center grid-header-main">
                   <label>Encounter ID Numbers</label>
@@ -219,7 +219,7 @@
             >
               <div
                 *ngFor="let item of this.getControls(theForm, 'EncounterIDNumbers'); let i = index"
-                class="form-row row pe-lg-2 ipad-trash-icon m-0"
+                class="form-row row pe-lg-2 m-0"
                 [ngClass]="
                   i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) && !isInquiry
                     ? 'grid-selected-row-border grid-selected-row-background'
@@ -395,7 +395,7 @@
         <!-- Providers grid on Inpatient -->
         <div class="form-row row m-0 pt-0 pe-0" *ngIf="isInpatient">
           <div class="col-lg-12 col-md-12 ms-0 ps-0 pe-0 grid-table">
-            <div class="row form-row row py-0 px-0 m-0">
+            <div class="form-row row py-0 px-0 m-0">
               <div class="col-lg-12 col-md-12 ps-0 pe-0 multiline-table-header">
                 <div class="col-lg-12 col-md-12 text-center grid-header-main px-0">
                   <label>Providers</label>
@@ -407,7 +407,7 @@
                   <div class="col grid-header py-1">
                     <label class="py-0 my-0">Provider Name</label>
                   </div>
-                  <div class="col-auto grid-header py-1 min-w-20-px"></div>
+                  <div class="col-1 grid-header py-1 min-w-20-px"></div>
                 </div>
               </div>
               <div
@@ -470,10 +470,10 @@
                       fieldLabelText="Provider Name"
                     ></cm-dictionary>
                   </div>
-                  <div class="col-auto px-1 my-1 min-w-20-px align-self-center">
+                  <div class="col-1 px-0 my-1 min-w-20-px align-self-center">
                     <button
                       id="providerMenu{{ i }}"
-                      class="trash-icon-styling"
+                      class="trash-icon-styling d-flex justify-content-end"
                       type="button"
                       [disabled]="isInquiry"
                       (focus)="this.setCurrentRow(i, gridNameList.ProvidersGrid)"
