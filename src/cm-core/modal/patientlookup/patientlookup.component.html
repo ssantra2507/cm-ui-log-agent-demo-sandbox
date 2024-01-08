@@ -373,8 +373,8 @@
       <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
         {{ searchStatusMessage }}
         <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
-          <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
-          <button class="btn text-conduentblue fw-bold" (click)="openPatientRegistration(true)">Add Patient...</button>
+          <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
+          <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
         </div>
       </div>
       <div class="addPatientBtn">
@@ -517,8 +517,8 @@
         </div>
         <div *ngIf="!isEncounterLoaded" class="m-auto unhappy-text text-center">No Encounters to show</div>
         <div *ngIf="newEncounterButtonEnabled()" class="add-encounter-block">
-          <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
-          <button class="btn text-conduentblue fw-bold" (click)="openNewEncounter()">Add Encounter...</button>
+          <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
+          <button class="btn AddEncLink" (click)="openNewEncounter()">Add Encounter...</button>
         </div>
       </div>
 
