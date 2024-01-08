@@ -207,6 +207,9 @@ export class FormDefinitionComponent
     if (this.openItemsService.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.NewformsActivate = true;
+      const InputField = this.elementRef?.nativeElement?.querySelector(`#formname cm-text`);
+      if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+      console.log(InputField);
     }
   }
   public favourite: Subscription;
@@ -473,7 +476,7 @@ export class FormDefinitionComponent
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.theForm.get('authentication').setValue(this.authentication);
 
-    if(this.typeDisplay !== 'Select Focus Definition Type' && !this.isEdit){
+    if(!this.isEdit){
     this.deftype = this.theForm.get('focusDefnType').value.type;
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
@@ -926,9 +929,7 @@ export class FormDefinitionComponent
         type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
       });
     }
-    this.typeDisplay = this.type;
     this.fdList = [...FDOptions];
-
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
