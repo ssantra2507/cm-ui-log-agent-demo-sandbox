@@ -166,7 +166,7 @@ export class FieldsTabComponent
           this.setFieldData(i, 'isCustomize', false);
           if (eleValue) eleValue.click();
 
-          i = this.fieldsTab?.controls?.length + 1;
+          break;
         }
       }
   }
