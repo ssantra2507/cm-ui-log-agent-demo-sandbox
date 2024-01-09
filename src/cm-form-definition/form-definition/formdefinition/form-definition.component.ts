@@ -473,8 +473,8 @@ export class FormDefinitionComponent
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.theForm.get('authentication').setValue(this.authentication);
 
-    if(this.typeDisplay !== 'Select Focus Definition Type' && !this.isEdit){
-    this.deftype = this.theForm.get('focusDefnType').value.type;
+    if(!this.isEdit){
+     this.deftype = this.theForm.get('focusDefnType').value.type;
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
@@ -492,6 +492,10 @@ export class FormDefinitionComponent
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    if(this.isEdit)
+    {
+      this.typeDisplay =this.deftype
+    }
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -926,9 +930,7 @@ export class FormDefinitionComponent
         type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
       });
     }
-    this.typeDisplay = this.type;
     this.fdList = [...FDOptions];
-
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
