@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { Router } from '@angular/router';
 import _toLower from 'lodash/toLower';
@@ -51,6 +51,7 @@ import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
   selector: 'cm-core-patientlookup',
   templateUrl: './patientlookup.component.html',
   styleUrls: ['./patientlookup.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 
 /**
@@ -2172,10 +2173,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     });
   }
 
- /** Loads Help Documentation */
- loadHelpDocument(): void {
-  this.helpService.loadHelpDocument('PatientLookup_PatientLookup');
-}
+  /** Loads Help Documentation */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('PatientLookup_PatientLookup');
+  }
 
   /**
    * get the label of the field (either Event Number or QM Number) based on the Function code

@@ -169,10 +169,10 @@ $dictionary-left: var(--dictionary-left);
   @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 .radiolabel {
-  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-default);
 }
 .ControlLabel {
-  @extend .radiolabel;
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
 }
 .helperLabel {
   @include typography-content(bodysm, --alloy-alias-color-text-midtone);
@@ -216,4 +216,7 @@ $dictionary-left: var(--dictionary-left);
 }
 .modal-header {
   @include padding-marginStyles(padding 0rem, margin 0rem, padding spaceVal('sm'));
+}
+.p-datatable-thead {
+  @include commonStyles(position sticky !important, top -0.063rem !important);
 }
