@@ -12,30 +12,27 @@
     border-top: 1px solid #c0c7cf;
   }
 }
-.form-wrapper-class{
+.form-wrapper-class {
   height: 100%;
 }
-.desktop-page-wrapper{
+.desktop-page-wrapper {
   height: 87%;
   overflow-y: clip;
 }
 
-@media only screen 
-and (min-device-width : 768px) 
-and (max-device-width : 1024px) {
-  
-  .desktop-page-wrapper{
-    height: 84vh!important;
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .desktop-page-wrapper {
+    height: 84vh !important;
     overflow-y: clip;
   }
 }
 
-.page-container{
+.page-container {
   height: 70em;
   overflow-y: scroll;
 }
 
-.ipad-tab-height{
+.ipad-tab-height {
   height: 69em;
   overflow-y: scroll;
 }
@@ -108,8 +105,8 @@ and (max-device-width : 1024px) {
   bottom: 4.5%;
 }
 
-#form-def-tabpanel{
-  height: 57vh!important;
+#form-def-tabpanel {
+  height: 57vh !important;
 }
 
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
@@ -136,11 +133,10 @@ and (max-device-width : 1024px) {
     width: 100%;
   }
 }
-#form-def-tabpanel{
-  height: 100%!important;
+#form-def-tabpanel {
+  height: 100% !important;
 }
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
-  
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
   }
@@ -161,7 +157,7 @@ and (max-device-width : 1024px) {
   height: calc(100vh - 19.31rem);
 }
 .container-height-Ipad {
-  height: calc((var(--vh, 1vh) * 100) - 19.31rem);
+  height: calc(100vh - 19.31rem);
 }
 .container-height-small {
   height: calc(100vh - 24.25rem);
@@ -170,10 +166,10 @@ and (max-device-width : 1024px) {
   height: calc(100vh - 21.75rem);
 }
 .container-height-Ipad-small {
-  height: calc((var(--vh, 1vh) * 100) - 24.25rem);
+  height: calc(100vh - 24.25rem);
 }
 .container-height-Ipad-header-small {
-  height: calc((var(--vh, 1vh) * 100) - 21.68rem);
+  height: calc(100vh - 21.68rem);
 }
 /* End */
 
