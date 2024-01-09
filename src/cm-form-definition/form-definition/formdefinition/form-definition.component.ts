@@ -442,8 +442,8 @@ export class FormDefinitionComponent
 
   public applyChange(): void {
     if(this.theForm?.get('fieldsTab').status === 'VALID'){
-      this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab
- }
+      this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    }
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
