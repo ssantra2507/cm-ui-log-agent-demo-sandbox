@@ -24,7 +24,6 @@ import { FormGroup } from '@angular/forms';
 export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
-  @Input() screenModeValue;
   @Input() index;
   @Input() selectedResponse;
 
