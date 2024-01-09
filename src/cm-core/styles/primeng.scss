@@ -444,24 +444,6 @@ body .p-datatable .p-datatable-tfoot > tr > td {
   color: #333333;
   background-color: #ffffff;
 }
-body .p-datatable .p-sortable-column .p-sortable-column-icon {
-  color: #848484;
-}
-body .p-datatable .p-sortable-column:not(.p-highlight):hover {
-  background-color: #e0e0e0;
-  color: #333333;
-}
-body .p-datatable .p-sortable-column:not(.p-highlight):hover .p-sortable-column-icon {
-  color: #333333;
-}
-body .p-datatable .p-sortable-column.p-highlight {
-  background-color: $activeLink;
-}
-/*
-body .p-datatable .p-sortable-column.p-highlight .p-sortable-column-icon {
-  color: #ffffff;
-}
-*/
 
 body .p-datatable .p-editable-column input {
   font-size: 12px;
