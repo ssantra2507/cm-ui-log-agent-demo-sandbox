@@ -416,7 +416,6 @@ export class FieldsTabComponent
    * @param selectedField - Selected row controller
    */
   selectDeselectActiveItem(selectedField) {
-    this.cdRef?.detectChanges();
     this.isEdited(selectedField);
     if (
       selectedField?.value?.Active === false &&
