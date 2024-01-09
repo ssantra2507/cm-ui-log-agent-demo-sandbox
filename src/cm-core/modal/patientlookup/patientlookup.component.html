@@ -457,7 +457,11 @@
     </div>
 
     <!-- pagination -->
-    <div class="min-h-23-px" [hidden]="isRecentShown || enteringPatientOID">
+    <div
+      class="min-h-23-px"
+      [ngClass]="{ 'mt-1': isContainsNameSearch() }"
+      [hidden]="isRecentShown || enteringPatientOID"
+    >
       <!-- this div is needed to make sure the space is still honored when no search results are done.-->
       <div class="row flex-row-reverse paging-bar-sm mx-1" [hidden]="!results.NextExists && !results.PreviousExists">
         <div class="col-md-3 me-3 w-fit-content">
