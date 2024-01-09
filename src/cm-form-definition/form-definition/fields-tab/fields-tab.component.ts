@@ -345,7 +345,7 @@ export class FieldsTabComponent
                 const removeMemberOFIndex = this.memberoFList?.findIndex(
                   (row) => row === selectedRowData?.get('Criteria')?.value
                 );
-                this.memberoFList.splice(removeMemberOFIndex);
+                this.memberoFList.splice(removeMemberOFIndex, 1);
               }
               this.rowSelected(true);
 
@@ -359,7 +359,12 @@ export class FieldsTabComponent
       });
     } else {
       this.fieldsTab?.removeAt(rowIndex);
-      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+      if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
+        const removeMemberOFIndex = this.memberoFList?.findIndex(
+          (row) => row === selectedRowData?.get('Criteria')?.value
+        );
+        this.memberoFList.splice(removeMemberOFIndex, 1);
+      }
       this.rowSelected(true);
       //on deletion of row set SelectedField = none
       this.selectedField = [];
@@ -411,6 +416,7 @@ export class FieldsTabComponent
    * @param selectedField - Selected row controller
    */
   selectDeselectActiveItem(selectedField) {
+    this.cdRef?.detectChanges();
     this.isEdited(selectedField);
     if (
       selectedField?.value?.Active === false &&
