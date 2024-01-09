@@ -201,6 +201,7 @@ $dictionary-left: var(--dictionary-left);
 }
 .modal-subtitle {
   @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
+  @include commonStyles(font-weight var(--alloy-alias-type-headingxssemibold-weight) !important);
 }
 .unhappy-text {
   @include typography-content(bodylgbold, --alloy-alias-color-text-default);
@@ -219,4 +220,7 @@ $dictionary-left: var(--dictionary-left);
 }
 .p-datatable-thead {
   @include commonStyles(position sticky !important, top -0.063rem !important);
+}
+hr {
+  @include commonStyles(opacity 1, color var(--alloy-alias-color-border-subtle));
 }
