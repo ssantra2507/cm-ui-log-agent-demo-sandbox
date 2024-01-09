@@ -240,21 +240,6 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if (this.isTabDevice) {
-      this.getVhValue();
-      this.checkOrientation();
-    }
-  }
-  public checkOrientation(): void {
-    const orientationChange = () => {
-      this.getVhValue();
-    };
-    window.addEventListener('resize', orientationChange);
-  }
-
-  private getVhValue() {
-    const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-    this.ipadTabValue = vh === 10.09 ? true : false;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -473,8 +458,8 @@ export class FormDefinitionComponent
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.theForm.get('authentication').setValue(this.authentication);
 
-    if(!this.isEdit){
-     this.deftype = this.theForm.get('focusDefnType').value.type;
+    if (!this.isEdit) {
+      this.deftype = this.theForm.get('focusDefnType').value.type;
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
@@ -492,9 +477,8 @@ export class FormDefinitionComponent
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
-    if(this.isEdit)
-    {
-      this.typeDisplay =this.deftype
+    if (this.isEdit) {
+      this.typeDisplay = this.deftype;
     }
   }
   /** getFormDetails will check the url changes and call data */
