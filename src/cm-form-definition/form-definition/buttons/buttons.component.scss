@@ -5,18 +5,13 @@
 .pad {
   padding-right: 4%;
   position: relative;
-}
-@media only screen 
-and (min-width: 1310px) {
-  .pad {
-    top: 3vh!important;
-  }
+  top: 3vh!important;
 }
 
 @media only screen 
-and (min-device-width: 768px) and (max-device-width: 1310px) {
+and (min-device-width: 768px) and (max-device-width: 1510px) {
   .pad {
     padding-right: 5%!important;
-    top: 3vh!important;
+    
   }
 }
