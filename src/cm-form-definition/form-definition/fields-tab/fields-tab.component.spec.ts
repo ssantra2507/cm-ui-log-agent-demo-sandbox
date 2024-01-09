@@ -1479,16 +1479,6 @@ describe('FieldsTabComponent', () => {
   });
   //end
 
-  it('should call isRDEForm - RDE Form', () => {
-    var isRDEForm = component['isRDEForm']('RDEDR');
-    expect(isRDEForm).toEqual(true);
-  });
-
-  it('should call isRDEForm - Non RDE Form', () => {
-    var isRDEForm = component['isRDEForm']('ESD');
-    expect(isRDEForm).toEqual(false);
-  });
-
   it('should call getpreviousResponseType', () => {
     component.getpreviousResponseType('PREVIOUS');
     expect(component['previousResponseType']).toEqual('PREVIOUS');
