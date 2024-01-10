@@ -169,10 +169,10 @@ $dictionary-left: var(--dictionary-left);
   @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 .radiolabel {
-  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-default);
 }
 .ControlLabel {
-  @extend .radiolabel;
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
 }
 .helperLabel {
   @include typography-content(bodysm, --alloy-alias-color-text-midtone);
@@ -185,7 +185,7 @@ $dictionary-left: var(--dictionary-left);
 }
 .moreLink,
 .recentSearchLink {
-  @include typography-content(bodymdlink, --alloy-alias-color-text-midtone);
+  @include typography-content(bodymdlink, --alloy-comp-color-action-link-text-default);
 }
 .patientNonPatientSelection {
   @include commonStyles(display flex, align-items center, gap spaceVal('sm'));
@@ -201,4 +201,30 @@ $dictionary-left: var(--dictionary-left);
 }
 .modal-subtitle {
   @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
+  @include commonStyles(font-weight var(--alloy-alias-type-headingxssemibold-weight) !important);
+}
+.unhappy-text {
+  @include typography-content(bodylgbold, --alloy-alias-color-text-default);
+}
+.notFoundyouarelooking,
+.EncLabel {
+  @include typography-content(bodylg, --alloy-alias-color-text-default);
+}
+.AddEncLink {
+  @include typography-content(bodylg, --alloy-comp-color-action-link-text-default);
+}
+.AddPatientLink {
+  @extend .AddEncLink;
+}
+.modal-header {
+  @include padding-marginStyles(padding 0rem, margin 0rem, padding spaceVal('sm'));
+}
+.p-datatable-thead {
+  @include commonStyles(position sticky !important, top -0.063rem !important);
+}
+hr {
+  @include commonStyles(opacity 1, color var(--alloy-alias-color-border-subtle));
+}
+.disabledrow {
+  @include commonStyles(background-color var(--alloy-alias-color-background-subtle) !important);
 }

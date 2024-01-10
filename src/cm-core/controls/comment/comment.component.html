@@ -8,8 +8,8 @@
     <!-- Secure Comment -->
     <div formArrayName="OldComment" *ngIf="secure && getOldComment().length > 0" class="old-comment">
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
-        <p [class]="textOverflow ? 'text-red' : 'text-black'">
-          <i [class]="textOverflow ? 'text-red secure-header' : 'text-grey secure-header'">{{
+        <p [class]="textOverflow ? 'text-red' : ''">
+          <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{
             item.get('Header').value
           }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
@@ -113,7 +113,7 @@ once the form is saved."
     </div>
     <!-- No Comment -->
     <div *ngIf="viewonly && noComment()">
-      <p class="text-grey"><i>No comments entered</i></p>
+      <p class="secure-header"><i>No comments entered</i></p>
     </div>
     <!-- Inquiry Mode Comment -->
     <div *ngIf="getOldComment().length < 1 && disabled">

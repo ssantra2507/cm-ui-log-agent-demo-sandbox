@@ -69,10 +69,6 @@ button.open-button:disabled span {
   opacity: 0.65 !important;
 }
 
-.event-header-label {
-  font-weight: 650;
-}
-
 .surg-field {
   min-width: 66%;
 }
@@ -131,7 +127,7 @@ button.open-button:disabled span {
 $dictionary-left: var(--dictionary-left);
 
 ul.dropdown-menu {
-  right:0px!important;
+  right: 0px !important;
 }
 ::ng-deep .dropdown-menu.dictionary-no-results {
   left: -9px !important;

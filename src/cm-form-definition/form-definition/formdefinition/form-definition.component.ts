@@ -240,21 +240,6 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if (this.isTabDevice) {
-      this.getVhValue();
-      this.checkOrientation();
-    }
-  }
-  public checkOrientation(): void {
-    const orientationChange = () => {
-      this.getVhValue();
-    };
-    window.addEventListener('resize', orientationChange);
-  }
-
-  private getVhValue() {
-    const vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-    this.ipadTabValue = vh === 10.09 ? true : false;
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -456,7 +441,9 @@ export class FormDefinitionComponent
   txtareaQualifying = 'textarea-comment';
 
   public applyChange(): void {
-    this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    if(this.theForm?.get('fieldsTab').status === 'VALID'){
+      this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    }
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
@@ -464,7 +451,7 @@ export class FormDefinitionComponent
       this.userSelectedValue = this.theForm?.getRawValue()?.name;
     }
     /**Reset edit status when user click Apply Button */
-    this.fieldsTabData.forEach((data) => {
+    this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
     this.draft = this.theForm?.getRawValue()?.draft;
@@ -473,8 +460,8 @@ export class FormDefinitionComponent
     this.authentication = this.theForm?.getRawValue()?.authentication;
     this.theForm.get('authentication').setValue(this.authentication);
 
-    if(this.typeDisplay !== 'Select Focus Definition Type' && !this.isEdit){
-    this.deftype = this.theForm.get('focusDefnType').value.type;
+    if (!this.isEdit) {
+      this.deftype = this.theForm.get('focusDefnType').value.type;
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
@@ -492,6 +479,9 @@ export class FormDefinitionComponent
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    if (this.isEdit) {
+      this.typeDisplay = this.deftype;
+    }
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -926,9 +916,7 @@ export class FormDefinitionComponent
         type: this.formDefinitionService?.getFormDefinitionType(MidasFunctions.RDEDP, this.theData),
       });
     }
-    this.typeDisplay = this.type;
     this.fdList = [...FDOptions];
-
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions

@@ -373,8 +373,8 @@
       <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
         {{ searchStatusMessage }}
         <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
-          <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
-          <button class="btn text-conduentblue fw-bold" (click)="openPatientRegistration(true)">Add Patient...</button>
+          <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
+          <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
         </div>
       </div>
       <div class="addPatientBtn">
@@ -457,7 +457,11 @@
     </div>
 
     <!-- pagination -->
-    <div class="min-h-23-px" [hidden]="isRecentShown || enteringPatientOID">
+    <div
+      class="min-h-23-px"
+      [ngClass]="{ 'mt-1': isContainsNameSearch() }"
+      [hidden]="isRecentShown || enteringPatientOID"
+    >
       <!-- this div is needed to make sure the space is still honored when no search results are done.-->
       <div class="row flex-row-reverse paging-bar-sm mx-1" [hidden]="!results.NextExists && !results.PreviousExists">
         <div class="col-md-3 me-3 w-fit-content">
@@ -486,7 +490,7 @@
     <!-- Encounter Label -->
     <div
       *ngIf="!this.blockEncDisForPat"
-      class="row m-1 ms-2 mt-3 min-h-15-px"
+      class="row m-1 ms-2 mt-3 min-h-15-px EncLabel"
       [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
     >
       <span [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
@@ -504,7 +508,7 @@
       </button>
     </div>
     <!-- Encounter Table -->
-    <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
+    <div class="row mx-2 mt-1 mb-2" [hidden]="isRecentShown">
       <div
         class="m-auto happy-text w-fit-content"
         [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
@@ -517,8 +521,8 @@
         </div>
         <div *ngIf="!isEncounterLoaded" class="m-auto unhappy-text text-center">No Encounters to show</div>
         <div *ngIf="newEncounterButtonEnabled()" class="add-encounter-block">
-          <p class="mb-1 font-size-12">Didn't find what you were looking for?</p>
-          <button class="btn text-conduentblue fw-bold" (click)="openNewEncounter()">Add Encounter...</button>
+          <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
+          <button class="btn AddEncLink" (click)="openNewEncounter()">Add Encounter...</button>
         </div>
       </div>
 
@@ -531,7 +535,7 @@
         [columns]="results.EncounterColumnHeaders"
         [(selection)]="selectedEncounter"
         [class]="'encounter-table px-0'"
-        [ngClass]="{ 'bg-gray': getEncounterSelectionMode() === '' }"
+        [ngClass]="{ disabledrow: getEncounterSelectionMode() === '' }"
         dataKey="OID"
         [selectionMode]="getEncounterSelectionMode()"
         (window:resize)="lookupTabScrollHeight()"
@@ -550,7 +554,7 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-encounter let-columns>
-          <tr [pSelectableRow]="encounter" [ngStyle]="{ 'background-color': getDisabledEncounterStyle() }">
+          <tr [pSelectableRow]="encounter" [ngClass]="{ disabledrow: !isEncounterSelectionEnabled }">
             <td [ngClass]="'encounter-table-data'">
               <span
                 [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"

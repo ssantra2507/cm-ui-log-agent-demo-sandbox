@@ -221,7 +221,7 @@ export class FormDefinitionService {
     for (let i = 0; i <= fieldData?.length; i++) {
       if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
-        i = fieldData.length + 1;
+        break;
       }
     }
     return status;

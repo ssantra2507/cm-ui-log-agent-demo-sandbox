@@ -1225,9 +1225,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .ipad-trash-icon {
-    padding-right: 25px !important;
-  }
+
   .ipad-form-mb {
     margin-bottom: 35px;
   }
@@ -1563,12 +1561,7 @@ $typeahead-z: var(--typeahead-z);
 }
 
 .counter-qualifying span {
-  color: var(--alloy-alias-color-status-draft-strong) !important;
-  font-family: Lato;
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 16px; /* 133.333% */
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
 
 .color-table {
@@ -1595,6 +1588,9 @@ $typeahead-z: var(--typeahead-z);
 // User Field Grid Style
 formly-field-datatable {
   @include border(--alloy-comp-color-table-border-default, '');
+  .ngx-datatable .datatable-header-cell {
+    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  }
   .grid-header,
   ngx-datatable datatable-header {
     @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);

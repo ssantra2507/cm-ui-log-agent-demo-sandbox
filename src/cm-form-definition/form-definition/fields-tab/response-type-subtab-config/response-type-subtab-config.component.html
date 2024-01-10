@@ -23,10 +23,6 @@
               id="defaultChecked"
               formControlName="Mandatory"
               [checked]="defGridRowData?.get('Mandatory')?.value"
-              [disabled]="
-                isReadOnlyDisabled(defGridRowData?.get('ResponseValidation')?.get('Name')?.value) ||
-                isMandatoryFieldDisabled(defGridRowData)
-              "
             />
             <span class="mandatory-label">Mandatory </span></label
           >

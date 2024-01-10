@@ -590,16 +590,10 @@ input[type='number']::-webkit-inner-spin-button {
 // }
 
 .encounter-table-data {
-  background: transparent !important;
   border: 0 !important;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.encounter-table-data-row {
-  background: transparent !important;
-  border: 0 !important;
 }
 
 .encounter-table-header {
@@ -608,27 +602,15 @@ input[type='number']::-webkit-inner-spin-button {
   text-overflow: ellipsis;
 }
 
-.episode-table {
-  border: 1px solid #aaafb9 !important;
-}
-
 .episode-table-data {
-  background: transparent !important;
   border: 0 !important;
 }
 
 .episode-table-data-row {
-  background: transparent !important;
   border: 0 !important;
 }
 
 .episode-table-header {
-  border-top: none !important;
-  border-bottom: 1px solid $mediumgrey !important;
-  border-left: 1px solid $mediumgrey !important;
-  border-right: 1px solid $mediumgrey !important;
-  font-weight: bold;
-  background: transparent !important;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -686,7 +668,6 @@ input[type='number']::-webkit-inner-spin-button {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  line-height: 26px;
   height: 28px;
 }
 
@@ -695,7 +676,6 @@ input[type='number']::-webkit-inner-spin-button {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  line-height: 26px;
   height: 28px;
 }
 
@@ -1038,10 +1018,6 @@ input[type='number']::-webkit-inner-spin-button {
   padding-top: 3px;
   padding-bottom: 3px;
   font-weight: 600;
-}
-
-.grid-header-label {
-  font-weight: 650;
 }
 
 .grid-header-spacer-column {

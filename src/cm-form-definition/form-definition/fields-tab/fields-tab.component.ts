@@ -60,8 +60,6 @@ export class FieldsTabComponent
   @ViewChild('menu') protected menu: ElementRef;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
-
-  protected columns = ['Field Name', 'Response Type', 'Active', 'Member Of'];
   protected selectedField;
   protected fieldsData = [];
   protected isRDE: boolean = false;
@@ -124,12 +122,7 @@ export class FieldsTabComponent
 
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.SetResponseType();
-    this.isRDE =
-      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
-      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
-      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
-        ? true
-        : false;
+    this.isRDE = this.isRDEForm();
 
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
@@ -168,7 +161,7 @@ export class FieldsTabComponent
           this.setFieldData(i, 'isCustomize', false);
           if (eleValue) eleValue.click();
 
-          i = this.fieldsTab?.controls?.length + 1;
+          break;
         }
       }
   }
@@ -335,7 +328,7 @@ export class FieldsTabComponent
       modalOptions.ignoreBackdropClick = true;
       this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.subSink.sink = this.modalService?.onHide.subscribe(() => {
+      let removeData = this.modalService?.onHide.subscribe(() => {
         if (this.responseTypeChangeModelRef) {
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
@@ -343,21 +336,42 @@ export class FieldsTabComponent
               this.setActiveChekBoxStatus(selectedRowData, true, false, false);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
-              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+              if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
+                const removeMemberOFIndex = this.memberoFList?.findIndex(
+                  (row) => row === selectedRowData?.get('Criteria')?.value
+                );
+                this.memberoFList.splice(removeMemberOFIndex, 1);
+              }
               this.rowSelected(true);
-              //on deletion of row set SelectedField = none
+
               this.selectedField = [];
+
+              removeData?.unsubscribe();
+              this.cdRef?.detectChanges();
             }
           }
         }
       });
     } else {
       this.fieldsTab?.removeAt(rowIndex);
-      this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+      if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
+        const removeMemberOFIndex = this.memberoFList?.findIndex(
+          (row) => row === selectedRowData?.get('Criteria')?.value
+        );
+        this.memberoFList.splice(removeMemberOFIndex, 1);
+      }
       this.rowSelected(true);
       //on deletion of row set SelectedField = none
       this.selectedField = [];
     }
+  }
+
+  private isRDEForm() {
+    return (
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
+      this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
+    );
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -368,12 +382,7 @@ export class FieldsTabComponent
       this.fieldsData = this.theModel;
       this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
 
-      this.isRDE =
-        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
-        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
-        this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
-          ? true
-          : false;
+      this.isRDE = this.isRDEForm();
       if (this.isRDE) {
         this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
       }
@@ -656,14 +665,9 @@ export class FieldsTabComponent
 
   //create input Element for Ipad Focus(fix)
   createInputElement() {
-    let inputField;
     //Create a dummy input to focus on(Ipad focus fix)
     if (this.isTabDevice) {
-      inputField = this.renderer.createElement('input');
-      this.renderer.addClass(inputField, 'hidden-element');
-      this.renderer.appendChild(this.elementRef.nativeElement, inputField);
-      const elementsToFocus = this.elementRef?.nativeElement?.querySelector('.hidden-element');
-      this.renderer?.selectRootElement(elementsToFocus).focus();
+      this.fieldTabService.createInputElement(this.renderer, this.elementRef);
     }
   }
   toggleBtnClick(fieldIndex, value) {
@@ -765,18 +769,6 @@ export class FieldsTabComponent
     }
   }
 
-  /*
-   * This method is used to return its RDE form or not
-   * @param functionCode : MidasFunctioncode
-   * @returns true or false based on form type
-   */
-  private isRDEForm(functionCode: string): boolean {
-    return this.fieldTabService.isRDEForm(functionCode);
-  }
-
-  private isUFDForm(functionCode: string): boolean {
-    return this.fieldTabService.isUFDForm(functionCode);
-  }
   /**
    * This method is used to hold previously selected response type
    * @param previousValue response type before change
@@ -934,29 +926,13 @@ export class FieldsTabComponent
     this.fieldsTab?.controls[index]?.get(fieldName)?.get(objectName).setValue(value);
   }
 
-  private fieldsDisabilityCheck(fieldData) {
-    return (this.isInquiryMode || fieldData?.value?.SystemField || this.fieldFacilityCheckForRDE(fieldData)) as boolean;
-  }
-
   /**
    *
    * @param fieldData - Completed selected field object
    * @returns if condtion match retuen true else false
    */
   isResponseTypeDisabled(fieldData): boolean {
-    let isResponseDisable: boolean = false;
-    isResponseDisable =
-      this.fieldsDisabilityCheck(fieldData) ||
-      (fieldData?.get('LocationToStore')?.value &&
-        !this.formDefinitionService?.checkValidity(
-          fieldData?.get('ResponseValidation')?.get('Name')?.value,
-          'ExcludeFromActiveResponseType'
-        ));
-
-    return isResponseDisable;
-    /**To DO
-     * Implement all coumn based read only rules here
-     */
+    return this.fieldTabService.isResponseTypeDisabled(fieldData, this.isInquiryMode, this.isRDE);
   }
 
   /**
@@ -1032,7 +1008,7 @@ export class FieldsTabComponent
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
-    return this.fieldsDisabilityCheck(fieldRowData);
+    return this.fieldTabService.fieldDisableCheck(fieldRowData, this.isInquiryMode, this.isRDE);
   }
 
   private checkRDEDBFormFields(rowData): boolean {
@@ -1083,7 +1059,9 @@ export class FieldsTabComponent
       } else {
         this.fieldsTab?.controls[index]?.get('Active')?.enable();
       }
-      if (this.isResponseTypeDisabled(this.fieldsTab?.controls[index])) {
+      if (
+        this.fieldTabService.isResponseTypeDisabled(this.fieldsTab?.controls[index], this.isInquiryMode, this.isRDE)
+      ) {
         this.updateFromControl(index, 'Name', true);
       } else {
         this.updateFromControl(index, 'Name', false);

@@ -3,12 +3,13 @@ import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms'
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class FieldTabService {
-  constructor(private customValidators: CMValidators) {}
+  constructor(private customValidators: CMValidators, private formDefinitionService: FormDefinitionService) {}
 
   public populateFieldTable(): FormGroup {
     return new FormGroup({
@@ -244,5 +245,40 @@ export class FieldTabService {
       return RDEResponseTypes?.some((obj) => obj.value === responseType);
     }
     return true;
+  }
+
+  /**
+   *
+   * @param renderer - rendering object
+   * @param elementRef - element reference
+   * @returns void: it will create dynamic input ellement and render.
+   */
+  public createInputElement(renderer, elementRef) {
+    let inputField;
+    //Create a dummy input to focus on(Ipad focus fix)
+    inputField = renderer.createElement('input');
+    renderer.addClass(inputField, 'hidden-element');
+    renderer.appendChild(elementRef.nativeElement, inputField);
+    const elementsToFocus = elementRef?.nativeElement?.querySelector('.hidden-element');
+    renderer?.selectRootElement(elementsToFocus).focus();
+  }
+
+  fieldDisableCheck(fieldData, isInquiryMode, isRDE) {
+    return (isInquiryMode ||
+      fieldData?.value?.SystemField ||
+      (isRDE && this.fieldFacilityCheckForRDE(fieldData))) as boolean;
+  }
+
+  isResponseTypeDisabled(fieldData, isInquiryMode, isRDE) {
+    let isResponseDisable: boolean = false;
+    isResponseDisable =
+      this.fieldDisableCheck(fieldData, isInquiryMode, isRDE) ||
+      (fieldData?.get('LocationToStore')?.value &&
+        !this.formDefinitionService?.checkValidity(
+          fieldData?.get('ResponseValidation')?.get('Name')?.value,
+          'ExcludeFromActiveResponseType'
+        ));
+
+    return isResponseDisable;
   }
 }

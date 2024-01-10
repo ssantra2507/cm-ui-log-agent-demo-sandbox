@@ -29,7 +29,7 @@
 :host ::ng-deep .ngx-datatable .datatable-body {
   overflow-y: scroll !important;
   min-height: 75px !important;
-  width: calc(99.5% + 0.063rem) !important;
+  width: calc(99% + 0.063rem) !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body-row {
