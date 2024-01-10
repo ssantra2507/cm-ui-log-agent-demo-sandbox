@@ -3,27 +3,20 @@
 }
 
 .pad {
+  padding-top: 4.5vh;
   padding-right: 4%;
   position: relative;
 }
-@media only screen 
-and (min-width: 1310px) {
+
+@media only screen and (min-device-width: 950px) and (max-device-width: 1220px) {
   .pad {
-    top: 3vh!important;
+    padding-top: 2.5vh !important;
   }
 }
 
-@media only screen 
-and (min-device-width: 1024px) and (max-device-width: 1220px) {
+@media only screen and (min-device-width: 768px) and (max-device-width: 820px) {
   .pad {
-    top: 0vh!important;
-  }
-}
-
-@media only screen 
-and (min-device-width: 768px) and (max-device-width: 820px) {
-  .pad {
-    padding-right: 5%!important;
-    top: 3vh!important;
+    padding-right: 5% !important;
+    top: 3vh !important;
   }
 }

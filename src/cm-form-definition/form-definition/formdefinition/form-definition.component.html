@@ -376,6 +376,7 @@
                         [placeHolder]="placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
                         class="textarea-comment"
+                        [ngClass]="{ 'textarea-comment-small': formDefinitionService?.enableEditInfo }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab *ngIf="isRDE" name="Description">
@@ -384,6 +385,7 @@
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
                         class="textarea-comment"
+                        [ngClass]="{ 'textarea-comment-small': formDefinitionService?.enableEditInfo }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab name="Form">
@@ -399,6 +401,7 @@
                         [theModel]="rdesaveOptionsData"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
+                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
                         [rdeSaveForm]="theForm"
                       ></cm-app-rde-save-options-tab>
                     </sympl-tab>
