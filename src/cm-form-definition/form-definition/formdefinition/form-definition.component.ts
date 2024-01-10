@@ -133,7 +133,6 @@ export class FormDefinitionComponent
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
-  public formnamelocal: string = '';
   public disableFocusDefnTypeList: boolean = true;
   public NewformsActivate: boolean = false;
   public typeDisplay: string;
@@ -215,7 +214,6 @@ export class FormDefinitionComponent
   }
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.rulesService.setValidationDisplayStatus(false);
     this.formDefinitionService?.resetFormDefinitiontype();
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
@@ -225,18 +223,6 @@ export class FormDefinitionComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
-    this.openService.getStoreItem().subscribe((response) => {
-      response.forEach((storeResponse) => {
-        let componentSplitVlaue = storeResponse.componentKey.split('|');
-        if (
-          componentSplitVlaue[0] === this.route.snapshot.paramMap.get('FunctionCode') &&
-          componentSplitVlaue[3] === this.route.snapshot.paramMap.get('FormOID')
-        ) {
-          this.userSelectedValue = storeResponse.formName;
-          this.userSelectedFocusDefTypeValue = storeResponse.focusDefType;
-        }
-      });
-    });
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
@@ -374,15 +360,10 @@ export class FormDefinitionComponent
 
             this.type = response.Type;
             this.rulesTabData = response?.Rules;
-            if (this.userSelectedValue === response.Name) {
-              this.theForm.get('name').setValue(response?.Name);
-              this.name = response?.Name;
-              this.formnamelocal = response.Name;
-            } else {
+            if (!storedData) {
+              this.userSelectedValue = response?.Name;
               this.theForm.get('name').setValue(this.userSelectedValue);
               this.name = this.userSelectedValue;
-            }
-            if (!storedData) {
               this.fieldsTabData = response?.Criteria;
               this.theData = response;
               this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
