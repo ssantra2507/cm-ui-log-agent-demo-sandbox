@@ -206,7 +206,8 @@ $dictionary-left: var(--dictionary-left);
 .unhappy-text {
   @include typography-content(bodylgbold, --alloy-alias-color-text-default);
 }
-.notFoundyouarelooking {
+.notFoundyouarelooking,
+.EncLabel {
   @include typography-content(bodylg, --alloy-alias-color-text-default);
 }
 .AddEncLink {
@@ -223,4 +224,7 @@ $dictionary-left: var(--dictionary-left);
 }
 hr {
   @include commonStyles(opacity 1, color var(--alloy-alias-color-border-subtle));
+}
+.disabledrow {
+  @include commonStyles(background-color var(--alloy-alias-color-background-subtle) !important);
 }
