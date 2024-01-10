@@ -180,7 +180,7 @@ $dictionary-left: var(--dictionary-left);
 .checkboxlabel {
   @extend .radiobuttonlabel;
 }
-.modal-header {
+.patient-lookup-header {
   @include htmlBorderStyles(border-bottom none);
 }
 .moreLink,
