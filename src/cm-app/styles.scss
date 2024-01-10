@@ -1435,12 +1435,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 27.43rem) !important;
-    min-height: calc(100vh - 27.43rem) !important;
+    height: calc(100vh - 30.23rem) !important;
+    min-height: calc(100vh - 30.23rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc((var(--vh, 1vh) * 100) - 28.43rem) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 28.43rem) !important;
+      height: calc(100vh - 30.43rem) !important;
+      min-height: calc(100vh - 30.43rem) !important;
     }
   }
 }
@@ -1465,12 +1465,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 32.5rem) !important;
-    min-height: calc(100vh - 32.5rem) !important;
+    height: calc(100vh - 35.3rem) !important;
+    min-height: calc(100vh - 35.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc((var(--vh, 1vh) * 100) - 32.43rem) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 32.43rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
     }
   }
 }
@@ -1512,6 +1512,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-x: hidden;
   position: relative;
   display: block;
+  height: calc(100vh - 48vh);
   textarea,
   iframe {
     height: 16vh !important;

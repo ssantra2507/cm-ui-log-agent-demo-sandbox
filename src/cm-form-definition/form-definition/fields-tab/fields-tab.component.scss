@@ -29,21 +29,24 @@ input[type='checkbox']:disabled {
 }
 
 @mixin table-height() {
-  height: calc(100vh - 31.5rem)!important;
+  height: calc(100vh - 31.5rem) !important;
 }
 // Table tbody height gave for header should be fixed and tbody alone should scroll
 #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 27rem);
+  height: calc(100vh - 28.3rem);
 }
 
-.edit-info #tblFieldsTab .p-datatable-table tbody  {
-  @include table-height();
+@media screen and (max-device-width: 1024px) {
+  #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 28.5rem) !important;
+  }
+}
+.edit-info #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 33.3rem) !important;
 }
 
-@media only screen 
-and (min-device-width : 768px) 
-and (max-device-width : 1024px) {
-  .form-def-view-Panel #tblFieldsTab .p-datatable-table tbody  {
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .form-def-view-Panel #tblFieldsTab .p-datatable-table tbody {
     @include table-height();
   }
 }
