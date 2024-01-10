@@ -560,19 +560,19 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     const ispaging = !(this.paging?.TotalBatches <= 1 || this.paging?.TotalBatches == null);
     if (this.deviceService.isTablet()) {
       if (this.selectionMode === 'multiple') {
-        value = 'calc(100vh - 375px)';
+        value = 'calc(100vh - 23.438rem)';
       } else if (ispaging) {
-        value = 'calc(100vh - 335px)';
+        value = 'calc(100vh - 20.938rem)';
       } else {
-        value = 'calc(100vh - 300px)';
+        value = 'calc(100vh - 18.75rem)';
       }
     } else {
       if (this.selectionMode === 'multiple') {
-        value = 'calc(100vh - 300px)';
+        value = 'calc(100vh - 18.75rem)';
       } else if (ispaging) {
-        value = 'calc(100vh - 260px)';
+        value = 'calc(100vh - 16.25rem)';
       } else {
-        value = 'calc(100vh - 245px)';
+        value = 'calc(100vh - 15.313rem)';
       }
     }
     return value;
