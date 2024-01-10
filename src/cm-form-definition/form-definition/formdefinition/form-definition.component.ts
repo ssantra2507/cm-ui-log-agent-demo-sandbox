@@ -441,7 +441,9 @@ export class FormDefinitionComponent
   txtareaQualifying = 'textarea-comment';
 
   public applyChange(): void {
-    this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    if(this.theForm?.get('fieldsTab').status === 'VALID'){
+      this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
+    }
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
@@ -449,7 +451,7 @@ export class FormDefinitionComponent
       this.userSelectedValue = this.theForm?.getRawValue()?.name;
     }
     /**Reset edit status when user click Apply Button */
-    this.fieldsTabData.forEach((data) => {
+    this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
     this.draft = this.theForm?.getRawValue()?.draft;
