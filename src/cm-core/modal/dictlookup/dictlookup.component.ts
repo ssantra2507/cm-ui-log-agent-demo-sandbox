@@ -572,7 +572,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       } else if (ispaging) {
         value = 'calc(100vh - 260px)';
       } else {
-        value = 'calc(100vh - 230px)';
+        value = 'calc(100vh - 245px)';
       }
     }
     return value;
