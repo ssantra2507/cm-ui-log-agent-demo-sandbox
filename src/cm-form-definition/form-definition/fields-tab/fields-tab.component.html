@@ -317,7 +317,14 @@
                 *ngIf="definitionGridData?.get('isCustomize')?.value"
                 class="icon-column d-flex justify-content-center"
               >
-                <i class="si-x d-block"></i>
+                <i
+                  class="si-x d-block"
+                  [ngClass]="
+                    definitionGridData?.get('isCustomize')?.value && definitionGridData?.status === 'VALID'
+                      ? 'si-x d-block'
+                      : 'si-x d-block i-disable'
+                  "
+                ></i>
               </td>
 
               <td *ngIf="!definitionGridData?.get('isCustomize')?.value" class="icon-column quick-menu-align">

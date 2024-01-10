@@ -590,9 +590,11 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    this.closingCustomizeSection(rowInd);
-    this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
-    this.scrollToSelectedRow();
+    if (this.fieldsTab?.status === 'VALID') {
+      this.closingCustomizeSection(rowInd);
+      this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
+      this.scrollToSelectedRow();
+    }
   }
 
   closingCustomizeSection(index) {
@@ -1031,9 +1033,11 @@ export class FieldsTabComponent
   }
 
   toggleContext($event, index, definitionGridData) {
-    const toggle = !definitionGridData?.get('contextVisible')?.value;
-    definitionGridData?.get('contextVisible')?.setValue(toggle);
-    this.handleRowEdit($event, index, 'menu');
+    if (this.fieldsTab?.status === 'VALID') {
+      const toggle = !definitionGridData?.get('contextVisible')?.value;
+      definitionGridData?.get('contextVisible')?.setValue(toggle);
+      this.handleRowEdit($event, index, 'menu');
+    }
   }
 
   private populateData() {
