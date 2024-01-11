@@ -13,15 +13,14 @@
   align-items: center;
 }
 .modal-header {
-  @include typography-content('headingmd', --alloy-alias-color-text-strong);
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
   display: block;
   padding: 0.625 * symplr-tools.get-spacing('sm');
   padding-left: 1.125 * symplr-tools.get-spacing('sm');
-  @include border(--alloy-alias-color-border-subtle, 'bottom');
+  border-bottom: 0;
 }
 .modal-header .modal-subtitle {
-  margin-top: 6px;
-  font-weight: normal;
+  margin-top: 0.375 * symplr-tools.get-spacing('sm');
 }
 
 .modal-header-right {
@@ -73,6 +72,7 @@ modal-container .modal-dialog {
 }
 
 .change-password-modal .modal-content {
+  min-height: 25rem;
   resize: none;
 }
 
