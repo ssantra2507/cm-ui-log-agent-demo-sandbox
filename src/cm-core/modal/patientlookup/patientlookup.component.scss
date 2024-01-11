@@ -228,3 +228,8 @@ hr {
 .disabledrow {
   @include commonStyles(background-color var(--alloy-alias-color-background-subtle) !important);
 }
+#patientlookupDataList {
+  .p-datatable-table {
+    @include padding-marginStyles(margin-bottom spaceVal('xxs'));
+  }
+}
