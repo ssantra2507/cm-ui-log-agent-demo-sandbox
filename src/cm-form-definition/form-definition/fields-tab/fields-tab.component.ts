@@ -1034,10 +1034,9 @@ export class FieldsTabComponent
 
   toggleContext($event, index, definitionGridData) {
     if (this.fieldsTab?.status === 'VALID') {
-      const toggle = !definitionGridData?.get('contextVisible')?.value;
-      definitionGridData?.get('contextVisible')?.setValue(toggle);
       this.handleRowEdit($event, index, 'menu');
     }
+    definitionGridData?.get('contextVisible')?.setValue(!definitionGridData?.get('contextVisible')?.value);
   }
 
   private populateData() {
