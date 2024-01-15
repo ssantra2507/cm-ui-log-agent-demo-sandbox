@@ -877,7 +877,7 @@ export class FieldsTabComponent
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-    const responseTypeChangeWarning = this.modalService?.onHide.subscribe(() => {
+    const responseTypeSubscribe = this.modalService?.onHide.subscribe(() => {
       if (this.responseTypeChangeModelRef) {
         this.responseTypeChangeModelRef?.hide();
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
@@ -897,7 +897,7 @@ export class FieldsTabComponent
             } else {
               selectedRowData?.get('Mandatory')?.enable();
             }
-            responseTypeChangeWarning.unsubscribe();
+            responseTypeSubscribe.unsubscribe();
           } else {
             const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
             memberOfData?.forEach((data) => {
