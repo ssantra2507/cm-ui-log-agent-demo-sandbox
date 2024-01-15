@@ -25,6 +25,7 @@ import {
   MemberOfTypes,
   ExcludeGridFromListedResponseType,
   ResponseTypeObject,
+  ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
@@ -333,7 +334,7 @@ export class FieldsTabComponent
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-              this.setActiveChekBoxStatus(selectedRowData, true, false, false);
+              this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
               if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
@@ -811,8 +812,18 @@ export class FieldsTabComponent
     if (selectedRowData?.get('Criteria')?.value !== '') {
       this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
     }
-
     if (
+      ConditionalMemberOfTypes?.includes(selectedRowData?.value?.ResponseValidation?.Name) &&
+      this.formDefinitionService?.isSelectedMemberOfIsGrid(
+        selectedRowData.get('MemberOf')?.get('Name').value,
+        this.fieldsTab?.value,
+        'GRID'
+      )
+    ) {
+      selectedRowData?.get('Active')?.enable();
+      selectedRowData.get('MemberOf')?.get('Name')?.setValue('');
+      excludeFromNew = true;
+    } else if (
       this.formDefinitionService?.checkValidity(
         selectedRowData?.get('ResponseValidation')?.get('Name')?.value,
         'ExcludeFromNew'
@@ -866,7 +877,7 @@ export class FieldsTabComponent
     modalOptions.ignoreBackdropClick = true;
     this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-    this.subSink.sink = this.modalService?.onHide.subscribe(() => {
+    const responseTypeChangeWarning = this.modalService?.onHide.subscribe(() => {
       if (this.responseTypeChangeModelRef) {
         this.responseTypeChangeModelRef?.hide();
         if (this.responseTypeChangeModelRef?.content?.formsaved) {
@@ -886,16 +897,17 @@ export class FieldsTabComponent
             } else {
               selectedRowData?.get('Mandatory')?.enable();
             }
+            responseTypeChangeWarning.unsubscribe();
+          } else {
+            const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+            memberOfData?.forEach((data) => {
+              if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
+                data.ResponseValidation.Name = previousResponseType;
+                selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
+                this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
+              }
+            });
           }
-        } else {
-          const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
-          memberOfData?.forEach((data) => {
-            if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
-              data.ResponseValidation.Name = previousResponseType;
-              selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
-              this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
-            }
-          });
         }
       }
     });
@@ -1139,6 +1151,9 @@ export class FieldsTabComponent
           this.setActiveChekBoxStatus(selectedField, true, false, false);
         }
       }
+    }
+    if (this.checkRDEDBFormFields(selectedField)) {
+      selectedField?.get('Active')?.disable();
     }
     this.cdRef.markForCheck();
   }
