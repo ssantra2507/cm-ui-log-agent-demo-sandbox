@@ -110,7 +110,6 @@ export class FormDefinitionComponent
   protected breadCrumbValues: ISymplrBreadCrumb[];
   public isTabDevice: boolean = false;
   focusRestrictionValue: string;
-  userSelectedValue: string;
   items: ISymplContextualMenuItem[];
   contextVisible: boolean = false;
   public fieldsTab: FieldsTabComponent;
@@ -250,16 +249,6 @@ export class FormDefinitionComponent
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
   }
-  /** Adding list of definition types to a variable to select */
-  public getDefinitionType(): void {
-    const FDOptions = new Array();
-    const updatedDefType = this.formDefinitionService?.formDefinitionType;
-    if (updatedDefType) {
-      this.deftype = updatedDefType;
-      FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
-    }
-    this.fdList = [...FDOptions];
-  }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
     this.breadCrumbValues = this.openItemsService?.newPageStatus
@@ -362,7 +351,6 @@ export class FormDefinitionComponent
             if (!storedData) {
               this.theForm.get('name').setValue(response?.Name);
               this.name = response?.Name;
-              // this.userSelectedValue = response?.Name;
               this.fieldsTabData = response?.Criteria;
               this.theData = response;
               this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
@@ -427,10 +415,7 @@ export class FormDefinitionComponent
     }
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
-    // if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
-    //}
-    //this.userSelectedValue = this.theForm?.getRawValue()?.name;
     /**Reset edit status when user click Apply Button */
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
@@ -442,7 +427,8 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(this.authentication);
 
     if (!this.isEdit) {
-      this.deftype = this.theForm.get('focusDefnType').value.type;
+      this.deftype = this.theForm.get('focusDefnType').value;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
@@ -476,15 +462,10 @@ export class FormDefinitionComponent
 
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
-    // if (!this.name || this.name !== this.userSelectedValue) {
-    //   this.name = this.userSelectedValue;
-    // }
-
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
       this.getFormValue(this.formOID);
       this.isEdit = true;
-      //this.theForm?.get('name')?.setValue(this.userSelectedValue);
     } else {
       this.isEdit = false;
       this.typeDisplay = 'Select Focus Definition Type';
@@ -576,9 +557,7 @@ export class FormDefinitionComponent
       this.formOID = Number(parameters.FormOID);
       this.episodeOID = Number(parameters.EpisodeOID);
     }
-    if (this.functionCode) {
-      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
-    }
+
     this.updateMyFooter({
       componentKey:
         this.functionCode +
@@ -608,7 +587,6 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      // this.userSelectedValue = storedData?.formName;
       this.fieldsTabData = storedData?.fielDataTable;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
@@ -629,8 +607,10 @@ export class FormDefinitionComponent
       this.name = storedData?.formName;
       this.theForm.get('name').setValue(this.name);
 
+      this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
+
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
