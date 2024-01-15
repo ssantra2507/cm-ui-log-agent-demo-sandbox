@@ -275,7 +275,7 @@ export class FormDefinitionComponent
             key: decodeURI(this.router.url),
           },
           {
-            text: this.userSelectedValue,
+            text: this.name,
             key: '',
           },
         ];
@@ -362,7 +362,7 @@ export class FormDefinitionComponent
             if (!storedData) {
               this.theForm.get('name').setValue(response?.Name);
               this.name = response?.Name;
-              this.userSelectedValue = response?.Name;
+              // this.userSelectedValue = response?.Name;
               this.fieldsTabData = response?.Criteria;
               this.theData = response;
               this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
@@ -427,10 +427,10 @@ export class FormDefinitionComponent
     }
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
-    if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
-      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
-    }
-    this.userSelectedValue = this.theForm?.getRawValue()?.name;
+    // if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
+    this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
+    //}
+    //this.userSelectedValue = this.theForm?.getRawValue()?.name;
     /**Reset edit status when user click Apply Button */
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
@@ -456,7 +456,6 @@ export class FormDefinitionComponent
     this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
-    //this.ValidateFormName();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
@@ -477,15 +476,15 @@ export class FormDefinitionComponent
 
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
-    if (!this.name || this.name !== this.userSelectedValue) {
-      this.name = this.userSelectedValue;
-    }
+    // if (!this.name || this.name !== this.userSelectedValue) {
+    //   this.name = this.userSelectedValue;
+    // }
 
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
       this.getFormValue(this.formOID);
       this.isEdit = true;
-      this.theForm?.get('name')?.setValue(this.userSelectedValue);
+      //this.theForm?.get('name')?.setValue(this.userSelectedValue);
     } else {
       this.isEdit = false;
       this.typeDisplay = 'Select Focus Definition Type';
@@ -609,7 +608,7 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.userSelectedValue = storedData?.formName;
+      // this.userSelectedValue = storedData?.formName;
       this.fieldsTabData = storedData?.fielDataTable;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
