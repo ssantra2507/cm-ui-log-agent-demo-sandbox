@@ -904,7 +904,6 @@ export class FieldsTabComponent
               if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
                 data.ResponseValidation.Name = previousResponseType;
                 selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
-                this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
               }
             });
           }
