@@ -17,7 +17,13 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE, placeHolderText, quickMenu, constantFocusDefinition } from 'src/cm-core/classes/constant';
+import {
+  constantRDE,
+  placeHolderText,
+  quickMenu,
+  constantFocusDefinition,
+  defTypeArray,
+} from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -251,23 +257,15 @@ export class FormDefinitionComponent
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
+    const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+    const initialCrumb = {
+      text: defTypeArray[functionCode],
+      key: '',
+    };
+
     this.breadCrumbValues = this.openItemsService?.newPageStatus
-      ? [
-          {
-            text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
-            key: decodeURI(this.router.url),
-          },
-        ]
-      : [
-          {
-            text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
-            key: decodeURI(this.router.url),
-          },
-          {
-            text: this.name,
-            key: '',
-          },
-        ];
+      ? [initialCrumb]
+      : [initialCrumb, { text: this.name, key: '' }];
   }
   /** for saving form details */
 
