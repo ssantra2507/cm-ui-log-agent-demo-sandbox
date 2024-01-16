@@ -206,7 +206,7 @@ export class FormDefinitionComponent
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    if (this.openItemsService.newPageStatus && this.formOID === 0) {
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
     }
