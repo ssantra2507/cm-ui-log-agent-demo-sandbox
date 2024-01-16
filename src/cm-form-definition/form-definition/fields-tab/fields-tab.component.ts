@@ -334,7 +334,11 @@ export class FieldsTabComponent
           this.responseTypeChangeModelRef?.hide();
           if (this.responseTypeChangeModelRef?.content?.formsaved) {
             if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-              this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
+              if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
+                this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
+              } else {
+                this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
+              }
               this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
               this.fieldsTab?.removeAt(rowIndex);
               if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
