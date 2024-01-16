@@ -263,9 +263,10 @@ export class FormDefinitionComponent
       key: '',
     };
 
-    this.breadCrumbValues = this.openItemsService?.newPageStatus
-      ? [initialCrumb]
-      : [initialCrumb, { text: this.name, key: '' }];
+    this.breadCrumbValues =
+      this.openItemsService?.newPageStatus && this.formOID === 0
+        ? [initialCrumb]
+        : [initialCrumb, { text: this.name, key: '' }];
   }
   /** for saving form details */
 
@@ -437,7 +438,7 @@ export class FormDefinitionComponent
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
 
     /**Bellow properties are used for new form  */
-    this.openItemsService.newPageStatus = false;
+    if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
   }
@@ -634,7 +635,7 @@ export class FormDefinitionComponent
       case 'RDEDRI': {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
-        this.formTitle = 'Risk Remote Data Entry Definition';
+        this.formTitle = constantRDE.riskRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEDR, 'RDEEHEI' as MidasFunctions);
         break;
       }
@@ -642,7 +643,7 @@ export class FormDefinitionComponent
       case 'RDEEHEI': {
         this.isRDE = true;
         definitionName = constantRDE.employeeHealthRDE;
-        this.formTitle = 'Employee Health Remote Data Entry Definition';
+        this.formTitle = constantRDE.employeeHealthRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEEHE, 'RDEEHEI' as MidasFunctions);
         break;
       }
@@ -650,21 +651,21 @@ export class FormDefinitionComponent
       case 'RDEDPI': {
         this.isRDE = true;
         definitionName = constantRDE.patrelRDE;
-        this.formTitle = 'Pat Rel Remote Data Entry Definition';
+        this.formTitle = constantRDE.patrelRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEDP, 'RDEDPI' as MidasFunctions);
         break;
       }
       case MidasFunctions.ESD:
       case 'ESDI': {
         definitionName = constantRDE.UserFieldDefinition;
-        this.formTitle = 'User Fields Definition';
+        this.formTitle = constantRDE.UserFieldDefinition;
         this.setEntryInquiryCodes(MidasFunctions.ESD, 'ESDI' as MidasFunctions);
         break;
       }
       case MidasFunctions.FD:
       case MidasFunctions.FDI: {
         definitionName = constantRDE.FocusDefinition;
-        this.formTitle = 'Focus Definition';
+        this.formTitle = constantRDE.FocusDefinition;
         this.setEntryInquiryCodes(MidasFunctions.FD, MidasFunctions.FDI);
         break;
       }
