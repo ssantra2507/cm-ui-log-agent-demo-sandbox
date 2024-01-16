@@ -180,7 +180,7 @@ $dictionary-left: var(--dictionary-left);
 .checkboxlabel {
   @extend .radiobuttonlabel;
 }
-.modal-header {
+.patient-lookup-header {
   @include htmlBorderStyles(border-bottom none);
 }
 .moreLink,
@@ -227,4 +227,9 @@ hr {
 }
 .disabledrow {
   @include commonStyles(background-color var(--alloy-alias-color-background-subtle) !important);
+}
+#patientlookupDataList {
+  .p-datatable-table {
+    @include padding-marginStyles(margin-bottom spaceVal('xxs'));
+  }
 }

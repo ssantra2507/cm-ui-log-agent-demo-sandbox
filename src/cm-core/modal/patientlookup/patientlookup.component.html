@@ -1,10 +1,10 @@
 <div #patientLookupHeader class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col modal-header flex-grow-1" appDraggable>
+    <div class="col patient-lookup-header modal-header flex-grow-1" appDraggable>
       <div class="modal-title">{{ title }}</div>
       <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn.Name }}</div>
     </div>
-    <div class="col-1 modal-header text-end modal-header-right">
+    <div class="col-1 patient-lookup-header modal-header text-end modal-header-right">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
         <button
           type="button"
@@ -364,6 +364,7 @@
 <ng-template #ptForm>
   <!-- Patient Table -->
   <div
+    id="patientlookupDataList"
     class="modal-body"
     (window:resize)="lookupTabScrollHeight()"
     [style.minHeight.px]="paginationTableHeight + 10"
