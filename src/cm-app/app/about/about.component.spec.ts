@@ -112,10 +112,10 @@ describe('AboutComponent', () => {
     it('header should have large text', () => {
       const header_properties = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.modal-header'));
 
-      expect(header_properties.fontSize).toBe('24px');
+      expect(header_properties.fontSize).toBe('20px');
       expect(header_properties.color).toBe('rgb(45, 68, 96)');
       expect(header_properties['font-weight']).toBe('700');
-      expect(header_properties['line-height']).toBe('28px');
+      expect(header_properties['line-height']).toBe('24px');
     });
     it('focus-row should have small text', () => {
       const header_properties = getComputedStyle(fixture?.debugElement?.nativeElement?.querySelector('.focus-row'));
