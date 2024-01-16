@@ -436,7 +436,6 @@ body a:hover {
 .midastab {
   border-radius: 0px !important;
   white-space: nowrap;
-  font-size: 11px;
   a {
     background-color: var(--alloy-alias-color-background-light) !important;
     @include typography-content('bodylg', --alloy-alias-color-text-default);
@@ -450,24 +449,19 @@ body a:hover {
   border-radius: 0px !important;
   white-space: nowrap;
   > a {
-    background-color: #f5f5f7;
-    color: black !important;
-    > span:nth-child(1) {
-      font-weight: bold;
-    }
+    background-color: var(--alloy-alias-color-background-light) !important;
+    @include typography-content('bodylg', --alloy-alias-color-text-default);
     > span:nth-child(1)::before {
+      font-weight: var(--alloy-alias-type-bodylgbold-weight);
       padding-right: 5px;
       content: '\f071';
-      color: #c92500;
+      color: var(--alloy-alias-color-status-critical-strong);
       font-family: 'Font Awesome 5 Free';
     }
   }
   > a.active {
-    background-color: #526982 !important;
-    color: white !important;
-    > span:nth-child(1)::before {
-      color: #d9664c;
-    }
+    background-color: var(--alloy-alias-color-background-light) !important;
+    @include typography-content('bodylgbold', --alloy-alias-color-text-default);
   }
 }
 
@@ -911,19 +905,6 @@ input::-ms-clear {
   }
 }
 
-@media (min-width: 992px) and (max-width: 1700px) {
-  body.sidebar-is-open .qm-container .surg-field .fa-search,
-  body.sidebar-is-closed .qm-container .surg-field .fa-search {
-    right: 28px;
-  }
-  body.sidebar-is-closed .qm-container .surg-field {
-    padding-right: 17px;
-  }
-  body.sidebar-is-open .qm-container .surg-field {
-    padding-right: 15px;
-  }
-}
-
 .item-name {
   overflow: hidden;
   white-space: nowrap;
@@ -1022,8 +1003,8 @@ input[type='checkbox'] {
     @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-secondary-strong));
   }
   &:focus {
-    box-shadow: 0 0 0 0.1875rem var(--alloy-alias-color-border-secondary-strong);
-    -webkit-box-shadow: 0 0 0 0.1875rem var(--alloy-alias-color-border-secondary-strong);
+    box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
+    -webkit-box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
   }
 }
 .form-check-input {

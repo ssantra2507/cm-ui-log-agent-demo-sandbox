@@ -36,7 +36,7 @@
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area" *ngIf="displayTabs">
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area" *ngIf="displayTabs">
           <!-- Quality Management Referrence Date  and QM No -->
           <form
             [formGroup]="qualityManagementForm"
@@ -50,7 +50,7 @@
                 class="col-sm-5 quality-management-label"
                 [ngClass]="{ 'col-lg-6': !isIOSDevice(), 'col-lg-5': isIOSDevice() }"
               >
-                <div class="fs-xl fw-bold form-header pt-2">Quality Management</div>
+                <div class="form-header page-title pt-2">Quality Management</div>
               </div>
               <div
                 class="col-sm-4 py-0 px-0 reference-date-container"

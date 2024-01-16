@@ -65,7 +65,7 @@
               (changed)="surgicalProcedureChanged(theForm)"
             ></cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon">
+          <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center">
             <button
               type="button"
               [disabled]="!hasValue(theForm.get('SurgicalProcedure'))"
@@ -95,13 +95,13 @@
     </div>
 
     <!-- Quality Management Event Grid -->
-    <div class="border qm-border grid-padding-bottom">
-      <div class="row form-row row p-0 m-0 grid-table">
+    <div class="grid-padding-bottom">
+      <div class="form-row row p-0 m-0 grid-table border-0">
         <div class="col multiline-table-header ps-0 pe-0 m-0 margin-header pt-0">
-          <div class="col-lg-12 col-md-12 ps-0 pe-0 border-gray grid-header-main text-center">
+          <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-header-main text-center">
             <label for="events" class="event-header-label">Events</label>
           </div>
-          <div class="form-row row ms-0 me-0 p-0 border-dep">
+          <div class="form-row row ms-0 me-0 p-0">
             <div class="col grid-header py-1">Date</div>
             <div class="col grid-header py-1">Event</div>
             <div class="col grid-header py-1">Outcome</div>
@@ -111,7 +111,7 @@
           </div>
         </div>
       </div>
-      <div formArrayName="Events">
+      <div class="border-alloy-subtle border-top-0 pb-2" formArrayName="Events">
         <div class="table-overflow qm-event-table-body">
           <div
             class="form-row row ps-2 py-0 pe-0 m-0"
@@ -120,7 +120,7 @@
             [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
           >
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 input-position"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1 input-position"
               [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
             >
               <!-- can not set min-width on this due to IE rendering issues. -->
@@ -136,7 +136,7 @@
               ></cm-date>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper ps-2 pe-1 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper ps-2 pe-1 my-1"
               [ngClass]="eventGridHasValues(i, item) ? 'conditionally-required-grid' : ''"
             >
               <cm-dictionarylocal
@@ -157,7 +157,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 formControlName="Outcome"
@@ -173,7 +173,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionarylocal
                 formControlName="Significance"
@@ -189,7 +189,7 @@
               ></cm-dictionarylocal>
             </div>
             <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
             >
               <cm-dictionary
                 formControlName="QMReviewer"
@@ -220,7 +220,7 @@
               </span>
               <button
                 id=""
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-1 action-button-dropdown"
+                class="bg-transparent border-0 multi-select-menu ms-1 action-button-dropdown"
                 type="button"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
@@ -281,15 +281,15 @@
 
         <!-- Quality Management Provider Attributions grid -->
         <div>
-          <div class="border border-rounded bg-white border-mediumgrey mt-2 ms-1 me-1 pe-2 ps-2">
+          <div class="border-alloy-subtle border-rounded mt-2 mx-1 px-2">
             <div>
               <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
-              <div class="grid-table">
-                <div class="row form-row row multiline-table-header p-0 m-0">
+              <div class="grid-table mb-2 border-0">
+                <div class="form-row row multiline-table-header p-0 m-0">
                   <div
-                    class="col border border-1 border-solid qm-border border-top-rounded ps-0 pe-0 m-0 margin-header pt-0"
+                    class="col border-top-rounded px-0 m-0 margin-header pt-0"
                   >
-                    <div class="form-row row ms-0 me-0 p-0 border-dep text-wrap">
+                    <div class="form-row row mx-0 p-0 text-wrap">
                       <div class="col grid-header py-1">Provider</div>
                       <div
                         class="col grid-header py-1"
@@ -351,11 +351,11 @@
                       >
                         Template
                       </div>
-                      <div class="col-auto grid-header py-1 pe-1 min-w-50-px">Review</div>
+                      <div class="col-sm-1 grid-header py-1 px-sm-2 min-w-50-px">Review</div>
                     </div>
                   </div>
                 </div>
-                <div class="table-overflow qm-provider-table-body border-bottom-none">
+                <div class="table-overflow qm-provider-table-body border-alloy-subtle">
                   <div
                     *ngFor="
                       let eventItem of this.getControls(this.theForm, 'Events');
@@ -382,7 +382,7 @@
                           formGroupName="{{ childi }}"
                         >
                           <div
-                            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
                           >
                             <!-- can not set min-width on this due to IE rendering issues. -->
                             <cm-dictionary
@@ -401,7 +401,7 @@
                             ></cm-dictionary>
                           </div>
                           <div
-                            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
                           >
                             <cm-dictionarylocal
                               formControlName="PhysType"
@@ -415,7 +415,7 @@
                             ></cm-dictionarylocal>
                           </div>
                           <div
-                            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
                             [ngClass]="providerGridHasValues(childi, eventItem) ? 'conditionally-required-grid' : ''"
                           >
                             <cm-dictionarylocal
@@ -441,7 +441,7 @@
                             ></cm-dictionarylocal>
                           </div>
                           <div
-                            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
                           >
                             <cm-dictionarylocal
                               formControlName="QMDisposition"
@@ -460,7 +460,7 @@
                             ></cm-dictionarylocal>
                           </div>
                           <div
-                            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
                           >
                             <cm-date
                               id="expectedDate"
@@ -478,7 +478,7 @@
                             ></cm-date>
                           </div>
                           <div
-                            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+                            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
                           >
                             <cm-dictionarylocal
                               formControlName="Template"
@@ -504,7 +504,7 @@
                               "
                             ></cm-dictionarylocal>
                           </div>
-                          <div class="border-1 border-rounded border-solid form-icon-wrapper my-1">
+                          <div class="col-sm-1 px-sm-0 border-rounded form-icon-wrapper my-1">
                             <div name="openFlag" class="w-100">
                               <button
                                 type="button"

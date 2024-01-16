@@ -1,50 +1,21 @@
 @import 'src/cm-app/variables.scss';
 
 .event-header {
-  background: rgba($blue, 0.1);
   padding-top: 3px;
   padding-bottom: 3px;
-  font-weight: 650;
 }
 .event-header-main {
   text-align: center;
-  background: rgba(0, 71, 186, 0.1);
 }
 .event-header-dep {
-  background: #f9f9f9;
   padding-bottom: 5px;
   padding-top: 5px;
   display: flex;
   justify-content: flex-start;
-  font-weight: 650;
-}
-.border-dep {
-  border-top: 1px solid $greyback;
-}
-.qm-border {
-  border: 1px solid $greyback;
-  border-top: none !important;
 }
 .qm-provider-grid {
   min-height: 165px;
 }
 .qm-provider-table-body {
   height: 128px;
-}
-.qr-border-right {
-  border-right: 1px solid $greyback;
-}
-
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
-
-::ng-deep .dropdown-menu {
-  left: $dictionary-left !important;
-}
-
-::ng-deep .dropdown-menu.dictionary-no-results {
-  left: -9px !important;
 }
