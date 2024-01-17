@@ -270,8 +270,9 @@
                       text="Add row"
                       size="sm"
                       type="button"
-                      [disabled]="isInquiryMode ? true : false"
+                      [disabled]="isInquiryMode || this.theForm?.get('fieldsTab').status !== 'VALID' ? true : false"
                       (click)="contextVisible = !contextVisible"
+                      [ngClass]="this.theForm?.get('fieldsTab').status === 'VALID' ? '' : 'addrow-disable'"
                     >
                     </sympl-icon-button>
                     <sympl-contextual-menu
