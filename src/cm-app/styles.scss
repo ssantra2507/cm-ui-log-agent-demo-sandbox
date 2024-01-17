@@ -453,7 +453,7 @@ body a:hover {
     @include typography-content('bodylg', --alloy-alias-color-text-default);
     > span:nth-child(1)::before {
       font-weight: var(--alloy-alias-type-bodylgbold-weight);
-      padding-right: 5px;
+      padding-right: 0.3125 * symplr-tools.get-spacing('sm');;
       content: '\f071';
       color: var(--alloy-alias-color-status-critical-strong);
       font-family: 'Font Awesome 5 Free';
