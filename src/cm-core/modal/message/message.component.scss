@@ -1,5 +1,5 @@
 @import 'src/cm-app/variables.scss';
-
+@import 'src/cm-app/commonmixins.scss';
 .message-circle {
   height: 75px;
   width: 75px;
@@ -34,4 +34,10 @@
 
 .btn-width {
   min-width: 100px;
+}
+.warning-heading {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+}
+.warning-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
