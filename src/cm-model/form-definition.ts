@@ -18,6 +18,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   authentication?: boolean;
   preview?: boolean;
   theData?: {};
+  defType?: string;
 }
 
 export enum UFDTabs {

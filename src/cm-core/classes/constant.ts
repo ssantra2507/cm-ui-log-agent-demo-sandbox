@@ -144,3 +144,16 @@ export const placeHolderText = {
   quality: 'Add the qualifying criteria for your focus study',
   description: 'Use this form for reporting of all patient and non-patient fall events.',
 };
+
+export const defTypeArray = {
+  RDEDR: 'Risk Remote Data Entry Definition',
+  RDEDRI: 'Risk Remote Data Entry Definition',
+  RDEEHE: 'Employee Health Remote Data Entry Definition',
+  RDEEHEI: 'Employee Health Remote Data Entry Definition',
+  RDEDP: 'Pat Rel Remote Data Entry Definition',
+  RDEDPI: 'Pat Rel Remote Data Entry Definition',
+  ESD: 'User Fields Definition',
+  ESDI: 'User Fields Definition',
+  FD: 'Focus Definition',
+  FDI: 'Focus Definition',
+};

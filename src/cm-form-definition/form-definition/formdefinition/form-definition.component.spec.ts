@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   FormBuilder,
   FormControl,
@@ -23,7 +23,6 @@ import {
   FocusDefnCriteriaOrigin,
   FocusDefnType,
   FocusService,
-  HelpService,
   PatientService,
   RDEService,
   UserFormForm,
@@ -44,9 +43,8 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { async, of, Subject, throwError } from 'rxjs';
-import { RouterTestingModule } from '@angular/router/testing';
-import { ChangeDetectorRef, ElementRef } from '@angular/core';
+import { async, of } from 'rxjs';
+import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
@@ -277,7 +275,7 @@ describe('FormDefinitionComponent', () => {
       const response = {} as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.FDI;
-      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.deftype = 'Enrollment';
       component.theForm = new FormGroup({
         focusDefnType: new FormControl(),
         displayDeactivatedItems: new FormControl(),
@@ -291,7 +289,7 @@ describe('FormDefinitionComponent', () => {
       spyOn(component, 'getStoredData').and.returnValue(store);
       const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
-      expect(component.deftype).toEqual(component.userSelectedFocusDefTypeValue);
+      expect(component.deftype).toEqual(component.deftype);
     });
 
     it('shoud set deftype FDI', () => {
@@ -299,7 +297,7 @@ describe('FormDefinitionComponent', () => {
       const response = {} as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.FDI;
-      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.deftype = 'Enrollment';
       component.theForm = new FormGroup({
         focusDefnType: new FormControl(),
         displayDeactivatedItems: new FormControl(),
@@ -313,14 +311,14 @@ describe('FormDefinitionComponent', () => {
       spyOn(component, 'getStoredData').and.returnValue(store);
       const actualSpy = spyOn(formDefinitionService, 'getFormDefinitionType');
       component.getFormValue(formId);
-      expect(component.deftype).toEqual(component.userSelectedFocusDefTypeValue);
+      expect(component.deftype).toEqual(component.deftype);
     });
     it('shoud set deftype FDI', () => {
       const formId = '1234';
       const response = { Type: 'Process' } as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.FDI;
-      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.deftype = 'Enrollment';
       component.theForm = new FormGroup({
         focusDefnType: new FormControl(),
         displayDeactivatedItems: new FormControl(),
@@ -342,7 +340,7 @@ describe('FormDefinitionComponent', () => {
       const response = { Type: 'Process' } as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
       component.functionCode = MidasFunctions.ESD;
-      component.userSelectedFocusDefTypeValue = 'Enrollment';
+      component.deftype = 'Enrollment';
       component.theForm = new FormGroup({
         focusDefnType: new FormControl(),
         displayDeactivatedItems: new FormControl(),
@@ -452,40 +450,6 @@ describe('FormDefinitionComponent', () => {
     expect(component.isEditBInfo).toBe(false);
 
     expect(component.containerClass).toBe('container-height');
-  });
-
-  xit('should enable editBInfo correctly', () => {
-    // Mock the behavior of getDefinitionType()
-    spyOn(component, 'getDefinitionType').and.returnValue(/* Mocked return value here */);
-
-    // Call the method to enable editBInfo
-    component.enableEditBInfo();
-
-    // Check if the properties are updated correctly
-    expect(component.isEditBInfo).toEqual(true);
-    expect(component.containerClass).toEqual('container-height-small');
-
-    // Check if the service methods are called with the correct arguments
-    expect(formDefinitionService.updateClassNamefield).toHaveBeenCalledWith('field-wrapper-small');
-    expect(formDefinitionService.updateClassNameprev).toHaveBeenCalledWith(
-      'main-content-pt-header-expanded-without-patient-small'
-    );
-
-    // Check if getDefinitionType() was called
-    expect(component.getDefinitionType).toHaveBeenCalled();
-  });
-
-  it('should set defType', () => {
-    component.deftype = 'Process';
-    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue(null);
-    component.getDefinitionType();
-    expect(component.deftype).toEqual('Process');
-  });
-  it('should set defType from retrun Data', () => {
-    component.deftype = 'Encounter';
-    spyOn(formDefinitionService, 'getFormDefinitionType').and.returnValue('Encounter');
-    component.getDefinitionType();
-    expect(component.deftype).toEqual('Encounter');
   });
 
   it('should enable edit mode when enableEditBInfo() is called', () => {

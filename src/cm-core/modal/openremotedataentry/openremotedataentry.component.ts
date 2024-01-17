@@ -309,6 +309,7 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
     this.remote = event;
     const formId = parseInt(event.OID);
     this.openitemsService.userSelectedValue = event?.Name;
+    this.openitemsService.newPageStatus = false;
     if (this.remote.OID !== 0) {
       const theData = {
         OID: formId,

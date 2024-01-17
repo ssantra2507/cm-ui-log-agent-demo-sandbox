@@ -17,7 +17,13 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
-import { constantRDE, placeHolderText, quickMenu, constantFocusDefinition } from 'src/cm-core/classes/constant';
+import {
+  constantRDE,
+  placeHolderText,
+  quickMenu,
+  constantFocusDefinition,
+  defTypeArray,
+} from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -110,8 +116,6 @@ export class FormDefinitionComponent
   protected breadCrumbValues: ISymplrBreadCrumb[];
   public isTabDevice: boolean = false;
   focusRestrictionValue: string;
-  userSelectedValue: string;
-  userSelectedFocusDefTypeValue: string;
   items: ISymplContextualMenuItem[];
   contextVisible: boolean = false;
   public fieldsTab: FieldsTabComponent;
@@ -133,9 +137,7 @@ export class FormDefinitionComponent
   @ViewChild(FieldsTabComponent) fieldsTabComponent: FieldsTabComponent;
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
-  public formnamelocal: string = '';
   public disableFocusDefnTypeList: boolean = true;
-  public NewformsActivate: boolean = false;
   public typeDisplay: string;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -204,9 +206,9 @@ export class FormDefinitionComponent
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    if (this.openItemsService.newPageStatus && this.formOID === 0) {
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
-      this.NewformsActivate = true;
+      this.setBreadCrumbValues();
     }
   }
   public favourite: Subscription;
@@ -225,18 +227,6 @@ export class FormDefinitionComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
-    this.openService.getStoreItem().subscribe((response) => {
-      response.forEach((storeResponse) => {
-        let componentSplitVlaue = storeResponse.componentKey.split('|');
-        if (
-          componentSplitVlaue[0] === this.route.snapshot.paramMap.get('FunctionCode') &&
-          componentSplitVlaue[3] === this.route.snapshot.paramMap.get('FormOID')
-        ) {
-          this.userSelectedValue = storeResponse.formName;
-          this.userSelectedFocusDefTypeValue = storeResponse.focusDefType;
-        }
-      });
-    });
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
@@ -244,7 +234,6 @@ export class FormDefinitionComponent
 
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
-    this.setBreadCrumbValues();
     this.assignFormValue();
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
@@ -266,35 +255,18 @@ export class FormDefinitionComponent
     //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
     this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
   }
-  /** Adding list of definition types to a variable to select */
-  public getDefinitionType(): void {
-    const FDOptions = new Array();
-    const updatedDefType = this.formDefinitionService?.formDefinitionType;
-    if (updatedDefType) {
-      this.deftype = updatedDefType;
-      FDOptions.push({ FocusDefnType: this.deftype, type: this.deftype });
-    }
-    this.fdList = [...FDOptions];
-  }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
-    this.breadCrumbValues = this.NewformsActivate
-      ? [
-          {
-            text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
-            key: decodeURI(this.router.url),
-          },
-        ]
-      : [
-          {
-            text: this.getDefinitionName(this.route?.snapshot?.paramMap?.get('FunctionCode')),
-            key: decodeURI(this.router.url),
-          },
-          {
-            text: this.userSelectedValue,
-            key: '',
-          },
-        ];
+    const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+    const initialCrumb = {
+      text: defTypeArray[functionCode],
+      key: '',
+    };
+
+    this.breadCrumbValues =
+      this.openItemsService?.newPageStatus && this.formOID === 0
+        ? [initialCrumb]
+        : [initialCrumb, { text: this.name, key: '' }];
   }
   /** for saving form details */
 
@@ -368,21 +340,16 @@ export class FormDefinitionComponent
           if (response) {
             this.deftype =
               (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
-                ? this.userSelectedFocusDefTypeValue
+                ? response?.Type
                 : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             this.theForm.get('focusDefnType').setValue(this.deftype);
 
             this.type = response.Type;
             this.rulesTabData = response?.Rules;
-            if (this.userSelectedValue === response.Name) {
+
+            if (!storedData) {
               this.theForm.get('name').setValue(response?.Name);
               this.name = response?.Name;
-              this.formnamelocal = response.Name;
-            } else {
-              this.theForm.get('name').setValue(this.userSelectedValue);
-              this.name = this.userSelectedValue;
-            }
-            if (!storedData) {
               this.fieldsTabData = response?.Criteria;
               this.theData = response;
               this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
@@ -415,6 +382,7 @@ export class FormDefinitionComponent
               this.typeDisplay = this.deftype;
               this.assignFields(false);
             }
+            this.setBreadCrumbValues();
             this.spinner.hide();
           }
           this.NotDuplicateFormName = response.Name;
@@ -441,15 +409,12 @@ export class FormDefinitionComponent
   txtareaQualifying = 'textarea-comment';
 
   public applyChange(): void {
-    if(this.theForm?.get('fieldsTab').status === 'VALID'){
+    if (this.theForm?.get('fieldsTab').status === 'VALID') {
       this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     }
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
-    if (this.userSelectedValue && this.theForm?.getRawValue()?.name !== this.userSelectedValue) {
-      this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
-      this.userSelectedValue = this.theForm?.getRawValue()?.name;
-    }
+    this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
     /**Reset edit status when user click Apply Button */
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
@@ -461,7 +426,8 @@ export class FormDefinitionComponent
     this.theForm.get('authentication').setValue(this.authentication);
 
     if (!this.isEdit) {
-      this.deftype = this.theForm.get('focusDefnType').value.type;
+      this.deftype = this.theForm.get('focusDefnType').value;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
@@ -470,8 +436,11 @@ export class FormDefinitionComponent
     this.isEditBInfo = false;
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
+
+    /**Bellow properties are used for new form  */
+    if (this.formOID === 0) this.openItemsService.newPageStatus = false;
+
     this.setBreadCrumbValues();
-    this.ValidateFormName();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
@@ -492,18 +461,10 @@ export class FormDefinitionComponent
 
   /** assignFormValue assign form value based on save and edit  */
   public assignFormValue(): void {
-    if (!this.name || this.name !== this.userSelectedValue) {
-      this.name = this.userSelectedValue;
-    }
-    if (!this.deftype) {
-      this.deftype = this.userSelectedFocusDefTypeValue;
-      this.formDefinitionService?.getFormDefinitionType(this.functionCode, '', this.userSelectedFocusDefTypeValue);
-    }
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
       this.getFormValue(this.formOID);
       this.isEdit = true;
-      this.theForm?.get('name')?.setValue(this.userSelectedValue);
     } else {
       this.isEdit = false;
       this.typeDisplay = 'Select Focus Definition Type';
@@ -595,9 +556,7 @@ export class FormDefinitionComponent
       this.formOID = Number(parameters.FormOID);
       this.episodeOID = Number(parameters.EpisodeOID);
     }
-    if (this.functionCode) {
-      this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode, this.theData);
-    }
+
     this.updateMyFooter({
       componentKey:
         this.functionCode +
@@ -627,7 +586,6 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.userSelectedValue = storedData?.formName;
       this.fieldsTabData = storedData?.fielDataTable;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
@@ -645,10 +603,18 @@ export class FormDefinitionComponent
       this.draft = storedData?.draft;
       this.theForm?.get('draft')?.setValue(this.draft);
 
+      this.name = storedData?.formName;
+      this.theForm.get('name').setValue(this.name);
+
+      this.getFocusDefinitionType();
+      this.deftype = storedData?.defType;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
       }
+      this.setBreadCrumbValues();
     }
   }
 
@@ -669,7 +635,7 @@ export class FormDefinitionComponent
       case 'RDEDRI': {
         this.isRDE = true;
         definitionName = constantRDE.riskRDE;
-        this.formTitle = 'Risk Remote Data Entry Definition';
+        this.formTitle = constantRDE.riskRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEDR, 'RDEEHEI' as MidasFunctions);
         break;
       }
@@ -677,7 +643,7 @@ export class FormDefinitionComponent
       case 'RDEEHEI': {
         this.isRDE = true;
         definitionName = constantRDE.employeeHealthRDE;
-        this.formTitle = 'Employee Health Remote Data Entry Definition';
+        this.formTitle = constantRDE.employeeHealthRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEEHE, 'RDEEHEI' as MidasFunctions);
         break;
       }
@@ -685,21 +651,21 @@ export class FormDefinitionComponent
       case 'RDEDPI': {
         this.isRDE = true;
         definitionName = constantRDE.patrelRDE;
-        this.formTitle = 'Pat Rel Remote Data Entry Definition';
+        this.formTitle = constantRDE.patrelRDE;
         this.setEntryInquiryCodes(MidasFunctions.RDEDP, 'RDEDPI' as MidasFunctions);
         break;
       }
       case MidasFunctions.ESD:
       case 'ESDI': {
         definitionName = constantRDE.UserFieldDefinition;
-        this.formTitle = 'User Fields Definition';
+        this.formTitle = constantRDE.UserFieldDefinition;
         this.setEntryInquiryCodes(MidasFunctions.ESD, 'ESDI' as MidasFunctions);
         break;
       }
       case MidasFunctions.FD:
       case MidasFunctions.FDI: {
         definitionName = constantRDE.FocusDefinition;
-        this.formTitle = 'Focus Definition';
+        this.formTitle = constantRDE.FocusDefinition;
         this.setEntryInquiryCodes(MidasFunctions.FD, MidasFunctions.FDI);
         break;
       }
@@ -754,6 +720,7 @@ export class FormDefinitionComponent
       authentication: this.authentication,
       preview: this.preview,
       theData: this.theData,
+      defType: this.deftype,
     };
   }
 
