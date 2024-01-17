@@ -1,14 +1,9 @@
 // styles for Quality management tabs
 .qmmidas-main {
   max-width: 100%;
-  background: #f5f5f7 !important;
-}
-.qmmidas-main ul {
-  background: #f5f5f7 !important;
 }
 
 .qmmidas-main li {
-  background: none !important;
   max-width: 45%;
   flex-grow: 0 !important;
   padding: 0 !important;
@@ -16,9 +11,7 @@
 .qmmidas-main ul li a {
   padding: 0.5rem 0.75rem !important;
 }
-.qmMenu ul {
-  background: none !important;
-}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .qm-number-container {
     max-width: 22%;
