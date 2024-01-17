@@ -216,9 +216,6 @@ $dictionary-left: var(--dictionary-left);
 .AddPatientLink {
   @extend .AddEncLink;
 }
-.modal-header {
-  @include padding-marginStyles(padding 0rem, margin 0rem, padding spaceVal('sm'));
-}
 .p-datatable-thead {
   @include commonStyles(position sticky !important, top -0.063rem !important);
 }

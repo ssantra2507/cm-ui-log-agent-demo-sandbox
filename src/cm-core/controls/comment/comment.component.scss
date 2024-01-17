@@ -166,5 +166,5 @@ textarea.h-500 {
 
 .invalid-focus-shadow {
   @include border(--alloy-alias-color-status-critical-strong,'');
-  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-strong);
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
 }
