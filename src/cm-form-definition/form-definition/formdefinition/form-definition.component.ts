@@ -230,7 +230,7 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if (this.formDefinitionService?.formNameRef === '') {
+    if (this.formDefinitionService?.formNameRef === '' || this.formDefinitionService?.formNameRef === undefined) {
       this.formDefinitionService.formNameRef = this.openService?.userSelectedValue
         ? this.openService?.userSelectedValue
         : this.name;
