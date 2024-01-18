@@ -647,6 +647,7 @@ export class FormDefinitionComponent
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
       this.theForm?.get('OID')?.setValue(this.formOID);
+      this.formDefinitionService.formNameRef = storedData?.existingName;
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -758,6 +759,7 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
+      existingName: this.formDefinitionService?.formNameRef,
     };
   }
 
