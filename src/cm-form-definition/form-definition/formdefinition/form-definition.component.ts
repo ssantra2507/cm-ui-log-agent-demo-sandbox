@@ -427,7 +427,6 @@ export class FormDefinitionComponent
     if (!this.isEdit) {
       this.deftype = this.theForm.get('focusDefnType').value;
       this.theForm.get('focusDefnType').setValue(this.deftype);
-      this.disableFocusDefnTypeList = false;
     }
     this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
