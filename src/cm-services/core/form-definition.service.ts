@@ -388,7 +388,7 @@ export class FormDefinitionService {
    * @returns true/false based on validtity
    */
   public validateFormRename(formData) {
-    if (this.formNameRef !== formData?.name && formData?.OID !== '') {
+    if (this.formNameRef !== undefined && this.formNameRef !== formData?.name && formData?.OID !== '') {
       let deactivated =
         this.formNameRef?.includes('@') && !formData?.name?.includes('@')
           ? ' and activated.'

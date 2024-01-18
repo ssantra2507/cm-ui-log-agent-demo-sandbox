@@ -383,7 +383,8 @@ export class FormDefinitionComponent
             this.rulesTabData = response?.Rules;
 
             if (!storedData) {
-              this.theForm.get('name').setValue(response?.Name);
+              this.theForm?.get('OID')?.setValue(response?.OID);
+              this.theForm.get('name')?.setValue(response?.Name);
               this.name = response?.Name;
               this.fieldsTabData = response?.Criteria;
               this.theData = response;
@@ -522,6 +523,7 @@ export class FormDefinitionComponent
       focusDefnType: new FormControl('', {
         validators: [Validators.required],
       }),
+      OID: new FormControl(0),
       draft: new FormControl(true),
       authentication: new FormControl(false),
       displayDeactivatedItems: new FormControl(false),
@@ -644,7 +646,7 @@ export class FormDefinitionComponent
       this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
-
+      this.theForm?.get('OID')?.setValue(this.formOID);
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
