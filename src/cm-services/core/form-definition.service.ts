@@ -11,8 +11,12 @@ import {
   DictFilter,
   DictLookupParameters,
   CoreService,
+  FocusCriteriaDefnCriteria,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   ExcludeGridFromListedResponseType,
   ExcludeList,
@@ -20,6 +24,7 @@ import {
   ResponseTypeObjectAPI,
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
+  validationMessage,
 } from 'src/cm-model/form-definition';
 
 @Injectable({
@@ -45,11 +50,16 @@ export class FormDefinitionService {
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
   updateReponseType$ = this.updateReponseType.asObservable();
+  public errorMessage: string = '';
+  public formNameRef: string = ''; //This variable hold form name
+  public validateSaveModal: BsModalRef;
+  public cancelSubscription;
 
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
-    public coreservice: CoreService
+    public coreservice: CoreService,
+    protected modalService: BsModalService
   ) {}
 
   /** Verifies the given Name is not already in use. Returns 1 if it is, 0 if not, in result object.
@@ -338,5 +348,153 @@ export class FormDefinitionService {
 
   triggerReponseTypeChange(responseType) {
     this.updateReponseType.next(responseType);
+  }
+
+  /**
+   * This method is used to handle form validation
+   * @param formReference - formdefinition form data
+   * @param draft - Draft mode status
+   * @returns true/false based on validation check
+   */
+  public validateSave(formReference, draft): Observable<boolean> {
+    const formData = formReference.getRawValue();
+    return new Observable<boolean>((observer) => {
+      if (!draft) {
+        /**'If in non-draft mode and a grid, check if grid has at least one member*/
+        if (this.validateGrid(formData)) {
+          this.modalWindow(this.errorMessage).subscribe((result) => {
+            observer.next(result);
+          });
+        } else if (this.validateComputed(formData)) {
+          this.modalWindow(this.errorMessage).subscribe((result) => {
+            observer.next(result);
+          });
+        }
+      }
+      if (this.validateFormRename(formData)) {
+        this.modalWindow(this.errorMessage).subscribe((result) => {
+          observer.next(result);
+        });
+      } else {
+        observer.next(true);
+      }
+      observer.complete();
+    });
+  }
+
+  /**
+   * This method is used to validate all grid related functionality while saving a form.
+   * @param formData  formdefinition form data
+   * @returns true/false based on validtity
+   */
+  public validateFormRename(formData) {
+    if (this.formNameRef !== formData?.name && formData?.OID !== '') {
+      let deactivated =
+        this.formNameRef?.includes('@') && !formData?.name?.includes('@')
+          ? ' and activated.'
+          : !this.formNameRef?.includes('@') && formData?.name?.includes('@')
+          ? ' and deactivated.'
+          : '.';
+      this.errorMessage =
+        'The definition will be renamed from ' +
+        this.formNameRef?.toUpperCase() +
+        ' to ' +
+        formData?.name?.toUpperCase() +
+        deactivated;
+      return true;
+    }
+    return false;
+  }
+  /**
+   * This method is used to validate all grid related functionality while saving a form.
+   * @param formData  formdefinition form data
+   * @returns true/false based on validtity
+   */
+  public validateGrid(formData) {
+    const gridList = this.getDataBasedOnResponseType(formData, 'GRID');
+    if (gridList.length) {
+      let msAllGridMsg: string = '';
+      gridList.forEach((data) => {
+        const counter = formData?.fieldsTab?.filter((row) => row?.MemberOf?.OID === data.FieldID);
+        if (!counter.length) {
+          msAllGridMsg += data.Criteria + '\n <br/>';
+        }
+      });
+      if (msAllGridMsg !== '') {
+        this.errorMessage = validationMessage?.No_Child_Grid_Error + msAllGridMsg;
+        return true;
+      }
+    }
+    return false;
+  }
+  /**
+   * This method is used to validate all computed repose type related functionality while saving a form.
+   * @param formData  formdefinition form data
+   * @returns true/false based on validtity
+   */
+  public validateComputed(formData) {
+    const gridList = this.getDataBasedOnResponseType(formData, 'COMPUTED');
+    if (gridList.length) {
+      /**'First check if this is a new calc field.  If so, no need to check further.**/
+      const newField = gridList?.filter((data) => data.LocationToStore === '');
+      if (newField.length) {
+        this.errorMessage = validationMessage.Computed_Warning;
+        return true;
+      }
+    }
+    return false;
+  }
+  /**
+   * This method will filter data based on response type
+   * @param formData formdefinition form data
+   * @param resType Response type
+   * @returns Filtered list based on response type
+   */
+  private getDataBasedOnResponseType(formData, resType) {
+    const list: Array<FocusCriteriaDefnCriteria> = formData?.fieldsTab?.filter(
+      (row: FocusCriteriaDefnCriteria) => row?.ResponseValidation?.Name === resType
+    );
+    return list;
+  }
+
+  public modalWindow(ErrorMessage: String = 'Error!', isCancelRequired: boolean = true): Observable<boolean> {
+    const message = ErrorMessage;
+    const modalOptions = this.modalWindowConfig(message, isCancelRequired);
+    modalOptions.ignoreBackdropClick = true;
+    this.validateSaveModal = this.modalService?.show(MessageComponent, modalOptions);
+    const resultSubject = new Subject<boolean>();
+    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+      if (this.validateSaveModal) {
+        this.validateSaveModal?.hide();
+        if (this.cancelSubscription) {
+          this.cancelSubscription?.unsubscribe();
+        }
+        if (this.validateSaveModal?.content?.value === 'OK') {
+          resultSubject.next(true);
+        } else {
+          resultSubject.next(false);
+        }
+        resultSubject.complete();
+      }
+    });
+
+    return resultSubject.asObservable();
+  }
+  private modalWindowConfig(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        cancelbuttontext: canButton ? 'Cancel' : 'OK',
+        cancelstyle: 'btn-primary',
+        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+      },
+      'message-dialog'
+    );
+  }
+
+  public clearFormName() {
+    this.formNameRef = '';
   }
 }

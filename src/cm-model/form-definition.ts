@@ -438,3 +438,16 @@ export interface ResponseTypeObject {
   index: string;
   responseType: string;
 }
+export const validationMessage = {
+  No_Child_Grid_Error:
+    'The following grids have no members. You must add a member or delete the grid.' +
+    '\n <br/>' +
+    'Corrective action must be taken before the definition can be saved.' +
+    '\n <br/> \n <br/>',
+  Computed_Warning:
+    'One or more calculated fields has been added or modified.' +
+    '\n <br/>' +
+    'Re-process calculated fields for this definition?' +
+    '\n <br/>' +
+    'The definition cannot be modified until the processing is complete.',
+};

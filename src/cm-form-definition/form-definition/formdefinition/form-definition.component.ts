@@ -230,6 +230,11 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
+    if (this.formDefinitionService?.formNameRef === '') {
+      this.formDefinitionService.formNameRef = this.openService?.userSelectedValue
+        ? this.openService?.userSelectedValue
+        : this.name;
+    }
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -284,17 +289,47 @@ export class FormDefinitionComponent
        * Save and continue/Close Logic
        */
       /** Build data for save method */
+
       if (this.isDuplicateName) {
         return;
       }
-      this.theData = {
-        OID: this.formOID,
-        Name: this.theForm?.getRawValue()?.name,
-        Criteria: this.theForm?.getRawValue()?.fieldsTab,
-        QualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
-      };
-      this.afterSuccessfulSave();
-      this.AccessLogSaved = true;
+      /** If  form is not in draft mode*/
+      if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue())) {
+        this.formDefinitionService.modalWindow(this.formDefinitionService?.errorMessage, true).subscribe((response) => {
+          if (!response) {
+            console.log('Rename and Save');
+            this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
+            this.formDefinitionService
+              .modalWindow('Definition will be saved but will not be renamed.', false)
+              .subscribe(() => {
+                console.log('Continue save');
+              });
+          }
+        });
+      }
+
+      if (!this.draft) {
+        if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
+          this.formDefinitionService.modalWindow(this.formDefinitionService?.errorMessage, false).subscribe(() => {
+            return;
+          });
+        }
+
+        if (this.formDefinitionService.validateComputed(this.theForm?.getRawValue())) {
+          this.formDefinitionService
+            .modalWindow(this.formDefinitionService?.errorMessage, true)
+            .subscribe((response) => {
+              let userClick = 'User Clicked Cancel !';
+              if (response) {
+                userClick = 'User Clicked Ok !';
+              }
+              console.log(userClick);
+            });
+        }
+      }
+
+      // this.afterSuccessfulSave();
+      // this.AccessLogSaved = true;
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
     }
