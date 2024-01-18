@@ -7,19 +7,18 @@
     spellcheck="false"
     class="min-w-100-percent"
   >
-    <div class="row form-row row pe-0 ps-0 m-0 pt-0 grid-table">
+    <div class="row form-row pe-0 ps-0 m-0 grid-table">
       <div class="col multiline-table-header p-0 pt-0">
         <div class="form-row row p-0">
-          <div class="col grid-header ms-3 py-1">Name</div>
-          <div class="col-2 grid-header py-1">Relationship</div>
-          <div class="col-2 grid-header py-1">Home Phone</div>
-          <div class="col-2 grid-header py-1">Work Phone</div>
+          <div class="col grid-header ms-3 py-1"><label class="py-0 my-0 ps-3">Name</label></div>
+          <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">Relationship</label></div>
+          <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">Home Phone</label></div>
+          <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">Work Phone</label></div>
           <div class="col-auto grid-header py-1 custom-w-32-px"></div>
         </div>
       </div>
 
       <div
-        class="over-flow-y-auto over-flow-x-hidden bg-none"
         [ngClass]="
           setClasses(
             isContactsTabBtnClicked,
@@ -30,7 +29,7 @@
           )
         "
         formArrayName="Contacts"
-        class="border-view"
+        class="border-view over-flow-y-auto over-flow-x-hidden bg-none"
       >
         <div
           *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
