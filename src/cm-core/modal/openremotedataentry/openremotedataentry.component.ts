@@ -352,19 +352,6 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('');
   }
-  /** accessing cm-text element to detect any value is present in input field. such that to enable the select field to choose type of focus definition */
-  cmTextInputVal() {
-    this.cmTextCleared();
-  }
-  cmTextCleared() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.theForm.get('rdeName').value.trim().length > 0
-      ? (this.disableFocusDefnTypeList = false)
-      : ((this.disableFocusDefnTypeList = true),
-        this.theForm.patchValue({
-          focusDefnType: null,
-        }));
-  }
   selectFocusDefnType() {
     if (this.theForm.get('rdeName').value.trim().length === 0 && this.disableFocusDefnTypeList === true) {
       const ModalRequired: Object = {

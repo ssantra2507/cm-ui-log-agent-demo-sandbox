@@ -58,8 +58,6 @@
                 maxlength="35"
                 [showMaxLengthError]="false"
                 ngDefaultControl
-                (input)="cmFunction?.FunctionCode === 'FD' ? cmTextInputVal() : false"
-                (cleared)="cmFunction?.FunctionCode === 'FD' ? cmTextCleared() : false"
               ></cm-text>
               <span
                 *ngIf="(addRemoteDataEntryButton || functionCodeFocusDefinition) && theForm.controls.rdeName.errors"
@@ -105,26 +103,6 @@
             >
               <i class="fa fa-plus fa-sm info-btn-alignment"></i>
             </button>
-            <div
-              class="typeOfFocusDefinition_style"
-              id="fdTypeSelect"
-              *ngIf="cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition"
-            >
-              <div class="mx-2 mt-2 fw-bold">Type:</div>
-              <ng-select
-                id="fdTypeList"
-                class="cm-select"
-                [items]="fdList"
-                [searchable]="no"
-                placeholder="Select Focus Definition Type"
-                bindLabel="type"
-                bindValue="FocusDefnType"
-                formControlName="focusDefnType"
-                (click)="selectFocusDefnType()"
-                [readonly]="disableFocusDefnTypeList"
-              >
-              </ng-select>
-            </div>
           </div>
         </div>
       </div>

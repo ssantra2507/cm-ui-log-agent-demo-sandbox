@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 
 @Component({
   selector: 'cm-app-buttons',
@@ -6,6 +6,7 @@ import { Component } from '@angular/core';
   styleUrls: ['./buttons.component.scss'],
 })
 export class ButtonsTabComponent {
+  @Input() Formtypevalue : boolean = false;
   onCancel() {}
   onSaveCont() {}
   onSaveClose() {}

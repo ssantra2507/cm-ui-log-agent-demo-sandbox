@@ -38,8 +38,8 @@
               class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
             >
               <div id="readBInfo" *ngIf="!isEditBInfo">
-                <div class="col-lg-12 p-relative row">
-                  <div class="col-9 row">
+                <div class="col-lg-14 p-relative row">
+                  <div class="col-9 row flex-grow">
                     <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
                       {{ name }}
                     </div>
@@ -130,25 +130,22 @@
                           #formType
                           *ngIf="functionCode !== 'ESD'"
                           id="formType"
+                          [ngClass]= "{'formtypeclass': isEdit}"
                           appendTo="body"
                           class="formType"
                           name="focusDefnType"
                           optionValue="type"
                           optionLabel="type"
                           [options]="fdList"
-                          [placeholder]="this.typeDisplay"
+                          [placeholder]="this.deftype ? this.deftype : 'Select Focus Definition Type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
-                          [disabled]="isEdit"
                           [readonly]="disableFocusDefnTypeList || isEdit || isDuplicateName ? true : false"
                           (click)="getFocusDefinitionType()"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
                       </div>
-                      <span
-                        class="text-invalid position-absolute"
-                        *ngIf="functionCode !== 'ESD' && typeDisplay === 'Select Focus Definition Type'"
-                      >
+                      <span class="text-invalid position-absolute" *ngIf="functionCode !== 'ESD' && deftype === null">
                         {{ validationError(theForm?.get('focusDefnType')) }}
                       </span>
                     </div>
@@ -228,7 +225,7 @@
                             !(functionCode === 'ESD' || functionCode === 'ESDI') &&
                             (theForm?.controls?.name?.value === '' ||
                               !theForm?.controls?.name?.valid ||
-                              isDuplicateName)
+                              isDuplicateName || theForm?.controls?.focusDefnType?.value === '')
                           "
                           type="button"
                         >
@@ -650,6 +647,6 @@
     </div>
   </div>
   <div class="button-wrapper">
-    <cm-app-buttons></cm-app-buttons>
+    <cm-app-buttons [Formtypevalue]=" theForm?.controls?.focusDefnType?.value === ''&& functionCode !== 'ESD' ? true : false"></cm-app-buttons>
   </div>
 </form>

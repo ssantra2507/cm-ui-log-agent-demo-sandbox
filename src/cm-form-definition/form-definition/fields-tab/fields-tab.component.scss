@@ -592,3 +592,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .formType .p-dropdown {
   padding: symplr-tools.get-spacing('xxs');
 }
+.formtypeclass .p-dropdown
+{
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+}
