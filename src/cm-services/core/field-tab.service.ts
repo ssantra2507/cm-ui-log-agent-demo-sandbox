@@ -169,7 +169,8 @@ export class FieldTabService {
     definitionGridData,
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
-    rdeFormMandatoryFields?
+    rdeFormMandatoryFields?,
+    fieldsTab?
   ) {
     return [
       {
@@ -189,7 +190,7 @@ export class FieldTabService {
         text: 'Customize row',
         icon: 'pi si-edit',
         key: 'Customize',
-        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
+        disabled: fieldsTab?.status === 'INVALID' ? true : false,
       },
       {
         text: 'Delete row',

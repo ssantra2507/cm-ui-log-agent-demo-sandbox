@@ -691,7 +691,8 @@ export class FieldsTabComponent
       definitionGridData,
       this.isInquiryMode,
       this.isRDE,
-      this.rdeFormMandatoryFields
+      this.rdeFormMandatoryFields,
+      this.fieldsTab
     );
     this.cdRef?.detectChanges();
   }
@@ -1048,9 +1049,7 @@ export class FieldsTabComponent
   }
 
   toggleContext($event, index, definitionGridData) {
-    if (this.fieldsTab?.status === 'VALID') {
-      this.handleRowEdit($event, index, 'menu');
-    }
+    this.handleRowEdit($event, index, 'menu');
     definitionGridData?.get('contextVisible')?.setValue(!definitionGridData?.get('contextVisible')?.value);
   }
 
