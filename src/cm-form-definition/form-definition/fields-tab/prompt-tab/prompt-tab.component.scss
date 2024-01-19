@@ -32,6 +32,12 @@ td {
   font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
+.lbl-check {
+  font-size: 0.875rem;
+  font-weight: 400;
+  vertical-align: bottom;
+  color: $table-contest-reponse-color !important;
+}
 .mb-m4 {
   margin-bottom: -0.25rem; //to make the checkbox bottom
 }

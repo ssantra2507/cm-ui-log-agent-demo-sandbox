@@ -23,7 +23,6 @@ import {
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
-  ExcludeGridFromListedResponseType,
   ResponseTypeObject,
   ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
