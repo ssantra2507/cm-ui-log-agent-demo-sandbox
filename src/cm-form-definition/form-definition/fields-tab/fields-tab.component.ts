@@ -691,7 +691,8 @@ export class FieldsTabComponent
       definitionGridData,
       this.isInquiryMode,
       this.isRDE,
-      this.rdeFormMandatoryFields
+      this.rdeFormMandatoryFields,
+      this.fieldsTab
     );
     this.cdRef?.detectChanges();
   }
@@ -856,9 +857,6 @@ export class FieldsTabComponent
       !excludeFromNew
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData, true);
-    }
-    if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
-      selectedRowData?.get('Active')?.enable();
     }
 
     this.responseObj = {} as ResponseTypeObject;
@@ -1048,9 +1046,7 @@ export class FieldsTabComponent
   }
 
   toggleContext($event, index, definitionGridData) {
-    if (this.fieldsTab?.status === 'VALID') {
-      this.handleRowEdit($event, index, 'menu');
-    }
+    this.handleRowEdit($event, index, 'menu');
     definitionGridData?.get('contextVisible')?.setValue(!definitionGridData?.get('contextVisible')?.value);
   }
 
@@ -1146,7 +1142,7 @@ export class FieldsTabComponent
       } else if (selectedField.get('MemberOf')?.get('Name').value === '') {
         selectedField?.get('Active')?.enable();
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-          this.setActiveChekBoxStatus(selectedField, false, true, false);
+          this.setActiveChekBoxStatus(selectedField, selectedField?.get('Active')?.value, false, false);
         }
       } else {
         this.setFieldValue(selectedField, 'Active', true);
