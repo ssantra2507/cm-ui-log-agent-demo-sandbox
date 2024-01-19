@@ -350,11 +350,9 @@ export class FieldsTabComponent
 
               this.selectedField = [];
 
-              removeData?.unsubscribe();
               this.cdRef?.detectChanges();
-            } else {
-              removeData?.unsubscribe();
             }
+            removeData?.unsubscribe();
           }
         }
       });
