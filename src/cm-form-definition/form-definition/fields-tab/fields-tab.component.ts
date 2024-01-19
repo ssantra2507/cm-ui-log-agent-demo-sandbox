@@ -858,9 +858,6 @@ export class FieldsTabComponent
     ) {
       this.showResponseTypeChangeWarning(this.previousResponseType, selectedRowData, true);
     }
-    if (ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)) {
-      selectedRowData?.get('Active')?.enable();
-    }
 
     this.responseObj = {} as ResponseTypeObject;
     this.responseObj.index = rowIndex;
@@ -1145,7 +1142,7 @@ export class FieldsTabComponent
       } else if (selectedField.get('MemberOf')?.get('Name').value === '') {
         selectedField?.get('Active')?.enable();
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-          this.setActiveChekBoxStatus(selectedField, false, true, false);
+          this.setActiveChekBoxStatus(selectedField, selectedField?.get('Active')?.value, false, false);
         }
       } else {
         this.setFieldValue(selectedField, 'Active', true);
