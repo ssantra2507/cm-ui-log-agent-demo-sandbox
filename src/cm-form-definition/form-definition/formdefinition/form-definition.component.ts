@@ -98,7 +98,7 @@ export class FormDefinitionComponent
   public rdesaveOptionsData: {};
   public formsTabData: {};
   /**type will find the form type eg: encounter,patient */
-  public deftype: string;
+  public deftype: string = null;
   /**type will find the form type eg: encounter,patient */
   public type: string;
   public rulesTabData;
@@ -138,7 +138,6 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
-  public typeDisplay: string;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -230,6 +229,7 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
+    this.cmTextCleared();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -379,7 +379,6 @@ export class FormDefinitionComponent
               this.theForm.get('preview').setValue(response.Preview);
             }
             if (this.isEdit) {
-              this.typeDisplay = this.deftype;
               this.assignFields(false);
             }
             this.setBreadCrumbValues();
@@ -448,9 +447,6 @@ export class FormDefinitionComponent
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = this.isEditBInfo;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
-    if (this.isEdit) {
-      this.typeDisplay = this.deftype;
-    }
   }
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
@@ -467,7 +463,6 @@ export class FormDefinitionComponent
       this.isEdit = true;
     } else {
       this.isEdit = false;
-      this.typeDisplay = 'Select Focus Definition Type';
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
         OID: this.formOID,
