@@ -686,8 +686,8 @@ export class AuthenticationService {
     const namespace = this.Config?.DBServerNameSpace.toUpperCase();
     // Qualify Domain
     if (servername.includes('.MIDASNET.LOCAL')) {
-      // List of databases that should be treated like production
-      devEnv = namespace === 'DEV11-2' ? true : namespace === 'QA11-2' ? true : false;
+      // List of development databases (QA11-2x temporary for QA testing - will remove 'x' after QA completes validation)
+      devEnv = namespace === 'DEV11-2' ? true : namespace === 'QA11-2x' ? true : false;
     }
     return devEnv;
   }
