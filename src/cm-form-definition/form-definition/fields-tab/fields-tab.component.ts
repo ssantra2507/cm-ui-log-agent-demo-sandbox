@@ -352,6 +352,8 @@ export class FieldsTabComponent
 
               removeData?.unsubscribe();
               this.cdRef?.detectChanges();
+            } else {
+              removeData?.unsubscribe();
             }
           }
         }
