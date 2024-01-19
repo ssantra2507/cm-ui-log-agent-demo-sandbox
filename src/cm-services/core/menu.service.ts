@@ -188,24 +188,15 @@ export class MenuService {
     return megaMenuItems;
   }
 
-  /** securityFilterMenus - Runs full access menus up against user security to determine which functions should appear.
-   * @param isHeader - boolean - Defaults to false - To determine if this is the header - Affects what event to trigger
-   */
+  /** securityFilterMenus - Filters full access menus based on user security to determine which functions should appear. */
   public securityFilterMenus(): void {
-    this.loadMenuArrays();
+    // MegaMenu Array - Functions
+    this.megaMenuArray = this.cmFunctions.getMegaMenuNavigationMenu();
+    // MegaMenu Array - System Management
+    this.megaMenuSMArray = this.cmFunctions.getMegaMenuSMNavigationMenu();
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
     this.traverseCMFunctionForAccess(this.megaMenuSMArray);
-  }
-
-  /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
-   * @param isHeader - boolean - Defaults to false - To determine if this is the header - Affects what event to trigger
-   */
-  private loadMenuArrays(): void {
-    // MegaMenu
-    this.megaMenuArray = this.cmFunctions.getMegaMenuNavigationMenu();
-    // MegaMenu - System Management
-    this.megaMenuSMArray = this.cmFunctions.getMegaMenuSMNavigationMenu();
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
@@ -213,30 +204,23 @@ export class MenuService {
    */
   private traverseCMFunctionForAccess(jsonArray: CMFunction[]): void {
     for (let i = 0; i < jsonArray.length; i++) {
-      // Worklist authorization is not important here.
+      // If sub-menu exists, first traverse/filter sub-menu
+      //  Note: As of mega menu adoption, all functions will launch from sub-menus
+      if (jsonArray[i].SubMenus) {
+        this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
+        // If after traversing sub-menu the sub-menu is empty, remove parent
+        if (jsonArray[i].SubMenus.length === 0) {
+          delete jsonArray[i].SubMenus;
+        }
+      }
+      // If user does not have access to function...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(jsonArray[i].FunctionCode, true, false, false)
       ) {
-        // If a sub array has any data, do not remove the parent
-        if (jsonArray[i].SubMenus) {
-          this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
-          if (jsonArray[i].SubMenus.length === 0) {
-            delete jsonArray[i].SubMenus;
-          }
-        }
+        // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
         if (!jsonArray[i].SubMenus) {
-          // The user doesn't have access to the function code or any child function codes.
-          // Remove this entry from the array, subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
-        }
-      } else {
-        // If a user has access to a function code, check and see if that code has sub menus a process them as well.
-        if (jsonArray[i].SubMenus) {
-          this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
-          if (jsonArray[i].SubMenus.length === 0) {
-            delete jsonArray[i].SubMenus;
-          }
         }
       }
     }
