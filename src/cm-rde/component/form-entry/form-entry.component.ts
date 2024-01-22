@@ -215,6 +215,7 @@ export class FormEntryComponent
 
     this.unsubscribeFormStateParams$.next(true);
     this.unsubscribeFormStateParams$.complete();
+    this.rdeService?.eventFilterParams?.unsubscribe();
     super.ngOnDestroy();
   }
 
