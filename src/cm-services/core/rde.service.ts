@@ -110,7 +110,7 @@ export class RdeService {
     return this._isRdeAccessLoaded;
   }
   /** Event Parameter Filter Behaviour Subject */
-  private eventFilterParams = new BehaviorSubject(null);
+  public eventFilterParams = new BehaviorSubject(null);
   /** parameters definition */
   public siteParameters = {
     RDEAffectedIndividualHelp:
@@ -451,10 +451,5 @@ export class RdeService {
       filterName,
       filterParam,
     });
-  }
-  /**
-   * Get EventParameterFilter Observable*/
-  public getEventParamFilter() {
-    return this.eventFilterParams.asObservable();
   }
 }

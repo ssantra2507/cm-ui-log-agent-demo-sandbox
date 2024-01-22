@@ -90,7 +90,7 @@ export class FormlySelectComponent extends FormlyBaseComponent implements OnInit
       }, 1000);
     }
     /** Subscribe to Event Param Filer Observable and retrieve the filter and Filter Params */
-    this.rdeService.getEventParamFilter().subscribe((filterData) => {
+    this.rdeService?.eventFilterParams?.subscribe((filterData) => {
       if (filterData?.fieldId && filterData?.fieldId === this.fieldID) {
         this.filter = filterData?.filterName ?? null;
         this.filterParams = filterData?.filterParam ?? null;

@@ -132,6 +132,8 @@ export class FormEntryComponent
   /** Unsubscribe Form State Params  */
   private unsubscribeFormStateParams$: Subject<boolean> = new Subject();
 
+  private filterDataSet;
+
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
     this.unsubscribeFormStateParams$.next(true);
@@ -213,6 +215,7 @@ export class FormEntryComponent
 
     this.unsubscribeFormStateParams$.next(true);
     this.unsubscribeFormStateParams$.complete();
+    this.rdeService?.eventFilterParams?.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -382,10 +385,28 @@ export class FormEntryComponent
       if (!this.lockId) {
         this.lockId = response.LockID;
       }
+      this.filterDataSet = [];
       // The below code is applicable for a form which is of Risk Type and has the fields Event Type and Event Parameters
-      this.eventTypeField = response?.RootField?.Fields?.filter((elem) => elem?.Name === 'Event Type');
-      this.riskParamField = response?.RootField?.Fields?.filter((elem) => elem?.Name === 'Event Parameters')[0];
+      this.eventTypeField = this.getDataBasedOnData(response?.RootField?.Fields, 'Event Type');
+      this.filterDataSet = [];
+      this.riskParamField = this.getDataBasedOnData(response?.RootField?.Fields, 'Event Parameters')[0];
     });
+  }
+
+  private getDataBasedOnData(data, filedName) {
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < data?.length; i++) {
+      if (data[i]?.Name === filedName) {
+        this.filterDataSet?.push(data[i]);
+        break;
+      } else {
+        if (data[i]?.Fields?.length && this.filterDataSet?.length === 0) {
+          this.getDataBasedOnData(data[i]?.Fields, filedName);
+        }
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.filterDataSet;
   }
 
   /** called from UI to post a RDE save */
