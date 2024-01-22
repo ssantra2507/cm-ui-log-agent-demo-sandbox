@@ -132,6 +132,9 @@ export class FormEntryComponent
   /** Unsubscribe Form State Params  */
   private unsubscribeFormStateParams$: Subject<boolean> = new Subject();
 
+  private eventTypeSet;
+  private EventParamsSet;
+
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
     this.unsubscribeFormStateParams$.next(true);
@@ -382,10 +385,44 @@ export class FormEntryComponent
       if (!this.lockId) {
         this.lockId = response.LockID;
       }
+      this.eventTypeSet = [];
+      this.EventParamsSet = [];
       // The below code is applicable for a form which is of Risk Type and has the fields Event Type and Event Parameters
-      this.eventTypeField = response?.RootField?.Fields?.filter((elem) => elem?.Name === 'Event Type');
-      this.riskParamField = response?.RootField?.Fields?.filter((elem) => elem?.Name === 'Event Parameters')[0];
+      this.eventTypeField = this.getEventTypeData(response?.RootField?.Fields);
+      this.riskParamField = this.getEventParamData(response?.RootField?.Fields);
     });
+  }
+
+  private getEventTypeData(data) {
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < data?.length; i++) {
+      if (data[i]?.Name === 'Event Type') {
+        this.eventTypeSet?.push(data[i]);
+        break;
+      } else {
+        if (data[i]?.Fields?.length && this.eventTypeSet?.length === 0) {
+          this.getEventTypeData(data[i]?.Fields);
+        }
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.eventTypeSet;
+  }
+
+  private getEventParamData(data) {
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < data?.length; i++) {
+      if (data[i]?.Name === 'Event Parameters') {
+        this.EventParamsSet?.push(data[i]);
+        break;
+      } else {
+        if (data[i]?.Fields?.length && this.EventParamsSet?.length === 0) {
+          this.getEventParamData(data[i]?.Fields);
+        }
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.EventParamsSet[0];
   }
 
   /** called from UI to post a RDE save */
