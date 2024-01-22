@@ -363,7 +363,7 @@
                   >
                     <sympl-tab name="Fields">
                       <cm-app-fields-tab
-                        [theModel]="fieldsTabData"
+                        *ngIf="fieldsTabData?.length > 0"
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"

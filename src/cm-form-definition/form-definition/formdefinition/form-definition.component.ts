@@ -94,7 +94,7 @@ export class FormDefinitionComponent
   public isEdit: boolean;
   /** isEditBInfo to check the for is edit mode or create mode */
   public isEditBInfo: boolean = false;
-  public fieldsTabData;
+  public fieldsTabData = [];
   public rdesaveOptionsData: {};
   public formsTabData: {};
   /**type will find the form type eg: encounter,patient */
@@ -343,10 +343,8 @@ export class FormDefinitionComponent
                 ? response?.Type
                 : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             this.theForm.get('focusDefnType').setValue(this.deftype);
-
             this.type = response.Type;
             this.rulesTabData = response?.Rules;
-
             if (!storedData) {
               this.theForm.get('name').setValue(response?.Name);
               this.name = response?.Name;
@@ -378,6 +376,7 @@ export class FormDefinitionComponent
               this.preview = response.Preview;
               this.theForm.get('preview').setValue(response.Preview);
             }
+            this.saveDataToSessionStorage();
             if (this.isEdit) {
               this.assignFields(false);
             }
@@ -705,6 +704,7 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
+      Criteria: this.fieldsTabData,
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
