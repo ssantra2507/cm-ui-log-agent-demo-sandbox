@@ -882,7 +882,7 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.theForm.get('name').value.trim().length > 0
+    this.theForm.get('name').value.trim().length > 0 || !this.disableFocusDefnTypeList
       ? (this.disableFocusDefnTypeList = false)
       : (this.disableFocusDefnTypeList = true);
   }
