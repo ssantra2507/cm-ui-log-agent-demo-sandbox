@@ -30,7 +30,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { delay, of, take } from 'rxjs';
+import { delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
@@ -326,34 +326,28 @@ export class FieldsTabComponent
       const modalOptions = this.modelWindow(message, true);
 
       modalOptions.ignoreBackdropClick = true;
-      this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      let removeData = this.modalService?.onHide.subscribe(() => {
-        if (this.responseTypeChangeModelRef) {
-          this.responseTypeChangeModelRef?.hide();
-          if (this.responseTypeChangeModelRef?.content?.formsaved) {
-            if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-              if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
-                this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
-              } else {
-                this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
-              }
-              this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-              this.fieldsTab?.removeAt(rowIndex);
-              if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
-                const removeMemberOFIndex = this.memberoFList?.findIndex(
-                  (row) => row === selectedRowData?.get('Criteria')?.value
-                );
-                this.memberoFList.splice(removeMemberOFIndex, 1);
-              }
-              this.rowSelected(true);
-
-              this.selectedField = [];
-
-              this.cdRef?.detectChanges();
-            }
-            removeData?.unsubscribe();
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+          if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
+            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
+          } else {
+            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
           }
+          this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+          this.fieldsTab?.removeAt(rowIndex);
+          if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
+            const removeMemberOFIndex = this.memberoFList?.findIndex(
+              (row) => row === selectedRowData?.get('Criteria')?.value
+            );
+            this.memberoFList.splice(removeMemberOFIndex, 1);
+          }
+          this.rowSelected(true);
+
+          this.selectedField = [];
+
+          this.cdRef?.detectChanges();
         }
       });
     } else {
@@ -429,22 +423,17 @@ export class FieldsTabComponent
         warningMessages?.warningStart + selectedField?.get('Criteria')?.value + warningMessages?.activeChangeWarning;
       const modalOptions = this.modelWindow(message, true);
       modalOptions.ignoreBackdropClick = true;
-      this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-      this.subSink.sink = this.modalService?.onHide?.pipe(take(1)).subscribe(() => {
-        if (this.responseTypeChangeModelRef) {
-          this.responseTypeChangeModelRef?.hide();
-          if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.setActiveChekBoxStatus(selectedField, false, false, false);
-          } else {
-            selectedField?.get('Active')?.setValue(true);
-          }
+      let removeSubscribe = this.modalService?.onHide?.subscribe(() => {
+        if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeSubscribe)) {
+          this.setActiveChekBoxStatus(selectedField, false, false, false);
+        } else {
+          selectedField?.get('Active')?.setValue(true);
         }
       });
-    } else if (selectedField?.value?.Active === true) {
-      if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-        this.setActiveChekBoxStatus(selectedField, true, false, false);
-      }
+    } else {
+      this.setActiveChekBoxStatus(selectedField, true, false, false);
     }
   }
   /**
@@ -876,39 +865,28 @@ export class FieldsTabComponent
     const modalOptions = this.modelWindow(message, true);
 
     modalOptions.ignoreBackdropClick = true;
-    this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+    const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
-    const responseTypeSubscribe = this.modalService?.onHide.subscribe(() => {
-      if (this.responseTypeChangeModelRef) {
-        this.responseTypeChangeModelRef?.hide();
-        if (this.responseTypeChangeModelRef?.content?.formsaved) {
-          if (this.responseTypeChangeModelRef?.content?.value === 'OK') {
-            this.setActiveChekBoxStatus(
-              selectedRowData,
-              selectedRowData?.get('Active').value,
-              responseTypeChange,
-              false
-            );
-            this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-            if (
-              this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-              selectedRowData?.value?.SystemField
-            ) {
-              selectedRowData?.get('Mandatory')?.disable();
-            } else {
-              selectedRowData?.get('Mandatory')?.enable();
-            }
-            responseTypeSubscribe.unsubscribe();
-          } else {
-            const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
-            memberOfData?.forEach((data) => {
-              if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
-                data.ResponseValidation.Name = previousResponseType;
-                selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
-              }
-            });
-          }
+    let removeSubscribe = this.modalService?.onHide?.subscribe(() => {
+      if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeSubscribe)) {
+        this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active').value, responseTypeChange, false);
+        this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+        if (
+          this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
+          selectedRowData?.value?.SystemField
+        ) {
+          selectedRowData?.get('Mandatory')?.disable();
+        } else {
+          selectedRowData?.get('Mandatory')?.enable();
         }
+      } else {
+        const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+        memberOfData?.forEach((data) => {
+          if (data?.Criteria === selectedRowData?.get('Criteria')?.value) {
+            data.ResponseValidation.Name = previousResponseType;
+            selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue(previousResponseType);
+          }
+        });
       }
     });
   }
@@ -1300,5 +1278,19 @@ export class FieldsTabComponent
 
   public rowTrackBy(index, row) {
     return row?.value?.FieldID as number;
+  }
+  public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
+    let modelresponce: boolean = false;
+
+    if (responseTypeSubscribe) {
+      responseTypeSubscribe?.hide();
+      if (responseTypeSubscribe?.content?.value === 'OK') {
+        modelresponce = true;
+      } else {
+        modelresponce = false;
+      }
+    }
+    subscribe.unsubscribe();
+    return modelresponce;
   }
 }
