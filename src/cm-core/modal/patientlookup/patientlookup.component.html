@@ -382,15 +382,14 @@
           <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
         </div>
       </div>
-      <div class="addPatientBtn">
-        <sympl-icon-button
-          icon="si-plus m-1"
-          size="sm"
-          text="Add Patient"
-          [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
-          (click)="openPatientRegistration(true)"
-        ></sympl-icon-button>
-      </div>
+      <sympl-icon-button
+        icon="si-plus"
+        size="sm"
+        text="Add Patient"
+        class="addPatientBtn table-header-patient-plus-button"
+        [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
+        (click)="openPatientRegistration(true)"
+      ></sympl-icon-button>
       <p-table
         [hidden]="!results.Patients || enteringPatientOID"
         [value]="results.Patients"
@@ -523,7 +522,11 @@
       >
         Select a Patient to View Encounter Data
       </div>
-      <div class="m-auto unhappy-text text-center" [hidden]="isNoEncountersMessageShown">
+      <div
+        class="m-auto unhappy-text text-center"
+        [style.Height.px]="encounterTableHeight + 10"
+        [hidden]="isNoEncountersMessageShown"
+      >
         <div *ngIf="isEncounterLoaded" class="m-auto unhappy-text text-center" [ngClass]="getSearchStatusClass()">
           Data loading, please wait...
         </div>
