@@ -284,56 +284,74 @@ export class FormDefinitionComponent
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
     if (this.theForm?.valid && !this.isLoading) {
-      /**
-       * Build Save form
-       * Save and continue/Close Logic
-       */
-      /** Build data for save method */
-
       if (this.isDuplicateName) {
         return;
       }
       /** If  form is not in draft mode*/
       if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue())) {
-        this.formDefinitionService.modalWindow(this.formDefinitionService?.errorMessage, true).subscribe((response) => {
-          if (!response) {
-            console.log('Rename and Save');
-            this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
-            this.formDefinitionService
-              .modalWindow('Definition will be saved but will not be renamed.', false)
-              .subscribe(() => {
-                console.log('Continue save');
-              });
-          }
-        });
-      }
-
-      if (!this.draft) {
-        if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
-          this.formDefinitionService.modalWindow(this.formDefinitionService?.errorMessage, false).subscribe(() => {
-            return;
+        this.formDefinitionService
+          .userResponseModal(this.formDefinitionService?.errorMessage, true)
+          .subscribe((response) => {
+            if (!response) {
+              console.log('Change in name, But user click on cancel, so form save with old name');
+              this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
+              this.formDefinitionService
+                .userResponseModal('Definition will be saved but will not be renamed.', false)
+                .subscribe(() => {
+                  this.validateGrid();
+                });
+            } else {
+              console.log('Change in name, form save with new name');
+              this.validateGrid();
+            }
           });
-        }
-
-        if (this.formDefinitionService.validateComputed(this.theForm?.getRawValue())) {
-          this.formDefinitionService
-            .modalWindow(this.formDefinitionService?.errorMessage, true)
-            .subscribe((response) => {
-              let userClick = 'User Clicked Cancel !';
-              if (response) {
-                userClick = 'User Clicked Ok !';
-              }
-              console.log(userClick);
-            });
-        }
+      } else {
+        console.log('No change in name, check for next condition');
+        this.validateGrid();
       }
-
-      // this.afterSuccessfulSave();
-      // this.AccessLogSaved = true;
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
     }
   }
+
+  private validateGrid() {
+    if (!this.draft) {
+      if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
+        this.formDefinitionService
+          .userResponseModal(this.formDefinitionService?.errorMessage, false)
+          .subscribe((response) => {
+            console.log('Stop Save if any empty grid even for any response', response);
+          });
+      } else {
+        console.log('NO empty grid so continue to next check');
+        this.validateComputed();
+      }
+    } else {
+      this.saveDefinition();
+    }
+  }
+  private validateComputed() {
+    if (this.formDefinitionService.validateComputed(this.theForm?.getRawValue())) {
+      this.formDefinitionService
+        .userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .subscribe((response) => {
+          if (!response) {
+            console.log('user clicked on cancel but continue to save');
+            this.saveDefinition();
+          } else {
+            console.log('user clicked on ok and continue to save');
+            this.saveDefinition();
+          }
+        });
+    } else {
+      this.saveDefinition();
+    }
+  }
+  private saveDefinition() {
+    this.afterSuccessfulSave();
+    this.AccessLogSaved = true;
+  }
+
   onFormNameChange() {
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
