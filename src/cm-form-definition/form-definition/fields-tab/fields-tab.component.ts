@@ -23,6 +23,7 @@ import {
   MemberOfTypes,
   ResponseTypeObject,
   ConditionalMemberOfTypes,
+  CriteriaDefn,
 } from 'src/cm-model/form-definition';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
@@ -61,7 +62,7 @@ export class FieldsTabComponent
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
   protected selectedField;
-  protected fieldsData = new Array();
+  protected fieldsData = new Set<CriteriaDefn>();
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
@@ -119,7 +120,7 @@ export class FieldsTabComponent
 
   ngOnInit(): void {
     this.getFieldsData();
-    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
+    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.size) {
       this.addNewRow(0, true);
     }
 
@@ -158,7 +159,7 @@ export class FieldsTabComponent
   getFieldsData() {
     const openItems = this.openitemsService?.getItemList()?.filter((item) => item.isHidden === false);
     const storedData: FocusCriteriaDefn = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
-    this.fieldsData = storedData?.Criteria;
+    this.fieldsData = new Set(storedData?.Criteria);
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
 
     this.isRDE = this.isRDEForm();
@@ -547,11 +548,11 @@ export class FieldsTabComponent
   checkValidTab() {
     this.type = '';
     if (this.selectedField?.value?.MemberOf?.Name) {
-      this.fieldsData?.map((value) => {
+      for (let value of this.fieldsData) {
         if (value.Criteria === this.selectedField?.value?.MemberOf?.Name) {
           this.type = value?.ResponseValidation?.Name;
         }
-      });
+      }
     }
   }
 
@@ -832,7 +833,7 @@ export class FieldsTabComponent
         'ExcludeFromNew'
       ) &&
       this.fieldsTab?.get('LocationToStore')?.value === undefined &&
-      this.fieldsData.length === 0
+      this.fieldsData.size === 0
     ) {
       excludeFromNew = true;
       const message =
@@ -1050,7 +1051,8 @@ export class FieldsTabComponent
 
   private populateData() {
     this.fieldsTab.controls = [];
-    this.fieldsData?.forEach((data, index) => {
+    const fieldArray = [...this.fieldsData];
+    fieldArray?.forEach((data, index) => {
       this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);

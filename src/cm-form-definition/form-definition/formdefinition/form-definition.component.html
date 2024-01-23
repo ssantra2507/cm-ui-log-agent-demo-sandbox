@@ -131,7 +131,7 @@
                           #formType
                           *ngIf="functionCode !== 'ESD'"
                           id="formType"
-                          [ngClass]= "{'formtypeclass': isEdit}"
+                          [ngClass]="{ formtypeclass: isEdit }"
                           appendTo="body"
                           class="formType"
                           name="focusDefnType"
@@ -226,7 +226,8 @@
                             !(functionCode === 'ESD' || functionCode === 'ESDI') &&
                             (theForm?.controls?.name?.value === '' ||
                               !theForm?.controls?.name?.valid ||
-                              isDuplicateName || theForm?.controls?.focusDefnType?.value === '')
+                              isDuplicateName ||
+                              theForm?.controls?.focusDefnType?.value === '')
                           "
                           type="button"
                         >
@@ -363,7 +364,7 @@
                   >
                     <sympl-tab name="Fields">
                       <cm-app-fields-tab
-                        *ngIf="fieldsTabData?.length > 0"
+                        *ngIf="formOID === 0 || fieldsTabData?.length > 0"
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
@@ -648,6 +649,8 @@
     </div>
   </div>
   <div class="button-wrapper">
-    <cm-app-buttons [Formtypevalue]=" theForm?.controls?.focusDefnType?.value === ''&& functionCode !== 'ESD' ? true : false"></cm-app-buttons>
+    <cm-app-buttons
+      [Formtypevalue]="theForm?.controls?.focusDefnType?.value === '' && functionCode !== 'ESD' ? true : false"
+    ></cm-app-buttons>
   </div>
 </form>
