@@ -451,13 +451,13 @@ export class FieldsTabComponent
    * @param fieldName - Specific field name
    * @param value - Field value
    */
-  private setFieldValue(selectedField, fieldName, value) {
-    if (fieldName === 'Active' && value === false) {
+  private setFieldValue(selectedField, selectedFieldName, selectedValue) {
+    if (selectedFieldName === 'Active' && selectedValue === false) {
       selectedField?.get('Active')?.disable();
-    } else if (fieldName === 'Active' && value === true) {
+    } else if (selectedFieldName === 'Active' && selectedValue === true) {
       selectedField?.get('Active')?.enable();
     }
-    selectedField?.get(fieldName)?.setValue(value);
+    selectedField?.get(selectedFieldName)?.setValue(selectedValue);
   }
   /**
    * This method is used to check whether the member of the field is disabled or not
