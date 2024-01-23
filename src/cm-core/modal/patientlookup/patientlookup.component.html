@@ -382,14 +382,15 @@
           <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
         </div>
       </div>
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-patient-plus-button"
-        tooltip="Add Patient"
-        [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
-        (click)="openPatientRegistration(true)"
-      >
-        <i class="fa fa-plus"></i>
-      </button>
+      <div class="addPatientBtn">
+        <sympl-icon-button
+          icon="si-plus m-1"
+          size="sm"
+          text="Add Patient"
+          [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
+          (click)="openPatientRegistration(true)"
+        ></sympl-icon-button>
+      </div>
       <p-table
         [hidden]="!results.Patients || enteringPatientOID"
         [value]="results.Patients"
@@ -493,22 +494,26 @@
     <!-- Encounter Label -->
     <div
       *ngIf="!this.blockEncDisForPat"
-      class="row m-1 ms-2 mt-3 min-h-15-px EncLabel"
+      class="row mt-3 min-h-15-px EncLabel"
+      style="align-items: end"
       [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
     >
-      <span [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
-        {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
-        {{ selectedPatient?.Name.replace(',', ', ') }}
-      </span>
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-encounter-plus-button"
-        tooltip="Add Encounter"
-        [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
-        (click)="openNewEncounter()"
-        [disabled]="opening"
-      >
-        <i class="fa fa-plus"></i>
-      </button>
+      <div class="col-6">
+        <span class="pl-2" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+          {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
+          {{ selectedPatient?.Name.replace(',', ', ') }}
+        </span>
+      </div>
+      <div class="col-6 addPatientBtn">
+        <sympl-icon-button
+          icon="si-plus"
+          size="sm"
+          text="Add Encounter"
+          [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
+          (click)="openNewEncounter()"
+          [disabled]="opening"
+        ></sympl-icon-button>
+      </div>
     </div>
     <!-- Encounter Table -->
     <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
