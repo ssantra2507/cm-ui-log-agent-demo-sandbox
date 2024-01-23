@@ -287,33 +287,46 @@ export class FormDefinitionComponent
       if (this.isDuplicateName) {
         return;
       }
-      /** If  form is not in draft mode*/
-      if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue())) {
+      // If user check or unchecked any active checkbox
+      if (this.formDefinitionService?.fieldActiveStatusChanged) {
         this.formDefinitionService
-          .userResponseModal(this.formDefinitionService?.errorMessage, true)
-          .subscribe((response) => {
-            if (!response) {
-              console.log('Change in name, But user click on cancel, so form save with old name');
-              this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
-              this.formDefinitionService
-                .userResponseModal('Definition will be saved but will not be renamed.', false)
-                .subscribe(() => {
-                  this.validateGrid();
-                });
-            } else {
-              console.log('Change in name, form save with new name');
-              this.validateGrid();
-            }
+          .userResponseModal(
+            'You may need to update any user-defined reporting templates which reference this definition.',
+            false
+          )
+          .subscribe(() => {
+            this.validateFormRename();
           });
-      } else {
-        console.log('No change in name, check for next condition');
-        this.validateGrid();
       }
+      /** If  form is not in draft mode*/
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
     }
   }
 
+  private validateFormRename() {
+    if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue())) {
+      this.formDefinitionService
+        .userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .subscribe((response) => {
+          if (!response) {
+            console.log('Change in name, But user click on cancel, so form save with old name');
+            this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
+            this.formDefinitionService
+              .userResponseModal('Definition will be saved but will not be renamed.', false)
+              .subscribe(() => {
+                this.validateGrid();
+              });
+          } else {
+            console.log('Change in name, form save with new name');
+            this.validateGrid();
+          }
+        });
+    } else {
+      console.log('No change in name, check for next condition');
+      this.validateGrid();
+    }
+  }
   private validateGrid() {
     if (!this.draft) {
       if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
@@ -350,6 +363,8 @@ export class FormDefinitionComponent
   private saveDefinition() {
     this.afterSuccessfulSave();
     this.AccessLogSaved = true;
+    this.formDefinitionService.fieldActiveStatusChanged = false;
+    this.formDefinitionService.formNameRef = this.name; // Update only if save success
   }
 
   onFormNameChange() {

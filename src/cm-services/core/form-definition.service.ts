@@ -48,7 +48,7 @@ export class FormDefinitionService {
   public ResponseTypeob = new Subject();
   /** edit info at focus designer page */
   public enableEditInfo: boolean;
-
+  public fieldActiveStatusChanged: boolean = false; // If user check or uncheck any field active checkbox it showud be true
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();

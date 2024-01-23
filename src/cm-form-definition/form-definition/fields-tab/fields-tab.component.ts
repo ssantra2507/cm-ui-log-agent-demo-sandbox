@@ -1254,6 +1254,9 @@ export class FieldsTabComponent
   /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
+    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) !== 0) {
+      this.formDefinitionService.fieldActiveStatusChanged = true;
+    }
   }
 
   /**
