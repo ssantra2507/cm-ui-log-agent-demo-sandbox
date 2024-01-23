@@ -107,6 +107,7 @@
                         id="formname"
                         ngDefaultControl
                         formControlName="name"
+                        [ngClass]= "{'form_type_border': (!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName}"
                         [disabled]="isEsd"
                         [readonly]="isEsd"
                         (focusout)="ValidateFormName()"
@@ -131,14 +132,14 @@
                           #formType
                           *ngIf="functionCode !== 'ESD'"
                           id="formType"
-                          [ngClass]= "{'formtypeclass': isEdit}"
+                          [ngClass]= "{'formtypeclass': isEdit,'form_type_border': theForm?.controls?.focusDefnType?.value === ''}"
                           appendTo="body"
                           class="formType"
                           name="focusDefnType"
                           optionValue="type"
                           optionLabel="type"
                           [options]="fdList"
-                          [placeholder]="this.deftype ? this.deftype : 'Select Focus Definition Type'"
+                          [placeholder]="this.deftype ? this.deftype : 'Select type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
                           [readonly]="disableFocusDefnTypeList || isEdit || isDuplicateName ? true : false"
@@ -648,6 +649,8 @@
     </div>
   </div>
   <div class="button-wrapper">
-    <cm-app-buttons [Formtypevalue]=" theForm?.controls?.focusDefnType?.value === ''&& functionCode !== 'ESD' ? true : false"></cm-app-buttons>
+    <cm-app-buttons 
+    [Formtypevalue]="functionCode !== 'ESD' && theForm?.controls?.focusDefnType?.value === ''|| !theForm?.controls?.name?.valid ||
+    isDuplicateName  ? true : false"></cm-app-buttons>
   </div>
 </form>
