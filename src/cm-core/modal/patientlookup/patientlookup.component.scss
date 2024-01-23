@@ -81,15 +81,16 @@
   justify-content: flex-end;
   align-items: end;
 }
-.table-header-encounter-plus-button {
+
+.table-header-patient-plus-button {
   position: absolute;
-  right: 10px;
-  margin-top: -12px !important;
-  z-index: 1;
+  right: 0.938rem;
+  margin-top: -0.5rem !important;
+  z-index: 1000;
 
   i {
-    top: 0px;
-    left: 0.5px;
+    top: 0rem;
+    left: 0.031rem;
   }
 }
 
