@@ -370,7 +370,11 @@
     [style.minHeight.px]="paginationTableHeight + 10"
     [style.maxHeight]="maxscrollableBodyHeight"
   >
-    <div class="row" [style.minHeight.px]="paginationTableHeight + 10" [hidden]="isRecentShown || enteringPatientOID">
+    <div
+      class="row mt-0 me-2 ms-2 mb-0 p-1 pt-4"
+      [style.minHeight.px]="paginationTableHeight + 10"
+      [hidden]="isRecentShown || enteringPatientOID"
+    >
       <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
         {{ searchStatusMessage }}
         <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
@@ -378,16 +382,14 @@
           <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
         </div>
       </div>
-      <div class="addPatientBtn">
-        <button
-          class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-patient-plus-button"
-          tooltip="Add Patient"
-          [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
-          (click)="openPatientRegistration(true)"
-        >
-          <i class="fa fa-plus"></i>
-        </button>
-      </div>
+      <button
+        class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-patient-plus-button"
+        tooltip="Add Patient"
+        [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
+        (click)="openPatientRegistration(true)"
+      >
+        <i class="fa fa-plus"></i>
+      </button>
       <p-table
         [hidden]="!results.Patients || enteringPatientOID"
         [value]="results.Patients"
@@ -464,7 +466,7 @@
       [hidden]="isRecentShown || enteringPatientOID"
     >
       <!-- this div is needed to make sure the space is still honored when no search results are done.-->
-      <div class="row flex-row-reverse paging-bar-sm mx-1" [hidden]="!results.NextExists && !results.PreviousExists">
+      <div class="row flex-row-reverse paging-bar-sm mx-3" [hidden]="!results.NextExists && !results.PreviousExists">
         <div class="col-md-3 me-3 w-fit-content">
           <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
             <button
@@ -509,7 +511,7 @@
       </button>
     </div>
     <!-- Encounter Table -->
-    <div class="row mx-2 mt-1 mb-2" [hidden]="isRecentShown">
+    <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
       <div
         class="m-auto happy-text w-fit-content"
         [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
