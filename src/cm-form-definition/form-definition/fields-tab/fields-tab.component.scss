@@ -596,7 +596,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   .p-dropdown:not(.p-disabled).p-focus
   {
     @include border(--alloy-alias-color-border-secondary-strong,'');
-    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
+    box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
   }
 }
 .formtypeclass .p-dropdown
@@ -607,7 +607,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 {
   .p-dropdown, input.form-control.form-icon-field
   {
-    border: 1px solid!important;
-    border-color: var(--alloy-alias-color-status-critical-strong)!important;
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
   }
 }
