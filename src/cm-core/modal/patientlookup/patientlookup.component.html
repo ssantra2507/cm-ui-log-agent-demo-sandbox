@@ -523,7 +523,7 @@
       </div>
     </div>
     <!-- Encounter Table -->
-    <div class="row mx-2 mt-1 mb-2" [hidden]="isRecentShown">
+    <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
       <div
         class="m-auto happy-text w-fit-content"
         [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
