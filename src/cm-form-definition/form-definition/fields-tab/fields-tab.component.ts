@@ -452,9 +452,9 @@ export class FieldsTabComponent
    * @param value - Field value
    */
   private setFieldValue(selectedField, selectedFieldName, selectedValue) {
-    if (selectedFieldName === 'Active' && selectedValue === false) {
+    if (selectedValue === false) {
       selectedField?.get('Active')?.disable();
-    } else if (selectedFieldName === 'Active' && selectedValue === true) {
+    } else {
       selectedField?.get('Active')?.enable();
     }
     selectedField?.get(selectedFieldName)?.setValue(selectedValue);
