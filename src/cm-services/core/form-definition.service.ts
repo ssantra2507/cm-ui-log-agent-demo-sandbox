@@ -426,7 +426,7 @@ export class FormDefinitionService {
    */
   private getDataBasedOnResponseType(formData, resType) {
     const list: Array<FocusCriteriaDefnCriteria> = formData?.fieldsTab?.filter(
-      (row: FocusCriteriaDefnCriteria) => row?.ResponseValidation?.Name === resType
+      (row: FocusCriteriaDefnCriteria) => row?.ResponseValidation?.Name === resType && row?.LocationToStore === ''
     );
     return list;
   }
