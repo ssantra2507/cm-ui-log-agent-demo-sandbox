@@ -1143,57 +1143,6 @@ describe('FieldsTabComponent', () => {
       expect(component.addNewRow).toHaveBeenCalled();
     });
   });
-  describe(`should handle changes detection`, () => {
-    it('should trigger the updateFieldMemberOfListData', () => {
-      component['fieldsData'] = theModel;
-      component.theModel = theModel;
-      component.displayDeactivatedItems = true;
-      component['fieldsData'][0].ResponseValidation.Name = 'GROUP';
-      component['fieldsData'][0].Criteria = 'testing..';
-      component['fieldsData']['controls'][0].get('Criteria').markAsTouched();
-      component.fieldsTab.controls[0].get('Active').setValue(false);
-      component.ngOnChanges(changes);
-
-      expect(component).toBeTruthy();
-    });
-    it('should trigger the ngOnChanges', () => {
-      component['fieldsData'] = theModel;
-      component.theModel = theModel;
-      component.displayDeactivatedItems = true;
-      component['isRDE'] = true;
-      component.fieldsTab.controls[0].get('Criteria').setValue('~');
-      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
-      component.ngOnChanges(changes);
-
-      expect(component).toBeTruthy();
-    });
-    it('should call setActiveChekBoxStatus for controls with Active set to false', () => {
-      let data = [
-        {
-          Criteria: 'Event Date',
-          Active: false,
-        },
-        {
-          Criteria: 'Event Date1',
-          Active: true,
-        },
-      ];
-      data[0].Active = false;
-      component.theModel = data;
-      component.displayDeactivatedItems = true;
-      component['isRDE'] = true;
-      let updateFieldMemberOfListData = spyOn<any>(component, 'updateFieldMemberOfListData');
-      let populateData = spyOn<any>(component, 'populateData');
-      component['fieldsData'] = data;
-      component['addedNewRow'] = false;
-
-      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
-      component.ngOnChanges(changes);
-
-      expect(updateFieldMemberOfListData).toHaveBeenCalled();
-      expect(populateData).toHaveBeenCalled();
-    });
-  });
 
   describe(`getSubtabList`, () => {
     it(`should handle getSubtabList unselect true selectedField null`, () => {

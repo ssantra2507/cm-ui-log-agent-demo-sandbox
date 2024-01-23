@@ -2,9 +2,7 @@ import {
   ChangeDetectorRef,
   Component,
   Input,
-  OnChanges,
   OnInit,
-  SimpleChanges,
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
@@ -49,7 +47,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges, OnDestroy, AfterContentChecked
+  implements OnInit, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
@@ -63,7 +61,7 @@ export class FieldsTabComponent
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
   protected selectedField;
-  protected fieldsData = [];
+  protected fieldsData = new Array();
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
@@ -158,10 +156,10 @@ export class FieldsTabComponent
   }
 
   getFieldsData() {
-    const openItems = this.openitemsService.getItemList().filter((item) => item.isHidden === false);
-    const storedData: FocusCriteriaDefn = this.sessionStorage.getItemAsValue('OpenItems|' + openItems[0].id);
+    const openItems = this.openitemsService?.getItemList()?.filter((item) => item.isHidden === false);
+    const storedData: FocusCriteriaDefn = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
     this.fieldsData = storedData?.Criteria;
-    this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
+    this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
 
     this.isRDE = this.isRDEForm();
     if (this.isRDE) {
@@ -401,11 +399,6 @@ export class FieldsTabComponent
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
     );
-  }
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.displayDeactivatedItems) {
-      this.getFieldsData();
-    }
   }
 
   private modelWindow(windowMessage, canButton: boolean = false) {
@@ -1057,7 +1050,6 @@ export class FieldsTabComponent
 
   private populateData() {
     this.fieldsTab.controls = [];
-    console.log(this.fieldsData);
     this.fieldsData?.forEach((data, index) => {
       this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
