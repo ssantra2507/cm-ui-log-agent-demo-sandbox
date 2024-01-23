@@ -668,7 +668,28 @@ export class AuthenticationService {
         });
       }
     }
+    // Revoke access if the function is 'inDevelopment' and this is not a development server
+    if (hasAccess) {
+      if (this.cmFunctions.isFunctionInDevelopment(functionCode) && !this.isDevelopmentEnvironment()) {
+        hasAccess = false;
+      }
+    }
     return hasAccess;
+  }
+
+  /** Returns true if identified as a development environment
+   * @returns boolean
+   */
+  public isDevelopmentEnvironment(): boolean {
+    let devEnv = false;
+    const servername = this.Config?.DBServerName.toUpperCase();
+    const namespace = this.Config?.DBServerNameSpace.toUpperCase();
+    // Qualify Domain
+    if (servername.includes('.MIDASNET.LOCAL')) {
+      // List of development databases (QA11-2 temporary for QA testing - will remove 'x' after QA completes validation)
+      devEnv = namespace === 'DEV11-2' ? true : namespace === 'QA11-2' ? true : false;
+    }
+    return devEnv;
   }
 
   /** allowLookupForSecuredEntry determines if user should have ability to launch lookup if episode is secured by sub-level securities

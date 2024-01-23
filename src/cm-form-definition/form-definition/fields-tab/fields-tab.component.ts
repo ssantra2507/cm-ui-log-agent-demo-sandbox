@@ -23,7 +23,6 @@ import {
   ResponseSingleSelectDropDownType,
   RDEResponseTypes,
   MemberOfTypes,
-  ExcludeGridFromListedResponseType,
   ResponseTypeObject,
   ConditionalMemberOfTypes,
 } from 'src/cm-model/form-definition';
@@ -351,9 +350,9 @@ export class FieldsTabComponent
 
               this.selectedField = [];
 
-              removeData?.unsubscribe();
               this.cdRef?.detectChanges();
             }
+            removeData?.unsubscribe();
           }
         }
       });

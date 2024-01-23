@@ -416,18 +416,6 @@ xdescribe('RemotedataentrylookupComponent', () => {
       expect(goToFormSpy).toHaveBeenCalled();
     });
   });
-  xdescribe(`cmTextInputVal`, () => {
-    it(`should load cmTextInputVal`, () => {
-      component.theForm.get('rdeName').setValue('test');
-      component.cmTextInputVal();
-      expect(component.cmTextInputVal).toBeTruthy();
-    });
-    it(`should load cmTextInputVal`, () => {
-      component.theForm.get('rdeName').setValue('');
-      component.cmTextInputVal();
-      expect(component.cmTextInputVal).toBeTruthy();
-    });
-  });
   xdescribe(`toloadFocusdictUserFocusPermission`, () => {
     it(`should load WKLST`, () => {
       component.uiFunctionCode = 'WKLST';

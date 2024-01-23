@@ -32,6 +32,7 @@ export class CMFunction {
   SubMenus?: CMFunction[];
   LookupOptions?: PatientLookupOptions;
   icon?: string;
+  inDevelopment?: boolean;
 }
 
 export enum FeatureLevel {
@@ -506,6 +507,7 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
       DisplayCode: 'ESD',
+      inDevelopment: true,
     },
     {
       DisplayName: 'Discharge Entry',
@@ -576,6 +578,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',
@@ -646,6 +649,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
@@ -654,6 +658,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
@@ -662,6 +667,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
@@ -670,6 +676,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Patient Explorer',
@@ -969,7 +976,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.REGI,
           },
-
           {
             FunctionCode: MidasFunctions.EE,
           },
@@ -982,7 +988,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.DI,
           },
-
           {
             FunctionCode: MidasFunctions.NAV,
           },
@@ -1122,6 +1127,14 @@ export class CareManagementFunctions {
 
       cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
     }
+  }
+
+  /** isFunctionInDevelopment determines if function code is listed as 'in development'
+   * @return boolean
+   */
+  isFunctionInDevelopment(functionCode: MidasFunctions): boolean {
+    const cmFunction = this.functionList.find((f) => f.FunctionCode === functionCode);
+    return cmFunction?.inDevelopment === true;
   }
 }
 
