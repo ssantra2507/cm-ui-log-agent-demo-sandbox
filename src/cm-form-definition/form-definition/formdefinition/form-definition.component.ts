@@ -230,6 +230,8 @@ export class FormDefinitionComponent
       this.getUserFormRDEMandatoryFields();
     }
     this.cmTextCleared();
+    this.formDefinitionService.disableAddabove = true;
+    this.getMenuList();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -238,22 +240,11 @@ export class FormDefinitionComponent
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    this.items = [
-      { text: 'Add to top', key: 'AddTop', disabled: false },
-      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
-      { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
-    ];
-    this.formDefinitionService.disableAddabove$.subscribe((value: boolean) => {
-      this.disabledAddabove = value;
-      this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-    });
     if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
       this.isFD = true;
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
     }
-    //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
-    this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
@@ -885,5 +876,13 @@ export class FormDefinitionComponent
     this.theForm.get('name').value.trim().length > 0
       ? (this.disableFocusDefnTypeList = false)
       : (this.disableFocusDefnTypeList = true);
+  }
+
+  protected getMenuList() {
+    this.items = [
+      { text: 'Add to top', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
+    ];
   }
 }

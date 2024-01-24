@@ -26,9 +26,7 @@ import {
   providedIn: 'root',
 })
 export class FormDefinitionService {
-  public disableAddabove = new BehaviorSubject<boolean>(true);
-  public disableAddabove$ = this.disableAddabove.asObservable();
-
+  public disableAddabove: boolean = true;
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
@@ -171,10 +169,6 @@ export class FormDefinitionService {
   }
   triggerClassToggleFav() {
     this.FavouriteClass.next();
-  }
-
-  toggleAddAbove(newValue: boolean): void {
-    this.disableAddabove.next(newValue);
   }
   /**
    * This method is used to validate the member of selection valid or not.

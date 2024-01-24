@@ -138,16 +138,9 @@ describe('RdeDefinitionService', () => {
     expect(service.FavouriteClass.next).toHaveBeenCalled();
   });
 
-  // it('should toggle addAbove', () => {
-  //   spyOn(service.disableAddabove, 'next');
-  //   const newValue = true;
-  //   service.toggleAddAbove(newValue);
-  //   expect(service.disableAddabove.next).toHaveBeenCalledWith(newValue);
-  // });
-
   it('should toggle add above FD', () => {
     let initialValue = false;
-    service.disableAddabove.next(initialValue);
+    service.disableAddabove = initialValue;
   });
 
   it('should filter memberList correctly when rowData is Saved', () => {

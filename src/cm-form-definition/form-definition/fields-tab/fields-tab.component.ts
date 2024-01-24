@@ -553,7 +553,7 @@ export class FieldsTabComponent
   }
 
   rowSelected(status: boolean = false) {
-    this.formDefinitionService?.toggleAddAbove(status);
+    this.formDefinitionService.disableAddabove = status;
     if (status) {
       this.selectedIndex = null;
     }
