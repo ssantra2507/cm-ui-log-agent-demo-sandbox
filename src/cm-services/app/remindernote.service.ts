@@ -107,9 +107,9 @@ export class RemindernoteService {
 
   /** Determine whether the Delete Reminder Note button should be disabled */
   deleteNoteDisabled() {
-    let state = 'disabled';
+    let state = true;
     if (this.reminderNotes?.Notes && from(this.reminderNotes.Notes).any((note) => (note as ReminderNote).Select)) {
-      state = '';
+      state = false;
     }
     return state;
   }
