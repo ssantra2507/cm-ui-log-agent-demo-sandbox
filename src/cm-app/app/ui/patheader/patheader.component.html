@@ -1,28 +1,24 @@
 <ng-template #headerButtons>
   <div class="d-flex justify-content-evenly align-items-center">
     <div class="px-0">
-      <button
+      <sympl-primary-button
         *ngIf="this.authenticationService.isAppModeCM()"
-        class="menu-bubble rounded border border-0 me-0"
         name="PE"
+        size="sm"
+        type="button"
+        text="E"
         tooltip="Patient Explorer"
         placement="bottom"
-        [ngClass]="
-          this.isPatientExplorerRoute() || this.isNewPatient()
-            ? 'disabled-button'
-            : 'bg-conduentblue text-white clickable'
-        "
         (click)="handlePTLink()"
         [disabled]="this.isPatientExplorerRoute() || this.isNewPatient()"
-      >
-        E
-      </button>
+        class="hydrated"
+      ></sympl-primary-button>
     </div>
 
     <div class="pt-0 px-0">
-      <button
+      <i
         *ngIf="this.authenticationService.isAppModeCM()"
-        class="alloy-dark-icon fa fa-ellipsis-v bg-transparent border-0"
+        class="si-more-horizontal"
         [popover]="ptFullData"
         triggers="mouseenter"
         [outsideClick]="true"
@@ -30,17 +26,11 @@
         container="body"
         placement="left"
         [adaptivePosition]="false"
-      ></button>
+      ></i>
     </div>
 
     <div class="pt-0 px-0">
-      <i
-        class="alloy-dark-icon fa clickable"
-        (click)="toggleExpansion()"
-        [ngClass]="this.patientService.expanded ? 'fa-angle-up' : 'fa-angle-down'"
-        [tooltip]="this.patientService.expanded ? 'Collapse Header' : 'Expand Header'"
-        placement="bottom"
-      ></i>
+      <i (click)="toggleExpansion()" [ngClass]="this.patientService.expanded ? 'si-chevron-up' : 'si-chevron-down'"></i>
     </div>
   </div>
 </ng-template>
@@ -58,7 +48,7 @@
   </div>
   <table class="w-100">
     <tr *ngFor="let data of patientService.getPatient()?.PrivacyProfileInfo?.FullData">
-      <td class="pe-2 pt-1 col-form-label-span">{{ data.Prompt | removeChars: ':' }}</td>
+      <td class="pe-2 pt-1 col-form-label-span">{{ data.Prompt | removeChars : ':' }}</td>
       <td class="ps-0 pt-1 tbl-col-max-width pt-details">
         <span
           [ngClass]="data.Value === '<Blocked>' ? 'private' : ''"
@@ -70,22 +60,16 @@
   </table>
 </ng-template>
 
-<div
-  #patientheader
-  class="container-fluid ps-0 patientheader"
->
-  <div class="row mx-4 py-3" *ngIf="!patientService.getNonPatientName()">
+<div #patientheader class="container-fluid ps-0 patientheader">
+  <div class="row mx-4 py-2" *ngIf="!patientService.getNonPatientName()">
     <div class="col">
       <!-- Encounter version of the Patient Header -->
       <!-- Top Row -->
       <div class="row" *ngIf="patientService.getPatientType() === 'Encounter'">
-
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center justify-content-start">
             <div
-              class="patient-header-data pt-name clip {{
-                isPrivate('Name') ? 'private-prefix' : 'pe-4'
-              }}"
+              class="patient-header-data pt-name clip {{ isPrivate('Name') ? 'private-prefix' : 'pe-4' }}"
               [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
               appLongPress
               #EnPrivateName="bs-tooltip"
@@ -102,62 +86,62 @@
               }}<span class="px-3" *ngIf="isPrivate('Name')">&#124;</span>
             </div>
             <div class="pt-main-details">
-                <div
-                  class="patient-header-label"
-                  appLongPress
-                  #EnPrivateData="bs-tooltip"
-                  [tooltip]="
-                    isPrivate('Sex')
-                      ? '(' + Sex + ') ' + '(' + DOB + ') ' + '(' + Age + ')'
-                      : fieldMarkup('Sex') + ' ' + fieldMarkup('DOB') + ' (' + fieldMarkup('Age') + ')'
-                  "
-                  (longPress)="EnPrivateData.show()"
-                  (hideTooltip)="EnPrivateData.hide()"
-                  [isDisabled]="utils.isBsTooltipHidden"
-                  id="header-private-data"
-                  [tooltipAppendToBody]="true"
-                >
-                  <span *ngIf="!isNewPatient()" [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
-                    >{{ isPrivate('Sex') ? ' (Sex)' : fieldMarkup('Sex') }}
-                  </span>
-    
-                  &nbsp;
-    
-                  <span [ngClass]="isPrivate('DOB') ? 'private-prefix' : ''">
-                    {{ isPrivate('DOB') ? ' (DOB)' : fieldMarkup('DOB') }}
-                  </span>
-    
-                  &nbsp;
-    
-                  <span [ngClass]="isPrivate('Age') ? 'private-prefix' : ''">
-                    {{ isPrivate('Age') ? ' (Age)' : '(' + fieldMarkup('Age') + ')' }}
-                  </span>
-                </div>
+              <div
+                class="patient-header-label"
+                appLongPress
+                #EnPrivateData="bs-tooltip"
+                [tooltip]="
+                  isPrivate('Sex')
+                    ? '(' + Sex + ') ' + '(' + DOB + ') ' + '(' + Age + ')'
+                    : fieldMarkup('Sex') + ' ' + fieldMarkup('DOB') + ' (' + fieldMarkup('Age') + ')'
+                "
+                (longPress)="EnPrivateData.show()"
+                (hideTooltip)="EnPrivateData.hide()"
+                [isDisabled]="utils.isBsTooltipHidden"
+                id="header-private-data"
+                [tooltipAppendToBody]="true"
+              >
+                <span *ngIf="!isNewPatient()" [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
+                  >{{ isPrivate('Sex') ? ' (Sex)' : fieldMarkup('Sex') }}
+                </span>
+
+                &nbsp;
+
+                <span [ngClass]="isPrivate('DOB') ? 'private-prefix' : ''">
+                  {{ isPrivate('DOB') ? ' (DOB)' : fieldMarkup('DOB') }}
+                </span>
+
+                &nbsp;
+
+                <span [ngClass]="isPrivate('Age') ? 'private-prefix' : ''">
+                  {{ isPrivate('Age') ? ' (Age)' : '(' + fieldMarkup('Age') + ')' }}
+                </span>
+              </div>
             </div>
-    
+
             <div class="pt-main-details clip">
-                <div
-                  class="text-center patient-header-label"
-                  appLongPress
-                  #EnEncLevelID="bs-tooltip"
-                  [tooltip]="fieldMarkup('EncLevelID')"
-                  (longPress)="EnEncLevelID.show()"
-                  (hideTooltip)="EnEncLevelID.hide()"
-                  [isDisabled]="utils.isBsTooltipHidden"
-                  id="header-EncLevelID"
-                  [tooltipAppendToBody]="true"
-                > 
-                  <span class="px-3">&#124;</span>
-                  {{ removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncLevelIDLabel) }}
-                  &nbsp; &nbsp;
-                  <span
-                    [ngClass]="isPrivate('EncLevelID') ? 'private' : ''"
-                    [tooltip]="isPrivate('EncLevelID') ? 'Private' : ''"
-                    >{{ fieldMarkup('EncLevelID') }}</span
-                  >
+              <div
+                class="text-center patient-header-label"
+                appLongPress
+                #EnEncLevelID="bs-tooltip"
+                [tooltip]="fieldMarkup('EncLevelID')"
+                (longPress)="EnEncLevelID.show()"
+                (hideTooltip)="EnEncLevelID.hide()"
+                [isDisabled]="utils.isBsTooltipHidden"
+                id="header-EncLevelID"
+                [tooltipAppendToBody]="true"
+              >
+                <span class="px-3">&#124;</span>
+                {{ removeMarkup(patientService.getPatient()?.PrivacyProfileInfo.EncLevelIDLabel) }}
+                &nbsp; &nbsp;
+                <span
+                  [ngClass]="isPrivate('EncLevelID') ? 'private' : ''"
+                  [tooltip]="isPrivate('EncLevelID') ? 'Private' : ''"
+                  >{{ fieldMarkup('EncLevelID') }}</span
+                >
+              </div>
             </div>
-            </div>
-    
+
             <div
               class="patient-header-label pt-main-details"
               appLongPress
@@ -426,70 +410,76 @@
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center">
             <div class="pt-name clip">
-                <div
-                  class="patient-header-data pt-name"
-                  [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
-                  tooltip="{{
-                    isPrivate('Name') ? ' (Name)' : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
-                  }}"
-                  appLongPress
-                  #EncPrivateName="bs-tooltip"
-                  [tooltipAppendToBody]="true"
-                  (longPress)="EncPrivateName.show()"
-                  (hideTooltip)="EncPrivateName.hide()"
-                  [isDisabled]="utils.isBsTooltipHidden"
-                  [ngClass]="isPrivate('Name') ? 'private-prefix' : 'pe-4'"
-                >
-                  {{
-                    isPrivate('Name') ? ' (Name)' : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
-                  }}<span class="px-3" *ngIf="isPrivate('Name')">&#124;</span>
-                </div>
-            </div>
-    
-            <div class="pt-main-details">
-                <div
-                  class="patient-header-label"
-                  appLongPress
-                  #EnnPrivateData="bs-tooltip"
-                  [tooltip]="
-                    isPrivate('Sex')
-                      ? '(' + Sex + ') ' + '(' + DOB + ') ' + '(' + Age + ')'
-                      : fieldMarkup('Sex') + ' ' + fieldMarkup('DOB') + ' (' + fieldMarkup('Age') + ')'
-                  "
-                  (longPress)="EnnPrivateData.show()"
-                  (hideTooltip)="EnnPrivateData.hide()"
-                  id="header-private-data-1"
-                  [isDisabled]="utils.isBsTooltipHidden"
-                  [tooltipAppendToBody]="true"
-                >
-                  <span *ngIf="!isNewPatient()" [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
-                    >{{ isPrivate('Sex') ? ' (Sex)' : fieldMarkup('Sex') }}
-                  </span>
-    
-                  &nbsp;
-    
-                  <span [ngClass]="isPrivate('DOB') ? 'private-prefix' : ''">
-                    {{ isPrivate('DOB') ? ' (DOB)' : fieldMarkup('DOB') }}
-                  </span>
-    
-                  &nbsp;
-    
-                  <span [ngClass]="isPrivate('Age') ? 'private-prefix' : ''">
-                    {{ isPrivate('Age') ? ' (Age)' : '(' + fieldMarkup('Age') + ')' }}
-                  </span>
-                </div>
+              <div
+                class="patient-header-data pt-name"
+                [ngStyle]="{ 'font-style': isNewPatient() ? 'italic' : 'inherit' }"
+                tooltip="{{
+                  isPrivate('Name')
+                    ? ' (Name)'
+                    : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
+                }}"
+                appLongPress
+                #EncPrivateName="bs-tooltip"
+                [tooltipAppendToBody]="true"
+                (longPress)="EncPrivateName.show()"
+                (hideTooltip)="EncPrivateName.hide()"
+                [isDisabled]="utils.isBsTooltipHidden"
+                [ngClass]="isPrivate('Name') ? 'private-prefix' : 'pe-4'"
+              >
+                {{
+                  isPrivate('Name')
+                    ? ' (Name)'
+                    : patientService.getPatient()?.PrivacyProfileInfo.Name.replace(',', ', ')
+                }}<span class="px-3" *ngIf="isPrivate('Name')">&#124;</span>
               </div>
-    
+            </div>
+
+            <div class="pt-main-details">
+              <div
+                class="patient-header-label"
+                appLongPress
+                #EnnPrivateData="bs-tooltip"
+                [tooltip]="
+                  isPrivate('Sex')
+                    ? '(' + Sex + ') ' + '(' + DOB + ') ' + '(' + Age + ')'
+                    : fieldMarkup('Sex') + ' ' + fieldMarkup('DOB') + ' (' + fieldMarkup('Age') + ')'
+                "
+                (longPress)="EnnPrivateData.show()"
+                (hideTooltip)="EnnPrivateData.hide()"
+                id="header-private-data-1"
+                [isDisabled]="utils.isBsTooltipHidden"
+                [tooltipAppendToBody]="true"
+              >
+                <span *ngIf="!isNewPatient()" [ngClass]="isPrivate('Sex') ? 'private-prefix' : ''"
+                  >{{ isPrivate('Sex') ? ' (Sex)' : fieldMarkup('Sex') }}
+                </span>
+
+                &nbsp;
+
+                <span [ngClass]="isPrivate('DOB') ? 'private-prefix' : ''">
+                  {{ isPrivate('DOB') ? ' (DOB)' : fieldMarkup('DOB') }}
+                </span>
+
+                &nbsp;
+
+                <span [ngClass]="isPrivate('Age') ? 'private-prefix' : ''">
+                  {{ isPrivate('Age') ? ' (Age)' : '(' + fieldMarkup('Age') + ')' }}
+                </span>
+              </div>
+            </div>
+
             <div class="pt-main-details clip">
-              <div class="patient-header-data"
-              id="header-ssnfieldMarkup"
-              [tooltip]="isPrivate('PatientID1') ? 'Private' : fieldMarkup('PatientID1')"
-              appLongPress
-              #ssnfieldMarkup="bs-tooltip"
-              (longPress)="ssnfieldMarkup.show()"
-              (hideTooltip)="ssnfieldMarkup.hide()"
-              [isDisabled]="utils.isBsTooltipHidden"
-              [tooltipAppendToBody]="true">
+              <div
+                class="patient-header-data"
+                id="header-ssnfieldMarkup"
+                [tooltip]="isPrivate('PatientID1') ? 'Private' : fieldMarkup('PatientID1')"
+                appLongPress
+                #ssnfieldMarkup="bs-tooltip"
+                (longPress)="ssnfieldMarkup.show()"
+                (hideTooltip)="ssnfieldMarkup.hide()"
+                [isDisabled]="utils.isBsTooltipHidden"
+                [tooltipAppendToBody]="true"
+              >
                 <span class="px-3">&#124;</span>
                 <span>
                   {{
@@ -499,31 +489,28 @@
                   }}</span
                 >
                 &nbsp; &nbsp;
-                <span
-                  [ngClass]="isPrivate('PatientID1') ? 'private' : ''"
-                  >{{ fieldMarkup('PatientID1') }}
-                </span>
+                <span [ngClass]="isPrivate('PatientID1') ? 'private' : ''">{{ fieldMarkup('PatientID1') }} </span>
               </div>
             </div>
-    
+
             <div class="pt-main-details">
-                <div
-                  class="patient-header-data"
-                  id="header-fieldMarkup"
-                  appLongPress
-                  #EnfieldMarkup="bs-tooltip"
-                  [tooltip]="fieldMarkup('PrimaryCarePhysician')"
-                  (longPress)="EnfieldMarkup.show()"
-                  (hideTooltip)="EnfieldMarkup.hide()"
-                  [isDisabled]="utils.isBsTooltipHidden"
-                  [tooltipAppendToBody]="true"
-                >
+              <div
+                class="patient-header-data"
+                id="header-fieldMarkup"
+                appLongPress
+                #EnfieldMarkup="bs-tooltip"
+                [tooltip]="fieldMarkup('PrimaryCarePhysician')"
+                (longPress)="EnfieldMarkup.show()"
+                (hideTooltip)="EnfieldMarkup.hide()"
+                [isDisabled]="utils.isBsTooltipHidden"
+                [tooltipAppendToBody]="true"
+              >
                 <span class="px-3">&#124;</span>
-                  Prim. Care Phys. &nbsp; &nbsp;
-                  <span [ngClass]="isPrivate('PrimaryCarePhysician') ? 'private' : ''" class=""
-                    >{{ fieldMarkup('PrimaryCarePhysician') }}
-                  </span>
-                </div>
+                Prim. Care Phys. &nbsp; &nbsp;
+                <span [ngClass]="isPrivate('PrimaryCarePhysician') ? 'private' : ''" class=""
+                  >{{ fieldMarkup('PrimaryCarePhysician') }}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -558,7 +545,6 @@
               </span>
             </div>
           </div>
-
         </div>
       </div>
     </div>
@@ -570,7 +556,7 @@
         <tr>
           <td class="clip" colspan="2">
             <span class="pt-name">{{ patientService.getNonPatientName() }}</span>
-            <span  class="pt-main-details" *ngIf="!isFocusProcess()"><span class="px-3">|</span>Non-Patient</span>
+            <span class="pt-main-details" *ngIf="!isFocusProcess()"><span class="px-3">|</span>Non-Patient</span>
             <span class="pt-main-details" *ngIf="isFocusProcess()"><span class="px-3">|</span>Process</span>
           </td>
         </tr>

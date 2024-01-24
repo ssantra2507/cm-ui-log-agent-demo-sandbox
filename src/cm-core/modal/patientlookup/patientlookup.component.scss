@@ -76,6 +76,12 @@
   background-color: #f5f5f7;
 }
 
+.addPatientBtn {
+  display: flex;
+  justify-content: flex-end;
+  align-items: end;
+}
+
 .table-header-patient-plus-button {
   position: absolute;
   right: 0.938rem;
@@ -85,17 +91,6 @@
   i {
     top: 0rem;
     left: 0.031rem;
-  }
-}
-.table-header-encounter-plus-button {
-  position: absolute;
-  right: 10px;
-  margin-top: -12px !important;
-  z-index: 1;
-
-  i {
-    top: 0px;
-    left: 0.5px;
   }
 }
 
