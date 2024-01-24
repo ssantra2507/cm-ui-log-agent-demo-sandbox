@@ -94,7 +94,7 @@ export class FormDefinitionComponent
   public isEdit: boolean;
   /** isEditBInfo to check the for is edit mode or create mode */
   public isEditBInfo: boolean = false;
-  public fieldsTabData;
+  public fieldsTabData = [];
   public rdesaveOptionsData: {};
   public formsTabData: {};
   /**type will find the form type eg: encounter,patient */
@@ -235,6 +235,8 @@ export class FormDefinitionComponent
         : this.name;
     }
     this.cmTextCleared();
+    this.formDefinitionService.disableAddabove = true;
+    this.getMenuList();
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -243,22 +245,11 @@ export class FormDefinitionComponent
     this.subSink.sink = this.router.events.subscribe((event) => {
       this.getFormDetails(event);
     });
-    this.items = [
-      { text: 'Add to top', key: 'AddTop', disabled: false },
-      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
-      { text: 'Add above selected', key: 'AddSelected', disabled: this.disabledAddabove },
-    ];
-    this.formDefinitionService.disableAddabove$.subscribe((value: boolean) => {
-      this.disabledAddabove = value;
-      this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: value };
-    });
     if (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) {
       this.isFD = true;
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
     }
-    //setting Add above selected disabled when we switch Tabs or load the page first time as selection gets removed.
-    this.items[2] = { text: 'Add above selected', key: 'AddSelected', disabled: true };
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
@@ -411,10 +402,8 @@ export class FormDefinitionComponent
                 ? response?.Type
                 : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
             this.theForm.get('focusDefnType').setValue(this.deftype);
-
             this.type = response.Type;
             this.rulesTabData = response?.Rules;
-
             if (!storedData) {
               this.theForm?.get('OID')?.setValue(response?.OID);
               this.theForm.get('name')?.setValue(response?.Name);
@@ -447,6 +436,7 @@ export class FormDefinitionComponent
               this.preview = response.Preview;
               this.theForm.get('preview').setValue(response.Preview);
             }
+            this.saveDataToSessionStorage();
             if (this.isEdit) {
               this.assignFields(false);
             }
@@ -776,6 +766,7 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
+      Criteria: this.fieldsTabData,
       fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
@@ -957,5 +948,13 @@ export class FormDefinitionComponent
     this.theForm.get('name').value.trim().length > 0
       ? (this.disableFocusDefnTypeList = false)
       : (this.disableFocusDefnTypeList = true);
+  }
+
+  protected getMenuList() {
+    this.items = [
+      { text: 'Add to top', key: 'AddTop', disabled: false },
+      { text: 'Add to bottom', key: 'AddBottom', disabled: false },
+      { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
+    ];
   }
 }

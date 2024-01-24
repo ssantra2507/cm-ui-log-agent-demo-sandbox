@@ -1,4 +1,4 @@
-import { DictMaint, MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -9,6 +9,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formName: string;
   encounterOID: number;
   fielDataTable: [{}];
+  Criteria: Array<{}>;
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
   forms: {};
@@ -34,6 +35,10 @@ export enum RDETabs {
   'Description',
   'Form',
   'Save Options',
+}
+
+export interface CriteriaDefn extends FocusCriteriaDefnCriteria {
+  Edited?: boolean;
 }
 
 export enum FieldSubTabsUFD {
