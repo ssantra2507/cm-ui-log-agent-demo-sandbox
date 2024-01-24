@@ -59,8 +59,8 @@
             {{ validationError(definitionGridData?.get('PromptWidth'), '') }}
           </span>
         </div>
-        <div *ngIf="layoutColRow1 === 'FieldWidth'">
-          <div *ngIf="fieldsToShow.fieldWidth" class="col-sm-4">
+        <div *ngIf="layoutColRow1 === 'FieldWidth'" class="col-sm-4">
+          <div *ngIf="fieldsToShow.fieldWidth">
             <span *ngIf="definitionGridData?.get('FieldWidth')?.invalid" class="d-block hasTexError text-invalid">
               {{ validationError(definitionGridData?.get('FieldWidth'), '') }}
             </span>
