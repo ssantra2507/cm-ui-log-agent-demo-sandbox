@@ -107,7 +107,10 @@
                         id="formname"
                         ngDefaultControl
                         formControlName="name"
-                        [ngClass]= "{'form_type_border': (!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName}"
+                        [ngClass]="{
+                          form_type_border:
+                            (!theForm?.controls?.name?.valid && functionCode !== 'ESD') || isDuplicateName
+                        }"
                         [disabled]="isEsd"
                         [readonly]="isEsd"
                         (focusout)="ValidateFormName()"
@@ -132,7 +135,10 @@
                           #formType
                           *ngIf="functionCode !== 'ESD'"
                           id="formType"
-                          [ngClass]= "{'formtypeclass': isEdit,'form_type_border': theForm?.controls?.focusDefnType?.value === ''}"
+                          [ngClass]="{
+                            formtypeclass: isEdit,
+                            form_type_border: theForm?.controls?.focusDefnType?.value === ''
+                          }"
                           appendTo="body"
                           class="formType"
                           name="focusDefnType"
@@ -227,7 +233,8 @@
                             !(functionCode === 'ESD' || functionCode === 'ESDI') &&
                             (theForm?.controls?.name?.value === '' ||
                               !theForm?.controls?.name?.valid ||
-                              isDuplicateName || theForm?.controls?.focusDefnType?.value === '')
+                              isDuplicateName ||
+                              theForm?.controls?.focusDefnType?.value === '')
                           "
                           type="button"
                         >
@@ -364,7 +371,7 @@
                   >
                     <sympl-tab name="Fields">
                       <cm-app-fields-tab
-                        [theModel]="fieldsTabData"
+                        *ngIf="formOID === 0 || fieldsTabData?.length > 0"
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
@@ -649,8 +656,14 @@
     </div>
   </div>
   <div class="button-wrapper">
-    <cm-app-buttons 
-    [Formtypevalue]="functionCode !== 'ESD' && theForm?.controls?.focusDefnType?.value === ''|| !theForm?.controls?.name?.valid ||
-    isDuplicateName  ? true : false"></cm-app-buttons>
+    <cm-app-buttons
+      [Formtypevalue]="
+        (functionCode !== 'ESD' && theForm?.controls?.focusDefnType?.value === '') ||
+        !theForm?.controls?.name?.valid ||
+        isDuplicateName
+          ? true
+          : false
+      "
+    ></cm-app-buttons>
   </div>
 </form>

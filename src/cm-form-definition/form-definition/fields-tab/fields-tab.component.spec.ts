@@ -5,7 +5,12 @@ import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { cmFormDefinitionModule } from 'src/cm-form-definition/cm-form-definition.module';
-import { RDEResponseTypes, ResponseSingleSelectDropDownType, UFDResponseTypes } from 'src/cm-model/form-definition';
+import {
+  CriteriaDefn,
+  RDEResponseTypes,
+  ResponseSingleSelectDropDownType,
+  UFDResponseTypes,
+} from 'src/cm-model/form-definition';
 
 import { FieldsTabComponent } from './fields-tab.component';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -354,7 +359,7 @@ describe('FieldsTabComponent', () => {
     DictionaryNo: 0,
     DisplayOnGrid: false,
   };
-  const theModel = [
+  const theModel = new Set([
     {
       AddValidationResponseType: '',
       Active: true,
@@ -446,7 +451,7 @@ describe('FieldsTabComponent', () => {
       },
       DictionaryNo: 0,
       DisplayOnGrid: false,
-    },
+    } as CriteriaDefn,
     {
       AddValidationResponseType: '',
       Active: true,
@@ -538,7 +543,7 @@ describe('FieldsTabComponent', () => {
       },
       DictionaryNo: 0,
       DisplayOnGrid: false,
-    },
+    } as CriteriaDefn,
     {
       AddValidationResponseType: '',
       Active: true,
@@ -630,8 +635,8 @@ describe('FieldsTabComponent', () => {
       },
       DictionaryNo: 0,
       DisplayOnGrid: false,
-    },
-  ];
+    } as CriteriaDefn,
+  ]);
   const selectedField = {
     AddValidationResponseType: '',
     Active: true,
@@ -909,7 +914,7 @@ describe('FieldsTabComponent', () => {
     route = TestBed.get(ActivatedRoute);
 
     formDefinitionService = TestBed.inject(FormDefinitionService); // Inject the FormDefinitionService
-    component['fieldsData'] = []; // Initialize fieldsData array
+    component['fieldsData'] = new Set(); // Initialize fieldsData array
     modalRef = TestBed.inject(BsModalRef);
     fieldTabService = TestBed.inject(FieldTabService);
     rdeService = TestBed.inject(RdeService);
@@ -983,7 +988,7 @@ describe('FieldsTabComponent', () => {
       expect(component['isRDE']).toBe(true);
     });
     it(`Should call add  If its a new form`, () => {
-      component['fieldsData'] = [];
+      component['fieldsData'] = new Set();
 
       const spyRoute = spyOn(route.snapshot.paramMap, 'get');
       spyRoute.and.callFake((paramNameToRead) => {
@@ -994,7 +999,7 @@ describe('FieldsTabComponent', () => {
 
       component.ngOnInit();
       component.addNewRow(0);
-      expect(component['fieldsData'].length).toEqual(0);
+      expect(component['fieldsData'].size).toEqual(0);
     });
     it(`Should call add  If its a new form`, () => {
       const nativeElement = document.createElement('div');
@@ -1046,7 +1051,7 @@ describe('FieldsTabComponent', () => {
 
       component.ngOnInit();
       component.addNewRow(1);
-      expect(component['fieldsData'].length).toEqual(0);
+      expect(component['fieldsData'].size).toEqual(0);
     });
 
     it('should subscribe to addtopRow$ and call addtop() when triggered', () => {
@@ -1143,57 +1148,6 @@ describe('FieldsTabComponent', () => {
       expect(component.addNewRow).toHaveBeenCalled();
     });
   });
-  describe(`should handle changes detection`, () => {
-    it('should trigger the updateFieldMemberOfListData', () => {
-      component['fieldsData'] = theModel;
-      component.theModel = theModel;
-      component.displayDeactivatedItems = true;
-      component['fieldsData'][0].ResponseValidation.Name = 'GROUP';
-      component['fieldsData'][0].Criteria = 'testing..';
-      component['fieldsData']['controls'][0].get('Criteria').markAsTouched();
-      component.fieldsTab.controls[0].get('Active').setValue(false);
-      component.ngOnChanges(changes);
-
-      expect(component).toBeTruthy();
-    });
-    it('should trigger the ngOnChanges', () => {
-      component['fieldsData'] = theModel;
-      component.theModel = theModel;
-      component.displayDeactivatedItems = true;
-      component['isRDE'] = true;
-      component.fieldsTab.controls[0].get('Criteria').setValue('~');
-      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
-      component.ngOnChanges(changes);
-
-      expect(component).toBeTruthy();
-    });
-    it('should call setActiveChekBoxStatus for controls with Active set to false', () => {
-      let data = [
-        {
-          Criteria: 'Event Date',
-          Active: false,
-        },
-        {
-          Criteria: 'Event Date1',
-          Active: true,
-        },
-      ];
-      data[0].Active = false;
-      component.theModel = data;
-      component.displayDeactivatedItems = true;
-      component['isRDE'] = true;
-      let updateFieldMemberOfListData = spyOn<any>(component, 'updateFieldMemberOfListData');
-      let populateData = spyOn<any>(component, 'populateData');
-      component['fieldsData'] = data;
-      component['addedNewRow'] = false;
-
-      let isActiveDisabled = spyOn<any>(component, 'isActiveDisabled').and.returnValue(false);
-      component.ngOnChanges(changes);
-
-      expect(updateFieldMemberOfListData).toHaveBeenCalled();
-      expect(populateData).toHaveBeenCalled();
-    });
-  });
 
   describe(`getSubtabList`, () => {
     it(`should handle getSubtabList unselect true selectedField null`, () => {
@@ -1242,7 +1196,7 @@ describe('FieldsTabComponent', () => {
     });
     it(`should handle getSubtabList isFD true theType Patient`, () => {
       theModel[1].Criteria = 'GROUP';
-      component['fieldsData'] = theModel;
+      component['fieldsData'] = new Set<CriteriaDefn>(theModel);
 
       const MockfieldsData = new FormGroup({
         Criteria: new FormControl('GROUP-NAME'),
@@ -1736,7 +1690,7 @@ describe('FieldsTabComponent', () => {
     const rowObject = new FormGroup({
       Criteria: new FormControl('NonExistingFieldName'),
     });
-    component['fieldsData'] = [];
+    component['fieldsData'] = new Set();
     const fieldsData = new FormArray([
       new FormGroup({
         LocationToStore: new FormControl(''),
@@ -1760,7 +1714,7 @@ describe('FieldsTabComponent', () => {
     const rowObject = new FormGroup({
       Criteria: new FormControl('NonExistingFieldName'),
     });
-    component['fieldsData'] = [];
+    component['fieldsData'] = new Set();
     const fieldsData = new FormArray([
       new FormGroup({
         LocationToStore: new FormControl(''),
@@ -1790,17 +1744,6 @@ describe('FieldsTabComponent', () => {
     expect(result).toBe(true);
   });
 
-  it('should remove MemberOf data from the field if fieldName matches', () => {
-    const fieldName = 'FieldName1';
-    const fieldsData = [
-      { MemberOf: { Name: 'FieldName1' } },
-      { MemberOf: { Name: 'FieldName2' } },
-      { MemberOf: { Name: 'FieldName1' } },
-    ];
-    component['fieldsData'] = fieldsData;
-    component.removeMemberOfDataFromField(fieldName);
-    expect(component['fieldsData']).toEqual([{ MemberOf: {} }, { MemberOf: { Name: 'FieldName2' } }, { MemberOf: {} }]);
-  });
   it('should remove MemberOf data from the field if memberOfData  matches', () => {
     const fieldName = 'FieldName1';
 
@@ -2029,7 +1972,7 @@ describe('FieldsTabComponent', () => {
     spyOn(formDefinitionService, 'validateMemberOfList');
     component['filterMemberOfDataList'](fieldData);
 
-    const MockfieldsData = [
+    const MockfieldsData = new Set([
       {
         Active: true,
         Criteria: 'yesno',
@@ -2044,7 +1987,7 @@ describe('FieldsTabComponent', () => {
           Name: 'Grid123',
           Code: '',
         },
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'yesnoblank',
@@ -2056,7 +1999,7 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'yesnoNAblank',
@@ -2069,7 +2012,7 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'yesnounknown',
@@ -2081,7 +2024,7 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'yesnounknownblank',
@@ -2093,7 +2036,7 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'Grid123',
@@ -2105,7 +2048,7 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'Group',
@@ -2117,7 +2060,7 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
+      } as CriteriaDefn,
       {
         Active: true,
         Criteria: 'Tab',
@@ -2129,8 +2072,8 @@ describe('FieldsTabComponent', () => {
         },
         Saved: true,
         MemberOf: {},
-      },
-    ];
+      } as CriteriaDefn,
+    ]);
     component['fieldsData'] = MockfieldsData;
     expect(component['memberoFList'].length).toBe(3);
   });

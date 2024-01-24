@@ -2,9 +2,7 @@ import {
   ChangeDetectorRef,
   Component,
   Input,
-  OnChanges,
   OnInit,
-  SimpleChanges,
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
@@ -16,7 +14,7 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   UFDResponseTypes,
@@ -25,6 +23,7 @@ import {
   MemberOfTypes,
   ResponseTypeObject,
   ConditionalMemberOfTypes,
+  CriteriaDefn,
 } from 'src/cm-model/form-definition';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
@@ -37,6 +36,8 @@ import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/con
 import { AbstractControl, FormArray, FormGroup } from '@angular/forms';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { OpenitemsService } from 'src/cm-services/public-api';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -47,7 +48,7 @@ import { Dropdown } from 'primeng/dropdown';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnChanges, OnDestroy, AfterContentChecked
+  implements OnInit, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
@@ -61,7 +62,7 @@ export class FieldsTabComponent
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
   protected selectedField;
-  protected fieldsData = [];
+  protected fieldsData = new Set<CriteriaDefn>();
   protected isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
@@ -109,14 +110,17 @@ export class FieldsTabComponent
     private fieldTabService: FieldTabService,
     private rdeService: RdeService,
     public renderer: Renderer2,
-    public elementRef: ElementRef
+    public elementRef: ElementRef,
+    protected sessionStorage: SessionStorageService = new SessionStorageService(),
+    protected openitemsService: OpenitemsService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
   }
 
   ngOnInit(): void {
-    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.length) {
+    this.getFieldsData();
+    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.size) {
       this.addNewRow(0, true);
     }
 
@@ -151,6 +155,26 @@ export class FieldsTabComponent
   getRDEFormMandatoryFields() {
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
+
+  getFieldsData() {
+    const openItems = this.openitemsService?.getItemList()?.filter((item) => item.isHidden === false);
+    const storedData: FocusCriteriaDefn = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
+    this.fieldsData = new Set(storedData?.Criteria);
+    this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
+
+    this.isRDE = this.isRDEForm();
+    if (this.isRDE) {
+      this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+    }
+    this.populateData();
+    this.updateFieldMemberOfListData();
+    this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
+      .pipe(delay(10))
+      .subscribe(() => {
+        this.fieldTabStateChage();
+      });
+  }
+
   resetCustomize() {
     if (this.fieldsTab?.controls?.length)
       for (let i = 0; i <= this.fieldsTab?.controls?.length; i++) {
@@ -371,28 +395,6 @@ export class FieldsTabComponent
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
     );
   }
-  ngOnChanges(changes: SimpleChanges): void {
-    if (
-      (changes.theModel || changes.displayDeactivatedItems) &&
-      this.theModel &&
-      this.displayDeactivatedItems !== undefined
-    ) {
-      this.fieldsData = this.theModel;
-      this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
-
-      this.isRDE = this.isRDEForm();
-      if (this.isRDE) {
-        this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
-      }
-      this.populateData();
-      this.updateFieldMemberOfListData();
-      this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
-        .pipe(delay(10))
-        .subscribe(() => {
-          this.fieldTabStateChage();
-        });
-    }
-  }
 
   private modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
@@ -535,11 +537,11 @@ export class FieldsTabComponent
   checkValidTab() {
     this.type = '';
     if (this.selectedField?.value?.MemberOf?.Name) {
-      this.fieldsData?.map((value) => {
+      for (let value of this.fieldsData) {
         if (value.Criteria === this.selectedField?.value?.MemberOf?.Name) {
           this.type = value?.ResponseValidation?.Name;
         }
-      });
+      }
     }
   }
 
@@ -794,9 +796,7 @@ export class FieldsTabComponent
 
     const foundObject = isSingleSelect
       ? this.Singleresponse.filter((obj) => obj?.DisplayValue === searchValue)
-      : this.FunctionCode === MidasFunctions.RDEDP ||
-        this.FunctionCode === MidasFunctions.RDEEHE ||
-        this.FunctionCode === MidasFunctions.RDEDR
+      : this.isRDE
       ? this.RDEresponse.filter((obj) => obj?.DisplayValue === searchValue)
       : this.FDresponse.filter((obj) => obj?.DisplayValue === searchValue);
 
@@ -822,7 +822,7 @@ export class FieldsTabComponent
         'ExcludeFromNew'
       ) &&
       this.fieldsTab?.get('LocationToStore')?.value === undefined &&
-      this.fieldsData.length === 0
+      this.fieldsData.size === 0
     ) {
       excludeFromNew = true;
       const message =
@@ -1029,7 +1029,8 @@ export class FieldsTabComponent
 
   private populateData() {
     this.fieldsTab.controls = [];
-    this.fieldsData?.forEach((data, index) => {
+    const fieldArray = [...this.fieldsData];
+    fieldArray?.forEach((data, index) => {
       this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
