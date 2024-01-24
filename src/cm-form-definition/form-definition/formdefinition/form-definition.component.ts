@@ -229,23 +229,9 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if (this.isTabDevice) {
-      this.checkOrientation();
-    }
     this.cmTextCleared();
   }
 
-  public checkOrientation(): void {
-    let vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-    console.log('vh', vh);
-    this.ipadTabValue = vh === 12.59 ? true : false;
-    const orientationChange = () => {
-      vh = this.elementRef?.nativeElement?.ownerDocument?.body?.scrollHeight * 0.01;
-      console.log('vh', vh);
-      this.ipadTabValue = vh === 12.59 ? true : false;
-    };
-    window.addEventListener('resize', orientationChange);
-  }
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     this.assignFormValue();
