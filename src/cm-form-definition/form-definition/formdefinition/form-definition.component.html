@@ -137,7 +137,7 @@
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
-                            form_type_border: theForm?.controls?.focusDefnType?.value === ''
+                            form_type_border: !theForm?.controls?.focusDefnType?.valid
                           }"
                           appendTo="body"
                           class="formType"
@@ -148,7 +148,7 @@
                           [placeholder]="this.deftype ? this.deftype : 'Select type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
-                          [readonly]="disableFocusDefnTypeList || isEdit || isDuplicateName ? true : false"
+                          [readonly]="disableFocusDefnTypeList || isEdit || isDuplicateName || !theForm?.controls?.name?.valid ? true : false"
                           (click)="getFocusDefinitionType()"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
@@ -234,7 +234,7 @@
                             (theForm?.controls?.name?.value === '' ||
                               !theForm?.controls?.name?.valid ||
                               isDuplicateName ||
-                              theForm?.controls?.focusDefnType?.value === '')
+                              !theForm?.controls?.focusDefnType?.valid)
                           "
                           type="button"
                         >
@@ -301,7 +301,7 @@
                       text="Database fields"
                       size="sm"
                       type="button"
-                      [disabled]="isInquiryMode || theForm?.controls?.focusDefnType?.value === '' ? true : false"
+                      [disabled]="isInquiryMode || !theForm?.controls?.focusDefnType?.valid ? true : false"
                     >
                     </sympl-icon-button>
                   </div>
@@ -659,9 +659,9 @@
   <div class="button-wrapper">
     <cm-app-buttons
       [Formtypevalue]="
-        (functionCode !== 'ESD' && theForm?.controls?.focusDefnType?.value === '') ||
+        functionCode !== 'ESD' && (!theForm?.controls?.focusDefnType?.valid ||
         !theForm?.controls?.name?.valid ||
-        isDuplicateName
+        isDuplicateName)
           ? true
           : false
       "
