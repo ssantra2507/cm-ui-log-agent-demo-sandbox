@@ -291,7 +291,9 @@ export class FieldTabService {
     fieldsTab?.controls.forEach((field) => {
       if (field?.get('isCustomize').value && field?.status === 'INVALID') {
         isCustomizeError = true;
+        return true;
       }
+      return false;
     });
     return isCustomizeError;
   }
