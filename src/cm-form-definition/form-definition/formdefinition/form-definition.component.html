@@ -289,6 +289,7 @@
                       [visible]="this.contextVisible"
                       (selected)="onbuttonMenuClick($event.detail)"
                       (menuClose)="contextVisible = false"
+                      (menuOpen)="getMenuList()"
                     ></sympl-contextual-menu>
                   </div>
                   <div class="mt-2">

@@ -1423,13 +1423,13 @@ describe('FieldsTabComponent', () => {
   it('should disable add above FD when FD is selected', () => {
     component['isFD'] = true;
     component.rowSelected(false);
-    expect(formDefinitionService.disableAddabove.value).toBe(false);
+    expect(formDefinitionService.disableAddabove).toBe(false);
   });
 
   it('should enable add above FD when FD is unselected', () => {
     component['isFD'] = true;
     component.rowSelected(true);
-    expect(formDefinitionService.disableAddabove.value).toBe(true);
+    expect(formDefinitionService.disableAddabove).toBe(true);
   });
   //end
 
