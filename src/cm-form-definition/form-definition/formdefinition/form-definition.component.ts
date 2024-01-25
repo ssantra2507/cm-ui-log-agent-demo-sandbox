@@ -296,7 +296,9 @@ export class FormDefinitionComponent
       this.processInvalidSave(this.setFormDefinitionForm());
     }
   }
-
+  /**
+   * This method used to check whether any change in the form name
+   */
   private validateFormRename() {
     if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue())) {
       this.formDefinitionService
@@ -320,6 +322,9 @@ export class FormDefinitionComponent
       this.validateGrid();
     }
   }
+  /**
+   * This method is used to check any empty grid added to the form
+   */
   private validateGrid() {
     if (!this.draft) {
       if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
@@ -336,6 +341,9 @@ export class FormDefinitionComponent
       this.saveDefinition();
     }
   }
+  /**
+   * This method is used to check any computed filed added in the form
+   */
   private validateComputed() {
     if (this.formDefinitionService.validateComputed(this.theForm?.getRawValue())) {
       this.formDefinitionService
@@ -353,7 +361,10 @@ export class FormDefinitionComponent
       this.saveDefinition();
     }
   }
-  private saveDefinition() {
+  /**
+   * This method is for saving for-definition after all validations
+   */
+  public saveDefinition() {
     this.afterSuccessfulSave();
     this.AccessLogSaved = true;
     this.formDefinitionService.fieldActiveStatusChanged = false;
