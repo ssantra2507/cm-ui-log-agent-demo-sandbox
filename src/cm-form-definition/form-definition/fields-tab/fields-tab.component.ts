@@ -123,14 +123,16 @@ export class FieldsTabComponent
     if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.size) {
       this.addNewRow(0, true);
     }
-
     this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.SetResponseType();
     this.isRDE = this.isRDEForm();
-
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
+    this.initFieldTableAction();
+    this.resetCustomize();
+  }
 
+  private initFieldTableAction() {
     this.subSink.sink = this.formDefinitionService.enableEditBInfo$.subscribe((className: string) => {
       this.fieldClassName = this.isTabDevice && className === 'field-wrapper' ? 'field-wrapper-ipad' : className;
     });
@@ -148,8 +150,6 @@ export class FieldsTabComponent
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
     });
-
-    this.resetCustomize();
   }
 
   getRDEFormMandatoryFields() {
@@ -209,12 +209,7 @@ export class FieldsTabComponent
     if (this.FunctionCode !== undefined) {
       let code: MidasFunctions;
       let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
-      code =
-        this.FunctionCode === MidasFunctions.RDEDP ||
-        this.FunctionCode === MidasFunctions.RDEDR ||
-        this.FunctionCode === MidasFunctions.RDEEHE
-          ? MidasFunctions.RDEDP
-          : MidasFunctions.FD;
+      code = this.isRDE ? MidasFunctions.RDEDP : MidasFunctions.FD;
 
       if (!responseType[code]) {
         this.subSink.sink = this.formDefinitionService?.ResponseType(this.FunctionCode)?.subscribe((response) => {
@@ -585,7 +580,7 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    if (this.fieldsTab?.status === 'VALID') {
+    if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
       this.scrollToSelectedRow();
@@ -734,14 +729,14 @@ export class FieldsTabComponent
     if (fieldObj?.value?.Criteria !== '') {
       const matched =
         this.fieldsTab?.value?.length > 1
-          ? this.fieldsTab?.controls.filter(
-              (rowData) => rowData?.get('Criteria')?.value?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase()
-            )
+          ? this.fieldsTab
+              ?.getRawValue()
+              ?.filter((rowData) => rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase())
           : [];
       if (matched.length > 1) {
         const message =
           fieldsTabComponentText.getModalOptionsMessage1 +
-          matched[1]?.get('Criteria')?.value +
+          matched[1]?.Criteria +
           fieldsTabComponentText.getModalOptionsMessage2;
         const modalOptions = this.modelWindow(message, false);
 
@@ -752,14 +747,15 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (
-          fieldObj?.value?.Criteria !== '' &&
-          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-        ) {
-          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
-        }
+        this.triggerMemberOfList(fieldObj);
       }
-    } else if (
+    } else {
+      this.triggerMemberOfList(fieldObj);
+    }
+  }
+
+  private triggerMemberOfList(fieldObj) {
+    if (
       fieldObj?.value?.Criteria === '' &&
       (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
     ) {
@@ -871,14 +867,6 @@ export class FieldsTabComponent
       if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeSubscribe)) {
         this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active').value, responseTypeChange, false);
         this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-        if (
-          this.isReadOnlyDisabled(selectedRowData?.value?.ResponseValidation?.Name, 'ExcludeFromMandatory') ||
-          selectedRowData?.value?.SystemField
-        ) {
-          selectedRowData?.get('Mandatory')?.disable();
-        } else {
-          selectedRowData?.get('Mandatory')?.enable();
-        }
       } else {
         const memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
         memberOfData?.forEach((data) => {
@@ -1100,10 +1088,10 @@ export class FieldsTabComponent
             selectedField?.get('Criteria')?.value;
           const modalOptions = this.modelWindow(message, false);
           modalOptions.ignoreBackdropClick = true;
-          this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-          this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
-            if (this.responseTypeChangeModelRef) {
-              this.responseTypeChangeModelRef?.hide();
+          const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+          let removeData = this.modalService?.onHide?.subscribe(() => {
+            if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
