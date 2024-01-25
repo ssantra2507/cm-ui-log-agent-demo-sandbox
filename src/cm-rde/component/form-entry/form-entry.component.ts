@@ -281,7 +281,8 @@ export class FormEntryComponent
       this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID].valueChanges
         .pipe(mergeMap((data) => this.coreService.getRiskMgmtIncTypeCLass(data.OID)))
         .subscribe((response) => {
-          this.rdeService.updateEventParamFilter(this.riskParamField?.FieldID, 'RiskMgmtIncParams', response);
+          const filter = response !== '' ? 'RiskMgmtIncParams' : null;
+          this.rdeService.updateEventParamFilter(this.riskParamField?.FieldID, filter, response);
         });
       this.takeOnce = false;
     }
