@@ -286,12 +286,16 @@ export class FieldTabService {
     return isResponseDisable;
   }
 
-  checkCustomizeErrors(fieldsTab) {
+  private checkCustomizeErrors(fieldsTab): boolean {
+    let isCustomizeError: boolean = false;
     fieldsTab?.controls.forEach((field) => {
       if (field?.get('isCustomize').value && field?.status === 'INVALID') {
-        return true;
+        isCustomizeError = true;
+        console.log('INSIDE IF');
+        return isCustomizeError;
       }
-      return false;
+      console.log('OUTSIDE');
     });
+    return isCustomizeError;
   }
 }
