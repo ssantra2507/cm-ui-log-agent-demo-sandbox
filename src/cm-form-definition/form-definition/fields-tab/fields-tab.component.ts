@@ -1100,10 +1100,10 @@ export class FieldsTabComponent
             selectedField?.get('Criteria')?.value;
           const modalOptions = this.modelWindow(message, false);
           modalOptions.ignoreBackdropClick = true;
-          this.responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
-          this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
-            if (this.responseTypeChangeModelRef) {
-              this.responseTypeChangeModelRef?.hide();
+          const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+          let removeData = this.modalService?.onHide?.subscribe(() => {
+            if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
             }
           });
