@@ -288,6 +288,8 @@ export class FormDefinitionComponent
           .subscribe(() => {
             this.validateFormRename();
           });
+      } else {
+        this.validateFormRename();
       }
       /** If  form is not in draft mode*/
     } else {
