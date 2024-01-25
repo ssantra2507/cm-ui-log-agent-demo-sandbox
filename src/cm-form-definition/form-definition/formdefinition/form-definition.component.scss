@@ -16,7 +16,7 @@
   height: 100%;
 }
 .desktop-page-wrapper {
-  height: calc(100vh - 13.12rem);
+  height: calc(100vh - 10.6rem);
   overflow-y: clip;
 }
 
@@ -28,7 +28,7 @@
 }
 
 .edit-info {
-  height: calc(100vh - 30.7rem);
+  height: calc(100vh - 28.7rem);
 }
 
 .page-container {
@@ -109,10 +109,6 @@
   bottom: 4.5%;
 }
 
-#form-def-tabpanel {
-  height: 57vh !important;
-}
-
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
@@ -137,9 +133,8 @@
     width: 100%;
   }
 }
-#form-def-tabpanel {
-  height: 100% !important;
-  min-height: calc(100vh - 21.31rem);
+.Fields-container {
+  height: calc(100vh - 19.25rem);
 }
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
   .si-eye-tab-mr-top-26 {
