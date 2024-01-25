@@ -291,10 +291,8 @@ export class FieldTabService {
     fieldsTab?.controls.forEach((field) => {
       if (field?.get('isCustomize').value && field?.status === 'INVALID') {
         isCustomizeError = true;
-        console.log('INSIDE IF');
         return isCustomizeError;
       }
-      console.log('OUTSIDE');
     });
     return isCustomizeError;
   }
