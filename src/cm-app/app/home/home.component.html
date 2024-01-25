@@ -24,9 +24,9 @@
 
           <div *ngFor="let BoardMessage of boardMessages?.Messages">
             <div class="card-text">
-              <div class="msg-subject">{{ BoardMessage.Subject }}</div>
-              <div class="time-stamp">{{ BoardMessage.ClientStartDate }} {{ BoardMessage.ClientStartTime }}</div>
-              <div class="msg-content mt-3 mb-3">{{ BoardMessage.Message }}</div>
+              <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
+              <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
+              <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
             </div>
           </div>
         </div>
