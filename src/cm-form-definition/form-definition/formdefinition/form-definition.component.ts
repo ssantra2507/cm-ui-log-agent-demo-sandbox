@@ -873,9 +873,9 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.theForm.get('name').value.trim().length > 0
-      ? (this.disableFocusDefnTypeList = false)
-      : (this.disableFocusDefnTypeList = true);
+      this.isEdit || !this.theForm?.controls?.name?.valid
+      ? (this.disableFocusDefnTypeList = true)
+      : (this.disableFocusDefnTypeList = false);
   }
 
   protected getMenuList() {
