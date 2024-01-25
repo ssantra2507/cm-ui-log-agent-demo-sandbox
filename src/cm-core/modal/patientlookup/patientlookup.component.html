@@ -35,8 +35,9 @@
 >
   <div class="col-sm-4 w-auto patientNonPatientSelection" *ngIf="showAddToPatientTypeButtons">
     <label class="radiolabel line-h-18-px">Add to</label>
-    <label class="radioControl line-h-14-px" for="typePatient">
+    <label class="radiohidedefault line-h-14-px" for="typePatient">
       <input
+        class="radio-input"
         type="radio"
         name="formtype"
         id="typePatient"
@@ -44,11 +45,13 @@
         (change)="toggleForms()"
         [(ngModel)]="formtype"
       />
+      <div></div>
       <span class="radiobuttonlabel">Patient</span>
     </label>
 
-    <label class="radioControl me-2 line-h-14-px" for="typeNonPatient">
+    <label class="radiohidedefault me-2 line-h-14-px" for="typeNonPatient">
       <input
+        class="radio-input"
         type="radio"
         name="formtype"
         id="typeNonPatient"
@@ -56,6 +59,7 @@
         (change)="toggleForms()"
         [(ngModel)]="formtype"
       />
+      <div></div>
       <span class="radiobuttonlabel">Non-Patient</span>
     </label>
   </div>
@@ -309,8 +313,9 @@
 >
   <div class="row col-lg-9 col-sm-10" *ngIf="allowExistingNPLookup">
     <div class="ml-4 col-4 pe-0">
-      <label class="radioControl" for="existingNPType">
+      <label class="radiohidedefault" for="existingNPType">
         <input
+          class="radio-input"
           type="radio"
           name="nonpatientType"
           id="existingNPType"
@@ -318,6 +323,7 @@
           label="Existing Non-Patient"
           [(ngModel)]="nonpatientType"
         />
+        <div></div>
         <span class="radiobuttonlabel">Existing Non-Patient</span>
       </label>
     </div>
@@ -337,8 +343,9 @@
   </div>
   <div class="row col-lg-9 col-sm-10 mt-2" *ngIf="showNewNonPatientEntry">
     <div class="ml-4 col-4">
-      <label class="radioControl line-h-5-px" for="newNPType">
+      <label class="radiohidedefault line-h-5-px" for="newNPType">
         <input
+          class="radio-input"
           type="radio"
           name="nonpatientType"
           id="newNPType"
@@ -346,6 +353,7 @@
           label="New Non-Patient"
           [(ngModel)]="nonpatientType"
         />
+        <div></div>
         <span class="radiobuttonlabel">New Non-Patient</span>
       </label>
     </div>
