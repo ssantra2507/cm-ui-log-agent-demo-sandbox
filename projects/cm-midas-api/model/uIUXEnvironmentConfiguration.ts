@@ -23,4 +23,5 @@ export interface UIUXEnvironmentConfiguration {
     BrandingMarkup?: string;
     UseAnonymousRDE?: boolean;
     LibreOfficeJavaApi?: string;
+    ViewDevelopmentFeatures?: boolean;
 }
