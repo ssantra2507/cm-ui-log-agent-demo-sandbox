@@ -229,7 +229,10 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    this.cmTextCleared();
+    if(this.formOID === 0)
+    {
+      this.cmTextCleared();
+    }
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
   }
