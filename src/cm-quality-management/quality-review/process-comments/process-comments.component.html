@@ -12,10 +12,10 @@
     <div class="mt-1">
       <div class="form-row row mx-0 p-0 grid-table border-0">
         <div class="col multiline-table-header px-0 pt-0">
-            <div class="form-row row mx-0 p-0">
-              <div class="col grid-header ps-3 pe-1 py-1">Review Type</div>
-              <div class="col grid-header ps-2 pe-1 py-1">Service/Committee</div>
-            </div>
+          <div class="form-row row mx-0 p-0">
+            <div class="col grid-header ps-3 pe-1 py-1">Review Type</div>
+            <div class="col grid-header ps-2 pe-1 py-1">Service/Committee</div>
+          </div>
         </div>
         <div class="border-alloy-subtle border-top-0 border-bottom-0 qr-row-height-main px-0">
           <ng-container *ngFor="let review of reviewSeries; let i = index">
@@ -103,21 +103,18 @@
                     [ngClass]="errorMessage ? 'align-self-md-center' : 'align-self-md-end'"
                   >
                     <span class="anchor float-end">
-                      <button
-                        class="file-attachment border-0 ps-0 btn btn-primary btn-circle btn-circle-xs m-0 p-0"
-                        [ngClass]="{
-                          disabled: isInquiry && CountFiles(review) === 0,
-                          'file-active': isInquiry && CountFiles(review) > 0
-                        }"
-                        (click)="AttachFile(review, bsModalRef, isInquiry, formTitle)"
-                        tooltip="Attachments"
-                        container="body"
+                      <sympl-icon-button
+                        icon="si-paperclip"
+                        text="Attachments"
+                        size="sm"
                         type="button"
+                        class="pt-1"
+                        container="body"
+                        (click)="AttachFile(review, bsModalRef, isInquiry, formTitle)"
+                        [disabled]="isInquiry && CountFiles(review) === 0"
                         [adaptivePosition]="false"
-                      >
-                        <i class="fa fa-paperclip fa-md text-white icon-color" [ngClass]="AttachClass(item)"></i>
-                      </button>
-                      <span class="counter-grid file-count" [hidden]="CountFiles(review) === 0">
+                      ></sympl-icon-button>
+                      <span class="counter-grid counter-grid-label-adjust" [hidden]="CountFiles(review) === 0">
                         {{ showFileNumber(review) }}
                       </span>
                     </span>
@@ -162,9 +159,7 @@
                       formGroupName="{{ childi }}"
                       [ngClass]="{ 'ipad-grid-mb': routingDisLength === childi }"
                     >
-                      <div
-                        class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-                      >
+                      <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                         <cm-date
                           formControlName="RoutingDate"
                           id="routingDate"
@@ -218,9 +213,7 @@
                           "
                         ></cm-dictionarylocal>
                       </div>
-                      <div
-                        class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-                      >
+                      <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                         <cm-dictionarylocal
                           formControlName="Template"
                           name="template"

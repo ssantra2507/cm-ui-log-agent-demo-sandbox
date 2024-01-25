@@ -978,8 +978,7 @@ input[type='number']::-webkit-inner-spin-button {
 
 .counter-grid {
   position: absolute;
-  top: -8px;
-  left: 13px;
+  left: 22px;
   background-color: $orange;
   color: white;
   border-radius: 4px;
@@ -987,6 +986,10 @@ input[type='number']::-webkit-inner-spin-button {
   padding: 2px;
   padding-left: 4px;
   padding-right: 4px;
+}
+
+.counter-grid-label-adjust {
+  left: 45px !important;
 }
 
 /** no results style for dropdown for dictionary - BD 2/27/2020 **/
