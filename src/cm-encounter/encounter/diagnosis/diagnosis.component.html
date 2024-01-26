@@ -5,9 +5,7 @@
     <!-- Complaints -->
     <div class="form-row row top-row">
       <div class="col-lg-2 col-md-12"><label for="inpComplaint">Complaints</label></div>
-      <div
-        class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame"
-      >
+      <div class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame">
         <cm-multitext
           fgName="Complaints"
           [templateItem]="complaintTemplate"
@@ -54,9 +52,7 @@
             formGroupName="{{ i }}"
             id="DiagnosisGrid{{ i }}"
           >
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionary
                 name="Dx"
@@ -72,9 +68,7 @@
                 (keydown)="onKeyPress($event)"
               ></cm-dictionary>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionarylocal
                 name="PresentOnAdmission"
                 [dictdata]="presentOnAdmission"
@@ -89,18 +83,15 @@
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <i
                 id="DiagnosisMenuPID{{ i }}"
-                class="bg-transparent multi-select-menu ms-0 mt-1 action-button-dropdown border-0"
-                type="button"
+                class="si-more-horizontal action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></i>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
@@ -170,9 +161,7 @@
     <!-- Diagnostic Order -->
     <div class="form-row row top-row">
       <div class="col-lg-2 col-md-12"><label for="inpDiagOrd">Diagnostic Order</label></div>
-      <div
-        class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame"
-      >
+      <div class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame">
         <cm-dictionarymultr
           dictionary="DiagnosticTest"
           fgName="DiagnosticOrders"

@@ -47,7 +47,11 @@
             triggers="pointerenter:pointerout:click hover"
             container="body"
             [adaptivePosition]="false"
-            [ngClass]="(duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [ngClass]="
+              (duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm)
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
             [tabIndex]="tabIDX"
             [disabled]="disabled"
             [spellcheck]="false"
@@ -72,17 +76,16 @@
           (click)="openDictionarySearch(i, item)"
           [tabIndex]="tabIDX"
         ></button>
-        <button
-          [disabled]="disabled"
+        <i
           [id]="fgName + 'menu' + i"
-          class="bg-transparent border-0 multi-select-menu fa fa-caret-down action-button-dropdown reduce-spacing-arrow"
-          type="button"
+          class="si-more-horizontal multi-select-menu action-button-dropdown reduce-spacing-arrow"
+          [disabled]="disabled"
           data-bs-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false"
           (click)="expandForItem = i"
           [tabIndex]="tabIDX"
-        ></button>
+        ></i>
         <div
           class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
           aria-labelledby="fgName + 'menu' + i"

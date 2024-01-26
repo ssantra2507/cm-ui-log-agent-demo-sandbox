@@ -148,18 +148,15 @@ enum minWidth {
         <ngx-datatable-column name="" prop="name" [maxWidth]="25" [width]="25" style="display: contents">
           <ng-template ngx-datatable-cell-template let-rowIndex="rowIndex" let-value="value" let-row="row">
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <i
                 id="userFormGrid{{ rowIndex }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
-                type="button"
+                class="si-more-horizontal multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
+                [disabled]="fieldData.isInquiry || to.disabled"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(rowIndex)"
-                [disabled]="fieldData.isInquiry || to.disabled"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></i>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
