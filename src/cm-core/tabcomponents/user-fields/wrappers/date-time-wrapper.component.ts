@@ -20,9 +20,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         </div>
       </div>
     </ng-template>
-    <div
-      class="form-group row horizontal-wrapper clearfix"
-    >
+    <div class="form-group row horizontal-wrapper clearfix">
       <label
         [attr.for]="id"
         class="col-form-label col-12"
@@ -44,7 +42,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         ></div>
         <i
           *ngIf="to.helpText !== ''"
-          class="imp-label fa fa-info-circle fa-md"
+          class="si-info-outline"
           [tooltip]="to.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
@@ -71,10 +69,10 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
               class="invalid-feedback ps-3 text-invalid d-block"
               *ngIf="
                 ((this.dateFC && !this.dateFC.value) || (this.timeFC && !this.timeFC.value)) &&
-                  !to.disabled &&
-                  this.to.required &&
-                  !hasError(this.dateFC) &&
-                  validationDisplayStatus
+                !to.disabled &&
+                this.to.required &&
+                !hasError(this.dateFC) &&
+                validationDisplayStatus
               "
               >This field is required.
             </span>
