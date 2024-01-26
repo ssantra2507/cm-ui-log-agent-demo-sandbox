@@ -6,24 +6,8 @@
     </div>
     <div class="col-1 patient-lookup-header modal-header p-3 m-0 text-end modal-header-right">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal"
-          aria-label="Help"
-          tooltip="Help"
-          placement="left"
-          (click)="loadHelpDocument()"
-        >
-          <i class="fa fa-question-circle fa-md"></i>
-        </button>
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal pe-1"
-          aria-label="Close"
-          (click)="close()"
-        >
-          <i class="fa fa-times fa-md"></i>
-        </button>
+        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+        <i class="si-x" aria-label="Close" (click)="close()"></i>
       </div>
     </div>
   </div>
