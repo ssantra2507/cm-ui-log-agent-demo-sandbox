@@ -777,8 +777,7 @@ export class FieldsTabComponent
   }
 
   private setClassUpdate(definitionGridData) {
-    let clsname = '';
-    clsname += definitionGridData?.get('Criteria')?.invalid
+     let clsname = definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
       : this.isFieldNameDisabled(definitionGridData)
       ? 'disabled'
