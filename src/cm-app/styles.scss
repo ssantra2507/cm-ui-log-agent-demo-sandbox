@@ -970,7 +970,7 @@ input::-ms-clear {
   font-size: 18px;
 }
 .cm-twisty-icon-collapse {
-  background: #f4f4f4;
+  background-color: var(--alloy-alias-color-background-subtle);
   display: flex;
 }
 .cm--twisty-icon-expand {
