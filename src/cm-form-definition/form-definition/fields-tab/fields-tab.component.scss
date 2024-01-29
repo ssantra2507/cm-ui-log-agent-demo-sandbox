@@ -164,6 +164,11 @@ span.hasTexError.text-invalid {
   cursor: not-allowed;
 }
 
+.icon-column-95 {
+  width: 5%;
+  text-align: center;
+}
+
 .re-order-icon-column {
   width: 25px;
   border: none;
@@ -329,16 +334,32 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
+.col-field-name-width-95 {
+  width: 37%;
+}
+
 .col-field-name-width {
   width: 25%;
+}
+
+.col-response-type-width-95 {
+  width: 15%;
 }
 
 .col-response-type-width {
   width: 26%;
 }
 
+.col-member-of-width-95 {
+  width: 38%;
+}
+
 .col-member-of-width {
   width: 26%;
+}
+
+.col-active-width-95 {
+  width: 4%;
 }
 
 .col-active-width {
@@ -593,9 +614,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 .formType {
-  .p-dropdown{  
+  .p-dropdown{
     padding: symplr-tools.get-spacing('xxs');
-  } 
+  }
   .p-dropdown:not(.p-disabled).p-focus
   {
     @include border(--alloy-alias-color-border-secondary-strong,'');
@@ -604,7 +625,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 .formtypeclass .p-dropdown
 {
-    background-color: var(--alloy-alias-color-background-subtle) !important;
+  background-color: var(--alloy-alias-color-background-subtle) !important;
 }
 .form_type_border 
 {
