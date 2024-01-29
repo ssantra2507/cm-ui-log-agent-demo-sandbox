@@ -4,22 +4,8 @@
       {{ title }}
     </div>
     <div class="col-2 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal px-0"
-        aria-label="Help"
-        (click)="loadHelpDocument()"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+      <i class="si-x" aria-label="Close" (click)="close()"></i>
     </div>
   </div>
 </div>
@@ -46,14 +32,18 @@
       </div>
     </div>
     <div class="row row-header">
-      Worklist Columns
-      <button
-        type="button"
-        class="btn btn-primary fa fa-info btn-circle btn-circle-xxs mx-2"
-        tooltip="Use the lookup to add fields. Once added, reorder them by dragging and dropping.
-    Drag the freeze line to change the point at which the columns on the left stay in place.
-    Click the 'X' to remove a column."
-      ></button>
+      <span style="padding-left: 0px"
+        >Worklist Columns
+        <i
+          class="si-info-outline si-sm pl-1"
+          tooltip="Use the lookup to add fields. Once added, reorder them by dragging and dropping.
+              Drag the freeze line to change the point at which the columns on the left stay in place.
+              Click the 'X' to remove a column."
+          triggers="click hover"
+          placement="auto"
+          container="body"
+        ></i>
+      </span>
     </div>
     <div class="row mt-1 mb-2">
       <div class="col sortable-box pe-0">
@@ -109,7 +99,7 @@
                       SmarTrackWorklistColumnType.None
                     ].indexOf(rowData.ColumnType) < 0
                   "
-                  class="fa fa-times text-conduentblue close-card pointer"
+                  class="si-x si-sm close-card"
                   aria-hidden="true"
                   (click)="removeColumn(rowData)"
                 ></i>
@@ -217,12 +207,14 @@
 
   <div class="mt-3 row-header">
     <span>Preview</span>
-    <button
-      type="button"
-      class="btn btn-primary fa fa-info btn-circle btn-circle-xxs mx-2"
+    <i
+      class="si-info-outline si-sm pl-1"
       tooltip="Column widths can also be adjusted by moving the divider line. The freeze line will display on the Worklist,
-    but is unavailable for the preview."
-    ></button>
+              but is unavailable for the preview."
+      triggers="click hover"
+      placement="auto"
+      container="body"
+    ></i>
   </div>
   <div class="d-flex flex-column worklist-table w-100 mt-1 p-0">
     <p-table

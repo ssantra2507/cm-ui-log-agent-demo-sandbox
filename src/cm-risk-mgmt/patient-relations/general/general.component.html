@@ -317,8 +317,12 @@
                 </div>
                 <div class="col-auto ps-3 my-1 min-w-55-px">
                   <span class="anchor">
-                    <button
-                      class="bg-transparent border-0 ps-0 file-attachment-lh-25"
+                    <sympl-icon-button
+                      icon="si-paperclip"
+                      size="sm"
+                      type="button"
+                      class="pt-1"
+                      container="body"
                       (focus)="this.setCurrentRow(i)"
                       (click)="
                         AttachFile(item, this.messageRef, isInquiry, 'Incident Types: ' + item.value.Type?.Name, [
@@ -326,29 +330,23 @@
                           'Type'
                         ])
                       "
-                      tooltip="Attachments"
-                      container="body"
+                      [disabled]="!hasValue(item)"
                       [adaptivePosition]="false"
-                      type="button"
-                    >
-                      <i class="fa fa-paperclip fa-md" [ngClass]="this.AttachClass(item)"></i>
-                    </button>
+                    ></sympl-icon-button>
                     <span class="counter-grid" [hidden]="CountFiles(item) === 0"
                       >{{ showFileNumberAndErrorCheck(item) }}
                     </span>
                   </span>
-                  <button
+                  <i
                     id="typemenu{{ i }}"
-                    class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
-                    type="button"
+                    class="si-more-horizontal"
+                    size="sm"
                     [disabled]="isInquiry"
                     data-bs-toggle="dropdown"
                     aria-haspopup="true"
                     aria-expanded="false"
                     (focus)="this.setCurrentRow(i)"
-                  >
-                    <i class="fa fa-caret-down"></i>
-                  </button>
+                  ></i>
                   <ul
                     class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                     container="body"

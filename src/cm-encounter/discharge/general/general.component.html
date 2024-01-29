@@ -151,9 +151,7 @@
                 [currentDateError]="diagnosisErrorMessage"
               ></cm-date>
             </div>
-            <div
-              class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
-            >
+            <div class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionarylocal
                 name="Status"
@@ -168,9 +166,7 @@
                 fieldLabelText="Status"
               ></cm-dictionarylocal>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionarylocal
                 name="PresentOnAdmission"
                 [dictdata]="presentOnAdmission"
@@ -184,18 +180,15 @@
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <i
                 id="DiagnosisMenuPID{{ i }}"
-                class="bg-transparent border-0 multi-select-menu ms-0 mt-1 action-button-dropdown"
-                type="button"
+                class="si-more-horizontal action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></i>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
@@ -267,9 +260,7 @@
       <div class="col py-0 ps-0 pe-0">
         <div class="form-row row pt-0 ps-3 pe-3">
           <div class="col-lg-2 col-md-12"><label for="apc">APC</label></div>
-          <div
-            class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame"
-          >
+          <div class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame">
             <cm-dictionarymultr
               dictionary="APC"
               [disabled]="isInquiry"

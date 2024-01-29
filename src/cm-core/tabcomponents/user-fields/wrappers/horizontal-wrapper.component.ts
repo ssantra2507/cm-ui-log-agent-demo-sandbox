@@ -58,7 +58,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         ></div>
         <i
           *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
-          class="imp-label fa fa-info-circle fa-md"
+          class="si-info-outline"
           [tooltip]="to.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
@@ -186,7 +186,8 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
         this.showErrMsgForCommentAndWordProcessing() &&
         // real-time validation errors are shown during data entry via formly-text component with exception of 'field required'
         (!hasRealTimeValidation(this.fieldData.fieldType) ||
-          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required || this.field?.formControl?.hasError)) &&
+          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required) ||
+          this.field?.formControl?.hasError) &&
         (validationDisplayStatus ||
           (this.field.formControl.value && this.fieldData.isDisplayValidation && validationDisplayStatus === false))
       );
@@ -223,12 +224,12 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
    */
   public showErrMsgForCommentAndWordProcessing(): boolean {
     return (
-      (this.fieldData.fieldType !== this.baseFieldTypes.Comments ||
-        (this.fieldData.fieldType === this.baseFieldTypes.Comments &&
-          !this.field?.formControl?.errors?.invalidCacheCharacters)) ||
-      (this.fieldData.fieldType !== this.baseFieldTypes.WordProcessing ||
-        (this.fieldData.fieldType === this.baseFieldTypes.WordProcessing &&
-          !this.field?.formControl?.errors?.invalidCacheCharacters))
+      this.fieldData.fieldType !== this.baseFieldTypes.Comments ||
+      (this.fieldData.fieldType === this.baseFieldTypes.Comments &&
+        !this.field?.formControl?.errors?.invalidCacheCharacters) ||
+      this.fieldData.fieldType !== this.baseFieldTypes.WordProcessing ||
+      (this.fieldData.fieldType === this.baseFieldTypes.WordProcessing &&
+        !this.field?.formControl?.errors?.invalidCacheCharacters)
     );
   }
 

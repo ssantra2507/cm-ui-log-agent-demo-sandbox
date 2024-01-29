@@ -234,7 +234,8 @@ export class PtExplorerComponent
    */
   ngAfterViewChecked() {
     this.rightSideStyle = this.authenticationService.getSideBarState()
-        ? 'pt-explorer-alignment-3' : 'pt-explorer-alignment-4';
+      ? 'pt-explorer-alignment-3'
+      : 'pt-explorer-alignment-4';
     this.cdRef.detectChanges();
   }
 
@@ -472,8 +473,8 @@ export class PtExplorerComponent
           // ** Add children nodes and corresponding icons when available */
           if (eachNode.Nodes) {
             treeNode.children = eachNode.Nodes as TreeNode[];
-            treeNode.collapsedIcon = 'far fa-plus-square ps-2';
-            treeNode.expandedIcon = 'far fa-minus-square ps-2';
+            treeNode.collapsedIcon = 'si-plus-square ps-1';
+            treeNode.expandedIcon = 'si-minus-square ps-1';
             treeNode.styleClass = 'text-dark font-weight-bold';
             treeNode.expanded = true;
             for (const eachChild of eachNode.Nodes) {
@@ -507,11 +508,11 @@ export class PtExplorerComponent
 
               childTreeNode.label = eachChild.Description;
               childTreeNode.children = eachChild.Nodes as TreeNode[];
-              childTreeNode.collapsedIcon = 'far fa-plus-square';
+              childTreeNode.collapsedIcon = 'si-plus-square';
               childTreeNode.key = this.getUniqueId();
               if (eachChild.Nodes) {
-                childTreeNode.collapsedIcon = 'far fa-plus-square';
-                childTreeNode.expandedIcon = 'far fa-minus-square';
+                childTreeNode.collapsedIcon = 'si-plus-square';
+                childTreeNode.expandedIcon = 'si-minus-square';
                 childTreeNode.styleClass = 'encounters';
                 for (const eachGrandChild of eachChild.Nodes) {
                   let grandChildTreeNode = eachGrandChild as TreeNode;

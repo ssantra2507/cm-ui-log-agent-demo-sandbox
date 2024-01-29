@@ -157,7 +157,7 @@ export class FieldsTabComponent
   }
 
   getFieldsData() {
-    const openItems = this.openitemsService?.getItemList()?.filter((item) => item.isHidden === false);
+    const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
     const storedData: FocusCriteriaDefn = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
     this.fieldsData = new Set(storedData?.Criteria);
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');

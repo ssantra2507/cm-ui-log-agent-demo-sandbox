@@ -1,17 +1,15 @@
 <div class="container-fluid px-0">
-  <div class="row justify-content-between pt-explorer-topbar" [ngClass]="rightSideStyle" (click)="topLevelPatientShow()">
+  <div
+    class="row justify-content-between pt-explorer-topbar"
+    [ngClass]="rightSideStyle"
+    (click)="topLevelPatientShow()"
+  >
     <div class="col ps-0">
-      <h3 class="pt-explorer-topbar__title page-title m-0">
-        Patient: {{ patientName }}
-      </h3>
+      <h3 class="pt-explorer-topbar__title page-title m-0">Patient: {{ patientName }}</h3>
     </div>
     <div class="col-2 text-end pe-0">
-      <button class="btn btn-primary btn-circle btn-circle-xs mx-1" tooltip="Reload Page">
-        <i class="fa fa-redo" (click)="reload()"></i>
-      </button>
-      <button class="btn btn-primary btn-circle btn-circle-xs mx-1" tooltip="Help" (click)="loadHelpDocument()">
-        <i class="fa fa-question"></i>
-      </button>
+      <i class="si-refresh-cw si-lg" style="right: 10px" tooltip="Reload Page" (click)="reload()"></i>
+      <i class="si-help-circle si-lg" tooltip="Help" (click)="loadHelpDocument()"></i>
     </div>
   </div>
 </div>
@@ -27,16 +25,18 @@
       <div *ngIf="dataTree" class="row pt-explorer-tree-header m-0 p-2">
         <span>
           <i
-            class="fas fa-angle-double-down px-2"
+            class="si-chevrons-down"
             tooltip="Expand All"
+            placement="bottom"
             triggers="hover"
             (click)="expandAll()"
           ></i>
         </span>
         <span>
           <i
-            class="fas fa-angle-double-up px-2"
+            class="si-chevrons-up"
             tooltip="Collapse All"
+            placement="bottom"
             triggers="hover"
             (click)="collapseAll()"
           ></i>

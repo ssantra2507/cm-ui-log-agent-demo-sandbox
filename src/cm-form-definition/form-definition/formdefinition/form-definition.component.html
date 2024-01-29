@@ -114,7 +114,7 @@
                         [disabled]="isEsd"
                         [readonly]="isEsd"
                         (focusout)="ValidateFormName()"
-                        (input)="onFormNameChange($event) || cmTextCleared()"
+                        (input)="onFormNameChange($event); cmTextCleared();"
                         [maxlength]="maxcount"
                         [showMaxLengthError]="false"
                         [setTooltip]="false"
@@ -137,7 +137,7 @@
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
-                            form_type_border: theForm?.controls?.focusDefnType?.value === ''
+                            form_type_border: !theForm?.controls?.focusDefnType?.valid
                           }"
                           appendTo="body"
                           class="formType"
@@ -148,7 +148,7 @@
                           [placeholder]="this.deftype ? this.deftype : 'Select type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
-                          [readonly]="disableFocusDefnTypeList || isEdit || isDuplicateName ? true : false"
+                          [readonly]="disableFocusDefnTypeList || this.isDuplicateName"
                           (click)="getFocusDefinitionType()"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
@@ -234,7 +234,7 @@
                             (theForm?.controls?.name?.value === '' ||
                               !theForm?.controls?.name?.valid ||
                               isDuplicateName ||
-                              theForm?.controls?.focusDefnType?.value === '')
+                              !theForm?.controls?.focusDefnType?.valid)
                           "
                           type="button"
                         >
@@ -253,7 +253,7 @@
             }"
           >
             <div
-              class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area pl-0 pr-0 d-flex mt-3"
+              class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area pl-0 pr-0 d-flex mt-3 Fields-container"
               [ngClass]="containerClass"
             >
               <div
@@ -301,7 +301,7 @@
                       text="Database fields"
                       size="sm"
                       type="button"
-                      [disabled]="isInquiryMode || theForm?.controls?.focusDefnType?.value === '' ? true : false"
+                      [disabled]="isInquiryMode || !theForm?.controls?.focusDefnType?.valid ? true : false"
                     >
                     </sympl-icon-button>
                   </div>
@@ -657,14 +657,6 @@
     </div>
   </div>
   <div class="button-wrapper">
-    <cm-app-buttons
-      [Formtypevalue]="
-        (functionCode !== 'ESD' && theForm?.controls?.focusDefnType?.value === '') ||
-        !theForm?.controls?.name?.valid ||
-        isDuplicateName
-          ? true
-          : false
-      "
-    ></cm-app-buttons>
+    <cm-app-buttons></cm-app-buttons>
   </div>
 </form>

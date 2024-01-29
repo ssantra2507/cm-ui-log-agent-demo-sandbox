@@ -229,12 +229,10 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if (this.formDefinitionService?.formNameRef === '' || this.formDefinitionService?.formNameRef === undefined) {
-      this.formDefinitionService.formNameRef = this.openService?.userSelectedValue
-        ? this.openService?.userSelectedValue
-        : this.name;
+    this.setFormNameReference();
+    if (this.formOID === 0) {
+      this.cmTextCleared();
     }
-    this.cmTextCleared();
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
   }
@@ -958,9 +956,9 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.theForm.get('name').value.trim().length > 0
-      ? (this.disableFocusDefnTypeList = false)
-      : (this.disableFocusDefnTypeList = true);
+    this.isEdit || !this.theForm?.controls?.name?.valid
+      ? (this.disableFocusDefnTypeList = true)
+      : (this.disableFocusDefnTypeList = false);
   }
 
   protected getMenuList() {
@@ -969,5 +967,13 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
     ];
+  }
+  /**This method is used to store initial formname */
+  private setFormNameReference() {
+    if (this.formDefinitionService?.formNameRef === '' || this.formDefinitionService?.formNameRef === undefined) {
+      this.formDefinitionService.formNameRef = this.openService?.userSelectedValue
+        ? this.openService?.userSelectedValue
+        : this.name;
+    }
   }
 }

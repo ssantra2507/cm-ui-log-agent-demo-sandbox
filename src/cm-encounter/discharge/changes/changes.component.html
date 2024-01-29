@@ -139,7 +139,11 @@
             <div
               *ngFor="let item of this.getControls(theForm, 'CostCenters'); let i = index"
               class="form-row row p-0 pe-2 m-0"
-              [ngClass]="i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'border-alloy-subtle'"
+              [ngClass]="
+                i === currentRow && !isInquiry
+                  ? 'grid-selected-row-border grid-selected-row-background'
+                  : 'border-alloy-subtle'
+              "
               formGroupName="{{ i }}"
               id="ChargesGrid{{ i }}"
             >
@@ -163,9 +167,7 @@
                   fieldLabelText="Cost Center"
                 ></cm-dictionarylocal>
               </div>
-              <div
-                class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-text
                   formControlName="CostCenterAmount"
                   [readonly]="isInquiry"
@@ -179,18 +181,15 @@
                 ></cm-text>
               </div>
               <div class="col-auto px-0 my-0 menu-button">
-                <button
+                <i
                   id="CostCenterMenuPID{{ i }}"
-                  class="bg-transparent border-0 multi-select-menu ms-0 mt-1 action-button-dropdown"
-                  type="button"
+                  class="si-more-horizontal action-button-dropdown"
                   [disabled]="isInquiry"
                   data-bs-toggle="dropdown"
                   aria-haspopup="true"
                   aria-expanded="false"
                   (focus)="this.setCurrentRow(i)"
-                >
-                  <i class="fa fa-caret-down"></i>
-                </button>
+                ></i>
                 <ul
                   class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                   container="body"

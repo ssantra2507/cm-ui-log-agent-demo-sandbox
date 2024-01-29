@@ -8,8 +8,8 @@
     >
       Favorites
     </div>
-    <div class="sidebar-item-add">
-      <sympl-icon-button icon="si-edit m-1" size="sm" type="button" (click)="openModal()"></sympl-icon-button>
+    <div class="sidebar-item-add pt-1">
+      <sympl-icon-button icon="si-edit" size="sm" type="button" (click)="openModal()"></sympl-icon-button>
     </div>
   </div>
   <div
@@ -64,22 +64,22 @@
           : 'tri-state-undefined'
       "
     ></button>
-    <div class="sidebar-item-add" [hidden]="editReminderNotes">
-      <sympl-icon-button icon="si-edit m-1" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
+    <div class="sidebar-item-add pt-1" [hidden]="editReminderNotes">
+      <sympl-icon-button icon="si-edit" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
     </div>
-    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
+    <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
       <sympl-icon-button
-        icon="si-trash-2 m-1"
+        icon="si-trash-2"
         size="sm"
         [disabled]="deleteNoteDisabled()"
         (click)="deleteReminder()"
       ></sympl-icon-button>
     </div>
-    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-plus m-1" size="sm" (click)="AddEditReminderNote(-1)"></sympl-icon-button>
+    <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
+      <sympl-icon-button icon="si-plus" size="sm" (click)="AddEditReminderNote(-1)"></sympl-icon-button>
     </div>
-    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
-      <sympl-icon-button icon="si-x m-1" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
+    <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
+      <sympl-icon-button icon="si-x" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
     </div>
   </div>
   <div

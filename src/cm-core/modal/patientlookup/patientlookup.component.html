@@ -6,24 +6,8 @@
     </div>
     <div class="col-1 patient-lookup-header modal-header p-3 m-0 text-end modal-header-right">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal"
-          aria-label="Help"
-          tooltip="Help"
-          placement="left"
-          (click)="loadHelpDocument()"
-        >
-          <i class="fa fa-question-circle fa-md"></i>
-        </button>
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal pe-1"
-          aria-label="Close"
-          (click)="close()"
-        >
-          <i class="fa fa-times fa-md"></i>
-        </button>
+        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+        <i class="si-x" aria-label="Close" (click)="close()"></i>
       </div>
     </div>
   </div>
@@ -119,8 +103,8 @@
           Patient Last Name
           <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
             <i
+              class="si-info-outline si-sm pl-1"
               tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
-              class="fa fa-info-circle fa-md ms-1"
               triggers="click hover"
               placement="auto"
               container="body"
@@ -394,7 +378,7 @@
         icon="si-plus"
         size="sm"
         text="Add Patient"
-        class="addPatientBtn table-header-patient-plus-button"
+        class="addPatientBtn"
         [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
         (click)="openPatientRegistration(true)"
       ></sympl-icon-button>
@@ -554,7 +538,6 @@
         [columns]="results.EncounterColumnHeaders"
         [(selection)]="selectedEncounter"
         [class]="'encounter-table px-0'"
-        [ngClass]="{ disabledrow: getEncounterSelectionMode() === '' }"
         dataKey="OID"
         [selectionMode]="getEncounterSelectionMode()"
         (window:resize)="lookupTabScrollHeight()"

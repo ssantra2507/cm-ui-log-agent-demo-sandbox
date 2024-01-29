@@ -33,16 +33,19 @@ input[type='checkbox']:disabled {
 }
 // Table tbody height gave for header should be fixed and tbody alone should scroll
 #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 28.3rem);
+  height: calc(100vh - 26rem);
+}
+.edit-info #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 31rem) !important;
 }
 
-@media screen and (max-device-width: 1024px) {
+@media only screen and (max-device-width: 1024px) {
   #tblFieldsTab .p-datatable-table tbody {
     height: calc(100vh - 28.5rem) !important;
   }
-}
-.edit-info #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 33.3rem) !important;
+  .edit-info #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 33.7rem) !important;
+  }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -608,6 +611,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   .p-dropdown, input.form-control.form-icon-field
   {
     border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+  input.form-control.form-icon-field:focus
+  {
     box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-status-critical-default) !important;
   }
 }
