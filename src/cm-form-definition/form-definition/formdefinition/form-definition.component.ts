@@ -9,13 +9,13 @@ import {
   Renderer2,
   AfterViewChecked,
 } from '@angular/core';
-import { delay, of } from 'rxjs';
+import { EMPTY, concatMap, delay, of, takeWhile, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType } from 'projects/cm-midas-api';
+import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs/internal/Subscription';
 import {
   constantRDE,
@@ -23,6 +23,7 @@ import {
   quickMenu,
   constantFocusDefinition,
   defTypeArray,
+  deleteFormMsg,
 } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -55,6 +56,7 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
@@ -138,6 +140,7 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
+  private validateValue;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -181,6 +184,7 @@ export class FormDefinitionComponent
     private focusResInnerRef: BsModalRef,
     public rdeService: RdeService,
     public renderer: Renderer2,
+    public focusService: FocusService,
     public elementRef: ElementRef
   ) {
     super(
@@ -229,8 +233,7 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if(this.formOID === 0)
-    {
+    if (this.formOID === 0) {
       this.cmTextCleared();
     }
     this.formDefinitionService.disableAddabove = true;
@@ -803,6 +806,9 @@ export class FormDefinitionComponent
         this.enableEditBInfo();
         this.nameFieldValue(menuItemKey.detail);
         break;
+      case 'Delete':
+        this.deleteForm();
+        break;
     }
     return;
   }
@@ -876,7 +882,7 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.isEdit || !this.theForm?.controls?.name?.valid
+    this.isEdit || !this.theForm?.controls?.name?.valid
       ? (this.disableFocusDefnTypeList = true)
       : (this.disableFocusDefnTypeList = false);
   }
@@ -887,5 +893,52 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
     ];
+  }
+
+  public deleteForm() {
+    this.subSink.sink = this.focusService
+      .getIndicatorMsg(this.formOID)
+      .pipe(
+        tap((indicators) => {
+          if (indicators?.Message?.length > 1) {
+            this.handleMultipleMessages(indicators?.Message);
+          }
+        }),
+        takeWhile((indicators) => !(indicators?.Message?.length >= 1)),
+        concatMap(() => this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID)),
+        tap((caseCount) => this.handleCaseCount(caseCount))
+      )
+      .subscribe();
+  }
+
+  private handleMultipleMessages(messages: string): void {
+    let indMsg;
+    indMsg = messages.replace(/\r?\n/, '<br/>');
+    const modalOptions = this.formDefinitionService.modalWindowConfig(indMsg, false, true);
+    this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  private handleCaseCount(caseCount: number): void {
+    let message = '';
+    let modalOptions = null;
+    if (caseCount >= 1) {
+      message =
+        deleteFormMsg?.caseStartMsg + caseCount + deleteFormMsg?.caseMiddleMsg + this.name + deleteFormMsg?.caseEndMsg;
+      console.log('message', message);
+      modalOptions = this.formDefinitionService.modalWindowConfig(message, true, true);
+    } else {
+      message = deleteFormMsg?.messageDel + this.name;
+      modalOptions = this.formDefinitionService.modalWindowConfig(message, true, true);
+    }
+    this.validateValue = this.modalService.show(MessageComponent, modalOptions);
+    this.subSink.sink = this.modalService.onHide.subscribe(() => {
+      if (this.validateValue.content.value === 'OK') {
+        console.log('Clicked OK');
+        this.focusService.proceduceDeleteForm(this.formOID);
+        this.openItemsService?.closePill(this.footerItemIndex);
+      } else {
+        return EMPTY;
+      }
+    });
   }
 }
