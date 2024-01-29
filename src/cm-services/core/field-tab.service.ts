@@ -47,7 +47,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       DataEntryPrompt: new FormControl('', {
-        validators: [Validators.maxLength(32500)],
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
       PromptID: new FormControl('', {
         validators: [
@@ -57,7 +57,7 @@ export class FieldTabService {
         ],
       }),
       CriteriaInstructions: new FormControl('', {
-        validators: [Validators.maxLength(32500)],
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
       promptEnabled: new FormControl(false),
       contextVisible: new FormControl(false),
