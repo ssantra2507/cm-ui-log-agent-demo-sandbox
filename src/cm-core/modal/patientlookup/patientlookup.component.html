@@ -489,21 +489,23 @@
       style="align-items: end"
       [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
     >
-      <div class="col-6">
-        <span class="pl-2" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
-          {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
-          {{ selectedPatient?.Name.replace(',', ', ') }}
-        </span>
-      </div>
-      <div class="col-6 addPatientBtn">
-        <sympl-icon-button
-          icon="si-plus"
-          size="sm"
-          text="Add Encounter"
-          [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
-          (click)="openNewEncounter()"
-          [disabled]="opening"
-        ></sympl-icon-button>
+      <div class="row">
+        <div class="col-6">
+          <p class="pl-2" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+            {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
+            {{ selectedPatient?.Name.replace(',', ', ') }}
+          </p>
+        </div>
+        <div class="col-6 addPatientBtn">
+          <sympl-icon-button
+            icon="si-plus"
+            size="sm"
+            text="Add Encounter"
+            [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
+            (click)="openNewEncounter()"
+            [disabled]="opening"
+          ></sympl-icon-button>
+        </div>
       </div>
     </div>
     <!-- Encounter Table -->
