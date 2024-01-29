@@ -351,15 +351,15 @@
         </button>
       </div>
     </div>
-    <button
-      class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-process-plus-button"
-      [tooltip]="'Add ' + focusDefn?.Name + ' Focus'"
+    <sympl-icon-button
+      icon="si-plus"
+      size="sm"
+      class="addEpisodeBtn"
+      text="Add Focus"
       container="body"
       [hidden]="!results.Episodes || !newProcessButtonEnabled()"
       (click)="openFocus(0)"
-    >
-      <i class="fa fa-plus"></i>
-    </button>
+    ></sympl-icon-button>
   </div>
   <div class="row ms-3 mt-1 mb-3 me-3" [style.Height.px]="paginationTableHeight + 20">
     <p-table
@@ -484,7 +484,7 @@
             [disabled]="!results.PreviousExists"
             (click)="loadPreviousFocusForms()"
           >
-            <i class="fa fa-caret-left fa-sm me-2"></i>Previous
+            <i class="si-chevron-left si-sm pt-1 me-2"></i>Previous
           </button>
           <button
             type="button"
@@ -492,7 +492,7 @@
             [disabled]="!results.NextExists"
             (click)="loadNextFocusForms()"
           >
-            Next <i class="fa fa-caret-right fa-sm ms-2"></i>
+            Next <i class="si-chevron-right si-sm pt-1 me-2"></i>
           </button>
         </div>
       </div>

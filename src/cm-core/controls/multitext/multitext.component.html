@@ -96,14 +96,14 @@
         </div>
         <div class="pt-2">
           <button
+            *ngIf="showDeleteButton"
             [disabled]="!canDeleteItem(i, item) || disabled"
             class="trash-icon-styling"
             [ngClass]="!canDeleteItem(i, item) || disabled ? 'dropdown-item-disabled' : ''"
-            *ngIf="showDeleteButton"
             (click)="removeItem(i, item); expandForItem = -1"
           >
             <i
-              class="far fa-trash-alt"
+              class="si-trash-2 si-sm"
               [adaptivePosition]="false"
               [tooltip]="!canDeleteItem(i, item) || disabled ? '' : 'Delete Row'"
               container="body"
