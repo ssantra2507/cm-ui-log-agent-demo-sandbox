@@ -9,13 +9,13 @@
 
 @media only screen and (min-device-width: 950px) and (max-device-width: 1220px) {
   .pad {
-    padding-top: 2rem !important;
+    padding-top: 2vh !important;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 820px) {
   .pad {
     padding-right: 5% !important;
-    padding-top: 2rem !important;
+    top: 1.5vh !important;
   }
 }
