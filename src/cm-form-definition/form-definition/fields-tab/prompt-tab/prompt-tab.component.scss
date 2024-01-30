@@ -10,14 +10,14 @@ td {
   color: $table-contest-reponse-color !important;
 }
 .checkbox-input-style {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 .check-layout {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0px;
+  gap: 0.5rem;
+  padding: 0rem;
 }
 
 :host ::ng-deep cm-text input {
