@@ -61,17 +61,17 @@
               fieldLabelText="Payer"
             ></cm-dictionarylocal>
           </div>
-          <div class="col-auto px-1 my-0">
-            <button
-              class="btn btn-primary btn-circle btn-circle-xs my-1 font-size-12-px"
+          <div class="col-auto px-1 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
+              type="button"
               [disabled]="!hasValue(item.get('Payer'))"
               tooltip="Payer Info"
               container="body"
               [adaptivePosition]="false"
               (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"
-            >
-              <i class="fas fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
           <div
             class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
@@ -159,35 +159,43 @@
                 class="dropdown-item horizontal-dropdown-item"
                 (click)="insertItem(i, item, payerTemplate); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'contact'); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'contact')"
               >
-                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'contact', payerTemplate); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
+                <i
+                  class="si-clipboard-paste si-sm"
+                  [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'"
+                  container="body"
+                ></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                <i
+                  class="si-trash-2 si-sm"
+                  [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                  container="body"
+                ></i>
               </li>
             </ul>
           </div>

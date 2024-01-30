@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TabsModule } from 'ngx-bootstrap/tabs';
@@ -52,6 +52,7 @@ import { ProceduresDrgsComponent } from './encounter/procedures-drgs/procedures-
   ],
   providers: [CMValidators],
   exports: [],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 
 /** Encounter Module class declaration */
