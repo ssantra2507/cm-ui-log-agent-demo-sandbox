@@ -396,7 +396,7 @@ describe('FormDefinitionComponent', () => {
     component.applyChange();
     expect(component.theForm.value.formName).not.toBeNull();
     // Assert
-    expect(component.isEditBInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
   xit(`should call applyChange only when the IsDuplicate is false`, () => {
     component.theForm.value.formName = 'Test';
@@ -409,7 +409,7 @@ describe('FormDefinitionComponent', () => {
     expect(component['isExistingFormName']).toBe(false);
     expect(component.theForm.value.formName).not.toBeNull();
     // Assert
-    expect(component.isEditBInfo).toBe(false);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
   });
 
   xit('should apply changes to component properties applychange()', () => {
@@ -447,7 +447,7 @@ describe('FormDefinitionComponent', () => {
 
     expect(component.preview).toEqual(theFormValue.preview);
 
-    expect(component.isEditBInfo).toBe(false);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
 
     expect(component.containerClass).toBe('container-height');
   });
@@ -457,7 +457,7 @@ describe('FormDefinitionComponent', () => {
     component.enableEditBInfo();
 
     // Check if edit mode is enabled
-    expect(component.isEditBInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
 
   //
@@ -647,23 +647,19 @@ describe('FormDefinitionComponent', () => {
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
-      component.isEditBInfo = false;
       component.isTabDevice = true;
-
+      component.formDefinitionService.enableEditInfo = false;
       //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
-      expect(component.fieldClass).toBe('field-wrapper');
     });
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
-      component.isEditBInfo = true;
 
       //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
-      expect(component.fieldClass).toBe('field-wrapper');
     });
   });
 

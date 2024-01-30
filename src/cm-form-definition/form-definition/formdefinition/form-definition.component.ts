@@ -127,7 +127,6 @@ export class FormDefinitionComponent
   public NotDuplicateFormName: string;
   protected ipadTabValue: boolean = false;
   containerClass: string;
-  fieldClass: string;
   scrollbarRDE: string;
   cmFunctions;
   maxcount: number = 35;
@@ -434,7 +433,6 @@ export class FormDefinitionComponent
     this.getDataToStore();
     // when user enable edit info section and to use in child component
     this.formDefinitionService.enableEditInfo = true;
-    this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
   }
 
   /** getFormDetails will check the url changes and call data */
