@@ -1571,6 +1571,7 @@ formly-field-datatable {
   .grid-header,
   ngx-datatable datatable-header {
     @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    width: calc(100% - 0.0625rem) !important;
 
     @include border(--alloy-comp-color-table-border-light, '');
 
@@ -1614,6 +1615,7 @@ formly-field-datatable {
   }
 }
 .grid-row {
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 .grid-table {
@@ -1718,6 +1720,9 @@ tbody.p-element.p-datatable-tbody > tr {
 
 .border-alloy-subtle {
   @include border(--alloy-alias-color-border-subtle);
+}
+.grid-row-border {
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
 }
 .p-datatable-scrollable-table > .p-datatable-thead {
   @include commonStyles(position sticky !important, top -0.063rem !important);

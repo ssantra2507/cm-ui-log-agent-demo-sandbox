@@ -10,6 +10,7 @@
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Name / UNVID -->
     <div class="row top-row">
+    
       <div class="col-sm-6 py-0 ps-0 pe-3">
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpName" class="required">Name</label></div>
@@ -78,8 +79,12 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'PatientIDNumbers'); let i = index"
-            class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            class="form-row row p-0 pe-2 m-0"
+            [ngClass]="
+              !isInquiry && i === currentRow
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="PatientIDNumbersGrid{{ i }}"
           >
@@ -408,7 +413,7 @@
         </div>
       </div>
       <div class="col-sm-6 py-0 ps-3 pe-0">
-        <div class="form-row row">
+        <div class="form-row row m-0">
           <div class="col-lg-4 col-md-12"><label for="inpRace">Race</label></div>
           <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
             <cm-dictionarymultr
