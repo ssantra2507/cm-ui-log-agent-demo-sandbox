@@ -23,7 +23,7 @@ import {
   quickMenu,
   constantFocusDefinition,
   defTypeArray,
-  deleteFormMsg,
+  deleteFMsg,
 } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -882,7 +882,7 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.isEdit || !this.theForm?.controls?.name?.valid || this.isDuplicateName
+    this.isEdit || !this.theForm?.controls?.name?.valid
       ? (this.disableFocusDefnTypeList = true)
       : (this.disableFocusDefnTypeList = false);
   }
@@ -901,44 +901,68 @@ export class FormDefinitionComponent
       .pipe(
         tap((indicators) => {
           if (indicators?.Message?.length > 1) {
+            console.log('indicators?.Message', indicators?.Message);
             this.handleMultipleMessages(indicators?.Message);
           }
+          console.log('indicators?.Message222', indicators?.Message);
         }),
         takeWhile((indicators) => !(indicators?.Message?.length >= 1)),
-        concatMap(() => this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID)),
+        concatMap(() => {
+          if (this.functionCode === MidasFunctions.ESD) {
+            return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData.StandardFileNumber));
+          } else {
+            return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
+          }
+        }),
         tap((caseCount) => this.handleCaseCount(caseCount))
       )
       .subscribe();
   }
 
-  private handleMultipleMessages(messages: string): void {
+  public handleMultipleMessages(messages: string): void {
     let indMsg;
     indMsg = messages.replace(/\r?\n/, '<br/>');
     const modalOptions = this.formDefinitionService.modalWindowConfig(indMsg, false, true);
     this.modalService.show(MessageComponent, modalOptions);
   }
 
-  private handleCaseCount(caseCount: number): void {
+  public handleCaseCount(caseCount: number): void {
     let message = '';
     let modalOptions = null;
-    if (caseCount >= 1) {
+
+    if (this.theData.StandardFileNumber === '' || this.theData.StandardFileNumber === null)
+      this.theData.StandardFileNumber = '0';
+    if (caseCount == 1) {
       message =
-        deleteFormMsg?.caseStartMsg + caseCount + deleteFormMsg?.caseMiddleMsg + this.name + deleteFormMsg?.caseEndMsg;
-      console.log('message', message);
-      modalOptions = this.formDefinitionService.modalWindowConfig(message, true, true);
+        deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
+    } else if (caseCount > 1) {
+      message =
+        deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else {
-      message = deleteFormMsg?.messageDel + this.name;
-      modalOptions = this.formDefinitionService.modalWindowConfig(message, true, true);
+      message = deleteFMsg?.messageDel + this.name;
     }
+    modalOptions = this.formDefinitionService.modalWindowConfig(message, true, true);
     this.validateValue = this.modalService.show(MessageComponent, modalOptions);
     this.subSink.sink = this.modalService.onHide.subscribe(() => {
       if (this.validateValue.content.value === 'OK') {
-        console.log('Clicked OK');
-        this.focusService.proceduceDeleteForm(this.formOID);
-        this.openItemsService?.closePill(this.footerItemIndex);
+        this.DeletingFormIfOk();
       } else {
         return EMPTY;
       }
     });
+  }
+
+  public DeletingFormIfOk() {
+    this.subSink.sink = this.focusService
+      .proceduceDeleteForm(this.formOID, parseInt(this.theData.StandardFileNumber), this.theData.LockID)
+      .subscribe(
+        (response) => {
+          console.log(response);
+          this.openItemsService?.closePill(this.footerItemIndex);
+        },
+        (err) => {
+          console.log(err);
+        }
+      );
   }
 }
