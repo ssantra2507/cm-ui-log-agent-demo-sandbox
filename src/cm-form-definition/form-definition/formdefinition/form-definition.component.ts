@@ -302,7 +302,7 @@ export class FormDefinitionComponent
     } else {
       this.maxcount = 35;
     }
-  }
+      }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
@@ -310,6 +310,7 @@ export class FormDefinitionComponent
         .subscribe((response) => {
           if (response?.IsDuplicate && this.isExistingFormName) {
             this.isDuplicateName = true;
+            this.disableFocusDefnTypeList = true;
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
@@ -319,6 +320,7 @@ export class FormDefinitionComponent
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
+            this.disableFocusDefnTypeList = false;
           }
         });
     }
@@ -876,9 +878,7 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.isEdit || !this.theForm?.controls?.name?.valid || this.isDuplicateName
-      ? (this.disableFocusDefnTypeList = true)
-      : (this.disableFocusDefnTypeList = false);
+      this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
   }
 
   protected getMenuList() {

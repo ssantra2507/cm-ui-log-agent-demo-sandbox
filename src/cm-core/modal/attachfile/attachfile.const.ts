@@ -54,3 +54,7 @@ export const supportedExtensions = [
   ]
 
 export const SupportedFilesMessage = `files are not supported.<br/>Please select a ${supportedExtensions.join(', ')} file.`
+
+export const messageText = 'Please select a .bmp, .csv, .doc, .docx, .gif, .jpg, .jpeg, .mp3, .mp4, .ogg, .ppt, .pptx, .pdf, .png, .rtf, .svg, .tiff, .txt, .wav, .webm, .webp, .xls, .xlsx file.';
+
+export const headerText = 'Invalid File .exe, .com, .dll, .msi';

@@ -1373,7 +1373,7 @@ div#form-def-tabpanel {
 
 .sympl-tab-selected {
   padding: 0;
-  width: 161% !important;
+  width: 161.3% !important;
   border-top: 1px solid $table-row-border-color;
 }
 #Tab-width-id {
@@ -1412,12 +1412,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 30.23rem) !important;
-    min-height: calc(100vh - 30.23rem) !important;
+    height: calc(100vh - 28.3rem) !important;
+    min-height: calc(100vh - 28.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc(100vh - 30.43rem) !important;
-      min-height: calc(100vh - 30.43rem) !important;
+      height: calc(100vh - 31rem) !important;
+      min-height: calc(100vh - 31rem) !important;
     }
   }
 }
@@ -1442,12 +1442,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 35.3rem) !important;
-    min-height: calc(100vh - 35.3rem) !important;
+    height: calc(100vh - 33.3rem) !important;
+    min-height: calc(100vh - 33.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 36rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 36rem) !important;
     }
   }
 }
