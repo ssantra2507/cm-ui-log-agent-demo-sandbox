@@ -955,7 +955,6 @@ export class FormDefinitionComponent
     this.fdList = [...FDOptions];
   }
   cmTextCleared() {
-    this.ValidateFormName();
     this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
   }
 
