@@ -13,7 +13,7 @@ import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
-import { validFileType, supportedExtensions, SupportedFilesMessage, messageText, headerText } from './attachfile.const';
+import { validFileType, supportedExtensions, SupportedFilesMessage, ErrormessageText, headerText } from './attachfile.const';
 
 /** Attach file component. */
 @Component({
@@ -184,18 +184,17 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
               if(reponseStatus){
                 this.spinner.hide();
                 header = headerText;
-                messages = messageText;
+                messages = ErrormessageText;
                 reponseStatus = false;
                 this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
-                return; 
-              }                            
+                return;
+              }
             } else {
               this.spinner.hide();
               this.Files.push({ Name: file.name, OID: response, Linked: false });
               this.EnableOKbutton.flag = true;
               this.ShowImagePreview = this.Files.length - 1;
             }
-            
           },
           (err) => {
             this.spinner.hide();
