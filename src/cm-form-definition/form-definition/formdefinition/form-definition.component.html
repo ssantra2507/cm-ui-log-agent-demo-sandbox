@@ -377,6 +377,7 @@
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
                         [screenModeValue]="screenMode"
+                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
                     <sympl-tab name="Rules"> Rules </sympl-tab>
