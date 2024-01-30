@@ -279,7 +279,7 @@ export class FormEntryComponent
      */
     if (this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID] && this.takeOnce) {
       this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID].valueChanges
-        .pipe(mergeMap((data) => this.coreService.getRiskMgmtIncTypeCLass(data.OID)))
+        .pipe(mergeMap((data) => this.coreService.getRiskMgmtIncTypeCLass(data?.OID)))
         .subscribe((response) => {
           const filter = response !== '' ? 'RiskMgmtIncParams' : null;
           this.rdeService.updateEventParamFilter(this.riskParamField?.FieldID, filter, response);
