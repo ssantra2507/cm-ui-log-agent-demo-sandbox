@@ -37,7 +37,7 @@
               #headerheight
               class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
             >
-              <div id="readBInfo" *ngIf="!isEditBInfo">
+              <div id="readBInfo" *ngIf="!formDefinitionService?.enableEditInfo">
                 <div class="col-lg-14 p-relative row">
                   <div class="col-9 row flex-grow">
                     <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
@@ -96,7 +96,11 @@
                   </div>
                 </div>
               </div>
-              <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
+              <div
+                class="form-def-view-Panel p-relative border-0"
+                id="editBInfo"
+                *ngIf="formDefinitionService?.enableEditInfo"
+              >
                 <div class="col-12">
                   <div class="row pb-3">
                     <div class="col-6 pr-0 position-relative">
@@ -114,7 +118,7 @@
                         [disabled]="isEsd"
                         [readonly]="isEsd"
                         (focusout)="ValidateFormName()"
-                        (input)="onFormNameChange($event); cmTextCleared();"
+                        (input)="onFormNameChange($event); cmTextCleared()"
                         [maxlength]="maxcount"
                         [showMaxLengthError]="false"
                         [setTooltip]="false"

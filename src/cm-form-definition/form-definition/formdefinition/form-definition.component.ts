@@ -92,8 +92,6 @@ export class FormDefinitionComponent
   //public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
-  /** isEditBInfo to check the for is edit mode or create mode */
-  public isEditBInfo: boolean = false;
   public fieldsTabData = [];
   public rdesaveOptionsData: {};
   public formsTabData: {};
@@ -229,8 +227,7 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if(this.formOID === 0)
-    {
+    if (this.formOID === 0) {
       this.cmTextCleared();
     }
     this.formDefinitionService.disableAddabove = true;
@@ -425,9 +422,8 @@ export class FormDefinitionComponent
     this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
     this.preview = this.theForm?.getRawValue()?.preview;
     this.theForm.get('preview').setValue(this.preview);
-    this.isEditBInfo = false;
     // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
+    this.formDefinitionService.enableEditInfo = false;
 
     /**Bellow properties are used for new form  */
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
@@ -436,11 +432,11 @@ export class FormDefinitionComponent
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
-    this.isEditBInfo = true;
     // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
+    this.formDefinitionService.enableEditInfo = true;
     this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
   }
+
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
     if (event instanceof NavigationEnd) {
@@ -876,8 +872,8 @@ export class FormDefinitionComponent
   }
   cmTextCleared() {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.ValidateFormName();
-      this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
+    this.ValidateFormName();
+    this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
   }
 
   protected getMenuList() {
