@@ -118,7 +118,7 @@
                         [disabled]="isEsd"
                         [readonly]="isEsd"
                         (focusout)="ValidateFormName()"
-                        (input)="onFormNameChange($event); cmTextCleared()"
+                        (input)="onFormNameChange($event)"
                         [maxlength]="maxcount"
                         [showMaxLengthError]="false"
                         [setTooltip]="false"
@@ -152,7 +152,7 @@
                           [placeholder]="this.deftype ? this.deftype : 'Select type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
-                          [readonly]="disableFocusDefnTypeList || this.isDuplicateName"
+                          [readonly]="disableFocusDefnTypeList || !this.theForm?.controls?.name?.valid || this.isEdit"
                           (click)="getFocusDefinitionType()"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
@@ -381,6 +381,7 @@
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
                         [screenModeValue]="screenMode"
+                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
                     <sympl-tab name="Rules"> Rules </sympl-tab>
