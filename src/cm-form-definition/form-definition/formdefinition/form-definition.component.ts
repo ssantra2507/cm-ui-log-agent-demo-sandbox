@@ -381,6 +381,7 @@ export class FormDefinitionComponent
   }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
+      this.disableFocusDefnTypeList = true;
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
         .subscribe((response) => {
@@ -395,6 +396,7 @@ export class FormDefinitionComponent
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
+            this.disableFocusDefnTypeList = false;
           }
         });
     }

@@ -19,7 +19,7 @@
           *ngFor="let item of get('LocationHistory'); let i = index; trackBy: trackByFn"
           class="form-row row grid-row m-0 pe-0"
         >
-          <div class="col-2 px-0 py-1">
+          <div class="col-2 py-1">
             {{ item.LocHistoryLocation.Name }}
           </div>
           <div class="col py-1">
@@ -54,8 +54,11 @@
         </div>
       </div>
       <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1">
-        <div *ngFor="let item of get('TypeHistory'); let i = index; trackBy: trackByFn" class="form-row row grid-row m-0 p-0">
-          <div class="col-6 px-0 py-1">
+        <div
+          *ngFor="let item of get('TypeHistory'); let i = index; trackBy: trackByFn"
+          class="form-row row grid-row p-0"
+        >
+          <div class="col-6 py-1">
             {{ item.HistoryType }}
           </div>
           <div class="col-3 py-1">

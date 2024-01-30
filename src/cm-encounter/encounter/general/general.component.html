@@ -223,7 +223,7 @@
                 [ngClass]="
                   i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) && !isInquiry
                     ? 'grid-selected-row-border grid-selected-row-background'
-                    : ''
+                    : 'grid-row-border'
                 "
                 formGroupName="{{ i }}"
                 id="{{ gridNameList.EncounterIDNumbersGrid }}{{ i }}"
@@ -429,7 +429,7 @@
                   [ngClass]="
                     i === getCurrentRow(gridNameList.ProvidersGrid) && !isInquiry
                       ? 'grid-selected-row-border grid-selected-row-background'
-                      : ''
+                      : 'grid-selected-row-border'
                   "
                   formGroupName="{{ i }}"
                   id="{{ gridNameList.ProvidersGrid }}{{ i }}"

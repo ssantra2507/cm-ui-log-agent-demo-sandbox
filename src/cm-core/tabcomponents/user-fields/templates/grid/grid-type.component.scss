@@ -27,14 +27,15 @@
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body {
-  overflow-y: scroll !important;
+  overflow-y: auto !important;
   min-height: 75px !important;
-  width: calc(99% + 0.063rem) !important;
+  width: calc(100% - 0.063rem) !important;
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body-row {
   min-width: 100% !important;
   width: fit-content !important;
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
 }
 
 :host ::ng-deep .ngx-datatable .datatable-body .datatable-scroll {

@@ -20,8 +20,8 @@ import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { trackByFn } from 'src/cm-core/classes/utilities';
 import { EncounterModel } from '../../classes/encounter-model';
-
 /** component declaration for discharge general */
 @Component({
   selector: 'cm-encounter-discharge-general',
@@ -34,13 +34,12 @@ export class DischargeGeneralComponent
   extends MidasTabComponent<EncounterModel>
   implements OnDestroy, OnInit, OnChanges, AfterViewInit
 {
-
   @HostListener('wheel', ['$event'])
   onWheel() {
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend',['$event'])
+  @HostListener('touchend', ['$event'])
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -77,6 +76,7 @@ export class DischargeGeneralComponent
   /** APC template holds the template for new APC for the multi dictionary control */
   APCTemplate = { APC: [''], APCName: '' };
   /** Default number of rows for grid */
+  public trackByFn = trackByFn;
   public intialNumofRows = 3;
   /** Check if device is smaller than 1024px */
   public isSmallerDeviceWidth = false;
@@ -86,9 +86,11 @@ export class DischargeGeneralComponent
    * @param fb - FormBuilder is the instance used to manage Reactive Forms
    * @param utils - Utilities class is used for utility functions
    */
-  constructor(protected modalService: BsModalService,
+  constructor(
+    protected modalService: BsModalService,
     protected uiControlComponentService: UIControlComponentService,
-    private typeAh: TypeaheadService) {
+    private typeAh: TypeaheadService
+  ) {
     super(modalService, uiControlComponentService);
   }
 

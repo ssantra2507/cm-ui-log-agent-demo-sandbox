@@ -59,16 +59,25 @@
 .checkbox-text {
   position: absolute;
   right: 0;
-  .custom-control-label-M {
-    font-weight: 400;
-    color: var(--alloy-alias-color-text-default);
-  }
-
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0rem;
   input {
     position: relative !important;
     left: 0.1rem !important;
     top: 0.2rem !important;
   }
+}
+
+.checkbox-label-style {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: $table-contest-reponse-color !important;
+}
+.checkbox-input-style {
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .customize {
@@ -216,11 +225,7 @@ div#cm_dataEntryPrompt,
   font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
-#cm_criteriaInstructions {
-  textarea.textarea-default {
-    height: 12.5rem;
-  }
-}
+
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata.customizeborder,
 #tblFieldsTab
   .p-datatable
