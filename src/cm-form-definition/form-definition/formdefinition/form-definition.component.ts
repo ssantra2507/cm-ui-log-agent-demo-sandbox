@@ -167,7 +167,7 @@ export class FormDefinitionComponent
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
-    protected modalService: BsModalService,
+    public modalService: BsModalService,
     protected openItemsService: OpenitemsService,
     protected customValidators: CMValidators,
     protected lockingService: LockingService,
@@ -930,9 +930,10 @@ export class FormDefinitionComponent
     let message = '';
     let modalOptions = null;
 
-    if (this.theData.StandardFileNumber === '' || this.theData.StandardFileNumber === null)
+    if (this.theData.StandardFileNumber === '' || this.theData.StandardFileNumber === null) {
       this.theData.StandardFileNumber = '0';
-    if (caseCount == 1) {
+    }
+    if (caseCount === 1) {
       message =
         deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else if (caseCount > 1) {

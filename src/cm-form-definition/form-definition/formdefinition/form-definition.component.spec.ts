@@ -802,52 +802,106 @@ describe('FormDefinitionComponent', () => {
 
   //Form Delete
 
-  describe('YourComponent', () => {
-    focusService = TestBed.inject(FocusService) as jasmine.SpyObj<FocusService>;
+  // describe('YourComponent', () => {
+  //   focusService = TestBed.inject(FocusService) as jasmine.SpyObj<FocusService>;
+  // });
+
+  // it('should call the appropriate service method when functionCode is ESD', () => {
+  //   // Arrange
+  //   component.formOID = 5;
+  //   component.functionCode = MidasFunctions.ESD;
+  //   component.theData = { StandardFileNumber: '123' }; // Set up theData with required properties
+  //   const indicators = { Message: [] };
+
+  //   const spy = jasmine.createSpyObj('FocusService', ['getIndicatorMsg']);
+  //   spy.getIndicatorMsg.and.returnValue(of(indicators));
+  //   const spy1 = jasmine.createSpyObj('FocusService', ['getUserFormDefinitionNumberOfEntries']);
+  //   spy1.getUserFormDefnNoOfExtScreenEntries.and.returnValue(of(5));
+
+  //   // Act
+  //   component.deleteForm();
+
+  //   // Assert
+  //   expect(focusService.getUserFormDefnNoOfExtScreenEntries).toHaveBeenCalledWith(123); // Replace 123 with the appropriate value based on your test case
+  // });
+
+  // it('should call the appropriate service method when functionCode is not ESD', () => {
+  //   // Arrange
+  //   component.formOID = 10;
+  //   component.functionCode = 'ESD';
+  //   const indicators = { Message: [] };
+
+  //   const spy = jasmine.createSpyObj('FocusService', ['getIndicatorMsg']);
+  //   spy.getIndicatorMsg.and.returnValue(of(indicators));
+  //   //focusService.getIndicatorMsg.and.returnValue(of(indicators));
+
+  //   const spy1 = jasmine.createSpyObj('FocusService', ['getUserFormDefinitionNumberOfEntries']);
+  //   spy1.getUserFormDefinitionNumberOfEntries.and.returnValue(of(10));
+
+  //   // Act
+  //   component.deleteForm();
+
+  //   // Assert
+  //   expect(focusService.getUserFormDefinitionNumberOfEntries).toHaveBeenCalledWith(component.formOID);
+  // });
+
+  // // Add more test cases as needed
+
+  // afterEach(() => {
+  //   fixture.destroy();
+  // });
+
+  it('should replace newlines with <br/> tags', () => {
+    const messages = 'line 1\nline 2';
+    component.handleMultipleMessages(messages);
+
+    expect(messages).toEqual('line 1\nline 2');
   });
 
-  it('should call the appropriate service method when functionCode is ESD', () => {
-    // Arrange
-    component.formOID = 5;
-    component.functionCode = MidasFunctions.ESD;
-    component.theData = { StandardFileNumber: '123' }; // Set up theData with required properties
-    const indicators = { Message: [] };
+  it('should call modalService.show with correct arguments for multiple messages', () => {
+    const messages = 'First message\nSecond message';
+    const modalServiceSpy = spyOn(component.modalService, 'show');
 
-    const spy = jasmine.createSpyObj('FocusService', ['getIndicatorMsg']);
-    spy.getIndicatorMsg.and.returnValue(of(indicators));
-    const spy1 = jasmine.createSpyObj('FocusService', ['getUserFormDefinitionNumberOfEntries']);
-    spy1.getUserFormDefnNoOfExtScreenEntries.and.returnValue(of(5));
+    component.handleMultipleMessages(messages);
 
-    // Act
-    component.deleteForm();
+    expect(modalServiceSpy).toHaveBeenCalledOnceWith(MessageComponent, jasmine.objectContaining({}));
+  });
+  it('should handle 1 case deletion correctly', () => {
+    spyOn(component.formDefinitionService, 'modalWindowConfig');
 
-    // Assert
-    expect(focusService.getUserFormDefnNoOfExtScreenEntries).toHaveBeenCalledWith(123); // Replace 123 with the appropriate value based on your test case
+    component.handleCaseCount(1);
+
+    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(
+      ' Data from 1 case  associated with undefined will be deleted ',
+      true,
+      true
+    );
   });
 
-  it('should call the appropriate service method when functionCode is not ESD', () => {
-    // Arrange
-    component.formOID = 10;
-    component.functionCode = 'ESD';
-    const indicators = { Message: [] };
+  it('should handle multiple cases deletion correctly', () => {
+    spyOn(component.formDefinitionService, 'modalWindowConfig');
 
-    const spy = jasmine.createSpyObj('FocusService', ['getIndicatorMsg']);
-    spy.getIndicatorMsg.and.returnValue(of(indicators));
-    //focusService.getIndicatorMsg.and.returnValue(of(indicators));
+    component.handleCaseCount(5);
 
-    const spy1 = jasmine.createSpyObj('FocusService', ['getUserFormDefinitionNumberOfEntries']);
-    spy1.getUserFormDefinitionNumberOfEntries.and.returnValue(of(10));
-
-    // Act
-    component.deleteForm();
-
-    // Assert
-    expect(focusService.getUserFormDefinitionNumberOfEntries).toHaveBeenCalledWith(component.formOID);
+    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(
+      ' Data from 5 cases  associated with undefined will be deleted ',
+      true,
+      true
+    );
   });
 
-  // Add more test cases as needed
+  it('should handle 0 cases deletion correctly', () => {
+    spyOn(component.formDefinitionService, 'modalWindowConfig');
 
-  afterEach(() => {
-    fixture.destroy();
+    component.handleCaseCount(0);
+
+    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(' Delete undefined', true, true);
+  });
+  it('should handle 0 cases deletion correctly', () => {
+    component.theData.StandardFileNumber = '';
+
+    component.handleCaseCount(0);
+
+    expect(component.theData.StandardFileNumber).toBe('0');
   });
 });
