@@ -114,7 +114,7 @@
                         [disabled]="isEsd"
                         [readonly]="isEsd"
                         (focusout)="ValidateFormName()"
-                        (input)="onFormNameChange($event); cmTextCleared();"
+                        (input)="onFormNameChange($event); cmTextCleared()"
                         [maxlength]="maxcount"
                         [showMaxLengthError]="false"
                         [setTooltip]="false"
@@ -377,6 +377,7 @@
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
                         [screenModeValue]="screenMode"
+                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
                     <sympl-tab name="Rules"> Rules </sympl-tab>
