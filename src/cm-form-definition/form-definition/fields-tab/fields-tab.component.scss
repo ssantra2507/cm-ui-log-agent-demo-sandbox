@@ -87,7 +87,7 @@ input[type='checkbox']:disabled {
   font-family: 'Lato';
   font-style: normal;
   text-overflow: ellipsis;
-  line-height: 1.5625rem;
+  line-height: 1.4rem;
   padding: 10px 8px;
   white-space: nowrap;
   height: 2.8125rem;
@@ -140,9 +140,8 @@ p-cellEditor,
   padding: 5px;
   color: $table-edit_content-color;
   border: 1px solid $table-edit-item-border !important;
-  height: 2rem;
+  height: 2.125rem;
   box-shadow: none;
-  margin-top: 0.125rem;
 }
 
 span.hasTexError.text-invalid {
@@ -305,7 +304,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 #tblFieldsTab .p-dropdown {
   align-items: center;
   width: 100% !important;
-  height: 2rem;
+  height: 2.125rem;
   border: 1px solid $table-edit-item-border;
   color: $table-edit_content-color;
   .p-dropdown-label {
