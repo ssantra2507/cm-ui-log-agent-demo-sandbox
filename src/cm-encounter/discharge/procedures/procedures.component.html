@@ -105,21 +105,21 @@
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, procedureTemplate)">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'procedure')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'procedure')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
@@ -127,7 +127,7 @@
                   (click)="localPasteItem(i, item, 'procedure', procedureTemplate)"
                 >
                   <i
-                    class="fa fa-paste"
+                    class="si-clipboard-paste si-sm"
                     [tooltip]="isClipboardEmpty('procedure') ? '' : 'Paste Row'"
                     container="body"
                   ></i>
@@ -137,7 +137,11 @@
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(i, item); clearErrorMsg()"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <i
+                    class="si-trash-2 si-sm"
+                    [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                    container="body"
+                  ></i>
                 </li>
               </ul>
             </div>

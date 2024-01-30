@@ -93,35 +93,35 @@
           <p class="dropdown-header text-body">Row Actions</p>
           <br />
           <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i); expandForItem = -1"
-            ><i class="fa fa-plus" tooltip="Insert Row" placement="top"></i
+            ><i class="si-plus si-sm" tooltip="Insert Row" placement="top"></i
           ></a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             (click)="cutItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+            <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             (click)="copyItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+            <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
             (click)="pasteItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" placement="left"></i>
+            <i class="si-clipboard-paste si-sm" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" placement="left"></i>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
             (click)="removeItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="top"></i>
+            <i class="si-trash-2 si-sm" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="top"></i>
           </a>
         </div>
       </div>

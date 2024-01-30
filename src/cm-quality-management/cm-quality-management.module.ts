@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { TabsModule } from 'ngx-bootstrap/tabs';
@@ -44,6 +44,7 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
   ],
   providers: [CMValidators],
   exports: [],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 
 /** Encounter Module class declaration */
