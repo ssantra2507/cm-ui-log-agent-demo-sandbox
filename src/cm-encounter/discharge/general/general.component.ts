@@ -20,8 +20,8 @@ import { hasValue } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
-import { EncounterModel } from '../../classes/encounter-model';
 import { trackByFn } from 'src/cm-core/classes/utilities';
+import { EncounterModel } from '../../classes/encounter-model';
 /** component declaration for discharge general */
 @Component({
   selector: 'cm-encounter-discharge-general',
