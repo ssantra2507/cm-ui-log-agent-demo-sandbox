@@ -13,7 +13,7 @@ import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
-import { validFileType, supportedExtensions, SupportedFilesMessage } from './attachfile.const';
+import { validFileType, supportedExtensions, SupportedFilesMessage, messageText, headerText } from './attachfile.const';
 
 /** Attach file component. */
 @Component({
@@ -109,6 +109,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     let header = '';
     let caption = '';
     const ok = [];
+    let reponseStatus:boolean = true;
     if (skipIndices?.length) {
       header = `Invalid File Format${skipIndices?.length > 1 ? 's' : ''}`;
       messages = `Sorry, .${invalidFormats.join(', .')} ${SupportedFilesMessage}`;
@@ -173,16 +174,28 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
       caption = 'Already Exists';
       header = header === '' ? caption : 'Multiple Issues Found';
     }
-    for (let i0 = 0; i0 < fileList.length; i0++) {
-      const file: File = fileList[i0];
-      if (ok[i0]) {
+    for (let i = 0; i < fileList.length; i++) {
+      const file: File = fileList[i];
+      if (ok[i]) {
         this.spinner.show();
-        this.subSink.sink = this.fileService.fileChange(event, i0).subscribe(
+        this.subSink.sink = this.fileService.fileChange(event, i).subscribe(
           (response) => {
-            this.spinner.hide();
-            this.Files.push({ Name: file.name, OID: response, Linked: false });
-            this.EnableOKbutton.flag = true;
-            this.ShowImagePreview = this.Files.length - 1;
+            if(response === 0){
+              if(reponseStatus){
+                this.spinner.hide();
+                header = headerText;
+                messages = messageText;
+                reponseStatus = false;
+                this.openMessage(header, messages, MessageIcon.warning, 'OK', [], 'btn-primary px-5', -1);
+                return; 
+              }                            
+            } else {
+              this.spinner.hide();
+              this.Files.push({ Name: file.name, OID: response, Linked: false });
+              this.EnableOKbutton.flag = true;
+              this.ShowImagePreview = this.Files.length - 1;
+            }
+            
           },
           (err) => {
             this.spinner.hide();
