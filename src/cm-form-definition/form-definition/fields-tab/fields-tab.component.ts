@@ -58,6 +58,7 @@ export class FieldsTabComponent
   @Input() theForm: FormGroup;
   @Input() displayDeactivatedItems;
   @Input() isInquiryMode: boolean;
+  @Input() screenModeValue: string;
   @ViewChild('menu') protected menu: ElementRef;
   @ViewChild('memberDrop') protected memberDrop: Dropdown;
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
@@ -772,11 +773,17 @@ export class FieldsTabComponent
   }
 
   private setClassUpdate(definitionGridData) {
-    return definitionGridData?.get('Criteria')?.invalid
+     let clsname = definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
       : this.isFieldNameDisabled(definitionGridData)
       ? 'disabled'
       : '';
+    if (this.screenModeValue === 'expandFeild') {
+      clsname += ' col-field-name-width-95';
+    } else {
+      clsname += ' col-field-name-width';
+    }
+    return clsname;
   }
   /**
    * This method is used to update response type

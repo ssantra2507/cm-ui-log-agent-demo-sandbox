@@ -955,10 +955,8 @@ export class FormDefinitionComponent
     this.fdList = [...FDOptions];
   }
   cmTextCleared() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.isEdit || !this.theForm?.controls?.name?.valid
-      ? (this.disableFocusDefnTypeList = true)
-      : (this.disableFocusDefnTypeList = false);
+    this.ValidateFormName();
+    this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
   }
 
   protected getMenuList() {
