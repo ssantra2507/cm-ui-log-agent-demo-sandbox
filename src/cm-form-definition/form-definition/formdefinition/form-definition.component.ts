@@ -305,12 +305,12 @@ export class FormDefinitionComponent
       }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
+      this.disableFocusDefnTypeList = true;
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
         .subscribe((response) => {
           if (response?.IsDuplicate && this.isExistingFormName) {
             this.isDuplicateName = true;
-            this.disableFocusDefnTypeList = true;
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
