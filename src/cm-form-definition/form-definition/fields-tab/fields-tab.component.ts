@@ -24,6 +24,7 @@ import {
   ResponseTypeObject,
   ConditionalMemberOfTypes,
   CriteriaDefn,
+  FormDefinitionStorageEntity,
 } from 'src/cm-model/form-definition';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
@@ -159,8 +160,8 @@ export class FieldsTabComponent
 
   getFieldsData() {
     const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
-    const storedData: FocusCriteriaDefn = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
-    this.fieldsData = new Set(storedData?.Criteria);
+    const storedData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
+    this.fieldsData = new Set(storedData?.fieldDataTable.length ? storedData.fieldDataTable : storedData.Criteria);
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
 
     this.isRDE = this.isRDEForm();
@@ -773,7 +774,7 @@ export class FieldsTabComponent
   }
 
   private setClassUpdate(definitionGridData) {
-     let clsname = definitionGridData?.get('Criteria')?.invalid
+    let clsname = definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
       : this.isFieldNameDisabled(definitionGridData)
       ? 'disabled'
