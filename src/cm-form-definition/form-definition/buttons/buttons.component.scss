@@ -3,20 +3,19 @@
 }
 
 .pad {
-  padding-top: 4.5vh;
   padding-right: 4%;
   position: relative;
 }
 
 @media only screen and (min-device-width: 950px) and (max-device-width: 1220px) {
   .pad {
-    padding-top: 2.5vh !important;
+    padding-top: 2vh !important;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 820px) {
   .pad {
     padding-right: 5% !important;
-    top: 3vh !important;
+    top: 1.5vh !important;
   }
 }

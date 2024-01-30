@@ -33,16 +33,19 @@ input[type='checkbox']:disabled {
 }
 // Table tbody height gave for header should be fixed and tbody alone should scroll
 #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 28.3rem);
+  height: calc(100vh - 26rem);
+}
+.edit-info #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 31rem) !important;
 }
 
-@media screen and (max-device-width: 1024px) {
+@media only screen and (max-device-width: 1024px) {
   #tblFieldsTab .p-datatable-table tbody {
     height: calc(100vh - 28.5rem) !important;
   }
-}
-.edit-info #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 33.3rem) !important;
+  .edit-info #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 33.7rem) !important;
+  }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
@@ -159,6 +162,11 @@ span.hasTexError.text-invalid {
 .i-disable {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.icon-column-95 {
+  width: 5%;
+  text-align: center;
 }
 
 .re-order-icon-column {
@@ -326,16 +334,32 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
+.col-field-name-width-95 {
+  width: 37%;
+}
+
 .col-field-name-width {
   width: 25%;
+}
+
+.col-response-type-width-95 {
+  width: 15%;
 }
 
 .col-response-type-width {
   width: 26%;
 }
 
+.col-member-of-width-95 {
+  width: 38%;
+}
+
 .col-member-of-width {
   width: 26%;
+}
+
+.col-active-width-95 {
+  width: 4%;
 }
 
 .col-active-width {
@@ -589,6 +613,28 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     height: 1.875rem !important;
   }
 }
-.formType .p-dropdown {
-  padding: symplr-tools.get-spacing('xxs');
+.formType {
+  .p-dropdown{
+    padding: symplr-tools.get-spacing('xxs');
+  }
+  .p-dropdown:not(.p-disabled).p-focus
+  {
+    @include border(--alloy-alias-color-border-secondary-strong,'');
+    box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
+  }
+}
+.formtypeclass .p-dropdown
+{
+  background-color: var(--alloy-alias-color-background-subtle) !important;
+}
+.form_type_border 
+{
+  .p-dropdown, input.form-control.form-icon-field
+  {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+  input.form-control.form-icon-field:focus
+  {
+    box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-status-critical-default) !important;
+  }
 }

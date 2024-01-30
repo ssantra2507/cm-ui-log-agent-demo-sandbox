@@ -107,21 +107,18 @@
                     [ngClass]="errorMessage ? 'align-self-md-center' : 'align-self-md-end'"
                   >
                     <span class="anchor float-end">
-                      <button
-                        class="file-attachment border-0 ps-0 btn btn-primary btn-circle btn-circle-xs m-0 p-0"
-                        [ngClass]="{
-                          disabled: isInquiry && CountFiles(review) === 0,
-                          'file-active': isInquiry && CountFiles(review) > 0
-                        }"
-                        (click)="AttachFile(review, bsModalRef, isInquiry, formTitle)"
-                        tooltip="Attachments"
-                        container="body"
+                      <sympl-icon-button
+                        icon="si-paperclip"
+                        text="Attachments"
+                        size="sm"
                         type="button"
+                        class="pt-1"
+                        container="body"
+                        (click)="AttachFile(review, bsModalRef, isInquiry, formTitle)"
+                        [disabled]="isInquiry && CountFiles(review) === 0"
                         [adaptivePosition]="false"
-                      >
-                        <i class="fa fa-paperclip fa-md text-white icon-color" [ngClass]="AttachClass(item)"></i>
-                      </button>
-                      <span class="counter-grid file-count" [hidden]="CountFiles(review) === 0">
+                      ></sympl-icon-button>
+                      <span class="counter-grid counter-grid-label-adjust" [hidden]="CountFiles(review) === 0">
                         {{ showFileNumber(review) }}
                       </span>
                     </span>

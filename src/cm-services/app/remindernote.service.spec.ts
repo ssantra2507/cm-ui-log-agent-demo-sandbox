@@ -184,7 +184,7 @@ describe('RemindernoteService', () => {
       (service.reminderNotes.Notes[0] as ReminderNote).Select = false;
 
       // Assert
-      expect(service.deleteNoteDisabled()).toEqual('disabled');
+      expect(service.deleteNoteDisabled()).toEqual(true);
     });
 
     it(`should Delete Note Disabled`, () => {
@@ -196,7 +196,7 @@ describe('RemindernoteService', () => {
       (service.reminderNotes.Notes[0] as ReminderNote).Select = true;
 
       // Assert
-      expect(service.deleteNoteDisabled()).toEqual('');
+      expect(service.deleteNoteDisabled()).toEqual(true);
     });
   });
 

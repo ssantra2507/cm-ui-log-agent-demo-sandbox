@@ -4,8 +4,20 @@ td {
   padding: 5px;
 }
 
-.checkboxinput {
-  padding-left: 0 !important;
+.checkbox-label-style {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: $table-contest-reponse-color !important;
+}
+.checkbox-input-style {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.check-layout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0rem;
 }
 
 :host ::ng-deep cm-text input {

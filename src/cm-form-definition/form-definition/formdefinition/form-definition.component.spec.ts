@@ -779,4 +779,21 @@ describe('FormDefinitionComponent', () => {
       component.getFocusDefinitionType();
     });
   });
+
+  it('should set menu items correctly - true', () => {
+    formDefinitionService.disableAddabove = true;
+    component['getMenuList']();
+    expect(component.items.length).toBe(3);
+    expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
+    expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
+    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
+  });
+  it('should set menu items correctly - false', () => {
+    formDefinitionService.disableAddabove = false;
+    component['getMenuList']();
+    expect(component.items.length).toBe(3);
+    expect(component.items[0]).toEqual({ text: 'Add to top', key: 'AddTop', disabled: false });
+    expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
+    expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
+  });
 });

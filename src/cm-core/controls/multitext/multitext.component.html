@@ -38,18 +38,17 @@
           [hidden]="!hasValue(item) || inputDisabled"
           tabindex="-1"
         ></button>
-        <button
-          [disabled]="disabled"
-          [id]="fgName + 'menu' + i"
-          class="bg-transparent border-0 multi-select-menu fa fa-caret-down ms-1 action-button-dropdown"
+        <i
           *ngIf="!showDeleteButton"
-          type="button"
+          [id]="fgName + 'menu' + i"
+          class="si-more-horizontal multi-select-menu ms-1 action-button-dropdown"
+          [disabled]="disabled"
           data-bs-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false"
           [tabIndex]="tabIDX"
           (click)="expandForItem = i"
-        ></button>
+        ></i>
         <div
           class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
           aria-labelledby="fgName + 'menu' + i"
@@ -97,14 +96,14 @@
         </div>
         <div class="pt-2">
           <button
+            *ngIf="showDeleteButton"
             [disabled]="!canDeleteItem(i, item) || disabled"
             class="trash-icon-styling"
             [ngClass]="!canDeleteItem(i, item) || disabled ? 'dropdown-item-disabled' : ''"
-            *ngIf="showDeleteButton"
             (click)="removeItem(i, item); expandForItem = -1"
           >
             <i
-              class="far fa-trash-alt"
+              class="si-trash-2 si-sm"
               [adaptivePosition]="false"
               [tooltip]="!canDeleteItem(i, item) || disabled ? '' : 'Delete Row'"
               container="body"

@@ -9,11 +9,9 @@
     <div formArrayName="OldComment" *ngIf="secure && getOldComment().length > 0" class="old-comment">
       <div *ngFor="let item of getOldComment().controls; let seq = index" formGroupName="{{ seq }}">
         <p [class]="textOverflow ? 'text-red' : ''">
-          <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{
-            item.get('Header').value
-          }}</i>
+          <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
-            ><i class="fas fa-pencil-alt blue-pencil ms-2"></i></span
+            ><i class="si-edit-2 si-sm ms-2"></i></span
           ><br />
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           <span
@@ -25,7 +23,7 @@
             *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0"
             class="pencil-icon"
             (click)="toggleTextArea(seq)"
-            ><i class="fas fa-pencil-alt blue-pencil ms-2"></i
+            ><i class="si-edit-2 si-sm ms-2"></i
           ></span>
           <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
             <textarea
@@ -36,7 +34,9 @@
               [ngClass]="
                 commentsCSS
                   ? commentsCSS
-                  : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm ? ' form-icon-field-invalid' : ''
+                  : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm
+                  ? ' form-icon-field-invalid'
+                  : ''
               "
               formControlName="CommentText"
               class="w-100 min-h-10-vh"
@@ -55,7 +55,9 @@
               {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType.toLowerCase() }}
               length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
             >
-            <div class="mb-0 pb-1 counter-qualifying"><span>{{item?.get('CommentText')?.value?.length}}/{{maxlen}} characters</span></div>
+            <div class="mb-0 pb-1 counter-qualifying">
+              <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
+            </div>
           </span>
         </p>
       </div>
@@ -71,7 +73,7 @@
               #inp
               #textarea
               class="form-control w-100"
-              (blur)="updateValues();onBlur($event)"
+              (blur)="updateValues(); onBlur($event)"
               [maxlength]="maximumCharacters(-1)"
               formControlName="NewComment"
               id="newComment_{{ this.id }}_{{ spellCheckID }}"
@@ -90,7 +92,7 @@
 Comments will not be editable
 once the form is saved."
               placement="bottom"
-              ><i class="fas fa-key"></i
+              ><i class="si-key-round si-sm"></i
             ></span>
           </div>
         </div>

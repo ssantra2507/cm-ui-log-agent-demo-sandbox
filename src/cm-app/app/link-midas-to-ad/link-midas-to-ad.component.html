@@ -36,7 +36,6 @@
               formControlName="username"
               placeholder="Username"
               autofocus="autofocus"
-              [class]="this.loginError ? 'form-icon-field-invalid pe-0' : null"
               [style.height.px]="32"
             ></cm-text>
           </div>
@@ -51,7 +50,6 @@
               autocomplete="password"
               id="password"
               (change)="this.hideError()"
-              [cmclass]="this.loginError ? 'form-icon-field-invalid pe-0' : ''"
               [style.height.px]="32"
             ></cm-password>
           </div>

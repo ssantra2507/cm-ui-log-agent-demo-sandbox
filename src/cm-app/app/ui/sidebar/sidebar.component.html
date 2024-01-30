@@ -8,16 +8,8 @@
     >
       Favorites
     </div>
-    <div class="sidebar-item-add">
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs m-1"
-        tooltip="Edit Favorites"
-        (click)="openModal()"
-        container="body"
-        [adaptivePosition]="false"
-      >
-        <i class="fa fa-pencil-alt text-primary fa-sm mt-auto mb-auto clickable"></i>
-      </button>
+    <div class="sidebar-item-add pt-1">
+      <sympl-icon-button icon="si-edit" size="sm" type="button" (click)="openModal()"></sympl-icon-button>
     </div>
   </div>
   <div
@@ -38,9 +30,7 @@
             "
           >
             <div>
-              <span container="body" [adaptivePosition]="false">{{
-                getItemText(functionItem)
-              }}</span>
+              <span container="body" [adaptivePosition]="false">{{ getItemText(functionItem) }}</span>
             </div>
             <div *ngIf="this.functionItemHasSubFields(functionItem)" class="sidenav-item-favorite-sub">
               <div *ngFor="let subItem of this.getFunctionItemSubFields(functionItem)">
@@ -74,42 +64,22 @@
           : 'tri-state-undefined'
       "
     ></button>
-    <div class="sidebar-item-add" [hidden]="editReminderNotes">
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs m-1"
-        tooltip="Edit Reminder Notes"
-        (click)="toggleReminderNotesMode()"
-      >
-        <i class="fa fa-pencil-alt text-primary fa-sm mt-auto mb-auto clickable"></i>
-      </button>
+    <div class="sidebar-item-add pt-1" [hidden]="editReminderNotes">
+      <sympl-icon-button icon="si-edit" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
     </div>
-    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 me-1 ms-0"
+    <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
+      <sympl-icon-button
+        icon="si-trash-2"
+        size="sm"
         [disabled]="deleteNoteDisabled()"
         (click)="deleteReminder()"
-        tooltip="Delete Reminder Note"
-      >
-        <i class="fa fa-trash-alt fa-sm"></i>
-      </button>
+      ></sympl-icon-button>
     </div>
-    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-1 me-1 ms-0"
-        (click)="AddEditReminderNote(-1)"
-        tooltip="Add Reminder Note"
-      >
-        <i class="fa fa-plus fa-sm"></i>
-      </button>
+    <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
+      <sympl-icon-button icon="si-plus" size="sm" (click)="AddEditReminderNote(-1)"></sympl-icon-button>
     </div>
-    <div class="sidebar-item-edit" [hidden]="!editReminderNotes">
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs mt-1 me-1 ms-0"
-        tooltip="Display Reminder Notes"
-        (click)="toggleReminderNotesMode()"
-      >
-        <i class="fa fa-times fa-sm"></i>
-      </button>
+    <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
+      <sympl-icon-button icon="si-x" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
     </div>
   </div>
   <div

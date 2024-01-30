@@ -7,24 +7,8 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
-        aria-label="Help"
-        (click)="loadHelpDocument()"
-        tooltip="Help"
-        placement="left"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+      <i class="si-x" aria-label="Close" (click)="close()"></i>
     </div>
   </div>
 </div>
@@ -148,7 +132,7 @@
         </div>
       </div>
       <div class="col pe-0 single-line text-end">
-        <i class="fa fa-times text-conduentblue close-card" aria-hidden="true" (click)="removeItem(item.value)"></i>
+        <i class="si-x si-sm close-card" aria-hidden="true" (click)="removeItem(item.value)"></i>
       </div>
     </div>
   </div>

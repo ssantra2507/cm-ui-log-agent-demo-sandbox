@@ -87,18 +87,15 @@
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <i
                 id="DiagnosisMenuPID{{ i }}"
-                class="bg-transparent multi-select-menu ms-0 mt-1 action-button-dropdown border-0"
-                type="button"
+                class="si-more-horizontal action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></i>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"

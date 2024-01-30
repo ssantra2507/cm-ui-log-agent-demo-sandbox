@@ -6,24 +6,8 @@
     </div>
     <div class="col-1 patient-lookup-header modal-header p-3 m-0 text-end modal-header-right">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal"
-          aria-label="Help"
-          tooltip="Help"
-          placement="left"
-          (click)="loadHelpDocument()"
-        >
-          <i class="fa fa-question-circle fa-md"></i>
-        </button>
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal pe-1"
-          aria-label="Close"
-          (click)="close()"
-        >
-          <i class="fa fa-times fa-md"></i>
-        </button>
+        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+        <i class="si-x" aria-label="Close" (click)="close()"></i>
       </div>
     </div>
   </div>
@@ -35,8 +19,9 @@
 >
   <div class="col-sm-4 w-auto patientNonPatientSelection" *ngIf="showAddToPatientTypeButtons">
     <label class="radiolabel line-h-18-px">Add to</label>
-    <label class="radioControl line-h-14-px" for="typePatient">
+    <label class="radiohidedefault line-h-14-px" for="typePatient">
       <input
+        class="radio-input"
         type="radio"
         name="formtype"
         id="typePatient"
@@ -44,11 +29,13 @@
         (change)="toggleForms()"
         [(ngModel)]="formtype"
       />
+      <div></div>
       <span class="radiobuttonlabel">Patient</span>
     </label>
 
-    <label class="radioControl me-2 line-h-14-px" for="typeNonPatient">
+    <label class="radiohidedefault me-2 line-h-14-px" for="typeNonPatient">
       <input
+        class="radio-input"
         type="radio"
         name="formtype"
         id="typeNonPatient"
@@ -56,6 +43,7 @@
         (change)="toggleForms()"
         [(ngModel)]="formtype"
       />
+      <div></div>
       <span class="radiobuttonlabel">Non-Patient</span>
     </label>
   </div>
@@ -115,8 +103,8 @@
           Patient Last Name
           <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
             <i
+              class="si-info-outline si-sm pl-1"
               tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
-              class="fa fa-info-circle fa-md ms-1"
               triggers="click hover"
               placement="auto"
               container="body"
@@ -309,8 +297,9 @@
 >
   <div class="row col-lg-9 col-sm-10" *ngIf="allowExistingNPLookup">
     <div class="ml-4 col-4 pe-0">
-      <label class="radioControl" for="existingNPType">
+      <label class="radiohidedefault" for="existingNPType">
         <input
+          class="radio-input"
           type="radio"
           name="nonpatientType"
           id="existingNPType"
@@ -318,6 +307,7 @@
           label="Existing Non-Patient"
           [(ngModel)]="nonpatientType"
         />
+        <div></div>
         <span class="radiobuttonlabel">Existing Non-Patient</span>
       </label>
     </div>
@@ -337,8 +327,9 @@
   </div>
   <div class="row col-lg-9 col-sm-10 mt-2" *ngIf="showNewNonPatientEntry">
     <div class="ml-4 col-4">
-      <label class="radioControl line-h-5-px" for="newNPType">
+      <label class="radiohidedefault line-h-5-px" for="newNPType">
         <input
+          class="radio-input"
           type="radio"
           name="nonpatientType"
           id="newNPType"
@@ -346,6 +337,7 @@
           label="New Non-Patient"
           [(ngModel)]="nonpatientType"
         />
+        <div></div>
         <span class="radiobuttonlabel">New Non-Patient</span>
       </label>
     </div>
@@ -370,7 +362,11 @@
     [style.minHeight.px]="paginationTableHeight + 10"
     [style.maxHeight]="maxscrollableBodyHeight"
   >
-    <div class="row" [style.minHeight.px]="paginationTableHeight + 10" [hidden]="isRecentShown || enteringPatientOID">
+    <div
+      class="row mt-0 me-2 ms-2 mb-0 p-1 pt-4"
+      [style.minHeight.px]="paginationTableHeight + 10"
+      [hidden]="isRecentShown || enteringPatientOID"
+    >
       <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
         {{ searchStatusMessage }}
         <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
@@ -378,16 +374,14 @@
           <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
         </div>
       </div>
-      <div class="addPatientBtn">
-        <button
-          class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-patient-plus-button"
-          tooltip="Add Patient"
-          [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
-          (click)="openPatientRegistration(true)"
-        >
-          <i class="fa fa-plus"></i>
-        </button>
-      </div>
+      <sympl-icon-button
+        icon="si-plus"
+        size="sm"
+        text="Add Patient"
+        class="addPatientBtn"
+        [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
+        (click)="openPatientRegistration(true)"
+      ></sympl-icon-button>
       <p-table
         [hidden]="!results.Patients || enteringPatientOID"
         [value]="results.Patients"
@@ -464,7 +458,7 @@
       [hidden]="isRecentShown || enteringPatientOID"
     >
       <!-- this div is needed to make sure the space is still honored when no search results are done.-->
-      <div class="row flex-row-reverse paging-bar-sm mx-1" [hidden]="!results.NextExists && !results.PreviousExists">
+      <div class="row flex-row-reverse paging-bar-sm mx-3" [hidden]="!results.NextExists && !results.PreviousExists">
         <div class="col-md-3 me-3 w-fit-content">
           <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
             <button
@@ -473,7 +467,7 @@
               [disabled]="!results.PreviousExists"
               (click)="loadPreviousPatient()"
             >
-              <i class="fa fa-caret-left fa-sm me-2"></i>Previous
+              <i class="si-chevron-left si-sm pt-1 me-2"></i>Previous
             </button>
             <button
               type="button"
@@ -481,7 +475,7 @@
               [disabled]="!results.NextExists"
               (click)="loadNextPatient()"
             >
-              Next <i class="fa fa-caret-right fa-sm ms-2"></i>
+              Next <i class="si-chevron-right si-sm pt-1 ms-2"></i>
             </button>
           </div>
         </div>
@@ -491,32 +485,42 @@
     <!-- Encounter Label -->
     <div
       *ngIf="!this.blockEncDisForPat"
-      class="row m-1 ms-2 mt-3 min-h-15-px EncLabel"
+      class="row mt-3 min-h-15-px EncLabel"
+      style="align-items: end"
       [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
     >
-      <span [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
-        {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
-        {{ selectedPatient?.Name.replace(',', ', ') }}
-      </span>
-      <button
-        class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-encounter-plus-button"
-        tooltip="Add Encounter"
-        [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
-        (click)="openNewEncounter()"
-        [disabled]="opening"
-      >
-        <i class="fa fa-plus"></i>
-      </button>
+      <div class="row">
+        <div class="col-6">
+          <p class="pl-2" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+            {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
+            {{ selectedPatient?.Name.replace(',', ', ') }}
+          </p>
+        </div>
+        <div class="col-6 addPatientBtn">
+          <sympl-icon-button
+            icon="si-plus"
+            size="sm"
+            text="Add Encounter"
+            [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
+            (click)="openNewEncounter()"
+            [disabled]="opening"
+          ></sympl-icon-button>
+        </div>
+      </div>
     </div>
     <!-- Encounter Table -->
-    <div class="row mx-2 mt-1 mb-2" [hidden]="isRecentShown">
+    <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
       <div
         class="m-auto happy-text w-fit-content"
         [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
       >
         Select a Patient to View Encounter Data
       </div>
-      <div class="m-auto unhappy-text text-center" [hidden]="isNoEncountersMessageShown">
+      <div
+        class="m-auto unhappy-text text-center"
+        [style.Height.px]="encounterTableHeight + 10"
+        [hidden]="isNoEncountersMessageShown"
+      >
         <div *ngIf="isEncounterLoaded" class="m-auto unhappy-text text-center" [ngClass]="getSearchStatusClass()">
           Data loading, please wait...
         </div>
@@ -536,7 +540,6 @@
         [columns]="results.EncounterColumnHeaders"
         [(selection)]="selectedEncounter"
         [class]="'encounter-table px-0'"
-        [ngClass]="{ disabledrow: getEncounterSelectionMode() === '' }"
         dataKey="OID"
         [selectionMode]="getEncounterSelectionMode()"
         (window:resize)="lookupTabScrollHeight()"

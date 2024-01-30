@@ -72,18 +72,15 @@
             ></cm-dictionary>
           </div>
           <div class="col-auto px-1 my-1 min-w-20-px">
-            <button
+            <i
               id="procedureMenu{{ i }}"
-              class="bg-transparent border-0 multi-select-menu action-button-dropdown"
-              type="button"
+              class="si-more-horizontal action-button-dropdown"
               [disabled]="isInquiry"
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
-            >
-              <i class="fa fa-caret-down"></i>
-            </button>
+            ></i>
             <ul
               class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
               container="body"

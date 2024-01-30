@@ -14,6 +14,6 @@ export class BreadCrumbComponent {
   constructor(private router: Router) {}
 
   onSelect(event) {
-    this.router.navigate([event.detail]);
+    if (event?.detail !== '') this.router.navigate([event.detail]);
   }
 }

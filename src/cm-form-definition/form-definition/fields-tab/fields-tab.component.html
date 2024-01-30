@@ -1,7 +1,7 @@
 <form [formGroup]="theForm">
   <div class="focus-container pb-1 pt-2">
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
-      <div [class]="fieldClassName" [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }">
+      <div [class]="fieldClassName">
         <p-table
           class="color-table"
           [id]="'tblFieldsTab'"
@@ -26,11 +26,49 @@
           <ng-template pTemplate="header" pReorderableColumn>
             <tr>
               <th class="re-order-icon-column"></th>
-              <th class="required-table-header-col border-left-color col-field-name-width">Field Name</th>
-              <th class="required-table-header-col col-response-type-width">Response Type</th>
-              <th class="col-active-width">Active</th>
-              <th class="col-member-of-width">Member Of</th>
-              <th class="icon-column"></th>
+              <th
+                class="required-table-header-col border-left-color"
+                [ngClass]="{
+                  'col-field-name-width-95': screenModeValue === 'expandFeild',
+                  'col-field-name-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
+              >
+                Field Name
+              </th>
+              <th
+                class="required-table-header-col"
+                [ngClass]="{
+                  'col-response-type-width-95': screenModeValue === 'expandFeild',
+                  'col-response-type-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
+              >
+                Response Type
+              </th>
+              <th
+                class=""
+                [ngClass]="{
+                  'col-active-width-95': screenModeValue === 'expandFeild',
+                  'col-active-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
+              >
+                Active
+              </th>
+              <th
+                class=""
+                [ngClass]="{
+                  'col-member-of-width-95': screenModeValue === 'expandFeild',
+                  'col-member-of-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
+              >
+                Member Of
+              </th>
+              <th
+                class=""
+                [ngClass]="{
+                  'icon-column-95': screenModeValue === 'expandFeild',
+                  'icon-column': screenModeValue === 'default' || screenModeValue==='iPadDefault'
+                }"
+              ></th>
             </tr>
           </ng-template>
           <ng-template
@@ -62,7 +100,7 @@
               </td>
 
               <td
-                class="col-field-name-width p-criteria editable"
+                class="p-criteria editable"
                 [tooltip]="definitionGridData?.get('Criteria')?.value"
                 containerClass="customTooltip"
                 [isTextControl]="true"
@@ -120,7 +158,11 @@
               </td>
 
               <td
-                class="col-response-type-width responseTypeColor editable"
+                class="responseTypeColor editable"
+                [ngClass]="{
+                  'col-response-type-width-95': screenModeValue === 'expandFeild',
+                  'col-response-type-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
                 formGroupName="ResponseValidation"
                 [tooltip]="definitionGridData?.get('ResponseValidation')?.get('Name')?.value"
                 containerClass="customTooltip"
@@ -235,7 +277,11 @@
               </td>
 
               <td
-                class="col-active-width fieldTab-custom-checkbox-style text-center checkbox-padding justify-content-center"
+                class="fieldTab-custom-checkbox-style text-center checkbox-padding justify-content-center"
+                [ngClass]="{
+                  'col-active-width-95': screenModeValue === 'expandFeild',
+                  'col-active-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
               >
                 <label class="check-layout pt-1 pl-2 pb-0 col-auto d-flex justify-content-center">
                   <input
@@ -249,7 +295,11 @@
 
               <td
                 formGroupName="MemberOf"
-                class="col-member-of-width editable"
+                class="editable"
+                [ngClass]="{
+                  'col-member-of-width-95': screenModeValue === 'expandFeild',
+                  'col-member-of-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
                 [tooltip]="definitionGridData?.get('MemberOf')?.get('Name')?.value"
                 containerClass="customTooltip"
                 [isTextControl]="true"
@@ -327,7 +377,14 @@
                 ></i>
               </td>
 
-              <td *ngIf="!definitionGridData?.get('isCustomize')?.value" class="icon-column quick-menu-align">
+              <td
+                *ngIf="!definitionGridData?.get('isCustomize')?.value"
+                class="quick-menu-align"
+                [ngClass]="{
+                  'icon-column-95': screenModeValue === 'expandFeild',
+                  'icon-column': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
+                }"
+              >
                 <div class="sympl-quick-menu" (click)="toggleContext($event, index, definitionGridData)">
                   <span class="quick-menu-icon"
                     ><i

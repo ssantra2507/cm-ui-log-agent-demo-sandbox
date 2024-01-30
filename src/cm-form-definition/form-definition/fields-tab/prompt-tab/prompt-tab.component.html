@@ -48,16 +48,17 @@
         </div>
         <div class="col-sm-4 d-flex align-self-end">
           <div class="form-group d-flex align-self-end">
-            <div class="mb-m4">
+            <div class="check-layout mb-m4">
               <input
-                class="checkbox-input-style checkbox w-18 h-18"
+                class="checkbox-input-style"
                 type="checkbox"
+                name="chkPromptEnabled"
                 ng-true-value="true"
                 ng-false-value="false"
                 formControlName="promptEnabled"
                 (change)="promptDisabled($event?.target?.checked)"
               />
-              <label class="lbtext pl-2 mb-0 pb-0">No Prompt</label>
+              <label class="checkbox-label-style" for="chkPromptEnabled">No prompt</label>
             </div>
           </div>
         </div>

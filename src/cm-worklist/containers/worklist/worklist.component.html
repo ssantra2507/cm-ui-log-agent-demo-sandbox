@@ -3,10 +3,12 @@
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
   <div class="alloybody form-header-row row">
     <!-- Top Left Worklist Options -->
-    <i
-      class="fa fa-pencil-alt fa-worklist-label alloy-dark-icon ms-1 me-3 clickable my-auto w-auto ps-0"
+    <sympl-icon-button
+      icon="si-edit"
+      class="ms-1 my-auto w-auto ps-0"
+      size="sm"
       (click)="openWorklistOptions(false, false, this.isDirty)"
-    ></i>
+    ></sympl-icon-button>
     <div class="col form-group my-auto p-0">
       <!-- Specific Worklist Selector -->
       <div class="row p-0 m-0">
@@ -457,7 +459,7 @@
             (hideTooltip)="firstPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-step-backward fa-sm"></i>
+            <i class="si-chevrons-left si-sm"></i>
           </button>
           <button
             type="button"
@@ -474,7 +476,7 @@
             (hideTooltip)="prevPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-caret-left fa-md"></i>
+            <i class="si-chevron-left si-sm"></i>
           </button>
           <input
             id="pager"
@@ -501,7 +503,7 @@
             (hideTooltip)="nextPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-caret-right fa-md"></i>
+            <i class="si-chevron-right si-sm"></i>
           </button>
           <button
             type="button"
@@ -518,7 +520,7 @@
             (hideTooltip)="lastPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-step-forward fa-sm"></i>
+            <i class="si-chevrons-right si-sm"></i>
           </button>
         </div>
       </div>

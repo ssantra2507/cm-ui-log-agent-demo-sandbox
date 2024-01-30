@@ -202,32 +202,28 @@
                 [readonly]="isInquiry"
               ></cm-dictionary>
             </div>
-            <div class="col-auto ps-3 my-1-action min-w-50-px">
+            <div class="col-auto px-1 my-1-action min-w-50-px">
               <span class="anchor">
-                <button
-                  class="bg-transparent border-0 ps-0 file-attachment-lh-25"
-                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, formTitle)"
-                  tooltip="Attachments"
-                  container="body"
+                <sympl-icon-button
+                  icon="si-paperclip"
+                  size="sm"
                   type="button"
+                  class="pt-1"
+                  container="body"
+                  (click)="AttachFile(item, bsModalRef, isInquiry, 'Events: ' + item.value?.DateOfEvent, formTitle)"
+                  [disabled]="!hasValue(item)"
                   [adaptivePosition]="false"
-                >
-                  <i class="fa fa-paperclip fa-md" [ngClass]="AttachClass(item)"></i>
-                </button>
+                ></sympl-icon-button>
                 <span class="counter-grid" [hidden]="CountFiles(item) === 0">{{ showFileNumber(item) }} </span>
               </span>
-              <button
-                id=""
-                class="bg-transparent border-0 multi-select-menu ms-1 action-button-dropdown"
-                type="button"
+              <i
+                class="si-more-horizontal"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setEventGridCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></i>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"

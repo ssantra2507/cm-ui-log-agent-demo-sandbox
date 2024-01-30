@@ -7,26 +7,8 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
-        tooltip="Help"
-        placement="left"
-        (click)="loadHelpDocument()"
-        tooltip="Help"
-        placement="left"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        placement="left"
-        tooltip="Close"
-        (click)="cmFunction?.FunctionCode === 'FD' ? closeAddFocusDefinitionModal() : close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+      <i class="si-x" aria-label="Close" (click)="close()"></i>
     </div>
   </div>
 </div>
@@ -58,8 +40,6 @@
                 maxlength="35"
                 [showMaxLengthError]="false"
                 ngDefaultControl
-                (input)="cmFunction?.FunctionCode === 'FD' ? cmTextInputVal() : false"
-                (cleared)="cmFunction?.FunctionCode === 'FD' ? cmTextCleared() : false"
               ></cm-text>
               <span
                 *ngIf="(addRemoteDataEntryButton || functionCodeFocusDefinition) && theForm.controls.rdeName.errors"
@@ -105,26 +85,6 @@
             >
               <i class="fa fa-plus fa-sm info-btn-alignment"></i>
             </button>
-            <div
-              class="typeOfFocusDefinition_style"
-              id="fdTypeSelect"
-              *ngIf="cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition"
-            >
-              <div class="mx-2 mt-2 fw-bold">Type:</div>
-              <ng-select
-                id="fdTypeList"
-                class="cm-select"
-                [items]="fdList"
-                [searchable]="no"
-                placeholder="Select Focus Definition Type"
-                bindLabel="type"
-                bindValue="FocusDefnType"
-                formControlName="focusDefnType"
-                (click)="selectFocusDefnType()"
-                [readonly]="disableFocusDefnTypeList"
-              >
-              </ng-select>
-            </div>
           </div>
         </div>
       </div>

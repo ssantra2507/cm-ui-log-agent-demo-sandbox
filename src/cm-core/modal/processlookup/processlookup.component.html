@@ -7,24 +7,8 @@
     </div>
     <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal"
-          aria-label="Help"
-          (click)="loadHelpDocument()"
-          tooltip="Help"
-          placement="left"
-        >
-          <i class="fa fa-question-circle fa-md"></i>
-        </button>
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal pe-1"
-          aria-label="Close"
-          (click)="close()"
-        >
-          <i class="fa fa-times fa-md"></i>
-        </button>
+        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+        <i class="si-x" aria-label="Close" (click)="close()"></i>
       </div>
     </div>
   </div>
@@ -113,10 +97,7 @@
     <ng-container *ngIf="customField3ControlRow === 2">
       <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField3Context"></ng-container>
     </ng-container>
-    <div
-      *ngIf="searchButtonControlRow === 2"
-      class="col p-1 pt-0 align-self-end search-container-row"
-    >
+    <div *ngIf="searchButtonControlRow === 2" class="col p-1 pt-0 align-self-end search-container-row">
       <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
       </button>
@@ -137,10 +118,7 @@
     <ng-container *ngIf="customField3ControlRow === 3">
       <ng-container *ngTemplateOutlet="lookupFieldTemplate; context: customField3Context"></ng-container>
     </ng-container>
-    <div
-      *ngIf="searchButtonControlRow === 3"
-      class="col p-1 pt-0 align-self-end search-container-row"
-    >
+    <div *ngIf="searchButtonControlRow === 3" class="col p-1 pt-0 align-self-end search-container-row">
       <button class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end" (click)="focusSearch()">
         Search
       </button>
@@ -255,9 +233,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 p-0 mx-0 my-auto">
-                <div class="fw-bold">
-                  {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
-                </div>
+                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} From</div>
               </div>
 
               <cm-text class="col p-0 form-icon-wrapper" [formControlName]="customFieldName + 'F1'"></cm-text>
@@ -302,9 +278,7 @@
           <div class="col-6 px-1 m-0">
             <div class="row p-0 m-0">
               <div class="col-4 ps-0 pe-1 mx-0 my-auto">
-                <div class="fw-bold">
-                  {{ customField.ProcessFocusColumnHeader || customField.Prompt }} From
-                </div>
+                <div class="fw-bold">{{ customField.ProcessFocusColumnHeader || customField.Prompt }} From</div>
               </div>
               <div class="col-8 p-0">
                 <div class="row p-0 m-0">
@@ -345,7 +319,11 @@
             </div>
           </div>
           <div class="col-8 form-icon-wrapper p-0" [ngSwitch]="getControlType(customField?.Type)">
-            <select *ngSwitchCase="'DDL'" [formControlName]="customFieldName" class="form-icon-field form-select form-control">
+            <select
+              *ngSwitchCase="'DDL'"
+              [formControlName]="customFieldName"
+              class="form-icon-field form-select form-control"
+            >
               <option *ngFor="let opt of options" [value]="opt.id">{{ opt.value }}</option>
             </select>
             <cm-dictionary
@@ -373,15 +351,15 @@
         </button>
       </div>
     </div>
-    <button
-      class="btn btn-primary btn-circle btn-circle-xs m-1 table-header-process-plus-button"
-      [tooltip]="'Add ' + focusDefn?.Name + ' Focus'"
+    <sympl-icon-button
+      icon="si-plus"
+      size="sm"
+      class="addEpisodeBtn"
+      text="Add Focus"
       container="body"
       [hidden]="!results.Episodes || !newProcessButtonEnabled()"
       (click)="openFocus(0)"
-    >
-      <i class="fa fa-plus"></i>
-    </button>
+    ></sympl-icon-button>
   </div>
   <div class="row ms-3 mt-1 mb-3 me-3" [style.Height.px]="paginationTableHeight + 20">
     <p-table
@@ -506,7 +484,7 @@
             [disabled]="!results.PreviousExists"
             (click)="loadPreviousFocusForms()"
           >
-            <i class="fa fa-caret-left fa-sm me-2"></i>Previous
+            <i class="si-chevron-left si-sm pt-1 me-2"></i>Previous
           </button>
           <button
             type="button"
@@ -514,7 +492,7 @@
             [disabled]="!results.NextExists"
             (click)="loadNextFocusForms()"
           >
-            Next <i class="fa fa-caret-right fa-sm ms-2"></i>
+            Next <i class="si-chevron-right si-sm pt-1 me-2"></i>
           </button>
         </div>
       </div>

@@ -7,25 +7,8 @@
     </div>
     <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal"
-          aria-label="Help"
-          (click)="loadHelpDocument()"
-          tooltip="Help"
-          placement="left"
-        >
-          <i class="fa fa-question-circle fa-md"></i>
-        </button>
-
-        <button
-          type="button"
-          class="text-conduentblue border-0 form-icon-modal pe-1"
-          aria-label="Close"
-          (click)="close()"
-        >
-          <i class="fa fa-times fa-md"></i>
-        </button>
+        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+        <i class="si-x" aria-label="Close" (click)="close()"></i>
       </div>
     </div>
   </div>
@@ -100,9 +83,7 @@
   <div class="m-auto text-center unhappy-text" *ngIf="!loading">
     No existing focuses.
     <div class="mt-5" *ngIf="!isInquiryMode">
-      <button class="btn text-conduentblue fw-bold" (click)="addFocus()" [disabled]="openingFocus">
-        Add Focus...
-      </button>
+      <button class="btn text-conduentblue fw-bold" (click)="addFocus()" [disabled]="openingFocus">Add Focus...</button>
     </div>
   </div>
 </div>

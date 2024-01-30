@@ -47,7 +47,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       DataEntryPrompt: new FormControl('', {
-        validators: [Validators.maxLength(32500)],
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
       PromptID: new FormControl('', {
         validators: [
@@ -57,7 +57,7 @@ export class FieldTabService {
         ],
       }),
       CriteriaInstructions: new FormControl('', {
-        validators: [Validators.maxLength(32500)],
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
       promptEnabled: new FormControl(false),
       contextVisible: new FormControl(false),
@@ -169,7 +169,8 @@ export class FieldTabService {
     definitionGridData,
     isInquiryMode: boolean = false,
     isRDE: boolean = false,
-    rdeFormMandatoryFields?
+    rdeFormMandatoryFields?,
+    fieldsTab?
   ) {
     return [
       {
@@ -189,7 +190,10 @@ export class FieldTabService {
         text: 'Customize row',
         icon: 'pi si-edit',
         key: 'Customize',
-        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
+        disabled:
+          !definitionGridData.get('ResponseValidation')?.get('Name')?.value || this.checkCustomizeErrors(fieldsTab)
+            ? true
+            : false,
       },
       {
         text: 'Delete row',
@@ -280,5 +284,16 @@ export class FieldTabService {
         ));
 
     return isResponseDisable;
+  }
+
+  private checkCustomizeErrors(fieldsTab): boolean {
+    let isCustomizeError: boolean = false;
+    fieldsTab?.controls.forEach((field) => {
+      if (field?.get('isCustomize').value && field?.status === 'INVALID') {
+        isCustomizeError = true;
+        return isCustomizeError;
+      }
+    });
+    return isCustomizeError;
   }
 }

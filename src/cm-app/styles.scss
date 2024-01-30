@@ -1373,7 +1373,7 @@ div#form-def-tabpanel {
 
 .sympl-tab-selected {
   padding: 0;
-  width: 161% !important;
+  width: 161.3% !important;
   border-top: 1px solid $table-row-border-color;
 }
 #Tab-width-id {
@@ -1412,12 +1412,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 30.23rem) !important;
-    min-height: calc(100vh - 30.23rem) !important;
+    height: calc(100vh - 28.3rem) !important;
+    min-height: calc(100vh - 28.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc(100vh - 30.43rem) !important;
-      min-height: calc(100vh - 30.43rem) !important;
+      height: calc(100vh - 31rem) !important;
+      min-height: calc(100vh - 31rem) !important;
     }
   }
 }
@@ -1442,12 +1442,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 35.3rem) !important;
-    min-height: calc(100vh - 35.3rem) !important;
+    height: calc(100vh - 33.3rem) !important;
+    min-height: calc(100vh - 33.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 36rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 36rem) !important;
     }
   }
 }
@@ -1489,7 +1489,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-x: hidden;
   position: relative;
   display: block;
-  height: calc(100vh - 48vh);
+  height: calc(100vh - 23.5rem);
   textarea,
   iframe {
     height: 16vh !important;
@@ -1708,18 +1708,6 @@ input[type='checkbox'] {
 }
 .checkboxlabel {
   @include commonStyles(color var(--alloy-alias-color-text-default));
-}
-
-//radio button styles
-input[type='radio'] {
-  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
-  &:checked {
-    @include commonStyles(content url('./assets/Group\ 1.svg'));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-  }
-  &:not(:checked) {
-    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
-  }
 }
 // table body row
 tbody.p-element.p-datatable-tbody > tr {

@@ -7,30 +7,16 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
-        aria-label="Help"
-        (click)="loadHelpDocument()"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+      <i class="si-x" aria-label="Close" (click)="close()"></i>
     </div>
   </div>
   <div class="form-row row px-3 flex-grow-1 message-body">
     <div class="border border-rounded border-mediumgrey mt-4 ms-1 me-1 pe-3 ps-3 flex-grow-1">
-      <span class=" pl-2 pr-2 cm-feild-position">
+      <span class="pl-2 pr-2 cm-feild-position">
         {{ subTitle }}
-       </span>
-       <div class="detail-outer-box">
+      </span>
+      <div class="detail-outer-box">
         <div class="detail-message-box">
           <div [innerHTML]="data"></div>
         </div>

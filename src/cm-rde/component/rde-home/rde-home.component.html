@@ -37,14 +37,7 @@
           </span>
         </div>
         <div class="col-md-2 ipad-help-button custom-bottom-5-px">
-          <button
-            type="button"
-            class="btn float-end btn-primary btn-circle btn-circle-xs"
-            aria-label="Help"
-            (click)="loadHelpDocument()"
-          >
-            <i class="fa fa-question fa-md help-icon"></i>
-          </button>
+          <i class="si-help-circle si-lg float-end" (click)="loadHelpDocument()"></i>
         </div>
       </div>
 
@@ -118,9 +111,9 @@
                 <div>
                   {{ form.label }}
                   <i
-                    [tooltip]="tooltip"
                     *ngIf="form.value.HelpText"
-                    class="fa fa-info-circle ms-2 text-conduentblue"
+                    class="si-info-outline si-sm pl-1"
+                    [tooltip]="tooltip"
                     container="body"
                   ></i>
                   <i class="right-arrow ipad-arrow-align"></i>
@@ -133,7 +126,7 @@
             <div class="form-row row form-facility">
               <div class="col-md-4 ps-0">
                 <label for="Facility" class="rde-label-tool-tip ipad-label" data-placement="bottom"> Facility </label>
-                <i class="imp-label fa fa-info-circle" [tooltip]="facilityTooltip"></i>
+                <i class="si-info-outline si-sm pl-1" [tooltip]="facilityTooltip"></i>
               </div>
               <div
                 *ngIf="facilityIsDictionary"
@@ -174,7 +167,7 @@
                 <label for="eventDate" class="rde-label-tool-tip ipad-event-date-label" data-placement="bottom">
                   Event Date
                 </label>
-                <i class="imp-label fa fa-info-circle" [tooltip]="eventDateTooltip"></i>
+                <i class="si-info-outline si-sm pl-1" [tooltip]="eventDateTooltip"></i>
               </div>
               <div class="padd-left form-icon-wrapper" [ngClass]="{ 'col-md-5': !isIOSDevice(), col: isIOSDevice() }">
                 <cm-date formControlName="eventDate"></cm-date>
@@ -192,7 +185,7 @@
                 <label for="entryType" class="rde-label-tool-tip ipad-label" data-placement="bottom">
                   Affected Individual
                 </label>
-                <i class="imp-label fa fa-info-circle" [tooltip]="affIndividualTooltip"></i>
+                <i class="si-info-outline si-sm pl-1" [tooltip]="affIndividualTooltip"></i>
               </div>
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
