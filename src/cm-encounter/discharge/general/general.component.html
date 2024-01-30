@@ -110,7 +110,7 @@
           class="over-flow-x-hidden g-container-style"
         >
           <div
-            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
+            *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index; trackBy: trackByFn"
             class="form-row row p-0 pe-2 m-0"
             [ngClass]="
               i === currentRow && !isInquiry

@@ -1571,7 +1571,7 @@ formly-field-datatable {
   .grid-header,
   ngx-datatable datatable-header {
     @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
-    width: calc(100% - 1px) !important;
+    width: calc(100% - 0.0625rem) !important;
 
     @include border(--alloy-comp-color-table-border-light, '');
 
