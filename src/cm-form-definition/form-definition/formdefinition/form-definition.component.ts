@@ -407,23 +407,8 @@ export class FormDefinitionComponent
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
-    this.draft = this.theForm?.getRawValue()?.draft;
-    this.theForm.get('draft').setValue(this.draft);
-
-    this.authentication = this.theForm?.getRawValue()?.authentication;
-    this.theForm.get('authentication').setValue(this.authentication);
-
-    if (!this.isEdit) {
-      this.deftype = this.theForm.get('focusDefnType').value;
-      this.theForm.get('focusDefnType').setValue(this.deftype);
-    }
-    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
-    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-    this.preview = this.theForm?.getRawValue()?.preview;
-    this.theForm.get('preview').setValue(this.preview);
-    // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = false;
-
+    this.setHeaderSectionCOnfig();
+    this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
@@ -880,5 +865,22 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
     ];
+  }
+
+  private setHeaderSectionCOnfig() {
+    this.draft = this.theForm?.getRawValue()?.draft;
+    this.theForm.get('draft').setValue(this.draft);
+
+    this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.theForm.get('authentication').setValue(this.authentication);
+
+    if (!this.isEdit) {
+      this.deftype = this.theForm.get('focusDefnType').value;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+    }
+    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.preview = this.theForm?.getRawValue()?.preview;
+    this.theForm.get('preview').setValue(this.preview);
   }
 }
