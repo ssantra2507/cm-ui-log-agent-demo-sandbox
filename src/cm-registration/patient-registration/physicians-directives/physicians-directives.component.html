@@ -2,6 +2,7 @@
   <div class="container-fluid form-section text-wrap over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Physicians -->
+
     <div class="row top-row">
       <div class="col-lg-2 col-md-12 pe-0 ps-0">
         <label for="physicians">Physicians</label>
@@ -26,7 +27,11 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'Physicians'); let i = index"
             class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+            [ngClass]="
+              !isInquiry && i === currentRow
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="PhysiciansGrid{{ i }}"
           >
@@ -173,8 +178,12 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'AdvanceDirective'); let i = index"
-            class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow2 ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+            class="form-row row p-0 pe-2 m-0"
+            [ngClass]="
+              i === currentRow2 && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="DirectivesGrid{{ i }}"
           >

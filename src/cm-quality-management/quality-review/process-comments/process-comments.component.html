@@ -12,10 +12,10 @@
     <div class="mt-1">
       <div class="form-row row mx-0 p-0 grid-table border-0">
         <div class="col multiline-table-header px-0 pt-0">
-            <div class="form-row row mx-0 p-0">
-              <div class="col grid-header ps-3 pe-1 py-1">Review Type</div>
-              <div class="col grid-header ps-2 pe-1 py-1">Service/Committee</div>
-            </div>
+          <div class="form-row row mx-0 p-0">
+            <div class="col grid-header ps-3 pe-1 py-1">Review Type</div>
+            <div class="col grid-header ps-2 pe-1 py-1">Service/Committee</div>
+          </div>
         </div>
         <div class="border-alloy-subtle border-top-0 border-bottom-0 qr-row-height-main px-0">
           <ng-container *ngFor="let review of reviewSeries; let i = index">
@@ -23,7 +23,11 @@
               <div
                 class="col grid-row"
                 [class.disabled]="isInquiry"
-                [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'qr-row-border'"
+                [ngClass]="
+                  !isInquiry && i === currentRow
+                    ? 'grid-selected-row-border grid-selected-row-background'
+                    : 'grid-row-border'
+                "
                 (click)="setCurrentRow(i)"
               >
                 <div class="row">
@@ -160,11 +164,12 @@
                       class="form-row row ps-2 pe-2 py-0 pe-0 m-0"
                       *ngFor="let item of this.getControls(review, 'RoutingDispositions'); let childi = index"
                       formGroupName="{{ childi }}"
-                      [ngClass]="{ 'ipad-grid-mb': routingDisLength === childi }"
+                      [ngClass]="{
+                        'ipad-grid-mb ': routingDisLength === childi,
+                        'grid-row-border': true
+                      }"
                     >
-                      <div
-                        class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-                      >
+                      <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                         <cm-date
                           formControlName="RoutingDate"
                           id="routingDate"
@@ -218,9 +223,7 @@
                           "
                         ></cm-dictionarylocal>
                       </div>
-                      <div
-                        class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-                      >
+                      <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                         <cm-dictionarylocal
                           formControlName="Template"
                           name="template"

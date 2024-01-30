@@ -117,7 +117,11 @@
             class="form-row row ps-2 py-0 pe-0 m-0"
             *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index; trackBy: trackByFn"
             formGroupName="{{ i }}"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            [ngClass]="
+              i === !isInquiry && currentRow
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
           >
             <div
               class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1 input-position"
@@ -156,9 +160,7 @@
                 [readonly]="isInquiry"
               ></cm-dictionarylocal>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionarylocal
                 formControlName="Outcome"
                 name="outcome"
@@ -172,9 +174,7 @@
                 [readonly]="isInquiry"
               ></cm-dictionarylocal>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionarylocal
                 formControlName="Significance"
                 name="significances"
@@ -188,9 +188,7 @@
                 [readonly]="isInquiry"
               ></cm-dictionarylocal>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionary
                 formControlName="QMReviewer"
                 name="qmReviewer"
@@ -286,9 +284,7 @@
               <span class="cm-feild-position ps-2 pe-2 event-header-label" [innerText]="getRowDetailLabel()"></span>
               <div class="grid-table mb-2 border-0">
                 <div class="form-row row multiline-table-header p-0 m-0">
-                  <div
-                    class="col border-top-rounded px-0 m-0 margin-header pt-0"
-                  >
+                  <div class="col border-top-rounded px-0 m-0 margin-header pt-0">
                     <div class="form-row row mx-0 p-0 text-wrap">
                       <div class="col grid-header py-1">Provider</div>
                       <div
@@ -374,9 +370,9 @@
                             trackBy: trackByFn
                           "
                           [ngClass]="
-                            childi === getCurrentRow('Physicians')
+                            childi === !isInquiry && getCurrentRow('Physicians')
                               ? 'grid-selected-row-border grid-selected-row-background'
-                              : ''
+                              : 'grid-row-border'
                           "
                           (click)="this.setCurrentRow(childi, 'Physicians')"
                           formGroupName="{{ childi }}"

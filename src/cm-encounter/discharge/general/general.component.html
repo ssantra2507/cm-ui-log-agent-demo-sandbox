@@ -112,7 +112,11 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
             class="form-row row p-0 pe-2 m-0"
-            [ngClass]="i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            [ngClass]="
+              i === currentRow && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="DiagnosisGrid{{ i }}"
           >
@@ -151,9 +155,7 @@
                 [currentDateError]="diagnosisErrorMessage"
               ></cm-date>
             </div>
-            <div
-              class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
-            >
+            <div class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionarylocal
                 name="Status"
@@ -168,9 +170,7 @@
                 fieldLabelText="Status"
               ></cm-dictionarylocal>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionarylocal
                 name="PresentOnAdmission"
                 [dictdata]="presentOnAdmission"
@@ -267,9 +267,7 @@
       <div class="col py-0 ps-0 pe-0">
         <div class="form-row row pt-0 ps-3 pe-3">
           <div class="col-lg-2 col-md-12"><label for="apc">APC</label></div>
-          <div
-            class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame"
-          >
+          <div class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame">
             <cm-dictionarymultr
               dictionary="APC"
               [disabled]="isInquiry"

@@ -11,7 +11,9 @@
     <div
       class="row pe-0 m-0 col-12 grid-row"
       *ngFor="let event of theModel?.Events; let i = index"
-      [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+      [ngClass]="
+        !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+      "
       (click)="setCurrentRow(i)"
     >
       <div class="col-4 ps-0 py-1">{{ event?.Event?.Name }}</div>
@@ -31,7 +33,7 @@
               <div class="col-lg-12 col-md-12 px-0 grid-header-main text-center py-1">
                 Actions - {{ (qrEvent?.Events)[currentRow]?.Event?.Name }}
               </div>
-              <div class="form-row row ms-0 me-0 p-0 ">
+              <div class="form-row row ms-0 me-0 p-0">
                 <div class="col grid-header ps-3 py-1">Provider</div>
                 <div class="col grid-header ps-2 py-1">Action date</div>
                 <div class="col grid-header ps-2 py-1">Final Disposition</div>
@@ -48,9 +50,7 @@
               *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"
               formGroupName="{{ childi }}"
             >
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionary
                   formControlName="Physician"
                   name="physician"
@@ -62,9 +62,7 @@
                 ></cm-dictionary>
               </div>
 
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-date
                   formControlName="ActionDate"
                   id="routingDate"
@@ -74,9 +72,7 @@
                   [cmclass]="hasError(item?.get('ActionDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                 ></cm-date>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionarylocal
                   formControlName="FinalDisposition"
                   name="finalDisposition"
@@ -87,9 +83,7 @@
                   [readonly]="isInquiry"
                 ></cm-dictionarylocal>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionarylocal
                   formControlName="StdOfCare"
                   name="stdOfCare"
@@ -100,9 +94,7 @@
                   [readonly]="isInquiry"
                 ></cm-dictionarylocal>
               </div>
-              <div
-                class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col input-group-custom input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-dictionarylocal
                   formControlName="MajorIssue"
                   name="majorIssue"

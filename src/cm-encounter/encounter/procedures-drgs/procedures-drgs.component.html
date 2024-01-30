@@ -34,7 +34,9 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
           class="form-row row p-0 m-0"
-          [ngClass]="i === currentRow && !isInquiry? 'grid-selected-row-border grid-selected-row-background' : ''"
+          [ngClass]="
+            i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+          "
           formGroupName="{{ i }}"
           id="ProceduresDrgsGrid{{ i }}"
         >
@@ -56,9 +58,7 @@
               fieldLabelText="Procedure"
             ></cm-dictionary>
           </div>
-          <div
-            class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-          >
+          <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
             <cm-dictionary
               name="ProcedureProvider"
               dictionary="Providers"
@@ -172,10 +172,7 @@
                 <div class="col-2 control-line-height">
                   <label>CPT Modifier</label>
                 </div>
-                <div
-                  class="col-10 form-icon-wrapper multiline-frame"
-                  [formGroup]="item"
-                >
+                <div class="col-10 form-icon-wrapper multiline-frame" [formGroup]="item">
                   <cm-dictionarymultr
                     *ngIf="!isLoading && theModel && theModel.Procedures"
                     dictionary="CPTMODIFIER"
@@ -211,9 +208,7 @@
 
     <div class="form-row row mt-2">
       <div class="col-lg-2 col-md-12"><label>APC</label></div>
-      <div
-        class="col-lg-10 col-md-12 border-rounded multiline-frame"
-      >
+      <div class="col-lg-10 col-md-12 border-rounded multiline-frame">
         <cm-dictionarymultr
           dictionary="APC"
           [disabled]="isInquiry"

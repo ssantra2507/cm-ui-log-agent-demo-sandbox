@@ -33,7 +33,11 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
             class="form-row row p-0 m-0"
-            [ngClass]="i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'border-alloy-subtle'"
+            [ngClass]="
+              i === currentRow && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="ProceduresGrid{{ i }}"
           >
@@ -56,9 +60,7 @@
                 fieldLabelText="Procedure"
               ></cm-dictionary>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
               <cm-dictionary
                 name="ProcedureProvider"
                 dictionary="Providers"
@@ -71,9 +73,7 @@
                 fieldLabelText="Provider"
               ></cm-dictionary>
             </div>
-            <div
-              class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper my-1">
               <cm-date
                 name="DateOfProcedure"
                 formControlName="DateOfProcedure"
@@ -275,10 +275,7 @@
                     <div class="col-lg-2 col-md-12 control-line-height">
                       <label>CPT Modifier</label>
                     </div>
-                    <div
-                      class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame"
-                      [formGroup]="item"
-                    >
+                    <div class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame" [formGroup]="item">
                       <cm-dictionarymultr
                         *ngIf="theModel && theModel.Procedures"
                         dictionary="CPTMODIFIER"
@@ -333,9 +330,7 @@
         <div class="col-lg-2 col-md-12 ps-0 control-line-height">
           <label>Consultants</label>
         </div>
-        <div
-          class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame"
-        >
+        <div class="col-lg-10 col-md-12 form-icon-wrapper multiline-frame">
           <cm-dictionarymultr
             dictionary="Providers"
             fgName="Consultants"

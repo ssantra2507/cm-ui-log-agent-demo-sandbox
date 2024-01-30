@@ -36,7 +36,9 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Payer'); let i = index; trackBy: trackByFn"
           class="form-row row p-0 bg-fff"
-          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+          [ngClass]="
+            !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+          "
           formGroupName="{{ i }}"
           id="InsuranceGrid{{ i }}"
         >

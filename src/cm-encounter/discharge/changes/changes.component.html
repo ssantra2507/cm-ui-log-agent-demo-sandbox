@@ -139,7 +139,11 @@
             <div
               *ngFor="let item of this.getControls(theForm, 'CostCenters'); let i = index"
               class="form-row row p-0 pe-2 m-0"
-              [ngClass]="i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'border-alloy-subtle'"
+              [ngClass]="
+                i === currentRow && !isInquiry
+                  ? 'grid-selected-row-border grid-selected-row-background'
+                  : 'grid-row-border'
+              "
               formGroupName="{{ i }}"
               id="ChargesGrid{{ i }}"
             >
@@ -163,9 +167,7 @@
                   fieldLabelText="Cost Center"
                 ></cm-dictionarylocal>
               </div>
-              <div
-                class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1"
-              >
+              <div class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
                 <cm-text
                   formControlName="CostCenterAmount"
                   [readonly]="isInquiry"
