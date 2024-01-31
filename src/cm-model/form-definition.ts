@@ -456,4 +456,8 @@ export const validationMessage = {
     'Re-process calculated fields for this definition?' +
     '\n <br/>' +
     'The definition cannot be modified until the processing is complete.',
+  Active_Checkbox_Warning:
+    'You may need to update any user-defined reporting templates which reference this definition.',
+  Definition_not_Save_Warning: 'Definition will be saved but will not be renamed.',
+  No_Save_Data: 'Any changes made to the data on this form were not saved.',
 };

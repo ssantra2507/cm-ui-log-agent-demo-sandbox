@@ -39,6 +39,7 @@ import {
   GetFocusFormDefinition,
   GetUFFormDefinition,
   GetRDEFormDefinition,
+  validationMessage,
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -275,14 +276,9 @@ export class FormDefinitionComponent
       }
       // If user check or unchecked any active checkbox
       if (this.formDefinitionService?.fieldActiveStatusChanged) {
-        this.formDefinitionService
-          .userResponseModal(
-            'You may need to update any user-defined reporting templates which reference this definition.',
-            false
-          )
-          .subscribe(() => {
-            this.validateFormRename();
-          });
+        this.formDefinitionService.userResponseModal(validationMessage.Active_Checkbox_Warning, false).subscribe(() => {
+          this.validateFormRename();
+        });
       } else {
         this.validateFormRename();
       }
@@ -295,7 +291,8 @@ export class FormDefinitionComponent
    * This method used to check whether any change in the form name
    */
   private validateFormRename() {
-    if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue())) {
+    /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
+    if (this.formDefinitionService.validateFormRename(this.theForm?.getRawValue()) && !this.isEditBInfo) {
       this.formDefinitionService
         .userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe((response) => {
@@ -303,7 +300,7 @@ export class FormDefinitionComponent
             console.log('Change in name, But user click on cancel, so form save with old name');
             this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
             this.formDefinitionService
-              .userResponseModal('Definition will be saved but will not be renamed.', false)
+              .userResponseModal(validationMessage.Definition_not_Save_Warning, false)
               .subscribe(() => {
                 this.validateGrid();
               });
@@ -323,11 +320,11 @@ export class FormDefinitionComponent
   private validateGrid() {
     if (!this.draft) {
       if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
-        this.formDefinitionService
-          .userResponseModal(this.formDefinitionService?.errorMessage, false)
-          .subscribe((response) => {
+        this.formDefinitionService.userResponseModal(this.formDefinitionService?.errorMessage, false).subscribe(() => {
+          this.formDefinitionService.userResponseModal(validationMessage.No_Save_Data, false).subscribe((response) => {
             console.log('Stop Save if any empty grid even for any response', response);
           });
+        });
       } else {
         console.log('NO empty grid so continue to next check');
         this.validateComputed();
