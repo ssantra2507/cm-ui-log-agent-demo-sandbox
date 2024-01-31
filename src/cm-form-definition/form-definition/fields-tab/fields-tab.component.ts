@@ -10,6 +10,8 @@ import {
   Renderer2,
   ElementRef,
   ChangeDetectionStrategy,
+  AfterViewInit,
+  NgZone,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -48,7 +50,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnDestroy, AfterContentChecked
+  implements OnInit, OnDestroy, AfterContentChecked, AfterViewInit
 {
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
@@ -113,7 +115,8 @@ export class FieldsTabComponent
     public renderer: Renderer2,
     public elementRef: ElementRef,
     protected sessionStorage: SessionStorageService = new SessionStorageService(),
-    protected openitemsService: OpenitemsService
+    protected openitemsService: OpenitemsService,
+    private readonly zone: NgZone
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -150,6 +153,19 @@ export class FieldsTabComponent
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
+    });
+  }
+  ngAfterViewInit(): void {
+    const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody`);
+
+    this.zone.runOutsideAngular(() => {
+      this.renderer.listen(InputField, 'click', (event) => {
+        event?.srcElement?.offsetParent?.offsetParent?.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'center',
+          block: 'center',
+        });
+      });
     });
   }
 
@@ -267,7 +283,7 @@ export class FieldsTabComponent
               if (InputField !== null) {
                 this.renderer?.selectRootElement(InputField)?.focus();
               }
-              this.scrollToRow(true, rowIndex);
+              //this.scrollToRow(true, rowIndex);
             });
         }
       });
@@ -1200,23 +1216,24 @@ export class FieldsTabComponent
           });
         }
         if (newForm === false) {
-          this.scrollToRow(this.newRowAdd, rowIndex);
+          //this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
   }
 
-  scrollToRow(newRow, rowIndex) {
-    let selector = newRow ? 'td span p-celleditor span' : ' ';
-    const spanField = this.elementRef?.nativeElement?.querySelector(
-      `.p-datatable-tbody tr:nth-child(${rowIndex}) ${selector}`
-    );
-    if (newRow === true) {
-      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    } else {
-      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-    }
-  }
+  // scrollToRow(newRow, rowIndex) {
+  //   let selector = newRow ? 'td span p-celleditor span' : ' ';
+  //   const spanField = this.elementRef?.nativeElement?.querySelector(
+  //     `.p-datatable-tbody tr:nth-child(${rowIndex}) ${selector}`
+  //   );
+  //   // if (newRow === true) {
+  //   //   (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  //   // }
+  //   //else {
+  //   //   (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
+  //   // }
+  // }
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
     return !this.displayDeactivatedItems && rowData?.getRawValue()?.Edited
