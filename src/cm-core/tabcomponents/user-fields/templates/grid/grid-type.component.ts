@@ -167,7 +167,7 @@ enum minWidth {
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow()">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
                 </li>
 
                 <li
@@ -175,21 +175,21 @@ enum minWidth {
                   [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!showRowAction(row) ? '' : 'Cut Row'"></i>
+                  <i class="si-scissors si-sm" [tooltip]="!showRowAction(row) ? '' : 'Cut Row'"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!showRowAction(row) ? '' : 'Copy Row'"></i>
+                  <i class="si-copy si-sm" [tooltip]="!showRowAction(row) ? '' : 'Copy Row'"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('gridItem') ? 'dropdown-item-disabled' : ''"
                   (click)="pasteItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></i>
+                  <i class="si-clipboard-paste si-sm" [tooltip]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></i>
                 </li>
 
                 <li
@@ -197,7 +197,7 @@ enum minWidth {
                   [ngClass]="!canDeleteItem(rowIndex, row) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(rowIndex, row)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></i>
+                  <i class="si-trash-2 si-sm" [tooltip]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></i>
                 </li>
               </ul>
             </div>

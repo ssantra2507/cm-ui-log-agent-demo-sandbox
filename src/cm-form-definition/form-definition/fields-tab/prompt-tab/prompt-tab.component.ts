@@ -20,7 +20,7 @@ export class PromptTabComponent implements OnInit {
   constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.promptDisabled(this.definitionGridData?.value?.promptEnabled);
+    this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
   }
 
   validationError(validate: AbstractControl) {
