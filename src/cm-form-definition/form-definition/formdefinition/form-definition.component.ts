@@ -229,10 +229,6 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if(this.formOID === 0)
-    {
-      this.cmTextCleared();
-    }
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
   }
@@ -305,7 +301,6 @@ export class FormDefinitionComponent
       }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
-      this.disableFocusDefnTypeList = true;
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
         .subscribe((response) => {
@@ -320,7 +315,6 @@ export class FormDefinitionComponent
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
-            this.disableFocusDefnTypeList = false;
           }
         });
     }
@@ -876,11 +870,6 @@ export class FormDefinitionComponent
     }
     this.fdList = [...FDOptions];
   }
-  cmTextCleared() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
-  }
-
   protected getMenuList() {
     this.items = [
       { text: 'Add to top', key: 'AddTop', disabled: false },
