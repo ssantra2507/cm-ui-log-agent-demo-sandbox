@@ -118,30 +118,30 @@ export class MessageComponent implements OnInit, OnDestroy {
 
   /** returns font awesome css class for the icon */
   public static getIconClass(icon: MessageIcon): string {
-    let faClass = 'fa-question';
+    let faClass = 'si-help-circle';
     switch (icon) {
       case MessageIcon.success: {
-        faClass = 'fa-check';
+        faClass = 'si-success-outline';
         break;
       }
       case MessageIcon.info: {
-        faClass = 'fa-info';
+        faClass = 'si-info-square';
         break;
       }
       case MessageIcon.warning: {
-        faClass = 'fa-exclamation';
+        faClass = 'si-alert-circle';
         break;
       }
       case MessageIcon.error: {
-        faClass = 'fa-times';
+        faClass = 'si-alert-triangle';
         break;
       }
       case MessageIcon.exit: {
-        faClass = 'fa-sign-out-alt';
+        faClass = 'si-log-out';
         break;
       }
     }
 
-    return `message-circle-${icon} ${faClass}`;
+    return `${faClass}`;
   }
 }

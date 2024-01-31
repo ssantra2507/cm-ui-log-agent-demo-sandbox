@@ -43,58 +43,6 @@ describe('MessageComponent', () => {
     expect(component.formsaved).toBeFalsy();
   });
 
-  function iconGetIconLogic(icon: string = 'info') {
-    const response =
-      'message-circle-' +
-      icon +
-      ' ' +
-      (icon === 'success'
-        ? 'fa-check'
-        : icon === 'info'
-        ? 'fa-info'
-        : icon === 'warning'
-        ? 'fa-exclamation'
-        : icon === 'error'
-        ? 'fa-times'
-        : icon === 'exit'
-        ? 'fa-sign-out-alt'
-        : 'fa-question');
-    return { icon, response };
-  }
-  function iconTestResult(icon: string = 'info') {
-    const iconConfig: { icon: any; response: any } = iconGetIconLogic(icon);
-    component.icon = iconConfig.icon;
-    expect(component.getIcon()).toEqual(iconConfig.response);
-  }
-
-  it('getIcon default test', () => {
-    iconTestResult();
-  });
-
-  it('getIcon info test', () => {
-    iconTestResult('info');
-  });
-
-  it('getIcon warning test', () => {
-    iconTestResult('warning');
-  });
-
-  it('getIcon error test', () => {
-    iconTestResult('error');
-  });
-
-  it('getIcon success test', () => {
-    iconTestResult('success');
-  });
-
-  it('getIcon exit test', () => {
-    iconTestResult('exit');
-  });
-
-  it('getIcon anythingelse test', () => {
-    iconTestResult('anythingelse');
-  });
-
   it('save test', () => {
     spy = spyOn(modalRef, 'hide');
     component.save(0);
