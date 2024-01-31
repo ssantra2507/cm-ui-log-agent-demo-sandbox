@@ -780,4 +780,39 @@ describe('FormDefinitionComponent', () => {
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
   });
+
+  it('should set header section config properly', () => {
+    const formValue = {
+      draft: true,
+      authentication: true,
+      focusDefnType: 'Process',
+      displayDeactivatedItems: true,
+      preview: true,
+      name: 'completed',
+    };
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.theForm.setValue(formValue);
+    component.isEdit = false;
+
+    component['setHeaderSectionConfig']();
+    expect(component.draft).toBe(formValue.draft);
+    expect(component.theForm.get('draft').value).toBe(formValue.draft);
+    expect(component.authentication).toBe(formValue.authentication);
+    expect(component.theForm.get('authentication').value).toBe(formValue.authentication);
+    if (!component.isEdit) {
+      expect(component.deftype).toBe(formValue.focusDefnType);
+      expect(component.theForm.get('focusDefnType').value).toBe(formValue.focusDefnType);
+    }
+    expect(component.displayDeactivatedItems).toBe(formValue.displayDeactivatedItems);
+    expect(component.theForm.get('displayDeactivatedItems').value).toBe(formValue.displayDeactivatedItems);
+    expect(component.preview).toBe(formValue.preview);
+    expect(component.theForm.get('preview').value).toBe(formValue.preview);
+  });
 });
