@@ -409,7 +409,7 @@ export class FormDefinitionComponent
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
-    this.setHeaderSectionCOnfig();
+    this.setHeaderSectionConfig();
     this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
@@ -867,7 +867,7 @@ export class FormDefinitionComponent
     ];
   }
 
-  private setHeaderSectionCOnfig() {
+  private setHeaderSectionConfig() {
     this.draft = this.theForm?.getRawValue()?.draft;
     this.theForm.get('draft').setValue(this.draft);
 
