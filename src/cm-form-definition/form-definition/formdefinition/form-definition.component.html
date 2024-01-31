@@ -148,7 +148,7 @@
                           [placeholder]="this.deftype ? this.deftype : 'Select type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
-                          [readonly]="disableFocusDefnTypeList || !this.theForm?.controls?.name?.valid || this.isEdit"
+                          [readonly]="isEdit"
                           (click)="getFocusDefinitionType()"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
