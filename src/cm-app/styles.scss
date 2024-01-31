@@ -564,7 +564,7 @@ body a:hover {
 }
 
 .multiline-frame {
-  @include border(--alloy-alias-color-border-subtle);
+  @extend .border-alloy-subtle;
   padding-top: 0.3125 * symplr-tools.get-spacing('sm');
   padding-bottom: 0.3125 * symplr-tools.get-spacing('sm');
   height: 10.9375rem;
@@ -1687,7 +1687,7 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon 
 
 typeahead-container {
   &.dropdown-menu {
-    @include border(--alloy-alias-color-border-subtle);
+    @extend .border-alloy-subtle;
   }
 
   .dropdown-item {
