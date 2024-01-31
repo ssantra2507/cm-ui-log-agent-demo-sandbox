@@ -118,14 +118,14 @@
         </div>
         <div *ngIf="!this.isSupported(item)" class="row">
           <div class="col">
-            <i class="fa fa-sm text-white m-auto message-circle message-circle-warning fa-exclamation"></i>
+            <i class="si-alert-circle si-sm m-auto message-circle"></i>
             &nbsp;
             <i>Available to use in desktop application only.</i>
           </div>
         </div>
         <div *ngIf="this.isGenericFocus(item)" class="row">
           <div class="col">
-            <i class="fa fa-sm text-white m-auto message-circle fa-exclamation"></i>
+            <i class="si-alert-circle si-sm m-auto message-circle"></i>
             &nbsp;
             <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
           </div>

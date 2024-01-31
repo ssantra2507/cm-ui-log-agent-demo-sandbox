@@ -142,7 +142,7 @@
           <ng-template let-rule let-i="index" pTemplate="item">
             <div>{{ rule.label }}</div>
             <div *ngIf="!this.worklistRuleAvailable(rule)">
-              <i class="text-white fa fa-sm m-auto message-circle message-circle-warning fa-exclamation"></i>
+              <i class="si-alert-circle si-sm m-auto message-circle"></i>
               <i class="font-weight-normal ps-2">These entries only available on Desktop app.</i>
             </div>
           </ng-template>
