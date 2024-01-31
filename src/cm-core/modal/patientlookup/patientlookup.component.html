@@ -362,11 +362,7 @@
     [style.minHeight.px]="paginationTableHeight + 10"
     [style.maxHeight]="maxscrollableBodyHeight"
   >
-    <div
-      class="row mt-0 me-2 ms-2 mb-0 p-1 pt-4"
-      [style.minHeight.px]="paginationTableHeight + 10"
-      [hidden]="isRecentShown || enteringPatientOID"
-    >
+    <div class="row mt-0 me-2 ms-2 mb-0 p-1" [hidden]="isRecentShown || enteringPatientOID">
       <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
         {{ searchStatusMessage }}
         <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
