@@ -6,9 +6,13 @@
   >
     <ng-container>
       <div [class]="openitem.selected ? 'page-pill-quit-selected' : 'page-pill-quit'" (click)="pillClose(openitem.id)">
-        <i [class]="openitem.blockClose ? 'fa fa-ban' : 'si-x si-sm'"></i>
+        <i [class]="openitem.blockClose ? 'si-ban si-sm' : 'si-x si-sm'"></i>
       </div>
-      <div *ngIf="openitem.isDirty && !openitem.name.endsWith('- Read-Only')" class="unsaved-changes" tooltip="Contains unsaved changes.">
+      <div
+        *ngIf="openitem.isDirty && !openitem.name.endsWith('- Read-Only')"
+        class="unsaved-changes"
+        tooltip="Contains unsaved changes."
+      >
         <i
           [class]="openitem.selected ? 'unsaved-icon-light fa fa-save' : 'unsaved-icon-dark fa fa-save'"
           aria-hidden="true"
