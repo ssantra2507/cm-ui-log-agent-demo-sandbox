@@ -1363,11 +1363,7 @@ export class WorklistComponent
       return this.patientService.getPatDemo(patientOID, encounterOID).subscribe(
         (response) => {
           this.patientService.setPatient(response);
-          if (
-            loadEpisode &&
-            this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true) &&
-            this.cmFunctions.isInList(rule)
-          ) {
+          if (loadEpisode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true)) {
             this.selectInstance(index, null);
           }
         },
@@ -1376,11 +1372,7 @@ export class WorklistComponent
           this.toastr.error('Could Not Load Entry');
         }
       );
-    } else if (
-      loadEpisode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true) &&
-      this.cmFunctions.isInList(rule)
-    ) {
+    } else if (loadEpisode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true)) {
       if (thePat) {
         this.selectInstance(index, null);
       } else if (nonPatientID) {
@@ -2114,19 +2106,6 @@ export class WorklistComponent
         false
       )
     );
-  }
-
-  /** isSupported - Checks to determine if a worklist item in the list of currently supported functions.
-   * @param item The item in the sortable display.
-   * @return boolean indicating whether or not there the function is available in the Angular version
-   *         (all functions are available in the .NET version)
-   */
-  isSupported(item): boolean {
-    let result = false;
-    if (item && item.value.ButtonText) {
-      result = this.cmFunctions.isInList(item.value.FunctionCode);
-    }
-    return result;
   }
 
   /** Show Readmission History Configuration Modal

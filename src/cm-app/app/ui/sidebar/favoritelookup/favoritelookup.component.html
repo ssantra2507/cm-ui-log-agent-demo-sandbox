@@ -116,7 +116,7 @@
             {{ this.getFavoriteText(item, 2) }}
           </div>
         </div>
-        <div *ngIf="!this.isSupported(item)" class="row">
+        <div *ngIf="!this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)" class="row">
           <div class="col">
             <i class="si-alert-circle si-sm m-auto message-circle"></i>
             &nbsp;
