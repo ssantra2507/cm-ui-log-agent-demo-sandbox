@@ -10,8 +10,6 @@ import {
   Renderer2,
   ElementRef,
   ChangeDetectionStrategy,
-  AfterViewInit,
-  NgZone,
 } from '@angular/core';
 
 import { ActivatedRoute } from '@angular/router';
@@ -50,7 +48,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnDestroy, AfterContentChecked, AfterViewInit
+  implements OnInit, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
@@ -115,8 +113,7 @@ export class FieldsTabComponent
     public renderer: Renderer2,
     public elementRef: ElementRef,
     protected sessionStorage: SessionStorageService = new SessionStorageService(),
-    protected openitemsService: OpenitemsService,
-    private readonly zone: NgZone
+    protected openitemsService: OpenitemsService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -153,19 +150,6 @@ export class FieldsTabComponent
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
-    });
-  }
-  ngAfterViewInit(): void {
-    const InputField = this.elementRef?.nativeElement?.querySelector(`.p-datatable-tbody`);
-
-    this.zone.runOutsideAngular(() => {
-      this.renderer.listen(InputField, 'click', (event) => {
-        event?.srcElement?.offsetParent?.offsetParent?.scrollIntoView({
-          behavior: 'smooth',
-          inline: 'center',
-          block: 'center',
-        });
-      });
     });
   }
 
@@ -789,7 +773,7 @@ export class FieldsTabComponent
   }
 
   private setClassUpdate(definitionGridData) {
-     let clsname = definitionGridData?.get('Criteria')?.invalid
+    let clsname = definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
       : this.isFieldNameDisabled(definitionGridData)
       ? 'disabled'
@@ -1204,8 +1188,9 @@ export class FieldsTabComponent
       )
       .subscribe(() => {
         if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex])) {
+          const selectedRow = this.selectedIndex === rowIndex ? rowIndex : this.selectedIndex;
           const InputField = this.elementRef?.nativeElement?.querySelector(
-            `#cm_rowId` + rowIndex + ` td.p-criteria input`
+            `#cm_rowId` + selectedRow + ` td.p-criteria input`
           );
           if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
@@ -1222,18 +1207,15 @@ export class FieldsTabComponent
       });
   }
 
-  // scrollToRow(newRow, rowIndex) {
-  //   let selector = newRow ? 'td span p-celleditor span' : ' ';
-  //   const spanField = this.elementRef?.nativeElement?.querySelector(
-  //     `.p-datatable-tbody tr:nth-child(${rowIndex}) ${selector}`
-  //   );
-  //   // if (newRow === true) {
-  //   //   (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  //   // }
-  //   //else {
-  //   //   (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-  //   // }
-  // }
+  scrollToRow(newRow, rowIndex) {
+    const selectedRow = this.selectedIndex === rowIndex ? rowIndex : this.selectedIndex;
+    const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
+    spanField?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'center',
+    });
+  }
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
     return !this.displayDeactivatedItems && rowData?.getRawValue()?.Edited
