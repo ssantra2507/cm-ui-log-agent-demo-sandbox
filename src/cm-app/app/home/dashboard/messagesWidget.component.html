@@ -11,14 +11,14 @@
     </div>
     <div class="card-subtitle mb-2 text-muted">
       {{ this.homeService.getWorkListLabel() }}
-      <button
-        class="btn btn-primary btn-circle btn-circle-xxs m-1"
+      <sympl-icon-button
+        icon="si-arrow-right-circle"
+        size="sm"
+        type="button"
         routerLink="/worklist"
         tooltip="Go to Worklist"
         [hidden]="!this.homeService.worklistButtonShown()"
-      >
-        <i class="fa fa-arrow-right text-white"></i>
-      </button>
+      ></sympl-icon-button>
     </div>
 
     <div *ngFor="let BoardMessage of boardMessages?.Messages">
