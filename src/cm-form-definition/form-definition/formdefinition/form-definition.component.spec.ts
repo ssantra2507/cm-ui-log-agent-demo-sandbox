@@ -619,6 +619,12 @@ describe('FormDefinitionComponent', () => {
     expect(component.isViewPanelMaximize).toEqual(true);
   });
 
+  it('Sould call toggleMinMax - Default', () => {
+    component.toggleMinMax('Default');
+    expect(component.isTabPanelMaximize).toEqual(false);
+    expect(component.isViewPanelMaximize).toEqual(false);
+  });
+
   it('should set RDEDR  to true if functionCode is MidasFunctions.RDEDR ', () => {
     component.functionCode = MidasFunctions.RDEDR;
     component.ngAfterViewInit();
