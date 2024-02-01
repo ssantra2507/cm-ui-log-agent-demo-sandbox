@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
@@ -8,7 +9,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],
 })
-export class PromptTabComponent implements OnInit {
+export class PromptTabComponent implements OnInit, AfterViewInit {
   fieldsToShow = {
     alignment: true,
   };
@@ -21,6 +22,10 @@ export class PromptTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
+  }
+
+  ngAfterViewInit() {
+    this.checkFieldsToShow();
   }
 
   validationError(validate: AbstractControl) {
@@ -43,5 +48,17 @@ export class PromptTabComponent implements OnInit {
       this.definitionGridData?.get('DataEntryPrompt')?.enable();
       this.definitionGridData?.get('PromptID')?.enable();
     }
+  }
+
+  checkFieldsToShow() {
+    this.fieldsToShow = {
+      alignment: true,
+    };
+    if (
+      [constantSubTabs.grid, constantSubTabs.tab].includes(this.definitionGridData?.value?.ResponseValidation?.Name)
+    ) {
+      this.fieldsToShow = { alignment: false };
+    }
+    this.cdRef.detectChanges();
   }
 }
