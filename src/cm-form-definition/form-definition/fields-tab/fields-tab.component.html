@@ -1,7 +1,7 @@
 <form [formGroup]="theForm">
   <div class="focus-container pb-1 pt-2">
     <div class="container-width field-tab-wrapper" [ngClass]="isInquiryMode ? 'readonly' : ''">
-      <div [class]="fieldClassName" [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }">
+      <div [class]="fieldClassName">
         <p-table
           class="color-table"
           [id]="'tblFieldsTab'"
@@ -30,7 +30,7 @@
                 class="required-table-header-col border-left-color"
                 [ngClass]="{
                   'col-field-name-width-95': screenModeValue === 'expandFeild',
-                  'col-field-name-width': screenModeValue === 'default'
+                  'col-field-name-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
               >
                 Field Name
@@ -39,7 +39,7 @@
                 class="required-table-header-col"
                 [ngClass]="{
                   'col-response-type-width-95': screenModeValue === 'expandFeild',
-                  'col-response-type-width': screenModeValue === 'default'
+                  'col-response-type-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
               >
                 Response Type
@@ -48,7 +48,7 @@
                 class=""
                 [ngClass]="{
                   'col-active-width-95': screenModeValue === 'expandFeild',
-                  'col-active-width': screenModeValue === 'default'
+                  'col-active-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
               >
                 Active
@@ -57,7 +57,7 @@
                 class=""
                 [ngClass]="{
                   'col-member-of-width-95': screenModeValue === 'expandFeild',
-                  'col-member-of-width': screenModeValue === 'default'
+                  'col-member-of-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
               >
                 Member Of
@@ -66,7 +66,7 @@
                 class=""
                 [ngClass]="{
                   'icon-column-95': screenModeValue === 'expandFeild',
-                  'icon-column': screenModeValue === 'default'
+                  'icon-column': screenModeValue === 'default' || screenModeValue==='iPadDefault'
                 }"
               ></th>
             </tr>
@@ -161,7 +161,7 @@
                 class="responseTypeColor editable"
                 [ngClass]="{
                   'col-response-type-width-95': screenModeValue === 'expandFeild',
-                  'col-response-type-width': screenModeValue === 'default'
+                  'col-response-type-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
                 formGroupName="ResponseValidation"
                 [tooltip]="definitionGridData?.get('ResponseValidation')?.get('Name')?.value"
@@ -280,7 +280,7 @@
                 class="fieldTab-custom-checkbox-style text-center checkbox-padding justify-content-center"
                 [ngClass]="{
                   'col-active-width-95': screenModeValue === 'expandFeild',
-                  'col-active-width': screenModeValue === 'default'
+                  'col-active-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
               >
                 <label class="check-layout pt-1 pl-2 pb-0 col-auto d-flex justify-content-center">
@@ -298,7 +298,7 @@
                 class="editable"
                 [ngClass]="{
                   'col-member-of-width-95': screenModeValue === 'expandFeild',
-                  'col-member-of-width': screenModeValue === 'default'
+                  'col-member-of-width': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
                 [tooltip]="definitionGridData?.get('MemberOf')?.get('Name')?.value"
                 containerClass="customTooltip"
@@ -382,7 +382,7 @@
                 class="quick-menu-align"
                 [ngClass]="{
                   'icon-column-95': screenModeValue === 'expandFeild',
-                  'icon-column': screenModeValue === 'default'
+                  'icon-column': screenModeValue === 'default'|| screenModeValue==='iPadDefault'
                 }"
               >
                 <div class="sympl-quick-menu" (click)="toggleContext($event, index, definitionGridData)">

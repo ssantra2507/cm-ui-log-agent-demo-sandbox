@@ -90,3 +90,7 @@ ul.dropdown-menu {
 .border-bottom-none {
   border-bottom: none;
 }
+
+::ng-deep .custom-icon-button-padding sympl-icon-button > button > i {
+  padding: 0px !important;
+}

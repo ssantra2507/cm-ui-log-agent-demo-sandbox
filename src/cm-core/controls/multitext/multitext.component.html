@@ -59,7 +59,7 @@
             class="dropdown-item horizontal-dropdown-item"
             (click)="this.insertItem(i); expandForItem = -1"
             *ngIf="!hideInsertRow"
-            ><i class="fa fa-plus" tooltip="Insert Row" container="body"></i
+            ><i class="si-plus si-sm" tooltip="Insert Row" container="body"></i
           ></a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -67,7 +67,7 @@
             *ngIf="!hideCutRow"
             (click)="cutItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+            <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -75,7 +75,7 @@
             *ngIf="!hideCopyRow"
             (click)="copyItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+            <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -83,7 +83,7 @@
             *ngIf="!hidePasteRow"
             (click)="pasteItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" container="body"></i>
+            <i class="si-clipboard-paste si-sm" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" container="body"></i>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -91,19 +91,19 @@
             *ngIf="!hideDeleteRow"
             (click)="removeItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+            <i class="si-trash-2 si-sm" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
           </a>
         </div>
         <div class="pt-2">
           <button
+            *ngIf="showDeleteButton"
             [disabled]="!canDeleteItem(i, item) || disabled"
             class="trash-icon-styling"
             [ngClass]="!canDeleteItem(i, item) || disabled ? 'dropdown-item-disabled' : ''"
-            *ngIf="showDeleteButton"
             (click)="removeItem(i, item); expandForItem = -1"
           >
             <i
-              class="far fa-trash-alt"
+              class="si-trash-2 si-sm"
               [adaptivePosition]="false"
               [tooltip]="!canDeleteItem(i, item) || disabled ? '' : 'Delete Row'"
               container="body"

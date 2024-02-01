@@ -117,6 +117,7 @@ export class constantSubTabs {
   static image = 'IMAGE';
   static label = 'LABEL';
   static set = 'SET';
+  static tab = 'TAB';
 }
 
 export class quickMenu {

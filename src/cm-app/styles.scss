@@ -564,7 +564,7 @@ body a:hover {
 }
 
 .multiline-frame {
-  @include border(--alloy-alias-color-border-subtle);
+  @extend .border-alloy-subtle;
   padding-top: 0.3125 * symplr-tools.get-spacing('sm');
   padding-bottom: 0.3125 * symplr-tools.get-spacing('sm');
   height: 10.9375rem;
@@ -1373,7 +1373,7 @@ div#form-def-tabpanel {
 
 .sympl-tab-selected {
   padding: 0;
-  width: 161% !important;
+  width: 161.3% !important;
   border-top: 1px solid $table-row-border-color;
 }
 #Tab-width-id {
@@ -1412,12 +1412,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 30.23rem) !important;
-    min-height: calc(100vh - 30.23rem) !important;
+    height: calc(100vh - 28.3rem) !important;
+    min-height: calc(100vh - 28.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc(100vh - 30.43rem) !important;
-      min-height: calc(100vh - 30.43rem) !important;
+      height: calc(100vh - 31rem) !important;
+      min-height: calc(100vh - 31rem) !important;
     }
   }
 }
@@ -1442,12 +1442,12 @@ textarea {
   iframe {
     width: 100% !important;
     min-width: 100% !important;
-    height: calc(100vh - 35.3rem) !important;
-    min-height: calc(100vh - 35.3rem) !important;
+    height: calc(100vh - 33.3rem) !important;
+    min-height: calc(100vh - 33.3rem) !important;
     resize: none;
     @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-      height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
-      min-height: calc((var(--vh, 1vh) * 100) - 35.3rem) !important;
+      height: calc((var(--vh, 1vh) * 100) - 36rem) !important;
+      min-height: calc((var(--vh, 1vh) * 100) - 36rem) !important;
     }
   }
 }
@@ -1489,7 +1489,7 @@ $typeahead-z: var(--typeahead-z);
   overflow-x: hidden;
   position: relative;
   display: block;
-  height: calc(100vh - 48vh);
+  height: calc(100vh - 23.5rem);
   textarea,
   iframe {
     height: 16vh !important;
@@ -1571,6 +1571,7 @@ formly-field-datatable {
   .grid-header,
   ngx-datatable datatable-header {
     @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    width: calc(100% - 0.0625rem) !important;
 
     @include border(--alloy-comp-color-table-border-light, '');
 
@@ -1614,6 +1615,7 @@ formly-field-datatable {
   }
 }
 .grid-row {
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 .grid-table {
@@ -1685,7 +1687,7 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon 
 
 typeahead-container {
   &.dropdown-menu {
-    @include border(--alloy-alias-color-border-subtle);
+    @extend .border-alloy-subtle;
   }
 
   .dropdown-item {
@@ -1718,6 +1720,9 @@ tbody.p-element.p-datatable-tbody > tr {
 
 .border-alloy-subtle {
   @include border(--alloy-alias-color-border-subtle);
+}
+.grid-row-border {
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
 }
 .p-datatable-scrollable-table > .p-datatable-thead {
   @include commonStyles(position sticky !important, top -0.063rem !important);

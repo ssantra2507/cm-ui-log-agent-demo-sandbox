@@ -2,6 +2,7 @@
   <div class="container-fluid form-section text-wrap over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Physicians -->
+
     <div class="row top-row">
       <div class="col-lg-2 col-md-12 pe-0 ps-0">
         <label for="physicians">Physicians</label>
@@ -26,7 +27,11 @@
           <div
             *ngFor="let item of this.getControls(theForm, 'Physicians'); let i = index"
             class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+            [ngClass]="
+              !isInquiry && i === currentRow
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="PhysiciansGrid{{ i }}"
           >
@@ -91,21 +96,21 @@
                   class="dropdown-item horizontal-dropdown-item"
                   (click)="insertPhysicianRow(i, item, physiciansTemplate); setPhysicianTabGridLength()"
                 >
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'physician'); setPhysicianTabGridLength()"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'physician')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
@@ -113,7 +118,7 @@
                   (click)="pastePhysician(i, item, 'physician', physiciansTemplate); setPhysicianTabGridLength()"
                 >
                   <i
-                    class="fa fa-paste"
+                    class="si-clipboard-paste si-sm"
                     [tooltip]="isClipboardEmpty('physician') ? '' : 'Paste Row'"
                     container="body"
                   ></i>
@@ -123,7 +128,11 @@
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="deletePhysicianRow(i, item); setPhysicianTabGridLength()"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <i
+                    class="si-trash-2 si-sm"
+                    [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                    container="body"
+                  ></i>
                 </li>
               </ul>
             </div>
@@ -170,8 +179,12 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'AdvanceDirective'); let i = index"
-            class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow2 ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+            class="form-row row p-0 pe-2 m-0"
+            [ngClass]="
+              i === currentRow2 && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="DirectivesGrid{{ i }}"
           >
@@ -245,21 +258,21 @@
                   class="dropdown-item horizontal-dropdown-item"
                   (click)="insertItem(i, item, advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 >
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'advDirective'); setDirectivesTabGridLength()"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'advDirective')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
@@ -267,7 +280,7 @@
                   (click)="pasteItem(i, item, 'advDirective', advanceDirectiveTemplate); setDirectivesTabGridLength()"
                 >
                   <i
-                    class="fa fa-paste"
+                    class="si-clipboard-paste si-sm"
                     [tooltip]="isClipboardEmpty('advDirective') ? '' : 'Paste Row'"
                     container="body"
                   ></i>
@@ -277,7 +290,11 @@
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(i, item); setDirectivesTabGridLength()"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <i
+                    class="si-trash-2 si-sm"
+                    [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                    container="body"
+                  ></i>
                 </li>
               </ul>
             </div>

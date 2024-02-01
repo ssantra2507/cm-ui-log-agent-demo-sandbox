@@ -183,21 +183,21 @@
                   <li class="dropdown-header text-body">Row Actions</li>
                   <br />
                   <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, referralTemplate)">
-                    <i class="fa fa-plus" tooltip="Insert Row" placement="top"></i>
+                    <i class="si-plus si-sm" tooltip="Insert Row" placement="top"></i>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                     (click)="cutItem(i, item, 'referral')"
                   >
-                    <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+                    <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                     (click)="copyItem(i, item, 'referral')"
                   >
-                    <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+                    <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
@@ -205,7 +205,7 @@
                     (click)="pasteItem(i, item, 'referral', referralTemplate)"
                   >
                     <i
-                      class="fa fa-paste"
+                      class="si-clipboard-paste si-sm"
                       [tooltip]="isClipboardEmpty('referral') ? '' : 'Paste Row'"
                       placement="left"
                     ></i>
@@ -216,7 +216,11 @@
                     (click)="removeItem(i, item)"
                     (click)="errorCheck(item, referralTemplate)"
                   >
-                    <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="left"></i>
+                    <i
+                      class="si-trash-2 si-sm"
+                      [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                      placement="left"
+                    ></i>
                   </li>
                 </ul>
               </div>

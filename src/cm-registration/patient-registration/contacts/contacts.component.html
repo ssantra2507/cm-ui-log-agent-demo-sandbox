@@ -34,7 +34,9 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
           class="form-row row p-0 bg-fff"
-          [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'border-gray'"
+          [ngClass]="
+            !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+          "
           formGroupName="{{ i }}"
           id="ContactsGrid{{ i }}"
         >
@@ -120,35 +122,43 @@
               <li class="dropdown-header text-body">Row Actions</li>
               <br />
               <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, contactsTemplate)">
-                <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'contact')"
               >
-                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'contact')"
               >
-                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'contact', contactsTemplate)"
               >
-                <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
+                <i
+                  class="si-clipboard-paste si-sm"
+                  [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'"
+                  container="body"
+                ></i>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item)"
               >
-                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                <i
+                  class="si-trash-2 si-sm"
+                  [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                  container="body"
+                ></i>
               </li>
             </ul>
           </div>
@@ -179,7 +189,7 @@
       >
         <div
           *ngIf="isContactDependentGridExpanded; else collapsed"
-          class="border border-rounded border-mediumgrey contact-expand-container bg-white mt-2 mx-1 px-3"
+          class="border-alloy-subtle border-rounded border-mediumgrey contact-expand-container bg-white mt-2 mx-1 px-3"
         >
           <div *ngIf="childi === this.currentRow">
             <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">

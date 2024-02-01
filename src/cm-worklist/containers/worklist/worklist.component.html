@@ -37,7 +37,12 @@
 
     <!-- Top Right WorkList Options -->
     <div class="col-auto my-auto pe-0">
-      <div class="button-section float-end">
+      <sympl-tools-menu
+        [items]="symplMenuItems"
+        class="float-end"
+        (selected)="onToolsMenuClick($event.detail)"
+      ></sympl-tools-menu>
+      <div class="float-end">
         <label class="checkboxinput">
           <input
             class="form-check-input"
@@ -53,34 +58,6 @@
           <div class="checkbox"></div>
           <span class="checkboxlabel ps-2">Include Completed</span>
         </label>
-        <ng-container [ngSwitch]="this.isDirty">
-          <button
-            *ngSwitchCase="true"
-            class="btn btn-primary btn-circle btn-circle-xs m-1"
-            tooltip="Save and Refresh"
-            (click)="loadWorklistRules()"
-          >
-            <i class="fa fa-save"></i>
-          </button>
-          <button
-            *ngSwitchDefault
-            class="btn btn-primary btn-circle btn-circle-xs m-1"
-            tooltip="Refresh"
-            (click)="loadWorklistRules()"
-          >
-            <i class="fa fa-redo"></i>
-          </button>
-        </ng-container>
-        <button
-          class="btn btn-primary btn-circle btn-circle-xs m-1 configureWorkList"
-          tooltip="Configure Worklist"
-          (click)="openWorklistConfig()"
-        >
-          <i class="fa fa-wrench"></i>
-        </button>
-        <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-          <i class="fa fa-question"></i>
-        </button>
       </div>
     </div>
   </div>
@@ -358,7 +335,17 @@
             </span>
 
             <div *ngIf="colnumber === 0" class="btn-group float-end dropstart">
-              <button
+              <i
+                id="extra-menu-button{{ i }}"
+                class="si-more-horizontal si-sm pr-4"
+                (click)="menuButtonClick()"
+                [hidden]="!hasSpecialInstructions(i)"
+                data-bs-toggle="dropdown"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+              ></i>
+              <!--<button
                 (click)="menuButtonClick()"
                 [hidden]="!hasSpecialInstructions(i)"
                 class="fas fa-ellipsis-v fa-sm ps-2 pe-2 bg-transparent border-0 worklist-special-instruction-menu-button"
@@ -367,7 +354,7 @@
                 type="button"
                 aria-haspopup="true"
                 aria-expanded="false"
-              ></button>
+              ></button>-->
               <ul id="extra-menu{{ i }}" class="dropdown-menu dropdown-menu-right" role="menu">
                 <li role="menuitem" [hidden]="!hasSpecialInstructions(i)">
                   <button class="dropdown-item" (click)="openSpecialInstructions(i)">Special Instructions</button>
@@ -459,7 +446,7 @@
             (hideTooltip)="firstPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-step-backward fa-sm"></i>
+            <i class="si-chevrons-left si-sm"></i>
           </button>
           <button
             type="button"
@@ -476,7 +463,7 @@
             (hideTooltip)="prevPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-caret-left fa-md"></i>
+            <i class="si-chevron-left si-sm"></i>
           </button>
           <input
             id="pager"
@@ -503,7 +490,7 @@
             (hideTooltip)="nextPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-caret-right fa-md"></i>
+            <i class="si-chevron-right si-sm"></i>
           </button>
           <button
             type="button"
@@ -520,7 +507,7 @@
             (hideTooltip)="lastPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-step-forward fa-sm"></i>
+            <i class="si-chevrons-right si-sm"></i>
           </button>
         </div>
       </div>

@@ -144,16 +144,13 @@
             <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid ps-md-2 ps-lg-0 d-inline-block">{{
               validationError(theForm.get('AccountNo'), 'Account Number')
             }}</span>
-            <button
+            <i
               *ngIf="accountNumberMessage !== ''"
-              type="button"
-              class="btn btn-primary btn-circle btn-circle-xxxs ms-1 p-0"
+              class="si-info-outline ms-1 pt-1"
               [tooltip]="accountnumbertooltip"
               placement="top"
               [hidden]="!hasValue(theForm.get('AccountNo'))"
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></i>
           </div>
         </div>
       </div>
@@ -223,7 +220,7 @@
                 [ngClass]="
                   i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) && !isInquiry
                     ? 'grid-selected-row-border grid-selected-row-background'
-                    : ''
+                    : 'grid-row-border'
                 "
                 formGroupName="{{ i }}"
                 id="{{ gridNameList.EncounterIDNumbersGrid }}{{ i }}"
@@ -275,7 +272,7 @@
                     [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                     (click)="removeItem(i, item, gridNameList.EncounterIDNumbersGrid); errorCheck(item)"
                   >
-                    <i class="far fa-trash-alt"></i>
+                    <i class="si-trash-2 si-sm"></i>
                   </button>
                 </div>
               </div>
@@ -343,10 +340,11 @@
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1">
-            <button
+          <div class="col-1 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
               placement="top"
@@ -359,9 +357,7 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
@@ -370,10 +366,11 @@
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1">
-            <button
+          <div class="col-1 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               container="body"
               tooltip="Secondary Payer Information"
@@ -386,9 +383,7 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
@@ -429,7 +424,7 @@
                   [ngClass]="
                     i === getCurrentRow(gridNameList.ProvidersGrid) && !isInquiry
                       ? 'grid-selected-row-border grid-selected-row-background'
-                      : ''
+                      : 'grid-selected-row-border'
                   "
                   formGroupName="{{ i }}"
                   id="{{ gridNameList.ProvidersGrid }}{{ i }}"
@@ -480,7 +475,7 @@
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item, gridNameList.ProvidersGrid); updateProviders()"
                     >
-                      <i class="far fa-trash-alt"></i>
+                      <i class="si-trash-2 si-sm"></i>
                     </button>
                   </div>
                 </div>

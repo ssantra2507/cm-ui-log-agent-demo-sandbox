@@ -65,18 +65,19 @@
               (changed)="surgicalProcedureChanged(theForm)"
             ></cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center">
-            <button
+          <div
+            class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center custom-icon-button-padding"
+          >
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
               [disabled]="!hasValue(theForm.get('SurgicalProcedure'))"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               tooltip="Procedure Criteria"
               container="body"
               [adaptivePosition]="false"
               (click)="showProcedureInfo(theForm.get('SurgicalProcedure'), theForm.get('SurgicalProcedure').value?.OID)"
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row"></div>
@@ -117,7 +118,11 @@
             class="form-row row ps-2 py-0 pe-0 m-0"
             *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index; trackBy: trackByFn"
             formGroupName="{{ i }}"
-            [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
+            [ngClass]="
+              i === !isInquiry && currentRow
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
           >
             <div
               class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1 input-position"
@@ -228,21 +233,21 @@
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="addRow(i, item)">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'Event')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'Event')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
@@ -252,14 +257,22 @@
                     setReviewStatus(0, item.get('Physicians')[0])
                   "
                 >
-                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('Event') ? '' : 'Paste Row'" container="body"></i>
+                  <i
+                    class="si-clipboard-paste si-sm"
+                    [tooltip]="isClipboardEmpty('Event') ? '' : 'Paste Row'"
+                    container="body"
+                  ></i>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="deleteItem(i, item, eventGridTemplate); errorCheck(item, eventGridTemplate)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <i
+                    class="si-trash-2 si-sm"
+                    [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+                    container="body"
+                  ></i>
                 </li>
               </ul>
             </div>
@@ -362,9 +375,9 @@
                             trackBy: trackByFn
                           "
                           [ngClass]="
-                            childi === getCurrentRow('Physicians')
+                            childi === !isInquiry && getCurrentRow('Physicians')
                               ? 'grid-selected-row-border grid-selected-row-background'
-                              : ''
+                              : 'grid-row-border'
                           "
                           (click)="this.setCurrentRow(childi, 'Physicians')"
                           formGroupName="{{ childi }}"

@@ -87,7 +87,7 @@ input[type='checkbox']:disabled {
   font-family: 'Lato';
   font-style: normal;
   text-overflow: ellipsis;
-  line-height: 1.5625rem;
+  line-height: 1.4rem;
   padding: 10px 8px;
   white-space: nowrap;
   height: 2.8125rem;
@@ -140,7 +140,7 @@ p-cellEditor,
   padding: 5px;
   color: $table-edit_content-color;
   border: 1px solid $table-edit-item-border !important;
-  height: 34px;
+  height: 2.125rem;
   box-shadow: none;
 }
 
@@ -304,7 +304,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 #tblFieldsTab .p-dropdown {
   align-items: center;
   width: 100% !important;
-  height: 2rem;
+  height: 2.125rem;
   border: 1px solid $table-edit-item-border;
   color: $table-edit_content-color;
   .p-dropdown-label {
@@ -614,27 +614,23 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 .formType {
-  .p-dropdown{
+  .p-dropdown {
     padding: symplr-tools.get-spacing('xxs');
   }
-  .p-dropdown:not(.p-disabled).p-focus
-  {
-    @include border(--alloy-alias-color-border-secondary-strong,'');
+  .p-dropdown:not(.p-disabled).p-focus {
+    @include border(--alloy-alias-color-border-secondary-strong, '');
     box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
   }
 }
-.formtypeclass .p-dropdown
-{
+.formtypeclass .p-dropdown {
   background-color: var(--alloy-alias-color-background-subtle) !important;
 }
-.form_type_border 
-{
-  .p-dropdown, input.form-control.form-icon-field
-  {
+.form_type_border {
+  .p-dropdown,
+  input.form-control.form-icon-field {
     border-color: var(--alloy-alias-color-status-critical-strong) !important;
   }
-  input.form-control.form-icon-field:focus
-  {
+  input.form-control.form-icon-field:focus {
     box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-status-critical-default) !important;
   }
 }

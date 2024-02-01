@@ -234,9 +234,6 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
-    if (this.formOID === 0) {
-      this.cmTextCleared();
-    }
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
   }
@@ -881,13 +878,6 @@ export class FormDefinitionComponent
     }
     this.fdList = [...FDOptions];
   }
-  cmTextCleared() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    this.isEdit || !this.theForm?.controls?.name?.valid
-      ? (this.disableFocusDefnTypeList = true)
-      : (this.disableFocusDefnTypeList = false);
-  }
-
   protected getMenuList() {
     this.items = [
       { text: 'Add to top', key: 'AddTop', disabled: false },
