@@ -321,7 +321,7 @@ export class FormDefinitionComponent
     if (!this.draft) {
       if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
         this.formDefinitionService.userResponseModal(this.formDefinitionService?.errorMessage, false).subscribe(() => {
-          this.formDefinitionService.userResponseModal(validationMessage.No_Save_Data, false).subscribe((response) => {
+          this.formDefinitionService.userResponseModal(validationMessage?.No_Save_Data, false).subscribe((response) => {
             console.log('Stop Save if any empty grid even for any response', response);
           });
         });

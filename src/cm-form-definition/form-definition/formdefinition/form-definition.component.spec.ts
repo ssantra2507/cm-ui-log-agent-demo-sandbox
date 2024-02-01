@@ -49,7 +49,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
-import { FormDefinitionStorageEntity } from 'src/cm-model/form-definition';
+import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/form-definition';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -856,6 +856,70 @@ describe('FormDefinitionComponent', () => {
 
     expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
     expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call validateComputed if draft is falsy and validateGrid returns false', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.draft = false;
+    spyOn(formDefinitionService, 'validateGrid').and.returnValue(false);
+    spyOn(component as any, 'validateComputed'); // Using 'as any' to bypass TypeScript error
+
+    component['validateGrid']();
+
+    expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect((component as any).validateComputed).toHaveBeenCalled();
+  });
+
+  it('should call saveDefinition if draft is truthy', () => {
+    component.draft = true;
+    spyOn(component, 'saveDefinition');
+
+    component['validateGrid']();
+
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call userResponseModal twice if draft is falsy and validateGrid returns true', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.draft = false;
+    spyOn(formDefinitionService, 'validateGrid').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback: any) => callback(),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+
+    component['validateGrid']();
+
+    expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Save_Data, false);
   });
 
   /** Save validation related UT ends */
