@@ -3,16 +3,7 @@
 
 .message-circle {
   height: 17px;
-  width: 17px;
-  border-radius: 17px;
-  background-color: $conduentblue;
-  padding-left: 7px;
   padding-top: 3px;
-}
-
-.message-circle-warning {
-  background-color: $warning;
-  padding-left: 6px;
 }
 
 :host ::ng-deep .p-listbox .p-listbox-list {
