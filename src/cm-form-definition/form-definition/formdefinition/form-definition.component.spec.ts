@@ -219,7 +219,15 @@ describe('FormDefinitionComponent', () => {
     fixture.detectChanges();
     component.theData = {};
     // component.theData = theData;
-    component.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
+    //component.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
   });
   afterEach(() => {
     fixture.destroy();
@@ -922,5 +930,94 @@ describe('FormDefinitionComponent', () => {
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Save_Data, false);
   });
 
+  it('should set form name to the old name if user clicks cancel in the userResponseModal', () => {
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback: any) => callback(false),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(component.theForm.get('name'), 'setValue');
+    spyOn(component as any, 'validateGrid');
+
+    component['validateFormRename']();
+
+    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(component.theForm.get('name').setValue).toHaveBeenCalledWith(formDefinitionService.formNameRef);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+      validationMessage.Definition_not_Save_Warning,
+      false
+    );
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
+
+  it('should validate grid if user clicks ok in the userResponseModal', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl('origin'),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback: any) => callback(true),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(console, 'log');
+    spyOn(component as any, 'validateGrid');
+
+    component['validateFormRename']();
+
+    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(console.log).toHaveBeenCalledWith('Change in name, form save with new name');
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
+
+  it('should validate grid if no change in name', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl('origin'),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(false);
+    spyOn(component as any, 'validateGrid');
+
+    component['validateFormRename']();
+
+    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
   /** Save validation related UT ends */
 });
