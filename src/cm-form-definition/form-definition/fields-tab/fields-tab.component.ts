@@ -1182,7 +1182,7 @@ export class FieldsTabComponent
 
   //Focus to fieldName of SelectedRow
   public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
-    this.subSink.sink = of({})
+    const focusFieldName = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
@@ -1204,6 +1204,7 @@ export class FieldsTabComponent
           this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
+        focusFieldName.unsubscribe();
       });
   }
 
