@@ -196,18 +196,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return this.commonProperties.getShowFavorites();
   }
 
-  /** Determine whether a line-item for the favorites is supported
-   * @param item is the line-item
-   * @returns a flag that indicates whether the item is supported
-   */
-  isFunctionSupported(item: UICMFunction) {
-    let result = false;
-    if (item?.ButtonText) {
-      result = this.cmFunctions.isInList(item.FunctionCode);
-    }
-    return result;
-  }
-
   /** Determine whether the Reminders section in the side panel should be shown or not */
   RemindersEnabled(): boolean {
     return this.commonProperties.getShowReminderNotes();
