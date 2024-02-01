@@ -43,7 +43,7 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { async, of } from 'rxjs';
+import { Observable, Operator, async, of } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -784,4 +784,73 @@ describe('FormDefinitionComponent', () => {
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
   });
+  /**Save validation related UT Starts */
+
+  it('should call saveDefinition if validateComputed returns true and user clicks cancel', () => {
+    spyOn(formDefinitionService, 'validateComputed').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback) => callback(false),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(component, 'saveDefinition');
+
+    component['validateComputed']();
+
+    expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call saveDefinition if validateComputed returns true and user clicks ok', () => {
+    spyOn(formDefinitionService, 'validateComputed').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback) => callback(true),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(component, 'saveDefinition');
+
+    component['validateComputed']();
+
+    expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call saveDefinition if validateComputed returns false', () => {
+    spyOn(formDefinitionService, 'validateComputed').and.returnValue(false);
+    spyOn(component, 'saveDefinition');
+
+    component['validateComputed']();
+
+    expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  /** Save validation related UT ends */
 });
