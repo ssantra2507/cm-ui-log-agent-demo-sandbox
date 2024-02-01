@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
@@ -9,7 +9,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],
 })
-export class PromptTabComponent implements OnInit, OnChanges {
+export class PromptTabComponent implements OnInit, AfterViewInit {
   fieldsToShow = {
     alignment: true,
   };
@@ -24,10 +24,8 @@ export class PromptTabComponent implements OnInit, OnChanges {
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes?.definitionGridData) {
-      this.checkFieldsToShow();
-    }
+  ngAfterViewInit() {
+    this.checkFieldsToShow();
   }
 
   validationError(validate: AbstractControl) {
