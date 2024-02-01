@@ -333,4 +333,18 @@ export class FormDefinitionService {
   triggerReponseTypeChange(responseType) {
     this.updateReponseType.next(responseType);
   }
+  public getDropdownlist(functionCode): Observable<DictLookupResults> {
+    const modalStructure: DictLookupParameters = {
+      DictNum: functionCode,
+      MaxToReturn: 10000,
+      PageSize: 500,
+      DisplayFields: 'DefaultValue',
+      Fetch: 'DefaultValue',
+      IndexExactMatch: 'DefaultValue',
+      SearchIndices: 'DefaultValue',
+      ShowDeactivatedTerms: false,
+      SortColumnDirection: 'Descending',
+    };
+    return this.coreservice.dictionaryLookup(modalStructure);
+  }
 }
