@@ -267,7 +267,7 @@ export class FieldsTabComponent
               if (InputField !== null) {
                 this.renderer?.selectRootElement(InputField)?.focus();
               }
-              //this.scrollToRow(true, rowIndex);
+              this.scrollToRow(true, rowIndex);
             });
         }
       });
@@ -1201,7 +1201,7 @@ export class FieldsTabComponent
           });
         }
         if (newForm === false) {
-          //this.scrollToRow(this.newRowAdd, rowIndex);
+          this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
       });
