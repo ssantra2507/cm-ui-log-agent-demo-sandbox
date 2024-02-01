@@ -140,7 +140,7 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
-  private validateValue;
+  public validateValue;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -897,21 +897,19 @@ export class FormDefinitionComponent
 
   public deleteForm() {
     this.subSink.sink = this.focusService
-      .getIndicatorMsg(this.formOID)
+      ?.getIndicatorMsg(this.formOID)
       .pipe(
         tap((indicators) => {
           if (indicators?.Message?.length > 1) {
-            console.log('indicators?.Message', indicators?.Message);
             this.handleMultipleMessages(indicators?.Message);
           }
-          console.log('indicators?.Message222', indicators?.Message);
         }),
         takeWhile((indicators) => !(indicators?.Message?.length >= 1)),
         concatMap(() => {
-          if (this.functionCode === MidasFunctions.ESD) {
-            return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData.StandardFileNumber));
+          if (this.functionCode === MidasFunctions?.ESD) {
+            return this.focusService?.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData?.StandardFileNumber));
           } else {
-            return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
+            return this.focusService?.getUserFormDefinitionNumberOfEntries(this.formOID);
           }
         }),
         tap((caseCount) => this.handleCaseCount(caseCount))
@@ -921,16 +919,16 @@ export class FormDefinitionComponent
 
   public handleMultipleMessages(messages: string): void {
     let indMsg;
-    indMsg = messages.replace(/\r?\n/, '<br/>');
-    const modalOptions = this.formDefinitionService.modalWindowConfig(indMsg, false, true);
-    this.modalService.show(MessageComponent, modalOptions);
+    indMsg = messages?.replace(/\r?\n/, '<br/>');
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(indMsg, false, true);
+    this.modalService?.show(MessageComponent, modalOptions);
   }
 
   public handleCaseCount(caseCount: number): void {
     let message = '';
     let modalOptions = null;
 
-    if (this.theData.StandardFileNumber === '' || this.theData.StandardFileNumber === null) {
+    if (this.theData?.StandardFileNumber === '' || this.theData?.StandardFileNumber === null) {
       this.theData.StandardFileNumber = '0';
     }
     if (caseCount === 1) {
@@ -942,10 +940,10 @@ export class FormDefinitionComponent
     } else {
       message = deleteFMsg?.messageDel + this.name;
     }
-    modalOptions = this.formDefinitionService.modalWindowConfig(message, true, true);
-    this.validateValue = this.modalService.show(MessageComponent, modalOptions);
-    this.subSink.sink = this.modalService.onHide.subscribe(() => {
-      if (this.validateValue.content.value === 'OK') {
+    modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
+    this.validateValue = this.modalService?.show(MessageComponent, modalOptions);
+    this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
+      if (this.validateValue?.content?.value === 'OK') {
         this.DeletingFormIfOk();
       } else {
         return EMPTY;
@@ -955,15 +953,9 @@ export class FormDefinitionComponent
 
   public DeletingFormIfOk() {
     this.subSink.sink = this.focusService
-      .proceduceDeleteForm(this.formOID, parseInt(this.theData.StandardFileNumber), this.theData.LockID)
-      .subscribe(
-        (response) => {
-          console.log(response);
-          this.openItemsService?.closePill(this.footerItemIndex);
-        },
-        (err) => {
-          console.log(err);
-        }
-      );
+      ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
+      .subscribe((response) => {
+        this.openItemsService?.closePill(this.footerItemIndex);
+      });
   }
 }

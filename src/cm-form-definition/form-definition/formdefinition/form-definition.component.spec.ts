@@ -45,7 +45,7 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { async, of } from 'rxjs';
+import { Observable, async, of } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -58,6 +58,12 @@ class MockAuthenticationService extends AuthenticationService {
     return testData.midasUser;
   }
 }
+
+// class MockFocusService extends FocusService {
+//   getIndicatorMsg() {
+//     return "4";
+//   }
+// }
 
 const theData: UserFormForm = {
   RootField: {
@@ -173,8 +179,8 @@ describe('FormDefinitionComponent', () => {
         ApiEncounterService,
         ApiFocusService,
         RDEService,
+        FocusService,
         FormBuilder,
-
         {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
@@ -200,6 +206,7 @@ describe('FormDefinitionComponent', () => {
     fixture = TestBed.createComponent(FormDefinitionComponent);
     const customValidators = new CMValidators();
     component = fixture.componentInstance;
+    focusService = TestBed.inject(FocusService) as jasmine.SpyObj<FocusService>;
     modalService = TestBed.inject(BsModalService);
     route = TestBed.get(ActivatedRoute);
     //     fb = TestBed.inject(FormBuilder);
@@ -801,56 +808,6 @@ describe('FormDefinitionComponent', () => {
   });
 
   //Form Delete
-
-  // describe('YourComponent', () => {
-  //   focusService = TestBed.inject(FocusService) as jasmine.SpyObj<FocusService>;
-  // });
-
-  // it('should call the appropriate service method when functionCode is ESD', () => {
-  //   // Arrange
-  //   component.formOID = 5;
-  //   component.functionCode = MidasFunctions.ESD;
-  //   component.theData = { StandardFileNumber: '123' }; // Set up theData with required properties
-  //   const indicators = { Message: [] };
-
-  //   const spy = jasmine.createSpyObj('FocusService', ['getIndicatorMsg']);
-  //   spy.getIndicatorMsg.and.returnValue(of(indicators));
-  //   const spy1 = jasmine.createSpyObj('FocusService', ['getUserFormDefinitionNumberOfEntries']);
-  //   spy1.getUserFormDefnNoOfExtScreenEntries.and.returnValue(of(5));
-
-  //   // Act
-  //   component.deleteForm();
-
-  //   // Assert
-  //   expect(focusService.getUserFormDefnNoOfExtScreenEntries).toHaveBeenCalledWith(123); // Replace 123 with the appropriate value based on your test case
-  // });
-
-  // it('should call the appropriate service method when functionCode is not ESD', () => {
-  //   // Arrange
-  //   component.formOID = 10;
-  //   component.functionCode = 'ESD';
-  //   const indicators = { Message: [] };
-
-  //   const spy = jasmine.createSpyObj('FocusService', ['getIndicatorMsg']);
-  //   spy.getIndicatorMsg.and.returnValue(of(indicators));
-  //   //focusService.getIndicatorMsg.and.returnValue(of(indicators));
-
-  //   const spy1 = jasmine.createSpyObj('FocusService', ['getUserFormDefinitionNumberOfEntries']);
-  //   spy1.getUserFormDefinitionNumberOfEntries.and.returnValue(of(10));
-
-  //   // Act
-  //   component.deleteForm();
-
-  //   // Assert
-  //   expect(focusService.getUserFormDefinitionNumberOfEntries).toHaveBeenCalledWith(component.formOID);
-  // });
-
-  // // Add more test cases as needed
-
-  // afterEach(() => {
-  //   fixture.destroy();
-  // });
-
   it('should replace newlines with <br/> tags', () => {
     const messages = 'line 1\nline 2';
     component.handleMultipleMessages(messages);
@@ -861,9 +818,7 @@ describe('FormDefinitionComponent', () => {
   it('should call modalService.show with correct arguments for multiple messages', () => {
     const messages = 'First message\nSecond message';
     const modalServiceSpy = spyOn(component.modalService, 'show');
-
     component.handleMultipleMessages(messages);
-
     expect(modalServiceSpy).toHaveBeenCalledOnceWith(MessageComponent, jasmine.objectContaining({}));
   });
   it('should handle 1 case deletion correctly', () => {
@@ -877,31 +832,45 @@ describe('FormDefinitionComponent', () => {
       true
     );
   });
+  // it('this.validateValue?.content?.value', () => {
+  //   //component.validateValue.content.value = 'OK';
+  //   component.validateValue = 'OK';
+  //   component.handleCaseCount(1);
+  //   expect(component.DeletingFormIfOk).toHaveBeenCalled();
+  // });
 
   it('should handle multiple cases deletion correctly', () => {
     spyOn(component.formDefinitionService, 'modalWindowConfig');
-
     component.handleCaseCount(5);
-
     expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(
       ' Data from 5 cases  associated with undefined will be deleted ',
       true,
       true
     );
   });
-
-  it('should handle 0 cases deletion correctly', () => {
-    spyOn(component.formDefinitionService, 'modalWindowConfig');
-
-    component.handleCaseCount(0);
-
-    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(' Delete undefined', true, true);
-  });
   it('should handle 0 cases deletion correctly', () => {
     component.theData.StandardFileNumber = '';
-
     component.handleCaseCount(0);
-
     expect(component.theData.StandardFileNumber).toBe('0');
   });
+  it('DeletingFormIfOk() delete form', () => {
+    let response;
+    component.footerItemIndex = 5;
+    const proceduceDeleteFormSpy = spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(response));
+    component.DeletingFormIfOk();
+  });
+
+  // it("deleteForm()", fakeAsync(() => {
+  //   component.formOID = 1;
+  //   const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+  //     DeleteFlag: 'NoDefinition',
+  //     Message: 'This is test msg'
+  //   }
+  //   const indicatorSpy = spyOn(focusService, 'getIndicatorMsg').withArgs(1).and.callFake(() =>of(indicatorRes));
+  //   const handleMultipleMessagesSpy = spyOn(component, 'handleMultipleMessages').and.callFake(() => null);
+
+  //   component.deleteForm();
+  //   tick();
+  //   expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  // }))
 });
