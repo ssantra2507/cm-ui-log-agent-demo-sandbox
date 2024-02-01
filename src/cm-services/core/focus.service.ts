@@ -189,4 +189,8 @@ export class FocusService {
   public fetchQCData(focusQCid: number) {
     return this.apiFocusService?.focusQualifyingCriteria(focusQCid);
   }
+
+  public getIndicatorMsg(formOid: number) {
+    return this.apiFocusService?.getIndicatorMsg(formOid);
+  }
 }

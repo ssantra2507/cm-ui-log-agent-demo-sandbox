@@ -9,7 +9,7 @@ import {
   Renderer2,
   AfterViewChecked,
 } from '@angular/core';
-import { EMPTY, concatMap, delay, of, takeWhile, tap } from 'rxjs';
+import { EMPTY, concatMap, delay, mergeMap, of, takeWhile, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -60,7 +60,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
-
+import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 @Component({
   selector: 'cm-app-formdefinition',
   templateUrl: './form-definition.component.html',
@@ -185,6 +185,7 @@ export class FormDefinitionComponent
     public rdeService: RdeService,
     public renderer: Renderer2,
     public focusService: FocusService,
+    private coreFS: coreFocusService,
     public elementRef: ElementRef
   ) {
     super(
@@ -896,25 +897,23 @@ export class FormDefinitionComponent
   }
 
   public deleteForm() {
-    this.subSink.sink = this.focusService
+    this.subSink.sink = this.coreFS
       ?.getIndicatorMsg(this.formOID)
       .pipe(
-        tap((indicators) => {
+        mergeMap((indicators) => {
           if (indicators?.Message?.length > 1) {
             this.handleMultipleMessages(indicators?.Message);
-          }
-        }),
-        takeWhile((indicators) => !(indicators?.Message?.length >= 1)),
-        concatMap(() => {
-          if (this.functionCode === MidasFunctions?.ESD) {
-            return this.focusService?.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData?.StandardFileNumber));
+            return EMPTY;
           } else {
-            return this.focusService?.getUserFormDefinitionNumberOfEntries(this.formOID);
+            if (this.functionCode === MidasFunctions.ESD) {
+              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData.StandardFileNumber));
+            } else {
+              return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
+            }
           }
-        }),
-        tap((caseCount) => this.handleCaseCount(caseCount))
+        })
       )
-      .subscribe();
+      .subscribe((caseCount) => this.handleCaseCount(caseCount));
   }
 
   public handleMultipleMessages(messages: string): void {
