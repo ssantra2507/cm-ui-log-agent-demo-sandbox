@@ -16,7 +16,7 @@
   <div class="row mt-2">
     <div class="col-sm-12">
       <div class="row">
-        <div class="form-group col-sm-4">
+        <div *ngIf="fieldsToShow?.alignment" class="form-group col-sm-4">
           <label class="lbtext">Alignment</label>
           <div class="" formGroupName="PromptAlignment">
             <p-dropdown
