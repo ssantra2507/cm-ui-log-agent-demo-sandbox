@@ -312,19 +312,6 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
     }
   }
 
-  /** isSupported - Checks to determine if a favorite item in the list of currently supported functions.
-   * @param item The item in the sortable display.
-   * @return boolean indicating whether or not there the function is available in the Angular version
-   *         (all functions are available in the .NET version)
-   */
-  isSupported(item): boolean {
-    let result = false;
-    if (item?.value?.ButtonText) {
-      result = this.cmFunctions.isInList(item.value.FunctionCode);
-    }
-    return result;
-  }
-
   /** isGenericFocus - Checks to determine if a favorite item is for a generic focus entry / lookup function.
    * @param item The item in the sortable display.
    * @return boolean indicating whether or not there the function is a generic focus entry / lookup function.
@@ -352,9 +339,17 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   HowManyLines(item): string {
     let classname = 'single-line';
     if (this.isMultiLineFavorite(item)) {
-      classname = !this.isSupported(item) ? 'triple-line' : this.isGenericFocus(item) ? 'triple-line' : 'double-line';
+      classname = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
+        ? 'triple-line'
+        : this.isGenericFocus(item)
+        ? 'triple-line'
+        : 'double-line';
     } else {
-      classname = !this.isSupported(item) ? 'double-line' : this.isGenericFocus(item) ? 'double-line' : 'single-line';
+      classname = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
+        ? 'double-line'
+        : this.isGenericFocus(item)
+        ? 'double-line'
+        : 'single-line';
     }
     return classname;
   }
@@ -366,7 +361,11 @@ export class FavoritelookupComponent extends CleanUpComponent implements OnInit 
   HowHigh(item): string {
     let height = 'two-line';
     if (this.isMultiLineFavorite(item)) {
-      height = !this.isSupported(item) ? 'three-line' : this.isGenericFocus(item) ? 'three-line' : 'two-line';
+      height = !this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)
+        ? 'three-line'
+        : this.isGenericFocus(item)
+        ? 'three-line'
+        : 'two-line';
     }
     return height;
   }
