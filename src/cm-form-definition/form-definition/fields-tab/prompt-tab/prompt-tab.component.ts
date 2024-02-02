@@ -2,13 +2,11 @@ import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@ang
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
-
-import { Subject, map, takeUntil } from 'rxjs';
+import { map } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SelectItem } from 'primeng/api';
-
 import { Dictionary } from 'projects/cm-midas-api';
 
 @Component({
@@ -39,7 +37,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
 
-    const unsubScribe = this.formDefinitionService
+    const dropDownListApi = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
@@ -49,7 +47,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
       )
       .subscribe((response) => {
         this.position = [emptyListElement, ...response];
-        unsubScribe.unsubscribe();
+        dropDownListApi.unsubscribe();
       });
   }
 
