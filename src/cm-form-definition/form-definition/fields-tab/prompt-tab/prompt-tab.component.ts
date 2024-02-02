@@ -18,7 +18,8 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     alignment: true,
   };
   FunctionCode = 'RdedAlign_2105';
-  position = [];
+  position = [{}];
+
   private maxlen: number = 32500;
 
   public charCounter: string = `0/${this.maxlen} characters`;
@@ -33,6 +34,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
+
     this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
@@ -43,7 +45,8 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe((response) => {
-        this.position = response;
+        this.position = [this.position, ...response];
+        console.log(this.position);
       });
   }
 
