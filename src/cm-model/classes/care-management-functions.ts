@@ -560,6 +560,7 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
       },
       DisplayCode: 'OBSVE',
+      inDevelopment: true,
     },
     {
       DisplayName: 'Observation Inquiry',
@@ -570,6 +571,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Focus Definition',
@@ -780,6 +782,7 @@ export class CareManagementFunctions {
         LookupTitle: 'Member Relations',
         FormLevel: 'Patient',
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.MRELI,
@@ -790,16 +793,26 @@ export class CareManagementFunctions {
         FormLevel: 'Patient',
         ReadOnly: true,
       },
+      inDevelopment: true,
+    },
+    {
+      FunctionCode: MidasFunctions.AUE,
+      DisplayName: 'Authorization Entry',
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.AUI,
       DisplayName: 'Authorization Inquiry',
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Authorization',
         FormLevel: 'Patient',
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Risk Event Entry',
@@ -809,23 +822,6 @@ export class CareManagementFunctions {
         LookupTitle: 'Risk Management Entry',
         FormLevel: 'Encounter',
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.AUE,
-      DisplayName: 'Authorization Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Patient',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.AUI,
-      DisplayName: 'Authorization Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Patient',
-        ReadOnly: true,
       },
     },
     {
@@ -847,6 +843,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideOptionOnlyFieldsWithData: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Concurrent Review Inquiry',
@@ -857,6 +854,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
+      inDevelopment: true,
     },
   ];
 
@@ -949,6 +947,14 @@ export class CareManagementFunctions {
    */
   public isInList(code: string): boolean {
     return from(this.functionList).any((f) => f.FunctionCode === code);
+  }
+
+  /** isFunctionInDevelopment determines if function code is listed as 'in development'
+   * @return boolean
+   */
+  public isFunctionInDevelopment(functionCode: string): boolean {
+    const cmFunction = this.functionList.find((f) => f.FunctionCode === functionCode);
+    return cmFunction?.inDevelopment === true;
   }
 
   /**
@@ -1127,14 +1133,6 @@ export class CareManagementFunctions {
 
       cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
     }
-  }
-
-  /** isFunctionInDevelopment determines if function code is listed as 'in development'
-   * @return boolean
-   */
-  isFunctionInDevelopment(functionCode: MidasFunctions): boolean {
-    const cmFunction = this.functionList.find((f) => f.FunctionCode === functionCode);
-    return cmFunction?.inDevelopment === true;
   }
 }
 

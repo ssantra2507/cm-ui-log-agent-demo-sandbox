@@ -1183,14 +1183,15 @@ export class FieldsTabComponent
 
   //Focus to fieldName of SelectedRow
   public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
-    this.subSink.sink = of({})
+    const focusFieldName = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
         if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex])) {
+          const selectedRow = this.selectedIndex === rowIndex ? rowIndex : this.selectedIndex;
           const InputField = this.elementRef?.nativeElement?.querySelector(
-            `#cm_rowId` + rowIndex + ` td.p-criteria input`
+            `#cm_rowId` + selectedRow + ` td.p-criteria input`
           );
           if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
@@ -1204,19 +1205,18 @@ export class FieldsTabComponent
           this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
+        focusFieldName.unsubscribe();
       });
   }
 
   scrollToRow(newRow, rowIndex) {
-    let selector = newRow ? 'td span p-celleditor span' : ' ';
-    const spanField = this.elementRef?.nativeElement?.querySelector(
-      `.p-datatable-tbody tr:nth-child(${rowIndex}) ${selector}`
-    );
-    if (newRow === true) {
-      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    } else {
-      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-    }
+    const selectedRow = this.selectedIndex === rowIndex ? rowIndex : this.selectedIndex;
+    const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
+    spanField?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'center',
+    });
   }
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
