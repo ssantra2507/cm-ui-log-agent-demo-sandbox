@@ -14,7 +14,7 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefn, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   UFDResponseTypes,
