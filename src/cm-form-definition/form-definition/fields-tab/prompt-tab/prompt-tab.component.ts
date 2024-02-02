@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
@@ -9,23 +9,25 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SelectItem } from 'primeng/api';
 
+import { Dictionary } from 'projects/cm-midas-api';
+
 @Component({
   selector: 'cm-app-prompt-tab',
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],
 })
-export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
+export class PromptTabComponent implements OnInit, AfterViewInit {
   fieldsToShow = {
     alignment: true,
   };
-  FunctionCode = 'RdedAlign_2105';
+  FunctionCode = Dictionary.RdedAlign2105;
   position: SelectItem[] = [];
 
   private maxlen: number = 32500;
 
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() definitionGridData: FormGroup;
-  destroy$: Subject<boolean> = new Subject<boolean>();
+
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -37,17 +39,17 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
 
-    this.formDefinitionService
+    const unsubScribe = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           return res?.Results?.Dict;
-        }),
-        takeUntil(this.destroy$)
+        })
       )
       .subscribe((response) => {
         this.position = [emptyListElement, ...response];
+        unsubScribe.unsubscribe();
       });
   }
 
@@ -92,9 +94,5 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
       this.fieldsToShow = { alignment: false };
     }
     this.cdRef.detectChanges();
-  }
-  ngOnDestroy() {
-    this.destroy$.next(true);
-    this.destroy$.unsubscribe();
   }
 }
