@@ -7,6 +7,7 @@ import { Subject, map, takeUntil } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { SelectItem } from 'primeng/api';
 
 @Component({
   selector: 'cm-app-prompt-tab',
@@ -18,7 +19,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     alignment: true,
   };
   FunctionCode = 'RdedAlign_2105';
-  position = [{}];
+  position: SelectItem[] = [];
 
   private maxlen: number = 32500;
 
@@ -33,6 +34,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
 
     this.formDefinitionService
@@ -45,7 +47,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe((response) => {
-        this.position = [this.position, ...response];
+        this.position = [emptyListElement, ...response];
       });
   }
 
