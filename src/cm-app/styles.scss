@@ -1721,6 +1721,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .border-alloy-subtle {
   @include border(--alloy-alias-color-border-subtle);
 }
+.border-alloy-default {
+  @include border(--alloy-alias-color-border-default);
+}
 .grid-row-border {
   @include border(--alloy-comp-color-table-border-default, 'bottom');
 }
@@ -1729,4 +1732,23 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .p-datatable-flex-scrollable {
   height: 85% !important;
+}
+.ControlLabel {
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+}
+.modal-subtitle {
+  @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
+  @include commonStyles(font-weight var(--alloy-alias-type-headingxssemibold-weight) !important);
+}
+.modal-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+.pt-name {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-default);
+}
+.pt-main-details {
+  @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+.col-form-label-span {
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }

@@ -1,9 +1,8 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">{{ title }}</div>
-      <div *ngIf="this.focusDefn" class="fs-xl modal-subtitle">{{ focusDefn?.Name }}</div>
+      <div class="modal-title">{{ title }}</div>
+      <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn?.Name }}</div>
     </div>
     <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
@@ -19,7 +18,7 @@
 <div #processFocusForm [formGroup]="lookupForm" (keyup)="searchOnEnter($event)">
   <div class="row mx-2 mt-2">
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-md-3' : 'col-md-4'">
-      <div class="fw-bold">Date From</div>
+      <div class="ControlLabel">Date From</div>
       <div class="form-icon-wrapper mt-2">
         <cm-date
           formControlName="dateFrom"
@@ -29,7 +28,7 @@
       </div>
     </div>
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-md-3' : 'col-md-4'">
-      <div class="fw-bold">Date To</div>
+      <div class="ControlLabel">Date To</div>
       <div class="form-icon-wrapper mt-2">
         <cm-date
           formControlName="dateTo"
@@ -39,7 +38,7 @@
       </div>
     </div>
     <div class="col-2 p-1 align-self-end">
-      <div class="fw-bold">Completed</div>
+      <div class="ControlLabel">Completed</div>
       <div class="form-icon-wrapper mt-2">
         <select formControlName="completed" class="form-icon-field form-select form-control">
           <option value="Yes">Yes</option>
@@ -48,7 +47,7 @@
       </div>
     </div>
     <div class="p-1 align-self-end" [ngClass]="isIpadScreen() ? 'col-4' : 'col-2'">
-      <div class="fw-bold">Last Updated By</div>
+      <div class="ControlLabel">Last Updated By</div>
       <div class="form-icon-wrapper mt-2">
         <cm-dictionary
           dictionary="UserDefn"
@@ -314,7 +313,7 @@
       <div *ngSwitchDefault class="px-1 pb-1 fs-md" [ngClass]="'col-' + getControlWidth(customField?.Type)">
         <div class="row p-0 m-0">
           <div class="col-4 p-0 my-auto fw-bold">
-            <div class="custom-word-wrap-bw">
+            <div class="custom-word-wrap-bw ControlLabel">
               {{ customField?.ProcessFocusColumnHeader || customField?.Prompt }}
             </div>
           </div>

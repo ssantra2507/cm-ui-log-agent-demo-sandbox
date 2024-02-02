@@ -1,5 +1,6 @@
+@import 'src/cm-app/commonmixins.scss';
 .tab-body {
-  border: 1px solid #ddd;
+  @include border(--alloy-alias-color-border-subtle);
   border-top: 0;
   padding: 1em;
   overflow-y: auto;

@@ -1,3 +1,4 @@
+@import 'src/cm-app/commonmixins.scss';
 .form-divide {
   padding: 20px;
   border: 2px;
@@ -22,4 +23,7 @@
 }
 .left-6-px {
   left: -6px !important;
+}
+.rde-form-heading {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
 }

@@ -114,7 +114,7 @@
               </ng-template>
               <ng-template pTemplate="header" let-columns>
                 <tr class="encounter-table-header-row">
-                  <th *ngFor="let col of PatientColumnHeaders" pResizableColumn>
+                  <th class="col-form-label-span" *ngFor="let col of PatientColumnHeaders" pResizableColumn>
                     {{ col }}
                   </th>
                 </tr>

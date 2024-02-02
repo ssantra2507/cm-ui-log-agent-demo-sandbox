@@ -51,8 +51,8 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center ful-font-style">Midas</div>
-        <div class="text-center p-1 ful-font-style">Focus Study</div>
+        <div class="text-center modal-header">Midas</div>
+        <div class="text-center p-1 modal-header">Focus Study</div>
         <div
           *ngIf="this.authenticationService?.Config?.BrandingMarkup"
           class="text-center p-1"
@@ -66,7 +66,7 @@
 
         <div id="focusForm" class="focus-form">
           <div class="form-row row">
-            <div class="col fw-bold pb-1" align="left">Select Focus Name</div>
+            <div class="col ControlLabel pb-1" align="left">Select Focus Name</div>
             <div class="col" align="right">
               <button class="btn float-end text-conduentblue pt-0 pe-0" tooltip="Help" (click)="loadHelpDocument()">
                 <i class="fa fa-question-circle fa-md"></i>
