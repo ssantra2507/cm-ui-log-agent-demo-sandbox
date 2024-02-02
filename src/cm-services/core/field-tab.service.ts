@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionService } from './form-definition.service';
@@ -295,5 +295,9 @@ export class FieldTabService {
       }
     });
     return isCustomizeError;
+  }
+  public setDropdownList(searchValue, listValue): DictTerm {
+    const foundObject: DictTerm = listValue.filter((obj) => obj?.DisplayValue === searchValue);
+    return foundObject;
   }
 }
