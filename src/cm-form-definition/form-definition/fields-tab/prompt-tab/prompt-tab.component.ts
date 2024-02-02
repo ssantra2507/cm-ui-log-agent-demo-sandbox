@@ -46,7 +46,6 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
       )
       .subscribe((response) => {
         this.position = [this.position, ...response];
-        console.log(this.position);
       });
   }
 
