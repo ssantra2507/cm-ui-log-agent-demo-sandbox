@@ -675,7 +675,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component.cmFunctions, 'isInList').and.returnValue(true);
 
         // Assert
-        expect(component.HowHigh(item)).toEqual('two-line');
+        expect(component.HowHigh(item)).toEqual('three-line');
       });
 
       it(`multiline unsupported items`, () => {

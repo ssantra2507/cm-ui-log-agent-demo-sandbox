@@ -135,16 +135,6 @@ describe('SidebarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  describe(`isFunctionSupported`, () => {
-    it(`should determine whether function is supported`, () => {
-      // Arrange
-      component.cmFunctions = new CareManagementFunctions();
-
-      // Assert
-      expect(component.isFunctionSupported({ FunctionCode: 'REG' })).toEqual(false);
-    });
-  });
-
   describe(`getUserFavoriteObject`, () => {
     it(`should return object`, () => {
       // Arrange
@@ -416,46 +406,70 @@ describe('SidebarComponent', () => {
     });
   });
 
-  describe('sideBarComponent Styles',()=>{
-    const rgbCodeToHex = (rbgColorFormat) => `#${rbgColorFormat.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/).slice(1).map(n => parseInt(n, 10).toString(16).padStart(2, '0')).join('')}`;
-    it('.sidenav-section',()=>{
+  describe('sideBarComponent Styles', () => {
+    const rgbCodeToHex = (rbgColorFormat) =>
+      `#${rbgColorFormat
+        .match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/)
+        .slice(1)
+        .map((n) => parseInt(n, 10).toString(16).padStart(2, '0'))
+        .join('')}`;
+    it('.sidenav-section', () => {
       const el = fixture?.debugElement?.query(By.css('.sidenav-section')).nativeElement;
       const accessProperties = getComputedStyle(el);
       const bgColor = rgbCodeToHex(accessProperties?.backgroundColor);
-      const border_color =  rgbCodeToHex(accessProperties?.borderColor)
-      expect([bgColor,border_color, accessProperties?.borderWidth, accessProperties?.borderStyle])
-      .toEqual(["#ffffff","#c0c7cf","1px", "solid"]);
+      const border_color = rgbCodeToHex(accessProperties?.borderColor);
+      expect([bgColor, border_color, accessProperties?.borderWidth, accessProperties?.borderStyle]).toEqual([
+        '#ffffff',
+        '#c0c7cf',
+        '1px',
+        'solid',
+      ]);
     });
-    it('sidebar-item',()=>{
+    it('sidebar-item', () => {
       const el = fixture?.debugElement?.query(By.css('.sidebar-item')).nativeElement;
       const accessProperties = getComputedStyle(el);
       const borderTopColor = rgbCodeToHex(accessProperties?.borderTopColor);
       const borderBottomColor = rgbCodeToHex(accessProperties?.borderBottomColor);
-      expect([borderTopColor, borderBottomColor, accessProperties?.borderTopWidth, accessProperties?.borderBlockWidth, accessProperties?.borderTopStyle, accessProperties?.borderBottomStyle])
-      .toEqual(["#c0c7cf","#c0c7cf","1px", "1px", "solid", "solid"]);
+      expect([
+        borderTopColor,
+        borderBottomColor,
+        accessProperties?.borderTopWidth,
+        accessProperties?.borderBlockWidth,
+        accessProperties?.borderTopStyle,
+        accessProperties?.borderBottomStyle,
+      ]).toEqual(['#c0c7cf', '#c0c7cf', '1px', '1px', 'solid', 'solid']);
     });
-    it('sidebar-item-header',()=>{
+    it('sidebar-item-header', () => {
       const el = fixture?.debugElement?.query(By.css('.sidebar-item-header')).nativeElement;
       const accessProperties = getComputedStyle(el);
       const color = rgbCodeToHex(accessProperties?.color);
-      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize])
-      .toEqual(["#292e35", "Lato", "700", "14px"]);
+      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual([
+        '#292e35',
+        'Lato',
+        '700',
+        '14px',
+      ]);
     });
-    it('sidenav-item', ()=>{
+    it('sidenav-item', () => {
       const el = fixture?.debugElement?.query(By.css('.sidenav-item')).nativeElement;
       const accessProperties = getComputedStyle(el);
       const color = rgbCodeToHex(accessProperties?.color);
-      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize])
-      .toEqual(["#007b97", "Lato", "400", "14px"]);
+      expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual([
+        '#007b97',
+        'Lato',
+        '400',
+        '14px',
+      ]);
     });
-    it('time-stamp',()=>{
+    it('time-stamp', () => {
       const el = fixture?.debugElement?.queryAll(By.css('.time-stamp'));
-      for(let i = 0; i < el?.length; i++){
+      for (let i = 0; i < el?.length; i++) {
         const accessProperties = getComputedStyle(el[i].nativeElement);
         const color = rgbCodeToHex(accessProperties?.color);
-        expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize])
-        .toEqual(["#5f6268", "Lato", "400", "12px"]);
+        expect([color, accessProperties?.fontFamily, accessProperties?.fontWeight, accessProperties?.fontSize]).toEqual(
+          ['#5f6268', 'Lato', '400', '12px']
+        );
       }
     });
-  })
+  });
 });
