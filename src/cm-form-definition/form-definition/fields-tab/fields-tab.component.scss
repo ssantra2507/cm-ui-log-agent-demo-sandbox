@@ -13,21 +13,6 @@
   font-weight: normal;
 }
 
-.form-check-input {
-  width: 14px;
-  height: 14px;
-  &:disabled {
-    opacity: 0;
-  }
-}
-
-input[type='checkbox'] {
-  accent-color: $checkbox-active-color;
-}
-input[type='checkbox']:disabled {
-  background-color: $disabledgrey !important;
-}
-
 @mixin table-height() {
   height: calc(100vh - 31.5rem) !important;
 }
@@ -67,7 +52,6 @@ input[type='checkbox']:disabled {
   width: 90%;
 }
 .fields-border-style {
-  border: solid 1px #aaafb9;
   border-radius: 6px;
   padding: 10px;
 }
@@ -82,12 +66,7 @@ input[type='checkbox']:disabled {
 #tblFieldsTab .p-datatable-tbody > tr > td,
 .rt_disable_container {
   overflow: hidden !important;
-  font-size: 14px !important;
-  color: $table-content-color;
-  font-family: 'Lato';
-  font-style: normal;
   text-overflow: ellipsis;
-  line-height: 1.4rem;
   padding: 10px 8px;
   white-space: nowrap;
   height: 2.8125rem;
@@ -118,7 +97,6 @@ p-cellEditor,
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr {
-  @include border(--alloy-comp-color-table-border-default, 'x');
   border-radius: 2px;
   display: flex;
   flex-wrap: nowrap;
@@ -134,23 +112,14 @@ p-cellEditor,
 }
 
 #tblFieldsTab .p-datatable .p-criteria input {
-  font-size: 14px;
-  border-radius: 2px !important;
   width: 98%;
   padding: 5px;
-  color: $table-edit_content-color;
-  border: 1px solid $table-edit-item-border !important;
   height: 2.125rem;
   box-shadow: none;
 }
 
 span.hasTexError.text-invalid {
   font-size: 0.75rem;
-}
-.p-dropdown {
-  font-size: 14px;
-  padding: 6px;
-  border-radius: 2px !important;
 }
 .sympl-list-item-icon.si-sm {
   padding-left: 0;
@@ -183,16 +152,16 @@ span.hasTexError.text-invalid {
   }
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
-    background-color: $alloyMenuhoverColor !important;
+    background-color: var(--alloy-comp-color-table-background-light) !important;
   }
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr:hover {
-  background: $table-hover-color !important;
+  background-color: var(--alloy-comp-color-table-background-light) !important;
 }
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
-  background-color: $table-hover-color !important;
-  border: 1px solid $table-row-border-color !important;
+  @include commonStyles(background-color var(--alloy-comp-color-table-background-light));
+  @include htmlBorderStyles(border 0.063rem solid var(--alloy-comp-color-table-border-default));
   height: 4.125rem;
 
   .editable {
@@ -244,9 +213,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     height: 3.875rem !important;
 
     input.ng-invalid.Criteria,
-    p-dropdown.ng-invalid.ResponseValidation .p-dropdown {
-      border: 1px solid !important;
-      border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    p-dropdown.ng-invalid.ResponseValidation {
+      @extend .field-invalid;
     }
   }
 }
@@ -310,10 +278,10 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   align-items: center;
   width: 100% !important;
   height: 2.125rem;
-  border: 1px solid $table-edit-item-border;
-  color: $table-edit_content-color;
   .p-dropdown-label {
     padding-right: 0em;
+    padding-left: 5px;
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
   }
 }
 .fieldTab-custom-checkbox-style {
@@ -374,12 +342,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .col-ecllipse-pad {
   padding: 10px 15px !important;
 }
-.responseTypeColor {
-  color: $table-contest-reponse-color !important;
-}
 
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  color: $table-dropdown-item-color;
   padding: 4px 16px;
   height: 24px;
   margin: 4px 0px;
@@ -485,10 +449,9 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .header-Customizations {
-  color: var(--alloy-comp-color-table-strong);
-  line-height: 36px;
   text-align: left;
   background-color: var(--alloy-alias-color-background-primary-light) !important;
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
 }
 
 .checkbox-text {
@@ -577,13 +540,10 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .rt_disabled_field_name_type {
-  background: $table-disabled-bg-color !important;
-  color: $table-disabled-color !important;
+  background: var(--alloy-alias-color-background-subtle) !important;
   opacity: 0.8;
   margin-top: -0.313rem;
   height: 2.125rem;
-  line-height: 2.125rem;
-  border-radius: 2px;
   padding-left: 0.3rem;
 }
 
@@ -614,28 +574,28 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 .tabFieldsDropDown {
   .p-dropdown-items-wrapper .p-dropdown-item {
-    padding: symplr-tools.get-spacing('xs') 0.625 * symplr-tools.get-spacing('sm') !important;
     height: 1.875rem !important;
-  }
-}
-.formType {
-  .p-dropdown {
-    padding: symplr-tools.get-spacing('xxs');
-  }
-  .p-dropdown:not(.p-disabled).p-focus {
-    @include border(--alloy-alias-color-border-secondary-strong, '');
-    box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
   }
 }
 .formtypeclass .p-dropdown {
   background-color: var(--alloy-alias-color-background-subtle) !important;
+  border: var(--alloy-alias-color-border-subtle) !important;
 }
-.form_type_border {
-  .p-dropdown,
-  input.form-control.form-icon-field {
-    border-color: var(--alloy-alias-color-status-critical-strong) !important;
-  }
-  input.form-control.form-icon-field:focus {
+p-dropdown.form_type_border {
+  @extend .field-invalid;
+}
+.form_type_border input.form-control.form-icon-field {
+  @include border(--alloy-alias-color-status-critical-strong, '');
+  box-shadow: none;
+  &:focus {
     box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-status-critical-default) !important;
+  }
+}
+.field-invalid {
+  @include border(--alloy-alias-color-status-critical-strong, '');
+
+  &:focus {
+    @include border(--alloy-alias-color-status-critical-strong, '');
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
   }
 }

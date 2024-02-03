@@ -3,7 +3,7 @@
     <div class="row ms-2 pt-2 header-text">
       {{ title }}
     </div>
-    <div class="row mt-4 ms-1 required label-text">Subject</div>
+    <div class="row mt-4 ms-1 required ControlLabel">Subject</div>
     <div class="row">
       <div class="col form-icon-wrapper pad-form ms-2">
         <cm-text
@@ -21,7 +21,7 @@
         <span [hidden]="HideErrorMessageForSubject()">Max 80 characters. Extra characters were deleted.</span>
       </div>
     </div>
-    <div class="row mt-4 ms-1 label-text">Notes</div>
+    <div class="row mt-4 ms-1 ControlLabel">Notes</div>
     <div class="row d-flex flex-column flex-grow-1 mb-4">
       <div class="col form-icon-wrapper pad-form ms-2">
         <textarea

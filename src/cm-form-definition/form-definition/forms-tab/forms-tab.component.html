@@ -11,7 +11,7 @@
       <div class="col-12">
         <span class="col-6"></span>
         <div class="row col-6 pl-1 pl-md-1">
-          <div class="text-size pb-1 pb-md-1 req_field">Default prompt width</div>
+          <div class="ControlLabel pb-1 pb-md-1 req_field">Default prompt width</div>
           <div>
             <input
               type="text"
@@ -20,15 +20,17 @@
               onkeypress="return event.charCode > 47 && event.charCode < 58;"
               pattern="\d*"
               [value]=""
-              class="number-input number-border"
+              class="number-input number-border form-control"
               value="PromptColumnWidth"
               maxlength="3"
             />
             <div class="row ps-0">
               <div class="col-lg-13 col-md-13 ms-auto">
-                <span *ngIf="validationError(theForm?.get('PromptColumnWidth'))" class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                  validationError(theForm?.get('PromptColumnWidth'))
-                }}</span>
+                <span
+                  *ngIf="validationError(theForm?.get('PromptColumnWidth'))"
+                  class="text-invalid pt-0 ps-0 prompt-required-error"
+                  >{{ validationError(theForm?.get('PromptColumnWidth')) }}</span
+                >
               </div>
             </div>
           </div>
@@ -38,7 +40,7 @@
 
     <div class="row pt-3 row-align" layout-align="center center" *ngIf="formDesignerType">
       <div class="col-8">
-        <div class="text-size pb-1 pl-1 pb-md-1">Focus restriction</div>
+        <div class="ControlLabel pb-1 pl-1 pb-md-1">Focus restriction</div>
         <cm-app-focus-restriction-field
           [focusRestrictionValue]="selectedFocusRestirctionValue"
           (ClickFocusRestrictionText)="onClickFocusRestriction()"
@@ -53,13 +55,15 @@
             <input
               ng-true-value="true"
               ng-false-value="false"
-              class="checkbox-input-style"
+              class="form-check-input checkbox checkbox-input-style"
               type="checkbox"
               name="AllowLoadFromLastEntry"
               value="AllowLoadFromLastEntry"
               formControlName="AllowLoadFromLastEntry"
             />
-            <label class="checkbox-label-style" [ngClass]="{ 'checkbox-label-style-Ipad': isIOSDevice()}">Allow load of values from last entry</label>
+            <label class="checkbox-label-style" [ngClass]="{ 'checkbox-label-style-Ipad': isIOSDevice() }"
+              >Allow load of values from last entry</label
+            >
           </div>
         </div>
       </div>

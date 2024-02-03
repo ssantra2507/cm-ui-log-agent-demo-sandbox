@@ -72,7 +72,7 @@ body {
   width: device-width;
 }
 .row-header {
-  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  @extend .ControlLabel;
   padding-left: 0px;
 }
 @media print {
@@ -368,7 +368,9 @@ body a,
 body a:hover {
   color: var(--alloy-comp-color-action-link-text-default);
 }
-
+.alloylink {
+  @include typography-content(bodymdlink, --alloy-comp-color-action-link-text-default);
+}
 // Circle Buttons
 
 .btn-circle {
@@ -987,15 +989,16 @@ input::-ms-clear {
 }
 .form-check-input:checked {
   background: var(--alloy-alias-color-background-secondary-strong);
-  color: white;
   border: 1px solid gray;
 }
 input[type='checkbox'] {
   @include commonStyles(width 1.25rem, height 1.25rem);
   &:not(:checked) {
     @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-default));
+    background: none !important;
   }
-  &:checked {
+  &:checked,
+  &:hover {
     @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
     @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-secondary-strong));
   }
@@ -1341,20 +1344,12 @@ div#form-def-tabpanel {
   input:not([type='checkbox']) {
     padding: 8px;
     width: 100%;
-    height: 34px;
-    border: 1px solid #627388;
-    border-radius: 0px !important;
     flex: none;
     order: 1;
     align-self: stretch;
     flex-grow: 0;
     min-width: 150px;
   }
-}
-.form-def-view-Panel .form-icon-field:active,
-.form-def-view-Panel .form-icon-field:focus {
-  border-top-right-radius: 0px !important;
-  border-bottom-right-radius: 0px !important;
 }
 
 .sympl-icon-button-icon.si-sm {
@@ -1380,15 +1375,16 @@ div#form-def-tabpanel {
   width: 62%;
 }
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
-  background-color: #8ceabd;
-  color: #2d4460;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, '');
+  background-color: var(--alloy-comp-color-table-background-light);
 }
 
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  font-size: 12px;
-  line-height: 16px;
-  color: #2d4460;
   padding: 4px 16px;
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light) !important;
+  }
 }
 body .p-disabled,
 body p-component:disabled {
@@ -1545,7 +1541,7 @@ $typeahead-z: var(--typeahead-z);
   background-color: var(--alloy-comp-color-table-background-default);
 
   thead tr th {
-    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @extend .ControlLabel;
     @include border(--alloy-comp-color-table-border-light, '');
     background-color: var(--alloy-comp-color-table-background-subtle);
   }
@@ -1566,11 +1562,11 @@ $typeahead-z: var(--typeahead-z);
 formly-field-datatable {
   @include border(--alloy-comp-color-table-border-default, '');
   .ngx-datatable .datatable-header-cell {
-    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @extend .ControlLabel;
   }
   .grid-header,
   ngx-datatable datatable-header {
-    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @extend .ControlLabel;
     width: calc(100% - 0.0625rem) !important;
 
     @include border(--alloy-comp-color-table-border-light, '');
@@ -1595,7 +1591,7 @@ formly-field-datatable {
   }
 
   .p-datatable-thead tr th {
-    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @extend .ControlLabel;
 
     @include border(--alloy-comp-color-table-border-light, '');
 
@@ -1622,7 +1618,7 @@ formly-field-datatable {
   @include border(--alloy-comp-color-table-border-default, '');
   background-color: var(--alloy-comp-color-table-background-default);
   .multiline-table-header {
-    @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+    @extend .ControlLabel;
     .grid-header-main {
       @include border(--alloy-comp-color-table-border-light, 'bottom');
     }
@@ -1632,7 +1628,6 @@ formly-field-datatable {
       @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
       @include border(--alloy-comp-color-table-border-light, 'bottom');
       &:last-child {
-        // @include border(none, 'right', 0px);
         border-right: 0 !important;
       }
     }
@@ -1679,12 +1674,6 @@ body .p-tree .p-tree-container .p-treenode .p-treenode-content .p-treenode-icon 
   display: inline-block;
 }
 
-#description > div > .form-icon-field,
-#code > div > .form-icon-field {
-  color: $table-contest-reponse-color !important;
-  font-size: 0.875rem !important;
-}
-
 typeahead-container {
   &.dropdown-menu {
     @extend .border-alloy-subtle;
@@ -1693,17 +1682,6 @@ typeahead-container {
   .dropdown-item {
     @include typography-content('bodymd');
     @extend .dropdown-item;
-  }
-}
-//checkbox releated styles
-input[type='checkbox'] {
-  @include commonStyles(width 1.25rem, height 1.25rem);
-  &:not(:checked) {
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-default));
-  }
-  &:checked {
-    @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
   }
 }
 .checkboxlabel {
@@ -1729,4 +1707,18 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .p-datatable-flex-scrollable {
   height: 85% !important;
+}
+.modal-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+.modal-subtitle {
+  @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
+  @include commonStyles(font-weight var(--alloy-alias-type-headingxssemibold-weight) !important);
+}
+.ControlLabel {
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+}
+.lbl-check {
+  vertical-align: bottom;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }

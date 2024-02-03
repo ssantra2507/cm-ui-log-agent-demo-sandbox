@@ -7,7 +7,7 @@
   class="bg-alloy"
 >
   <div class="col-lg-12 col-md-12 d-flex flex-column" [ngClass]="{ 'pe-lg-2': isIOSDevice() }">
-    <div class="pt-2 Subheading pb-1 p-3">Save message text</div>
+    <div class="pt-2 ControlLabel pb-1 p-3">Save message text</div>
     <div class="pe-2 pe-xl-2 pe-md-3 pe-sm-3 pl-md-3 pl-3 pb-3 pb-md-3">
       <cm-comment
         formControlName="RDESaveText"
@@ -19,7 +19,7 @@
     </div>
     <div class="col-lg-12 col-md-12 d-flex flex-column pl-3">
       <div class="Subheading-head">Custom Link</div>
-      <div class="pt-3 Subheading pb-1">URL (must start with https:// or http://)</div>
+      <div class="pt-3 ControlLabel pb-1">URL (must start with https:// or http://)</div>
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
@@ -77,7 +77,7 @@
 
       <div class="pt-4 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
         <div
-          [class]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) ? 'Subheading-disabled' : 'Subheading'"
+          [class]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) ? 'Subheading-disabled' : 'ControlLabel'"
           class="pb-1"
         >
           Label
@@ -117,11 +117,11 @@
       </div>
     </div>
     <div class="buttondropdown pt-1 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
-      <div class="Subheading pb-1 btnheading">Buttons</div>
+      <div class="ControlLabel pb-1 btnheading">Buttons</div>
       <div class="DropdowncustomLink" (window:resize)="Closedropdown(ButtonSelectdropdown)">
         <ng-select
           #ButtonSelectdropdown
-          class="fs-lg saveoptiondropdown"
+          class="saveoptiondropdown form-control p-0"
           id="btndropdown"
           [searchable]="false"
           formControlName="RDESaveButtonDisplay"

@@ -6,12 +6,6 @@
       position: relative !important;
       top: 10px !important;
     }
-    .nav-link.active {
-      color: var(--alloy-alias-color-text-default) !important;
-    }
-    .nav-link {
-      color: black;
-    }
 
     .display-grid {
       display: block;
@@ -56,7 +50,6 @@
     }
 
     .ng-select.cm-select .ng-select-container {
-      border: 1px solid #aaafb9;
       border-radius: 6px;
     }
 

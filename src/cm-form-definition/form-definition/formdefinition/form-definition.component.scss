@@ -1,6 +1,7 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
+@import './commonmixins.scss';
 
 .form-header {
   display: flex;
@@ -11,6 +12,9 @@
     width: 161.3% !important;
     border-top: 1px solid #c0c7cf;
   }
+}
+#formType {
+  height: 42px;
 }
 .form-wrapper-class {
   height: 100%;
@@ -198,12 +202,10 @@
   height: 4.375rem;
 }
 .definition-name {
-  font-weight: 700 !important;
-  font-size: 18px !important;
+  @include typography-content(bodyxlbold, --alloy-alias-color-text-default);
 }
 .secondary-content {
-  font-weight: 400;
-  font-size: 16px;
+  @include typography-content(bodylg, --alloy-alias-color-text-subtle);
 }
 .option {
   padding: 4px 8px;
@@ -225,24 +227,14 @@
   right: 12px;
 }
 body .p-dropdown {
-  background: $inactive-footerpill-bg-color !important;
-  border: 1px solid $border-color !important;
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
   padding: 8px !important;
   width: 100% !important;
   height: 34px !important;
-  border-radius: 2px !important;
   flex: none;
   order: 1;
   align-self: stretch !important;
   flex-grow: 0;
-  min-width: 150px !important;
-}
-p-dropdown .p-dropdown-trigger {
-  background-color: transparent !important;
-}
-
-input[type='checkbox'] {
-  accent-color: $checkbox-active-color;
 }
 .form-overview-card {
   background-color: var(--alloy-alias-background-light) !important;
@@ -317,12 +309,6 @@ input[type='checkbox'] {
   padding: 0px 8px 0px 8px;
 }
 /* End */
-/* Bug 810679 - Color token */
-.label-style-formdef {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--alloy-alias-color-text-strong);
-}
 
 .checkbox-layout {
   display: inline-flex;
@@ -331,9 +317,7 @@ input[type='checkbox'] {
 }
 
 .checkbox-label-style {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--alloy-alias-color-text-default);
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 .checkbox-input-style {
   width: 18px;
@@ -368,6 +352,6 @@ input[type='checkbox'] {
     background-color: $alloyMenuhoverColor !important;
   }
 }
-.flex-grow{
+.flex-grow {
   flex-grow: 1;
 }

@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .addreminder-container {
   background: $alloy-panel-background;
@@ -8,15 +9,7 @@
   height: calc(100% - 55px);
 }
 .header-text {
-  color: $alloy-panel-text;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.label-text {
-  color: $alloy-panel-text;
-  font-size: 12px;
-  font-weight: bold;
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
 
 .large-box {

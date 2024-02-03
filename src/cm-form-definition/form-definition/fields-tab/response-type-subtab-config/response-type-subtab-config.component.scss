@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import './commonmixins.scss';
 
 .fieldTab-custom-checkbox-style {
   .checkboxinput .checkbox:after {
@@ -70,11 +71,6 @@
   }
 }
 
-.checkbox-label-style {
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: $table-contest-reponse-color !important;
-}
 .checkbox-input-style {
   width: 1.125rem;
   height: 1.125rem;
@@ -107,10 +103,7 @@
   color: $checkbox-active-color !important;
 }
 .inputstyle .form-control {
-  border-top-right-radius: 0.125rem !important;
-  border-bottom-right-radius: 0.125rem !important;
   height: 2.125rem;
-  border-radius: 0.125rem;
 }
 .inputstyle.field-invalid {
   input {
@@ -132,8 +125,6 @@
   padding-left: 0.626rem;
 }
 .lbtext {
-  font-size: 0.75rem;
-  font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
   margin-bottom: 0px;
 }
@@ -152,20 +143,12 @@
 
 div#cm_dataEntryPrompt,
 #cm_criteriaInstructions {
-  .form-control:focus,
-  .form-control:active {
-    border: 1px solid var(--alloy-alias-color-border-default) !important;
-    border-radius: 0px !important;
-  }
   textarea.form-control {
-    border-radius: 0px !important;
-    font-size: 0.875rem !important;
     resize: none;
     cursor: pointer !important;
   }
   span.text-invalid,
   .counter-qualifying {
-    line-height: 1rem;
     display: block;
   }
   .new-comment {
@@ -193,24 +176,24 @@ div#cm_dataEntryPrompt,
     border-bottom: 2px solid var(--alloy-alias-color-text-strong) !important;
   }
   .nav-item {
+    @include typography-content('bodylg', --alloy-alias-color-text-default);
     background-color: transparent;
     border: 0 !important;
     border-width: 0 0 2px;
     border-style: solid;
     border-color: transparent;
-    color: var(--alloy-alias-color-text-strong);
     padding: 0rem 0.5rem;
     white-space: nowrap;
     max-width: none;
     flex-grow: 0 !important;
 
     .nav-link {
-      color: var(--alloy-alias-color-text-strong) !important;
+      @include typography-content('bodylg', --alloy-alias-color-text-default);
       border: 0 !important;
       padding: 0.5rem;
       &.active {
+        color: var(--alloy-alias-color-text-default) !important;
         background-color: transparent !important;
-        font-weight: 600;
       }
     }
   }
@@ -218,12 +201,8 @@ div#cm_dataEntryPrompt,
 
 .mandatory-label {
   margin-top: 0.3rem;
-  font-weight: 400;
-  font-size: 0.875rem;
 }
 .lbtext {
-  font-size: 0.75rem;
-  font-weight: 700;
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
 
