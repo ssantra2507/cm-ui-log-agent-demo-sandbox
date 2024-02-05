@@ -161,13 +161,13 @@
 </form>
 <div class="row mt-2 mb-2 btn-footer">
   <div class="col text-center">
-    <button
-      class="btn btn-primary btn-rounded m-2"
+    <sympl-primary-button
+      type="button"
+      text="Load Worklist"
+      class="m-2"
       (click)="save()"
       [disabled]="!isFormValid(true) || this.hasSaveValidationError"
-    >
-      Load Worklist
-    </button>
-    <button class="btn btn-light btn-rounded m-2" (click)="close()">Cancel</button>
+    ></sympl-primary-button>
+    <sympl-secondary-button type="button" text="Cancel" (click)="close()"></sympl-secondary-button>
   </div>
 </div>

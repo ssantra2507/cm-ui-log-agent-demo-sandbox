@@ -22,12 +22,15 @@
             <p-dropdown
               appendTo="body"
               [options]="position"
+              optionValue="DisplayValue"
+              optionLabel="DisplayValue"
               [placeholder]="
                 definitionGridData?.get('PromptAlignment')?.get('Name')?.value
                   ? definitionGridData?.get('PromptAlignment')?.get('Name')?.value
                   : ''
               "
               formControlName="Name"
+              (onChange)="promptAlignmentChange(definitionGridData)"
               id="promptAlign"
             ></p-dropdown>
           </div>

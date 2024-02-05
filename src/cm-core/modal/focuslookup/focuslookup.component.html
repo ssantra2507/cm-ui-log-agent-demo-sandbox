@@ -82,13 +82,13 @@
               </div>
             </div>
             <div class="col align-self-start">
-              <button
-                class="btn btn-primary btn-rounded m-2 go-btn btn-custom-w-112-px"
+              <sympl-primary-button
+                type="button"
+                text="Go"
+                class="m-2"
                 (click)="findFocusForm()"
                 [disabled]="!focusId || goingToForm"
-              >
-                Go
-              </button>
+              ></sympl-primary-button>
             </div>
           </div>
         </div>

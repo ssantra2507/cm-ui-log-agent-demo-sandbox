@@ -14,9 +14,14 @@
   </div>
 
   <div class="button-section text-end mt-1" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
-    <button type="submit" class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5" *ngIf="!ViewOnly" (click)="addFile()">
-      <i class="fas fa-plus"></i> &nbsp; Add
-    </button>
+    <sympl-primary-button
+      *ngIf="!ViewOnly"
+      icon="si-plus"
+      type="submit"
+      text="Add"
+      class="m-1"
+      (click)="addFile()"
+    ></sympl-primary-button>
     <input
       #fileSelector
       id="SelectedFile"
@@ -82,33 +87,30 @@
 
   <div class="row mt-2 mb-2 btn-footer">
     <div class="col text-center">
-      <button
+      <sympl-primary-button
         *ngIf="!ViewOnly"
         type="submit"
-        class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
-        [disabled]="disableOK()"
+        text="OK"
+        class="m-1"
         (click)="save()"
-      >
-        &nbsp; &nbsp; OK &nbsp; &nbsp;
-      </button>
-      <button
+        [disabled]="disableOK()"
+      ></sympl-primary-button>
+      <sympl-secondary-button
         *ngIf="!ViewOnly"
-        type="button"
         id="btnCancel"
-        class="btn btn-light btn-rounded me-2 ms-2 ps-5 pe-5"
+        type="button"
+        text="Cancel"
+        class="m-1"
         (click)="cancel()"
-      >
-        Cancel
-      </button>
-      <button
+      ></sympl-secondary-button>
+      <sympl-primary-button
         *ngIf="ViewOnly"
-        type="button"
         id="btnCancel"
-        class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
+        type="button"
+        text="Close"
+        class="m-1"
         (click)="cancel()"
-      >
-        Close
-      </button>
+      ></sympl-primary-button>
     </div>
   </div>
 </div>

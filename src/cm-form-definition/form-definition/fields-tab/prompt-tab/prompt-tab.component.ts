@@ -2,7 +2,12 @@ import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@ang
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
+import { map } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { SelectItem } from 'primeng/api';
+import { Dictionary } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-prompt-tab',
@@ -13,15 +18,37 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
   fieldsToShow = {
     alignment: true,
   };
-  position = ['', 'Center', 'Left', 'Right'];
+  FunctionCode = Dictionary.RdedAlign2105;
+  position: SelectItem[] = [];
+
   private maxlen: number = 32500;
 
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() definitionGridData: FormGroup;
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
+
+  constructor(
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef,
+    public formDefinitionService: FormDefinitionService,
+    private fieldTabService: FieldTabService
+  ) {}
 
   ngOnInit(): void {
+    const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
+
+    const dropDownListApi = this.formDefinitionService
+      ?.getDropdownlist(this.FunctionCode)
+      ?.pipe(
+        map((res) => {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          return res?.Results?.Dict;
+        })
+      )
+      .subscribe((response) => {
+        this.position = [emptyListElement, ...response];
+        dropDownListApi.unsubscribe();
+      });
   }
 
   ngAfterViewInit() {
@@ -37,6 +64,11 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
   }
   updateCharCount($event) {
     this.charCounter = $event;
+  }
+  promptAlignmentChange(definitionGridData) {
+    const searchValue = definitionGridData.get('PromptAlignment')?.get('Name')?.value;
+    const foundObject = this.fieldTabService.setDropdownList(searchValue, this.position);
+    definitionGridData.get('PromptAlignment')?.patchValue(foundObject[0]);
   }
   promptDisabled($event) {
     if ($event) {
