@@ -348,7 +348,6 @@ export class FormDefinitionService {
 
   public modalWindowConfig(windowMessage, canButton: boolean = false, confirmOK: boolean = false) {
     const btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
-    console.log('btnConfirmOK', btnConfirmOK);
     return Utilities?.getModalOptions<MessageComponent>(
       {
         title: 'Caution',

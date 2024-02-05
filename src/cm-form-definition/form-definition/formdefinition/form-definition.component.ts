@@ -936,8 +936,6 @@ export class FormDefinitionComponent
     this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
       if (this.validateValue?.content?.value === 'OK') {
         this.DeletingFormIfOk();
-      } else {
-        return EMPTY;
       }
     });
   }
