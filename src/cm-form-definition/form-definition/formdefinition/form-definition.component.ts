@@ -403,6 +403,8 @@ export class FormDefinitionComponent
     if (this.theForm?.get('fieldsTab').status === 'VALID') {
       this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     }
+
+    this.fieldsTabComponent.updateApply();
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
@@ -416,6 +418,7 @@ export class FormDefinitionComponent
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
+    this.saveDataToSessionStorage();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();

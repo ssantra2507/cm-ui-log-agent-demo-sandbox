@@ -158,6 +158,13 @@ export class FieldsTabComponent
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
 
+  updateApply() {
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTab?.controls.forEach((data) => {
+      data?.get('Edited')?.setValue(false);
+    });
+  }
+
   getFieldsData() {
     const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
     const storedData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
