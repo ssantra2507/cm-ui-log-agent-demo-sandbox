@@ -556,7 +556,7 @@ describe('FormDefinitionComponent', () => {
     component.getDefinitionName('RDEDP');
     expect(component.formTitle).toEqual('Pat Rel Remote Data Entry Definition');
   });
-  xit('Sould call getDefinitionName - ESD', () => {
+  it('Sould call getDefinitionName - ESD', () => {
     component.getDefinitionName('ESD');
     expect(component.formTitle).toEqual('User Fields Definition');
   });
