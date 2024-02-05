@@ -1,757 +1,753 @@
-<div #patientLookupHeader class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col patient-lookup-header modal-header p-3 m-0 flex-grow-1" appDraggable>
-      <div class="modal-title">{{ title }}</div>
-      <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn.Name }}</div>
+<section id="patientLookupScreen">
+  <header class="patientlookupHeader" appDraggable>
+    <div class="headerContent">
+      <p class="mainTitle">{{ title }}</p>
+      <p class="subTitle" *ngIf="focusDefn">{{ focusDefn?.Name }}</p>
     </div>
-    <div class="col-1 patient-lookup-header modal-header p-3 m-0 text-end modal-header-right">
-      <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-        <i class="si-x" aria-label="Close" (click)="close()"></i>
-      </div>
+    <div class="header-modalActionbtns">
+      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
+      <i class="si-x" aria-label="Close" (click)="close()"></i>
     </div>
-  </div>
-</div>
-<div
-  class="row me-0 ms-2 mt-2 mb-2 g-0"
-  [ngClass]="{ 'justify-content-center': centerButtons, 'pl-4': toggleFormsFlag }"
-  *ngIf="!enteringPatientOID"
->
-  <div class="col-sm-4 w-auto patientNonPatientSelection" *ngIf="showAddToPatientTypeButtons">
-    <label class="radiolabel line-h-18-px">Add to</label>
-    <label class="radiohidedefault line-h-14-px" for="typePatient">
-      <input
-        class="radio-input"
-        type="radio"
-        name="formtype"
-        id="typePatient"
-        value="Patient"
-        (change)="toggleForms()"
-        [(ngModel)]="formtype"
-      />
-      <div></div>
-      <span class="radiobuttonlabel">Patient</span>
-    </label>
-
-    <label class="radiohidedefault me-2 line-h-14-px" for="typeNonPatient">
-      <input
-        class="radio-input"
-        type="radio"
-        name="formtype"
-        id="typeNonPatient"
-        value="Non-Patient"
-        (change)="toggleForms()"
-        [(ngModel)]="formtype"
-      />
-      <div></div>
-      <span class="radiobuttonlabel">Non-Patient</span>
-    </label>
-  </div>
-
-  <div id="patientForm" class="w-fit-content" *ngIf="!toggleFormsFlag">
-    <sympl-secondary-button
-      type="button"
-      text="Current Patient"
-      class="m-1 ms-2 text-nowrap"
-      [disabled]="!currentPatient"
-      (click)="selectCurrentPatient(false)"
-    ></sympl-secondary-button>
-    <sympl-secondary-button
-      type="button"
-      text="Current Encounter"
-      class="m-1 text-nowrap p-0"
-      [hidden]="!showButtonCurrentEncounter"
-      [disabled]="!hasCurrentEncounter()"
-      (click)="selectCurrentPatient(true)"
-    ></sympl-secondary-button>
-    <sympl-secondary-button
-      type="button"
-      text="Recent Patients"
-      class="m-1 text-nowrap"
-      [hidden]="isRecentShown"
-      [disabled]="!hasRecentResults()"
-      (click)="showRecents()"
-    ></sympl-secondary-button>
-    <sympl-primary-button
-      icon="si-x"
-      type="button"
-      text="Close Recent"
-      class="m-1 text-nowrap"
-      [hidden]="!isRecentShown"
-      (click)="closeRecents()"
-    ></sympl-primary-button>
-    <sympl-secondary-button
-      icon="si-trash-2"
-      type="button"
-      text="Clear Recent"
-      class="m-1 text-nowrap"
-      [hidden]="!isRecentShown"
-      (click)="clearRecents()"
-    ></sympl-secondary-button>
-  </div>
-</div>
-
-<hr class="mr-3 ms-3 mt-0 mb-0" />
-
-<!-- Search Control Line -->
-
-<div id="patientForm" *ngIf="!toggleFormsFlag && !enteringPatientOID">
-  <form #searchForm="ngForm" (keyup)="searchOnEnter($event)">
-    <div class="row me-2 ms-2 mt-2">
-      <div class="col p-1 align-self-end" [hidden]="!isNameShown()">
-        <div class="ControlLabel">
-          Patient Last Name
-          <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
-            <i
-              class="si-info-outline si-sm p-1"
-              tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
-              triggers="click hover"
-              placement="auto"
-              container="body"
-            ></i>
-          </span>
-        </div>
-        <div class="helperLabel" [hidden]="!this.isContainsNameSearch()">Begins With</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-text
-            #lastnamecontrol
-            [(ngModel)]="lastname"
-            name="lastname"
-            [disabled]="isIdSearch() || isEventNumberSearch()"
-            (change)="clearDOB()"
-            (cleared)="clearDOB()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="onPatientLastNameBlur()"
-          ></cm-text>
-        </div>
-      </div>
-      <div class="col p-1 align-self-end" [hidden]="!isNameShown()">
-        <div class="ControlLabel">First Name</div>
-        <div class="helperLabel" [hidden]="!this.isContainsNameSearch()">Begins With</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-text
-            [(ngModel)]="firstname"
-            name="firstname"
-            [disabled]="isIdSearch() || isEventNumberSearch()"
-            (change)="clearDOB()"
-            (cleared)="clearDOB()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="onPatientFirstNameBlur()"
-          ></cm-text>
-        </div>
-      </div>
-
-      <div class="col p-1 align-self-end" [hidden]="!isDOBShown()">
-        <div class="ControlLabel">DOB</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-date
-            [(ngModel)]="dob"
-            name="dob"
-            [currentDateError]="dobDateErrorText"
-            [disabled]="!isDOBEnabled() || !isNameSearchValid()"
-            (changed)="dobDateValidationError()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-            appDateSyntaxValidator
-          ></cm-date>
-        </div>
-      </div>
-
-      <div class="col p-1 align-self-end" [hidden]="!isIDShown() || isDOBShown()">
-        <div class="ControlLabel">ID Type</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-dictionary
-            dictionary="PatLookupIDType"
-            [(ngModel)]="idtype"
-            name="idtype"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-            [disabled]="isEventNumberSearch() || isNameSearchValid()"
-            fieldLabelText="ID Type"
-          ></cm-dictionary>
-        </div>
-      </div>
-
-      <div class="col p-1 align-self-end" [hidden]="!this.isContainsNameSearch()">
-        <div class="ControlLabel">Patient Last Name</div>
-        <div class="helperLabel">Contains</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-text
-            [(ngModel)]="lastnamecontains"
-            name="lastnamecontains"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-            (change)="clearDOB()"
-            (cleared)="clearDOB()"
-          ></cm-text>
-        </div>
-      </div>
-
-      <div class="col p-1 align-self-end" [hidden]="!this.isIDShown()">
-        <div class="ControlLabel">ID Number</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-text
-            [(ngModel)]="idnumber"
-            name="idnumber"
-            [disabled]="isEventNumberSearch() || isNameSearchValid()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-          ></cm-text>
-        </div>
-      </div>
-
-      <div class="col p-1 align-self-end" [hidden]="!isContainsNameSearch()">
-        <div class="ControlLabel">First Name</div>
-        <div class="helperLabel">Contains</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-text
-            [(ngModel)]="firstnamecontains"
-            name="firstnamecontains"
-            (change)="clearDOB()"
-            (cleared)="clearDOB()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-          ></cm-text>
-        </div>
-      </div>
-      <div class="col p-1 align-self-end" [hidden]="!isFacilityShown()">
-        <div class="ControlLabel">Facility</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-dictionary
-            dictionary="Facilities"
-            filter="FacilitiesForUser"
-            [filterParameter]="this.functionDefn?.FunctionType === 'I' ? 'I' : ''"
-            [(ngModel)]="facility"
-            name="facility"
-            [disabled]="isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-            fieldLabelText="Facility"
-            [detachFromBody]="true"
-          ></cm-dictionary>
-        </div>
-      </div>
-      <div class="col p-1 align-self-end" [hidden]="!isEventNumberShown()">
-        <div class="ControlLabel">{{ this.getLabel() }}</div>
-        <div class="form-icon-wrapper mt-2">
-          <cm-text
-            [(ngModel)]="eventnumber"
-            name="eventnumber"
-            [disabled]="!isEventNumberEnabled()"
-            (keyup)="closeValidationToast($event)"
-            (onblur)="closeValidationToast()"
-          ></cm-text>
-        </div>
-      </div>
-    </div>
-  </form>
-  <div *ngIf="this.dobDateErrorText !== ''" class="row">
-    <div class="col-5">&nbsp;</div>
-    <div class="col text-invalid ps-0">{{ dobDateErrorText }}</div>
-  </div>
-  <div class="row me-2 ms-2 mt-2">
-    <div class="col p-1 pt-1 ms-2">
-      <label class="" [hidden]="!isEntriesWithDataOnlyShown()">
-        <input
-          class="form-check-input"
-          type="checkbox"
-          name="chkDataOnly"
-          id="chkDataOnly"
-          [(ngModel)]="existingdataonly"
-          ng-true-value="true"
-          ng-false-value="false"
-          (keyup)="closeValidationToast($event)"
-          (onblur)="closeValidationToast()"
-        />
-        <span class="checkboxlabel ps-2 pt-1">Entries with Data Only</span>
-      </label>
-    </div>
-    <!-- having some issues with right align so playing some interesting margin games.. -->
-    <div class="col-auto p-1 pt-0 more-div">
-      <sympl-primary-button
-        type="button"
-        text="Search"
-        class="text-nowrap px-2 float-end"
-        [disabled]="!isIdSearch() && !isNameSearchValid() && !this.isEventNumberSearch()"
-        (click)="patientSearch()"
-      ></sympl-primary-button>
-      <sympl-secondary-button
-        type="button"
-        text="More..."
-        class="text-nowrap float-end"
-        [hidden]="!isMoreShown()"
-        (click)="doMore()"
-      ></sympl-secondary-button>
-      <sympl-secondary-button
-        type="button"
-        text="Reset Search"
-        class="text-nowrap float-end"
-        [hidden]="!isResetSearchShown()"
-        (click)="resetSearch()"
-      ></sympl-secondary-button>
-    </div>
-  </div>
-</div>
-<!-- End of Search Components -->
-<div *ngIf="enteringPatientOID && currentPatient" class="row m-1 ms-2 mt-3 min-h-15-px">
-  <span class="text-conduentblue fw-bold"
-    >Select An Encounter for {{ currentPatient?.Info?.Name.replace(',', ', ') }} - DOB
-    {{ currentPatient?.Info?.DOB }}</span
-  >
-</div>
-<!-- Non Patient Form -->
-<div
-  id="nonPatientForm"
-  class="row mt-4 non-patient-container"
-  *ngIf="toggleFormsFlag && !enteringPatientOID; else ptForm"
->
-  <div class="row col-lg-9 col-sm-10" *ngIf="allowExistingNPLookup">
-    <div class="ml-4 col-4 pe-0">
-      <label class="radiohidedefault" for="existingNPType">
-        <input
-          class="radio-input"
-          type="radio"
-          name="nonpatientType"
-          id="existingNPType"
-          value="existingNP"
-          label="Existing Non-Patient"
-          [(ngModel)]="nonpatientType"
-        />
-        <div></div>
-        <span class="radiobuttonlabel">Existing Non-Patient</span>
-      </label>
-    </div>
-    <div class="col-5 form-icon-wrapper pad-form">
-      <cm-dictionary
-        [(ngModel)]="existingNPName"
-        id="existingNPName"
-        name="existingNPName"
-        [dictionary]="nonPatientDictionary"
-        [functionCode]="cmFunction.FunctionCode"
-        (focusin)="handleExistingNonpatient()"
-        (ngModelChange)="clearNonPt()"
-        (blurred)="clearNonPt()"
-        fieldLabelText="Existing Non-Patient"
-      ></cm-dictionary>
-    </div>
-  </div>
-  <div class="row col-lg-9 col-sm-10 mt-2" *ngIf="showNewNonPatientEntry">
-    <div class="ml-4 col-4">
-      <label class="radiohidedefault line-h-5-px" for="newNPType">
-        <input
-          class="radio-input"
-          type="radio"
-          name="nonpatientType"
-          id="newNPType"
-          value="newNP"
-          label="New Non-Patient"
-          [(ngModel)]="nonpatientType"
-        />
-        <div></div>
-        <span class="radiobuttonlabel">New Non-Patient</span>
-      </label>
-    </div>
-    <div class="col-5 pad-form form-icon-wrapper">
-      <cm-text
-        maxlength="50"
-        name="newPatientName"
-        [(ngModel)]="newPatientName"
-        placeholder=""
-        (focusin)="handleNewnonpatient()"
-        (changed)="clearNonPt()"
-      ></cm-text>
-    </div>
-  </div>
-</div>
-<ng-template #ptForm>
-  <!-- Patient Table -->
-  <div
-    id="patientlookupDataList"
-    class="modal-body"
-    (window:resize)="lookupTabScrollHeight()"
-    [style.minHeight.px]="paginationTableHeight + 10"
-    [style.maxHeight]="maxscrollableBodyHeight"
-  >
-    <div class="row mt-0 me-2 ms-2 mb-0 p-1" [hidden]="isRecentShown || enteringPatientOID">
-      <div class="m-auto text-center" [ngClass]="getSearchStatusClass()" [hidden]="results.Patients || toggleFormsFlag">
-        {{ searchStatusMessage }}
-        <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()" class="mt-5">
-          <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
-          <button class="btn AddPatientLink" (click)="openPatientRegistration(true)">Add Patient...</button>
-        </div>
-      </div>
-      <sympl-icon-button
-        icon="si-plus"
-        size="sm"
-        text="Add Patient"
-        class="addPatientBtn"
-        [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
-        (click)="openPatientRegistration(true)"
-      ></sympl-icon-button>
-      <p-table
-        [hidden]="!results.Patients || enteringPatientOID"
-        [value]="results.Patients"
-        [scrollable]="true"
-        [scrollHeight]="this.paginationTableHeight + 'px'"
-        [resizableColumns]="true"
-        [columns]="results.PatientColumnHeaders"
-        [(selection)]="selectedPatient"
-        (onRowSelect)="setCurrentPatient($event)"
-        (onRowUnselect)="resetSelectedPatient()"
-        dataKey="ID"
-        selectionMode="single"
-        (window:resize)="lookupTabScrollHeight()"
-        #patientsTable
-      >
-        <ng-template pTemplate="header" let-columns>
-          <tr class="patient-table-header-row">
-            <th *ngFor="let col of results.PatientColumnHeaders" class="patient-table-header" pResizableColumn>
-              {{ col }}
-            </th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-patient let-columns>
-          <tr [pSelectableRow]="patient">
-            <td [ngClass]="'d-flex'">
-              <span class="d-block w-10-px"
-                ><span class="dot" [hidden]="!patient.Encounters || this.blockEncDisForPat"></span
-              ></span>
-              <span
-                [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
-                [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                class="patient-table-data__patient-name"
-                >{{ fieldMarkupText(patient.Name).replace(',', ', ') }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                [ngClass]="patient.BirthDate === '<Blocked>' ? 'private' : ''"
-                [tooltip]="patient.BirthDate === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(patient.BirthDate) }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                [ngClass]="patient.IDNumber1 === '<Blocked>' ? 'private' : ''"
-                [tooltip]="patient.IDNumber1 === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(patient.IDNumber1) }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                [ngClass]="patient.IDNumber2 === '<Blocked>' ? 'private' : ''"
-                [tooltip]="patient.IDNumber2 === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(patient.IDNumber2) }}</span
-              >
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
-
-    <!-- pagination -->
+  </header>
+  <main class="patientlookupMainContent">
     <div
-      class="min-h-23-px"
-      [ngClass]="{ 'mt-1': isContainsNameSearch() }"
-      [hidden]="isRecentShown || enteringPatientOID"
+      class="patientlookupRadio-ChipSelection"
+      [ngClass]="{ 'justify-content-center': !showAddToPatientTypeButtons }"
+      *ngIf="!enteringPatientOID"
     >
-      <!-- this div is needed to make sure the space is still honored when no search results are done.-->
-      <div class="row flex-row-reverse paging-bar-sm mx-3" [hidden]="!results.NextExists && !results.PreviousExists">
-        <div class="col-md-3 me-3 w-fit-content">
-          <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
-            <button
-              type="button"
-              class="btn paging-button"
-              [disabled]="!results.PreviousExists"
-              (click)="loadPreviousPatient()"
-            >
-              <i class="si-chevron-left si-sm pt-1 me-2"></i>Previous
-            </button>
-            <button
-              type="button"
-              class="btn paging-button"
-              [disabled]="!results.NextExists"
-              (click)="loadNextPatient()"
-            >
-              Next <i class="si-chevron-right si-sm pt-1 ms-2"></i>
-            </button>
+      <div class="patient-nonPatientradioSelection" *ngIf="showAddToPatientTypeButtons">
+        <span class="addtoText">Add to</span>
+        <label class="patientRadioselection" for="typePatient">
+          <input
+            class="radio-input"
+            type="radio"
+            name="formtype"
+            id="typePatient"
+            value="Patient"
+            (change)="toggleForms()"
+            [(ngModel)]="formtype"
+          />
+          <span class="radioControllabel">Patient</span>
+        </label>
+        <label class="NonpatientRadioselection" for="typeNonPatient">
+          <input
+            class="radio-input"
+            type="radio"
+            name="formtype"
+            id="typeNonPatient"
+            value="Non-Patient"
+            (change)="toggleForms()"
+            [(ngModel)]="formtype"
+          />
+          <span class="radioControllabel">Non-Patient</span>
+        </label>
+      </div>
+      <div class="patientlookupChipbtnSlection" *ngIf="!toggleFormsFlag">
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Current patient"
+          icon=""
+          [disabled]="!currentPatient"
+          (click)="selectCurrentPatient(false)"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Current encounter"
+          icon=""
+          [disabled]="!hasCurrentEncounter()"
+          [hidden]="!showButtonCurrentEncounter"
+          (click)="selectCurrentPatient(true)"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Recent patients"
+          icon=""
+          [disabled]="!hasRecentResults()"
+          [hidden]="isRecentShown"
+          (click)="showRecents()"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Close Recent"
+          icon="si-x"
+          [hidden]="!isRecentShown"
+          (click)="closeRecents()"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          size="sm"
+          type="button"
+          text="Clear Recent"
+          icon="si-trash-2"
+          [hidden]="!isRecentShown"
+          (click)="clearRecents()"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    <div class="symplr-separator">
+      <sympl-separator type="horizontal"></sympl-separator>
+    </div>
+    <div class="patientFilterForm" *ngIf="!toggleFormsFlag && !enteringPatientOID">
+      <form #searchForm="ngForm" class="patientFormFilter" (keyup)="searchOnEnter($event)">
+        <div class="sympl-grid">
+          <div class="patientLastName sympl-col" [hidden]="!isNameShown()">
+            <div class="ControlLabel">
+              <p class="labelwithinfo">
+                Patient last name
+                <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
+                  <i
+                    class="si-info-outline si-sm"
+                    tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
+                    triggers="click hover"
+                    placement="auto"
+                    container="body"
+                  ></i>
+                </span>
+              </p>
+              <p class="helperLabel" [hidden]="!this.isContainsNameSearch()">Begins with</p>
+            </div>
+            <div class="form-icon-wrapper">
+              <cm-text
+                #lastnamecontrol
+                [(ngModel)]="lastname"
+                name="lastname"
+                [disabled]="isIdSearch() || isEventNumberSearch()"
+                (change)="clearDOB()"
+                (cleared)="clearDOB()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="onPatientLastNameBlur()"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="patientFirstname sympl-col" [hidden]="!isNameShown()">
+            <div class="ControlLabel">
+              <p>First name</p>
+              <p class="helperLabel" [hidden]="!this.isContainsNameSearch()">Begins with</p>
+            </div>
+
+            <div class="form-icon-wrapper">
+              <cm-text
+                [(ngModel)]="firstname"
+                name="firstname"
+                [disabled]="isIdSearch() || isEventNumberSearch()"
+                (change)="clearDOB()"
+                (cleared)="clearDOB()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="onPatientFirstNameBlur()"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="patientDOB sympl-col" [hidden]="!isDOBShown()">
+            <div class="ControlLabel">DOB</div>
+            <div class="form-icon-wrapper">
+              <cm-date
+                [(ngModel)]="dob"
+                name="dob"
+                [currentDateError]="dobDateErrorText"
+                [disabled]="!isDOBEnabled() || !isNameSearchValid()"
+                (changed)="dobDateValidationError()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+                appDateSyntaxValidator
+              ></cm-date>
+              <div *ngIf="this.dobDateErrorText !== ''" class="text-invalid">{{ dobDateErrorText }}</div>
+            </div>
+          </div>
+          <div class="patientIDType sympl-col" [hidden]="!isIDShown() || isDOBShown()">
+            <div class="ControlLabel">ID type</div>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                dictionary="PatLookupIDType"
+                [(ngModel)]="idtype"
+                name="idtype"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+                [disabled]="isEventNumberSearch() || isNameSearchValid()"
+                fieldLabelText="ID Type"
+              ></cm-dictionary>
+            </div>
+          </div>
+          <div class="patientLastNameContains sympl-col" [hidden]="!this.isContainsNameSearch()">
+            <div class="ControlLabel">
+              <p>Patient last name</p>
+              <p class="helperLabel">Contains</p>
+            </div>
+            <div class="form-icon-wrapper">
+              <cm-text
+                [(ngModel)]="lastnamecontains"
+                name="lastnamecontains"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+                (change)="clearDOB()"
+                (cleared)="clearDOB()"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="patientIDNumber sympl-col" [hidden]="!this.isIDShown()">
+            <div class="ControlLabel">ID number</div>
+            <div class="form-icon-wrapper">
+              <cm-text
+                [(ngModel)]="idnumber"
+                name="idnumber"
+                [disabled]="isEventNumberSearch() || isNameSearchValid()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+              ></cm-text>
+            </div>
+          </div>
+          <div class="patientFirstNameContains sympl-col" [hidden]="!isContainsNameSearch()">
+            <div class="ControlLabel">
+              <p>First name</p>
+              <p class="helperLabel">Contains</p>
+            </div>
+            <div class="form-icon-wrapper">
+              <cm-text
+                [(ngModel)]="firstnamecontains"
+                name="firstnamecontains"
+                (change)="clearDOB()"
+                (cleared)="clearDOB()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+              ></cm-text>
+            </div>
+          </div>
+          <div
+            class="patientFacility sympl-col"
+            [hidden]="!isFacilityShown()"
+            [ngStyle]="{
+              'padding-top': isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() ? '25px' : null
+            }"
+          >
+            <div class="ControlLabel">Facility</div>
+            <div class="form-icon-wrapper">
+              <cm-dictionary
+                dictionary="Facilities"
+                filter="FacilitiesForUser"
+                [filterParameter]="this.functionDefn?.FunctionType === 'I' ? 'I' : ''"
+                [(ngModel)]="facility"
+                name="facility"
+                [disabled]="isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+                fieldLabelText="Facility"
+                [detachFromBody]="true"
+              ></cm-dictionary>
+            </div>
+          </div>
+          <div class="patientEventNumber sympl-col" [hidden]="!isEventNumberShown()">
+            <div class="ControlLabel">{{ this.getLabel() }}</div>
+            <div class="form-icon-wrapper">
+              <cm-text
+                [(ngModel)]="eventnumber"
+                name="eventnumber"
+                [disabled]="!isEventNumberEnabled()"
+                (keyup)="closeValidationToast($event)"
+                (onblur)="closeValidationToast()"
+              ></cm-text>
+            </div>
           </div>
         </div>
+      </form>
+      <div class="patientdataFilteractionBtns" [ngStyle]="{ 'padding-top': dobDateErrorText === '' ? '16px' : null }">
+        <div class="checkfilter">
+          <label class="checkboxControl" [hidden]="!isEntriesWithDataOnlyShown()">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              name="chkDataOnly"
+              id="chkDataOnly"
+              [(ngModel)]="existingdataonly"
+              ng-true-value="true"
+              ng-false-value="false"
+              (keyup)="closeValidationToast($event)"
+              (onblur)="closeValidationToast()"
+            />
+            <span class="checkboxlabel">Entries with Data Only</span>
+          </label>
+        </div>
+        <div class="searchBtns-moreBtns">
+          <sympl-tertiary-button
+            size="sm"
+            type="button"
+            text="More..."
+            icon=""
+            [hidden]="!isMoreShown()"
+            (click)="doMore()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            size="sm"
+            type="button"
+            text="Reset search"
+            icon=""
+            [hidden]="!isResetSearchShown()"
+            (click)="resetSearch()"
+          ></sympl-tertiary-button>
+          <sympl-secondary-button
+            class="patientSearchbtn"
+            size="sm"
+            type="button"
+            text="Search"
+            icon=""
+            [disabled]="!isIdSearch() && !isNameSearchValid() && !this.isEventNumberSearch()"
+            (click)="patientSearch()"
+          ></sympl-secondary-button>
+        </div>
       </div>
     </div>
-
-    <!-- Encounter Label -->
-    <div
-      *ngIf="!this.blockEncDisForPat"
-      class="row mt-3 min-h-15-px EncLabel"
-      style="align-items: end"
-      [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
-    >
-      <div class="row">
-        <div class="col-6">
-          <p class="pl-2" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
-            {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
-            {{ selectedPatient?.Name.replace(',', ', ') }}
-          </p>
+    <p *ngIf="enteringPatientOID && currentPatient">
+      <span class="happy-text text-center"
+        >Select An Encounter for {{ currentPatient?.Info?.Name.replace(',', ', ') }} - DOB
+        {{ currentPatient?.Info?.DOB }}</span
+      >
+    </p>
+    <div class="NonpatientFilterForm" *ngIf="toggleFormsFlag && !enteringPatientOID; else ptForm">
+      <div class="existingNonPatient" *ngIf="allowExistingNPLookup">
+        <div class="nonpatientControl">
+          <label class="nonpatientControlLabel" for="existingNPType">
+            <input
+              class="radio-input"
+              type="radio"
+              name="nonpatientType"
+              id="existingNPType"
+              value="existingNP"
+              label="Existing Non-Patient"
+              [(ngModel)]="nonpatientType"
+            />
+            <span class="radiolabel">Existing Non-Patient</span>
+          </label>
         </div>
-        <div class="col-6 addPatientBtn">
+        <div class="form-icon-wrapper nonpatientfield">
+          <cm-dictionary
+            [(ngModel)]="existingNPName"
+            id="existingNPName"
+            name="existingNPName"
+            [dictionary]="nonPatientDictionary"
+            [functionCode]="cmFunction.FunctionCode"
+            (focusin)="handleExistingNonpatient()"
+            (ngModelChange)="clearNonPt()"
+            (blurred)="clearNonPt()"
+            fieldLabelText="Existing Non-Patient"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="newNonPatient" *ngIf="showNewNonPatientEntry">
+        <div class="nonpatientControl">
+          <label class="nonpatientControlLabel" for="newNPType">
+            <input
+              class="radio-input"
+              type="radio"
+              name="nonpatientType"
+              id="newNPType"
+              value="newNP"
+              label="New Non-Patient"
+              [(ngModel)]="nonpatientType"
+            />
+            <span class="radiolabel">New Non-Patient</span>
+          </label>
+        </div>
+        <div class="form-icon-wrapper nonpatientfield">
+          <cm-text
+            maxlength="50"
+            name="newPatientName"
+            [(ngModel)]="newPatientName"
+            placeholder=""
+            (focusin)="handleNewnonpatient()"
+            (changed)="clearNonPt()"
+          ></cm-text>
+        </div>
+      </div>
+    </div>
+    <ng-template #ptForm>
+      <div
+        class="TableList"
+        [ngClass]="{
+          maxContentHeight: !focusDefn,
+          maxContentHeightFocusDef: focusDefn,
+          maxContentHeightdataSearch: !focusDefn && isContainsNameSearch(),
+          maxContentFocusDefdataSearch: focusDefn && isContainsNameSearch(),
+          maxContentHeightdataSearchIPADAIR: !isRecentShown && isContainsNameSearch() && !focusDefn
+        }"
+      >
+        <!-- recent patient list table -->
+        <div class="recentPatientList" *ngIf="isRecentShown">
+          <div class="m-auto unhappy-text font-italic" [hidden]="recentresults.RecentPatients">
+            No recent patients found.
+          </div>
+          <p-table
+            [id]="'recentPatienTable'"
+            [hidden]="!recentresults.RecentPatients"
+            [value]="recentresults.RecentPatients"
+            [scrollable]="true"
+            [scrollHeight]="'flex'"
+            [resizableColumns]="true"
+            [columns]="recentresults.PatientColumnHeaders"
+            [(selection)]="selectedRecent"
+            (onRowSelect)="selectRecentPatient($event)"
+            dataKey="ID"
+            selectionMode="single"
+            #recentTable
+          >
+            <ng-template pTemplate="header" let-columns>
+              <tr class="patient-table-row-fix-size">
+                <th
+                  *ngFor="let col of recentresults.PatientColumnHeaders; trackBy: identify"
+                  pResizableColumn
+                  [ngClass]="''"
+                >
+                  {{ col }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-recentpatient let-columns>
+              <tr [pSelectableRow]="recentpatient">
+                <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'">
+                  <span
+                    [ngClass]="recentpatient.Name === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="recentpatient.Name === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(recentpatient.Name).replace(',', ', ') }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    container="body"
+                    [adaptivePosition]="false"
+                    [tooltip]="recentpatient.Demo.indexOf('<Blocked>') >= 0 ? 'Private' : ''"
+                    [innerHTML]="translateDemo(recentpatient.Demo)"
+                  ></span>
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    [ngClass]="recentpatient.SDate === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="recentpatient.SDate === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(recentpatient.SDate) }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    [ngClass]="recentpatient.Facility === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="recentpatient.Facility === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(recentpatient.Facility) }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    [ngClass]="recentpatient.AccNo === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="recentpatient.AccNo === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(recentpatient.AccNo) }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data patient-table-data-fix-size-location'">
+                  <span
+                    [ngClass]="recentpatient.Location === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="recentpatient.Location === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(recentpatient.Location) }}</span
+                  >
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+        <!-- patient list table -->
+        <div class="patientList" [hidden]="isRecentShown || enteringPatientOID">
+          <div class="patientmsg" [hidden]="results.Patients || toggleFormsFlag">
+            <p [ngClass]="getSearchStatusClass()">{{ searchStatusMessage }}</p>
+            <div *ngIf="searchStatusMessage === 'No results found.' && newPatientButtonEnabled()">
+              <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
+              <sympl-tertiary-button
+                size="sm"
+                type="button"
+                text="Add patient..."
+                icon=""
+                (click)="openPatientRegistration(true)"
+              ></sympl-tertiary-button>
+            </div>
+          </div>
           <sympl-icon-button
             icon="si-plus"
             size="sm"
-            text="Add Encounter"
-            [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
-            (click)="openNewEncounter()"
-            [disabled]="opening"
+            text="Add Patient"
+            class="addPatientBtn"
+            [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
+            (click)="openPatientRegistration(true)"
           ></sympl-icon-button>
+          <p-table
+            [id]="'PatientTable'"
+            [hidden]="!results.Patients || enteringPatientOID"
+            [value]="results.Patients"
+            [scrollable]="true"
+            [scrollHeight]="'flex'"
+            [resizableColumns]="true"
+            [columns]="results.PatientColumnHeaders"
+            [(selection)]="selectedPatient"
+            (onRowSelect)="setCurrentPatient($event)"
+            (onRowUnselect)="resetSelectedPatient()"
+            dataKey="ID"
+            selectionMode="single"
+            (window:resize)="lookupTabScrollHeight()"
+            #patientsTable
+          >
+            <ng-template pTemplate="header" let-columns>
+              <tr class="patient-table-header-row">
+                <th
+                  *ngFor="let col of results.PatientColumnHeaders; trackBy: identify"
+                  class="patient-table-header"
+                  pResizableColumn
+                >
+                  {{ col }}
+                </th>
+              </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-patient let-columns>
+              <tr [pSelectableRow]="patient">
+                <td [ngClass]="'d-flex align-items-center'">
+                  <span class="dot" [hidden]="!patient.Encounters || this.blockEncDisForPat"></span>
+                  <span
+                    [ngClass]="patient.Name === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="patient.Name === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    class="patient-table-data__patient-name"
+                    >{{ fieldMarkupText(patient.Name).replace(',', ', ') }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    [ngClass]="patient.BirthDate === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="patient.BirthDate === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(patient.BirthDate) }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    [ngClass]="patient.IDNumber1 === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="patient.IDNumber1 === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(patient.IDNumber1) }}</span
+                  >
+                </td>
+                <td [ngClass]="'patient-table-data'">
+                  <span
+                    [ngClass]="patient.IDNumber2 === '<Blocked>' ? 'private' : ''"
+                    [tooltip]="patient.IDNumber2 === '<Blocked>' ? 'Private' : ''"
+                    container="body"
+                    [adaptivePosition]="false"
+                    >{{ fieldMarkupText(patient.IDNumber2) }}</span
+                  >
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </div>
-      </div>
-    </div>
-    <!-- Encounter Table -->
-    <div class="row mx-2 mt-1 mb-2" [style.Height.px]="encounterTableHeight + 10" [hidden]="isRecentShown">
-      <div
-        class="m-auto happy-text w-fit-content"
-        [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
-      >
-        Select a Patient to View Encounter Data
-      </div>
-      <div
-        class="m-auto unhappy-text text-center"
-        [style.Height.px]="encounterTableHeight + 10"
-        [hidden]="isNoEncountersMessageShown"
-      >
-        <div *ngIf="isEncounterLoaded" class="m-auto unhappy-text text-center" [ngClass]="getSearchStatusClass()">
-          Data loading, please wait...
+        <!-- pagination for patient list table -->
+        <div [hidden]="isRecentShown || enteringPatientOID">
+          <div class="pagination" [hidden]="!results.NextExists && !results.PreviousExists">
+            <sympl-tertiary-button
+              size="sm"
+              type="button"
+              icon="si-chevron-left"
+              text="Previous"
+              [disabled]="!results.PreviousExists"
+              (click)="loadPreviousPatient()"
+            ></sympl-tertiary-button>
+            <sympl-tertiary-button
+              class="patientlookuplistnextpaginationbtn"
+              size="sm"
+              type="button"
+              text="Next"
+              icon="si-chevron-right"
+              [disabled]="!results.NextExists"
+              (click)="loadNextPatient()"
+            ></sympl-tertiary-button>
+          </div>
         </div>
-        <div *ngIf="!isEncounterLoaded" class="m-auto unhappy-text text-center">No Encounters to show</div>
-        <div *ngIf="newEncounterButtonEnabled()" class="add-encounter-block">
-          <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
-          <button class="btn AddEncLink" (click)="openNewEncounter()">Add Encounter...</button>
-        </div>
-      </div>
-
-      <p-table
-        [hidden]="!hasCurrentEncounters || this.blockEncDisForPat"
-        [value]="currentEncounters"
-        [scrollable]="true"
-        [scrollHeight]="encounterTableHeight + 'px'"
-        [resizableColumns]="true"
-        [columns]="results.EncounterColumnHeaders"
-        [(selection)]="selectedEncounter"
-        [class]="'encounter-table px-0'"
-        dataKey="OID"
-        [selectionMode]="getEncounterSelectionMode()"
-        (window:resize)="lookupTabScrollHeight()"
-        #encountersTable
-      >
-        <ng-template pTemplate="header" let-columns>
-          <tr class="encounter-table-header-row">
-            <th
-              *ngFor="let col of results.EncounterColumnHeaders"
-              class="p-1"
-              pResizableColumn
-              [ngClass]="'encounter-table-header'"
+        <!-- Encounter list for selected patient -->
+        <div class="patientEncounterList">
+          <div
+            class="encounterCountOfPatient"
+            *ngIf="!this.blockEncDisForPat"
+            [hidden]="isRecentShown || !hasCurrentEncounters || this.blockEncDisForPat"
+          >
+            <p class="EncLabel" [hidden]="!hasCurrentEncounters || this.blockEncDisForPat">
+              {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
+              {{ selectedPatient?.Name.replace(',', ', ') }}
+            </p>
+            <sympl-icon-button
+              icon="si-plus"
+              size="sm"
+              text="Add Encounter"
+              [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
+              (click)="openNewEncounter()"
+              [disabled]="opening"
+            ></sympl-icon-button>
+          </div>
+          <div class="encountertableList" [hidden]="isRecentShown">
+            <p
+              class="encountermsg happy-text"
+              [hidden]="!results.Patients || selectedPatient || this.blockEncDisForPat"
             >
-              {{ col }}
-            </th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-encounter let-columns>
-          <tr [pSelectableRow]="encounter" [ngClass]="{ disabledrow: !isEncounterSelectionEnabled }">
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.StartDate === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.StartDate) }}</span
-              >
-            </td>
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.EncounterType === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.EncounterType === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.EncounterType) }}</span
-              >
-            </td>
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.FacilityName === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.FacilityName === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.FacilityName) }}</span
-              >
-            </td>
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.Diagnosis === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.Diagnosis === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.Diagnosis) }}</span
-              >
-            </td>
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.AdmittingPhys === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.AdmittingPhys === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.AdmittingPhys) }}</span
-              >
-            </td>
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.AttendingPhys === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.AttendingPhys === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.AttendingPhys) }}</span
-              >
-            </td>
-            <td [ngClass]="'encounter-table-data'">
-              <span
-                [ngClass]="encounter.EndDate === '<Blocked>' ? 'private' : ''"
-                [tooltip]="encounter.EndDate === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(encounter.EndDate) }}</span
-              >
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </div>
-
-    <!-- Recent Table -->
-    <div class="row mb-1" [style.Height.px]="recentTableHeight + 10" *ngIf="isRecentShown">
-      <div class="m-auto unhappy-text font-italic" [hidden]="recentresults.RecentPatients">
-        No recent patients found.
-      </div>
-
-      <p-table
-        [hidden]="!recentresults.RecentPatients"
-        [value]="recentresults.RecentPatients"
-        [scrollable]="true"
-        [scrollHeight]="recentTableHeight + 'px'"
-        [resizableColumns]="true"
-        [columns]="recentresults.PatientColumnHeaders"
-        [(selection)]="selectedRecent"
-        (onRowSelect)="selectRecentPatient($event)"
-        dataKey="ID"
-        selectionMode="single"
-        #recentTable
-      >
-        <ng-template pTemplate="header" let-columns>
-          <tr class="patient-table-header-row patient-table-row-fix-size">
-            <th
-              *ngFor="let col of recentresults.PatientColumnHeaders"
-              pResizableColumn
-              [ngClass]="'patient-table-header'"
+              Select a Patient to View Encounter Data
+            </p>
+            <div class="encountermsg" [hidden]="isNoEncountersMessageShown">
+              <p *ngIf="isEncounterLoaded" class="unhappy-text" [ngClass]="getSearchStatusClass()">
+                Data loading, please wait...
+              </p>
+              <p *ngIf="!isEncounterLoaded" class="unhappy-text">No Encounters to show</p>
+              <div *ngIf="newEncounterButtonEnabled()">
+                <p class="notFoundyouarelooking">Didn't find what you were looking for?</p>
+                <sympl-tertiary-button
+                  size="sm"
+                  type="button"
+                  text="Add Encounter..."
+                  icon=""
+                  (click)="openNewEncounter()"
+                ></sympl-tertiary-button>
+              </div>
+            </div>
+            <p-table
+              [id]="'EncounterTable'"
+              [hidden]="!hasCurrentEncounters || this.blockEncDisForPat"
+              [value]="currentEncounters"
+              [scrollable]="true"
+              [scrollHeight]="twoTablesListMaxHeight"
+              [resizableColumns]="true"
+              [columns]="results.EncounterColumnHeaders"
+              [(selection)]="selectedEncounter"
+              [class]="'encounter-table px-0'"
+              [ngClass]="{ 'bg-gray': getEncounterSelectionMode() === '' }"
+              dataKey="OID"
+              [selectionMode]="getEncounterSelectionMode()"
+              (window:resize)="lookupTabScrollHeight()"
+              #encountersTable
             >
-              {{ col }}
-            </th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-recentpatient let-columns>
-          <tr [pSelectableRow]="recentpatient">
-            <td [ngClass]="'patient-table-data patient-table-data-fix-size-name'">
-              <span
-                [ngClass]="recentpatient.Name === '<Blocked>' ? 'private' : ''"
-                [tooltip]="recentpatient.Name === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(recentpatient.Name).replace(',', ', ') }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                container="body"
-                [adaptivePosition]="false"
-                [tooltip]="recentpatient.Demo.indexOf('<Blocked>') >= 0 ? 'Private' : ''"
-                [innerHTML]="translateDemo(recentpatient.Demo)"
-              ></span>
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                [ngClass]="recentpatient.SDate === '<Blocked>' ? 'private' : ''"
-                [tooltip]="recentpatient.SDate === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(recentpatient.SDate) }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                [ngClass]="recentpatient.Facility === '<Blocked>' ? 'private' : ''"
-                [tooltip]="recentpatient.Facility === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(recentpatient.Facility) }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data'">
-              <span
-                [ngClass]="recentpatient.AccNo === '<Blocked>' ? 'private' : ''"
-                [tooltip]="recentpatient.AccNo === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(recentpatient.AccNo) }}</span
-              >
-            </td>
-            <td [ngClass]="'patient-table-data patient-table-data-fix-size-location'">
-              <span
-                [ngClass]="recentpatient.Location === '<Blocked>' ? 'private' : ''"
-                [tooltip]="recentpatient.Location === '<Blocked>' ? 'Private' : ''"
-                container="body"
-                [adaptivePosition]="false"
-                >{{ fieldMarkupText(recentpatient.Location) }}</span
-              >
-            </td>
-          </tr>
-        </ng-template>
-      </p-table>
+              <ng-template pTemplate="header" let-columns>
+                <tr class="">
+                  <th
+                    *ngFor="let col of results.EncounterColumnHeaders; trackBy: identify"
+                    pResizableColumn
+                    [ngClass]="''"
+                  >
+                    {{ col }}
+                  </th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-encounter let-columns>
+                <tr [pSelectableRow]="encounter" [ngStyle]="{ 'background-color': getDisabledEncounterStyle() }">
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.StartDate === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.StartDate) }}</span
+                    >
+                  </td>
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.EncounterType === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.EncounterType === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.EncounterType) }}</span
+                    >
+                  </td>
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.FacilityName === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.FacilityName === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.FacilityName) }}</span
+                    >
+                  </td>
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.Diagnosis === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.Diagnosis === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.Diagnosis) }}</span
+                    >
+                  </td>
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.AdmittingPhys === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.AdmittingPhys === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.AdmittingPhys) }}</span
+                    >
+                  </td>
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.AttendingPhys === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.AttendingPhys === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.AttendingPhys) }}</span
+                    >
+                  </td>
+                  <td [ngClass]="'encounter-table-data'">
+                    <span
+                      [ngClass]="encounter.EndDate === '<Blocked>' ? 'private' : ''"
+                      [tooltip]="encounter.EndDate === '<Blocked>' ? 'Private' : ''"
+                      container="body"
+                      [adaptivePosition]="false"
+                      >{{ fieldMarkupText(encounter.EndDate) }}</span
+                    >
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+  </main>
+  <footer class="patientlookupFooter">
+    <div class="symplr-separator">
+      <sympl-separator type="horizontal"></sympl-separator>
     </div>
-  </div>
-  <div class="row mt-4 mb-1 btn-footer" *ngIf="!toggleFormsFlag || isRecentShown">
-    <div class="col text-center">
+    <div class="footerdiv">
+      <sympl-secondary-button size="sm" type="button" text="Cancel" icon="" (click)="close()"></sympl-secondary-button>
       <sympl-primary-button
+        *ngIf="!toggleFormsFlag || isRecentShown"
+        size="sm"
         type="button"
         text="OK"
-        class="m-1 mt-2"
-        (click)="okButtonFunction()"
+        icon=""
         [disabled]="okButtonDisabled() || opening"
+        (click)="okButtonFunction()"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-1 mt-2" (click)="close()"></sympl-secondary-button>
-    </div>
-  </div>
-</ng-template>
-<div class="row mt-4 mb-1 btn-footer" *ngIf="toggleFormsFlag && !isRecentShown">
-  <div class="col text-center">
-    <div class="col text-center">
       <sympl-primary-button
+        *ngIf="toggleFormsFlag && !isRecentShown"
+        size="sm"
         type="button"
         text="OK"
-        class="m-1 mt-2"
-        (click)="openNPEncounters()"
+        icon=""
         [disabled]="
           !(
             (this.existingNPName?.NonPatientName && this.nonpatientType === 'existingNP') ||
             (this.newPatientName && this.nonpatientType === 'newNP')
           ) || opening
         "
+        (click)="openNPEncounters()"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-1 mt-2" (click)="close()"></sympl-secondary-button>
     </div>
-  </div>
-</div>
+  </footer>
+</section>

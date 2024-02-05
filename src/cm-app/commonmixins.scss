@@ -75,3 +75,41 @@ $val --holds custom val
 @function spaceVal($size, $val: 1) {
   @return (symplr-tools.get-spacing($size) * symplr-tools.to-number($val));
 }
+/*
+patient lookup screen table height adjustments
+'#recentPatienTable' --- recent patient table id
+'#PatientTable' ---- patient list table id
+'#EncounterTable' ---- encounter table id
+*/
+@mixin tableScrollHeight(
+  $mainTableClassName: '',
+  $recentPatienTable: '#recentPatienTable',
+  $PatientTable: '#PatientTable',
+  $EncounterTable: '#EncounterTable',
+  $maxHeight: 35vh,
+  $overflowY: scroll,
+  $ipadPotrait: false
+) {
+  #{unquote($mainTableClassName)} {
+    max-height: $maxHeight;
+    overflow-y: $overflowY;
+    #{unquote($recentPatienTable)} .p-datatable > .p-datatable-wrapper {
+      max-height: $maxHeight;
+    }
+    @if $ipadPotrait {
+      #{unquote($PatientTable)} .p-datatable > .p-datatable-wrapper {
+        max-height: calc($maxHeight / 2);
+      }
+      #{unquote($EncounterTable)} .p-datatable > .p-datatable-wrapper {
+        max-height: calc($maxHeight / 2);
+      }
+    } @else {
+      #{unquote($PatientTable)} .p-datatable > .p-datatable-wrapper {
+        max-height: calc($maxHeight - 10vh);
+      }
+      #{unquote($EncounterTable)} .p-datatable > .p-datatable-wrapper {
+        max-height: calc($maxHeight - 10vh);
+      }
+    }
+  }
+}
