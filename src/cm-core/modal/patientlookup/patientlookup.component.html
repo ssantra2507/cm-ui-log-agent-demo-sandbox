@@ -49,45 +49,45 @@
   </div>
 
   <div id="patientForm" class="w-fit-content" *ngIf="!toggleFormsFlag">
-    <button
-      class="btn btn-light m-1 ms-2 fw-normal text-nowrap btn-width"
+    <sympl-secondary-button
+      type="button"
+      text="Current Patient"
+      class="m-1 ms-2 text-nowrap"
       [disabled]="!currentPatient"
       (click)="selectCurrentPatient(false)"
-    >
-      Current Patient
-    </button>
-    <button
-      class="btn btn-light m-1 fw-normal text-nowrap p-0 btn-width"
+    ></sympl-secondary-button>
+    <sympl-secondary-button
+      type="button"
+      text="Current Encounter"
+      class="m-1 text-nowrap p-0"
       [hidden]="!showButtonCurrentEncounter"
       [disabled]="!hasCurrentEncounter()"
       (click)="selectCurrentPatient(true)"
-    >
-      Current Encounter
-    </button>
-    <button
-      class="btn btn-light m-1 fw-normal text-nowrap btn-width"
+    ></sympl-secondary-button>
+    <sympl-secondary-button
+      type="button"
+      text="Recent Patients"
+      class="m-1 text-nowrap"
       [hidden]="isRecentShown"
       [disabled]="!hasRecentResults()"
       (click)="showRecents()"
-    >
-      Recent Patients
-    </button>
-    <button
-      class="btn btn-primary m-1 fw-normal text-nowrap btn-rounded btn-width"
+    ></sympl-secondary-button>
+    <sympl-primary-button
+      icon="si-x"
+      type="button"
+      text="Close Recent"
+      class="m-1 text-nowrap"
       [hidden]="!isRecentShown"
       (click)="closeRecents()"
-    >
-      <i class="fa fa-times fa-sm me-2"></i>
-      Close Recent
-    </button>
-    <button
-      class="btn btn-light m-1 fw-normal text-nowrap btn-width"
+    ></sympl-primary-button>
+    <sympl-secondary-button
+      icon="si-trash-2"
+      type="button"
+      text="Clear Recent"
+      class="m-1 text-nowrap"
       [hidden]="!isRecentShown"
       (click)="clearRecents()"
-    >
-      <i class="far fa-trash-alt fa-sm me-2"></i>
-      Clear Recent
-    </button>
+    ></sympl-secondary-button>
   </div>
 </div>
 
@@ -268,17 +268,27 @@
     </div>
     <!-- having some issues with right align so playing some interesting margin games.. -->
     <div class="col-auto p-1 pt-0 more-div">
-      <span class="moreLink pointer me-2" [hidden]="!isMoreShown()" (click)="doMore()">More...</span>
-      <span class="recentSearchLink pointer me-2" [hidden]="!isResetSearchShown()" (click)="resetSearch()"
-        >Reset Search</span
-      >
-      <button
-        class="btn btn-primary text-nowrap btn-rounded px-4 py-1 float-end"
+      <sympl-primary-button
+        type="button"
+        text="Search"
+        class="text-nowrap px-2 float-end"
         [disabled]="!isIdSearch() && !isNameSearchValid() && !this.isEventNumberSearch()"
         (click)="patientSearch()"
-      >
-        Search
-      </button>
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="More..."
+        class="text-nowrap float-end"
+        [hidden]="!isMoreShown()"
+        (click)="doMore()"
+      ></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Reset Search"
+        class="text-nowrap float-end"
+        [hidden]="!isResetSearchShown()"
+        (click)="resetSearch()"
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>
@@ -715,31 +725,33 @@
   </div>
   <div class="row mt-4 mb-1 btn-footer" *ngIf="!toggleFormsFlag || isRecentShown">
     <div class="col text-center">
-      <button
-        class="btn btn-primary btn-rounded m-1 mt-2 btn-width"
+      <sympl-primary-button
+        type="button"
+        text="OK"
+        class="m-1 mt-2"
         (click)="okButtonFunction()"
         [disabled]="okButtonDisabled() || opening"
-      >
-        OK
-      </button>
-      <button class="btn btn-light m-1 mt-2 btn-width" (click)="close()">Cancel</button>
+      ></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-1 mt-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </ng-template>
 <div class="row mt-4 mb-1 btn-footer" *ngIf="toggleFormsFlag && !isRecentShown">
   <div class="col text-center">
-    <button
-      class="btn btn-primary btn-rounded m-1 mt-2 btn-width"
-      (click)="openNPEncounters()"
-      [disabled]="
-        !(
-          (this.existingNPName?.NonPatientName && this.nonpatientType === 'existingNP') ||
-          (this.newPatientName && this.nonpatientType === 'newNP')
-        ) || opening
-      "
-    >
-      OK
-    </button>
-    <button class="btn btn-light m-1 mt-2 btn-width" (click)="close()">Cancel</button>
+    <div class="col text-center">
+      <sympl-primary-button
+        type="button"
+        text="OK"
+        class="m-1 mt-2"
+        (click)="openNPEncounters()"
+        [disabled]="
+          !(
+            (this.existingNPName?.NonPatientName && this.nonpatientType === 'existingNP') ||
+            (this.newPatientName && this.nonpatientType === 'newNP')
+          ) || opening
+        "
+      ></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-1 mt-2" (click)="close()"></sympl-secondary-button>
+    </div>
   </div>
 </div>
