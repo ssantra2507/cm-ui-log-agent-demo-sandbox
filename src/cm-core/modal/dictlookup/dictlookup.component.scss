@@ -1,40 +1,6 @@
 // Import Color Variables
 @import '../../../../src/cm-app/variables.scss';
 
-.form-input {
-  padding: 5px 0px 5px 5px;
-  font-family: $alloy-font-family;
-  font-size: 0.7rem;
-  font-weight: 400;
-  line-height: 1.25;
-  color: #212529;
-  text-align: left;
-}
-
-.form-sub-input {
-  line-height: 1.25px;
-  margin: auto;
-}
-
-.form-control {
-  display: inline-block;
-  margin-left: 4px;
-}
-
-.dict-control-row {
-  padding-left: 10px;
-  padding-right: 5px;
-}
-
-.dict-control {
-  width: 100%;
-  margin-left: 0;
-  padding-top: 0px;
-}
-
-.dict-grid {
-  height: 100%;
-}
 
 .btn-add-term {
   border-radius: 20px;
@@ -47,48 +13,28 @@
   color: $blue;
 }
 
-.form-section__title {
-  display: inline-grid;
-  width: 70%;
-  justify-content: center;
-
-  span {
-    text-align: center;
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  span:last-child {
-    font-weight: normal;
-  }
-}
-
-:root {
-  --dictionary-bottom: '0px';
-}
-
-$dictionary-bottom: var(--dictionary-bottom);
-
-.form-select {
-  height: 30px;
-}
-
-::ng-deep .footer {
-  position: absolute;
-  bottom: $dictionary-bottom;
-  width: 100%;
-  left: 0px;
-  padding: 0;
-  margin: 0;
-}
 .th-head-text {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .min-h-230-px {
   min-height: 230px;
+  .page-content {
+    max-height: 53vh;
+    overflow: auto;
+
+    @media only screen and (orientation:portrait) {
+      max-height: 65vh;
+    }
+
+    &.mh-45-vh {
+      max-height: 44vh;
+    
+      @media only screen and (orientation:portrait) {
+        max-height: 60vh;
+      }
+    }
+  }
 }
 .mt-20-per {
   margin-top: 20%;

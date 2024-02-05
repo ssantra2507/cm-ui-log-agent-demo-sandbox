@@ -1730,3 +1730,6 @@ tbody.p-element.p-datatable-tbody > tr {
 .p-datatable-flex-scrollable {
   height: 85% !important;
 }
+.default-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+}

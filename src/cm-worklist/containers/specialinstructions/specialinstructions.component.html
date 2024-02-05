@@ -1,16 +1,15 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col modal-header fs-xxl flex-grow-1" appDraggable>
-      <span class="min-w-50-px d-inline-block">&nbsp;</span>
+<div class="container-fluid form-section text-wrap p-3">
+  <div class="row mx-0">
+    <div class="col modal-header flex-grow-1 p-0" appDraggable>
       <!-- add left gap to allow title to center -->
       {{ titlePrefix }}
       <i class="si-x float-end" aria-label="Close" (click)="close()"></i>
     </div>
   </div>
 
-  <div class="row special-content">
-    <div class="col">
-      <div class="special-content-title">{{ title }}</div>
+  <div class="row special-content mx-0">
+    <div class="col p-0">
+      <div class="modal-subtitle">{{ title }}</div>
       <div class="special-content-text" [innerHTML]="textContent"></div>
     </div>
   </div>

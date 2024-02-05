@@ -298,11 +298,15 @@ div > .required-grid-control::before {
 }
 
 .cm-listbox .p-listbox-item {
-  border-top: 1px solid $mediumgrey !important;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, 'top');
   padding-top: 12px !important;
   padding-bottom: 12px !important;
-  font-size: 12px;
   display: block !important;
+
+  &:first-child {
+    border-top: 0;
+  }
 }
 
 .cm-listbox .p-listbox-list {
@@ -317,13 +321,13 @@ div > .required-grid-control::before {
   margin-bottom: -20px;
 }
 
-.cm-listbox .p-highlight {
-  background-color: $activeLink !important;
-  color: black !important;
-  font-weight: bold;
-  border-top: 1px solid $mediumgrey;
-  border-bottom: 1px solid $mediumgrey;
-}
+// .cm-listbox .p-highlight {
+//   background-color: $activeLink !important;
+//   color: black !important;
+//   font-weight: bold;
+//   border-top: 1px solid $mediumgrey;
+//   border-bottom: 1px solid $mediumgrey;
+// }
 
 /* Other Control Styles */
 

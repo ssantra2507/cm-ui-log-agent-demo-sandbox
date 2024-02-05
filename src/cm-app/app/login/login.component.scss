@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 .img-banner {
   min-height: 100px;
@@ -42,9 +43,8 @@
 }
 
 .login-bottom {
-  padding: 5px;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   margin: 0 auto;
-  color: whitesmoke;
   position: fixed;
   width: 100%;
   bottom: 5px;
@@ -125,8 +125,8 @@ Inline styles moved to class
   line-height: 25px;
 }
 
-.header-font-style {
-  font-size: 18px;
+.or-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .active-dir-font {
