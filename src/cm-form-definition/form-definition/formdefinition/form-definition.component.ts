@@ -95,8 +95,6 @@ export class FormDefinitionComponent
   //public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
-  /** isEditBInfo to check the for is edit mode or create mode */
-  public isEditBInfo: boolean = false;
   public fieldsTabData = [];
   public rdesaveOptionsData: {};
   public formsTabData: {};
@@ -132,7 +130,6 @@ export class FormDefinitionComponent
   public NotDuplicateFormName: string;
   protected ipadTabValue: boolean = false;
   containerClass: string;
-  fieldClass: string;
   scrollbarRDE: string;
   cmFunctions;
   maxcount: number = 35;
@@ -413,24 +410,8 @@ export class FormDefinitionComponent
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
-    this.draft = this.theForm?.getRawValue()?.draft;
-    this.theForm.get('draft').setValue(this.draft);
-
-    this.authentication = this.theForm?.getRawValue()?.authentication;
-    this.theForm.get('authentication').setValue(this.authentication);
-
-    if (!this.isEdit) {
-      this.deftype = this.theForm.get('focusDefnType').value;
-      this.theForm.get('focusDefnType').setValue(this.deftype);
-    }
-    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
-    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-    this.preview = this.theForm?.getRawValue()?.preview;
-    this.theForm.get('preview').setValue(this.preview);
-    this.isEditBInfo = false;
-    // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-
+    this.setHeaderSectionConfig();
+    this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
@@ -438,11 +419,10 @@ export class FormDefinitionComponent
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
-    this.isEditBInfo = true;
     // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-    this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    this.formDefinitionService.enableEditInfo = true;
   }
+
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
     if (event instanceof NavigationEnd) {
@@ -888,6 +868,22 @@ export class FormDefinitionComponent
     ];
   }
 
+  private setHeaderSectionConfig() {
+    this.draft = this.theForm?.getRawValue()?.draft;
+    this.theForm.get('draft').setValue(this.draft);
+
+    this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.theForm.get('authentication').setValue(this.authentication);
+
+    if (!this.isEdit) {
+      this.deftype = this.theForm.get('focusDefnType').value;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+    }
+    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.preview = this.theForm?.getRawValue()?.preview;
+    this.theForm.get('preview').setValue(this.preview);
+  }
   public deleteForm() {
     this.subSink.sink = this.coreFS
       ?.getIndicatorMsg(this.formOID)

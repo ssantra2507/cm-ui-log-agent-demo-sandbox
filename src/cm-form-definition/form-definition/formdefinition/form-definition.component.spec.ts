@@ -402,7 +402,7 @@ describe('FormDefinitionComponent', () => {
     component.applyChange();
     expect(component.theForm.value.formName).not.toBeNull();
     // Assert
-    expect(component.isEditBInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
   xit(`should call applyChange only when the IsDuplicate is false`, () => {
     component.theForm.value.formName = 'Test';
@@ -415,7 +415,7 @@ describe('FormDefinitionComponent', () => {
     expect(component['isExistingFormName']).toBe(false);
     expect(component.theForm.value.formName).not.toBeNull();
     // Assert
-    expect(component.isEditBInfo).toBe(false);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
   });
 
   xit('should apply changes to component properties applychange()', () => {
@@ -453,7 +453,7 @@ describe('FormDefinitionComponent', () => {
 
     expect(component.preview).toEqual(theFormValue.preview);
 
-    expect(component.isEditBInfo).toBe(false);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
 
     expect(component.containerClass).toBe('container-height');
   });
@@ -463,7 +463,7 @@ describe('FormDefinitionComponent', () => {
     component.enableEditBInfo();
 
     // Check if edit mode is enabled
-    expect(component.isEditBInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
 
   //
@@ -653,23 +653,19 @@ describe('FormDefinitionComponent', () => {
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
-      component.isEditBInfo = false;
       component.isTabDevice = true;
-
+      component.formDefinitionService.enableEditInfo = false;
       //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
-      expect(component.fieldClass).toBe('field-wrapper');
     });
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
-      component.isEditBInfo = true;
 
       //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
-      expect(component.fieldClass).toBe('field-wrapper');
     });
   });
 
@@ -791,6 +787,40 @@ describe('FormDefinitionComponent', () => {
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
   });
 
+  it('should set header section config properly', () => {
+    const formValue = {
+      draft: true,
+      authentication: true,
+      focusDefnType: 'Process',
+      displayDeactivatedItems: true,
+      preview: true,
+      name: 'completed',
+    };
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.theForm.setValue(formValue);
+    component.isEdit = false;
+
+    component['setHeaderSectionConfig']();
+    expect(component.draft).toBe(formValue.draft);
+    expect(component.theForm.get('draft').value).toBe(formValue.draft);
+    expect(component.authentication).toBe(formValue.authentication);
+    expect(component.theForm.get('authentication').value).toBe(formValue.authentication);
+    if (!component.isEdit) {
+      expect(component.deftype).toBe(formValue.focusDefnType);
+      expect(component.theForm.get('focusDefnType').value).toBe(formValue.focusDefnType);
+    }
+    expect(component.displayDeactivatedItems).toBe(formValue.displayDeactivatedItems);
+    expect(component.theForm.get('displayDeactivatedItems').value).toBe(formValue.displayDeactivatedItems);
+    expect(component.preview).toBe(formValue.preview);
+    expect(component.theForm.get('preview').value).toBe(formValue.preview);
+  });
   //Form Delete
   it('should replace newlines with <br/> tags', () => {
     const messages = 'line 1\nline 2';
@@ -805,6 +835,7 @@ describe('FormDefinitionComponent', () => {
     component.handleMultipleMessages(messages);
     expect(modalServiceSpy).toHaveBeenCalledOnceWith(MessageComponent, jasmine.objectContaining({}));
   });
+
   it('should handle 1 case deletion correctly', () => {
     spyOn(component.formDefinitionService, 'modalWindowConfig');
 
@@ -816,12 +847,6 @@ describe('FormDefinitionComponent', () => {
       true
     );
   });
-  // it('this.validateValue?.content?.value', () => {
-  //   //component.validateValue.content.value = 'OK';
-  //   component.validateValue = 'OK';
-  //   component.handleCaseCount(1);
-  //   expect(component.DeletingFormIfOk).toHaveBeenCalled();
-  // });
 
   it('should handle multiple cases deletion correctly', () => {
     spyOn(component.formDefinitionService, 'modalWindowConfig');
@@ -832,11 +857,13 @@ describe('FormDefinitionComponent', () => {
       true
     );
   });
+
   it('should handle 0 cases deletion correctly', () => {
     component.theData.StandardFileNumber = '';
     component.handleCaseCount(0);
     expect(component.theData.StandardFileNumber).toBe('0');
   });
+
   it('DeletingFormIfOk() delete form', () => {
     let response;
     component.footerItemIndex = 5;
