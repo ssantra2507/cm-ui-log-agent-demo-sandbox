@@ -123,6 +123,16 @@ export class constantSubTabs {
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
 }
+
+export class deleteFMsg {
+  static messageDel = ' Delete ';
+  static messageNotDel = ' not deleted.';
+  static caseStMsg = ' Data from ';
+  static caseMidMsg = ' associated with ';
+  static caseEMsg = ' will be deleted ';
+  static indStartMsg = 'You must delete the indicator definitions ';
+  static indEndMsg = ' before you can delete ';
+}
 export class warningMessages {
   static warningStart = 'Field name ';
   static responseTypeChangeWarning =
