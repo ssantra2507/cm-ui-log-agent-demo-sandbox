@@ -575,7 +575,7 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.fieldsTabData = storedData?.fielDataTable;
+      this.fieldsTabData = storedData?.fieldDataTable;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
       this.formsTabData = storedData?.forms;
@@ -700,7 +700,7 @@ export class FormDefinitionComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       Criteria: this.fieldsTabData,
-      fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
+      fieldDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
@@ -878,6 +878,7 @@ export class FormDefinitionComponent
     }
     this.fdList = [...FDOptions];
   }
+
   protected getMenuList() {
     this.items = [
       { text: 'Add to top', key: 'AddTop', disabled: false },

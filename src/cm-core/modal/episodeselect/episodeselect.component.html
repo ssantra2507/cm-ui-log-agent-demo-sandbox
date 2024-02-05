@@ -38,13 +38,14 @@
     </ng-template>
   </div>
   <div class="col-auto me-2">
-    <button
-      class="btn btn-primary btn-rounded m-2 ps-4 pe-4"
+    <sympl-primary-button
+      icon="si-plus"
+      type="button"
+      text="Add"
+      class="m-2 ps-4 pe-4"
       [hidden]="isInquiryMode || isQualityReviewMode"
       (click)="newEpisode()"
-    >
-      <i class="fa fa-plus me-2"></i>Add
-    </button>
+    ></sympl-primary-button>
   </div>
 </div>
 
@@ -99,13 +100,13 @@
 
 <div class="row mt-4 mb-3 btn-footer">
   <div class="col button-section lower-btn-section d-flex justify-content-center">
-    <button
-      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
+    <sympl-primary-button
+      type="button"
+      text="Load"
+      class="m-2"
       (click)="openEpisode()"
       [disabled]="!selectedepisode"
-    >
-      Load
-    </button>
-    <button class="btn btn-light m-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
+    ></sympl-primary-button>
+    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>

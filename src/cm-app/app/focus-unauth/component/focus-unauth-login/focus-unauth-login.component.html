@@ -24,7 +24,7 @@
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="ps-1"></i>
+            <i [class]="this.expanded ? 'fa fa-chevron-up' : 'fa fa-chevron-down'" class="pl-3 pt-1"></i>
           </button>
           <ul
             class="dropdown-menu p-1 min-w-50-px"
@@ -36,10 +36,6 @@
             <li class="dropdown-item text-center" (click)="openCM()">Care Management</li>
             <li class="dropdown-item text-center" (click)="openRDE()">Remote Data Entry</li>
           </ul>
-        </div>
-        <div class="align-right buttons-menu">
-          <div class="btn btn-primary btn-rounded mt-1 me-2" (click)="openCM()">Care Management</div>
-          <div class="btn btn-primary btn-rounded mt-1 me-2" (click)="openRDE()">Remote Data Entry</div>
         </div>
       </div>
     </div>
@@ -68,9 +64,7 @@
           <div class="form-row row">
             <div class="col fw-bold pb-1" align="left">Select Focus Name</div>
             <div class="col" align="right">
-              <button class="btn float-end text-conduentblue pt-0 pe-0" tooltip="Help" (click)="loadHelpDocument()">
-                <i class="fa fa-question-circle fa-md"></i>
-              </button>
+              <i class="si-help-circle si-sm float-end" tooltip="Help" (click)="loadHelpDocument()"></i>
             </div>
           </div>
 
