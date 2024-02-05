@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -149,8 +150,8 @@ export class FieldTabService {
 
   public fieldFacilityCheckForRDE(fieldRowData) {
     return (
-      fieldRowData?.value?.Criteria === 'Facility' &&
-      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
+      fieldRowData?.value?.Criteria === FormDefinitionConstants.FACILITY &&
+      fieldRowData?.value?.ResponseValidation?.Name === FormDefinitionConstants.DROPDWON &&
       fieldRowData?.get('Mandatory')?.value === true
     );
   }
@@ -295,5 +296,9 @@ export class FieldTabService {
       }
     });
     return isCustomizeError;
+  }
+  public setDropdownList(searchValue, listValue): DictTerm {
+    const foundObject: DictTerm = listValue.filter((obj) => obj?.DisplayValue === searchValue);
+    return foundObject;
   }
 }

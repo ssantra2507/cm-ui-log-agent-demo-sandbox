@@ -22,12 +22,15 @@
             <p-dropdown
               appendTo="body"
               [options]="position"
+              optionValue="DisplayValue"
+              optionLabel="DisplayValue"
               [placeholder]="
                 definitionGridData?.get('PromptAlignment')?.get('Name')?.value
                   ? definitionGridData?.get('PromptAlignment')?.get('Name')?.value
                   : ''
               "
               formControlName="Name"
+              (onChange)="promptAlignmentChange(definitionGridData)"
               id="promptAlign"
             ></p-dropdown>
           </div>
@@ -64,7 +67,7 @@
         </div>
       </div>
       <div class="row">
-        <div class="col-sm-4"></div>
+        <div *ngIf="fieldsToShow?.alignment" class="col-sm-4"></div>
         <div class="col-sm-4">
           <span *ngIf="definitionGridData?.get('PromptID')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('PromptID'), '') }}
