@@ -9,7 +9,7 @@ import {
   Renderer2,
   AfterViewChecked,
 } from '@angular/core';
-import { EMPTY, concatMap, delay, mergeMap, of, takeWhile, tap } from 'rxjs';
+import { EMPTY, delay, mergeMap, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -58,9 +58,10 @@ import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
-import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
+
 @Component({
   selector: 'cm-app-formdefinition',
   templateUrl: './form-definition.component.html',
@@ -944,7 +945,7 @@ export class FormDefinitionComponent
   public DeletingFormIfOk() {
     this.subSink.sink = this.focusService
       ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
-      .subscribe((response) => {
+      .subscribe(() => {
         this.openItemsService?.closePill(this.footerItemIndex);
       });
   }
