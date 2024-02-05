@@ -1,4 +1,5 @@
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .customLinkWidth {
   width: calc(100% - 11.75rem) !important;
@@ -7,75 +8,28 @@
   width: calc(100% - 11.2rem) !important;
 }
 .Subheading-head {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 18px;
-  color: var(--alloy-comp-color-action-secondarycta-text-default);
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
 }
 .Subheading {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--alloy-comp-color-action-secondarycta-text-default);
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
   padding-left: 1px;
 }
 .Subheading-disabled {
-  color: var(--alloy-alias-color-graphic-strong);
-  font-weight: 700;
+  @include typography-content('supportlabelsm', --alloy-alias-color-graphic-strong);
   padding-left: 1px;
 }
 
 .checkbox-label {
-  font-size: 14px;
-  font-weight: 400;
   position: relative;
   top: -2px !important;
-  color: var(--alloy-alias-color-text-default);
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 .checkbox-size {
   width: 0.875rem;
   height: 0.875rem;
 }
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected,
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected.ng-option-marked {
-  color: var(--alloy-comp-color-action-iconcta-text-hover);
-  font-weight: 400;
-  background-color: var(--alloy-alias-color-background-secondary-default);
-}
-.ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-marked {
-  color: var(--alloy-comp-color-action-iconcta-text-hover);
-  background-color: var(--alloy-alias-color-background-secondary-subtle);
-}
-.ng-select .ng-select-focused:not(.ng-select-opened) > .ng-select-container {
-  border: 1px solid var(--alloy-alias-color-border-default) !important;
-  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
-  outline: none;
-  box-shadow: none;
-  font-weight: 400;
-  position: relative;
-}
-.saveoptiondropdown .ng-select-container {
-  border: none !important;
-  color: var(--alloy-alias-color-text-midtone) !important;
-}
-.saveoptiondropdown .ng-dropdown-panel .ng-dropdown-panel-items .ng-option {
-  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
-}
-.saveoptiondropdown .ng-dropdown-panel .ng-dropdown-panel-items .ng-option.ng-option-selected .ng-option-label,
-.saveoptiondropdown
-  .ng-dropdown-panel
-  .ng-dropdown-panel-items
-  .ng-option.ng-option-selected.ng-option-marked
-  .ng-option-label {
-  font-weight: 400;
-  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
-}
-
 .ng-dropdown-panel {
-  border: 1px solid #c8c8c8;
-  background: var(--alloy-comp-color-action-primarycta-text-default);
   position: relative;
-  box-shadow: 0 3px 6px #00000029 !important;
-  color: var(--alloy-alias-color-text-midtone) !important;
   margin-bottom: 0.063rem !important;
   margin-top: 0.063rem !important;
 }
@@ -98,22 +52,7 @@
     background-size: 20px 20.5px;
   }
 }
-.saveoptiondropdown .ng-dropdown-panel.ng-select-top {
-  border-top-right-radius: 0px !important;
-  border-top-left-radius: 0px !important;
-  border-bottom-color: none !important;
-}
-
-.saveoptiondropdown .ng-dropdown-panel.ng-select-bottom {
-  border-bottom-left-radius: 0px !important;
-  border-bottom-right-radius: 0px !important;
-}
-.DropdowncustomLink {
-  border: 1px solid var(--alloy-alias-color-border-default) !important;
-  color: var(--alloy-comp-color-action-iconcta-text-default) !important;
-}
 .btnheading {
-  font-size: 0.75rem;
   padding-left: 0.056rem;
   padding-bottom: 0.125rem;
 }
@@ -125,9 +64,7 @@
 .linkInput input,
 .linkInput input:focus,
 .linkInput input:active {
-  font-size: 0.875rem;
   height: 2.12rem;
-  border-radius: 0.125rem !important;
   border: 1px solid var(--alloy-alias-color-border-default) !important;
 }
 
@@ -138,6 +75,7 @@
   height: 2.12rem;
   border-radius: 0.125rem !important;
   border: 1px solid var(--alloy-alias-color-status-critical-strong) !important;
+  box-shadow: none;
 }
 
 .text-invalid-error {
@@ -202,7 +140,7 @@
 .checkbox-text {
   position: absolute;
   right: 1rem;
-  padding-top: 0.68rem;
+  padding-top: -0.68rem;
   input {
     width: 1.12rem;
     height: 1.12rem;
@@ -217,20 +155,6 @@
 }
 
 #cm_rdeSaveOption {
-  .form-control:focus,
-  .form-control:active {
-    border: 1px solid var(--alloy-alias-color-border-default) !important;
-    border-radius: 0px !important;
-  }
-  .form-control {
-    border-radius: 0px !important;
-    font-family: $alloy-font-family;
-    font-size: 14px !important;
-    border: 1px solid var(--alloy-alias-color-border-default) !important;
-    outline: none;
-    border-radius: unset !important;
-    box-shadow: unset !important;
-  }
   .form-icon-field-invalid {
     border: 0.0625rem solid $disabledgrey !important;
     box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6) !important;

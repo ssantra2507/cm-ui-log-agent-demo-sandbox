@@ -9,8 +9,8 @@
   padding-left: 0.5rem !important;
 }
 input[type='checkbox']:not(:checked):disabled {
-  background: #f4f4f4;
+  background: var(--alloy-alias-color-background-subtle);
 }
 input[type='checkbox']:checked:disabled {
-  background: #aaafb9;
+  background: var(--alloy-alias-color-background-subtle);
 }
