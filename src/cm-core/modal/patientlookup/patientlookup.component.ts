@@ -2171,7 +2171,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @return string - the label.
    */
   getLabel(): string {
-    return this.cmFunction.LookupOptions?.EventLabel ?? 'Event Number';
+    return this.cmFunction.LookupOptions?.EventLabel ?? 'Event number';
   }
 
   /**
