@@ -1,6 +1,6 @@
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 @import 'src/cm-app/variables.scss';
-@import './commonmixins.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .radio-line {
   padding-top: 12px;

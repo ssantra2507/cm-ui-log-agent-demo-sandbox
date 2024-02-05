@@ -1,7 +1,7 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
-@import './commonmixins.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .form-header {
   display: flex;

@@ -10,7 +10,7 @@ $popover-arrow-outer-color: #000000;
 
 @import '@symplr-ux/alloy-theme/dist/fonts/lato.css';
 @import '@symplr-ux/alloy-icons/dist/icons.css';
-@import './commonmixins.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 // Theme
 $theme-colors: (
@@ -1722,14 +1722,15 @@ tbody.p-element.p-datatable-tbody > tr {
   vertical-align: bottom;
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 
- //radio button styles
-input[type='radio'] {
-  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
-  &:checked {
-    @include commonStyles(content url('./assets/Group\ 1.svg'));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-  }
-  &:not(:checked) {
-    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+  //radio button styles
+  input[type='radio'] {
+    @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
+    &:checked {
+      @include commonStyles(content url('./assets/Group\ 1.svg'));
+      @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+    }
+    &:not(:checked) {
+      @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+    }
   }
 }
