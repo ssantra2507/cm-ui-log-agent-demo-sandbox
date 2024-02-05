@@ -308,7 +308,6 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       'dictionary-lookup-modal',
       false
     );
-    console.log('Modaloptions: ',modalOptions);
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHide.subscribe(() => {

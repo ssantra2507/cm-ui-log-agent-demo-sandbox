@@ -436,7 +436,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     switch (this.selectionMode) {
       case 'single': {
         this.selectedRows = [this.lookupGrid.selection];
-        //remove below save to avoid saving on single click
         this.save();
         break;
       }

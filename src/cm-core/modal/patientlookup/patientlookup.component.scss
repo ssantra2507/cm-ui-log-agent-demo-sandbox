@@ -197,6 +197,13 @@ $dictionary-left: var(--dictionary-left);
 .modal-title {
   @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
+.modal-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+.modal-subtitle {
+  @include typography-content(headingxssemibold, --alloy-alias-color-text-default);
+  @include commonStyles(font-weight var(--alloy-alias-type-headingxssemibold-weight) !important);
+}
 .unhappy-text {
   @include typography-content(bodylgbold, --alloy-alias-color-text-default);
 }
