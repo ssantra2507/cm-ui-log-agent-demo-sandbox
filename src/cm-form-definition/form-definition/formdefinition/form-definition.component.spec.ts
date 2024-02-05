@@ -236,7 +236,7 @@ describe('FormDefinitionComponent', () => {
   });
 
   describe('getFormValue', () => {
-    xit('should call getFormDefinitionType', () => {
+    it('should call getFormDefinitionType', () => {
       const formId = '1234';
       const response = {} as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
@@ -256,7 +256,7 @@ describe('FormDefinitionComponent', () => {
       expect(actualSpy).toHaveBeenCalled();
     });
 
-    xit('shoud set deftype', () => {
+    it('shoud set deftype', () => {
       const formId = '1234';
       const response = { Type: 'Process' } as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
@@ -276,7 +276,7 @@ describe('FormDefinitionComponent', () => {
       component.getFormValue(formId);
       expect(component.deftype).toEqual('Process');
     });
-    xit('shoud set deftype FDI', () => {
+    it('shoud set deftype FDI', () => {
       const formId = '1234';
       const response = {} as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
@@ -319,7 +319,7 @@ describe('FormDefinitionComponent', () => {
       component.getFormValue(formId);
       expect(component.deftype).toEqual(component.deftype);
     });
-    xit('shoud set deftype FDI', () => {
+    it('shoud set deftype FDI', () => {
       const formId = '1234';
       const response = { Type: 'Process' } as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
@@ -504,7 +504,7 @@ describe('FormDefinitionComponent', () => {
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: true });
   });
 
-  xit('should enable add above button when disableAddabove is false', () => {
+  it('should enable add above button when disableAddabove is false', () => {
     component.functionCode = MidasFunctions.FD;
     component.disabledAddabove = false;
 
@@ -651,7 +651,7 @@ describe('FormDefinitionComponent', () => {
       component.myElementRef = mockElementRef;
     });
 
-    xit('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
+    it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = false;
       component.isTabDevice = true;
@@ -662,7 +662,7 @@ describe('FormDefinitionComponent', () => {
       expect(component.fieldClass).toBe('field-wrapper');
     });
 
-    xit('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
+    it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
       component.isEditBInfo = true;
 
