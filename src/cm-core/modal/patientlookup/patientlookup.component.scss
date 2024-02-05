@@ -45,13 +45,6 @@
 .patient-table-data-fix-size-location {
   max-width: 10rem;
 }
-:root {
-  --dictionary-left: '0px';
-}
-$dictionary-left: var(--dictionary-left);
-::ng-deep typeahead-container.dropdown-menu {
-  left: $dictionary-left !important;
-}
 .addPatientBtn {
   @include commonStyles(display flex, justify-content flex-end, align-items end);
   @include padding-marginStyles(padding-bottom spaceVal('xs'));
@@ -238,6 +231,13 @@ $dictionary-left: var(--dictionary-left);
 }
 #patientLookupScreen ::-webkit-scrollbar:horizontal {
   @include commonStyles(height spaceVal('xs') + 0.125, background-color var(--alloy-alias-color-background-light));
+}
+#patientLookupScreen {
+  .sympl-tooltip {
+    .sympl-callout {
+      @include commonStyles(width max-content);
+    }
+  }
 }
 
 // /----media quries--

@@ -98,13 +98,9 @@
               <p class="labelwithinfo">
                 Patient last name
                 <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
-                  <i
-                    class="si-info-outline si-sm"
-                    tooltip="Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key."
-                    triggers="click hover"
-                    placement="auto"
-                    container="body"
-                  ></i>
+                  <i class="si-info-outline si-sm"
+                    ><sympl-tooltip [text]="tooltipData?.tooltipText"></sympl-tooltip>
+                  </i>
                 </span>
               </p>
               <p class="helperLabel" [hidden]="!this.isContainsNameSearch()">Begins with</p>
@@ -251,7 +247,7 @@
           </div>
         </div>
       </form>
-      <div class="patientdataFilteractionBtns" [ngStyle]="{ 'padding-top': dobDateErrorText === '' ? '16px' : null }">
+      <div class="patientdataFilteractionBtns" [ngStyle]="{ 'padding-top': dobDateErrorText === '' ? '1rem' : null }">
         <div class="checkfilter">
           <label class="checkboxControl" [hidden]="!isEntriesWithDataOnlyShown()">
             <input

@@ -96,20 +96,15 @@ patient lookup screen table height adjustments
     #{unquote($recentPatienTable)} .p-datatable > .p-datatable-wrapper {
       max-height: $maxHeight;
     }
-    @if $ipadPotrait {
-      #{unquote($PatientTable)} .p-datatable > .p-datatable-wrapper {
-        max-height: calc($maxHeight / 2);
-      }
-      #{unquote($EncounterTable)} .p-datatable > .p-datatable-wrapper {
-        max-height: calc($maxHeight / 2);
-      }
-    } @else {
-      #{unquote($PatientTable)} .p-datatable > .p-datatable-wrapper {
-        max-height: calc($maxHeight - 10vh);
-      }
-      #{unquote($EncounterTable)} .p-datatable > .p-datatable-wrapper {
-        max-height: calc($maxHeight - 10vh);
-      }
+    #{unquote($PatientTable)} .p-datatable > .p-datatable-wrapper {
+      max-height: patientLoookupTables($maxHeight);
+    }
+    #{unquote($EncounterTable)} .p-datatable > .p-datatable-wrapper {
+      max-height: patientLoookupTables($maxHeight);
     }
   }
+}
+//function to return height for patientlookuptable/PatientTable/EncounterTable
+@function patientLoookupTables($tableHeight) {
+  @return calc($tableHeight / 2);
 }
