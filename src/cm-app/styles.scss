@@ -73,7 +73,7 @@ body {
 }
 .row-header {
   @extend .ControlLabel;
-  padding-left: 0px;
+  @include padding-marginStyles(padding-left 0rem);
 }
 @media print {
   app-layout,
@@ -989,18 +989,18 @@ input::-ms-clear {
 }
 .form-check-input:checked {
   background: var(--alloy-alias-color-background-secondary-strong);
-  border: 1px solid gray;
+  border: 0.063rem solid gray;
 }
 input[type='checkbox'] {
   @include commonStyles(width 1.25rem, height 1.25rem);
   &:not(:checked) {
-    @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-default));
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-default));
     background: none !important;
   }
   &:checked,
   &:hover {
     @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
-    @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-secondary-strong));
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
   }
   &:focus {
     box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
@@ -1381,7 +1381,7 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
 }
 
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  padding: 4px 16px;
+  @include padding-marginStyles(padding spaceVal('xxs') spaceVal('sm'));
   &:hover {
     background-color: var(--alloy-comp-color-table-background-light) !important;
   }
@@ -1389,7 +1389,7 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
 body .p-disabled,
 body p-component:disabled {
   background: $inactive-footerpill-bg-color !important;
-  border: 1px solid $border-color !important;
+  border: 0.063rem solid $border-color !important;
 }
 body .p-dropdown .p-dropdown-trigger {
   background-color: transparent !important;

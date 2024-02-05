@@ -44,7 +44,7 @@
 }
 
 .border-height {
-  height: 150px;
+  height: 9.375rem;
   overflow: auto;
 }
 
@@ -52,8 +52,8 @@
   width: 90%;
 }
 .fields-border-style {
-  border-radius: 6px;
-  padding: 10px;
+  border-radius: 0.375rem;
+  padding: 0.625rem;
 }
 
 /* New Grid styles */
@@ -61,13 +61,13 @@
   position: relative;
 }
 #tblFieldsTab .p-datatable-thead {
-  padding: 0px;
+  padding: 0rem;
 }
 #tblFieldsTab .p-datatable-tbody > tr > td,
 .rt_disable_container {
   overflow: hidden !important;
   text-overflow: ellipsis;
-  padding: 10px 8px;
+  padding: 0.625rem 0.5rem;
   white-space: nowrap;
   height: 2.8125rem;
 
@@ -97,7 +97,7 @@ p-cellEditor,
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr {
-  border-radius: 2px;
+  border-radius: 0.125rem;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -113,7 +113,7 @@ p-cellEditor,
 
 #tblFieldsTab .p-datatable .p-criteria input {
   width: 98%;
-  padding: 5px;
+  padding: 0.313rem;
   height: 2.125rem;
   box-shadow: none;
 }
@@ -139,16 +139,16 @@ span.hasTexError.text-invalid {
 }
 
 .re-order-icon-column {
-  width: 25px;
+  width: 1.563rem;
   border: none;
   padding: 0;
 }
 
 .tabFieldsDropDown {
   .p-dropdown-empty-message {
-    font-size: 14px;
-    line-height: 25px;
-    padding: 6px;
+    font-size: 0.875rem;
+    line-height: 1.563rem;
+    padding: 0.375rem;
   }
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
@@ -232,11 +232,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
       border-color: $disabledgrey !important;
       display: inline-block;
-      height: 18px;
-      width: 18px;
-      border-radius: 1px;
-      border: 1px solid $disabledgrey !important;
-      line-height: 16px;
+      height: 1.125rem;
+      width: 1.125rem;
+      border-radius: 0.063rem;
+      border: 0.063rem solid $disabledgrey !important;
+      line-height: 1rem;
       box-sizing: border-box;
       background: $bg-white;
     }
@@ -246,15 +246,15 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   display: inline-block;
   height: 1rem;
   width: 1rem;
-  border-radius: 1px;
-  border: 1px solid #2d4460;
+  border-radius: 0.063rem;
+  border: 0.063rem solid #2d4460;
   line-height: 0.625rem;
   box-sizing: border-box;
   background: #ffff;
 }
 .p-contextmenu.p-component {
-  margin-top: 16px;
-  margin-left: -13px;
+  margin-top: 1rem;
+  margin-left: -0.813rem;
 }
 .sympl-contextual-menu .ms-ContextualMenu-link:focus-visible,
 .sympl-contextual-menu .ms-ContextualMenu-link:focus {
@@ -271,7 +271,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 #tblFieldsTab .p-dropdown-label {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 #tblFieldsTab .p-dropdown {
@@ -280,7 +280,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   height: 2.125rem;
   .p-dropdown-label {
     padding-right: 0em;
-    padding-left: 5px;
+    padding-left: 0.313rem;
     @include typography-content('bodymd', --alloy-alias-color-text-default);
   }
 }
@@ -290,13 +290,14 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     line-height: 1.125rem;
   }
   .checkboxinput input:focus ~ .checkbox {
-    border: 2px solid $checkbox-active-color;
+    border: 0.125rem solid $checkbox-active-color;
   }
 }
 .cdk-drag-preview {
   box-sizing: border-box;
-  border-radius: 4px;
-  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2), 0 8px 10px 1px rgba(0, 0, 0, 0.14), 0 3px 14px 2px rgba(0, 0, 0, 0.12);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.313rem 0.313rem -0.188rem rgba(0, 0, 0, 0.2), 0 0.5rem 0.625rem 0.063rem rgba(0, 0, 0, 0.14),
+    0 0.188rem 0.875rem 0.125rem rgba(0, 0, 0, 0.12);
 }
 
 .cdk-drag-placeholder {
@@ -340,34 +341,34 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .col-ecllipse-pad {
-  padding: 10px 15px !important;
+  padding: 0.625rem 0.938rem !important;
 }
 
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  padding: 4px 16px;
-  height: 24px;
-  margin: 4px 0px;
+  padding: 0.25rem 1rem;
+  height: 1.5rem;
+  margin: 0.25rem 0rem;
 }
 
 .p-dropdown-panel .p-dropdown-items-wrapper {
-  max-height: 150px !important;
+  max-height: 9.375rem !important;
 }
 
 .required-table-header-col::after {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 2px;
+  margin-right: 0.125rem;
   position: relative;
 }
 
 #tblFieldsTab {
   ::-webkit-scrollbar {
-    width: 13px;
+    width: 0.813rem;
   }
 
   ::-webkit-scrollbar-thumb {
-    border-radius: 0px;
+    border-radius: 0rem;
   }
 }
 
@@ -386,7 +387,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .icon-align {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .re-order-icon-column {
@@ -399,8 +400,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .checkbox-padding {
-  padding-left: 0px !important;
-  padding-right: 15px !important;
+  padding-left: 0rem !important;
+  padding-right: 0.938rem !important;
 }
 
 #tblFieldsTab {
@@ -426,7 +427,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 
 .quick-menu-icon {
   display: block;
-  height: 24px;
+  height: 1.5rem;
 }
 
 .tab-row-wrapper {
@@ -435,7 +436,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   background-color: var(--alloy-alias-color-background-primary-light) !important;
   padding-left: 0%;
   text-align: left;
-  border: 1px solid #c0c7cf !important;
+  border: 0.063rem solid #c0c7cf !important;
   border-top: 0 !important;
 }
 
@@ -444,8 +445,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .tab-container {
-  height: 140px;
-  font-size: 16px;
+  height: 8.75rem;
+  font-size: 1rem;
 }
 
 .header-Customizations {
@@ -458,8 +459,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   position: absolute;
   right: 0;
   input {
-    width: 18px !important;
-    height: 18px !important;
+    width: 1.125rem !important;
+    height: 1.125rem !important;
     position: relative;
     left: 0.1rem;
     top: 0.2rem;
@@ -481,7 +482,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   .active a {
     color: var(--alloy-alias-color-text-strong) !important;
     font-weight: 700;
-    border-bottom: 2px solid !important;
+    border-bottom: 0.125rem solid !important;
   }
   a {
     background-color: var(--alloy-alias-color-background-primary-light) !important;
@@ -525,8 +526,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   top: 1.05rem !important;
   .tooltip-inner {
     background-color: $tooltip-background-color !important;
-    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
-    border-radius: 2px;
+    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 0.125rem;
     color: var(--alloy-alias-color-text-default);
   }
   .tooltip-arrow {
@@ -550,7 +551,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
   .editable {
     .mt-adjust {
-      margin-top: -5px !important;
+      margin-top: -0.313rem !important;
     }
   }
 }
@@ -568,7 +569,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 #tblFieldsTab {
   .p-hidden-accessible {
-    margin-bottom: 1px;
+    margin-bottom: 0.063rem;
     position: relative;
   }
 }
