@@ -63,7 +63,7 @@ export class FormDefinitionService {
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
     public coreservice: CoreService,
-    protected modalService: BsModalService
+    public modalService: BsModalService
   ) {}
 
   /** Verifies the given Name is not already in use. Returns 1 if it is, 0 if not, in result object.
@@ -326,7 +326,7 @@ export class FormDefinitionService {
 
   public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string) {
     const activationText = endsWith ? 'Activate form' : 'Deactivate form';
-    const items: object[] = [];
+    let items: object[] = [];
     const qualifyingCriteriaItem = {
       text: 'View qualifying criteria',
       icon: 'si-list-checks',
@@ -337,13 +337,25 @@ export class FormDefinitionService {
       icon: endsWith ? 'si-power' : 'si-power-off',
       key: activationText,
     };
+    const deleteItem = {
+      text: 'Delete',
+      icon: 'si-trash-2',
+      key: 'Delete',
+    };
     if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
     }
+    items?.push(deleteItem);
     if (functionCode === 'FD') {
       items?.push(qualifyingCriteriaItem);
     }
     return items;
+  }
+
+  public openModal(message) {
+    const modalOptions = this.modalWindowConfig(message, true);
+    modalOptions.ignoreBackdropClick = false;
+    return this.modalService?.show(MessageComponent, modalOptions);
   }
 
   triggerReponseTypeChange(responseType) {
@@ -454,7 +466,9 @@ export class FormDefinitionService {
 
     return resultSubject.asObservable();
   }
-  private modalWindowConfig(windowMessage, canButton: boolean = false) {
+
+  public modalWindowConfig(windowMessage, canButton: boolean = false, confirmOK: boolean = false) {
+    const btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
     return Utilities?.getModalOptions<MessageComponent>(
       {
         title: 'Caution',
@@ -462,12 +476,11 @@ export class FormDefinitionService {
         icon: MessageIcon?.warning,
         cancelbuttontext: canButton ? 'Cancel' : 'OK',
         cancelstyle: 'btn-primary',
-        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+        responseButtons: canButton ? [{ text: btnConfirmOK, value: 'OK', class: '' }] : [],
       },
       'message-dialog'
     );
   }
-
   public getDropdownlist(functionCode): Observable<DictLookupResults> {
     const modalStructure: DictLookupParameters = {
       DictNum: functionCode,

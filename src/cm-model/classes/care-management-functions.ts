@@ -716,7 +716,7 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
       DisplayCode: 'QM',
     },
@@ -727,7 +727,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
         FormLevel: 'Encounter',
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
     },
     {
@@ -738,7 +738,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         SearchByQMNumber: true,
         RequireEpisode: true,
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
     },
     {
@@ -749,7 +749,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         ReadOnly: true,
         SearchByQMNumber: true,
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
     },
     {
