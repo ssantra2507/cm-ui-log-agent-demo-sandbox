@@ -68,7 +68,7 @@
         </div>
       </div>
       <div class="row">
-        <div class="col-sm-4"></div>
+        <div *ngIf="fieldsToShow?.alignment" class="col-sm-4"></div>
         <div class="col-sm-4">
           <span *ngIf="definitionGridData?.get('PromptID')?.invalid" class="d-block hasTexError text-invalid">
             {{ validationError(definitionGridData?.get('PromptID'), '') }}
