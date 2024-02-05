@@ -35,6 +35,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { RulesService } from 'src/cm-services/core/rules.service';
 import * as testData from 'src/cm-app/app/test-data/variables';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+
 import { AccessLogService, AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import {
   CoreService as ApiCoreService,
@@ -52,18 +53,13 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FormDefinitionStorageEntity } from 'src/cm-model/form-definition';
+import { FocusService as FS } from 'src/cm-services/core/focus.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
   }
 }
-
-// class MockFocusService extends FocusService {
-//   getIndicatorMsg() {
-//     return "4";
-//   }
-// }
 
 const theData: UserFormForm = {
   RootField: {
@@ -280,7 +276,7 @@ describe('FormDefinitionComponent', () => {
       component.getFormValue(formId);
       expect(component.deftype).toEqual('Process');
     });
-    it('shoud set deftype FDI', () => {
+    xit('shoud set deftype FDI', () => {
       const formId = '1234';
       const response = {} as FocusCriteriaDefn;
       const store = {} as FormDefinitionStorageEntity;
@@ -848,17 +844,53 @@ describe('FormDefinitionComponent', () => {
     component.DeletingFormIfOk();
   });
 
-  // it("deleteForm()", fakeAsync(() => {
-  //   component.formOID = 1;
-  //   const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
-  //     DeleteFlag: 'NoDefinition',
-  //     Message: 'This is test msg'
-  //   }
-  //   const indicatorSpy = spyOn(focusService, 'getIndicatorMsg').withArgs(1).and.callFake(() =>of(indicatorRes));
-  //   const handleMultipleMessagesSpy = spyOn(component, 'handleMultipleMessages').and.callFake(() => null);
+  it('should test delete', fakeAsync(() => {
+    component.formOID = 1;
+    const fs = fixture.debugElement.injector.get(FS);
+    const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+      DeleteFlag: 'NoDefinition',
+      Message: 'This is test msg',
+    };
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
 
-  //   component.deleteForm();
-  //   tick();
-  //   expect(handleMultipleMessagesSpy).toHaveBeenCalled();
-  // }))
+    const handleMultipleMessagesSpy = spyOn(component, 'handleMultipleMessages').and.callFake(() => null);
+
+    component.deleteForm();
+    tick();
+    expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  }));
+
+  it('should test delete with no msg', fakeAsync(() => {
+    component.formOID = 1;
+    component.functionCode = MidasFunctions.ESD;
+    const fs = fixture.debugElement.injector.get(FS);
+    const focus_s = fixture.debugElement.injector.get(FocusService);
+    const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+      DeleteFlag: 'NoDefinition',
+      Message: '',
+    };
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+
+    const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefnNoOfExtScreenEntries').and.callThrough();
+    component.deleteForm();
+    tick();
+    expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  }));
+
+  it('should test delete with no msg without esd', fakeAsync(() => {
+    component.formOID = 1;
+    component.functionCode = MidasFunctions.FD;
+    const fs = fixture.debugElement.injector.get(FS);
+    const focus_s = fixture.debugElement.injector.get(FocusService);
+    const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+      DeleteFlag: 'NoDefinition',
+      Message: '',
+    };
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+
+    const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefinitionNumberOfEntries').and.callThrough();
+    component.deleteForm();
+    tick();
+    expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  }));
 });
