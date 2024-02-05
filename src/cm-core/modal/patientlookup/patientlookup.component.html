@@ -69,14 +69,14 @@
           [hidden]="isRecentShown"
           (click)="showRecents()"
         ></sympl-secondary-button>
-        <sympl-secondary-button
+        <sympl-primary-button
           size="sm"
           type="button"
           text="Close Recent"
           icon="si-x"
           [hidden]="!isRecentShown"
           (click)="closeRecents()"
-        ></sympl-secondary-button>
+        ></sympl-primary-button>
         <sympl-secondary-button
           size="sm"
           type="button"
@@ -281,7 +281,7 @@
             [hidden]="!isResetSearchShown()"
             (click)="resetSearch()"
           ></sympl-tertiary-button>
-          <sympl-secondary-button
+          <sympl-primary-button
             class="patientSearchbtn"
             size="sm"
             type="button"
@@ -289,7 +289,7 @@
             icon=""
             [disabled]="!isIdSearch() && !isNameSearchValid() && !this.isEventNumberSearch()"
             (click)="patientSearch()"
-          ></sympl-secondary-button>
+          ></sympl-primary-button>
         </div>
       </div>
     </div>
