@@ -1,0 +1,108 @@
+<div [formGroup]="definitionGridData">
+  <div class="row mt-0">
+    <div class="col-sm-12">
+      <div class="row">
+        <div class="form-group col-sm-4">
+          <label class="lbtext">Font</label>
+          <div class="" formGroupName="LabelColor">
+            <p-dropdown
+              appendTo="body"
+              [options]="lblFont ? lblFont : []"
+              optionValue="DisplayValue"
+              optionLabel="DisplayValue"
+              [placeholder]="
+                definitionGridData?.get('LabelFont')?.get('Name')?.value
+                  ? definitionGridData?.get('LabelFont')?.get('Name')?.value
+                  : ''
+              "
+              formControlName="Name"
+              (onChange)="dropdownOnChange(definitionGridData, 1)"
+              (Click)="dropdownLoad('labelFont')"
+              id="LabelFont"
+            ></p-dropdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt-0">
+    <div class="col-sm-12">
+      <div class="row">
+        <div class="form-group col-sm-4">
+          <label class="lbtext">Style</label>
+          <div class="" formGroupName="LabelStyle">
+            <p-dropdown
+              appendTo="body"
+              [options]="lblStyle"
+              optionValue="DisplayValue"
+              optionLabel="DisplayValue"
+              [placeholder]="
+                definitionGridData?.get('LabelStyle')?.get('Name')?.value
+                  ? definitionGridData?.get('LabelStyle')?.get('Name')?.value
+                  : ''
+              "
+              formControlName="Name"
+              (onChange)="dropdownOnChange(definitionGridData, 2)"
+              (Click)="dropdownLoad('labelFont')"
+              id="LabelStyle"
+            ></p-dropdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-0">
+    <div class="col-sm-12">
+      <div class="row">
+        <div class="form-group col-sm-4">
+          <label class="lbtext">Size</label>
+          <div class="" formGroupName="LabelSize">
+            <p-dropdown
+              appendTo="body"
+              [options]="lblSize"
+              optionValue="DisplayValue"
+              optionLabel="DisplayValue"
+              [placeholder]="
+                definitionGridData?.get('LabelSize')?.get('Name')?.value
+                  ? definitionGridData?.get('LabelSize')?.get('Name')?.value
+                  : ''
+              "
+              formControlName="Name"
+              (onChange)="dropdownOnChange(definitionGridData, 3)"
+              (Click)="dropdownLoad('labelSize')"
+              id="LabelSize"
+            ></p-dropdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row mt-0">
+    <div class="col-sm-12">
+      <div class="row">
+        <div class="form-group col-sm-4">
+          <label class="lbtext">Color</label>
+          <div class="" formGroupName="LabelColor">
+            <p-dropdown
+              appendTo="body"
+              [options]="lblColor"
+              optionValue="DisplayValue"
+              optionLabel="DisplayValue"
+              [placeholder]="
+                definitionGridData?.get('LabelColor')?.get('Name')?.value
+                  ? definitionGridData?.get('LabelColor')?.get('Name')?.value
+                  : ''
+              "
+              formControlName="Name"
+              (onChange)="dropdownOnChange(definitionGridData, 4)"
+              (Click)="dropdownLoad('labelColor')"
+              id="LabelColor"
+            ></p-dropdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
