@@ -589,7 +589,10 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
+    if (
+      this.fieldsTab?.controls[rowInd]?.get('Criteria').value === '' ||
+      this.fieldsTab?.controls[rowInd]?.status === 'VALID'
+    ) {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
       this.scrollToSelectedRow();
