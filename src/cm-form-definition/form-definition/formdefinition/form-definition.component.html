@@ -104,7 +104,7 @@
                 <div class="col-12">
                   <div class="row pb-3">
                     <div class="col-6 pr-0 position-relative">
-                      <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
+                      <label class="pb-1 ControlLabel required">{{ constantRDE.Name }}</label>
                       <cm-text
                         [placeholder]="'Form name here'"
                         name="name"
@@ -133,7 +133,7 @@
                       </span>
                     </div>
                     <div class="col-4 pl-3">
-                      <label class="pb-1 label-style-formdef required" *ngIf="functionCode !== 'ESD'">Type</label>
+                      <label class="pb-1 ControlLabel required" *ngIf="functionCode !== 'ESD'">Type</label>
                       <div class="drop-down-align">
                         <p-dropdown
                           #formType
@@ -141,10 +141,11 @@
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
-                            form_type_border: !theForm?.controls?.focusDefnType?.valid
+                            form_type_border:
+                              !theForm?.controls?.focusDefnType?.valid && functionCode !== 'ESD' && deftype === null
                           }"
                           appendTo="body"
-                          class="formType"
+                          class="p-0 form-control formType"
                           name="focusDefnType"
                           optionValue="type"
                           optionLabel="type"
@@ -176,13 +177,13 @@
                   </div>
                   <div class="row d-flex align-items-center">
                     <div class="col mt-1 pb-1">
-                      <label class="label-style-formdef">Options</label>
+                      <label class="ControlLabel">Options</label>
                     </div>
                   </div>
                   <div class="row d-flex align-items-center p-relative col-gap">
                     <div class="checkbox-layout pr-0 col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkDraft"
                         id="chkDraft"
@@ -193,7 +194,7 @@
                     </div>
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkAuthentication"
                         id="chkAuthentication"
@@ -204,7 +205,7 @@
                     </div>
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkDisplayDeactivatedItems"
                         id="chkDisplayDeactivatedItems"
@@ -217,7 +218,7 @@
                     </div>
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkPreview"
                         id="chkPreview"
@@ -538,7 +539,7 @@
                       'col-lg-3': screenMode !== 'iPadDefault'
                     }"
                   >
-                    <label class="label-style-formdef">Date</label>
+                    <label class="ControlLabel">Date</label>
                     <cm-date
                       formControlName="reviewDate"
                       name="reviewDate"
@@ -562,7 +563,7 @@
                       'col-lg-3': screenMode !== 'iPadDefault'
                     }"
                   >
-                    <label class="label-style-formdef">Focus ID</label>
+                    <label class="ControlLabel">Focus ID</label>
                     <div>
                       <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
                     </div>

@@ -119,7 +119,7 @@
             *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index; trackBy: trackByFn"
             formGroupName="{{ i }}"
             [ngClass]="
-              i === !isInquiry && currentRow
+              i === currentRow && !isInquiry
                 ? 'grid-selected-row-border grid-selected-row-background'
                 : 'grid-row-border'
             "
@@ -375,7 +375,7 @@
                             trackBy: trackByFn
                           "
                           [ngClass]="
-                            childi === !isInquiry && getCurrentRow('Physicians')
+                            childi === getCurrentRow('Physicians') && !isInquiry
                               ? 'grid-selected-row-border grid-selected-row-background'
                               : 'grid-row-border'
                           "

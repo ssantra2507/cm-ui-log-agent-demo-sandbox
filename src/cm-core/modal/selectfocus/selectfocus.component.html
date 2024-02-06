@@ -1,9 +1,8 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">{{ modalTitle }}</div>
-      <div *ngIf="this.focusDefn" class="fs-xl modal-subtitle">{{ focusDefn.Name }}</div>
+      <div class="modal-title">{{ modalTitle }}</div>
+      <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn.Name }}</div>
     </div>
     <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">

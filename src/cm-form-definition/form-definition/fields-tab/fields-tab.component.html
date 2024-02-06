@@ -129,7 +129,7 @@
                         maxlength="80"
                         minlength="1"
                         required="true"
-                        class="Criteria"
+                        class="Criteria form-control p-0"
                         (blur)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
@@ -142,7 +142,7 @@
                       </span>
                     </ng-template>
                     <ng-template pTemplate="output">
-                      <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : ''">{{
+                      <span [ngClass]="definitionGridData?.IsValid ? 'hasTexError text-invalid' : 'alloylink'">{{
                         definitionGridData?.get('Criteria')?.value
                       }}</span>
                     </ng-template>
@@ -185,7 +185,7 @@
                       <p-dropdown
                         *ngIf="isRDE"
                         appendTo="body"
-                        class="ResponseValidation"
+                        class="ResponseValidation p-0 form-control"
                         optionValue="DisplayValue"
                         optionLabel="DisplayValue"
                         #responseTypeDrop
@@ -215,7 +215,7 @@
                       <p-dropdown
                         *ngIf="!isRDE"
                         appendTo="body"
-                        class="ResponseValidation"
+                        class="ResponseValidation p-0 form-control"
                         #responseTypeDrop
                         [options]="
                           definitionGridData.get('LocationToStore')?.value &&
@@ -256,6 +256,7 @@
                     <div>
                       <div class="rt_disabled_type">
                         <p-dropdown
+                          class="form-control p-0"
                           appendTo="body"
                           [options]="[
                             definitionGridData?.get('ResponseValidation')?.get('Name')?.value
@@ -285,7 +286,7 @@
               >
                 <label class="check-layout pt-1 pl-2 pb-0 col-auto d-flex justify-content-center">
                   <input
-                    class="checkbox"
+                    class="form-check-input checkbox"
                     type="checkbox"
                     (click)="handleRowEdit($event, index)"
                     formControlName="Active"
@@ -319,6 +320,7 @@
                   <p-cellEditor *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
                     <ng-template pTemplate="input">
                       <p-dropdown
+                        class="form-control p-0"
                         [options]="memberOfListOptions"
                         (click)="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
@@ -342,6 +344,7 @@
                     <div>
                       <div class="rt_disabled_type">
                         <p-dropdown
+                          class="form-control p-0"
                           [options]="[
                             definitionGridData?.get('MemberOf')?.get('Name')?.value
                               ? definitionGridData?.get('MemberOf')?.get('Name')?.value

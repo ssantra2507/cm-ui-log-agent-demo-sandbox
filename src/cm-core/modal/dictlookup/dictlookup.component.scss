@@ -1,16 +1,13 @@
 // Import Color Variables
 @import '../../../../src/cm-app/variables.scss';
 
-
 .btn-add-term {
   border-radius: 20px;
   height: 28px;
 }
 
 .dict-multi-label {
-  font: Bold 11px/15px $alloy-font-family;
   letter-spacing: 0;
-  color: $blue;
 }
 
 .th-head-text {

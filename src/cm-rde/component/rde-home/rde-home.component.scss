@@ -34,10 +34,6 @@ label {
   font-size: 12px;
 }
 
-body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
-  background-color: #a2c5ff;
-}
-
 .radio-disable {
   opacity: 0.4;
 }
@@ -52,8 +48,9 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
     outline: none;
   }
 
-  &[readonly], &:disabled {
-    @include border(--alloy-alias-color-background-subtle, '');
+  &[readonly],
+  &:disabled {
+    @include border(--alloy-alias-color-border-subtle, '');
     background-color: var(--alloy-alias-color-background-subtle) !important;
     box-shadow: none;
   }

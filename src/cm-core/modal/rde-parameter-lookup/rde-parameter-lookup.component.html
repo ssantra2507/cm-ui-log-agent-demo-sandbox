@@ -27,7 +27,7 @@
               <div class="col p-1 align-self-end">
                   <div class="row">
                     <div class="col-md-4">
-                      <label class="checkboxinput ps-0 pe-1 float-start">
+                      <label class="ps-0 pe-1 float-start">
                         <input
                           class="form-check-input"
                           type="checkbox"
@@ -37,13 +37,12 @@
                           value="Liability"
                           formControlName="RDERiskScreen"
                         />
-                        <span class="checkbox"></span>
+                        <span class="checkboxlabel pl-2">{{ constantRDE.risk }}</span>
                       </label>
-                      <label class="pt-p8">{{ constantRDE.risk }}</label>
                     </div>
 
                     <div class="col-md-4">
-                      <label class="checkboxinput ps-0 pe-1 float-start">
+                      <label class="ps-0 pe-1 float-start">
                         <input
                           class="form-check-input"
                           type="checkbox"
@@ -51,12 +50,11 @@
                           name="chPatientRelations"
                           formControlName="RDEPatrelScreen"
                         />
-                        <span class="checkbox"></span>
+                        <span class="checkboxlabel pl-2">{{ constantRDE.patRelation }}</span>
                       </label>
-                      <label class="pt-p8">{{ constantRDE.patRelation }}</label>
                     </div>
                     <div class="col-md-4">
-                      <label class="checkboxinput ps-0 pe-1 float-start">
+                      <label class="ps-0 pe-1 float-start">
                         <input
                           class="form-check-input"
                           type="checkbox"
@@ -64,9 +62,8 @@
                           name="chEmployeeHealth"
                           formControlName="RDEEmployeeScreen"
                         />
-                        <span class="checkbox"></span>
+                        <span class="checkboxlabel pl-2">{{ constantRDE.empHealth }}</span>
                       </label>
-                      <label class="pt-p8">{{ constantRDE.empHealth }}</label>
                     </div>
                   </div>
               </div>
@@ -84,19 +81,20 @@
             <div class="row ps-0">
               <label class="col-lg-2 col-md-12 py-0 align-self-center mt-2">{{ constantRDE.field }}</label>
               <div class="col-lg-8 col-md-12">
-                <select
-                  class="form-icon-field form-select form-control dict-control"
+                <ng-select
+                  class="select-padding status-control"
                   id="ddlSelector"
+                  [searchable]="false"
+                  [clearable]="false"
                   formControlName="facility"
                   (change)="facilityChange(theForm.value.facility)"
                 >
-                  <option
+                  <ng-option
                     *ngFor="let facility of constantRDE.facility; let i = index; trackBy: trackById"
                     [value]="facility.id"
+                    >{{ facility.name }}</ng-option
                   >
-                    {{ facility.name }}
-                  </option>
-                </select>
+                </ng-select>
               </div>
             </div>
             <div class="col-lg-2 col-md-12 pb-sm-2 align-self-center mt-2 ps-0"></div>
@@ -107,18 +105,19 @@
                 {{ constantRDE.facilityLookup }}
               </label>
               <div class="col-lg-8 col-md-12">
-                <select
-                  class="form-icon-field form-select form-control dict-control"
+                <ng-select
+                  class="select-padding status-control"
                   id="ddlSelector"
-                  formControlName="FacilityIsDictionary"
+                  [searchable]="false"
+                  [clearable]="false"
+                  formControlName="facilityIsDictionary"
                 >
-                  <option
+                  <ng-option
                     *ngFor="let field of constantRDE.fieldValue; let i = index; trackBy: trackById"
                     [value]="field.id"
+                    >{{ field.name }}</ng-option
                   >
-                    {{ field.name }}
-                  </option>
-                </select>
+                </ng-select>
               </div>
             </div>
           </div>
