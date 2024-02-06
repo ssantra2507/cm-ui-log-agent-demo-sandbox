@@ -3,16 +3,10 @@
 
 .form-input {
   padding: 5px 0px 5px 5px;
-  font-family: $alloy-font-family;
-  font-size: 0.7rem;
-  font-weight: 400;
-  line-height: 1.25;
-  color: #212529;
   text-align: left;
 }
 
 .form-sub-input {
-  line-height: 1.25px;
   margin: auto;
 }
 
@@ -42,9 +36,7 @@
 }
 
 .dict-multi-label {
-  font: Bold 11px/15px $alloy-font-family;
   letter-spacing: 0;
-  color: $blue;
 }
 
 .form-section__title {

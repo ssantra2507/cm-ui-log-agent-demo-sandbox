@@ -1,5 +1,5 @@
 @import 'src/cm-app/variables.scss';
-
+@import 'src/cm-app/commonmixins.scss';
 .header-margin {
   margin-bottom: 2vh;
 }
@@ -19,20 +19,22 @@
   padding-bottom: 30px;
 }
 
-
 .focus-id-box {
   min-height: 85px;
   min-width: 374px;
   width: 100%;
 }
-.textarea-alignment{
+.textarea-alignment {
   max-height: 350px;
   overflow: auto;
   margin-top: -10px;
 }
 
 .dependent-grid-label {
-  font-weight: bold;
+  @include typography-content('supportlabelmd', --alloy-alias-color-text-strong);
+}
+.alloy-border {
+  @include border(--alloy-alias-color-border-subtle, '');
 }
 .layout-tabset {
   margin: 15px;

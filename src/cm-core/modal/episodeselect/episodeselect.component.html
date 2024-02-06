@@ -37,15 +37,15 @@
       <div class="text-lightgrey">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
     </ng-template>
   </div>
-  <div class="col-auto me-2">
-    <sympl-primary-button
-      icon="si-plus"
+  <div class="col-auto">
+    <sympl-tertiary-button
+      size="sm"
       type="button"
-      text="Add"
-      class="m-2 ps-4 pe-4"
+      text="Add Episode"
+      icon="si-plus"
       [hidden]="isInquiryMode || isQualityReviewMode"
       (click)="newEpisode()"
-    ></sympl-primary-button>
+    ></sympl-tertiary-button>
   </div>
 </div>
 

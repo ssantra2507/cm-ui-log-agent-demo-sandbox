@@ -471,14 +471,15 @@
               ></sympl-tertiary-button>
             </div>
           </div>
-          <sympl-icon-button
-            icon="si-plus"
+          <sympl-tertiary-button
             size="sm"
+            type="button"
             text="Add Patient"
+            icon="si-plus"
             class="addPatientBtn"
             [hidden]="!(results.Patients || toggleFormsFlag) || !newPatientButtonEnabled()"
             (click)="openPatientRegistration(true)"
-          ></sympl-icon-button>
+          ></sympl-tertiary-button>
           <p-table
             [id]="'PatientTable'"
             [hidden]="!results.Patients || enteringPatientOID"
@@ -583,14 +584,15 @@
               {{ currentEncounters?.length }} Encounter{{ currentEncounters?.length > 1 ? 's' : '' }} for
               {{ selectedPatient?.Name.replace(',', ', ') }}
             </p>
-            <sympl-icon-button
-              icon="si-plus"
+            <sympl-tertiary-button
               size="sm"
+              type="button"
               text="Add Encounter"
+              icon="si-plus"
               [hidden]="!(hasCurrentEncounters && selectedPatient) || !newEncounterButtonEnabled()"
               (click)="openNewEncounter()"
               [disabled]="opening"
-            ></sympl-icon-button>
+            ></sympl-tertiary-button>
           </div>
           <div class="encountertableList" [hidden]="isRecentShown">
             <p

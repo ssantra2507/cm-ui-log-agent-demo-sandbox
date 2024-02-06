@@ -1,5 +1,5 @@
 <div
-  class="col-9 focus-definition ml-1 pr-4 pb-1"
+  class="col-9 focus-definition ml-1 pr-4 pb-1 form-control"
   [formGroup]="focusModal"
   #fRestriction
   [isDisabled]="disableTooltip(fRestriction)"
@@ -25,13 +25,13 @@
 
   <ng-container *ngIf="tableValues.length">
     <div
-      class="drop-down-list"
+      class="drop-down-list form-control p-0"
       *ngFor="let data of tableValues"
       (click)="selectRow(data)"
       #fRestrictionList
       [isDisabled]="disableTooltip(fRestrictionList)"
       containerClass="customTooltip"
-      [tooltip]="data.DisplayValue"      
+      [tooltip]="data.DisplayValue"
       [container]="isTabDevice ? null : 'body'"
     >
       <span class="focus-restriction">{{ data.DisplayValue }}</span>
