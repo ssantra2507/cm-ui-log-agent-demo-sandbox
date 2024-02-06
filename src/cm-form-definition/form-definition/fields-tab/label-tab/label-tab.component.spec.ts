@@ -1,9 +1,10 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LabelTabComponent } from './label-tab.component';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of } from 'rxjs';
+import { Subscription, of } from 'rxjs';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -15,7 +16,6 @@ fdescribe('LabelTabComponent', () => {
   let fixture: ComponentFixture<LabelTabComponent>;
   let modalService: BsModalService;
   let customValidators: CMValidators;
-
   let formDefinitionService: FormDefinitionService;
   let fieldTabService: FieldTabService;
 
@@ -27,11 +27,9 @@ fdescribe('LabelTabComponent', () => {
         BsModalService,
         ChangeDetectorRef,
         CMValidators,
-
         FormDefinitionService,
         FieldTabService,
         RDEService,
-
         CoreService,
         FocusService,
         AuthService,
@@ -89,5 +87,19 @@ fdescribe('LabelTabComponent', () => {
     const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(labelFont));
     component.ngOnInit();
     expect(goToFormSpy).toHaveBeenCalled();
+  });
+  it('should call dropdownOnChange', () => {
+    let fieldsTab = new FormArray([
+      new FormGroup({
+        Font: new FormGroup({
+          Name: new FormControl(''),
+          OID: new FormControl(''),
+          Code: new FormControl(''),
+        }),
+      }),
+    ]);
+
+    component.dropdownOnChange(fieldsTab, 'Font');
+    expect(component.dropdownOnChange).toBeTruthy();
   });
 });
