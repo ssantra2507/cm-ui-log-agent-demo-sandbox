@@ -26,7 +26,7 @@
 }
 
 .toast-warning .toast-title {
-  @include typography-content('supportlabelmd',--alloy-alias-color-text-strong);
+  @include typography-content('bodyxl',--alloy-alias-color-text-default);
   text-shadow: none;
   display: inline-block;
   position: relative;
@@ -59,7 +59,7 @@
 }
 
 .toast-success .toast-title {
-  @include typography-content('supportlabelmd',--alloy-alias-color-text-strong);
+  @include typography-content('bodyxl',--alloy-alias-color-text-default);
   text-shadow: none;
   display: inline-block;
   position: relative;
@@ -87,7 +87,7 @@
 }
 
 .toast-error .toast-title {
-  @include typography-content('supportlabelmd',--alloy-alias-color-text-strong);
+  @include typography-content('bodyxl',--alloy-alias-color-text-default);
   text-shadow: none;
   display: inline-block;
   position: relative;
@@ -115,7 +115,7 @@
 }
 
 .toast-info .toast-title {
-  @include typography-content('supportlabelmd',--alloy-alias-color-text-strong);
+  @include typography-content('bodyxl',--alloy-alias-color-text-default);
   text-shadow: none;
   display: inline-block;
   position: relative;
