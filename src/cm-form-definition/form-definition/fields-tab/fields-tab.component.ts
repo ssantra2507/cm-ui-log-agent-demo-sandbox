@@ -158,10 +158,17 @@ export class FieldsTabComponent
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
 
+  updateApply() {
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTab?.controls.forEach((data) => {
+      data?.get('Edited')?.setValue(false);
+    });
+  }
+
   getFieldsData() {
     const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
     const storedData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
-    this.fieldsData = new Set(storedData?.fieldDataTable.length ? storedData.fieldDataTable : storedData.Criteria);
+    this.fieldsData = new Set(storedData?.fieldDataTable.length ? storedData.fieldDataTable : storedData?.Criteria);
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
 
     this.isRDE = this.isRDEForm();
@@ -1218,6 +1225,7 @@ export class FieldsTabComponent
       block: 'center',
     });
   }
+
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
     return !this.displayDeactivatedItems && rowData?.getRawValue()?.Edited
