@@ -13,21 +13,6 @@
   font-weight: normal;
 }
 
-.form-check-input {
-  width: 14px;
-  height: 14px;
-  &:disabled {
-    opacity: 0;
-  }
-}
-
-input[type='checkbox'] {
-  accent-color: $checkbox-active-color;
-}
-input[type='checkbox']:disabled {
-  background-color: $disabledgrey !important;
-}
-
 @mixin table-height() {
   height: calc(100vh - 31.5rem) !important;
 }
@@ -59,7 +44,7 @@ input[type='checkbox']:disabled {
 }
 
 .border-height {
-  height: 150px;
+  height: 9.375rem;
   overflow: auto;
 }
 
@@ -67,9 +52,8 @@ input[type='checkbox']:disabled {
   width: 90%;
 }
 .fields-border-style {
-  border: solid 1px #aaafb9;
-  border-radius: 6px;
-  padding: 10px;
+  border-radius: 0.375rem;
+  padding: 0.625rem;
 }
 
 /* New Grid styles */
@@ -77,18 +61,13 @@ input[type='checkbox']:disabled {
   position: relative;
 }
 #tblFieldsTab .p-datatable-thead {
-  padding: 0px;
+  padding: 0rem;
 }
 #tblFieldsTab .p-datatable-tbody > tr > td,
 .rt_disable_container {
   overflow: hidden !important;
-  font-size: 14px !important;
-  color: $table-content-color;
-  font-family: 'Lato';
-  font-style: normal;
   text-overflow: ellipsis;
-  line-height: 1.4rem;
-  padding: 10px 8px;
+  padding: 0.625rem 0.5rem;
   white-space: nowrap;
   height: 2.8125rem;
 
@@ -118,8 +97,7 @@ p-cellEditor,
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr {
-  @include border(--alloy-comp-color-table-border-default, 'x');
-  border-radius: 2px;
+  border-radius: 0.125rem;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -134,23 +112,14 @@ p-cellEditor,
 }
 
 #tblFieldsTab .p-datatable .p-criteria input {
-  font-size: 14px;
-  border-radius: 2px !important;
   width: 98%;
-  padding: 5px;
-  color: $table-edit_content-color;
-  border: 1px solid $table-edit-item-border !important;
+  padding: 0.313rem;
   height: 2.125rem;
   box-shadow: none;
 }
 
 span.hasTexError.text-invalid {
   font-size: 0.75rem;
-}
-.p-dropdown {
-  font-size: 14px;
-  padding: 6px;
-  border-radius: 2px !important;
 }
 .sympl-list-item-icon.si-sm {
   padding-left: 0;
@@ -170,29 +139,29 @@ span.hasTexError.text-invalid {
 }
 
 .re-order-icon-column {
-  width: 25px;
+  width: 1.563rem;
   border: none;
   padding: 0;
 }
 
 .tabFieldsDropDown {
   .p-dropdown-empty-message {
-    font-size: 14px;
-    line-height: 25px;
-    padding: 6px;
+    font-size: 0.875rem;
+    line-height: 1.563rem;
+    padding: 0.375rem;
   }
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
   .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
-    background-color: $alloyMenuhoverColor !important;
+    background-color: var(--alloy-comp-color-table-background-light) !important;
   }
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr:hover {
-  background: $table-hover-color !important;
+  background-color: var(--alloy-comp-color-table-background-light) !important;
 }
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
-  background-color: $table-hover-color !important;
-  border: 1px solid $table-row-border-color !important;
+  @include commonStyles(background-color var(--alloy-comp-color-table-background-light));
+  @include htmlBorderStyles(border 0.063rem solid var(--alloy-comp-color-table-border-default));
   height: 4.125rem;
 
   .editable {
@@ -244,9 +213,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     height: 3.875rem !important;
 
     input.ng-invalid.Criteria,
-    p-dropdown.ng-invalid.ResponseValidation .p-dropdown {
-      border: 1px solid !important;
-      border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    p-dropdown.ng-invalid.ResponseValidation {
+      @extend .field-invalid;
     }
   }
 }
@@ -264,11 +232,11 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
       border-color: $disabledgrey !important;
       display: inline-block;
-      height: 18px;
-      width: 18px;
-      border-radius: 1px;
-      border: 1px solid $disabledgrey !important;
-      line-height: 16px;
+      height: 1.125rem;
+      width: 1.125rem;
+      border-radius: 0.063rem;
+      border: 0.063rem solid $disabledgrey !important;
+      line-height: 1rem;
       box-sizing: border-box;
       background: $bg-white;
     }
@@ -278,15 +246,15 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   display: inline-block;
   height: 1rem;
   width: 1rem;
-  border-radius: 1px;
-  border: 1px solid #2d4460;
+  border-radius: 0.063rem;
+  border: 0.063rem solid #2d4460;
   line-height: 0.625rem;
   box-sizing: border-box;
   background: #ffff;
 }
 .p-contextmenu.p-component {
-  margin-top: 16px;
-  margin-left: -13px;
+  margin-top: 1rem;
+  margin-left: -0.813rem;
 }
 .sympl-contextual-menu .ms-ContextualMenu-link:focus-visible,
 .sympl-contextual-menu .ms-ContextualMenu-link:focus {
@@ -303,17 +271,17 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 #tblFieldsTab .p-dropdown-label {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 #tblFieldsTab .p-dropdown {
   align-items: center;
   width: 100% !important;
   height: 2.125rem;
-  border: 1px solid $table-edit-item-border;
-  color: $table-edit_content-color;
   .p-dropdown-label {
     padding-right: 0em;
+    padding-left: 0.313rem;
+    @include typography-content('bodymd', --alloy-alias-color-text-default);
   }
 }
 .fieldTab-custom-checkbox-style {
@@ -322,13 +290,14 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     line-height: 1.125rem;
   }
   .checkboxinput input:focus ~ .checkbox {
-    border: 2px solid $checkbox-active-color;
+    border: 0.125rem solid $checkbox-active-color;
   }
 }
 .cdk-drag-preview {
   box-sizing: border-box;
-  border-radius: 4px;
-  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2), 0 8px 10px 1px rgba(0, 0, 0, 0.14), 0 3px 14px 2px rgba(0, 0, 0, 0.12);
+  border-radius: 0.25rem;
+  box-shadow: 0 0.313rem 0.313rem -0.188rem rgba(0, 0, 0, 0.2), 0 0.5rem 0.625rem 0.063rem rgba(0, 0, 0, 0.14),
+    0 0.188rem 0.875rem 0.125rem rgba(0, 0, 0, 0.12);
 }
 
 .cdk-drag-placeholder {
@@ -372,38 +341,34 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .col-ecllipse-pad {
-  padding: 10px 15px !important;
-}
-.responseTypeColor {
-  color: $table-contest-reponse-color !important;
+  padding: 0.625rem 0.938rem !important;
 }
 
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
-  color: $table-dropdown-item-color;
-  padding: 4px 16px;
-  height: 24px;
-  margin: 4px 0px;
+  padding: 0.25rem 1rem;
+  height: 1.5rem;
+  margin: 0.25rem 0rem;
 }
 
 .p-dropdown-panel .p-dropdown-items-wrapper {
-  max-height: 150px !important;
+  max-height: 9.375rem !important;
 }
 
 .required-table-header-col::after {
   content: '*';
   color: $error;
   display: inline;
-  margin-right: 2px;
+  margin-right: 0.125rem;
   position: relative;
 }
 
 #tblFieldsTab {
   ::-webkit-scrollbar {
-    width: 13px;
+    width: 0.813rem;
   }
 
   ::-webkit-scrollbar-thumb {
-    border-radius: 0px;
+    border-radius: 0rem;
   }
 }
 
@@ -422,7 +387,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .icon-align {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .re-order-icon-column {
@@ -435,8 +400,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .checkbox-padding {
-  padding-left: 0px !important;
-  padding-right: 15px !important;
+  padding-left: 0rem !important;
+  padding-right: 0.938rem !important;
 }
 
 #tblFieldsTab {
@@ -462,7 +427,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 
 .quick-menu-icon {
   display: block;
-  height: 24px;
+  height: 1.5rem;
 }
 
 .tab-row-wrapper {
@@ -471,7 +436,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   background-color: var(--alloy-alias-color-background-primary-light) !important;
   padding-left: 0%;
   text-align: left;
-  border: 1px solid #c0c7cf !important;
+  border: 0.063rem solid #c0c7cf !important;
   border-top: 0 !important;
 }
 
@@ -480,23 +445,22 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .tab-container {
-  height: 140px;
-  font-size: 16px;
+  height: 8.75rem;
+  font-size: 1rem;
 }
 
 .header-Customizations {
-  color: var(--alloy-comp-color-table-strong);
-  line-height: 36px;
   text-align: left;
   background-color: var(--alloy-alias-color-background-primary-light) !important;
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
 }
 
 .checkbox-text {
   position: absolute;
   right: 0;
   input {
-    width: 18px !important;
-    height: 18px !important;
+    width: 1.125rem !important;
+    height: 1.125rem !important;
     position: relative;
     left: 0.1rem;
     top: 0.2rem;
@@ -518,7 +482,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   .active a {
     color: var(--alloy-alias-color-text-strong) !important;
     font-weight: 700;
-    border-bottom: 2px solid !important;
+    border-bottom: 0.125rem solid !important;
   }
   a {
     background-color: var(--alloy-alias-color-background-primary-light) !important;
@@ -562,8 +526,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   top: 1.05rem !important;
   .tooltip-inner {
     background-color: $tooltip-background-color !important;
-    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
-    border-radius: 2px;
+    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 0.125rem;
     color: var(--alloy-alias-color-text-default);
   }
   .tooltip-arrow {
@@ -577,20 +541,17 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .rt_disabled_field_name_type {
-  background: $table-disabled-bg-color !important;
-  color: $table-disabled-color !important;
+  background: var(--alloy-alias-color-background-subtle) !important;
   opacity: 0.8;
   margin-top: -0.313rem;
   height: 2.125rem;
-  line-height: 2.125rem;
-  border-radius: 2px;
   padding-left: 0.3rem;
 }
 
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
   .editable {
     .mt-adjust {
-      margin-top: -5px !important;
+      margin-top: -0.313rem !important;
     }
   }
 }
@@ -608,34 +569,34 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 #tblFieldsTab {
   .p-hidden-accessible {
-    margin-bottom: 1px;
+    margin-bottom: 0.063rem;
     position: relative;
   }
 }
 .tabFieldsDropDown {
   .p-dropdown-items-wrapper .p-dropdown-item {
-    padding: symplr-tools.get-spacing('xs') 0.625 * symplr-tools.get-spacing('sm') !important;
     height: 1.875rem !important;
-  }
-}
-.formType {
-  .p-dropdown {
-    padding: symplr-tools.get-spacing('xxs');
-  }
-  .p-dropdown:not(.p-disabled).p-focus {
-    @include border(--alloy-alias-color-border-secondary-strong, '');
-    box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
   }
 }
 .formtypeclass .p-dropdown {
   background-color: var(--alloy-alias-color-background-subtle) !important;
+  border: var(--alloy-alias-color-border-subtle) !important;
 }
-.form_type_border {
-  .p-dropdown,
-  input.form-control.form-icon-field {
-    border-color: var(--alloy-alias-color-status-critical-strong) !important;
-  }
-  input.form-control.form-icon-field:focus {
+p-dropdown.form_type_border {
+  @extend .field-invalid;
+}
+.form_type_border input.form-control.form-icon-field {
+  @include border(--alloy-alias-color-status-critical-strong, '');
+  box-shadow: none;
+  &:focus {
     box-shadow: 0 0 0.125rem 0 var(--alloy-alias-color-status-critical-default) !important;
+  }
+}
+.field-invalid {
+  @include border(--alloy-alias-color-status-critical-strong, '');
+
+  &:focus {
+    @include border(--alloy-alias-color-status-critical-strong, '');
+    box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
   }
 }

@@ -1,11 +1,10 @@
 <div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
   <div class="container-fluid form-section text-wrap">
     <div class="row">
-      <div class="col-2 modal-header"></div>
       <div class="col modal-header form-section__title" appDraggable>
         <div class="col" *ngIf="fieldLabelText && (lookuptitle || title)">
-          <span class="fs-xxl">{{ fieldLabelText }}</span>
-          <span class="fs-lg">{{ lookuptitle ? lookuptitle : title }} Dictionary</span>
+          <span class="modal-title">{{ fieldLabelText }}</span>
+          <span class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</span>
         </div>
       </div>
       <div class="col-2 modal-header text-end">

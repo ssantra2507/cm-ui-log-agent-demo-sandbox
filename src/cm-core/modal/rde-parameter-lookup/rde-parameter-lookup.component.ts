@@ -176,7 +176,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
       RDERiskScreen: new FormControl(''),
       RDEPatrelScreen: new FormControl(''),
       RDEEmployeeScreen: new FormControl(''),
-      FacilityIsDictionary: new FormControl(''),
+      facilityIsDictionary: new FormControl('Dictionary Lookup'),
       facility: new FormControl('Facility'),
       textArea: new FormControl('', [
         Validators.maxLength(250),
@@ -247,7 +247,7 @@ export class RdeParameterLookupComponent extends CleanUpComponent implements OnI
     } else if (specialChars.test(this.rdeParameters.OccurredOnHelpText)) {
       this.assignFieldValue('AffectedInv', this.rdeParameters.OccurredOnHelpText);
     } else {
-      this.rdeParameters.FacilityIsDictionary = this.theForm.value.FacilityIsDictionary;
+      this.rdeParameters.FacilityIsDictionary = this.theForm.value.facilityIsDictionary;
       this.rdeParameters.RDEEmployeeScreen = this.theForm.value.RDEEmployeeScreen;
       this.rdeParameters.RDEPatrelScreen = this.theForm.value.RDEPatrelScreen;
       this.rdeParameters.RDERiskScreen = this.theForm.value.RDERiskScreen;
