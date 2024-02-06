@@ -8,6 +8,7 @@ import {
   ElementRef,
   Renderer2,
   AfterViewChecked,
+  OnDestroy,
 } from '@angular/core';
 import { EMPTY, delay, mergeMap, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -57,6 +58,7 @@ import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
@@ -69,7 +71,7 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
-  implements OnInit, AfterViewInit, AfterViewChecked
+  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
 {
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
@@ -137,6 +139,7 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
+  public isFormCommentInlineError: boolean = false;
   public validateValue;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -183,6 +186,8 @@ export class FormDefinitionComponent
     public renderer: Renderer2,
     public focusService: FocusService,
     private coreFS: coreFocusService,
+    private commonProperties: CommonPropertiesService,
+    public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef
   ) {
     super(
@@ -253,6 +258,10 @@ export class FormDefinitionComponent
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
     }
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.isFormCommentInlineError = this.commonProperties.inlineErrorResponseCheck(data);
+      this.cdRef.detectChanges();
+    });
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
@@ -952,5 +961,9 @@ export class FormDefinitionComponent
       .subscribe(() => {
         this.openItemsService?.closePill(this.footerItemIndex);
       });
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }

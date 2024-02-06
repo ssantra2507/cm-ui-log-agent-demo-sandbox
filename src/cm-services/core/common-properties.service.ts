@@ -16,6 +16,7 @@ export class CommonPropertiesService {
     private sessionStorage: SessionStorageService
   ) {}
 
+  public inlineError = new Subject<boolean>();
   // subject which emit the HTMLTextAreaElement
   private commentTextArea$ = new Subject<HTMLTextAreaElement>();
   //public readonly poperty to access the commentTextArea$ subject
@@ -107,5 +108,12 @@ export class CommonPropertiesService {
   /** getMidasUser - sets the value in sessionStorage */
   public setMidasUser(midasUser: MidasUser): void {
     this.sessionStorage.setItem<MidasUser>('MidasUser', midasUser);
+  }
+
+  public inlineErrorResponseCheck(responseSubscribe: boolean) {
+    let inlineResponse: boolean = false;
+
+    inlineResponse = responseSubscribe ? true : false;
+    return inlineResponse;
   }
 }
