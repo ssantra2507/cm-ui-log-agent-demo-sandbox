@@ -16,7 +16,6 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs/internal/Subscription';
 import {
   constantRDE,
   placeHolderText,
@@ -208,16 +207,16 @@ export class FormDefinitionComponent
     );
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
-    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
-      this.enableEditBInfo();
-      this.setBreadCrumbValues();
+    this.formDefinitionService.enableEditInfo = false;
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+      this.formDefinitionService.enableEditInfo = false;
     }
   }
-  public favourite: Subscription;
+
   ngAfterViewChecked(): void {
     this.cd?.detectChanges();
   }
+
   ngOnInit(): void {
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
@@ -229,6 +228,13 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
+      this.enableEditBInfo();
+      this.setBreadCrumbValues();
+    }
+
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
@@ -482,6 +488,8 @@ export class FormDefinitionComponent
     if (this.theForm?.get('fieldsTab').status === 'VALID') {
       this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     }
+
+    this.fieldsTabComponent.updateApply();
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
@@ -495,6 +503,7 @@ export class FormDefinitionComponent
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
+    this.saveDataToSessionStorage();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
@@ -660,7 +669,9 @@ export class FormDefinitionComponent
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
       this.theForm?.get('OID')?.setValue(this.formOID);
+
       this.formDefinitionService.formNameRef = storedData?.existingName;
+      this.openItemsService.newPageStatus = storedData?.newFormStatus;
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -774,6 +785,7 @@ export class FormDefinitionComponent
       theData: this.theData,
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
+      newFormStatus: this.openItemsService?.newPageStatus,
     };
   }
 
