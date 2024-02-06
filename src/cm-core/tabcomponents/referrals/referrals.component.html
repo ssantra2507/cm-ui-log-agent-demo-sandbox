@@ -256,8 +256,8 @@
           *ngIf="isReferralsDependentFieldExpanded; else collapsed"
         >
           <div #referralDetailsgrid>
-            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+              <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <div class="row mb-lg-3">
@@ -396,9 +396,9 @@
         </div>
         <ng-template #collapsed>
           <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon px-2">
+            <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firstFieldText>

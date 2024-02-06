@@ -54,16 +54,6 @@
   position: relative;
 }
 
-.counter {
-  position: absolute;
-  top: -9px;
-  left: 24px;
-  background-color: orange;
-  border-radius: 2px;
-  font-size: 10px;
-  color: black;
-}
-
 @media (max-width: 992px) {
   ::ng-deep .midastab {
     font-size: 10px !important;
