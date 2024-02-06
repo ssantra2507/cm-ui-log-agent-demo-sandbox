@@ -326,14 +326,14 @@ export class FormDefinitionService {
       key: activationText,
     };
     const deleteItem = {
-      text: 'Delete',
+      text: 'Delete form',
       icon: 'si-trash-2',
       key: 'Delete',
     };
     if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
+      items?.push(deleteItem);
     }
-    items?.push(deleteItem);
     if (functionCode === 'FD') {
       items?.push(qualifyingCriteriaItem);
     }

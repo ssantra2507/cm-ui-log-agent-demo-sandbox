@@ -908,10 +908,17 @@ export class FormDefinitionComponent
   }
 
   public handleMultipleMessages(messages: string): void {
-    let indMsg;
-    indMsg = messages?.replace(/\r?\n/, '<br/>');
+    const indMsg = this.setMessage(messages);
     const modalOptions = this.formDefinitionService?.modalWindowConfig(indMsg, false, true);
     this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  private setMessage(message) {
+    let msAllGridMsg: string = '';
+    message?.split('\r\n').forEach((data) => {
+      msAllGridMsg += data + '<br/>';
+    });
+    return msAllGridMsg;
   }
 
   public handleCaseCount(caseCount: number): void {
