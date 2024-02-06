@@ -290,7 +290,7 @@ export class FieldTabService {
   private checkCustomizeErrors(fieldsTab): boolean {
     let isCustomizeError: boolean = false;
     fieldsTab?.controls.forEach((field) => {
-      if (field?.get('isCustomize').value && field?.status === 'INVALID') {
+      if (field?.get('isCustomize').value && field?.get('Criteria').value && field?.status === 'INVALID') {
         isCustomizeError = true;
         return isCustomizeError;
       }
