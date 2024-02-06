@@ -1722,3 +1722,6 @@ tbody.p-element.p-datatable-tbody > tr {
   vertical-align: bottom;
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
+.button-pad {
+  margin-right: 16px;
+}
