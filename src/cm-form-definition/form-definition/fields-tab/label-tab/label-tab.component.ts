@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { map } from 'rxjs';
+import { map, take } from 'rxjs';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SelectItem } from 'primeng/api';
@@ -49,13 +49,14 @@ export class LabelTabComponent implements OnInit {
     } else if (dropdownType === 'labelColor') {
       this.FunctionCode = Dictionary.RdedColor2103;
     }
-    const dropDownListApi = this.formDefinitionService
+    this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           return res?.Results?.Dict;
-        })
+        }),
+        take(1)
       )
       .subscribe((response) => {
         this.lblSelect = [emptyListElement, ...response];
@@ -68,7 +69,6 @@ export class LabelTabComponent implements OnInit {
         } else if (dropdownType === 'labelColor') {
           this.lblColor = this.lblSelect;
         }
-        dropDownListApi.unsubscribe();
       });
   }
 }
