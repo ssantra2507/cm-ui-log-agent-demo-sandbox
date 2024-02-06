@@ -3,6 +3,12 @@ import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { filter } from 'rxjs/operators';
 import { FormlyBaseComponent } from '../formly-base.component';
+interface fieldObject {
+  label?: string;
+  value?: string;
+  disabled?: boolean;
+  requried?: boolean;
+}
 /**
  * component declarator for the Formly radio group input
  */
@@ -13,7 +19,10 @@ import { FormlyBaseComponent } from '../formly-base.component';
       <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pe-0 d-flex flex-wrap">
           <div class="dynamicRadioControl">
-            <div class="eachRadioControlfield" *ngFor="let option of to.options | formlySelectOptions : field | async">
+            <div
+              class="eachRadioControlfield"
+              *ngFor="let option of to.options | formlySelectOptions : field | async; trackBy: uniqueIdentifer"
+            >
               <input
                 type="radio"
                 [class.ng-dirty]="showError"
@@ -23,7 +32,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
                 [(ngModel)]="selectedValue"
                 (ngModelChange)="onChange()"
               />
-              <label>{{ option.label }}</label>
+              <label>{{ option?.label }}</label>
             </div>
           </div>
           <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">
@@ -93,5 +102,8 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
           this.onChange();
         }
       });
+  }
+  public uniqueIdentifer(option: fieldObject) {
+    return option?.label;
   }
 }
