@@ -22,7 +22,6 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     </ng-template>
     <div
       class="form-group row clearfix"
-      [ngStyle]="isRadioControl() ? { 'margin-top': '-15px' } : null"
       [ngClass]="
         fieldData?.field?.Column === 0 && isSelectControl() && getTooltipPlacement() === 'top'
           ? 'horizontal-wrapper'
