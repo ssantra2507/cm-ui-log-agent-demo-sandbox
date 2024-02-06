@@ -27,41 +27,26 @@ export class LabelTabComponent implements OnInit {
     private fieldTabService: FieldTabService
   ) {}
   @Input() definitionGridData: FormGroup;
-
-  ngOnInit(): void {
-    this.dropdownLoad('lblStyle');
-    this.dropdownLoad('lblSize');
-    this.dropdownLoad('lblColor');
+  ngOnInit() {
+    this.dropdownLoad('labelFont');
+    this.dropdownLoad('labelStyle');
+    this.dropdownLoad('labelSize');
+    this.dropdownLoad('labelColor');
   }
   dropdownOnChange(definitionGridData, dropval) {
-    if (dropval === 1) {
-      const searchValue = definitionGridData.get('LabelFont')?.get('Name')?.value;
-      const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblFont);
-      definitionGridData.get('LabelFont')?.patchValue(foundObject[0]);
-    } else if (dropval === 2) {
-      const searchValue = definitionGridData.get('LabelStyle')?.get('Name')?.value;
-      const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblStyle);
-      definitionGridData.get('LabelStyle')?.patchValue(foundObject[0]);
-    } else if (dropval === 3) {
-      const searchValue = definitionGridData.get('LabelSize')?.get('Name')?.value;
-      const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblSize);
-      definitionGridData.get('LabelStyle')?.patchValue(foundObject[0]);
-    } else if (dropval === 4) {
-      const searchValue = definitionGridData.get('LabelColor')?.get('Name')?.value;
-      const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblColor);
-      definitionGridData.get('LabelStyle')?.patchValue(foundObject[0]);
-    }
+    const searchValue = definitionGridData.get(dropval)?.get('Name')?.value;
+    const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblFont);
+    definitionGridData.get(dropval)?.patchValue(foundObject[0]);
   }
   dropdownLoad(dropdownType) {
-    console.log('test');
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
-    if (dropdownType === 'lblFont') {
+    if (dropdownType === 'labelFont') {
       this.FunctionCode = Dictionary.RdedFont2100;
-    } else if (dropdownType === 'lblStyle') {
+    } else if (dropdownType === 'labelStyle') {
       this.FunctionCode = Dictionary.RdedFontStyle2101;
-    } else if (dropdownType === 'lblSize') {
+    } else if (dropdownType === 'labelSize') {
       this.FunctionCode = Dictionary.RdedFontSize2102;
-    } else if (dropdownType === 'lblColor') {
+    } else if (dropdownType === 'labelColor') {
       this.FunctionCode = Dictionary.RdedColor2103;
     }
     const dropDownListApi = this.formDefinitionService
@@ -74,13 +59,13 @@ export class LabelTabComponent implements OnInit {
       )
       .subscribe((response) => {
         this.lblSelect = [emptyListElement, ...response];
-        if (dropdownType === 'lblFont') {
+        if (dropdownType === 'labelFont') {
           this.lblFont = this.lblSelect;
-        } else if (dropdownType === 'lblStyle') {
+        } else if (dropdownType === 'labelStyle') {
           this.lblStyle = this.lblSelect;
-        } else if (dropdownType === 'lblSize') {
+        } else if (dropdownType === 'labelSize') {
           this.lblSize = this.lblSelect;
-        } else if (dropdownType === 'lblColor') {
+        } else if (dropdownType === 'labelColor') {
           this.lblColor = this.lblSelect;
         }
         dropDownListApi.unsubscribe();

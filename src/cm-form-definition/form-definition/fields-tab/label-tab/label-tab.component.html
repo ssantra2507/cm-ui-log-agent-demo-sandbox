@@ -4,10 +4,11 @@
       <div class="row">
         <div class="form-group col-sm-4">
           <label class="lbtext">Font</label>
-          <div class="" formGroupName="LabelColor">
+          <div class="" formGroupName="Font">
             <p-dropdown
+              class="form-control p-0"
               appendTo="body"
-              [options]="lblFont ? lblFont : []"
+              [options]="lblFont"
               optionValue="DisplayValue"
               optionLabel="DisplayValue"
               [placeholder]="
@@ -16,8 +17,7 @@
                   : ''
               "
               formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 1)"
-              (Click)="dropdownLoad('labelFont')"
+              (onChange)="dropdownOnChange(definitionGridData, 'Font')"
               id="LabelFont"
             ></p-dropdown>
           </div>
@@ -31,8 +31,9 @@
       <div class="row">
         <div class="form-group col-sm-4">
           <label class="lbtext">Style</label>
-          <div class="" formGroupName="LabelStyle">
+          <div class="" formGroupName="FontStyle">
             <p-dropdown
+              class="form-control p-0"
               appendTo="body"
               [options]="lblStyle"
               optionValue="DisplayValue"
@@ -43,8 +44,7 @@
                   : ''
               "
               formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 2)"
-              (Click)="dropdownLoad('labelFont')"
+              (onChange)="dropdownOnChange(definitionGridData, 'FontStyle')"
               id="LabelStyle"
             ></p-dropdown>
           </div>
@@ -57,8 +57,9 @@
       <div class="row">
         <div class="form-group col-sm-4">
           <label class="lbtext">Size</label>
-          <div class="" formGroupName="LabelSize">
+          <div class="" formGroupName="FontSize">
             <p-dropdown
+              class="form-control p-0"
               appendTo="body"
               [options]="lblSize"
               optionValue="DisplayValue"
@@ -69,8 +70,7 @@
                   : ''
               "
               formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 3)"
-              (Click)="dropdownLoad('labelSize')"
+              (onChange)="dropdownOnChange(definitionGridData, 'FontSize')"
               id="LabelSize"
             ></p-dropdown>
           </div>
@@ -86,6 +86,7 @@
           <label class="lbtext">Color</label>
           <div class="" formGroupName="LabelColor">
             <p-dropdown
+              class="form-control p-0"
               appendTo="body"
               [options]="lblColor"
               optionValue="DisplayValue"
@@ -96,8 +97,7 @@
                   : ''
               "
               formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 4)"
-              (Click)="dropdownLoad('labelColor')"
+              (onChange)="dropdownOnChange(definitionGridData, 'LabelColor')"
               id="LabelColor"
             ></p-dropdown>
           </div>
