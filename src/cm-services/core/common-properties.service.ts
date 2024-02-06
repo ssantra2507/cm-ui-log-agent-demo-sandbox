@@ -109,11 +109,4 @@ export class CommonPropertiesService {
   public setMidasUser(midasUser: MidasUser): void {
     this.sessionStorage.setItem<MidasUser>('MidasUser', midasUser);
   }
-
-  public inlineErrorResponseCheck(responseSubscribe: boolean) {
-    let inlineResponse: boolean = false;
-
-    inlineResponse = responseSubscribe ? true : false;
-    return inlineResponse;
-  }
 }

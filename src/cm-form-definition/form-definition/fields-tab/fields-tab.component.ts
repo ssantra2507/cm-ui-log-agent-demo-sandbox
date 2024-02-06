@@ -140,7 +140,7 @@ export class FieldsTabComponent
 
   ngAfterViewInit() {
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
-      this.isCommentInlineError = this.commonProperties.inlineErrorResponseCheck(data);
+      this.isCommentInlineError = data;
       this.cdRef.detectChanges();
     });
   }

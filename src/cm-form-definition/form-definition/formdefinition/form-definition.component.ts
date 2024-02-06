@@ -259,7 +259,7 @@ export class FormDefinitionComponent
       this.isEsd = true;
     }
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
-      this.isFormCommentInlineError = this.commonProperties.inlineErrorResponseCheck(data);
+      this.isFormCommentInlineError = data;
       this.cdRef.detectChanges();
     });
   }
