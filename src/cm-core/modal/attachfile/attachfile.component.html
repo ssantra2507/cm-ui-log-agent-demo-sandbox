@@ -8,20 +8,26 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="cancel()"></i>
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="cancel()"></sympl-icon>
     </div>
   </div>
 
   <div class="button-section text-end mt-1" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
-    <sympl-primary-button
+    <sympl-tertiary-button
       *ngIf="!ViewOnly"
       icon="si-plus"
       type="submit"
-      text="Add"
+      text="Add File"
       class="m-1"
       (click)="addFile()"
-    ></sympl-primary-button>
+    ></sympl-tertiary-button>
     <input
       #fileSelector
       id="SelectedFile"
@@ -49,14 +55,32 @@
               <div class="attached-file-name">{{ Files[i].Name }}</div>
             </div>
             <div class="col-1 pe-2">
-              <i class="si-folder-open si-sm pt-1" (click)="previewFile(i)" tooltip="Open"></i>
+              <sympl-icon
+                name="si-folder-open"
+                size="sm"
+                class="pt-1"
+                (click)="previewFile(i)"
+                tooltip="Open"
+              ></sympl-icon>
             </div>
             <div class="col-1 pe-2">
-              <i class="si-download si-sm pt-1" (click)="downloadFile(i)" tooltip="Download"> </i>
+              <sympl-icon
+                name="si-download"
+                size="sm"
+                class="pt-1"
+                (click)="downloadFile(i)"
+                tooltip="Download"
+              ></sympl-icon>
             </div>
             <div *ngIf="!ViewOnly" class="col-1 pt-1">
-              <i class="si-trash-2 si-sm at-icon" (click)="deleteFile(i)" tooltip="Delete" [hidden]="!canDeleteFile(i)">
-              </i>
+              <sympl-icon
+                name="si-trash-2"
+                size="sm"
+                class="at-icon"
+                (click)="deleteFile(i)"
+                tooltip="Delete"
+                [hidden]="!canDeleteFile(i)"
+              ></sympl-icon>
             </div>
           </div>
         </div>
@@ -91,7 +115,7 @@
         *ngIf="!ViewOnly"
         type="submit"
         text="OK"
-        class="m-1"
+        class="m-2"
         (click)="save()"
         [disabled]="disableOK()"
       ></sympl-primary-button>
@@ -100,7 +124,7 @@
         id="btnCancel"
         type="button"
         text="Cancel"
-        class="m-1"
+        class="m-2"
         (click)="cancel()"
       ></sympl-secondary-button>
       <sympl-primary-button
@@ -108,7 +132,7 @@
         id="btnCancel"
         type="button"
         text="Close"
-        class="m-1"
+        class="m-2"
         (click)="cancel()"
       ></sympl-primary-button>
     </div>

@@ -3,7 +3,7 @@
     <div class="col modal-header flex-grow-1" appDraggable>
       <!-- add left gap to allow title to center -->
       {{ title }}
-      <i class="si-x float-end" aria-label="Close" (click)="close()"></i>
+      <sympl-icon name="si-x" class="float-end" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -34,7 +34,7 @@
   </div>
   <div class="row mt-2 mb-2 btn-footer">
     <div class="col text-center">
-      <button type="button" class="btn btn-primary lower-btn btn-rounded" (click)="close()">OK</button>
+      <sympl-primary-button size="" type="button" text="OK" class="lower-btn" (click)="close()"></sympl-primary-button>
     </div>
   </div>
 </div>
