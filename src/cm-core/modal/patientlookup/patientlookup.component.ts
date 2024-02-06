@@ -219,7 +219,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   // tooltipcontent
   tooltipData = {
     tooltipText:
-      "Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key.",
+      'Enter one or more of the beginning letters of the patient\'s last name.  Or, enter lastname, firstname and press tab key.',
   };
 
   /** reusable class from utils */

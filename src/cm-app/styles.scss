@@ -1733,6 +1733,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .default-text {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
+.timeout-text {
+  @include typography-content('bodylg', --alloy-alias-color-text-default);
+}
 //radio button styles
 input[type='radio'] {
   @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
