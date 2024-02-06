@@ -7,9 +7,11 @@
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section">
             <cm-field-rules-icon></cm-field-rules-icon>
-            <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-              <i class="fa fa-question"></i>
-            </button>
+            <sympl-tools-menu
+              [items]="symplMenuItems"
+              class="float-end"
+              (selected)="onToolsMenuClick($event.detail)"
+            ></sympl-tools-menu>
           </div>
         </div>
       </div>

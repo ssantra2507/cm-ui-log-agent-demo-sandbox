@@ -1,16 +1,16 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
-<div
-  class="d-flex flex-column"
->
+<div class="d-flex flex-column">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section">
-            <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-              <i class="fa fa-question"></i>
-            </button>
+            <sympl-tools-menu
+              [items]="symplMenuItems"
+              class="float-end"
+              (selected)="onToolsMenuClick($event.detail)"
+            ></sympl-tools-menu>
           </div>
         </div>
       </div>
