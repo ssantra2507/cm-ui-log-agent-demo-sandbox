@@ -3,15 +3,12 @@
 td {
   padding: 0.313rem;
 }
-
 .label-style {
   font-weight: normal;
 }
-
 :host ::ng-deep cm-text input {
   min-width: 5rem !important;
 }
-
 .inputstyle {
   font-size: 0.875rem;
   border-radius: 0.125rem !important;
@@ -20,7 +17,6 @@ td {
   box-shadow: none;
   display: block;
 }
-
 .lbtext {
   font-size: 0.75rem;
   font-weight: 700;

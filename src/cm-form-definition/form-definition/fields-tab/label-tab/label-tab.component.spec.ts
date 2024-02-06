@@ -2,7 +2,6 @@ import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LabelTabComponent } from './label-tab.component';
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
-
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subscription, of } from 'rxjs';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
