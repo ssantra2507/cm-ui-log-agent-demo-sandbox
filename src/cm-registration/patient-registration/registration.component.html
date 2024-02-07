@@ -216,31 +216,28 @@
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
       <div class="button-section float-end lower-btn-section">
-        <button
+        <sympl-primary-button
           type="button"
-          class="btn btn-primary lower-btn btn-rounded"
+          text="Save"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           [disabled]="isLoading"
           (click)="saveForm()"
-        >
-          Save
-        </button>
-        <button
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
-          class="btn btn-light lower-btn btn-rounded"
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
-        >
-          Cancel
-        </button>
-        <button
+        ></sympl-secondary-button>
+        <sympl-secondary-button
           type="button"
-          class="btn btn-primary lower-btn btn-rounded"
+          text="Close"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
-        >
-          Close
-        </button>
+        ></sympl-secondary-button>
       </div>
     </div>
   </div>
