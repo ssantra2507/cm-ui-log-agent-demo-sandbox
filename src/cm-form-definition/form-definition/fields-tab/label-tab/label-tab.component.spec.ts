@@ -10,7 +10,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
 
-fdescribe('LabelTabComponent', () => {
+describe('LabelTabComponent', () => {
   let component: LabelTabComponent;
   let fixture: ComponentFixture<LabelTabComponent>;
   let modalService: BsModalService;
