@@ -127,14 +127,6 @@ body .p-radiobutton .p-radiobutton-box .p-radiobutton-icon:before {
 body .p-radiobutton-label {
   margin: -1px 20px 8px 0.2em;
 }
-body .p-dropdown {
-  background: #ffffff;
-  border: 1px solid #a6a6a6;
-  -moz-transition: border-color 0.2s;
-  -o-transition: border-color 0.2s;
-  -webkit-transition: border-color 0.2s;
-  transition: border-color 0.2s;
-}
 body .p-dropdown:not(.p-disabled):hover {
   border-color: #212121;
 }
@@ -149,12 +141,10 @@ body .p-dropdown .p-dropdown-label {
   padding-right: 2em;
 }
 body .p-dropdown .p-dropdown-trigger {
-  background-color: #ffffff;
   width: 2em;
   line-height: 2em;
   text-align: center;
   padding: 0;
-  color: #848484;
 }
 body .p-dropdown .p-dropdown-clear-icon {
   color: #848484;
@@ -170,6 +160,7 @@ body .p-dropdown-panel {
   -webkit-box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
   -moz-box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
   box-shadow: 0 3px 6px 0 rgba(0, 0, 0, 0.16);
+  border-radius: 0.375rem;
 }
 body .p-dropdown-panel .p-dropdown-filter-container {
   padding: 0.429em 0.857em 0.429em 0.857em;
@@ -196,36 +187,24 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item-group {
   margin: 0;
   padding: 0.429em 0.857em;
   border: 0 none;
-  color: #333333;
   background-color: transparent;
   -moz-border-radius: 0;
   -webkit-border-radius: 0;
   border-radius: 0;
 }
-body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
-body .p-dropdown-panel .p-dropdown-items .p-dropdown-item-group.p-highlight {
-  color: #ffffff;
-  background-color: #007ad9;
-}
-body .p-dropdown-panel .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
-body .p-dropdown-panel .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
-  color: #333333;
-  background-color: #eaeaea;
-}
 body .p-listbox {
+  @include border(--alloy-comp-color-table-border-default);
   padding: 0;
   min-width: 12em;
-  background: #ffffff;
-  border: 1px solid #a6a6a6;
+  background: var(--alloy-alias-color-background-light);
 }
 body .p-listbox .p-chkbox {
   margin: 0 0.5em 0 0;
 }
 body .p-listbox .p-listbox-header {
   padding: 0.429em 0.857em 0.429em 0.857em;
-  border-bottom: 1px solid #eaeaea;
-  color: #333333;
-  background-color: #ffffff;
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
   margin: 0;
 }
 body .p-listbox .p-listbox-header .p-listbox-filter-container {
@@ -240,24 +219,18 @@ body .p-listbox .p-listbox-header .p-listbox-filter-container .p-listbox-filter-
   left: auto;
   margin-top: -0.5em;
   right: 0.5em;
-  color: #007ad9;
-}
-body .p-listbox .p-listbox-list {
-  background-color: #ffffff;
+  color: var(--alloy-alias-color-text-default);
 }
 body .p-listbox .p-listbox-list .p-listbox-item {
   margin: 0;
   padding: 0.429em 0.857em;
-  border: 0 none;
-  color: #333333;
   background-color: transparent;
   -moz-border-radius: 0;
   -webkit-border-radius: 0;
   border-radius: 0;
 }
 body .p-listbox .p-listbox-list .p-listbox-item.p-highlight {
-  color: #ffffff;
-  background-color: #007ad9;
+  background-color: var(--alloy-comp-color-table-background-light);
 }
 body .p-listbox .p-listbox-list .p-listbox-item .p-chkbox {
   position: static;
@@ -270,17 +243,12 @@ body .p-listbox .p-listbox-list .p-listbox-item label {
   vertical-align: middle;
 }
 body .p-listbox:not(.p-disabled) .p-listbox-item:not(.p-highlight):not(.p-disabled):hover {
-  color: #333333;
-  background-color: #eaeaea;
-}
-body .p-listbox.p-disabled .p-chkbox-box:not(.p-disabled):not(.p-highlight):hover {
-  border: 1px solid #a6a6a6;
+  background-color: var(--alloy-comp-color-table-background-light);
 }
 body .p-listbox .p-listbox-footer {
   padding: 0.429em 0.857em 0.429em 0.857em;
-  border-top: 1px solid #eaeaea;
-  color: #333333;
-  background-color: #ffffff;
+  @include border(--alloy-comp-color-table-border-default, 'top');
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 body ::-webkit-input-placeholder {
@@ -436,7 +404,9 @@ body .p-datatable .p-datatable-summary {
 
 body .p-datatable .p-datatable-tbody > tr > td {
   padding: symplr-tools.get-spacing('xs');
+  padding-top: symplr-tools.get-spacing('xs') + symplr-tools.get-spacing('xxs');
 }
+
 body .p-datatable .p-datatable-tfoot > tr > td {
   padding: 0.571em 0.857em;
   border: 1px solid #c8c8c8;

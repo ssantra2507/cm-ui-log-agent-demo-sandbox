@@ -20,6 +20,7 @@
           <label class="lbtext">Alignment</label>
           <div class="" formGroupName="PromptAlignment">
             <p-dropdown
+              class="form-control p-0"
               appendTo="body"
               [options]="position"
               optionValue="DisplayValue"
@@ -53,7 +54,7 @@
           <div class="form-group d-flex align-self-end">
             <div class="check-layout mb-m4">
               <input
-                class="checkbox-input-style"
+                class="form-check-input checkbox"
                 type="checkbox"
                 name="chkPromptEnabled"
                 ng-true-value="true"
@@ -61,7 +62,7 @@
                 formControlName="PromptIsBlank"
                 (change)="promptDisabled($event?.target?.checked)"
               />
-              <label class="checkbox-label-style" for="chkPromptEnabled">No prompt</label>
+              <label class="checkboxlabel" for="chkPromptEnabled">No prompt</label>
             </div>
           </div>
         </div>

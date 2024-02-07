@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CmCoreModule } from 'src/cm-core/public_api';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -18,25 +18,26 @@ import { FocusUnauthHomeComponent } from './component/focus-unauth-home/focus-un
  * Ng module
  */
 @NgModule({
-    declarations: [
-        FocusUnauthHomeComponent,
-        FocusUnauthTimeoutComponent,
-        FormEntryComponent,
-        FocusUnauthSelectPatientComponent,
-        FocusUnauthSelectEncounterComponent,
-    ],
-    imports: [
-        FocusUnauthRoutingModule,
-        CommonModule,
-        FormsModule,
-        ReactiveFormsModule,
-        CmCoreModule,
-        ListboxModule,
-        TooltipModule.forRoot(),
-        TableModule,
-        DropdownModule,
-    ],
-    exports: [FocusUnauthHomeComponent],
-    providers: [CMValidators, Utilities]
+  declarations: [
+    FocusUnauthHomeComponent,
+    FocusUnauthTimeoutComponent,
+    FormEntryComponent,
+    FocusUnauthSelectPatientComponent,
+    FocusUnauthSelectEncounterComponent,
+  ],
+  imports: [
+    FocusUnauthRoutingModule,
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    ListboxModule,
+    TooltipModule.forRoot(),
+    TableModule,
+    DropdownModule,
+  ],
+  exports: [FocusUnauthHomeComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [CMValidators, Utilities],
 })
 export class CmFocusUnauthModule {}

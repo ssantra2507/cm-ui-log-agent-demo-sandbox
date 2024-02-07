@@ -129,7 +129,7 @@ export class deleteFMsg {
   static messageNotDel = ' not deleted.';
   static caseStMsg = ' Data from ';
   static caseMidMsg = ' associated with ';
-  static caseEMsg = ' will be deleted ';
+  static caseEMsg = ' will be deleted. Continue?';
   static indStartMsg = 'You must delete the indicator definitions ';
   static indEndMsg = ' before you can delete ';
 }

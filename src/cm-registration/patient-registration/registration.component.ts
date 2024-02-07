@@ -379,6 +379,14 @@ export class RegistrationComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** Check for dirty form */
@@ -392,6 +400,15 @@ export class RegistrationComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.patRegForm, this.patientData);
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** Get Patient Data

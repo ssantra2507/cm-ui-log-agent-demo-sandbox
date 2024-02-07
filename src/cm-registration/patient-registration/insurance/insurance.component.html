@@ -227,8 +227,8 @@
             *ngIf="childi === this.currentRow"
             class="dependent-grid-styling border-alloy-subtle border-rounded contact-expand-container border-mediumgrey bg-white mt-2 mx-1 px-3"
           >
-            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+              <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <!-- Reimbursement Type / Coverage Option -->
@@ -361,9 +361,9 @@
         </div>
         <ng-template #collapsed>
           <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon px-2">
+            <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firtFieldLabel class="mr-3">

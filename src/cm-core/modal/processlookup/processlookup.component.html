@@ -1,14 +1,19 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">{{ title }}</div>
-      <div *ngIf="this.focusDefn" class="fs-xl modal-subtitle">{{ focusDefn?.Name }}</div>
+      <div class="modal-title">{{ title }}</div>
+      <div *ngIf="this.focusDefn" class="modal-subtitle">{{ focusDefn?.Name }}</div>
     </div>
     <div class="col-2 modal-header text-end">
       <div [ngClass]="this.focusDefn ? 'py-2 modal-subtitle' : ''">
-        <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-        <i class="si-x" aria-label="Close" (click)="close()"></i>
+        <sympl-icon
+          name="si-help-circle"
+          size="md"
+          class="mr-1"
+          aria-label="Help"
+          (click)="loadHelpDocument()"
+        ></sympl-icon>
+        <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
       </div>
     </div>
   </div>
@@ -364,15 +369,15 @@
         </button>
       </div>
     </div>
-    <sympl-icon-button
+    <sympl-tertiary-button
       icon="si-plus"
       size="sm"
-      class="addEpisodeBtn"
+      type="button"
       text="Add Focus"
-      container="body"
+      class="addEpisodeBtn"
       [hidden]="!results.Episodes || !newProcessButtonEnabled()"
       (click)="openFocus(0)"
-    ></sympl-icon-button>
+    ></sympl-tertiary-button>
   </div>
   <div class="row ms-3 mt-1 mb-3 me-3" [style.Height.px]="paginationTableHeight + 20">
     <p-table
@@ -497,7 +502,8 @@
             [disabled]="!results.PreviousExists"
             (click)="loadPreviousFocusForms()"
           >
-            <i class="si-chevron-left si-sm pt-1 me-2"></i>Previous
+            <sympl-icon name="si-chevron-left" size="sm" class="pt-1 me-2"></sympl-icon>
+            Previous
           </button>
           <button
             type="button"
@@ -505,7 +511,7 @@
             [disabled]="!results.NextExists"
             (click)="loadNextFocusForms()"
           >
-            Next <i class="si-chevron-right si-sm pt-1 me-2"></i>
+            Next <sympl-icon name="si-chevron-right" size="sm" class="pt-1 me-2"></sympl-icon>
           </button>
         </div>
       </div>
@@ -517,11 +523,11 @@
       <sympl-primary-button
         type="button"
         text="OK"
-        class="m-1 mt-2"
+        class="m-2"
         (click)="openFocus(); openingFocus = true"
         [disabled]="!selectedFocus || openingFocus"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-1 mt-2" (click)="close()"></sympl-secondary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </div>

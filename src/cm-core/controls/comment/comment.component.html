@@ -11,7 +11,7 @@
         <p [class]="textOverflow ? 'text-red' : ''">
           <i [class]="textOverflow ? 'text-red secure-header' : 'secure-header'">{{ item.get('Header').value }}</i>
           <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length > 0" (click)="toggleTextArea(seq)"
-            ><i class="si-edit-2 si-sm ms-2"></i></span
+            ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span
           ><br />
           <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
           <span
@@ -19,11 +19,8 @@
             class="white-spce-normal old-comments"
             [innerHTML]="getDisplayText(item)"
           ></span>
-          <span
-            *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0"
-            class="pencil-icon"
-            (click)="toggleTextArea(seq)"
-            ><i class="si-edit-2 si-sm ms-2"></i
+          <span *ngIf="showPencil(seq) && item.get('Header')?.value?.length === 0" (click)="toggleTextArea(seq)"
+            ><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon
           ></span>
           <span id="Old_{{ this.id }}_{{ seq }}" class="secure-edit">
             <textarea
@@ -84,6 +81,7 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
+              (input)="onInput()"
             ></textarea>
             <span
               *ngIf="secure"
@@ -92,7 +90,7 @@
 Comments will not be editable
 once the form is saved."
               placement="bottom"
-              ><i class="si-key-round si-sm"></i
+              ><sympl-icon name="si-key-round" size="sm"></sympl-icon
             ></span>
           </div>
         </div>

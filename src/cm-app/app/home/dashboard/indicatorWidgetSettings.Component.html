@@ -12,8 +12,14 @@
       <div class="fs-xxl">Indicator Widget Settings</div>
     </div>
     <div class="col-3 modal-header text-end me-3">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+      <sympl-icon
+        name="si-help-circle"
+        class="mr-1"
+        size="md"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 

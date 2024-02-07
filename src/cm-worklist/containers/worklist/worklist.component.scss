@@ -1,6 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-@import './commonmixins.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .modal-lg-wl {
   min-width: 550px !important;
@@ -278,6 +278,6 @@ span.worklist-item-text {
 .p-frozen-column {
   z-index: 1;
 }
-.patient-header-data {
+.patient-header-data-w {
   @include typography-content('bodylgbold', --alloy-alias-color-text-default);
 }

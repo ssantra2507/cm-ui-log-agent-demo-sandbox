@@ -659,6 +659,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }, 10);
   }
 
+  public onInput() {
+    this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
+  }
+
   /**
    * Bug 353606: Patient relations/Risk event : Twisty Icon is retained value while user has removed value.
    * Using change event we can resolve this
@@ -686,11 +690,12 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
       ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
+    this.cdRef.detectChanges();
   }
 
   getCommentStyle() {
     let someClass: string = this.commentsCSS || 'textarea-default';
-    if(this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
+    if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
       someClass = someClass?.split('form-icon-field-invalid').join('');
     } else if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').invalid) {
       someClass += ' form-icon-field-invalid';
@@ -703,7 +708,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     this.commentsCSS = this.commentsCSS?.split(' invalid-focus-shadow').join('');
     this.commentsCSS = this.commentsCSS?.split(' focus-shadow').join('');
     if (focused) {
-      this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' :' focus-shadow';
+      this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' : ' focus-shadow';
     }
   }
 }

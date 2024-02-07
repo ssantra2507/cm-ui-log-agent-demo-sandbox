@@ -3,6 +3,7 @@ import {
   Component,
   Input,
   OnInit,
+  AfterViewInit,
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
@@ -39,6 +40,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -49,7 +51,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnDestroy, AfterContentChecked
+  implements OnInit, AfterViewInit, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
@@ -103,6 +105,7 @@ export class FieldsTabComponent
   public RDEresponse = [];
   public Singleresponse = [];
   public memberOfListOptions; // This will hold member of dropdown options list
+  public isCommentInlineError: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -114,7 +117,8 @@ export class FieldsTabComponent
     public renderer: Renderer2,
     public elementRef: ElementRef,
     protected sessionStorage: SessionStorageService = new SessionStorageService(),
-    protected openitemsService: OpenitemsService
+    protected openitemsService: OpenitemsService,
+    private commonProperties: CommonPropertiesService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -132,6 +136,13 @@ export class FieldsTabComponent
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
     this.resetCustomize();
+  }
+
+  ngAfterViewInit() {
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.isCommentInlineError = data;
+      this.cdRef.detectChanges();
+    });
   }
 
   private initFieldTableAction() {

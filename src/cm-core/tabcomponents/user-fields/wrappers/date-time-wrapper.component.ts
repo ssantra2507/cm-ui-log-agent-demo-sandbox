@@ -40,14 +40,14 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
             'ps-2': to.required && to.hideRequiredMarker !== true
           }"
         ></div>
-        <i
-          *ngIf="to.helpText !== ''"
-          class="si-info-outline"
-          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
-          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
-          [placement]="getTooltipPlacement()"
-          [triggers]="isIOSDevice() ? 'click' : 'hover'"
-        ></i>
+        <sympl-icon *ngIf="to.helpText !== ''" name="si-info-outline" size="md">
+          <sympl-tooltip
+            [text]="to.helpText !== '' ? labelTooltip : ''"
+            [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
+            [placement]="getTooltipPlacement()"
+            [triggers]="isIOSDevice() ? 'click' : 'hover'"
+          ></sympl-tooltip>
+        </sympl-icon>
       </label>
       <div
         [style.min-width]="calcWidth(fieldData.fieldWidth)"

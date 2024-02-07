@@ -8,6 +8,7 @@ import {
   ElementRef,
   Renderer2,
   AfterViewChecked,
+  OnDestroy,
 } from '@angular/core';
 import { EMPTY, delay, mergeMap, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -16,7 +17,6 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs/internal/Subscription';
 import {
   constantRDE,
   placeHolderText,
@@ -58,6 +58,7 @@ import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
@@ -70,7 +71,7 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
-  implements OnInit, AfterViewInit, AfterViewChecked
+  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
 {
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
@@ -139,6 +140,7 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
+  public isFormCommentInlineError: boolean = false;
   public validateValue;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
@@ -185,6 +187,8 @@ export class FormDefinitionComponent
     public renderer: Renderer2,
     public focusService: FocusService,
     private coreFS: coreFocusService,
+    private commonProperties: CommonPropertiesService,
+    public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef
   ) {
     super(
@@ -208,16 +212,16 @@ export class FormDefinitionComponent
     );
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
-    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
-      this.enableEditBInfo();
-      this.setBreadCrumbValues();
+    this.formDefinitionService.enableEditInfo = false;
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+      this.formDefinitionService.enableEditInfo = false;
     }
   }
-  public favourite: Subscription;
+
   ngAfterViewChecked(): void {
     this.cd?.detectChanges();
   }
+
   ngOnInit(): void {
     this.isDataLoaded = false;
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
@@ -230,6 +234,13 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
+      this.enableEditBInfo();
+      this.setBreadCrumbValues();
+    }
+
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
@@ -249,6 +260,10 @@ export class FormDefinitionComponent
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
     }
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.isFormCommentInlineError = data;
+      this.cdRef.detectChanges();
+    });
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
@@ -586,7 +601,7 @@ export class FormDefinitionComponent
       this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
-
+      this.openItemsService.newPageStatus = storedData?.newFormStatus;
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -699,6 +714,7 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
+      newFormStatus: this.openItemsService?.newPageStatus,
     };
   }
 
@@ -912,10 +928,17 @@ export class FormDefinitionComponent
   }
 
   public handleMultipleMessages(messages: string): void {
-    let indMsg;
-    indMsg = messages?.replace(/\r?\n/, '<br/>');
+    const indMsg = this.setMessage(messages);
     const modalOptions = this.formDefinitionService?.modalWindowConfig(indMsg, false, true);
     this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  private setMessage(message) {
+    let msAllGridMsg: string = '';
+    message?.split('\r\n').forEach((data) => {
+      msAllGridMsg += data + '<br/>';
+    });
+    return msAllGridMsg;
   }
 
   public handleCaseCount(caseCount: number): void {
@@ -949,5 +972,9 @@ export class FormDefinitionComponent
       .subscribe(() => {
         this.openItemsService?.closePill(this.footerItemIndex);
       });
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }

@@ -16,9 +16,10 @@
     </div>
 
     <div class="pt-0 px-0">
-      <i
+      <sympl-icon
         *ngIf="this.authenticationService.isAppModeCM()"
-        class="si-more-horizontal"
+        name="si-more-horizontal"
+        size="md"
         [popover]="ptFullData"
         triggers="mouseenter"
         [outsideClick]="true"
@@ -26,11 +27,15 @@
         container="body"
         placement="left"
         [adaptivePosition]="false"
-      ></i>
+      ></sympl-icon>
     </div>
 
     <div class="pt-0 px-0">
-      <i (click)="toggleExpansion()" [ngClass]="this.patientService.expanded ? 'si-chevron-up' : 'si-chevron-down'"></i>
+      <sympl-icon
+        [name]="this.patientService.expanded ? 'si-chevron-up' : 'si-chevron-down'"
+        size="md"
+        (click)="toggleExpansion()"
+      ></sympl-icon>
     </div>
   </div>
 </ng-template>

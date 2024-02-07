@@ -170,7 +170,7 @@
               (hideTooltip)="PatientName.hide()"
               [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data worklist-section-header text-truncate worklist-section-header-row-header"
+              class="patient-header-data-w worklist-section-header text-truncate worklist-section-header-row-header"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -345,16 +345,6 @@
                 aria-haspopup="true"
                 aria-expanded="false"
               ></i>
-              <!--<button
-                (click)="menuButtonClick()"
-                [hidden]="!hasSpecialInstructions(i)"
-                class="fas fa-ellipsis-v fa-sm ps-2 pe-2 bg-transparent border-0 worklist-special-instruction-menu-button"
-                id="extra-menu-button{{ i }}"
-                data-bs-toggle="dropdown"
-                type="button"
-                aria-haspopup="true"
-                aria-expanded="false"
-              ></button>-->
               <ul id="extra-menu{{ i }}" class="dropdown-menu dropdown-menu-right" role="menu">
                 <li role="menuitem" [hidden]="!hasSpecialInstructions(i)">
                   <button class="dropdown-item" (click)="openSpecialInstructions(i)">Special Instructions</button>

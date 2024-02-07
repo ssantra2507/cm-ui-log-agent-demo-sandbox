@@ -72,8 +72,8 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center header-font-style font-weight-bold">Midas</div>
-        <div class="text-center p-2 header-font-style font-weight-bold">
+        <div class="text-center py-0 px-2 modal-header">Midas</div>
+        <div class="text-center p-2 modal-header">
           {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
         </div>
         <div
@@ -116,7 +116,7 @@
                 (click)="this.loginAsGuest()"
               ></sympl-secondary-button>
             </div>
-            <div class="row pt-2 pb-3 position-relative">
+            <div class="row pt-2 pb-3 position-relative or-text">
               <div class="centered white-space-nw">
                 <i class="fa fa-minus" aria-hidden="true"></i> Or <i class="fa fa-minus" aria-hidden="true"></i>
               </div>
@@ -153,11 +153,7 @@
       <div class="col"></div>
     </div>
   </div>
-  <div class="btm-image-container" [style.height.px]="this.getBtmImgHeight()" [hidden]="clearscreen">
-    <div class="btm-img-top" [style.height.px]="this.getBtmImgHeight() / 2"></div>
-    <div class="btm-img-btm" [style.height.px]="this.getBtmImgHeight() / 2"></div>
-  </div>
-  <div class="login-bottom" [hidden]="clearscreen">
+  <div class="login-bottom p-1" [hidden]="clearscreen">
     <div class="row">
       <div class="col text-center">
         Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}

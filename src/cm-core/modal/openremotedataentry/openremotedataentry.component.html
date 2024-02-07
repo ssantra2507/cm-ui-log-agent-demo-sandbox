@@ -1,14 +1,17 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col-2 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+<div class="container-fluid form-section text-wrap p-3">
+  <div class="row mx-0">
+    <div class="col modal-header flex-grow-1 p-0" appDraggable>
         {{ title }}
-      </div>
     </div>
-    <div class="col-2 modal-header text-end">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+    <div class="col-2 modal-header text-end p-0">
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -18,13 +21,13 @@
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
         <div class="row mx-0 mt-2">
-          <div class="col-md-2 mx-2 mt-2 fw-bold width-content">
+          <label class="col-md-2 mx-2 mt-2 width-content">
             {{ labelInfo }}
             <div
               class="btn btn-primary btn-circle btn-circle-xxs ms-1 fa fa-info text-white"
               tooltip="{{ labelInfoToolTip }}"
             ></div>
-          </div>
+          </label>
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
               <cm-text
