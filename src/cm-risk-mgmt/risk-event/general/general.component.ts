@@ -27,7 +27,7 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   riskParameterTemplate = { Parameter: [''], ParameterName: '' };
   /** riskEventTypeClass is the Event Type Class OID used for filtering Event Parameters, if applicable */
   riskEventTypeClass: string = '';
-
+  filter: string = '';
   /** Flag to check if the CopytoQM Button clicked.  */
   @Input() btnCopytoQMClicked: boolean = false;
   /** Used to check event details loaded or not. */
@@ -110,6 +110,7 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   onEventTypeChange(eventType: DictTerm) {
     //Update this.riskEventTypeClass once Server Method API is available
     this.coreService.riskMgmtIncTypeClass(eventType?.OID).subscribe((response) => {
+      this.filter = response !== '' ? 'RiskMgmtIncParams' : null;
       this.riskEventTypeClass = response;
     });
   }
