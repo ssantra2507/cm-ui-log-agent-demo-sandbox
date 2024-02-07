@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { map, take } from 'rxjs';
+import { map } from 'rxjs';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SelectItem } from 'primeng/api';
@@ -14,8 +14,8 @@ import { Dictionary } from 'projects/cm-midas-api';
 })
 export class LabelTabComponent implements OnInit {
   FunctionCode = Dictionary.RdedFont2100;
-
   lblSelect: SelectItem[] = [];
+
   lblFont: SelectItem[] = [];
   lblStyle: SelectItem[] = [];
   lblSize: SelectItem[] = [];
@@ -28,47 +28,39 @@ export class LabelTabComponent implements OnInit {
   ) {}
   @Input() definitionGridData: FormGroup;
   ngOnInit() {
-    this.dropdownLoad('labelFont');
-    this.dropdownLoad('labelStyle');
-    this.dropdownLoad('labelSize');
-    this.dropdownLoad('labelColor');
+    this.dropdownLoad(Dictionary.RdedFont2100);
+    this.dropdownLoad(Dictionary.RdedFontStyle2101);
+    this.dropdownLoad(Dictionary.RdedFontSize2102);
+    this.dropdownLoad(Dictionary.RdedColor2103);
   }
   dropdownOnChange(definitionGridData, dropval) {
     const searchValue = definitionGridData.get(dropval)?.get('Name')?.value;
     const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblFont);
     definitionGridData.get(dropval)?.patchValue(foundObject[0]);
   }
-  dropdownLoad(dropdownType) {
+  dropdownLoad(funcValue) {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
-    if (dropdownType === 'labelFont') {
-      this.FunctionCode = Dictionary.RdedFont2100;
-    } else if (dropdownType === 'labelStyle') {
-      this.FunctionCode = Dictionary.RdedFontStyle2101;
-    } else if (dropdownType === 'labelSize') {
-      this.FunctionCode = Dictionary.RdedFontSize2102;
-    } else if (dropdownType === 'labelColor') {
-      this.FunctionCode = Dictionary.RdedColor2103;
-    }
-    this.formDefinitionService
+    this.FunctionCode = funcValue;
+    const dropDownListApi = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           return res?.Results?.Dict;
-        }),
-        take(1)
+        })
       )
       .subscribe((response) => {
         this.lblSelect = [emptyListElement, ...response];
-        if (dropdownType === 'labelFont') {
+        if (funcValue === Dictionary.RdedFont2100) {
           this.lblFont = this.lblSelect;
-        } else if (dropdownType === 'labelStyle') {
+        } else if (funcValue === Dictionary.RdedFontStyle2101) {
           this.lblStyle = this.lblSelect;
-        } else if (dropdownType === 'labelSize') {
+        } else if (funcValue === Dictionary.RdedFontSize2102) {
           this.lblSize = this.lblSelect;
-        } else if (dropdownType === 'labelColor') {
+        } else if (funcValue === Dictionary.RdedColor2103) {
           this.lblColor = this.lblSelect;
         }
+        dropDownListApi.unsubscribe();
       });
   }
 }

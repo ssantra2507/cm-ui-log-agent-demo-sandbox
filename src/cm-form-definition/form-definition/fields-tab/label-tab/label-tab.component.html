@@ -1,105 +1,69 @@
 <div [formGroup]="definitionGridData">
-  <div class="row mt-0">
-    <div class="col-sm-12">
-      <div class="row">
-        <div class="form-group col-sm-4">
-          <label class="lbtext">Font</label>
-          <div class="" formGroupName="Font">
-            <p-dropdown
-              class="form-control p-0"
-              appendTo="body"
-              [options]="lblFont"
-              optionValue="DisplayValue"
-              optionLabel="DisplayValue"
-              [placeholder]="
-                definitionGridData?.get('LabelFont')?.get('Name')?.value
-                  ? definitionGridData?.get('LabelFont')?.get('Name')?.value
-                  : ''
-              "
-              formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 'Font')"
-              id="LabelFont"
-            ></p-dropdown>
-          </div>
-        </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Font</label>
+      <div formGroupName="Font">
+        <p-dropdown
+          class="form-control p-0"
+          appendTo="body"
+          [options]="lblFont"
+          optionValue="DisplayValue"
+          optionLabel="DisplayValue"
+          formControlName="Name"
+          (onChange)="dropdownOnChange(definitionGridData, 'Font')"
+          id="LabelFont"
+        ></p-dropdown>
       </div>
     </div>
   </div>
-  <div class="row mt-0">
-    <div class="col-sm-12">
-      <div class="row">
-        <div class="form-group col-sm-4">
-          <label class="lbtext">Style</label>
-          <div class="" formGroupName="FontStyle">
-            <p-dropdown
-              class="form-control p-0"
-              appendTo="body"
-              [options]="lblStyle"
-              optionValue="DisplayValue"
-              optionLabel="DisplayValue"
-              [placeholder]="
-                definitionGridData?.get('LabelStyle')?.get('Name')?.value
-                  ? definitionGridData?.get('LabelStyle')?.get('Name')?.value
-                  : ''
-              "
-              formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 'FontStyle')"
-              id="LabelStyle"
-            ></p-dropdown>
-          </div>
-        </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Style</label>
+      <div formGroupName="FontStyle">
+        <p-dropdown
+          class="form-control p-0"
+          appendTo="body"
+          [options]="lblStyle"
+          optionValue="DisplayValue"
+          optionLabel="DisplayValue"
+          formControlName="Name"
+          (onChange)="dropdownOnChange(definitionGridData, 'FontStyle')"
+          id="LabelStyle"
+        ></p-dropdown>
       </div>
     </div>
   </div>
-  <div class="row mt-0">
-    <div class="col-sm-12">
-      <div class="row">
-        <div class="form-group col-sm-4">
-          <label class="lbtext">Size</label>
-          <div class="" formGroupName="FontSize">
-            <p-dropdown
-              class="form-control p-0"
-              appendTo="body"
-              [options]="lblSize"
-              optionValue="DisplayValue"
-              optionLabel="DisplayValue"
-              [placeholder]="
-                definitionGridData?.get('LabelSize')?.get('Name')?.value
-                  ? definitionGridData?.get('LabelSize')?.get('Name')?.value
-                  : ''
-              "
-              formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 'FontSize')"
-              id="LabelSize"
-            ></p-dropdown>
-          </div>
-        </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Size</label>
+      <div formGroupName="FontSize">
+        <p-dropdown
+          class="form-control p-0"
+          appendTo="body"
+          [options]="lblSize"
+          optionValue="DisplayValue"
+          optionLabel="DisplayValue"
+          formControlName="Name"
+          (onChange)="dropdownOnChange(definitionGridData, 'FontSize')"
+          id="LabelSize"
+        ></p-dropdown>
       </div>
     </div>
   </div>
-  <div class="row mt-0">
-    <div class="col-sm-12">
-      <div class="row">
-        <div class="form-group col-sm-4">
-          <label class="lbtext">Color</label>
-          <div class="" formGroupName="LabelColor">
-            <p-dropdown
-              class="form-control p-0"
-              appendTo="body"
-              [options]="lblColor"
-              optionValue="DisplayValue"
-              optionLabel="DisplayValue"
-              [placeholder]="
-                definitionGridData?.get('LabelColor')?.get('Name')?.value
-                  ? definitionGridData?.get('LabelColor')?.get('Name')?.value
-                  : ''
-              "
-              formControlName="Name"
-              (onChange)="dropdownOnChange(definitionGridData, 'LabelColor')"
-              id="LabelColor"
-            ></p-dropdown>
-          </div>
-        </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Color</label>
+      <div formGroupName="LabelColor">
+        <p-dropdown
+          class="form-control p-0"
+          appendTo="body"
+          [options]="lblColor"
+          optionValue="DisplayValue"
+          optionLabel="DisplayValue"
+          formControlName="Name"
+          (onChange)="dropdownOnChange(definitionGridData, 'LabelColor')"
+          id="LabelColor"
+        ></p-dropdown>
       </div>
     </div>
   </div>
