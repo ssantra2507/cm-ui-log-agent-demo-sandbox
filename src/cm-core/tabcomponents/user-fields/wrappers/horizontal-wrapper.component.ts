@@ -22,7 +22,6 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     </ng-template>
     <div
       class="form-group row clearfix"
-      [ngStyle]="isRadioControl() ? { 'margin-top': '-15px' } : null"
       [ngClass]="
         fieldData?.field?.Column === 0 && isSelectControl() && getTooltipPlacement() === 'top'
           ? 'horizontal-wrapper'
@@ -56,14 +55,14 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
           }"
           [ngStyle]="{ 'max-width': fieldData.fieldType === 'CheckBox' ? 'fit-content' : '' }"
         ></div>
-        <i
-          *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
-          class="si-info-outline"
-          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
-          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
-          [placement]="getTooltipPlacement()"
-          [triggers]="isIOSDevice() ? 'click' : 'hover'"
-        ></i>
+        <sympl-icon *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'" name="si-info-outline" size="md">
+          <sympl-tooltip
+            [text]="to.helpText !== '' ? labelTooltip : ''"
+            [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
+            [placement]="getTooltipPlacement()"
+            [triggers]="isIOSDevice() ? 'click' : 'hover'"
+          ></sympl-tooltip>
+        </sympl-icon>
       </label>
       <div
         [style.min-width]="calcWidth(fieldData.fieldWidth)"

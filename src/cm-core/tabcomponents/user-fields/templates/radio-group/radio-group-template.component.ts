@@ -3,6 +3,12 @@ import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { filter } from 'rxjs/operators';
 import { FormlyBaseComponent } from '../formly-base.component';
+interface fieldObject {
+  label?: string;
+  value?: string;
+  disabled?: boolean;
+  requried?: boolean;
+}
 /**
  * component declarator for the Formly radio group input
  */
@@ -12,19 +18,23 @@ import { FormlyBaseComponent } from '../formly-base.component';
     <div class="col" *ngIf="to.options | formlySelectOptions : field | async; let list">
       <div class="row flex-nowrap" [ngStyle]="{ width: getFieldWidthValue(fieldData) }">
         <div class="col pe-0 d-flex flex-wrap">
-          <p-radioButton
-            *ngFor="let option of to.options | formlySelectOptions : field | async"
-            [class.ng-dirty]="showError"
-            [name]="field.name || id + uid"
-            [formControl]="formControl"
-            [label]="option.label"
-            [value]="option.value"
-            [(ngModel)]="selectedValue"
-            (ngModelChange)="onChange()"
-            [ngClass]="'d-flex'"
-            [ngStyle]="{ 'white-space': 'normal' }"
-          >
-          </p-radioButton>
+          <div class="dynamicRadioControl">
+            <div
+              class="eachRadioControlfield"
+              *ngFor="let option of to.options | formlySelectOptions : field | async; trackBy: uniqueIdentifer"
+            >
+              <input
+                type="radio"
+                [class.ng-dirty]="showError"
+                [name]="field.name || id + uid"
+                [formControl]="formControl"
+                [value]="option.value"
+                [(ngModel)]="selectedValue"
+                (ngModelChange)="onChange()"
+              />
+              <label>{{ option?.label }}</label>
+            </div>
+          </div>
           <div *ngIf="!fieldData.inGrid" class="mt-1" style="display: inline-block;">
             <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
           </div>
@@ -32,6 +42,21 @@ import { FormlyBaseComponent } from '../formly-base.component';
       </div>
     </div>
   `,
+  styles: [
+    `
+      .dynamicRadioControl {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        white-space: normal;
+      }
+      .eachRadioControlfield {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+      }
+    `,
+  ],
 })
 
 /**
@@ -77,5 +102,8 @@ export class RadioGroupTemplateComponent extends FormlyBaseComponent implements 
           this.onChange();
         }
       });
+  }
+  public uniqueIdentifer(option: fieldObject) {
+    return option?.label;
   }
 }

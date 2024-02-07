@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CommonModule } from '@angular/common';
@@ -43,5 +43,6 @@ import { RegistrationComponent } from './patient-registration/registration.compo
   ],
   providers: [CMValidators, Utilities],
   exports: [RegistrationComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CmRegistrationModule {}
