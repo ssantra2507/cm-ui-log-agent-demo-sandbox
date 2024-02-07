@@ -381,7 +381,8 @@ export class FormDefinitionComponent
     this.afterSuccessfulSave();
     this.AccessLogSaved = true;
     this.formDefinitionService.fieldActiveStatusChanged = false;
-    this.formDefinitionService.formNameRef = this.name; // Update only if save success
+    /*this.formDefinitionService.formNameRef = this.name; // Update only if save success */
+    this.formDefinitionService.formNameRef = '';
   }
 
   onFormNameChange() {
@@ -471,6 +472,7 @@ export class FormDefinitionComponent
             this.spinner.hide();
           }
           this.NotDuplicateFormName = response.Name;
+          this.formDefinitionService.fieldActiveStatusChanged = false;
         },
         (err) => {
           this.spinner.hide();
@@ -681,6 +683,7 @@ export class FormDefinitionComponent
 
       this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
+      this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -795,6 +798,7 @@ export class FormDefinitionComponent
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       newFormStatus: this.openItemsService?.newPageStatus,
+      fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
     };
   }
 

@@ -22,6 +22,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   defType?: string;
   existingName?: string;
   newFormStatus?: boolean;
+  fieldActiveStatusChanged?: boolean;
 }
 
 export enum UFDTabs {
@@ -461,4 +462,8 @@ export const validationMessage = {
     'You may need to update any user-defined reporting templates which reference this definition.',
   Definition_not_Save_Warning: 'Definition will be saved but will not be renamed.',
   No_Save_Data: 'Any changes made to the data on this form were not saved.',
+  Activated: ' and activated.',
+  Deactivated: ' and deactivated.',
+  Renamed_From: 'The definition will be renamed from ',
+  To: ' to ',
 };

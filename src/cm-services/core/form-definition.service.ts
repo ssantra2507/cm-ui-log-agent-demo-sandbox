@@ -27,12 +27,6 @@ import {
   validationMessage,
 } from 'src/cm-model/form-definition';
 
-interface request {
-  errorMessage: string;
-  isCancelRequired: boolean;
-  resultSubject: Subject<boolean>;
-}
-
 @Injectable({
   providedIn: 'root',
 })
@@ -58,7 +52,6 @@ export class FormDefinitionService {
   public formNameRef: string = ''; //This variable hold form name
   public validateSaveModal: BsModalRef;
   public cancelSubscription;
-  modalQueue: request[] = [];
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
@@ -371,14 +364,14 @@ export class FormDefinitionService {
     if (this.formNameRef !== undefined && this.formNameRef !== formData?.name && formData?.OID !== '') {
       let deactivated =
         this.formNameRef?.includes('@') && !formData?.name?.includes('@')
-          ? ' and activated.'
+          ? validationMessage.Activated
           : !this.formNameRef?.includes('@') && formData?.name?.includes('@')
-          ? ' and deactivated.'
+          ? validationMessage.Deactivated
           : '.';
       this.errorMessage =
-        'The definition will be renamed from ' +
+        validationMessage.Renamed_From +
         this.formNameRef?.toUpperCase() +
-        ' to ' +
+        validationMessage.To +
         formData?.name?.toUpperCase() +
         deactivated;
       return true;
