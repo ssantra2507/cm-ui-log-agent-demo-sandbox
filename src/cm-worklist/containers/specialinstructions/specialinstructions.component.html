@@ -10,7 +10,7 @@
   <div class="row mx-0 mt-3">
     <div class="col p-0">
       <div class="modal-subtitle mb-2">{{ title }}</div>
-      <div class="special-content-text" [innerHTML]="textContent"></div>
+      <div class="special-content-text" [innerHTML]="sanitizeHTML(textContent)"></div>
     </div>
   </div>
   <div class="row">
