@@ -376,7 +376,7 @@
                   >
                     <sympl-tab name="Fields">
                       <cm-app-fields-tab
-                        *ngIf="formOID === 0 || fieldsTabData?.length > 0"
+                        *ngIf="isDataLoaded"
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"

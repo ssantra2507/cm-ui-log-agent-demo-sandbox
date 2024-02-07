@@ -128,6 +128,7 @@ export class FormDefinitionComponent
   public isExistingFormName: boolean = false;
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
+  public isDataLoaded: boolean = false;
   protected ipadTabValue: boolean = false;
   containerClass: string;
   scrollbarRDE: string;
@@ -218,6 +219,7 @@ export class FormDefinitionComponent
     this.cd?.detectChanges();
   }
   ngOnInit(): void {
+    this.isDataLoaded = false;
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
     this.formDefinitionService?.resetFormDefinitiontype();
@@ -370,6 +372,7 @@ export class FormDefinitionComponent
               this.theForm.get('preview').setValue(response.Preview);
             }
             this.saveDataToSessionStorage();
+            this.isDataLoaded = true;
             if (this.isEdit) {
               this.assignFields(false);
             }
@@ -560,6 +563,7 @@ export class FormDefinitionComponent
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
       this.fieldsTabData = storedData?.fieldDataTable;
+      this.isDataLoaded = true;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
       this.formsTabData = storedData?.forms;
