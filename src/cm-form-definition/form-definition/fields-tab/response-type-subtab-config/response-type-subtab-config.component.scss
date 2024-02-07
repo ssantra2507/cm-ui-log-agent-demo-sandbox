@@ -206,6 +206,10 @@ div#cm_dataEntryPrompt,
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
 
+#cm_criteriaInstructions textarea.form-control {
+  height: 12.5rem;
+}
+
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.ng-invalid.errordata.customizeborder,
 #tblFieldsTab
   .p-datatable
