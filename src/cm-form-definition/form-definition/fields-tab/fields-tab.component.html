@@ -377,7 +377,9 @@
                 <i
                   class="si-x d-block"
                   [ngClass]="
-                    definitionGridData?.get('isCustomize')?.value && definitionGridData?.status === 'VALID'
+                    definitionGridData?.get('isCustomize')?.value &&
+                    definitionGridData?.status === 'VALID' &&
+                    !isCommentInlineError
                       ? 'si-x d-block'
                       : 'si-x d-block i-disable'
                   "
