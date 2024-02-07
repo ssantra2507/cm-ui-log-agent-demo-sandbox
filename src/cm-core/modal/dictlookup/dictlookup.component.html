@@ -9,7 +9,7 @@
       </div>
       <div class="col-2 modal-header text-end">
         <div [ngClass]="fieldLabelText ? 'my-2' : ''">
-          <i class="si-x" aria-label="Close" (click)="close()"></i>
+          <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
         </div>
       </div>
     </div>
@@ -147,7 +147,7 @@
             [tooltipAppendToBody]="true"
             (longPress)="firstPage.show()"
           >
-            <i class="si-chevrons-left si-sm"></i>
+            <sympl-icon name="si-chevrons-left" size="sm"></sympl-icon>
           </button>
           <button
             type="button"
@@ -162,7 +162,7 @@
             [tooltipAppendToBody]="true"
             (longPress)="previousPage.show()"
           >
-            <i class="si-chevron-left si-sm"></i>
+            <sympl-icon name="si-chevron-left" size="sm"></sympl-icon>
           </button>
           <input
             id="pager"
@@ -191,7 +191,7 @@
             [tooltipAppendToBody]="true"
             (longPress)="nextPage.show()"
           >
-            <i class="si-chevron-right si-sm"></i>
+            <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
           </button>
           <button
             type="button"
@@ -206,20 +206,21 @@
             [tooltipAppendToBody]="true"
             (longPress)="lastPage.show()"
           >
-            <i class="si-chevrons-right si-sm"></i>
+            <sympl-icon name="si-chevrons-right" size="sm"></sympl-icon>
           </button>
         </div>
       </div>
       <div class="col-12">
         <div class="row" *ngIf="this.selectionMode === 'multiple'">
           <div class="col m-2">
-            <button
-              class="btn btn-primary float-end btn-rounded ps-4 pe-4"
+            <sympl-primary-button
+              size="sm"
+              type="button"
+              class="float-end"
+              text="Done"
               [attr.disabled]="!rowsSelected() ? 'true' : null"
               (click)="save()"
-            >
-              Done
-            </button>
+            ></sympl-primary-button>
           </div>
         </div>
       </div>

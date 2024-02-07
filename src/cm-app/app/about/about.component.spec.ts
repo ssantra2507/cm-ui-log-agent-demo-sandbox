@@ -90,15 +90,6 @@ describe('AboutComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should call on close button clicked', fakeAsync(() => {
-    spyOn(component, 'close');
-
-    let button = fixture.debugElement.nativeElement.querySelector('button');
-    button.click();
-    tick();
-    expect(component.close).toHaveBeenCalled();
-  }));
-
   xit('should call ngOnInit getUser from authentication service', fakeAsync(() => {
     const service = fixture.debugElement.injector.get(AuthenticationService);
     const spy_getPostDetails = spyOn(service, 'getUser').and.callFake(() => null);

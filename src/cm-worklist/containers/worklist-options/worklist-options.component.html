@@ -9,8 +9,14 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -142,7 +148,7 @@
           <ng-template let-rule let-i="index" pTemplate="item">
             <div>{{ rule.label }}</div>
             <div *ngIf="!this.worklistRuleAvailable(rule)">
-              <i class="si-alert-circle si-sm m-auto message-circle"></i>
+              <sympl-icon name="si-alert-circle" size="sm"></sympl-icon>
               <i class="font-weight-normal ps-2">These entries only available on Desktop app.</i>
             </div>
           </ng-template>
@@ -168,6 +174,6 @@
       (click)="save()"
       [disabled]="!isFormValid(true) || this.hasSaveValidationError"
     ></sympl-primary-button>
-    <sympl-secondary-button type="button" text="Cancel" (click)="close()"></sympl-secondary-button>
+    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>
