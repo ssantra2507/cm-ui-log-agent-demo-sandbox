@@ -61,7 +61,7 @@ textarea.h-500 {
 .key-position {
   position: relative;
   top: 5px;
-  right: 25px;
+  right: 2rem;
 }
 .new-comment {
   width: 100%;
@@ -160,11 +160,11 @@ textarea.h-500 {
 }
 
 .focus-shadow {
-  @include border(--alloy-alias-color-border-secondary-strong,'');
+  @include border(--alloy-alias-color-border-secondary-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
 
 .invalid-focus-shadow {
-  @include border(--alloy-alias-color-status-critical-strong,'');
+  @include border(--alloy-alias-color-status-critical-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
 }

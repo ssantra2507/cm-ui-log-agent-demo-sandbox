@@ -965,7 +965,7 @@ input::-ms-clear {
 }
 .cm-row-position {
   position: relative;
-  top: -0.125rem;
+  top: -0.25rem;
   font-weight: bolder;
 }
 .cm-twisty-icon-size {
@@ -1749,4 +1749,7 @@ input[type='radio'] {
       @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
     }
   }
+}
+.button-pad {
+  margin-right: 16px;
 }

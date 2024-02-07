@@ -55,16 +55,21 @@
           [innerHtml]="getBrandingMarkup()"
         ></div>
         <p></p>
-        <div class="text-center or-text">
-          Focus Study entries do not require a login. Select a Focus below to complete an entry.
-        </div>
+        <div class="text-center or-text">Focus Study entries do not require a login.</div>
+        <div class="text-center or-text">Select a Focus below to complete an entry.</div>
         <p></p>
 
-        <div id="focusForm" class="focus-form">
+        <div id="focusForm" class="focus-form mt-2">
           <div class="form-row row">
             <div class="col col-form-label-span pb-1 ps-1" align="left">Select Focus Name</div>
             <div class="col pe-1" align="right">
-              <i class="si-help-circle si-sm float-end" tooltip="Help" (click)="loadHelpDocument()"></i>
+              <sympl-icon
+                name="si-help-circle"
+                size="sm"
+                class="float-end"
+                tooltip="Help"
+                (click)="loadHelpDocument()"
+              ></sympl-icon>
             </div>
           </div>
 

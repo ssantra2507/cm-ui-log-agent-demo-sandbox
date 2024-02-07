@@ -50,6 +50,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
@@ -92,6 +93,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
   /** Empty Dictionary Entry */
   emptyDictEntry = { OID: 0, Code: '', Name: '' };
+
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
 
   /** allowing function access from template */
   hasValue = hasValue;

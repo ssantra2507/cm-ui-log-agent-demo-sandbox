@@ -843,50 +843,16 @@ input[type='number']::-webkit-inner-spin-button {
 
 /* Style Code for radio buttons and checkboxes */
 
-.radio-row .radiolabel {
-  width: 14.063rem;
-}
-
-.radiolabel {
-  font-weight: bold;
-}
-
-.radiobuttonlabel {
-  padding-left: 0.313rem;
-}
-
-/* Hide the browser's default radio button */
-.radiohidedefault input {
-  opacity: 0;
-  cursor: pointer;
-}
-.radio-input ~ div {
-  font-size: 1rem;
-  display: inline-block;
-}
-
-.radio-input ~ div:after {
-  color: dimgray;
-  font-family: 'Font Awesome 5 Free';
-  font-weight: 400;
-  content: '\f111';
-}
-
-.radio-input:checked ~ div:after {
-  color: $conduentblue;
-  font-family: 'Font Awesome 5 Free';
-  font-weight: 400;
-  content: '\f192';
-}
-
-.radio-input:focus ~ div:after {
-  color: $conduentblue;
-}
-
-/* When the radio button is checked, change label to be bold 'conduentblue' */
-.radio-input:checked ~ .radiobuttonlabel {
-  color: $conduentblue;
-  font-weight: bold;
+//radio button styles
+input[type='radio'] {
+  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
+  &:checked {
+    @include commonStyles(content url('./assets/Group\ 1.svg'));
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+  }
+  &:not(:checked) {
+    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+  }
 }
 
 .force-hide {
@@ -944,8 +910,8 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   top: -0.563rem;
   left: 1.5rem;
-  background-color: $orange;
-  color: white;
+  background-color: var(--alloy-alias-color-status-warning-default);
+  color: var(--alloy-alias-color-text-default);
   border-radius: 0.25rem;
   font-size: 0.625rem;
   padding: 0.125rem;
@@ -956,8 +922,8 @@ input[type='number']::-webkit-inner-spin-button {
 .counter-grid {
   position: absolute;
   left: 1.375rem;
-  background-color: $orange;
-  color: white;
+  background-color: var(--alloy-alias-color-status-warning-default);
+  color: var(--alloy-alias-color-text-default);
   border-radius: 0.25rem;
   font-size: 0.625rem;
   padding: 0.125rem;

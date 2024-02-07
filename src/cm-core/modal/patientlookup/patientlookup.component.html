@@ -5,8 +5,14 @@
       <p class="subTitle" *ngIf="focusDefn">{{ focusDefn?.Name }}</p>
     </div>
     <div class="header-modalActionbtns">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </header>
   <main class="patientlookupMainContent">
@@ -98,9 +104,9 @@
               <p class="labelwithinfo">
                 Patient last name
                 <span [hidden]="this.isContainsNameSearch()" class="text-conduentblue">
-                  <i class="si-info-outline si-sm"
-                    ><sympl-tooltip [text]="tooltipData?.tooltipText"></sympl-tooltip>
-                  </i>
+                  <sympl-icon name="si-info-outline" size="sm"
+                    ><sympl-tooltip [text]="tooltipData?.tooltipText"></sympl-tooltip
+                  ></sympl-icon>
                 </span>
               </p>
               <p class="helperLabel" [hidden]="!this.isContainsNameSearch()">Begins with</p>

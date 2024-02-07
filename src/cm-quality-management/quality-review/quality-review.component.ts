@@ -200,6 +200,15 @@ export class QualityReviewComponent
     }
 
     this.setSecureComments();
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -215,51 +224,63 @@ export class QualityReviewComponent
     this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
   }
 
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
+  }
+
   /** gets all local dictionaries needed for this form. */
   protected loadLocalDictionaries() {
-    this.dictionaryService.getDictionaries([
-      DictionaryEnum.QMEvents,
-      DictionaryEnum.QMOutcomes,
-      DictionaryEnum.Significances,
-      DictionaryEnum.QMPhysicianType,
-      DictionaryEnum.Services,
-      DictionaryEnum.QMDisposition,
-      DictionaryEnum.QualityMgmtReviews,
-      DictionaryEnum.QMReviewTemplates,
-      DictionaryEnum.QMStdOfCare,
-      DictionaryEnum.QMMajorIssue,
-    ]).pipe(
-      tap((response: MultipleDictLookupResults[]) => {
-        const responseLookup = from(response);
-        this.qmoutcomes = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QMOutcomes)
-          .first() as DictLookupAndLookupResults;
-        this.significances = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.Significances)
-          .first() as DictLookupAndLookupResults;
-        this.qmphysiciantype = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QMPhysicianType)
-          .first() as DictLookupAndLookupResults;
-        this.serviceCommitte = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.Services)
-          .first() as DictLookupAndLookupResults;
-        this.qmDisposition = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QMDisposition)
-          .first() as DictLookupAndLookupResults;
-        this.qmReviewer = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
-          .first() as DictLookupAndLookupResults;
-        this.qmReviewTemplate = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
-          .first() as DictLookupAndLookupResults;
-        this.qmStdOfCare = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QMStdOfCare)
-          .first() as DictLookupAndLookupResults;
-        this.qmMajorIssue = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.QMMajorIssue)
-          .first() as DictLookupAndLookupResults;
-      })
-    ).subscribe();
+    this.dictionaryService
+      .getDictionaries([
+        DictionaryEnum.QMEvents,
+        DictionaryEnum.QMOutcomes,
+        DictionaryEnum.Significances,
+        DictionaryEnum.QMPhysicianType,
+        DictionaryEnum.Services,
+        DictionaryEnum.QMDisposition,
+        DictionaryEnum.QualityMgmtReviews,
+        DictionaryEnum.QMReviewTemplates,
+        DictionaryEnum.QMStdOfCare,
+        DictionaryEnum.QMMajorIssue,
+      ])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
+          this.qmoutcomes = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMOutcomes)
+            .first() as DictLookupAndLookupResults;
+          this.significances = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Significances)
+            .first() as DictLookupAndLookupResults;
+          this.qmphysiciantype = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMPhysicianType)
+            .first() as DictLookupAndLookupResults;
+          this.serviceCommitte = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Services)
+            .first() as DictLookupAndLookupResults;
+          this.qmDisposition = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMDisposition)
+            .first() as DictLookupAndLookupResults;
+          this.qmReviewer = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QualityMgmtReviews)
+            .first() as DictLookupAndLookupResults;
+          this.qmReviewTemplate = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMReviewTemplates)
+            .first() as DictLookupAndLookupResults;
+          this.qmStdOfCare = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMStdOfCare)
+            .first() as DictLookupAndLookupResults;
+          this.qmMajorIssue = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.QMMajorIssue)
+            .first() as DictLookupAndLookupResults;
+        })
+      )
+      .subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -833,10 +854,10 @@ export class QualityReviewComponent
       return null;
     };
   }
-   /**
+  /**
    * Loads Help Documentation
    */
-   public loadHelpDocument(): void {
+  public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('QMReview_QMReview');
   }
 }
