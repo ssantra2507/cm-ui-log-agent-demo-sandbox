@@ -1,12 +1,9 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col-2 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+<div class="container-fluid form-section text-wrap p-3">
+  <div class="row mx-0 mb-4">
+    <div class="col modal-header flex-grow-1 p-0" appDraggable>
         {{ title }}
-      </div>
     </div>
-    <div class="col-2 modal-header text-end">
+    <div class="col-2 modal-header text-end p-0">
       <sympl-icon
         name="si-help-circle"
         size="md"
@@ -17,8 +14,8 @@
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
-  <div class="row">
-    <div class="col raTable h-440-px">
+  <div class="row mx-0">
+    <div class="col p-0">
       <p-table
         [value]="cols"
         [scrollable]="true"

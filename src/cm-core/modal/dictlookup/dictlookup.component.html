@@ -1,13 +1,13 @@
 <div #gridWrapper class="p-0 m-0" class="d-flex flex-column h-100">
-  <div class="container-fluid form-section text-wrap">
-    <div class="row">
-      <div class="col modal-header form-section__title" appDraggable>
-        <div class="col" *ngIf="fieldLabelText && (lookuptitle || title)">
-          <span class="modal-title">{{ fieldLabelText }}</span>
-          <span class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</span>
+  <div class="container-fluid form-section text-wrap p-0">
+    <div class="row mx-0">
+      <div class="col modal-header px-3 pt-3 pb-0" appDraggable>
+        <div class="col px-0" *ngIf="fieldLabelText && (lookuptitle || title)">
+          <div class="modal-title">{{ fieldLabelText }}</div>
+          <div class="modal-subtitle">{{ lookuptitle ? lookuptitle : title }} Dictionary</div>
         </div>
       </div>
-      <div class="col-2 modal-header text-end">
+      <div class="col-1 text-end ps-0 pb-0 pt-3 pe-3">
         <div [ngClass]="fieldLabelText ? 'my-2' : ''">
           <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
         </div>
@@ -15,11 +15,13 @@
     </div>
   </div>
   <div class="px-3">
-    <div class="row mt-2 mb-4 top-row ps-0 pe-0">
-      <div class="col-sm-4 col-lg-4 pe-sm-0">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold">Begins With</div>
-          <div class="col-lg-8 col-md-12 p-0 form-icon-wrapper">
+    <div class="row mx-0 mt-4 mb-3">
+      <div class="col-sm-4 col-lg-4 p-0 pe-3">
+        <div class="row mx-0">
+          <div class="col col-form-label-span p-0 pb-1">Begins With</div>
+        </div>
+        <div class="row mx-0">
+          <div class="col form-icon-wrapper p-0">
             <cm-text
               #beginWithSearch
               (cleared)="searchDictionary()"
@@ -31,10 +33,12 @@
           </div>
         </div>
       </div>
-      <div class="col-sm-4 col-lg-4 pe-sm-0">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold">Contains</div>
-          <div class="col-lg-8 col-md-12 p-0 form-icon-wrapper">
+      <div class="col-sm-4 col-lg-4 p-0 pe-3">
+        <div class="row mx-0">
+          <div class="col col-form-label-span p-0 pb-1">Contains</div>
+        </div>
+        <div class="row mx-0">
+          <div class="col form-icon-wrapper p-0">
             <cm-text
               #containsSearch
               [(ngModel)]="dictContains"
@@ -48,12 +52,14 @@
           </div>
         </div>
       </div>
-      <div class="col-sm-4 col-lg-4">
-        <div class="form-row row dict-control-row">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center fw-bold">Search By</div>
-          <div class="col-lg-8 col-md-12 p-0">
+      <div class="col-sm-4 col-lg-4 p-0">
+        <div class="row mx-0">
+          <div class="col col-form-label-span p-0 pb-1">Search By</div>
+        </div>
+        <div class="row mx-0">
+          <div class="col p-0">
             <select
-              class="form-icon-field form-select form-control dict-control"
+              class="form-icon-field form-select form-control"
               id="ddlSelector"
               [(ngModel)]="dictSearchBy"
               (change)="this.searchDictionary()"
@@ -67,7 +73,7 @@
     <div #gridWrapper class="d-flex flex-column min-h-230-px">
       <div class="row pb-1 ms-1">
         <div
-          class="col-6 dict-multi-label align-self-center ps-0"
+          class="col-6 col-form-label-span align-self-center ps-0"
           *ngIf="this.selectionMode === 'multiple'"
           [hidden]="!rowData || !(rowData.length > 0)"
         >
@@ -83,7 +89,10 @@
         <div class="unhappy-text text-center mt-20-per">No results found.</div>
       </div>
       <!-- page-content and style are taken from the p-table documentation -->
-      <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content" [ngStyle]="{ height: getScrollHeight() }">
+      <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content"
+        [ngClass]="
+          !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple'
+            ? 'mh-45-vh' : ''">
         <p-table
           #lookupGrid
           [scrollable]="true"
@@ -120,7 +129,6 @@
               <td
                 *ngFor="let col of columns"
                 [style.width.px]="col.width"
-                class="py-0 px-2 pb-2"
                 [ngClass]="rowDisabled(rowIndex) ? 'dictionary-lookup-data-disabled' : 'dictionary-lookup-data'"
               >
                 {{ dict[col.field] }}
@@ -131,8 +139,8 @@
       </div>
     </div>
     <!-- bottom bar for paging -->
-    <div class="row footer">
-      <div class="col-12 paging-bar" [hidden]="paging.TotalBatches <= 1 || paging.TotalBatches === null">
+    <div class="row mx-0 mb-3">
+      <div class="col-12 px-0 mt-3" [hidden]="paging.TotalBatches <= 1 || paging.TotalBatches === null">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"
@@ -210,7 +218,7 @@
           </button>
         </div>
       </div>
-      <div class="col-12">
+      <div class="col-12 p-0 mt-4 border-alloy-subtle border-start-0 border-bottom-0 border-end-0">
         <div class="row" *ngIf="this.selectionMode === 'multiple'">
           <div class="col m-2">
             <sympl-primary-button

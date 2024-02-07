@@ -298,11 +298,15 @@ div > .required-grid-control::before {
 }
 
 .cm-listbox .p-listbox-item {
-  border-top: 0.063rem solid $mediumgrey !important;
-  padding-top: 0.75rem !important;
-  padding-bottom: 0.75rem !important;
-  font-size: 0.75rem;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, 'top');
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
   display: block !important;
+
+  &:first-child {
+    border-top: 0;
+  }
 }
 
 .cm-listbox .p-listbox-list {
@@ -315,14 +319,6 @@ div > .required-grid-control::before {
   max-height: 21.875rem;
   margin-top: 0.313rem;
   margin-bottom: -1.25rem;
-}
-
-.cm-listbox .p-highlight {
-  background-color: $activeLink !important;
-  color: black !important;
-  font-weight: bold;
-  border-top: 0.063rem solid $mediumgrey;
-  border-bottom: 0.063rem solid $mediumgrey;
 }
 
 /* Other Control Styles */
