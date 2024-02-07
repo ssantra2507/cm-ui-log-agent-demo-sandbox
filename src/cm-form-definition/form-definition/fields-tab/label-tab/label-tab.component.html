@@ -6,11 +6,16 @@
         <p-dropdown
           class="form-control p-0"
           appendTo="body"
-          [options]="lblFont"
+          [options]="this.multiDropdowns.lblFont"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
+          [placeholder]="
+            definitionGridData?.get('Font')?.get('Name')?.value
+              ? definitionGridData?.get('Font')?.get('Name')?.value
+              : ''
+          "
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'Font')"
+          (onChange)="dropdownOnChange(definitionGridData, 'Font', this.multiDropdowns.lblFont)"
           id="LabelFont"
         ></p-dropdown>
       </div>
@@ -23,11 +28,16 @@
         <p-dropdown
           class="form-control p-0"
           appendTo="body"
-          [options]="lblStyle"
+          [options]="this.multiDropdowns.lblStyle"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
+          [placeholder]="
+            definitionGridData?.get('FontStyle')?.get('Name')?.value
+              ? definitionGridData?.get('FontStyle')?.get('Name')?.value
+              : ''
+          "
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'FontStyle')"
+          (onChange)="dropdownOnChange(definitionGridData, 'FontStyle', this.multiDropdowns.lblStyle)"
           id="LabelStyle"
         ></p-dropdown>
       </div>
@@ -40,11 +50,16 @@
         <p-dropdown
           class="form-control p-0"
           appendTo="body"
-          [options]="lblSize"
+          [options]="this.multiDropdowns.lblSize"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
+          [placeholder]="
+            definitionGridData?.get('FontSize')?.get('Name')?.value
+              ? definitionGridData?.get('FontSize')?.get('Name')?.value
+              : ''
+          "
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'FontSize')"
+          (onChange)="dropdownOnChange(definitionGridData, 'FontSize', this.multiDropdowns.lblSize)"
           id="LabelSize"
         ></p-dropdown>
       </div>
@@ -57,11 +72,16 @@
         <p-dropdown
           class="form-control p-0"
           appendTo="body"
-          [options]="lblColor"
+          [options]="this.multiDropdowns.lblColor"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
+          [placeholder]="
+            definitionGridData?.get('LabelColor')?.get('Name')?.value
+              ? definitionGridData?.get('LabelColor')?.get('Name')?.value
+              : ''
+          "
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'LabelColor')"
+          (onChange)="dropdownOnChange(definitionGridData, 'LabelColor', this.multiDropdowns.lblColor)"
           id="LabelColor"
         ></p-dropdown>
       </div>

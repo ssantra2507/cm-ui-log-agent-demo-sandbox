@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { map } from 'rxjs';
+import { map, take } from 'rxjs';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SelectItem } from 'primeng/api';
@@ -16,10 +16,13 @@ export class LabelTabComponent implements OnInit {
   FunctionCode = Dictionary.RdedFont2100;
   lblSelect: SelectItem[] = [];
 
-  lblFont: SelectItem[] = [];
-  lblStyle: SelectItem[] = [];
-  lblSize: SelectItem[] = [];
-  lblColor: SelectItem[] = [];
+  multiDropdowns = {
+    lblFont: [],
+    lblStyle: [],
+    lblSize: [],
+    lblColor: [],
+  };
+
   constructor(
     protected modalService: BsModalService,
     private cdRef: ChangeDetectorRef,
@@ -33,34 +36,35 @@ export class LabelTabComponent implements OnInit {
     this.dropdownLoad(Dictionary.RdedFontSize2102);
     this.dropdownLoad(Dictionary.RdedColor2103);
   }
-  dropdownOnChange(definitionGridData, dropval) {
+  dropdownOnChange(definitionGridData, dropval, selectedDropdownVal) {
     const searchValue = definitionGridData.get(dropval)?.get('Name')?.value;
-    const foundObject = this.fieldTabService.setDropdownList(searchValue, this.lblFont);
+    const foundObject = this.fieldTabService.setDropdownList(searchValue, selectedDropdownVal);
     definitionGridData.get(dropval)?.patchValue(foundObject[0]);
   }
   dropdownLoad(funcValue) {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.FunctionCode = funcValue;
-    const dropDownListApi = this.formDefinitionService
+    const labelData = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-return
           return res?.Results?.Dict;
-        })
+        }),
+        take(1)
       )
       .subscribe((response) => {
         this.lblSelect = [emptyListElement, ...response];
         if (funcValue === Dictionary.RdedFont2100) {
-          this.lblFont = this.lblSelect;
+          this.multiDropdowns.lblFont = this.lblSelect;
         } else if (funcValue === Dictionary.RdedFontStyle2101) {
-          this.lblStyle = this.lblSelect;
+          this.multiDropdowns.lblStyle = this.lblSelect;
         } else if (funcValue === Dictionary.RdedFontSize2102) {
-          this.lblSize = this.lblSelect;
+          this.multiDropdowns.lblSize = this.lblSelect;
         } else if (funcValue === Dictionary.RdedColor2103) {
-          this.lblColor = this.lblSelect;
+          this.multiDropdowns.lblColor = this.lblSelect;
         }
-        dropDownListApi.unsubscribe();
+        labelData.unsubscribe();
       });
   }
 }

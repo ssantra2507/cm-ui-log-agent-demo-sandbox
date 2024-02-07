@@ -98,7 +98,7 @@ describe('LabelTabComponent', () => {
       }),
     ]);
 
-    component.dropdownOnChange(fieldsTab, 'Font');
+    component.dropdownOnChange(fieldsTab, 'Font', 'selectedDropdownVal');
     expect(component.dropdownOnChange).toBeTruthy();
   });
 });
