@@ -212,8 +212,8 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
     if (type === 'description') {
       this.description = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
     } else {
-      let var2 = this.isTabDevice ? 4 : 0;
-      this.code = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth + var2;
+      let Ipadpadd = this.isTabDevice ? 4 : 0; //added some px to the scrollWidth as it was coming deficit
+      this.code = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth + Ipadpadd;
     }
   }
 }
