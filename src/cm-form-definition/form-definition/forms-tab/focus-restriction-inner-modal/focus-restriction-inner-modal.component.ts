@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ElementRef } from '@angular/core';
 import { AbstractControl, FormControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictMaint_Ext } from 'src/cm-model/form-definition';
@@ -41,13 +41,17 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   /** Default API Options for checking duplicacy of the elements from api*/
   public dictParams: DictLookupParameters;
   public isTabDevice: boolean = false;
+  description: boolean;
+  code: boolean;
+  isIOSDevice = isIOSDevice;
   constructor(
     private customValidators: CMValidators,
     private fb: UntypedFormBuilder,
     private focusResInnerRef: BsModalRef,
     private modalService: BsModalService,
     private helpService: HelpService,
-    private dictionaryService: DictionaryService
+    private dictionaryService: DictionaryService,
+    public elementRef: ElementRef
   ) {
     super();
     this.isTabDevice = isIOSDevice();
@@ -202,8 +206,14 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
         });
     }
   }
-  disableTooltip(elementRef) {
-    let cm_TooltipElement = elementRef?.querySelector('.focus-restriction div input');
-    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+
+  disableTooltip(type, selector) {
+    let cm_TooltipElement = this.elementRef?.nativeElement?.querySelector('.' + selector);
+    if (type === 'description') {
+      this.description = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+    } else {
+      let var2 = this.isTabDevice ? 4 : 0;
+      this.code = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth + var2;
+    }
   }
 }

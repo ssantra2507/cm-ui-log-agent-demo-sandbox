@@ -23,10 +23,21 @@
   margin-bottom: 2rem !important;
 }
 
+.focusTooltip {
+  .tooltip-inner {
+    background-color: $tooltip-background-color !important;
+    border: 1px solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 2px;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
+}
 .error-required {
   position: absolute;
-  font-size: .75rem;
-  font-family: Lato!important;
+  font-size: 0.75rem;
+  font-family: Lato !important;
 }
 
 .si-padding {

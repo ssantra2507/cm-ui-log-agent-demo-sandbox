@@ -29,14 +29,7 @@
         <div class="col">
           <label class="required-after font-bold add-focus-description-label">Description</label>
         </div>
-        <div
-          class="col"
-          #ResDictNew
-          [isDisabled]="disableTooltip(ResDictNew)"
-          containerClass="customTooltip"
-          [tooltip]="this.restricionInnerForm?.get('description')?.value"          
-          [container]="isTabDevice ? null : 'body'"
-        >
+        <div class="col" [ngClass]="{ customDescriptionIpad: isIOSDevice() }">
           <cm-text
             formControlName="description"
             id="description"
@@ -44,7 +37,15 @@
             [maxlength]="200"
             autofocus="autofocus"
             [showMaxLengthError]="false"
-            class="add-focus-input focus-restriction"
+            triggers="mouseenter:mouseleave"
+            class="add-focus-input focus-restriction add-focus-description"
+            [tooltip]="this.restricionInnerForm?.get('description')?.getRawValue()"
+            triggers="mouseenter:mouseleave"
+            (mouseenter)="disableTooltip('description', 'add-focus-description input')"
+            containerClass="focusTooltip"
+            [adaptivePosition]="false"
+            placement="top"
+            [isDisabled]="description"
           >
           </cm-text>
           <span
@@ -76,21 +77,21 @@
         <div class="col">
           <label class="required-after font-bold add-focus-description-label">Code</label>
         </div>
-        <div
-          class="col"
-          #ResDictNewCode
-          [isDisabled]="disableTooltip(ResDictNewCode)"
-          containerClass="customTooltip"
-          [tooltip]="this.restricionInnerForm.get('code')?.value"
-          [container]="isTabDevice ? null : 'body'"
-        >
+        <div class="col" [ngClass]="{ customCodeIpad: isIOSDevice() }">
           <cm-text
             id="code"
             formControlName="code"
             [maxlength]="15"
             (onblur)="verifyDetailsExists(true)"
             [showMaxLengthError]="false"
-            class="add-focus-input focus-restriction"
+            class="add-focus-input focus-restriction add-focus-code"
+            [tooltip]="this.restricionInnerForm.get('code')?.getRawValue()"
+            triggers="mouseenter:mouseleave"
+            (mouseenter)="disableTooltip('code', 'add-focus-code input')"
+            containerClass="focusTooltip"
+            [adaptivePosition]="false"
+            placement="top"
+            [isDisabled]="code"
           >
           </cm-text>
           <span
