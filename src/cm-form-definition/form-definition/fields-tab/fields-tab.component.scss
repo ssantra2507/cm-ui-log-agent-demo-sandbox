@@ -156,6 +156,12 @@ span.hasTexError.text-invalid {
   }
 }
 
+.form-control.rt_disabled_type {
+  background-color: var(--alloy-alias-color-background-subtle) !important;
+  @include border(--alloy-alias-color-border-subtle, '');
+  box-shadow: none;
+}
+
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr:hover {
   background-color: var(--alloy-comp-color-table-background-light) !important;
 }
@@ -309,7 +315,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .col-field-name-width-95 {
-  width: 37%;
+  width: 40%;
 }
 
 .col-field-name-width {
@@ -317,7 +323,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .col-response-type-width-95 {
-  width: 15%;
+  width: 18%;
 }
 
 .col-response-type-width {
@@ -535,13 +541,12 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 #tblFieldsTab .p-dropdown.p-disabled {
-  background: $table-disabled-bg-color !important;
-  color: $table-disabled-color !important;
   opacity: 0.8;
 }
 
 .rt_disabled_field_name_type {
   background: var(--alloy-alias-color-background-subtle) !important;
+  @include border(--alloy-alias-color-border-subtle, '');
   opacity: 0.8;
   margin-top: -0.313rem;
   height: 2.125rem;
@@ -581,6 +586,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .formtypeclass .p-dropdown {
   background-color: var(--alloy-alias-color-background-subtle) !important;
   border: var(--alloy-alias-color-border-subtle) !important;
+  border-radius: 6px;
 }
 p-dropdown.form_type_border {
   @extend .field-invalid;

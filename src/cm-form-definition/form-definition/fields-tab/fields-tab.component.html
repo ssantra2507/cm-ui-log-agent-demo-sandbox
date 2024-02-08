@@ -129,7 +129,7 @@
                         maxlength="80"
                         minlength="1"
                         required="true"
-                        class="Criteria form-control p-0"
+                        class="Criteria form-control"
                         (blur)="checkDuplicateEntry(definitionGridData)"
                         [ngClass]="definitionGridData?.get('Criteria')?.invalid ? 'form-icon-field-invalid' : ''"
                         (focus)="getpreviousFieldName(definitionGridData?.get('Criteria')?.value)"
@@ -148,7 +148,7 @@
                     </ng-template>
                   </p-cellEditor>
                   <ng-template #staticFieldNameTemplate class="rt_disable_container">
-                    <div class="rt_disabled_field_name_type mt-adjust">
+                    <div class="pt-1 rt_disabled_field_name_type mt-adjust border-rounded">
                       <div class="rt_disabled_criteria rt_disabled_type">
                         {{ definitionGridData?.get('Criteria')?.value }}
                       </div>
@@ -211,7 +211,6 @@
                         "
                         panelStyleClass="tabFieldsDropDown"
                       ></p-dropdown>
-
                       <p-dropdown
                         *ngIf="!isRDE"
                         appendTo="body"
@@ -253,26 +252,22 @@
                     </ng-template>
                   </p-cellEditor>
                   <ng-template #staticResponseTemplate class="rt_disable_container">
-                    <div>
-                      <div class="rt_disabled_type">
-                        <p-dropdown
-                          class="form-control p-0"
-                          appendTo="body"
-                          [options]="[
-                            definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                              ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                              : 'Response type'
-                          ]"
-                          [placeholder]="
-                            definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                              ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
-                              : 'Response type'
-                          "
-                          [disabled]="true"
-                          panelStyleClass="tabFieldsDropDown"
-                        ></p-dropdown>
-                      </div>
-                    </div>
+                    <p-dropdown
+                      class="rt_disabled_type form-control p-0"
+                      appendTo="body"
+                      [options]="[
+                        definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                          ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                          : 'Response type'
+                      ]"
+                      [placeholder]="
+                        definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                          ? definitionGridData?.get('ResponseValidation')?.get('Name')?.value
+                          : 'Response type'
+                      "
+                      [disabled]="true"
+                      panelStyleClass="tabFieldsDropDown"
+                    ></p-dropdown>
                   </ng-template>
                 </span>
               </td>
@@ -341,26 +336,22 @@
                     </ng-template>
                   </p-cellEditor>
                   <ng-template #staticTemplate class="rt_disable_container">
-                    <div>
-                      <div class="rt_disabled_type">
-                        <p-dropdown
-                          class="form-control p-0"
-                          [options]="[
-                            definitionGridData?.get('MemberOf')?.get('Name')?.value
-                              ? definitionGridData?.get('MemberOf')?.get('Name')?.value
-                              : 'Member of'
-                          ]"
-                          appendTo="body"
-                          [placeholder]="
-                            definitionGridData?.get('MemberOf')?.get('Name')?.value
-                              ? definitionGridData?.get('MemberOf')?.get('Name')?.value
-                              : 'Member of'
-                          "
-                          panelStyleClass="tabFieldsDropDown"
-                          [disabled]="true"
-                        ></p-dropdown>
-                      </div>
-                    </div>
+                    <p-dropdown
+                      class="form-control p-0 rt_disabled_type"
+                      [options]="[
+                        definitionGridData?.get('MemberOf')?.get('Name')?.value
+                          ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                          : 'Member of'
+                      ]"
+                      appendTo="body"
+                      [placeholder]="
+                        definitionGridData?.get('MemberOf')?.get('Name')?.value
+                          ? definitionGridData?.get('MemberOf')?.get('Name')?.value
+                          : 'Member of'
+                      "
+                      panelStyleClass="tabFieldsDropDown"
+                      [disabled]="true"
+                    ></p-dropdown>
                   </ng-template>
                 </span>
               </td>
