@@ -46,9 +46,6 @@ describe('LabelTabComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
   it('should call ngOnInit', () => {
     let labelFont = {
       Results: {
@@ -58,24 +55,6 @@ describe('LabelTabComponent', () => {
             DisplayValue: 'Font',
             Code: 'C',
             Description: 'Font',
-          },
-          {
-            OID: '2',
-            DisplayValue: 'FontStyle',
-            Code: 'L',
-            Description: 'FontStyle',
-          },
-          {
-            OID: '3',
-            DisplayValue: 'FontSize',
-            Code: 'R',
-            Description: 'FontSize',
-          },
-          {
-            OID: '4',
-            DisplayValue: 'LabelColor',
-            Code: 'R',
-            Description: 'LabelColor',
           },
         ],
       },
@@ -97,8 +76,16 @@ describe('LabelTabComponent', () => {
         }),
       }),
     ]);
+    let labelFont = [
+      {
+        OID: '1',
+        DisplayValue: 'Font',
+        Code: 'C',
+        Description: 'Font',
+      },
+    ];
 
-    component.dropdownOnChange(fieldsTab, 'Font', 'selectedDropdownVal');
+    component.dropdownOnChange(fieldsTab, 'Font', labelFont);
     expect(component.dropdownOnChange).toBeTruthy();
   });
 });

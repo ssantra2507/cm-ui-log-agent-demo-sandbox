@@ -44,7 +44,7 @@ export class LabelTabComponent implements OnInit {
   dropdownLoad(funcValue) {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.FunctionCode = funcValue;
-    const labelData = this.formDefinitionService
+    this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
         map((res) => {
@@ -64,7 +64,6 @@ export class LabelTabComponent implements OnInit {
         } else if (funcValue === Dictionary.RdedColor2103) {
           this.multiDropdowns.lblColor = this.lblSelect;
         }
-        labelData.unsubscribe();
       });
   }
 }

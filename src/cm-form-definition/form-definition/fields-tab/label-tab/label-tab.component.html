@@ -9,11 +9,7 @@
           [options]="this.multiDropdowns.lblFont"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
-          [placeholder]="
-            definitionGridData?.get('Font')?.get('Name')?.value
-              ? definitionGridData?.get('Font')?.get('Name')?.value
-              : ''
-          "
+          [placeholder]="definitionGridData?.get('Font')?.get('Name')?.value"
           formControlName="Name"
           (onChange)="dropdownOnChange(definitionGridData, 'Font', this.multiDropdowns.lblFont)"
           id="LabelFont"
@@ -31,11 +27,7 @@
           [options]="this.multiDropdowns.lblStyle"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
-          [placeholder]="
-            definitionGridData?.get('FontStyle')?.get('Name')?.value
-              ? definitionGridData?.get('FontStyle')?.get('Name')?.value
-              : ''
-          "
+          [placeholder]="definitionGridData?.get('FontStyle')?.get('Name')?.value"
           formControlName="Name"
           (onChange)="dropdownOnChange(definitionGridData, 'FontStyle', this.multiDropdowns.lblStyle)"
           id="LabelStyle"
@@ -53,11 +45,7 @@
           [options]="this.multiDropdowns.lblSize"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
-          [placeholder]="
-            definitionGridData?.get('FontSize')?.get('Name')?.value
-              ? definitionGridData?.get('FontSize')?.get('Name')?.value
-              : ''
-          "
+          [placeholder]="definitionGridData?.get('FontSize')?.get('Name')?.value"
           formControlName="Name"
           (onChange)="dropdownOnChange(definitionGridData, 'FontSize', this.multiDropdowns.lblSize)"
           id="LabelSize"
@@ -75,11 +63,7 @@
           [options]="this.multiDropdowns.lblColor"
           optionValue="DisplayValue"
           optionLabel="DisplayValue"
-          [placeholder]="
-            definitionGridData?.get('LabelColor')?.get('Name')?.value
-              ? definitionGridData?.get('LabelColor')?.get('Name')?.value
-              : ''
-          "
+          [placeholder]="definitionGridData?.get('LabelColor')?.get('Name')?.value"
           formControlName="Name"
           (onChange)="dropdownOnChange(definitionGridData, 'LabelColor', this.multiDropdowns.lblColor)"
           id="LabelColor"
