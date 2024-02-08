@@ -223,7 +223,6 @@ export class FormDefinitionComponent
   }
 
   ngOnInit(): void {
-    console.log('this.name', this.name);
     this.isDataLoaded = false;
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
@@ -242,6 +241,13 @@ export class FormDefinitionComponent
       this.setBreadCrumbValues();
     }
 
+    // declare a method to get the selected value from
+    if (this.formOID === 0 && this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.ESD) {
+      this.name = this.openService.userSelectedValue;
+      this.theForm.get('name').setValue(this.name);
+      this.setBreadCrumbValues();
+      this.isDataLoaded = true;
+    }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
