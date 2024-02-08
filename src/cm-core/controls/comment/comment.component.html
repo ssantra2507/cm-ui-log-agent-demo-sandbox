@@ -81,6 +81,7 @@
               (change)="onValueChange(seq)"
               [placeholder]="placeHolder"
               (focus)="onFocus($event)"
+              (input)="onInput()"
             ></textarea>
             <span
               *ngIf="secure"

@@ -1,12 +1,9 @@
-<div class="container-fluid form-section text-wrap">
-  <div class="row">
-    <div class="col-2 modal-header"></div>
-    <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+<div class="container-fluid form-section text-wrap p-3">
+  <div class="row mx-0">
+    <div class="col modal-header p-0" appDraggable>
         {{ title.split('-')[0] }}
-      </div>
     </div>
-    <div class="col-2 modal-header text-end">
+    <div class="col-2 modal-header text-end p-0">
       <sympl-icon
         name="si-help-circle"
         size="md"
@@ -17,9 +14,9 @@
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
-  <div class="form-row row px-3 flex-grow-1 message-body">
-    <div class="border border-rounded border-mediumgrey mt-4 ms-1 me-1 pe-3 ps-3 flex-grow-1">
-      <span class="pl-2 pr-2 cm-feild-position">
+  <div class="row mx-0 flex-grow-1 message-body pt-4">
+    <div class="border-rounded border-alloy-subtle">
+      <span class="px-2 cm-feild-position">
         {{ subTitle }}
       </span>
       <div class="detail-outer-box">

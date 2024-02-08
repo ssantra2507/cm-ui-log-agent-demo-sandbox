@@ -118,15 +118,16 @@
             ></cm-dictionarylocal>
           </div>
           <div class="col-auto pe-1 ps-0 my-1">
-            <i
+            <sympl-icon
               id="interventionmenu{{ i }}"
-              class="si-more-horizontal multi-select-menu action-button-dropdown"
+              name="si-more-horizontal"
+              class="multi-select-menu action-button-dropdown"
               [disabled]="isInquiry"
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
-            ></i>
+            ></sympl-icon>
             <ul
               class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
               container="body"
@@ -139,43 +140,45 @@
                 class="dropdown-item horizontal-dropdown-item"
                 (click)="insertItem(i, item, interventionTemplate); setOutcomesGridLength()"
               >
-                <i class="si-plus si-sm" tooltip="Insert Row" placement="top"></i>
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'intervention'); setOutcomesGridLength()"
               >
-                <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'intervention')"
               >
-                <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('intervention') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'intervention', interventionTemplate); setOutcomesGridLength()"
               >
-                <i
-                  class="si-clipboard-paste si-sm"
-                  [tooltip]="isClipboardEmpty('intervention') ? '' : 'Paste Row'"
-                  placement="left"
-                ></i>
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('intervention') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item); setOutcomesGridLength()"
               >
-                <i
-                  class="si-trash-2 si-sm"
-                  [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
-                  placement="left"
-                ></i>
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
             </ul>
           </div>

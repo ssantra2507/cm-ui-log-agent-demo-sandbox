@@ -170,7 +170,7 @@
               (hideTooltip)="PatientName.hide()"
               [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data worklist-section-header text-truncate worklist-section-header-row-header"
+              class="patient-header-data-w worklist-section-header text-truncate worklist-section-header-row-header"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -335,16 +335,18 @@
             </span>
 
             <div *ngIf="colnumber === 0" class="btn-group float-end dropstart">
-              <i
+              <sympl-icon
                 id="extra-menu-button{{ i }}"
-                class="si-more-horizontal si-sm pr-4"
+                name="si-more-horizontal"
+                size="sm"
+                class="pr-4"
                 (click)="menuButtonClick()"
                 [hidden]="!hasSpecialInstructions(i)"
                 data-bs-toggle="dropdown"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded="false"
-              ></i>
+              ></sympl-icon>
               <ul id="extra-menu{{ i }}" class="dropdown-menu dropdown-menu-right" role="menu">
                 <li role="menuitem" [hidden]="!hasSpecialInstructions(i)">
                   <button class="dropdown-item" (click)="openSpecialInstructions(i)">Special Instructions</button>
@@ -436,7 +438,7 @@
             (hideTooltip)="firstPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="si-chevrons-left si-sm"></i>
+            <sympl-icon name="si-chevrons-left" size="sm"></sympl-icon>
           </button>
           <button
             type="button"
@@ -453,7 +455,7 @@
             (hideTooltip)="prevPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="si-chevron-left si-sm"></i>
+            <sympl-icon name="si-chevron-left" size="sm"></sympl-icon>
           </button>
           <input
             id="pager"
@@ -480,7 +482,7 @@
             (hideTooltip)="nextPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="si-chevron-right si-sm"></i>
+            <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
           </button>
           <button
             type="button"
@@ -497,7 +499,7 @@
             (hideTooltip)="lastPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="si-chevrons-right si-sm"></i>
+            <sympl-icon name="si-chevrons-right" size="sm"></sympl-icon>
           </button>
         </div>
       </div>

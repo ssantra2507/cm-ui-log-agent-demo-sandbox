@@ -281,7 +281,13 @@
                       text="Add row"
                       size="sm"
                       type="button"
-                      [disabled]="isInquiryMode || this.theForm?.get('fieldsTab').status !== 'VALID' ? true : false"
+                      [disabled]="
+                        isInquiryMode ||
+                        this.theForm?.get('fieldsTab').status !== 'VALID' ||
+                        this.isFormCommentInlineError
+                          ? true
+                          : false
+                      "
                       (click)="contextVisible = !contextVisible"
                     >
                     </sympl-icon-button>

@@ -278,6 +278,6 @@ span.worklist-item-text {
 .p-frozen-column {
   z-index: 1;
 }
-.patient-header-data {
+.patient-header-data-w {
   @include typography-content('bodylgbold', --alloy-alias-color-text-default);
 }
