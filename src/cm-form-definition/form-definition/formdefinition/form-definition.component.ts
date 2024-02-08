@@ -11,7 +11,7 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { EMPTY, delay, mergeMap, of } from 'rxjs';
-import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { ControlContainer, FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -222,6 +222,7 @@ export class FormDefinitionComponent
   }
 
   ngOnInit(): void {
+    console.log('this.name', this.name);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
     this.formDefinitionService?.resetFormDefinitiontype();
@@ -462,6 +463,7 @@ export class FormDefinitionComponent
         Name: this.theForm.value.name,
       };
     }
+    console.log('formname', this.theData.Name);
   }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
@@ -790,7 +792,12 @@ export class FormDefinitionComponent
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
+    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(
+      endsWithAt,
+      this.formOID,
+      this.functionCode,
+      this.fieldsTabData
+    );
   }
 
   onHeaderMenu(menuItemKey): void {
@@ -905,7 +912,7 @@ export class FormDefinitionComponent
   }
   public deleteForm() {
     this.subSink.sink = this.coreFS
-      ?.getIndicatorMsg(this.formOID)
+      ?.getIndicatorMsg(this.formOID, parseInt(this.theData.StandardFileNumber), this.functionCode)
       .pipe(
         mergeMap((indicators) => {
           if (indicators?.Message?.length > 1) {
