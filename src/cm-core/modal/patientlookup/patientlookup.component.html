@@ -220,7 +220,10 @@
             class="patientFacility sympl-col"
             [hidden]="!isFacilityShown()"
             [ngStyle]="{
-              'padding-top': isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() ? '25px' : null
+              'padding-top':
+                isEventNumberSearch() || isNameSearchValid() || isFacilityDisabled() || isContainsNameSearch()
+                  ? '1.563rem'
+                  : null
             }"
           >
             <div class="ControlLabel">Facility</div>
@@ -471,7 +474,7 @@
               <sympl-tertiary-button
                 size="sm"
                 type="button"
-                text="Add patient..."
+                text="Add Patient..."
                 icon=""
                 (click)="openPatientRegistration(true)"
               ></sympl-tertiary-button>
@@ -633,7 +636,6 @@
               [columns]="results.EncounterColumnHeaders"
               [(selection)]="selectedEncounter"
               [class]="'encounter-table px-0'"
-              [ngClass]="{ 'bg-gray': getEncounterSelectionMode() === '' }"
               dataKey="OID"
               [selectionMode]="getEncounterSelectionMode()"
               (window:resize)="lookupTabScrollHeight()"
@@ -651,7 +653,7 @@
                 </tr>
               </ng-template>
               <ng-template pTemplate="body" let-encounter let-columns>
-                <tr [pSelectableRow]="encounter" [ngStyle]="{ 'background-color': getDisabledEncounterStyle() }">
+                <tr [pSelectableRow]="encounter" [ngClass]="{ disabledrow: !this.isEncounterSelectionEnabled }">
                   <td [ngClass]="'encounter-table-data'">
                     <span
                       [ngClass]="encounter.StartDate === '<Blocked>' ? 'private' : ''"
