@@ -214,6 +214,15 @@ export class PatientRelationsComponent
     }
 
     this.getSecureComments();
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -229,6 +238,15 @@ export class PatientRelationsComponent
       this.openItemsService.setItemIsDirty(this.footerItemIndex, this.patientRelationsForm.dirty);
     }
     this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** Get patient from Database
@@ -606,8 +624,7 @@ export class PatientRelationsComponent
       this.patientRelationsForm.controls.NonPTID.disable();
       this.patientRelationsForm.controls.NonPTID.setValidators([]);
       this.hideNonPatientTab = true;
-      if(this.afterViewInitPassed) this.removeNonPatientTab();
-
+      if (this.afterViewInitPassed) this.removeNonPatientTab();
     } else {
       if (this.patientOID === 0) {
         this.patientRelationsForm.controls.PatientOID.setValue(0);

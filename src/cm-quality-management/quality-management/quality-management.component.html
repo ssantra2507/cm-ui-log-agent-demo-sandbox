@@ -17,11 +17,11 @@
                   <i class="fa fa-trash trash-icon"> </i>
                 </span>
               </button>
-            </div>
-            <div class="col ps-0">
-              <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-                <i class="fa fa-question"></i>
-              </button>
+              <sympl-tools-menu
+                [items]="symplMenuItems"
+                class="float-end"
+                (selected)="onToolsMenuClick($event.detail)"
+              ></sympl-tools-menu>
             </div>
           </div>
         </div>
