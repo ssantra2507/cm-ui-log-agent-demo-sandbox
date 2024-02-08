@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TreeModule } from 'primeng/tree';
 import { TableModule } from 'primeng/table';
@@ -18,5 +18,6 @@ import { PtExplorerComponent } from './containers/pt-explorer/pt-explorer.compon
     ModalModule.forRoot(),
   ],
   exports: [PtExplorerComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CmPtExplorerModule {}

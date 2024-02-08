@@ -1,9 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
 
-table td {
-  border: 1px $greyback solid;
-}
 .admissionHistoryTD {
   width: 230px;
   text-overflow: ellipsis;
@@ -14,33 +11,11 @@ table td {
   white-space: normal;
 }
 
-.viewAdmissionBottomBorder {
-  border-bottom: 1px $greyback solid !important;
-}
-
-div.col.raTable {
-  margin-top: 10px;
-  margin-left: 20px;
-}
-
-div.raTable th,
-div.raTable td {
-  border-bottom: 1px $greyback solid !important;
-}
-
 .raTable .p-datatable-scrollable-body {
   margin-bottom: 10px;
 }
 table.raTableTable {
   margin-bottom: 10px;
-}
-
-div.raTable table.p-datatable-scrollable-body-table {
-  margin-bottom: 10px;
-}
-
-.readmit {
-  color: $conduentbluelighter;
 }
 .btn-custom-width {
   width: 112px;

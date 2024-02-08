@@ -104,15 +104,16 @@
             ></cm-text>
           </div>
           <div class="col-auto px-1 my-1">
-            <i
+            <sympl-icon
               id="contactMenu{{ i }}"
-              class="si-more-horizontal action-button-dropdown"
+              name="si-more-horizontal"
+              class="action-button-dropdown"
               [disabled]="isInquiry"
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
-            ></i>
+            ></sympl-icon>
             <ul
               class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
               container="body"
@@ -122,43 +123,45 @@
               <li class="dropdown-header text-body">Row Actions</li>
               <br />
               <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, contactsTemplate)">
-                <i class="si-plus si-sm" tooltip="Insert Row" container="body"></i>
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'contact')"
               >
-                <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'contact')"
               >
-                <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'contact', contactsTemplate)"
               >
-                <i
-                  class="si-clipboard-paste si-sm"
-                  [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'"
-                  container="body"
-                ></i>
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('contact') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item)"
               >
-                <i
-                  class="si-trash-2 si-sm"
-                  [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
-                  container="body"
-                ></i>
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
             </ul>
           </div>

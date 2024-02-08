@@ -14,7 +14,6 @@ import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TimepickerModule } from 'ngx-bootstrap/timepicker';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
-import { FormlyTabsModule } from 'ngx-formly-tabs';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ListboxModule } from 'primeng/listbox';
@@ -223,7 +222,6 @@ import { NumericOnlyDirective } from './directives/numeric-only.directive';
     }),
     FormlySelectModule,
     NgSelectModule,
-    FormlyTabsModule,
     NgxDatatableModule,
     NgxSpinnerModule,
     NgxExtendedPdfViewerModule,

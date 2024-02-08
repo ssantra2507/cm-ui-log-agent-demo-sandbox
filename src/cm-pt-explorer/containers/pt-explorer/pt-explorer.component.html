@@ -8,8 +8,11 @@
       <h3 class="pt-explorer-topbar__title page-title m-0">Patient: {{ patientName }}</h3>
     </div>
     <div class="col-2 text-end pe-0">
-      <i class="si-refresh-cw si-lg" style="right: 10px" tooltip="Reload Page" (click)="reload()"></i>
-      <i class="si-help-circle si-lg" tooltip="Help" (click)="loadHelpDocument()"></i>
+      <sympl-tools-menu
+        [items]="symplMenuItems"
+        class="float-end"
+        (selected)="onToolsMenuClick($event.detail)"
+      ></sympl-tools-menu>
     </div>
   </div>
 </div>
@@ -24,22 +27,22 @@
     >
       <div *ngIf="dataTree" class="row pt-explorer-tree-header m-0 p-2">
         <span>
-          <i
-            class="si-chevrons-down"
-            tooltip="Expand All"
-            placement="bottom"
-            triggers="hover"
+          <sympl-icon-button
+            icon="si-chevrons-down"
+            text="Expand All"
+            size="sm"
+            type="button"
             (click)="expandAll()"
-          ></i>
+          ></sympl-icon-button>
         </span>
         <span>
-          <i
-            class="si-chevrons-up"
-            tooltip="Collapse All"
-            placement="bottom"
-            triggers="hover"
+          <sympl-icon-button
+            icon="si-chevrons-up"
+            text="Collapse All"
+            size="sm"
+            type="button"
             (click)="collapseAll()"
-          ></i>
+          ></sympl-icon-button>
         </span>
       </div>
       <p-tree
