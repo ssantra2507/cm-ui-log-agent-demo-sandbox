@@ -28,6 +28,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { iif } from 'rxjs';
 import { take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-encounter-component.component';
 
 /** RDE Home Component */
@@ -89,6 +90,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   blockLookupByNumber = false;
   /** flag for identifying if form was manually reset via cancel */
   cancelButtonClicked = false;
+
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
 
   /** validation error */
   public validationError = Utilities.validationError;
@@ -174,6 +178,16 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         this.blockLookupByNumber = mUser.PrivacyProfile.BlockLookupByNumber;
       }
     }
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+
     // Define lookup form
     this.rdeForm = this.fb.group({
       formType: null,
@@ -203,15 +217,17 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     });
 
     // Get list of facilities (for when Facility dictionary entry is drop-down single-select form element)
-    this.dictionaryService.getDictionaries([DictionaryEnum.Facilities]).pipe(
-      tap((dictionaryResponse: MultipleDictLookupResults[]) => {
-        const responseLookup = from(dictionaryResponse);
+    this.dictionaryService
+      .getDictionaries([DictionaryEnum.Facilities])
+      .pipe(
+        tap((dictionaryResponse: MultipleDictLookupResults[]) => {
+          const responseLookup = from(dictionaryResponse);
 
-        this.facilities = responseLookup.where((r) => r.DictNum === DictionaryEnum.Facilities).first().Results;
-        this.parsedFacilities = Dictionaries.parseDictionary(this.facilities);
-      })
-    ).subscribe();
-
+          this.facilities = responseLookup.where((r) => r.DictNum === DictionaryEnum.Facilities).first().Results;
+          this.parsedFacilities = Dictionaries.parseDictionary(this.facilities);
+        })
+      )
+      .subscribe();
 
     // Facility field changes
     this.subSink.sink = this.rdeForm.controls.Facility.valueChanges.subscribe((facility) => {
@@ -363,6 +379,16 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     }, 1000);
     this.rdeService.isReady.next(true);
   }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
+  }
+
   /** this function manages the form values when a persisted state object exists
    * @param stateObject any
    */
@@ -680,8 +706,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       FormOID: formOID,
       EpisodeOID: 0,
       ProviderOID: 0,
-      FacilityOID:facilityOID,
-      EventDate:eventDate,
+      FacilityOID: facilityOID,
+      EventDate: eventDate,
       OrganizationOID: 0,
       WorkID: 0,
     };
@@ -730,7 +756,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     eventDate: string,
     facilityOID: number,
     lockId = 0,
-    workID:number
+    workID: number
   ): RdeFormStateParameters {
     return {
       PatientOID: patientOID,
