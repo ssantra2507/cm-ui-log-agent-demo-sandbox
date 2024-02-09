@@ -337,7 +337,7 @@ export class FormDefinitionService {
     // if (functionCode === 'ESD' && fieldsTabData.length) {
     //   items?.push(deleteItem);
     // }
-    if (fieldsTabData.length > 0 && formOID !== 0) {
+    if (fieldsTabData > 0 && formOID !== 0) {
       items?.push(deleteItem);
     }
     if (functionCode === 'FD') {

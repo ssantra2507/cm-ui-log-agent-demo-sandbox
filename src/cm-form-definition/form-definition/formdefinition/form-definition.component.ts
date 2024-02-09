@@ -240,13 +240,8 @@ export class FormDefinitionComponent
       this.enableEditBInfo();
       this.setBreadCrumbValues();
     }
-
-    // declare a method to get the selected value from
     if (this.formOID === 0 && this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.ESD) {
-      this.name = this.openService.userSelectedValue;
-      this.theForm.get('name').setValue(this.name);
-      this.setBreadCrumbValues();
-      this.isDataLoaded = true;
+      this.assignUDFName();
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
@@ -256,6 +251,13 @@ export class FormDefinitionComponent
     this.getMenuList();
   }
 
+  assignUDFName() {
+    console.log('this.name in UFD selected', this.name);
+    this.name = this.openService.userSelectedValue;
+    this.theForm.get('name').setValue(this.name);
+    this.setBreadCrumbValues();
+    this.isDataLoaded = true;
+  }
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     this.assignFormValue();
@@ -806,7 +808,7 @@ export class FormDefinitionComponent
       endsWithAt,
       this.formOID,
       this.functionCode,
-      this.fieldsTabData
+      this.theData?.Criteria?.length
     );
   }
 
