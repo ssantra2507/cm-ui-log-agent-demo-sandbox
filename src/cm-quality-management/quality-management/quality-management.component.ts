@@ -271,6 +271,14 @@ export class QualityManagementComponent
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
     });
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -293,6 +301,15 @@ export class QualityManagementComponent
       this.qrLockSubscription.unsubscribe();
     }
     super.ngOnDestroy();
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** get URL Query and QMNo site parameter values */

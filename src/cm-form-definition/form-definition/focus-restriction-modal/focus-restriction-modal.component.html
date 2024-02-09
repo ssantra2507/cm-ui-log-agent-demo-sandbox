@@ -2,17 +2,8 @@
   <div class="row focus-restriction-modal-header">
     <div class="col-9 p-0 pb-3 modal-title">{{ title }}</div>
     <div class="col-3 focus-restriction-modal-close text-end p-0">
-      <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Help" (click)="helpIconClick()">
-        <i class="si-help-circle"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 bg-white pr-0 modal-close-button"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="si-x"></i>
-      </button>
+      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help" (click)="helpIconClick()"></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
   <form [formGroup]="modalForm">
@@ -81,12 +72,12 @@
             </td>
             <td class="text-center" [ngClass]="isTabDevice ? 'edit-btn' : ''">
               <sympl-icon-button
-                name="si-edit si-sm"
+                name="si-edit"
+                text="Edit"
                 (click)="editDictionaryEntry(tableValue)"
                 [disabled]="!securityCheck"
               >
               </sympl-icon-button>
-              <div class="row-Edit" [disabled]="!securityCheck">Edit</div>
             </td>
           </tr>
         </ng-template>

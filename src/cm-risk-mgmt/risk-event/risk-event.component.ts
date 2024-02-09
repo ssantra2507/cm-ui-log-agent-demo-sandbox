@@ -245,6 +245,15 @@ export class RiskEventComponent
 
     this.getSecureComments();
 
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+
     /* when trying to create QM event from Risk by using CopytoQM button,
      subscribe to the notification from QM Form to disable Copyto QM button on Risk after successful creation of QM Event */
 
@@ -282,6 +291,15 @@ export class RiskEventComponent
     super.ngOnDestroy();
     if (this.riskEventService.notifyFromQM.closed) {
       this.riskEventService.notifyFromQM.unsubscribe();
+    }
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
     }
   }
 
@@ -548,7 +566,7 @@ export class RiskEventComponent
 
       // Had to wrap the "remove the nonpatient tab" becasue an error was thrown without it. JAV_Mar11
       this.hideNonPatientTab = true;
-      if(this.afterViewInitPassed) this.removeNonPatientTab();
+      if (this.afterViewInitPassed) this.removeNonPatientTab();
     } else {
       if (this.patientOID === 0) {
         this.riskEventForm.controls.PatientOID.setValue(0);
