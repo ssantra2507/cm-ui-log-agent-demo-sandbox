@@ -3,17 +3,13 @@
     <div class="form-group col-sm-4">
       <label class="lbtext">Font</label>
       <div formGroupName="Font">
-        <p-dropdown
-          class="form-control p-0"
-          appendTo="body"
-          [options]="this.multiDropdowns.lblFont"
-          optionValue="DisplayValue"
-          optionLabel="DisplayValue"
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedFont2100"
           [placeholder]="definitionGridData?.get('Font')?.get('Name')?.value"
+          [lblGroupName]="'Font'"
+          [lbldropdownData]="definitionGridData"
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'Font', this.multiDropdowns.lblFont)"
-          id="LabelFont"
-        ></p-dropdown>
+        ></cm-app-pdropdown-general>
       </div>
     </div>
   </div>
@@ -21,17 +17,13 @@
     <div class="form-group col-sm-4">
       <label class="lbtext">Style</label>
       <div formGroupName="FontStyle">
-        <p-dropdown
-          class="form-control p-0"
-          appendTo="body"
-          [options]="this.multiDropdowns.lblStyle"
-          optionValue="DisplayValue"
-          optionLabel="DisplayValue"
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedFontStyle2101"
           [placeholder]="definitionGridData?.get('FontStyle')?.get('Name')?.value"
+          [lblGroupName]="'FontStyle'"
+          [lbldropdownData]="definitionGridData"
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'FontStyle', this.multiDropdowns.lblStyle)"
-          id="LabelStyle"
-        ></p-dropdown>
+        ></cm-app-pdropdown-general>
       </div>
     </div>
   </div>
@@ -39,17 +31,13 @@
     <div class="form-group col-sm-4">
       <label class="lbtext">Size</label>
       <div formGroupName="FontSize">
-        <p-dropdown
-          class="form-control p-0"
-          appendTo="body"
-          [options]="this.multiDropdowns.lblSize"
-          optionValue="DisplayValue"
-          optionLabel="DisplayValue"
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedFontSize2102"
           [placeholder]="definitionGridData?.get('FontSize')?.get('Name')?.value"
+          [lblGroupName]="'FontSize'"
+          [lbldropdownData]="definitionGridData"
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'FontSize', this.multiDropdowns.lblSize)"
-          id="LabelSize"
-        ></p-dropdown>
+        ></cm-app-pdropdown-general>
       </div>
     </div>
   </div>
@@ -57,17 +45,13 @@
     <div class="form-group col-sm-4">
       <label class="lbtext">Color</label>
       <div formGroupName="LabelColor">
-        <p-dropdown
-          class="form-control p-0"
-          appendTo="body"
-          [options]="this.multiDropdowns.lblColor"
-          optionValue="DisplayValue"
-          optionLabel="DisplayValue"
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedColor2103"
           [placeholder]="definitionGridData?.get('LabelColor')?.get('Name')?.value"
+          [lblGroupName]="'LabelColor'"
+          [lbldropdownData]="definitionGridData"
           formControlName="Name"
-          (onChange)="dropdownOnChange(definitionGridData, 'LabelColor', this.multiDropdowns.lblColor)"
-          id="LabelColor"
-        ></p-dropdown>
+        ></cm-app-pdropdown-general>
       </div>
     </div>
   </div>

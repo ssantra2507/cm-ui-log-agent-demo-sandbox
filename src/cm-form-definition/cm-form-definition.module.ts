@@ -39,6 +39,7 @@ import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-c
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
 import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab.component';
 import { LabelTabComponent } from './form-definition/fields-tab/label-tab/label-tab.component';
+import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdown-general/pdropdown-general.component';
 
 @NgModule({
   declarations: [
@@ -65,6 +66,7 @@ import { LabelTabComponent } from './form-definition/fields-tab/label-tab/label-
     ResponseTypeSubtabConfigComponent,
     LineTabComponent,
     LabelTabComponent,
+    PdropdownGeneralComponent,
   ],
   imports: [
     CommonModule,

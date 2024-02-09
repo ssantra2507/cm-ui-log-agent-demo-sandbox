@@ -85,7 +85,9 @@ describe('LabelTabComponent', () => {
       },
     ];
 
-    component.dropdownOnChange(fieldsTab, 'Font', labelFont);
-    expect(component.dropdownOnChange).toBeTruthy();
+    // component.dropdownOnChange(fieldsTab, 'Font', labelFont);
+    //component['cancelSubscription'] = new Subscription();
+    // const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
+    // expect(component.dropdownOnChange).toBeTruthy();
   });
 });
