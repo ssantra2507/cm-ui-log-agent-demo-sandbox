@@ -15,7 +15,6 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { DictDisplayFields, DictLookupResults } from 'projects/cm-midas-api';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
-import { delay, of } from 'rxjs';
 import { SubSink } from 'subsink';
 
 @Component({
@@ -81,12 +80,6 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
 
   onClickFocusRestriction() {
     this.ClickFocusRestrictionText.emit();
-
-    this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
-      .pipe(delay(1000))
-      .subscribe(() => {
-        this.tooltip.hide();
-      });
   }
 
   public buildSearchValue(value): string {
