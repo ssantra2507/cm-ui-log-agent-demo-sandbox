@@ -76,52 +76,63 @@
           (click)="openDictionarySearch(i, item)"
           [tabIndex]="tabIDX"
         ></button>
-        <i
+        <sympl-icon
           [id]="fgName + 'menu' + i"
-          class="si-more-horizontal multi-select-menu action-button-dropdown reduce-spacing-arrow"
+          name="si-more-horizontal"
+          class="multi-select-menu action-button-dropdown reduce-spacing-arrow"
           [disabled]="disabled"
           data-bs-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false"
           (click)="expandForItem = i"
           [tabIndex]="tabIDX"
-        ></i>
+        ></sympl-icon>
         <div
           class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
           aria-labelledby="fgName + 'menu' + i"
         >
           <p class="dropdown-header text-body">Row Actions</p>
           <br />
-          <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i); expandForItem = -1"
-            ><i class="si-plus si-sm" tooltip="Insert Row" placement="top"></i
-          ></a>
+          <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i); expandForItem = -1">
+            <sympl-icon name="si-plus" size="sm">
+              <sympl-tooltip text="Insert Row"></sympl-tooltip>
+            </sympl-icon>
+          </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             (click)="cutItem(i, item); expandForItem = -1"
           >
-            <i class="si-scissors si-sm" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+            <sympl-icon name="si-scissors" size="sm"
+              ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             (click)="copyItem(i, item); expandForItem = -1"
           >
-            <i class="si-copy si-sm" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+            <sympl-icon name="si-copy" size="sm"
+              ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
             (click)="pasteItem(i, item); expandForItem = -1"
           >
-            <i class="si-clipboard-paste si-sm" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" placement="left"></i>
+            <sympl-icon name="si-clipboard-paste" size="sm"
+              ><sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
             (click)="removeItem(i, item); expandForItem = -1"
           >
-            <i class="si-trash-2 si-sm" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="top"></i>
+            <sympl-icon name="si-trash-2" size="sm"
+              ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
         </div>
       </div>

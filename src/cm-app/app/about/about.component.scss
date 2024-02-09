@@ -1,6 +1,6 @@
 @use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 @import 'src/cm-app/variables.scss';
-@import './commonmixins.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .radio-line {
   padding-top: 12px;
@@ -61,12 +61,6 @@
 .header-text {
   color: black;
   font-size: 18px;
-  font-weight: bold;
-}
-
-.label-text {
-  color: black;
-  font-size: 12px;
   font-weight: bold;
 }
 .aboutStyle {

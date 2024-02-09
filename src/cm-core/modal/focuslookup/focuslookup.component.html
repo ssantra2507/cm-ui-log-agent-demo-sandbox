@@ -7,7 +7,7 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -82,13 +82,13 @@
               </div>
             </div>
             <div class="col align-self-start">
-              <button
-                class="btn btn-primary btn-rounded m-2 go-btn btn-custom-w-112-px"
+              <sympl-primary-button
+                type="button"
+                text="Go"
+                class="m-2"
                 (click)="findFocusForm()"
                 [disabled]="!focusId || goingToForm"
-              >
-                Go
-              </button>
+              ></sympl-primary-button>
             </div>
           </div>
         </div>

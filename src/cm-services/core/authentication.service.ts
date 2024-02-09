@@ -668,8 +668,18 @@ export class AuthenticationService {
         });
       }
     }
-    // Revoke access if the function is 'inDevelopment' and this is not a development server
-    if (hasAccess) {
+    return hasAccess && this.isFunctionSupported(functionCode);
+  }
+
+  /** Returns true if Function Code access is supported
+   * @returns boolean
+   */
+  public isFunctionSupported(functionCode: string): boolean {
+    let hasAccess = false;
+    // Check if function code is in list of available functions
+    if (this.cmFunctions.isInList(functionCode)) {
+      hasAccess = true;
+      // ... but revoke access if the function is 'inDevelopment' and this is not a development server
       if (this.cmFunctions.isFunctionInDevelopment(functionCode) && !this.isDevelopmentEnvironment()) {
         hasAccess = false;
       }
@@ -681,15 +691,7 @@ export class AuthenticationService {
    * @returns boolean
    */
   public isDevelopmentEnvironment(): boolean {
-    let devEnv = false;
-    const servername = this.Config?.DBServerName.toUpperCase();
-    const namespace = this.Config?.DBServerNameSpace.toUpperCase();
-    // Qualify Domain
-    if (servername.includes('.MIDASNET.LOCAL')) {
-      // List of development databases (QA11-2 temporary for QA testing - will remove 'x' after QA completes validation)
-      devEnv = namespace === 'DEV11-2' ? true : namespace === 'QA11-2' ? true : false;
-    }
-    return devEnv;
+    return this.Config?.ViewDevelopmentFeatures;
   }
 
   /** allowLookupForSecuredEntry determines if user should have ability to launch lookup if episode is secured by sub-level securities

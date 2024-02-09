@@ -3,6 +3,7 @@ import {
   Component,
   Input,
   OnInit,
+  AfterViewInit,
   ViewChild,
   ViewEncapsulation,
   OnDestroy,
@@ -14,7 +15,7 @@ import {
 
 import { ActivatedRoute } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefn, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import {
   UFDResponseTypes,
@@ -24,6 +25,7 @@ import {
   ResponseTypeObject,
   ConditionalMemberOfTypes,
   CriteriaDefn,
+  FormDefinitionStorageEntity,
 } from 'src/cm-model/form-definition';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
@@ -38,6 +40,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { Dropdown } from 'primeng/dropdown';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -48,7 +51,7 @@ import { OpenitemsService } from 'src/cm-services/public-api';
 })
 export class FieldsTabComponent
   extends MidasTabPushComponent<FocusCriteriaDefnCriteria[]>
-  implements OnInit, OnDestroy, AfterContentChecked
+  implements OnInit, AfterViewInit, OnDestroy, AfterContentChecked
 {
   protected responseTypeChangeModelRef: BsModalRef;
   protected previousResponseType: string = '';
@@ -102,6 +105,7 @@ export class FieldsTabComponent
   public RDEresponse = [];
   public Singleresponse = [];
   public memberOfListOptions; // This will hold member of dropdown options list
+  public isCommentInlineError: boolean = false;
 
   constructor(
     protected modalService: BsModalService,
@@ -113,7 +117,8 @@ export class FieldsTabComponent
     public renderer: Renderer2,
     public elementRef: ElementRef,
     protected sessionStorage: SessionStorageService = new SessionStorageService(),
-    protected openitemsService: OpenitemsService
+    protected openitemsService: OpenitemsService,
+    private commonProperties: CommonPropertiesService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
@@ -131,6 +136,13 @@ export class FieldsTabComponent
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
     this.resetCustomize();
+  }
+
+  ngAfterViewInit() {
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.isCommentInlineError = data;
+      this.cdRef.detectChanges();
+    });
   }
 
   private initFieldTableAction() {
@@ -157,10 +169,17 @@ export class FieldsTabComponent
     return this.rdeService.getRDEFormTypeMandatoryFields(this.FunctionCode);
   }
 
+  updateApply() {
+    /**Reset edit status when user click Apply Button */
+    this.fieldsTab?.controls.forEach((data) => {
+      data?.get('Edited')?.setValue(false);
+    });
+  }
+
   getFieldsData() {
     const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
-    const storedData: FocusCriteriaDefn = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
-    this.fieldsData = new Set(storedData?.Criteria);
+    const storedData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
+    this.fieldsData = new Set(storedData?.fieldDataTable.length ? storedData.fieldDataTable : storedData?.Criteria);
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
 
     this.isRDE = this.isRDEForm();
@@ -773,7 +792,7 @@ export class FieldsTabComponent
   }
 
   private setClassUpdate(definitionGridData) {
-     let clsname = definitionGridData?.get('Criteria')?.invalid
+    let clsname = definitionGridData?.get('Criteria')?.invalid
       ? 'trhasError pt-3 pb-0'
       : this.isFieldNameDisabled(definitionGridData)
       ? 'disabled'
@@ -1182,14 +1201,15 @@ export class FieldsTabComponent
 
   //Focus to fieldName of SelectedRow
   public focusFieldNameToSelectedRow(rowIndex, newRow?, newForm?) {
-    this.subSink.sink = of({})
+    const focusFieldName = of({})
       .pipe(
         delay(0) // Use delay operator to introduce a delay of 0 milliseconds
       )
       .subscribe(() => {
         if (!this.isFieldNameDisabled(this.fieldsTab.controls[this.selectedIndex])) {
+          const selectedRow = this.selectedIndex === rowIndex ? rowIndex : this.selectedIndex;
           const InputField = this.elementRef?.nativeElement?.querySelector(
-            `#cm_rowId` + rowIndex + ` td.p-criteria input`
+            `#cm_rowId` + selectedRow + ` td.p-criteria input`
           );
           if (InputField) this.renderer?.selectRootElement(InputField)?.focus();
         }
@@ -1203,20 +1223,20 @@ export class FieldsTabComponent
           this.scrollToRow(this.newRowAdd, rowIndex);
         }
         this.newRowAdd = this.newRowAdd === true ? false : this.newRowAdd;
+        focusFieldName.unsubscribe();
       });
   }
 
   scrollToRow(newRow, rowIndex) {
-    let selector = newRow ? 'td span p-celleditor span' : ' ';
-    const spanField = this.elementRef?.nativeElement?.querySelector(
-      `.p-datatable-tbody tr:nth-child(${rowIndex}) ${selector}`
-    );
-    if (newRow === true) {
-      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    } else {
-      (spanField as HTMLElement)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'center' });
-    }
+    const selectedRow = this.selectedIndex === rowIndex ? rowIndex : this.selectedIndex;
+    const spanField = this.elementRef?.nativeElement?.querySelector(`#cm_rowId${selectedRow}`);
+    spanField?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'center',
+    });
   }
+
   /**Show row based on display inactive item checkbox value */
   public showInactiveItems(rowData) {
     return !this.displayDeactivatedItems && rowData?.getRawValue()?.Edited

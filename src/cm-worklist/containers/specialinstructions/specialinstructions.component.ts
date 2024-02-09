@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, SecurityContext } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 
 /** component declarator for the special instructions component
@@ -25,7 +26,7 @@ export class SpecialinstructionsComponent implements OnInit {
   /** Constructor for special instructions component
    * @param modalRef - The reference object for modals to pull content from the Component within it
    */
-  constructor(public modalRef: BsModalRef) {}
+  constructor(public modalRef: BsModalRef, private sanitizer: DomSanitizer) {}
 
   /** ngOnInit - Initialize current instance */
   ngOnInit() {}
@@ -34,5 +35,8 @@ export class SpecialinstructionsComponent implements OnInit {
   close() {
     this.formclosed = true;
     this.modalRef.hide();
+  }
+  public sanitizeHTML(data) {
+    return this.sanitizer.sanitize(SecurityContext?.HTML, data);
   }
 }

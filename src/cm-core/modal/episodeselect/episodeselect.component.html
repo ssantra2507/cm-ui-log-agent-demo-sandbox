@@ -7,8 +7,14 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -37,14 +43,15 @@
       <div class="text-lightgrey">{{ this.nonpatient?.NonPatientName }} -- Non-Patient</div>
     </ng-template>
   </div>
-  <div class="col-auto me-2">
-    <button
-      class="btn btn-primary btn-rounded m-2 ps-4 pe-4"
+  <div class="col-auto">
+    <sympl-tertiary-button
+      size="sm"
+      type="button"
+      text="Add Episode"
+      icon="si-plus"
       [hidden]="isInquiryMode || isQualityReviewMode"
       (click)="newEpisode()"
-    >
-      <i class="fa fa-plus me-2"></i>Add
-    </button>
+    ></sympl-tertiary-button>
   </div>
 </div>
 
@@ -99,13 +106,13 @@
 
 <div class="row mt-4 mb-3 btn-footer">
   <div class="col button-section lower-btn-section d-flex justify-content-center">
-    <button
-      class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
+    <sympl-primary-button
+      type="button"
+      text="Load"
+      class="m-2"
       (click)="openEpisode()"
       [disabled]="!selectedepisode"
-    >
-      Load
-    </button>
-    <button class="btn btn-light m-2 btn-custom-w-112-px" (click)="close()">Cancel</button>
+    ></sympl-primary-button>
+    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>

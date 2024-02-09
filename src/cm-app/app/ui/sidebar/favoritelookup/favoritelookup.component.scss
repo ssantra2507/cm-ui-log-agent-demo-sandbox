@@ -3,16 +3,7 @@
 
 .message-circle {
   height: 17px;
-  width: 17px;
-  border-radius: 17px;
-  background-color: $conduentblue;
-  padding-left: 6px;
   padding-top: 3px;
-}
-
-.message-circle-warning {
-  background-color: $warning;
-  padding-left: 6px;
 }
 
 .form-input {
@@ -85,5 +76,4 @@
 .cm-popup-position {
   width: 100%;
   position: absolute;
-  bottom: 20px;
 }

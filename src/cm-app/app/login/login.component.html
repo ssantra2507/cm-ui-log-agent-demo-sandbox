@@ -23,7 +23,7 @@
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="pl-3"></i>
+            <i [class]="this.expanded ? 'fa fa-chevron-up' : 'fa fa-chevron-down'" class="pl-3 pt-1"></i>
           </button>
           <ul
             class="dropdown-menu p-1 min-w-50-px"
@@ -72,8 +72,8 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center header-font-style font-weight-bold">Midas</div>
-        <div class="text-center p-2 header-font-style font-weight-bold">
+        <div class="text-center py-0 px-2 modal-header">Midas</div>
+        <div class="text-center p-2 modal-header">
           {{ this.authenticationService.isAppModeCM() ? 'Care Management' : 'Remote Data Entry' }}
         </div>
         <div
@@ -108,12 +108,15 @@
         </div>
         <div class="login-input">
           <div *ngIf="this.authenticationService.isAppModeRDE()">
-            <div class="col app-mode-rde">
-              <button class="btn btn-light btn-enter-rde btn-rounded w-100" type="button" (click)="this.loginAsGuest()">
-                Enter RDE
-              </button>
+            <div class="col">
+              <sympl-secondary-button
+                type="button"
+                text="Enter RDE"
+                class="btn-login centered"
+                (click)="this.loginAsGuest()"
+              ></sympl-secondary-button>
             </div>
-            <div class="row pt-2 pb-3 position-relative">
+            <div class="row pt-2 pb-3 position-relative or-text">
               <div class="centered white-space-nw">
                 <i class="fa fa-minus" aria-hidden="true"></i> Or <i class="fa fa-minus" aria-hidden="true"></i>
               </div>
@@ -123,19 +126,12 @@
             <div class="col form-icon-wrapper max-w-300-px">
               <input type="tel" hidden />
               <!-- used to disable autofill on password and user -->
-              <cm-text
-                formControlName="username"
-                placeholder="Username"
-                autofocus="autofocus"
-              ></cm-text>
+              <cm-text formControlName="username" placeholder="Username" autofocus="autofocus"></cm-text>
             </div>
           </div>
           <div class="row">
             <div class="col form-icon-wrapper max-w-300-px">
-              <cm-password
-                formControlName="password"
-                placeholder="Password"
-              ></cm-password>
+              <cm-password formControlName="password" placeholder="Password"></cm-password>
             </div>
           </div>
           <!--  Commented this out as part of US 286971 as we don't have the ability to do this right now and it's not in the legacy app
@@ -143,15 +139,13 @@
             <div class="col text-center p-0"><a href="#" class="text-muteblue">Forgot your password?</a></div>
           </div> -->
           <div class="row">
-            <div class="col app-mode-rde position-relative ms-auto me-auto">
-              <button
-                [disabled]="loginForm.invalid || loggingIn"
+            <div class="col">
+              <sympl-primary-button
                 type="submit"
-                class="btn btn-primary btn-login w-100"
+                class="btn-login centered"
+                text="Log Into {{ this.authenticationService.isAppModeCM() ? 'CM' : 'RDE' }}"
                 (click)="login()"
-              >
-                Log Into {{ this.authenticationService.isAppModeCM() ? 'CM' : 'RDE' }}
-              </button>
+              ></sympl-primary-button>
             </div>
           </div>
         </div>
@@ -159,11 +153,7 @@
       <div class="col"></div>
     </div>
   </div>
-  <div class="btm-image-container" [style.height.px]="this.getBtmImgHeight()" [hidden]="clearscreen">
-    <div class="btm-img-top" [style.height.px]="this.getBtmImgHeight() / 2"></div>
-    <div class="btm-img-btm" [style.height.px]="this.getBtmImgHeight() / 2"></div>
-  </div>
-  <div class="login-bottom" [hidden]="clearscreen">
+  <div class="login-bottom p-1" [hidden]="clearscreen">
     <div class="row">
       <div class="col text-center">
         Version {{ version }} | Server {{ server }} | Database {{ namespace }} | {{ copyright() }}

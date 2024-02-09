@@ -62,9 +62,7 @@
 
 .sidenav-item-favorite {
   width: 100%;
-  @include padding-marginStyles(
-    padding 4px 8px 4px 16px
-  );
+  @include padding-marginStyles(padding 4px 8px 4px 16px);
   cursor: pointer;
 }
 
@@ -111,11 +109,11 @@
 
 .expander:before {
   font-family: 'Font Awesome 5 Free';
-  content: '\f0d7';
+  content: '\f078';
   padding: 5px;
 }
 .expander.collapsed:before {
-  content: '\f0d8';
+  content: '\f077';
 }
 
 .remove-icon {
@@ -137,9 +135,7 @@
 }
 
 .reminder-box-edit {
-  @include htmlBorderStyles(
-    border-bottom 1px solid var(--alloy-alias-color-border-subtle)
-  );
+  @include htmlBorderStyles(border-bottom 1px solid var(--alloy-alias-color-border-subtle));
   border-radius: 0px 0px 0px 0px;
   margin-left: 2px;
   margin-right: 0px;
@@ -168,18 +164,14 @@
   }
 }
 
-.sidenav-section{
-  @include commonStyles(
-    background-color var(--alloy-alias-color-background-light),
-  );
-  @include htmlBorderStyles(
-    border 1px solid var(--alloy-alias-color-border-subtle)
-  );
-  .sidebar-item{
+.sidenav-section {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-subtle));
+  .sidebar-item {
     @include htmlBorderStyles(
-      border-top 1px solid var(--alloy-alias-color-border-subtle), 
+      border-top 1px solid var(--alloy-alias-color-border-subtle),
       border-bottom 1px solid var(--alloy-alias-color-border-subtle)
-    )
+    );
   }
   .sidebar-item-header {
     @include commonStyles(
@@ -191,7 +183,7 @@
       color var(--alloy-alias-color-text-default)
     );
   }
-  .sidenav-item{
+  .sidenav-item {
     @include commonStyles(
       color var(--alloy-comp-color-action-link-text-default),
       font-family var(--alloy-alias-type-bodymdlink-font),
@@ -201,7 +193,7 @@
       line-height var(--alloy-alias-type-bodymdlink-height)
     );
   }
-  .time-stamp{
+  .time-stamp {
     @include commonStyles(
       font-family var(--alloy-alias-type-bodysm-font),
       font-size var(--alloy-alias-type-bodysm-size),
@@ -209,6 +201,6 @@
       letter-spacing var(--alloy-alias-type-bodysm-spacing),
       line-height var(--alloy-alias-type-bodysm-height),
       color var(--alloy-alias-color-text-midtone)
-    )
+    );
   }
 }

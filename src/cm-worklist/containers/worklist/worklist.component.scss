@@ -1,6 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-@import './commonmixins.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .modal-lg-wl {
   min-width: 550px !important;
@@ -164,10 +164,6 @@ tr.noAccess td > * {
   cursor: text;
 }
 
-.worklist-special-instruction-menu-button {
-  color: $mediumgrey;
-}
-
 span.worklist-item-text {
   @include typography-content('bodymd', --alloy-comp-color-action-link-text-default);
   text-decoration-line: underline;
@@ -282,6 +278,6 @@ span.worklist-item-text {
 .p-frozen-column {
   z-index: 1;
 }
-.patient-header-data {
+.patient-header-data-w {
   @include typography-content('bodylgbold', --alloy-alias-color-text-default);
 }

@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, SecurityContext } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { GlobalErrorHandler } from 'src/cm-core/classes/errorhandler';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
@@ -29,7 +30,8 @@ export class CriticalErrorComponent implements OnInit {
     private openItemsService: OpenitemsService,
     private patientService: PatientService,
     public router: Router,
-    public authenticationService: AuthenticationService
+    public authenticationService: AuthenticationService,
+    private sanitizer: DomSanitizer
   ) {
     this.extras = this.router.getCurrentNavigation()?.extras;
     if (this.extras?.state?.error) {
@@ -77,11 +79,12 @@ export class CriticalErrorComponent implements OnInit {
     this.clearPatientHeader();
   }
 
-  /** getIcon gets the class for the icon being used in this.icon.
-   * @returns string - The set of classes for the icon.
+  /** getIcon gets the name for the icon being used in this.icon.
+   * @returns string - The set of names for the icon.
    */
   public getIcon(): string {
-    return MessageComponent.getIconClass(this.icon);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return MessageComponent.getIconName(this.icon);
   }
 
   /** Closes the error page and returns to the last active page. */
@@ -96,5 +99,9 @@ export class CriticalErrorComponent implements OnInit {
   private clearPatientHeader(): void {
     this.patientService.clearPatient();
     this.patientService.clearNonPatient();
+  }
+
+  public sanitizeHTML(data) {
+    return this.sanitizer.sanitize(SecurityContext?.HTML, data);
   }
 }

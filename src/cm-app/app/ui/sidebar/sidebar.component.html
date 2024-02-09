@@ -23,7 +23,7 @@
       <div class="sidenav-item-link">
         <div *ngFor="let functionItem of this.favoriteList">
           <div
-            *ngIf="this.isFunctionSupported(functionItem)"
+            *ngIf="this.authenticationService.isFunctionSupported(functionItem?.FunctionCode)"
             (click)="this.clickEventHandler(functionItem.ClickAction, $event, functionItem)"
             [ngClass]="
               this.functionItemHasSubFields(functionItem) ? 'sidenav-item-favorite-header' : 'sidenav-item-favorite'

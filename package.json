@@ -58,7 +58,6 @@
     "ngx-clipboard": "^12.3.0",
     "ngx-device-detector": "^3.0.0",
     "ngx-extended-pdf-viewer": "^14.0.0",
-    "ngx-formly-tabs": "^5.1.0",
     "ngx-spinner": "^13.0.0",
     "ngx-toastr": "^15.2.1",
     "popper.js": "^1.16.1",

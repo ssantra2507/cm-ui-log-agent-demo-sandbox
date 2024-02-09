@@ -1,39 +1,30 @@
 <div class="container-fluid">
   <div class="row focus-restriction-modal-header">
-    <div class="col-9 fw-bold fs-xl p-0 pb-3 modal-title charcoal-text-color">{{ title }}</div>
+    <div class="col-9 p-0 pb-3 modal-title">{{ title }}</div>
     <div class="col-3 focus-restriction-modal-close text-end p-0">
-      <button type="button" class="text-conduentblue border-0 bg-white" aria-label="Help" (click)="helpIconClick()">
-        <i class="si-help-circle"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 bg-white pr-0 modal-close-button"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="si-x"></i>
-      </button>
+      <sympl-icon name="si-help-circle" size="md" class="mr-1" aria-label="Help" (click)="helpIconClick()"></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
   <form [formGroup]="modalForm">
     <div class="row my-3">
       <div class="col-4 ps-0">
-        <label class="charcoal-text-color font-bold">Begins with</label>
+        <label class="charcoal-text-color">Begins with</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="Begin" class="font-header">
         </cm-text>
       </div>
       <div class="col-4">
-        <label class="charcoal-text-color font-bold">Contains</label>
+        <label class="charcoal-text-color">Contains</label>
         <cm-text type="text" [paddingTextBox]="'p-2'" [value]="''" formControlName="contains" class="font-header">
         </cm-text>
       </div>
-      <div class="col-4 pe-0 font-bold">
+      <div class="col-4 pe-0">
         <label class="charcoal-text-color">Search by</label>
         <div>
           <ng-select
             formControlName="searchBy"
             (change)="onChangeDropDownValue($event)"
-            class="focus-restr-drop-down"
+            class="focus-restr-drop-down form-control p-0"
             [clearable]="false"
             [searchable]="false"
           >
@@ -59,6 +50,12 @@
           <tr>
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
+            <th
+              class="text-center action-column"
+              [ngClass]="isTabDevice || tableData.length <= 0 ? 'ipad-width' : 'desktop-width'"
+            >
+              Actions
+            </th>
             <th
               class="text-center action-column"
               [ngClass]="isTabDevice || tableData.length <= 0 ? 'ipad-width' : 'desktop-width'"
@@ -92,12 +89,12 @@
             </td>
             <td class="text-center" [ngClass]="isTabDevice ? 'edit-btn' : ''">
               <sympl-icon-button
-                name="si-edit si-sm"
+                name="si-edit"
+                text="Edit"
                 (click)="editDictionaryEntry(tableValue)"
                 [disabled]="!securityCheck"
               >
               </sympl-icon-button>
-              <div class="row-Edit" [disabled]="!securityCheck">Edit</div>
             </td>
           </tr>
         </ng-template>

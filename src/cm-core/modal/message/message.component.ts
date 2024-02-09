@@ -99,7 +99,7 @@ export class MessageComponent implements OnInit, OnDestroy {
 
   /** getIcon gets the class for the icon being used in this.icon */
   public getIcon(): string {
-    return MessageComponent.getIconClass(this.icon);
+    return MessageComponent.getIconName(this.icon);
   }
 
   /** save performs the save event including setting the value of the form for the appropriate response button */
@@ -116,32 +116,32 @@ export class MessageComponent implements OnInit, OnDestroy {
     this.modalRef.hide();
   }
 
-  /** returns font awesome css class for the icon */
-  public static getIconClass(icon: MessageIcon): string {
-    let faClass = 'si-help-circle';
+  /** returns sympl-icon name */
+  public static getIconName(icon: MessageIcon): string {
+    let name = 'si-help-circle';
     switch (icon) {
       case MessageIcon.success: {
-        faClass = 'si-success-outline';
+        name = 'si-success-outline';
         break;
       }
       case MessageIcon.info: {
-        faClass = 'si-info-square';
+        name = 'si-alert-circle';
         break;
       }
       case MessageIcon.warning: {
-        faClass = 'si-alert-circle';
+        name = 'si-alert-circle';
         break;
       }
       case MessageIcon.error: {
-        faClass = 'si-alert-triangle';
+        name = 'si-alert-triangle';
         break;
       }
       case MessageIcon.exit: {
-        faClass = 'si-log-out';
+        name = 'si-log-out';
         break;
       }
     }
 
-    return `${faClass}`;
+    return `${name}`;
   }
 }

@@ -6,15 +6,15 @@ textarea[readonly] {
 }
 
 .worklist-reviewer {
-  min-width: 250px;
+  min-width: 15.625rem;
 }
 .required::before {
   content: '*';
   color: #c92500;
   display: inline;
-  margin-left: -10px;
+  margin-left: -0.625rem;
   position: relative;
-  padding-right: 5px;
+  padding-right: 0.313rem;
 }
 
 .required-after::after {
@@ -30,25 +30,25 @@ textarea[readonly] {
   content: '*';
   color: #c92500;
   display: inline;
-  margin-left: -6px;
+  margin-left: -0.375rem;
   position: relative;
-  padding-right: 5px;
+  padding-right: 0.313rem;
 }
 
 .conditionally-required-grid::before {
   content: '*';
   color: #c92500;
   display: inline;
-  margin-left: -8px;
+  margin-left: -0.5rem;
   position: absolute;
-  line-height: 29px;
+  line-height: 1.813rem;
 }
 
 div > .required-grid-control::before {
   content: '*';
   color: #c92500;
   display: inline;
-  margin-left: -6px;
+  margin-left: -0.375rem;
   position: absolute;
 }
 
@@ -56,7 +56,7 @@ div > .required-grid-control::before {
   content: '*';
   color: #c92500;
   display: inline;
-  margin-right: 2px;
+  margin-right: 0.125rem;
   position: relative;
 }
 
@@ -73,7 +73,7 @@ div > .required-grid-control::before {
 .btn-primary:focus,
 .btn-primary.focus {
   box-shadow: none;
-  border: 2px solid $activeLink;
+  border: 0.125rem solid $activeLink;
   opacity: 1;
 }
 
@@ -86,7 +86,7 @@ div > .required-grid-control::before {
 .btn-primary:focus:hover,
 .btn-primary.focus.hover {
   box-shadow: none;
-  border: 2px solid $activeLink;
+  border: 0.125rem solid $activeLink;
   opacity: 0.35;
 }
 
@@ -109,7 +109,7 @@ div > .required-grid-control::before {
 .btn-rules-show:focus,
 .btn-rules-show.focus {
   box-shadow: none;
-  border: 2px solid $ruleIconColor;
+  border: 0.125rem solid $ruleIconColor;
   opacity: 1;
 }
 
@@ -123,7 +123,7 @@ div > .required-grid-control::before {
 .btn-rules-show:focus:hover,
 .btn-rules-show.focus.hover {
   box-shadow: none;
-  border: 2px solid $ruleIconColor;
+  border: 0.125rem solid $ruleIconColor;
   opacity: 0.35;
 }
 
@@ -141,13 +141,13 @@ div > .required-grid-control::before {
   border: 0;
   font-weight: 600;
   opacity: 1;
-  border: 2px solid $ruleIconColor;
+  border: 0.125rem solid $ruleIconColor;
 }
 
 .btn-rules-hide:focus,
 .btn-rules-hide.focus {
   box-shadow: none;
-  border: 2px solid $ruleIconColor;
+  border: 0.125rem solid $ruleIconColor;
   opacity: 1;
 }
 
@@ -155,13 +155,13 @@ div > .required-grid-control::before {
 .btn-rules-hide.hover {
   opacity: 0.35;
   border: 1;
-  border: 2px solid $ruleIconColor;
+  border: 0.125rem solid $ruleIconColor;
 }
 
 .btn-rules-hide:focus:hover,
 .btn-rules-hide.focus.hover {
   box-shadow: none;
-  border: 2px solid $ruleIconColor;
+  border: 0.125rem solid $ruleIconColor;
   opacity: 0.35;
 }
 
@@ -208,12 +208,12 @@ div > .required-grid-control::before {
 }
 
 .btn-rounded {
-  border-radius: 27px;
+  border-radius: 1.688rem;
 }
 
 .lower-btn,
 .lower-btn-home {
-  margin: 5px;
+  margin: 0.313rem;
 }
 
 .lower-btn-row {
@@ -221,15 +221,15 @@ div > .required-grid-control::before {
 }
 
 .btn-light {
-  border: 1px solid $conduentblue;
+  border: 0.063rem solid $conduentblue;
   color: $conduentblue;
   background-color: transparent;
-  border-radius: 20px;
-  height: 28px;
+  border-radius: 1.25rem;
+  height: 1.75rem;
 }
 
 .btn-light:focus {
-  border: 1px solid $warning;
+  border: 0.063rem solid $warning;
   background-color: transparent;
   -webkit-box-shadow: none;
   -moz-box-shadow: none;
@@ -237,13 +237,13 @@ div > .required-grid-control::before {
 }
 
 .btn-light:hover {
-  border: 1px solid $activeLink;
+  border: 0.063rem solid $activeLink;
   color: $activeLink;
   background-color: transparent;
 }
 
 .btn-light:disabled {
-  border: 1px solid $mediumgrey;
+  border: 0.063rem solid $mediumgrey;
   color: $mediumgrey;
   background-color: transparent;
 }
@@ -252,7 +252,7 @@ div > .required-grid-control::before {
 
 .cm-listbox {
   width: 100%;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   height: 100%;
 }
 
@@ -262,14 +262,14 @@ div > .required-grid-control::before {
 
 .rde-listbox {
   width: 100%;
-  border: 1.5px solid #a6a6a6 !important;
-  border-radius: 3px;
-  max-height: 350px;
+  border: 0.094rem solid #a6a6a6 !important;
+  border-radius: 0.188rem;
+  max-height: 21.875rem;
   height: 100%;
 }
 
 .rde-listbox .p-listbox-list-wrapper {
-  height: 300px;
+  height: 18.75rem;
 }
 
 .rde-listbox .p-listbox .p-listbox-header .p-listbox-filter-container {
@@ -277,15 +277,15 @@ div > .required-grid-control::before {
 }
 
 .cm-select-report-listbox .p-listbox-list-wrapper {
-  height: calc(100% - 45px);
+  height: calc(100% - 2.813rem);
 }
 
 .cm-select-report-listbox .p-listbox-empty-message {
-  margin-left: 10px;
+  margin-left: 0.625rem;
 }
 
 .ufd-listbox .p-listbox-empty-message {
-  margin-left: 10px;
+  margin-left: 0.625rem;
 }
 
 .cm-listbox .p-chkbox-box {
@@ -298,49 +298,45 @@ div > .required-grid-control::before {
 }
 
 .cm-listbox .p-listbox-item {
-  border-top: 1px solid $mediumgrey !important;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
+  @include border(--alloy-comp-color-table-border-default, 'top');
   padding-top: 12px !important;
   padding-bottom: 12px !important;
-  font-size: 12px;
   display: block !important;
+
+  &:first-child {
+    border-top: 0;
+  }
 }
 
 .cm-listbox .p-listbox-list {
-  max-height: 350px;
-  margin-top: 5px;
-  margin-bottom: -20px;
+  max-height: 21.875rem;
+  margin-top: 0.313rem;
+  margin-bottom: -1.25rem;
 }
 
 .cm-listbox .p-listbox-list {
-  max-height: 350px;
-  margin-top: 5px;
-  margin-bottom: -20px;
-}
-
-.cm-listbox .p-highlight {
-  background-color: $activeLink !important;
-  color: black !important;
-  font-weight: bold;
-  border-top: 1px solid $mediumgrey;
-  border-bottom: 1px solid $mediumgrey;
+  max-height: 21.875rem;
+  margin-top: 0.313rem;
+  margin-bottom: -1.25rem;
 }
 
 /* Other Control Styles */
 
 .pad-form {
-  padding-right: 5px;
-  padding-left: 5px;
+  padding-right: 0.313rem;
+  padding-left: 0.313rem;
 }
 
 .form-icon {
   color: var(--alloy-alias-color-background-strong);
   position: relative;
   float: right;
-  right: 10px;
+  right: 0.625rem;
   border: none;
   background-color: transparent;
   margin: 0 0 0 0;
-  padding: 0px;
+  padding: 0rem;
 }
 
 form-icon:focus {
@@ -393,8 +389,8 @@ form-icon:active {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   @include border(--alloy-alias-color-border-default, '');
   background-color: var(--alloy-alias-color-background-light) !important;
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-left: 0.313rem;
+  padding-right: 0.313rem;
 
   &::placeholder {
     color: var(--alloy-alias-color-graphic-strong) !important;
@@ -410,17 +406,17 @@ form-icon:active {
 
 .form-control[readonly],
 .form-control:disabled {
-  @include border(--alloy-alias-color-background-subtle, '');
+  @include border(--alloy-alias-color-border-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
   box-shadow: none;
 }
 
 .form-icon-multiple {
-  right: 25px;
+  right: 1.563rem;
 }
 
 .form-icon-mult-select {
-  right: 24px;
+  right: 1.5rem;
 }
 
 .form-icon-mult-x {
@@ -433,19 +429,19 @@ form-icon:active {
 
 .form-icon-field {
   padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
 }
 
 .form-icon-field:focus,
 .form-icon-field:active {
   padding-right: 1.25rem; // allow for fa-times and fa-search icon spacing
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
 }
 
 .form-icon-field.doubleicon {
-  padding-right: 40px;
+  padding-right: 2.5rem;
 }
 
 .input-group {
@@ -460,7 +456,7 @@ form-icon:active {
 }
 
 .margin-header {
-  margin: 0 9px;
+  margin: 0 0.563rem;
 }
 
 .input-group > .form-control {
@@ -479,7 +475,7 @@ label {
 }
 
 .col-form-label-span {
-  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
+  @extend .ControlLabel;
 }
 
 .select-field-invalid {
@@ -492,7 +488,7 @@ label {
 }
 
 .form-icon-field-invalid {
-  padding-right: 20px;
+  padding-right: 1.25rem;
   @extend .select-field-invalid;
 }
 
@@ -507,22 +503,22 @@ label {
 }
 
 .close-modal {
-  margin-right: 10px;
+  margin-right: 0.625rem;
 }
 
 .help-icon-modal {
   border: none;
   background-color: $conduentblue;
   color: white;
-  height: 16px;
-  width: 16px;
-  border-radius: 8px;
-  line-height: 12px;
-  margin-right: 35px;
+  height: 1rem;
+  width: 1rem;
+  border-radius: 0.5rem;
+  line-height: 0.75rem;
+  margin-right: 2.188rem;
 }
 
 .help-icon-modal i {
-  margin-left: -3px;
+  margin-left: -0.188rem;
 }
 
 .pointer {
@@ -541,17 +537,17 @@ input[type='number']::-webkit-inner-spin-button {
 
 // Popover styling
 .wl-options-popover .popover-content {
-  max-width: 500px;
-  line-height: 20px;
+  max-width: 31.25rem;
+  line-height: 1.25rem;
 }
 
 // Popover styling
 .wl-options-popover {
-  max-width: 500px;
+  max-width: 31.25rem;
 }
 
 .popover {
-  border: 2px solid $conduentblue;
+  border: 0.125rem solid $conduentblue;
 
   .popover-arrow.arrow {
     position: absolute;
@@ -560,10 +556,10 @@ input[type='number']::-webkit-inner-spin-button {
 
 .popover-rules-section {
   overflow-y: auto;
-  max-height: 100px;
-  margin-right: 5px;
-  margin-left: -5px;
-  padding-left: 10px;
+  max-height: 6.25rem;
+  margin-right: 0.313rem;
+  margin-left: -0.313rem;
+  padding-left: 0.625rem;
 }
 
 .popover-top .popover-arrow:before,
@@ -585,10 +581,6 @@ input[type='number']::-webkit-inner-spin-button {
 .popover-right .popover-arrow {
   border-right-color: $conduentblue;
 }
-
-// .encounter-table {
-//   border: 1px solid #aaafb9 !important;
-// }
 
 .encounter-table-data {
   border: 0 !important;
@@ -618,9 +610,9 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .worklist-table {
-  border: 1px solid #aaafb9 !important;
+  border: 0.063rem solid #aaafb9 !important;
   width: 100%;
-  padding-left: 5px;
+  padding-left: 0.313rem;
 }
 
 .worklist-table-data {
@@ -648,7 +640,7 @@ input[type='number']::-webkit-inner-spin-button {
 
 .p-column-freeze-marker-span {
   float: right;
-  min-height: 50px;
+  min-height: 3.125rem;
 }
 
 .frozen-border {
@@ -669,7 +661,7 @@ input[type='number']::-webkit-inner-spin-button {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  height: 28px;
+  height: 1.75rem;
 }
 
 .dictionary-lookup-data-disabled {
@@ -677,12 +669,12 @@ input[type='number']::-webkit-inner-spin-button {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  height: 28px;
+  height: 1.75rem;
 }
 
 .dictionary-lookup-header {
-  border: 1px solid $greyback !important;
-  border-top: 2px solid $mediumgrey !important;
+  border: 0.063rem solid $greyback !important;
+  border-top: 0.125rem solid $mediumgrey !important;
   font-weight: bold;
   background: transparent !important;
   font-family: $alloy-font-family;
@@ -699,12 +691,12 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .checkboxinput {
-  padding: 0px 5px;
-  padding-top: 8px; // center align in forms.
+  padding: 0rem 0.313rem;
+  padding-top: 0.5rem; // center align in forms.
 }
 
 .checkbox-input-row {
-  padding-left: 20px;
+  padding-left: 1.25rem;
 }
 
 /* Hide the browser's default checkbox */
@@ -717,37 +709,22 @@ input[type='number']::-webkit-inner-spin-button {
 /* Create a custom checkbox */
 .checkbox {
   display: inline-block;
-  height: 18px;
-  width: 18px;
-  border-radius: 3px;
-  border: 1px solid $mediumgrey;
-  padding: 0px;
-  line-height: 18px;
+  height: 1.125rem;
+  width: 1.125rem;
+  border-radius: 0.188rem;
+  border: 0.063rem solid $mediumgrey;
+  padding: 0rem;
+  line-height: 1.125rem;
 }
-
-.checkboxinput input:focus ~ .checkbox {
-  border: 2px solid $conduentblue;
-}
-
-/* When the checkbox button is checked, add a blue border */
-
-.checkboxinput input:checked ~ .checkbox {
-  border-color: transparent;
-}
-
-.checkboxinput input:focus ~ .checkbox {
-  box-shadow: 3px 3px 2px #aaafb9;
-}
-
 /* Create and Style the indicator (checkmark - hidden when not checked) */
 
 .checkboxinput .checkbox:after {
-  top: 4px;
-  left: 4px;
-  width: 5px;
-  height: 5px;
-  border-radius: 6px;
-  font-size: 18px;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 0.313rem;
+  height: 0.313rem;
+  border-radius: 0.375rem;
+  font-size: 1.125rem;
   color: $conduentblue;
   font-family: 'Font Awesome 5 Free';
   font-weight: 600;
@@ -757,7 +734,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .checkbox:focus {
-  box-shadow: 3px 3px 2px #aaafb9;
+  box-shadow: 0.188rem 0.188rem 0.125rem #aaafb9;
 }
 
 /* Show the indicator (checkmark) when checked */
@@ -766,12 +743,12 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .checkbox:after {
-  top: 4px;
-  left: 4px;
-  width: 5px;
-  height: 5px;
-  border-radius: 6px;
-  font-size: 18px;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 0.313rem;
+  height: 0.313rem;
+  border-radius: 0.375rem;
+  font-size: 1rem;
   color: $conduentblue;
   font-family: 'Font Awesome 5 Free';
   font-weight: 600;
@@ -789,28 +766,28 @@ input[type='number']::-webkit-inner-spin-button {
 
 .tri-state-checkbox {
   position: absolute;
-  left: 10px;
-  border: 1px $mediumgrey solid;
-  border-radius: 2px;
-  height: 18px;
-  width: 18px;
-  margin-top: 10px;
-  padding: 0px;
+  left: 0.625rem;
+  border: 0.063rem $mediumgrey solid;
+  border-radius: 0.125rem;
+  height: 1.125rem;
+  width: 1.125rem;
+  margin-top: 0.625rem;
+  padding: 0rem;
   background-color: white;
 }
 
 .tri-state-checkbox:focus {
-  border: 1px solid $conduentblue;
-  box-shadow: 3px 3px 2px #aaafb9;
+  border: 0.063rem solid $conduentblue;
+  box-shadow: 0.188rem 0.188rem 0.125rem #aaafb9;
 }
 
 .tri-state-undefined:focus {
-  border: 1px solid $conduentblue;
+  border: 0.063rem solid $conduentblue;
 }
 
 .tri-state-undefined {
-  padding: 4px;
-  font-size: 8px;
+  padding: 0.25rem;
+  font-size: 0.5rem;
   font-weight: 900;
   font-family: 'Font Awesome 5 Free';
   color: $conduentblue;
@@ -820,7 +797,7 @@ input[type='number']::-webkit-inner-spin-button {
   font-variant: normal;
   text-rendering: auto;
   line-height: 1;
-  border-width: 1px !important;
+  border-width: 0.063rem !important;
 }
 
 .tri-state-undefined::before {
@@ -832,9 +809,9 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .form-check-input:disabled ~ span.checkbox {
-  border-color: $mediumgrey;
-  color: $mediumgrey;
-  background-color: $whiteback;
+  border-color: var(--alloy-alias-color-border-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+  background-color: var(--alloy-alias-color-background-subtle);
 }
 .form-check-input:disabled ~ span.checkboxlabel {
   color: $lightgrey;
@@ -866,50 +843,16 @@ input[type='number']::-webkit-inner-spin-button {
 
 /* Style Code for radio buttons and checkboxes */
 
-.radio-row .radiolabel {
-  width: 225px;
-}
-
-.radiolabel {
-  font-weight: bold;
-}
-
-.radiobuttonlabel {
-  padding-left: 5px;
-}
-
-/* Hide the browser's default radio button */
-.radiohidedefault input {
-  opacity: 0;
-  cursor: pointer;
-}
-.radio-input ~ div {
-  font-size: 16px;
-  display: inline-block;
-}
-
-.radio-input ~ div:after {
-  color: dimgray;
-  font-family: 'Font Awesome 5 Free';
-  font-weight: 400;
-  content: '\f111';
-}
-
-.radio-input:checked ~ div:after {
-  color: $conduentblue;
-  font-family: 'Font Awesome 5 Free';
-  font-weight: 400;
-  content: '\f192';
-}
-
-.radio-input:focus ~ div:after {
-  color: $conduentblue;
-}
-
-/* When the radio button is checked, change label to be bold 'conduentblue' */
-.radio-input:checked ~ .radiobuttonlabel {
-  color: $conduentblue;
-  font-weight: bold;
+//radio button styles
+input[type='radio'] {
+  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
+  &:checked {
+    @include commonStyles(content url('./assets/Group\ 1.svg'));
+    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+  }
+  &:not(:checked) {
+    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+  }
 }
 
 .force-hide {
@@ -919,17 +862,17 @@ input[type='number']::-webkit-inner-spin-button {
 /* Sortable Card Styling */
 
 .card-af {
-  border: 1px solid #ddd;
-  margin-top: 3px; /* Prevent double borders */
+  border: 0.063rem solid #ddd;
+  margin-top: 0.188rem; /* Prevent double borders */
   background-color: white;
   width: 100%;
-  height: 44px;
-  border-top-right-radius: 5px;
-  border-top-left-radius: 5px;
+  height: 2.75rem;
+  border-top-right-radius: 0.313rem;
+  border-top-left-radius: 0.313rem;
   // Font Styling
   font-family: $alloy-font-family;
-  font-size: 12px;
-  padding-left: 5px;
+  font-size: 0.75rem;
+  padding-left: 0.313rem;
 }
 
 .card-af:hover {
@@ -938,16 +881,16 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .card-af {
-  border: 1px solid #ddd;
-  margin-top: 3px; /* Prevent double borders */
+  border: 0.063rem solid #ddd;
+  margin-top: 0.188rem; /* Prevent double borders */
   background-color: white;
   width: 100%;
-  height: 44px;
-  border-radius: 5px;
+  height: 2.75rem;
+  border-radius: 0.313rem;
   // Font Styling
   font-family: $alloy-font-family;
-  font-size: 12px;
-  padding-left: 5px;
+  font-size: 0.75rem;
+  padding-left: 0.313rem;
 }
 
 .card-af:hover {
@@ -956,40 +899,40 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .card-af.slim {
-  height: 36px;
+  height: 2.25rem;
 }
 
 .card-af.super-slim {
-  height: 24px;
+  height: 1.5rem;
 }
 
 .counter {
   position: absolute;
-  top: -9px;
-  left: 24px;
-  background-color: $orange;
-  color: white;
-  border-radius: 4px;
-  font-size: 10px;
-  padding: 2px;
-  padding-left: 4px;
-  padding-right: 4px;
+  top: -0.563rem;
+  left: 1.5rem;
+  background-color: var(--alloy-alias-color-status-warning-default);
+  color: var(--alloy-alias-color-text-default);
+  border-radius: 0.25rem;
+  font-size: 0.625rem;
+  padding: 0.125rem;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
 }
 
 .counter-grid {
   position: absolute;
-  left: 22px;
-  background-color: $orange;
-  color: white;
-  border-radius: 4px;
-  font-size: 10px;
-  padding: 2px;
-  padding-left: 4px;
-  padding-right: 4px;
+  left: 1.375rem;
+  background-color: var(--alloy-alias-color-status-warning-default);
+  color: var(--alloy-alias-color-text-default);
+  border-radius: 0.25rem;
+  font-size: 0.625rem;
+  padding: 0.125rem;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
 }
 
 .counter-grid-label-adjust {
-  left: 45px !important;
+  left: 2.813rem !important;
 }
 
 /** no results style for dropdown for dictionary - BD 2/27/2020 **/
@@ -997,7 +940,7 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   display: block;
   visibility: visible;
-  left: 5px;
+  left: 0.313rem;
   height: auto;
   width: 95%;
   border-radius: 0;
@@ -1008,40 +951,40 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   display: block;
   visibility: visible;
-  left: 0px;
+  left: 0rem;
   height: auto;
   width: 95%;
   border-radius: 0;
 }
 
 .grid-header-border {
-  border: 1px solid #dadddc;
+  border: 0.063rem solid #dadddc;
 }
 
 .grid-header-column-title {
-  padding-top: 3px;
-  padding-bottom: 3px;
+  padding-top: 0.188rem;
+  padding-bottom: 0.188rem;
   font-weight: 600;
 }
 
 .grid-header-spacer-column {
-  width: 21px;
+  width: 1.313rem;
 }
 
 .cm-view-less {
-  height: 560px;
+  height: 35rem;
 }
 
 .cm-view-more-2 {
-  height: 90px;
+  height: 5.625rem;
 }
 
 .cm-view-more-3 {
-  height: 130px;
+  height: 8.125rem;
 }
 
 .cm-view-more-4 {
-  height: 170px;
+  height: 10.625rem;
 }
 
 .hide {
@@ -1049,7 +992,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .dependent-grid-label {
-  top: -5px;
+  top: -0.313rem;
   position: relative;
   background-color: white;
   font-weight: 600;
@@ -1065,7 +1008,7 @@ input[type='number']::-webkit-inner-spin-button {
   white-space: nowrap;
   background-color: transparent;
   border: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .formly-text-invalid {
@@ -1074,45 +1017,45 @@ input[type='number']::-webkit-inner-spin-button {
   overflow: hidden;
   display: block;
   white-space: nowrap;
-  padding-left: 20px;
+  padding-left: 1.25rem;
 }
 
 // prevent lowercase g and q's from clipping.
 select {
-  padding-bottom: 2px !important;
+  padding-bottom: 0.125rem !important;
 }
 
 //Styles for Invalid Dictionary Controls
 .form-control-field-invalid {
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
-  border-radius: 6px;
-  padding-right: 0px;
-  box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6);
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
+  border-radius: 0.375rem;
+  padding-right: 0rem;
+  box-shadow: 0rem 0.125rem 0.25rem rgba(201, 37, 0, 0.6);
 }
 
 .form-control-field-valid {
-  border-top-right-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
-  border-radius: 6px;
-  padding-right: 0px;
+  border-top-right-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
+  border-radius: 0.375rem;
+  padding-right: 0rem;
 }
 
 .form-row .row cm-text button {
-  padding-right: 10px;
+  padding-right: 0.625rem;
 }
 
 .form-row .row cm-time button {
-  padding-right: 10px;
+  padding-right: 0.625rem;
 }
 
 .ipad-icon-wrapper .form-icon.fa-times {
-  padding-right: 15px !important;
-  top: 13px;
+  padding-right: 0.938rem !important;
+  top: 0.813rem;
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .ipad-icon-wrapper .form-icon.fa-times {
-    top: 14px !important;
+    top: 0.875rem !important;
   }
 }
 
@@ -1127,4 +1070,54 @@ select {
 [class*='col-']:has(cm-dictionarymultr),
 [class*='col-']:has(cm-dictionarylocal) {
   position: relative !important;
+}
+.dropdownSelectBox {
+  @include commonStyles(
+    color var(--alloy-alias-color-text-default) !important,
+    font-size var(--alloy-alias-type-bodymd-size),
+    font-weight var(--alloy-alias-type-bodymd-weight),
+    font-family var(--alloy-alias-type-bodymd-font),
+    line-height vay(--alloy-alias-type-bodymd-height) !important,
+    letter-spacing var(--alloy-alias-type-bodymd-weight)
+  );
+}
+.ng-select {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+}
+.ng-dropdown-panel {
+  box-shadow: 0 0.038rem 0.113rem 0 var(--alloy-alias-color-background-subtle),
+    0.2rem 0.45rem 0 var(--alloy-alias-color-background-subtle) !important;
+  @include htmlBorderStyles(border-radius none, border none);
+  .ng-dropdown-panel-items {
+    @extend .dropdownSelectBox;
+    .ng-option {
+      &:hover,
+      &.ng-option-marked {
+        @include commonStyles(background-color var(--alloy-alias-color-background-secondary-subtle));
+      }
+      &.ng-option-selected,
+      &.ng-option-selected.ng-option-marked {
+        @include commonStyles(background-color var(--alloy-alias-color-background-secondary-default));
+        .ng-option-label {
+          @include commonStyles(font-weight var(--alloy-alias-type-bodymd-weight));
+        }
+      }
+    }
+  }
+}
+.ng-select-container {
+  @include htmlBorderStyles(
+    border-radius spaceVal('xxs') + 0.125 !important,
+    border 0.063rem solid var(--alloy-alias-color-border-default) !important
+  );
+
+  @extend .dropdownSelectBox;
+}
+.ng-select.ng-select-opened > .ng-select-container {
+  border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
+}
+.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
+  border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
 }

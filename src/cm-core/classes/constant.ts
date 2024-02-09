@@ -117,10 +117,22 @@ export class constantSubTabs {
   static image = 'IMAGE';
   static label = 'LABEL';
   static set = 'SET';
+  static tab = 'TAB';
 }
 
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
+}
+
+export class deleteFMsg {
+  static messageDel = ' Delete ';
+  static messageDelEnd = '?';
+  static messageNotDel = ' not deleted.';
+  static caseStMsg = ' Data from ';
+  static caseMidMsg = ' associated with ';
+  static caseEMsg = ' will be deleted. Continue?';
+  static indStartMsg = 'You must delete the indicator definitions ';
+  static indEndMsg = ' before you can delete ';
 }
 export class warningMessages {
   static warningStart = 'Field name ';
