@@ -141,6 +141,8 @@ export class warningMessages {
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
   static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
+  static nonDraftModeWarning = 'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
+  static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1:
