@@ -1,7 +1,7 @@
 <div class="container-fluid form-section text-wrap p-3">
   <div class="row mx-0">
     <div class="col modal-header flex-grow-1 p-0" appDraggable>
-        {{ title }}
+      {{ title }}
     </div>
     <div class="col-2 modal-header text-end p-0">
       <sympl-icon
@@ -20,13 +20,12 @@
   <form #searchForm="ngForm" [formGroup]="theForm">
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
-        <div class="row mx-0 mt-2">
+        <div class="row mx-0">
           <label class="col-md-2 mx-2 mt-2 width-content">
             {{ labelInfo }}
-            <div
-              class="btn btn-primary btn-circle btn-circle-xxs ms-1 fa fa-info text-white"
-              tooltip="{{ labelInfoToolTip }}"
-            ></div>
+            <sympl-icon name="si-info-outline" size="sm" class="ms-1"
+              ><sympl-tooltip text="{{ labelInfoToolTip }}"></sympl-tooltip
+            ></sympl-icon>
           </label>
           <div class="col p-0 align-self-end">
             <div class="form-icon-wrapper mt-1">
@@ -74,20 +73,17 @@
               'col-md-2': !(cmFunction?.FunctionCode === 'FD' && functionCodeFocusDefinition)
             }"
           >
-            <button
+            <sympl-tertiary-button
+              id="add_newlookup"
+              size="sm"
               type="button"
-              [tooltip]="'Add'"
-              [adaptivePosition]="false"
-              #rdedAdd="bs-tooltip"
-              tooltipFadeDuration="1500"
+              text="Add"
+              icon="si-plus"
+              class="mt-1 mb-0 me-1 ms-0"
               [disabled]="addRemoteDataEntryButton"
               (click)="addRemoteData()"
-              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 me-1 ms-0"
-              id="add_newlookup"
               [hidden]="functionCodeFocusDefinition"
-            >
-              <i class="fa fa-plus fa-sm info-btn-alignment"></i>
-            </button>
+            ></sympl-tertiary-button>
           </div>
         </div>
       </div>
@@ -97,21 +93,21 @@
       id="lookupactions_btndiv"
       *ngIf="functionCodeFocusDefinition || cmFunction?.FunctionCode !== 'FD'"
     >
-      <button
+      <sympl-primary-button
         id="savelookup_btn"
-        class="btn btn-primary btn-rounded m-2 btn-width"
+        type="button"
+        text="Save"
+        class="m-2"
         [disabled]="!theForm.valid"
         (click)="saveRemoteDataEntry()"
-      >
-        Save
-      </button>
-      <button
+      ></sympl-primary-button>
+      <sympl-secondary-button
         id="cancellookup_btn"
-        class="btn btn-light m-2 btn-width"
+        type="button"
+        text="Cancel"
+        class="m-2"
         (click)="cmFunction?.FunctionCode === 'FD' ? closeAddFocusDefinitionModal() : close()"
-      >
-        Cancel
-      </button>
+      ></sympl-secondary-button>
     </div>
   </form>
 </div>

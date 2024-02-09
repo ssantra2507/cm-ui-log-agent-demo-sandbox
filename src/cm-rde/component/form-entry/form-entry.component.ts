@@ -42,6 +42,7 @@ import { Subject, Subscription } from 'rxjs';
 import { mergeMap, takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 
 /** Feature component for user-defined forms */
 @Component({
@@ -133,6 +134,9 @@ export class FormEntryComponent
   private unsubscribeFormStateParams$: Subject<boolean> = new Subject();
 
   private filterDataSet;
+
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
 
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -238,6 +242,24 @@ export class FormEntryComponent
         }
       });
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   initRdeForm(): void {

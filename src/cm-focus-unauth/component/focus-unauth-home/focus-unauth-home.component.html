@@ -15,9 +15,11 @@
           </span>
         </div>
         <div class="col-md-2 bottom-5-px">
-          <button class="btn float-end text-conduentblue" tooltip="Help" (click)="loadHelpDocument()">
-            <i class="fa fa-question-circle fa-md"></i>
-          </button>
+          <sympl-tools-menu
+            [items]="symplMenuItems"
+            class="float-end"
+            (selected)="onToolsMenuClick($event.detail)"
+          ></sympl-tools-menu>
         </div>
       </div>
       <div class="row p-0">
