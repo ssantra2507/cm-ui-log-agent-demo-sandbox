@@ -1714,17 +1714,7 @@ tbody.p-element.p-datatable-tbody > tr {
 .timeout-text {
   @include typography-content('bodylg', --alloy-alias-color-text-default);
 }
-//radio button styles
-input[type='radio'] {
-  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
-  &:checked {
-    @include commonStyles(content url('./assets/Group\ 1.svg'));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-  }
-  &:not(:checked) {
-    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
-  }
-}
+
 .modal-title {
   @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
@@ -1737,18 +1727,6 @@ input[type='radio'] {
 .lbl-check {
   vertical-align: bottom;
   @include typography-content('bodymd', --alloy-alias-color-text-default);
-
-  //radio button styles
-  input[type='radio'] {
-    @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
-    &:checked {
-      @include commonStyles(content url('./assets/Group\ 1.svg'));
-      @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-    }
-    &:not(:checked) {
-      @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
-    }
-  }
 }
 .button-pad {
   margin-right: 16px;
