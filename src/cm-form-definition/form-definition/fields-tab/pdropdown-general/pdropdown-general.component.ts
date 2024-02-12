@@ -48,21 +48,5 @@ export class PdropdownGeneralComponent implements OnInit {
           this.subSink.sink?.unsubscribe();
         })
     );
-    // this.subSink.sink = this.formDefinitionService.getDropdownlist(this.lbldictonaryValue).subscribe((response) => {
-    //   this.lblSelect = [emptyListElement, ...response];
-    //   });
-
-    // this.lbldictonaryData = this.formDefinitionService
-    //   ?.getDropdownlist(this.lbldictonaryValue)
-    //   ?.pipe(
-    //     map((res) => {
-    //       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    //       return res?.Results?.Dict;
-    //     })
-    //   )
-    //   .subscribe((response) => {
-    //     this.lblSelect = [emptyListElement, ...response];
-    //     this.subSink.sink?.unsubscribe();
-    //   });
   }
 }
