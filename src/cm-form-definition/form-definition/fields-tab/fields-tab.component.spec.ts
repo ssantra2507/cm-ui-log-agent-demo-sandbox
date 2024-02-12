@@ -1382,14 +1382,11 @@ describe('FieldsTabComponent', () => {
       component.isRDE = true;
       component.removeRow(0, 0);
       // Act
-      const message = warningMessages.DBFieldWarning ;
+      const message = warningMessages.DBFieldWarning;
       const expectedOptions = { ignoreBackdropClick: true };
       component.modelWindow(message, false);
-  
-      expect(modalService.show).toHaveBeenCalledWith(
-        fieldsTabComponentText, 
-        expectedOptions
-      );
+
+      expect(modalService.show).toHaveBeenCalledWith(fieldsTabComponentText, expectedOptions);
       expect(component.removeRow).toBeTruthy();
     });
     it('should open nonDraftModeWarning modal if isRDE is false and LocationToStore is not empty', () => {
@@ -1400,17 +1397,14 @@ describe('FieldsTabComponent', () => {
           LocationToStore: 'MEMORY',
         },
       };
-      //expect(localStorage).not.toEqual(''); 
+      //expect(localStorage).not.toEqual('');
       selectedRowData.value.LocationToStore = 'some value';
       component.removeRow(0, 0);
-     const message = warningMessages.nonDraftModeWarning;
+      const message = warningMessages.nonDraftModeWarning;
       const expectedOptions = { ignoreBackdropClick: true };
       component.modelWindow(message, false);
-  
-      expect(modalService.show).toHaveBeenCalledWith(
-        fieldsTabComponentText,
-        expectedOptions
-      );
+
+      expect(modalService.show).toHaveBeenCalledWith(fieldsTabComponentText, expectedOptions);
 
       expect(component.removeRow).toBeTruthy();
     });
@@ -2120,10 +2114,8 @@ describe('FieldsTabComponent', () => {
   it('should return true when isSelectedMemberOfIsGrid returns true', () => {
     spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
     const selectedRowData = {
-      value: {
-        MemberOf: { Name: 'GRID' },
-        LocationToStore: 'MEMORY',
-      },
+      MemberOf: { Name: 'GRID' },
+      LocationToStore: 'MEMORY',
     };
     const result = component['isMemberDisabled'](selectedRowData);
     expect(result).toBe(true);
