@@ -458,6 +458,7 @@ export class FormDefinitionComponent
       this.getFormValue(this.formOID);
       this.isEdit = true;
     } else {
+      this.isDataLoaded = true;
       this.isEdit = false;
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
