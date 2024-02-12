@@ -38,6 +38,7 @@ export class LongPressDirective implements AfterViewInit {
       });
       this.renderer.listen(window, 'resize', () => {
         this.utils.setBsTooltipVisibility(true);
+        this.hideTooltip.emit();
       });
       this.elementRef?.nativeElement?.addEventListener('mouseenter', () => {
         this.utils.setBsTooltipVisibility(true);
