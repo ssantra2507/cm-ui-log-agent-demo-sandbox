@@ -42,6 +42,7 @@ import { Subject, Subscription } from 'rxjs';
 import { mergeMap, takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 
 /** Feature component for user-defined forms */
 @Component({
@@ -133,6 +134,9 @@ export class FormEntryComponent
   private unsubscribeFormStateParams$: Subject<boolean> = new Subject();
 
   private filterDataSet;
+
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
 
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -238,6 +242,24 @@ export class FormEntryComponent
         }
       });
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   initRdeForm(): void {
@@ -388,28 +410,29 @@ export class FormEntryComponent
       }
       this.filterDataSet = [];
       // The below code is applicable for a form which is of Risk Type and has the fields Event Type and Event Parameters
-      this.eventTypeField = this.getDataBasedOnData(response?.RootField?.Fields, 'Event Type');
+      this.eventTypeField = this.getRiskTypeAndParamFields(response?.RootField?.Fields, 'RiskEventTypes_8');
       this.filterDataSet = [];
-      this.riskParamField = this.getDataBasedOnData(response?.RootField?.Fields, 'Event Parameters')[0];
+      this.riskParamField = this.getRiskTypeAndParamFields(response?.RootField?.Fields, 'RiskParameters_139')[0];
     });
   }
-
-  private getDataBasedOnData(data, filedName) {
+  /** This function will loop through the data items
+   * to find out the Risk EventType and Risk Event Parameters dictionary fields in the form to trigger
+   * Risk Event Filtering */
+  private getRiskTypeAndParamFields(data, dictField) {
     // eslint-disable-next-line @typescript-eslint/prefer-for-of
     for (let i = 0; i < data?.length; i++) {
-      if (data[i]?.Name === filedName) {
+      if (data[i]?.Dictionary === dictField) {
         this.filterDataSet?.push(data[i]);
         break;
       } else {
         if (data[i]?.Fields?.length && this.filterDataSet?.length === 0) {
-          this.getDataBasedOnData(data[i]?.Fields, filedName);
+          this.getRiskTypeAndParamFields(data[i]?.Fields, dictField);
         }
       }
     }
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.filterDataSet;
   }
-
   /** called from UI to post a RDE save */
   async saveForm() {
     this.rulesService.setValidationDisplayStatus(true);

@@ -115,7 +115,7 @@ export class FormDefinitionComponent
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
-  protected breadCrumbValues: ISymplrBreadCrumb[];
+  protected breadCrumbValues: ISymplrBreadCrumb[] = [{ text: '', key: '' }]; // Default values need to set
   public isTabDevice: boolean = false;
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];
@@ -956,7 +956,7 @@ export class FormDefinitionComponent
       message =
         deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else {
-      message = deleteFMsg?.messageDel + this.name;
+      message = deleteFMsg?.messageDel + this.name + deleteFMsg?.messageDelEnd;
     }
     modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     this.validateValue = this.modalService?.show(MessageComponent, modalOptions);

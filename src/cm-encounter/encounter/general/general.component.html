@@ -144,13 +144,6 @@
             <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid ps-md-2 ps-lg-0 d-inline-block">{{
               validationError(theForm.get('AccountNo'), 'Account Number')
             }}</span>
-            <i
-              *ngIf="accountNumberMessage !== ''"
-              class="si-info-outline ms-1 pt-1"
-              [tooltip]="accountnumbertooltip"
-              placement="top"
-              [hidden]="!hasValue(theForm.get('AccountNo'))"
-            ></i>
           </div>
         </div>
       </div>
@@ -272,7 +265,7 @@
                     [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                     (click)="removeItem(i, item, gridNameList.EncounterIDNumbersGrid); errorCheck(item)"
                   >
-                    <i class="si-trash-2 si-sm"></i>
+                    <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                   </button>
                 </div>
               </div>
@@ -475,7 +468,7 @@
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item, gridNameList.ProvidersGrid); updateProviders()"
                     >
-                      <i class="si-trash-2 si-sm"></i>
+                      <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                     </button>
                   </div>
                 </div>

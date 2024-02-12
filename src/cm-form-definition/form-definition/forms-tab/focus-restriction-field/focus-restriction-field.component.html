@@ -1,14 +1,22 @@
 <div
   class="col-9 focus-definition ml-1 pr-4 pb-1 form-control"
   [formGroup]="focusModal"
-  #fRestriction
-  [isDisabled]="disableTooltip(fRestriction)"
+  appLongPress
+  #Description="bs-tooltip"
+  [isDisabled]="tooltipVar"
   containerClass="customTooltip"
-  [tooltip]="focusRestrictionValue"
+  [tooltip]="this.focusModal?.get('focusRestricationField')?.getRawValue() || focusRestrictionValue"
+  triggers="mouseenter:mouseleave"
+  (mouseenter)="disableTooltip()"
+  [adaptivePosition]="false"
+  [isTextControl]="true"
+  (longPress)="Description.show()"
+  (hideTooltip)="Description.hide()"
+  placement="top"
 >
   <input
     type="text"
-    class="number-input number-border focus-restriction"
+    class="number-input number-border focus-restriction focus-restriction-input"
     [placeholder]="''"
     [value]="focusRestrictionValue"
     formControlName="focusRestricationField"

@@ -67,12 +67,12 @@ export class FieldsTabComponent
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
   protected selectedField;
   protected fieldsData = new Set<CriteriaDefn>();
-  protected isRDE: boolean = false;
+  public isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
   protected isESD: boolean = false;
   protected isUFD: boolean = false;
-  protected type: string = '';
+  public type: string = '';
   protected selectedTab = '';
   protected memberoFList = [];
   protected items: ISymplContextualMenuItem[] = [];
@@ -106,6 +106,7 @@ export class FieldsTabComponent
   public Singleresponse = [];
   public memberOfListOptions; // This will hold member of dropdown options list
   public isCommentInlineError: boolean = false;
+  public formOID: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -353,6 +354,25 @@ export class FieldsTabComponent
   }
 
   removeRow(rowIndex, selectedRowData) {
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+      if(this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDE)
+      {
+        const message =
+        warningMessages.DBFieldWarning;
+        const modalOptions = this.modelWindow(message, false);
+        modalOptions.ignoreBackdropClick = true;
+        this.modalService?.show(MessageComponent, modalOptions);
+      }else
+      if(!this.isRDE && selectedRowData?.value?.LocationToStore !== '')
+      {
+        {
+          const message =
+          warningMessages.nonDraftModeWarning;
+          const modalOptions = this.modelWindow(message, false);
+          modalOptions.ignoreBackdropClick = true;
+          this.modalService?.show(MessageComponent, modalOptions);
+        }
+      }else
     if (
       selectedRowData?.get('ResponseValidation')?.get('Name')?.value !== '' &&
       MemberOfTypes?.includes(selectedRowData?.get('ResponseValidation')?.get('Name')?.value) &&
@@ -411,7 +431,7 @@ export class FieldsTabComponent
     );
   }
 
-  private modelWindow(windowMessage, canButton: boolean = false) {
+  public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
         title: 'Caution',

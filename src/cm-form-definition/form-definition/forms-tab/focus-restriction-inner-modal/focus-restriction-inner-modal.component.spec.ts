@@ -33,17 +33,14 @@ class MockExpiry extends IdleExpiry {
   }
 }
 
-xdescribe('FocusRestrictionInnerModalComponent', () => {
+describe('FocusRestrictionInnerModalComponent', () => {
   let component: FocusRestrictionInnerModalComponent;
   let fixture: ComponentFixture<FocusRestrictionInnerModalComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        ToastrModule.forRoot(),
-        HttpClientTestingModule
-      ],
-      declarations: [ FocusRestrictionInnerModalComponent ],
+      imports: [ToastrModule.forRoot(), HttpClientTestingModule],
+      declarations: [FocusRestrictionInnerModalComponent],
       providers: [
         AuthService,
         BsModalRef,
@@ -56,10 +53,9 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
         Idle,
         { provide: IdleExpiry, useClass: MockExpiry },
         Keepalive,
-        UntypedFormBuilder
-      ]
-    })
-    .compileComponents();
+        UntypedFormBuilder,
+      ],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(FocusRestrictionInnerModalComponent);
     component = fixture.componentInstance;
@@ -73,114 +69,114 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
   xit('should trigger save on click if enabled', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
-      code: '40'
-    })
+      code: '40',
+    });
     const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "saveDictionaryEntry").and.callFake(() => of(1));
+    const spyOnDictionary = spyOn(dictionaryService, 'saveDictionaryEntry').and.callFake(() => of(1));
     fixture.detectChanges();
     expect(button).not.toBeNull();
     button.click();
     expect(spyOnDictionary).toHaveBeenCalled();
-  })
+  });
 
   xit('should not trigger save on click if invalid data', () => {
     const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "saveDictionaryEntry").and.callFake(() => of(1));
+    const spyOnDictionary = spyOn(dictionaryService, 'saveDictionaryEntry').and.callFake(() => of(1));
     fixture.detectChanges();
     expect(button).not.toBeNull();
     button.click();
     expect(spyOnDictionary).not.toHaveBeenCalled();
-  })
+  });
 
   xit('should not auto assign if not in addMode', () => {
     component.restricionInnerForm.patchValue({
-      description: 'abc'
-    })
+      description: 'abc',
+    });
     component.inEditMode = false;
-    const autoAssignSpy = spyOn(component, "getAutoAssignedCode").and.callFake(() => of(1));
+    const autoAssignSpy = spyOn(component, 'getAutoAssignedCode').and.callFake(() => of(1));
     const description = fixture?.debugElement?.nativeElement?.querySelector('#description');
     description.blur();
     fixture.detectChanges();
-    expect(autoAssignSpy).not.toHaveBeenCalled();   
-  })
+    expect(autoAssignSpy).not.toHaveBeenCalled();
+  });
 
   xit('should not auto assign if already assigned once', () => {
     component.restricionInnerForm.patchValue({
-      description: 'abc'
-    })
+      description: 'abc',
+    });
     component.autoAssignedCode = '40';
-    const autoAssignSpy = spyOn(component, "getAutoAssignedCode").and.callFake(() => of(1));
+    const autoAssignSpy = spyOn(component, 'getAutoAssignedCode').and.callFake(() => of(1));
     const description = fixture?.debugElement?.nativeElement?.querySelector('#description');
     description.blur();
     fixture.detectChanges();
-    expect(autoAssignSpy).not.toHaveBeenCalled();   
-  })
+    expect(autoAssignSpy).not.toHaveBeenCalled();
+  });
 
   xit('should cancel auto assigned code if cancel clicked', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
-      code: '420'
-    })
+      code: '420',
+    });
     component.autoAssignedCode = '40';
-    const cancelAssignSpy = spyOn(component, "cancelAutoAssignedCode").and.callFake(() => of(1));
+    const cancelAssignSpy = spyOn(component, 'cancelAutoAssignedCode').and.callFake(() => of(1));
     const button = fixture?.debugElement?.nativeElement?.querySelector('#secondary-btn');
     button.click();
     fixture.detectChanges();
     expect(cancelAssignSpy).toHaveBeenCalled();
-  })
+  });
 
   xit('save button should be enabled if form is valid', () => {
     component.restricionInnerForm.patchValue({
       description: 'abc',
-      code: '420'
-    })
+      code: '420',
+    });
     const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
     fixture.detectChanges();
     expect(button.disabled).not.toBeTrue();
-  })
+  });
 
- xit('save button should be disabled if form is invalid', () => {
+  xit('save button should be disabled if form is invalid', () => {
     component.restricionInnerForm.patchValue({
       description: '',
-      code: ''
-    })
+      code: '',
+    });
     const button = fixture?.debugElement?.nativeElement?.querySelector('#primary-btn');
     fixture.detectChanges();
     expect(button.disabled).toBeTrue();
-  })
+  });
 
   xit('should fetch auto assigned code', fakeAsync(() => {
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "getAutoAssignCode").and.returnValue(of('100'));
+    const spyOnDictionary = spyOn(dictionaryService, 'getAutoAssignCode').and.returnValue(of('100'));
     component.dictionaryType = Dictionary.FocusRestriction105;
     component.getAutoAssignedCode();
     expect(spyOnDictionary).toHaveBeenCalled();
     tick();
     expect(component.restricionInnerForm.get('code')?.value).toBe('100');
-    expect(component.autoAssignedCode).toBe('100')
-  }))
+    expect(component.autoAssignedCode).toBe('100');
+  }));
 
   xit('should call load documents', () => {
-    const loadDocService = fixture.debugElement.injector.get(Helper)
+    const loadDocService = fixture.debugElement.injector.get(Helper);
     const loadDocSpy = spyOn(loadDocService, 'loadHelpDocument');
 
     component.loadHelpDocument();
 
     expect(loadDocSpy).toHaveBeenCalled();
-  })
+  });
 
   xit('should cancel auto assigned code', fakeAsync(() => {
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "cancelAutoAssignCode").and.returnValue(of(''));
+    const spyOnDictionary = spyOn(dictionaryService, 'cancelAutoAssignCode').and.returnValue(of(''));
     component.dictionaryType = Dictionary.FocusRestriction105;
     component.autoAssignedCode = 'abcdef24574';
     component.cancelAutoAssignedCode();
     tick();
     expect(spyOnDictionary).toHaveBeenCalled();
     expect(component.autoAssignedCode).toBe('');
-  }))
+  }));
 
   xit('should throw validation error', () => {
     const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(true);
@@ -190,22 +186,22 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
 
     component.validationError(component.restricionInnerForm.get('code'), '');
     expect(validationSpy).toHaveBeenCalled();
-  })
+  });
 
   xit('should throw validation error without label', () => {
     const validationSpy = spyOn(Utilities, 'validationError').and.returnValue(true);
-    
+
     component.validationError(component.restricionInnerForm.get('code'));
     expect(validationSpy).toHaveBeenCalled();
-  })
+  });
 
   xit('should verify if the details exist for code', fakeAsync(() => {
-    const response = {  NumResults: 1}
+    const response = { NumResults: 1 };
     component.restricionInnerForm.get('code').setValue('123');
     component.inEditMode = false;
     component.dictionaryType = Dictionary.FocusRestriction105;
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const spyOnDictionary = spyOn(dictionaryService, 'getDictionary').and.returnValue(of(response));
     const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
 
     component.verifyDetailsExists(true);
@@ -213,15 +209,15 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(assignCodeSpy).toHaveBeenCalled();
     tick();
     expect(component.uniqueCode).toBe(false);
-  }))
+  }));
 
   xit('should verify if the details exist for code', fakeAsync(() => {
-    const response = {  NumResults: 0}
+    const response = { NumResults: 0 };
     component.restricionInnerForm.get('code').setValue('123');
     component.inEditMode = false;
     component.dictionaryType = Dictionary.FocusRestriction105;
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const spyOnDictionary = spyOn(dictionaryService, 'getDictionary').and.returnValue(of(response));
     const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
 
     component.verifyDetailsExists(true);
@@ -229,15 +225,15 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(assignCodeSpy).toHaveBeenCalled();
     tick();
     expect(component.uniqueCode).toBe(true);
-  }))
+  }));
 
   xit('should verify if the details exist for description', fakeAsync(() => {
-    const response = {  NumResults: 1}
+    const response = { NumResults: 1 };
     component.restricionInnerForm.get('description').setValue('123');
     component.inEditMode = false;
     component.dictionaryType = Dictionary.FocusRestriction105;
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const spyOnDictionary = spyOn(dictionaryService, 'getDictionary').and.returnValue(of(response));
     const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
 
     component.verifyDetailsExists();
@@ -245,15 +241,15 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(assignCodeSpy).toHaveBeenCalled();
     tick();
     expect(component.uniqueDescription).toBe(false);
-  }))
+  }));
 
   xit('should verify if the details exist for description', fakeAsync(() => {
-    const response = {  NumResults: 0}
+    const response = { NumResults: 0 };
     component.restricionInnerForm.get('description').setValue('123');
     component.inEditMode = false;
     component.dictionaryType = Dictionary.FocusRestriction105;
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
-    const spyOnDictionary = spyOn(dictionaryService, "getDictionary").and.returnValue(of(response));
+    const spyOnDictionary = spyOn(dictionaryService, 'getDictionary').and.returnValue(of(response));
     const assignCodeSpy = spyOn(component, 'getAutoAssignedCode').and.callThrough();
 
     component.verifyDetailsExists(false);
@@ -261,21 +257,21 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     expect(assignCodeSpy).toHaveBeenCalled();
     tick();
     expect(component.uniqueDescription).toBe(true);
-  }))
+  }));
 
   xit('should set description and code as empty', () => {
     component.restrictionData = {
       desc: null,
       code: null,
-      OID: 0
-    }
+      OID: 0,
+    };
 
     component?.ngOnInit();
     expect(component.restricionInnerForm.value).toEqual({
       description: '',
-      code: ''
-    })
-  })
+      code: '',
+    });
+  });
 
   xit('should trigger save if form is valid', fakeAsync(() => {
     const dictionaryService = fixture.debugElement.injector.get(DictionaryService);
@@ -284,31 +280,45 @@ xdescribe('FocusRestrictionInnerModalComponent', () => {
     component.inEditMode = true;
     component.restricionInnerForm.setValue({
       description: 'abc',
-      code: '123'
+      code: '123',
     });
     component.restrictionData = {
       desc: 'abc',
       code: '123',
-      OID: 4
-    }
+      OID: 4,
+    };
 
     component.saveDictData();
     expect(dictionarySaveSpy).toHaveBeenCalled();
-
-  }))
+  }));
 
   xit('should cancel auto assigned code if not used', fakeAsync(() => {
     component.autoAssignedCode = '12';
     component.restricionInnerForm.setValue({
       description: 'abc',
-      code: '123'
+      code: '123',
     });
     component.dictionaryType = Dictionary.FocusRestriction105;
 
     const cancelSpy = spyOn(component, 'cancelAutoAssignedCode').and.callThrough();
     component.closeModal(true);
     tick(500);
-    expect(cancelSpy).toHaveBeenCalled();    
-  }))
+    expect(cancelSpy).toHaveBeenCalled();
+  }));
 
+  it('should set description to true if cm_TooltipElement has overflow and type is "description"', () => {
+    // Mocking the elementRef and cm_TooltipElement
+    const elementRefMock = {
+      nativeElement: document.createElement('div'),
+    };
+    const cm_TooltipElement = document.createElement('div');
+    cm_TooltipElement.classList.add('your-selector-class'); // Replace 'your-selector-class' with appropriate selector
+    cm_TooltipElement.style.width = '100px'; // Example width for testing
+    cm_TooltipElement.style.overflow = 'scroll'; // Mocking overflow
+    elementRefMock.nativeElement.appendChild(cm_TooltipElement);
+
+    component.elementRef = elementRefMock;
+    component.disableTooltip('description', 'your-selector-class');
+    expect(component.description).toBe(true);
+  });
 });

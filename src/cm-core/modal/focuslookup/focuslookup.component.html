@@ -45,16 +45,14 @@
             class="add-focus_definition-btn align-self-start ms-3"
             *ngIf="cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD'"
           >
-            <button
+            <sympl-tertiary-button
+              size="sm"
               type="button"
-              [tooltip]="'Add'"
-              [adaptivePosition]="false"
-              #fdAdd="bs-tooltip"
-              tooltipFadeDuration="1500"
-              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 me-1 ms-0"
-            >
-              <i class="fa fa-plus fa-sm info-btn-alignment"></i>
-            </button>
+              text="Add Episode"
+              icon="si-plus"
+              class="mt-1 mb-0 me-1 ms-0"
+              (click)="newEpisode()"
+            ></sympl-tertiary-button>
           </div>
         </div>
       </div>

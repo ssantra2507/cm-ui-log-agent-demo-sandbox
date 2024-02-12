@@ -40,11 +40,12 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   private subSink = new SubSink();
   protected isRowSelectedCheck: boolean = true;
   public isTabDevice: boolean = false;
+  tooltipVar: boolean;
   constructor(
     private dictionaryService: DictionaryService,
     protected modalRef: BsModalRef,
     private modalService: BsModalService,
-    private helpService: HelpService,
+    private helpService: HelpService
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -219,7 +220,7 @@ export class FocusRestrictionModalComponent implements OnInit, OnDestroy {
   }
   disableTooltip(elementRef) {
     let cm_TooltipElement = elementRef?.querySelector('.focus-restriction');
-    return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
+    this.tooltipVar = cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
   public helpIconClick(): void {
