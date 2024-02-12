@@ -32,9 +32,18 @@
 }
 
 .edit-info {
-  height: calc(100vh - 28.7rem);
+  height: calc(100vh - 29.6rem) !important;
 }
 
+.SaveOption-header-small {
+  height: calc(100vh - 25.5rem);
+}
+
+@media only screen and (max-device-width: 1024px) {
+  .edit-info {
+    height: calc(100vh - 32.6rem) !important;
+  }
+}
 .page-container {
   height: calc(100vh - 13.12rem);
   overflow-y: clip;

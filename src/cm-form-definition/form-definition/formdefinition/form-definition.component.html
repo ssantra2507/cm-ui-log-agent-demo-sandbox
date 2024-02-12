@@ -40,48 +40,60 @@
               <div id="readBInfo" *ngIf="!formDefinitionService?.enableEditInfo">
                 <div class="col-lg-14 p-relative row">
                   <div class="col-9 row flex-grow">
-                    <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
-                      {{ name }}
-                    </div>
-                    <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">|</div>
-                    <div
-                      class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
-                      *ngIf="functionCode !== 'ESD'"
-                    >
-                      {{ deftype }}
-                    </div>
-                    <div class="col-auto">
-                      <div class="row row-cols-4 pt-1">
-                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
-                          Draft
+                    <div class="d-flex flex-column">
+                      <div class="d-flex flex-row">
+                        <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2">
+                          {{ name }}
+                        </div>
+                        <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">
+                          |
                         </div>
                         <div
-                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                          *ngIf="authentication"
+                          class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
+                          *ngIf="functionCode !== 'ESD'"
                         >
-                          Authentication
+                          {{ deftype }}
                         </div>
-                        <div
-                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                          *ngIf="displayDeactivatedItems"
-                        >
-                          Display deactivated items
-                        </div>
-                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="preview">
-                          Disable rules in preview
+                      </div>
+                      <div class="col-auto">
+                        <div class="row row-cols-4 pl-2">
+                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
+                            Draft
+                          </div>
+                          <div
+                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                            *ngIf="authentication"
+                          >
+                            Authentication
+                          </div>
+                          <div
+                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                            *ngIf="displayDeactivatedItems"
+                          >
+                            Display deactivated items
+                          </div>
+                          <div
+                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                            *ngIf="preview"
+                          >
+                            Disable rules in preview
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
                     <div class="enableEditBInfo px-4 p-pe-4 col-auto">
-                      <sympl-icon-button
+                      <sympl-secondary-button
                         id="editbasiclnk"
                         (click)="enableEditBInfo()"
-                        name="si-edit si-sm"
                         [disabled]="isInquiryMode ? true : false"
+                        size="sm"
+                        type="button"
+                        text="Edit"
+                        icon="si-edit"
                       >
-                      </sympl-icon-button>
+                      </sympl-secondary-button>
                     </div>
                     <div class="quick-action-menu px-2 col-auto">
                       <sympl-quick-menu
@@ -388,7 +400,12 @@
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
                         [screenModeValue]="screenMode"
-                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'textarea-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
                     <sympl-tab name="Rules"> Rules </sympl-tab>
@@ -398,7 +415,12 @@
                         [placeHolder]="placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
                         class="textarea-comment"
-                        [ngClass]="{ 'textarea-comment-small': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
+                          'textarea-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab *ngIf="isRDE" name="Description">
@@ -407,7 +429,12 @@
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
                         class="textarea-comment"
-                        [ngClass]="{ 'textarea-comment-small': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
+                          'textarea-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab name="Form">
@@ -423,7 +450,12 @@
                         [theModel]="rdesaveOptionsData"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
-                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'SaveOption-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                         [rdeSaveForm]="theForm"
                       ></cm-app-rde-save-options-tab>
                     </sympl-tab>
