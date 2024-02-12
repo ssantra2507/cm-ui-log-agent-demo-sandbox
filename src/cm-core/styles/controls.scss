@@ -846,13 +846,20 @@ input[type='number']::-webkit-inner-spin-button {
 
 //radio button styles
 input[type='radio'] {
-  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
+  @include commonStyles(
+    -webkit-appearance none,
+    -moz-appearance none,
+    appearance none,
+    width 1.125rem,
+    height 1.125rem,
+    padding-left 0.188rem,
+    padding-right 0.188rem
+  );
   &:checked {
-    @include commonStyles(content url('./assets/Group\ 1.svg'));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+    @include commonStyles(background-image URL('assets/Group\ 1.svg'), background-repeat no-repeat);
   }
   &:not(:checked) {
-    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+    @include commonStyles(background-image URL('assets/Ellipse\ Outer.svg'), background-repeat no-repeat);
   }
 }
 
