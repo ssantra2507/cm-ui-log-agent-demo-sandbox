@@ -553,14 +553,14 @@
                       class="align-fix-date"
                       [placeholder]="'MM/DD/YYYY'"
                     ></cm-date>
-                    <div
+                    <span
                       *ngIf="
                         hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
                       "
                       class="text-invalid ipad-ml-3"
                     >
                       {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
-                    </div>
+                    </span>
                   </div>
                   <div
                     *ngIf="isFD"
