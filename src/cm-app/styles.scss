@@ -57,7 +57,7 @@ html {
   height: 100%;
 }
 body {
-  min-width: 768px;
+  min-width: 48rem;
   overflow: hidden;
   min-height: 100%; /* Fallback for browsers that do not support Custom Properties */
   height: 100%;
@@ -94,85 +94,85 @@ body {
 // Extra small devices (portrait phones, less than 576px)
 // No media query since this is the default in Bootstrap
 .fs-xs {
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .fs-sm {
-  font-size: 11px;
+  font-size: 0.688rem;
 }
 .fs-md {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .fs-lg {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .fs-xl {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .fs-xxl {
-  font-size: 19px;
+  font-size: 1.188rem;
 }
 .fs-xxxl {
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 
 // fa styles refer to the sizes for font-awesome.
 .fa-sm {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .fa-md {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .fa-lg {
-  font-size: 37px;
+  font-size: 2.313rem;
 }
 
 // Pending user story to handle sizing for entire application.
 .worklist-label {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .fa-worklist-label {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 // Small devices (landscape phones, 576px and up)
 @media (min-width: 576px) {
   .fs-xs {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .fs-sm {
-    font-size: 11px;
+    font-size: 0.688rem;
   }
   .fs-md {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fs-lg {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fs-xl {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .fs-xxl {
-    font-size: 19px;
+    font-size: 1.188rem;
   }
   .fs-xxxl {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .fa-sm {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fa-md {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .fa-lg {
-    font-size: 37px;
+    font-size: 2.313rem;
   }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fa-worklist-label {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .cm-action-mx-w {
     max-width: 47%;
@@ -185,82 +185,82 @@ body {
 // Medium devices (tablets, 768px and up)
 @media (min-width: 768px) {
   .fs-xs {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .fs-sm {
-    font-size: 11px;
+    font-size: 0.688rem;
   }
   .fs-md {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fs-lg {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fs-xl {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .fs-xxl {
-    font-size: 19px;
+    font-size: 1.188rem;
   }
   .fs-xxxl {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .fa-sm {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fa-md {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .fa-lg {
-    font-size: 37px;
+    font-size: 2.313rem;
   }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fa-worklist-label {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 
 // Large devices (desktops, 992px and up)
 @media (min-width: 992px) {
   .fs-xs {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .fs-sm {
-    font-size: 11px;
+    font-size: 0.688rem;
   }
   .fs-md {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fs-lg {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fs-xl {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .fs-xxl {
-    font-size: 19px;
+    font-size: 1.188rem;
   }
   .fs-xxxl {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .fa-sm {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fa-md {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .fa-lg {
-    font-size: 37px;
+    font-size: 2.313rem;
   }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fa-worklist-label {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .cm-action-mx-w {
     max-width: 39%;
@@ -273,42 +273,42 @@ body {
 // Extra large devices (large desktops, 1200px and up)
 @media (min-width: 1200px) {
   .fs-xs {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   .fs-sm {
-    font-size: 11px;
+    font-size: 0.688rem;
   }
   .fs-md {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fs-lg {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .fs-xl {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .fs-xxl {
-    font-size: 19px;
+    font-size: 1.188rem;
   }
   .fs-xxxl {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .fa-sm {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .fa-md {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .fa-lg {
-    font-size: 37px;
+    font-size: 2.313rem;
   }
   // Pending user story to handle sizing for entire application.
   .worklist-label {
-    font-size: 16px;
+    font-size: 1rem;
     max-width: 90%;
   }
   .fa-worklist-label {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .cm-action-mx-w {
     max-width: 40%;
@@ -319,19 +319,19 @@ body {
 @media (min-width: 1920px) {
   // Pending user story to handle sizing for entire application.
   .worklist-label {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .fa-worklist-label {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 }
 .page-header {
-  padding-top: 10px;
+  padding-top: 0.625rem;
 }
 
 // Navbar
 .nav-item .nav-link {
-  @include htmlBorderStyles('border-bottom' 1px solid var(--alloy-alias-color-border-subtle));
+  @include htmlBorderStyles('border-bottom' 0.063rem solid var(--alloy-alias-color-border-subtle));
 }
 .nav-link:hover {
   color: var(--alloy-alias-color-text-default) !important;
@@ -339,7 +339,7 @@ body {
 }
 cm-app-formdefinition {
   .nav-item {
-    max-width: 180px;
+    max-width: 11.25rem;
   }
 }
 
@@ -355,12 +355,12 @@ a.active {
 /*  removing this because some buttons need a transparent background.
 button:disabled {
   background: $greyback 0% 0% no-repeat padding-box !important;
-  border: $greyback solid 1px !important;
+  border: $greyback solid 0.063rem !important;
 }
 */
 .btn-rounded {
-  border-radius: 20px;
-  height: 28px;
+  border-radius: 1.25rem;
+  height: 1.75rem;
 }
 
 // Link color (default)
@@ -374,9 +374,9 @@ body a:hover {
 // Circle Buttons
 
 .btn-circle {
-  width: 45px;
-  height: 45px;
-  line-height: 45px;
+  width: 2.813rem;
+  height: 2.813rem;
+  line-height: 2.813rem;
   text-align: center;
   padding: 0;
   border-radius: 50%;
@@ -388,55 +388,55 @@ body a:hover {
 
 .btn-circle i {
   position: relative;
-  top: -1px;
+  top: -0.063rem;
 }
 
 .btn-circle-xxxs {
-  width: 13.75px;
-  height: 13.75px;
-  line-height: 12px;
-  font-size: 8px;
+  width: 0.859rem;
+  height: 0.859rem;
+  line-height: 0.75rem;
+  font-size: 0.5rem;
 }
 
 .btn-circle-xxs {
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
+  width: 1rem;
+  height: 1rem;
+  line-height: 1rem;
   font-size: 0.7rem;
 }
 
 .btn-circle-xs {
-  width: 28px;
-  height: 28px;
-  line-height: 28px;
+  width: 1.75rem;
+  height: 1.75rem;
+  line-height: 1.75rem;
   font-size: 0.9rem;
 }
 
 .btn-circle-sm {
-  width: 35px;
-  height: 35px;
-  line-height: 35px;
+  width: 2.188rem;
+  height: 2.188rem;
+  line-height: 2.188rem;
   font-size: 0.9rem;
 }
 
 .btn-circle-lg {
-  width: 55px;
-  height: 55px;
-  line-height: 55px;
+  width: 3.438rem;
+  height: 3.438rem;
+  line-height: 3.438rem;
   font-size: 1.1rem;
 }
 
 .btn-circle-xl {
-  width: 70px;
-  height: 70px;
-  line-height: 70px;
+  width: 4.375rem;
+  height: 4.375rem;
+  line-height: 4.375rem;
   font-size: 1.3rem;
 }
 
 /* required to be in styles.scss due to loading dependencies */
 
 .midastab {
-  border-radius: 0px !important;
+  border-radius: 0rem !important;
   white-space: nowrap;
   a {
     background-color: var(--alloy-alias-color-background-light) !important;
@@ -448,7 +448,7 @@ body a:hover {
 }
 
 .midastab-invalid {
-  border-radius: 0px !important;
+  border-radius: 0rem !important;
   white-space: nowrap;
   > a {
     background-color: var(--alloy-alias-color-background-light) !important;
@@ -468,25 +468,25 @@ body a:hover {
 }
 
 .card {
-  border-radius: 10px;
-  box-shadow: 0 6px 30px rgba(85, 89, 90, 0.3);
+  border-radius: 0.625rem;
+  box-shadow: 0 0.375rem 1.875rem rgba(85, 89, 90, 0.3);
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 0.625rem;
   background-color: #ffffff;
   border-radius: 0.25em;
 }
 /*
 ::-webkit-scrollbar-track {
- // box-shadow: inset 0 0 6px $mediumgrey;
+ // box-shadow: inset 0 0 0.375rem $mediumgrey;
 }
 */
 
 ::-webkit-scrollbar-thumb {
-  border-radius: 7px;
+  border-radius: 0.438rem;
   background-color: $greyback;
-  border: 1px solid $mediumgrey;
+  border: 0.063rem solid $mediumgrey;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -500,69 +500,69 @@ body a:hover {
 
 // Forms
 .top-row {
-  padding-top: 10px !important;
+  padding-top: 0.625rem !important;
 }
 
 .form-row {
-  padding-top: 3px;
-  padding-left: 10px;
-  padding-right: 10px;
-  padding-bottom: 0px !important;
+  padding-top: 0.188rem;
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+  padding-bottom: 0rem !important;
 }
 
 .validation-row {
-  padding: 5px;
+  padding: 0.313rem;
 }
 
 .validation-row div {
-  padding-right: 0px;
+  padding-right: 0rem;
 }
 
 .validation-right {
-  padding-right: 5px;
+  padding-right: 0.313rem;
   text-align: right !important;
 }
 
 .validation-row-long {
-  margin-top: -20px;
-  padding: 0 5px 10px 0;
+  margin-top: -1.25rem;
+  padding: 0 0.313rem 0.625rem 0;
 }
 
 .menu-bubble {
-  height: 20px;
-  width: 20px;
-  line-height: 20px;
+  height: 1.25rem;
+  width: 1.25rem;
+  line-height: 1.25rem;
   /* padding: 0; */
-  font-size: 9px;
+  font-size: 0.563rem;
   text-align: center;
   display: inline-block;
   display: -webkit-inline-grid;
   /* -webkit-box-align: center; */
   /* align-items: center; */
-  margin-right: 10px;
+  margin-right: 0.625rem;
   border-color: $alloy-header-background !important;
-  /* padding-left: 3px; */
+  /* padding-left: 0.188rem; */
 }
 
 .ml-main-div {
-  padding-left: 7px;
-  padding-right: 7px;
+  padding-left: 0.438rem;
+  padding-right: 0.438rem;
 }
 
 .border-rounded {
-  border-top-right-radius: 6px !important;
-  border-top-left-radius: 6px !important;
-  border-bottom-right-radius: 6px !important;
-  border-bottom-left-radius: 6px !important;
+  border-top-right-radius: 0.375rem !important;
+  border-top-left-radius: 0.375rem !important;
+  border-bottom-right-radius: 0.375rem !important;
+  border-bottom-left-radius: 0.375rem !important;
 }
 
 .border-rounded-bottom {
-  border-bottom-right-radius: 6px !important;
-  border-bottom-left-radius: 6px !important;
+  border-bottom-right-radius: 0.375rem !important;
+  border-bottom-left-radius: 0.375rem !important;
 }
 
 .multi-dict-item {
-  margin: 5px 0;
+  margin: 0.313rem 0;
 }
 
 .multiline-frame {
@@ -576,7 +576,7 @@ body a:hover {
 }
 
 .multiline-frame-short {
-  height: 90px;
+  height: 5.625rem;
 }
 
 .multiline-menu-item {
@@ -587,7 +587,7 @@ body a:hover {
 }
 
 .multiline-menu-item > i {
-  padding-right: 10px;
+  padding-right: 0.625rem;
 }
 
 .multiline-menu-item:hover,
@@ -596,11 +596,11 @@ body a:hover {
 }
 
 .multi-select-menu {
-  width: 16px;
-  margin-left: 0px;
-  margin-right: 0px;
-  padding-right: 0px;
-  padding-left: 0px;
+  width: 1rem;
+  margin-left: 0rem;
+  margin-right: 0rem;
+  padding-right: 0rem;
+  padding-left: 0rem;
   color: black;
 }
 
@@ -615,29 +615,29 @@ body a:hover {
 
 /*  Theme for boostrap datepicker */
 .bs-datepicker-container {
-  padding: 0px;
+  padding: 0rem;
 }
 
 .bs-datepicker-body table.days span {
-  width: 22px;
-  height: 22px;
-  line-height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
+  line-height: 1.375rem;
 }
 
 .bs-datepicker-head {
   min-width: 270px;
-  height: 40px;
-  padding: 5px;
-  border-radius: 3px 3px 0 0;
+  height: 2.5rem;
+  padding: 0.313rem;
+  border-radius: 0.188rem 0.188rem 0 0;
   text-align: justify;
 }
 
 .bs-datepicker-body {
-  padding: 0px;
-  border-radius: 0 0 3px 3px;
-  min-height: 0px;
-  min-width: 278px;
-  border: 1px solid #e9edf0;
+  padding: 0rem;
+  border-radius: 0 0 0.188rem 0.188rem;
+  min-height: 0rem;
+  min-width: 17.375rem;
+  border: 0.063rem solid #e9edf0;
 }
 
 .theme-default .bs-datepicker-head {
@@ -670,13 +670,13 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  box-shadow: 0 0 0 30px white inset !important;
-  -webkit-box-shadow: 0 0 0 30px white inset !important;
+  box-shadow: 0 0 0 1.875rem white inset !important;
+  -webkit-box-shadow: 0 0 0 1.875rem white inset !important;
 }
 
 //override bootstrap dropdown menu border opacity
 .dropdown-menu {
-  border: 1px solid #aaafb9;
+  border: 0.063rem solid #aaafb9;
   z-index: 1300 !important;
   overflow-x: hidden;
 }
@@ -715,7 +715,7 @@ input:-webkit-autofill:active {
 }
 
 .nav-link {
-  border-radius: 0px !important;
+  border-radius: 0rem !important;
 }
 
 .text-semibold {
@@ -724,7 +724,7 @@ input:-webkit-autofill:active {
 
 input {
   text-overflow: ellipsis;
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 
 input::-ms-clear {
@@ -741,15 +741,15 @@ input::-ms-clear {
 }
 
 .unhappy-text {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: black;
   font-style: italic;
 }
 
 .happy-text-favorite {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: $mediumgrey;
-  padding-top: 150px;
+  padding-top: 9.375rem;
   white-space: pre-wrap;
   text-align: center;
 }
@@ -766,15 +766,15 @@ input::-ms-clear {
 
 .invalid-id {
   color: #c92500 !important;
-  padding: 5px;
+  padding: 0.313rem;
   display: block;
-  font-size: 11px;
+  font-size: 0.688rem;
 }
 
 .rssfeedcontents .errordetails {
-  margin-top: 15px;
+  margin-top: 0.938rem;
   font-style: italic;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: black;
   text-align: center;
 }
@@ -782,11 +782,11 @@ input::-ms-clear {
 .rssfeedcontents .rsswarning {
   background-color: rgba(255, 204, 0, 0.5);
   text-align: center;
-  border-radius: 5px;
-  line-height: 34px;
+  border-radius: 0.313rem;
+  line-height: 2.125rem;
 }
 .pt-fulldata-popover {
-  width: 400px;
+  width: 25rem;
 }
 
 // form layout styles
@@ -854,28 +854,28 @@ input::-ms-clear {
     table-layout: auto;
   }
   body.sidebar-is-open .non-patient-form .age-event {
-    padding-top: 0px;
+    padding-top: 0rem;
   }
   body.sidebar-is-open .ipad-phys-position {
     max-width: 42%;
-    right: 10px;
+    right: 0.625rem;
   }
   body.sidebar-is-open .ipad-shift-position {
-    padding-left: 15px !important;
+    padding-left: 0.938rem !important;
   }
   body.sidebar-is-open .ipad-notified-phys {
-    padding-top: 0px;
+    padding-top: 0rem;
   }
   body.sidebar-is-open .sidebar-open-ml-3 {
     max-width: 89%;
-    margin-left: 15px;
+    margin-left: 0.938rem;
   }
   body.sidebar-is-open .sidebar-open-outcome {
     max-width: 88% !important;
-    margin-left: 21px !important;
+    margin-left: 1.313rem !important;
   }
   body.sidebar-is-open .sidebar-open-validation {
-    padding-left: 30px;
+    padding-left: 1.875rem;
   }
 }
 
@@ -888,11 +888,11 @@ input::-ms-clear {
 @media (min-width: 992px) and (max-width: 1351px) {
   body.sidebar-is-open .qm-container .surg-label {
     position: relative;
-    bottom: 8px;
+    bottom: 0.5rem;
   }
   body.sidebar-is-open .qm-container .info-label {
     position: relative;
-    bottom: 1px;
+    bottom: 0.063rem;
   }
 }
 
@@ -900,7 +900,7 @@ input::-ms-clear {
   body.sidebar-is-closed .qm-container .surg-label,
   body.sidebar-is-closed .qm-container .info-label {
     position: relative;
-    bottom: 1px;
+    bottom: 0.063rem;
   }
 }
 
@@ -911,16 +911,16 @@ input::-ms-clear {
 }
 
 .item-name-column {
-  padding-left: 5px;
-  padding-right: 0px;
+  padding-left: 0.313rem;
+  padding-right: 0rem;
 }
 
 .item-code {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-left: 0.313rem;
+  padding-right: 0.313rem;
 }
 
 // View more less buttons background mask
@@ -937,13 +937,13 @@ input::-ms-clear {
 }
 .cm-h-auto {
   height: auto !important;
-  padding-bottom: 20px;
+  padding-bottom: 1.25rem;
 }
 .cm-border-bottom {
   border-bottom: none !important;
 }
 .cm-padding-bottom {
-  padding-bottom: 30px;
+  padding-bottom: 1.875rem;
 }
 .table-overflow {
   overflow-y: auto;
@@ -955,7 +955,7 @@ input::-ms-clear {
 }
 //Dependent grid styles
 .cm-twisty-icon {
-  bottom: 10px;
+  bottom: 0.625rem;
   position: relative;
   font-weight: 600;
   align-items: center;
@@ -969,7 +969,7 @@ input::-ms-clear {
   font-weight: bolder;
 }
 .cm-twisty-icon-size {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .cm-twisty-icon-collapse {
   background-color: var(--alloy-alias-color-background-subtle);
@@ -981,7 +981,7 @@ input::-ms-clear {
 .cm-contains-label {
   color: #00837b;
   font-style: italic;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-family: $alloy-font-family;
 }
 .checkboxlabel {
@@ -992,6 +992,7 @@ input::-ms-clear {
   border: 0.063rem solid gray;
 }
 input[type='checkbox'] {
+  appearance: none;
   @include commonStyles(width 1.25rem, height 1.25rem);
   &:not(:checked) {
     @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-default));
@@ -1006,6 +1007,11 @@ input[type='checkbox'] {
     box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
     -webkit-box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
   }
+  &:disabled {
+    background: var(--alloy-alias-color-background-subtle);
+    @include border(--alloy-alias-color-border-subtle, '');
+    box-shadow: none;
+  }
 }
 .form-check-input {
   cursor: pointer;
@@ -1014,9 +1020,9 @@ input[type='checkbox'] {
   appearance: none;
   outline: 0;
   background: white;
-  height: 16px;
-  width: 16px;
-  border: 1px solid gray;
+  height: 1rem;
+  width: 1rem;
+  border: 0.063rem solid gray;
   color: white;
 }
 .form-check-input:checked:after {
@@ -1036,7 +1042,7 @@ input[type='checkbox'] {
 .cm-feild-position {
   @include typography-content('supportlabelmd', --alloy-alias-color-text-strong);
   background-color: var(--alloy-alias-color-background-light);
-  bottom: 11px;
+  bottom: 0.688rem;
   position: relative;
 }
 formly-field-datatable {
@@ -1083,7 +1089,7 @@ body.sidebar-is-open .reviewer-dictionary {
   }
   body.sidebar-is-open .quality-mgmt-form .reference-date-row,
   body.sidebar-is-open .quality-mgmt-form .qm-row {
-    min-height: 29px;
+    min-height: 1.813rem;
   }
 
   body.sidebar-is-open .quality-mgmt-form .qm-number {
@@ -1100,11 +1106,11 @@ body.sidebar-is-open .reviewer-dictionary {
   }
   body.sidebar-is-closed .quality-review-form .qm-number-container {
     max-width: 23%;
-    margin-left: 87px !important;
+    margin-left: 5.438rem !important;
   }
   body.sidebar-is-open .quality-review-form .qm-number-container {
     max-width: 23%;
-    margin-left: 0px !important;
+    margin-left: 0rem !important;
     padding-left: 0 !important;
     width: 100%;
   }
@@ -1117,7 +1123,7 @@ body.sidebar-is-open .reviewer-dictionary {
   }
   body.sidebar-is-open .quality-review-form .service-committee-container {
     padding-right: 0.125rem !important;
-    margin-left: 25px !important;
+    margin-left: 1.563rem !important;
     width: 100%;
     padding-left: 0 !important;
   }
@@ -1126,16 +1132,16 @@ body.sidebar-is-open .reviewer-dictionary {
   }
   body.sidebar-is-open .quality-mgmt-form .qm-number {
     padding-right: 0 !important;
-    padding-left: 9px !important;
+    padding-left: 0.563rem !important;
   }
   body.sidebar-is-open .quality-mgmt-form .reference-date-text {
-    padding-right: 8px !important;
+    padding-right: 0.5rem !important;
   }
   body.sidebar-is-closed .quality-review-form .qm-number-label {
     padding-left: 0 !important;
   }
   body.sidebar-is-closed .quality-review-form .service-commitee-label {
-    padding-left: 10px !important;
+    padding-left: 0.625rem !important;
     padding-right: 0 !important;
     max-width: 48% !important;
   }
@@ -1144,7 +1150,7 @@ body.sidebar-is-open .reviewer-dictionary {
     width: 100%;
   }
   body.sidebar-is-closed .quality-mgmt-form .reference-date {
-    padding-left: 51px !important;
+    padding-left: 3.188rem !important;
     padding-right: 0;
     max-width: 48%;
   }
@@ -1156,13 +1162,13 @@ body.sidebar-is-open .reviewer-dictionary {
   }
   body.sidebar-is-closed .date-container {
     max-width: 29%;
-    margin-right: 25px;
+    margin-right: 1.563rem;
   }
   body.sidebar-is-open .date-container {
     max-width: 42%;
   }
   body.sidebar-is-closed .date-of-review-control {
-    padding-left: 0px !important;
+    padding-left: 0rem !important;
   }
   body.sidebar-is-closed .process-comment-section .reviewer-control {
     max-width: 68%;
@@ -1177,28 +1183,28 @@ body.sidebar-is-open .reviewer-dictionary {
   body.sidebar-is-open .quality-mgmt-form .qm-row,
   body.sidebar-is-closed .quality-mgmt-form .reference-date-row,
   body.sidebar-is-closed .quality-mgmt-form .qm-row {
-    min-height: 29px;
+    min-height: 1.813rem;
   }
 }
 .cpt-copyright-without-toppadding {
-  padding-left: 20px;
-  padding-bottom: 10px;
-  font-size: 11px;
+  padding-left: 1.25rem;
+  padding-bottom: 0.625rem;
+  font-size: 0.688rem;
   font-style: italic;
   color: gray;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  max-width: 700px;
+  max-width: 43.75rem;
 }
 .cpt-copyright {
   @extend .cpt-copyright-without-toppadding;
-  padding-top: 16px;
+  padding-top: 1rem;
 }
 
 .cpt-copyright-worklist {
   @extend .cpt-copyright-without-toppadding;
-  padding-top: 8px;
+  padding-top: 0.5rem;
 }
 .lower-button-bar {
   position: absolute;
@@ -1207,7 +1213,7 @@ body.sidebar-is-open .reviewer-dictionary {
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .ipad-form-mb {
-    margin-bottom: 35px;
+    margin-bottom: 2.188rem;
   }
   .bottom-bar {
     position: fixed;
@@ -1219,7 +1225,7 @@ body.sidebar-is-open .reviewer-dictionary {
   .ipad-lower-btn {
     position: fixed;
     right: 0;
-    bottom: 36px;
+    bottom: 2.25rem;
     z-index: 900;
   }
   .cm-ipad-button-hide {
@@ -1228,24 +1234,24 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .cm-info-icon-padding {
-  padding-left: 20px;
+  padding-left: 1.25rem;
 }
 .action-button-dropdown {
-  line-height: 25px;
-  width: 25px;
+  line-height: 1.563rem;
+  width: 1.563rem;
 }
 .action-button-dropdown:focus {
   outline: none !important;
-  border: 1px solid #aaafb9 !important;
+  border: 0.063rem solid #aaafb9 !important;
 }
 .file-attachment-lh-25 {
-  line-height: 25px;
+  line-height: 1.563rem;
 }
 
 .card-area {
-  height: calc(100% - 45px);
+  height: calc(100% - 2.813rem);
   width: 100%;
-  margin-top: 25px;
+  margin-top: 1.563rem;
 }
 
 .card-body {
@@ -1255,14 +1261,14 @@ body.sidebar-is-open .reviewer-dictionary {
 .widget-edit-header {
   background-color: lightgrey;
   padding-top: 0.1rem;
-  padding-right: 0px;
+  padding-right: 0rem;
   padding-bottom: 0.1rem;
 }
 .widget-navbar {
-  padding-bottom: 0px;
-  padding-top: 0px;
+  padding-bottom: 0rem;
+  padding-top: 0rem;
   padding-left: 0.5rem;
-  padding-right: 0px;
+  padding-right: 0rem;
 }
 .alloybody {
   background-color: $alloy-body-background;
@@ -1270,7 +1276,7 @@ body.sidebar-is-open .reviewer-dictionary {
 
 .alloyheader {
   background-color: $alloy-header-background;
-  padding-left: 12px !important;
+  padding-left: 0.75rem !important;
 }
 
 .alloy-dark-icon {
@@ -1279,7 +1285,7 @@ body.sidebar-is-open .reviewer-dictionary {
 
 .alloy-font {
   font-family: $alloy-font-family;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 // generate classes for 1 to 100 column width to be used by dynamic form
@@ -1294,7 +1300,7 @@ body.sidebar-is-open .reviewer-dictionary {
   }
 }
 .p-5-px {
-  padding: 5px;
+  padding: 0.313rem;
 }
 .over-flow-x-auto {
   overflow-x: auto;
@@ -1315,13 +1321,13 @@ body.sidebar-is-open .reviewer-dictionary {
   background: #fff;
 }
 .min-w-50-px {
-  min-width: 50px;
+  min-width: 3.125rem;
 }
 .white-spce-normal {
   white-space: normal;
 }
 .btn-custom-w-112-px {
-  width: 112px !important;
+  width: 7rem !important;
 }
 .min-w-100-percent {
   min-width: 100%;
@@ -1333,33 +1339,31 @@ div#form-def-tabpanel {
       outline: none;
     }
     .sympl-tabs-header {
-      padding: 15px 0 19px 0;
-      /*border-bottom: 1px solid #c0c7cf;*/
-      height: 4.33rem;
+      padding: 0.938rem 0 1.719rem 0;
     }
   }
 }
 .form-def-view-Panel {
   .p-dropdown,
   input:not([type='checkbox']) {
-    padding: 8px;
+    padding: 0.5rem;
     width: 100%;
     flex: none;
     order: 1;
     align-self: stretch;
     flex-grow: 0;
-    min-width: 150px;
+    min-width: 9.375rem;
   }
 }
 
 .sympl-icon-button-icon.si-sm {
-  height: 24px !important;
-  width: 24px !important;
+  height: 1.5rem !important;
+  width: 1.5rem !important;
 }
 
 .form-def-view-Panel label {
   padding-top: 0.125rem;
-  margin-bottom: 1px;
+  margin-bottom: 0.063rem;
 }
 
 .bg-gray {
@@ -1369,7 +1373,7 @@ div#form-def-tabpanel {
 .sympl-tab-selected {
   padding: 0;
   width: 161.3% !important;
-  border-top: 1px solid $table-row-border-color;
+  border-top: 0.063rem solid $table-row-border-color;
 }
 #Tab-width-id {
   width: 62%;
@@ -1377,13 +1381,13 @@ div#form-def-tabpanel {
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
   @include border(--alloy-comp-color-table-border-default, '');
-  background-color: var(--alloy-comp-color-table-background-light);
+  background-color: var(--alloy-alias-color-background-secondary-default);
 }
 
 body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
   @include padding-marginStyles(padding spaceVal('xxs') spaceVal('sm'));
   &:hover {
-    background-color: var(--alloy-comp-color-table-background-light) !important;
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
   }
 }
 body .p-disabled,
@@ -1715,16 +1719,16 @@ tbody.p-element.p-datatable-tbody > tr {
   @include typography-content('bodylg', --alloy-alias-color-text-default);
 }
 //radio button styles
-input[type='radio'] {
-  @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
-  &:checked {
-    @include commonStyles(content url('./assets/Group\ 1.svg'));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-  }
-  &:not(:checked) {
-    @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
-  }
-}
+// input[type='radio'] {
+//   @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
+//   &:checked {
+//     @include commonStyles(content url('./assets/Group\ 1.svg'));
+//     @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
+//   }
+//   &:not(:checked) {
+//     @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
+//   }
+// }
 .modal-title {
   @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
@@ -1737,19 +1741,7 @@ input[type='radio'] {
 .lbl-check {
   vertical-align: bottom;
   @include typography-content('bodymd', --alloy-alias-color-text-default);
-
-  //radio button styles
-  input[type='radio'] {
-    @include commonStyles(width 1.125rem, height 1.125rem, padding-left 0.188rem, padding-right 0.188rem);
-    &:checked {
-      @include commonStyles(content url('./assets/Group\ 1.svg'));
-      @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-    }
-    &:not(:checked) {
-      @include commonStyles(content url('./assets/Ellipse\ Outer.svg'));
-    }
-  }
 }
 .button-pad {
-  margin-right: 16px;
+  margin-right: 1rem;
 }

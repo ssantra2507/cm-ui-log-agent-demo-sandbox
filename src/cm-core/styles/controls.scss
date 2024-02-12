@@ -405,6 +405,7 @@ form-icon:active {
 }
 
 .form-control[readonly],
+.form-control.readonly,
 .form-control:disabled {
   @include border(--alloy-alias-color-border-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
