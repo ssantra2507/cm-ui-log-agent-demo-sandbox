@@ -422,81 +422,77 @@ export class FormDefinitionComponent
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner?.show();
-    const storedData = this.getStoredData();
-    if (!storedData) {
-      this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
-        (response: FocusCriteriaDefn) => {
-          if (response) {
-            this.deftype =
-              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
-                ? response?.Type
-                : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-            this.theForm.get('focusDefnType').setValue(this.deftype);
-            this.type = response.Type;
-            this.rulesTabData = response?.Rules;
-            if (!storedData) {
-              this.theForm?.get('OID')?.setValue(response?.OID);
-              this.theForm.get('name')?.setValue(response?.Name);
-              this.name = response?.Name;
-              this.fieldsTabData = response?.Criteria;
-              this.theData = response;
-              this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
-              this.rdesaveOptionsData = {
-                RDESaveLinkUrl: response?.RDESaveLinkUrl,
-                RDESaveLinkLabel: response?.RDESaveLinkLabel,
-                RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-                RDESaveText: response?.RDESaveText?.trimEnd(),
-                RDESaveLinkPtName: response?.RDESaveLinkPtName,
-              };
-              /**Form Tab Related Data */
-              this.formsTabData = {
-                FocusRestriction: response.FocusRestriction,
-                PromptColumnWidth: response.PromptColumnWidth,
-                AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
-              };
-              this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
-              this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
+      (response: FocusCriteriaDefn) => {
+        if (response) {
+          this.deftype =
+            (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+              ? response?.Type
+              : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+          this.theForm.get('focusDefnType').setValue(this.deftype);
+          this.type = response.Type;
+          this.rulesTabData = response?.Rules;
+          this.theForm?.get('OID')?.setValue(response?.OID);
+          this.theForm.get('name')?.setValue(response?.Name);
+          this.name = response?.Name;
+          this.fieldsTabData = response?.Criteria;
+          this.theData = response;
+          this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
+          this.rdesaveOptionsData = {
+            RDESaveLinkUrl: response?.RDESaveLinkUrl,
+            RDESaveLinkLabel: response?.RDESaveLinkLabel,
+            RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+            RDESaveText: response?.RDESaveText?.trimEnd(),
+            RDESaveLinkPtName: response?.RDESaveLinkPtName,
+          };
+          /**Form Tab Related Data */
+          this.formsTabData = {
+            FocusRestriction: response.FocusRestriction,
+            PromptColumnWidth: response.PromptColumnWidth,
+            AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+          };
+          this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+          this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
 
-              this.draft = response.Draft;
-              this.theForm.get('draft').setValue(response.Draft);
+          this.draft = response.Draft;
+          this.theForm.get('draft').setValue(response.Draft);
 
-              this.authentication = response.AuthenticationRequired;
-              this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+          this.authentication = response.AuthenticationRequired;
+          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
 
-              this.preview = response.Preview;
-              this.theForm.get('preview').setValue(response.Preview);
-            }
-            this.saveDataToSessionStorage();
-            this.isDataLoaded = true;
-            if (this.isEdit) {
-              this.assignFields(false);
-            }
-            this.setBreadCrumbValues();
-            this.spinner.hide();
+          this.preview = response.Preview;
+          this.theForm.get('preview').setValue(response.Preview);
+
+          this.saveDataToSessionStorage();
+          this.isDataLoaded = true;
+          if (this.isEdit) {
+            this.assignFields(false);
           }
-          this.NotDuplicateFormName = response.Name;
-          this.formDefinitionService.fieldActiveStatusChanged = false;
-        },
-        (err) => {
+          this.setBreadCrumbValues();
           this.spinner.hide();
-          this.handleError(err, 'Something went wrong, please try after sometime.');
         }
-      );
-    } else {
-      if (this.isEdit) {
-        this.assignFields(false);
+        this.NotDuplicateFormName = response.Name;
+        this.formDefinitionService.fieldActiveStatusChanged = false;
+      },
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.');
       }
-      this.subSink.sink = of({})
-        .pipe(
-          delay(10) // Adjust the delay time as needed (in milliseconds)
-        )
-        .subscribe(() => {
-          this.spinner?.hide();
-        });
-    }
+    );
   }
 
-  txtareaQualifying = 'textarea-comment';
+  private setFormFromSession() {
+    if (this.isEdit) {
+      this.assignFields(false);
+    }
+    this.subSink.sink = of({})
+      .pipe(
+        delay(10) // Adjust the delay time as needed (in milliseconds)
+      )
+      .subscribe(() => {
+        this.spinner?.hide();
+      });
+  }
 
   public applyChange(): void {
     if (this.theForm?.get('fieldsTab').status === 'VALID') {
@@ -536,8 +532,13 @@ export class FormDefinitionComponent
   public assignFormValue(): void {
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
-      this.getFormValue(this.formOID);
       this.isEdit = true;
+      const storedData = this.getStoredData();
+      if (!storedData) {
+        this.getFormValue(this.formOID);
+      } else {
+        this.setFormFromSession();
+      }
     } else {
       this.isEdit = false;
       /** theData may required to be changed for the new form once the save functionality is implemented. */
