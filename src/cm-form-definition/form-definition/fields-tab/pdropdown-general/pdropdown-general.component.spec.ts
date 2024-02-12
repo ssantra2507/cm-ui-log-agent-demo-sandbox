@@ -5,12 +5,12 @@ import { ChangeDetectorRef } from '@angular/core';
 
 import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { Subscription, of } from 'rxjs';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { of } from 'rxjs';
 
 describe('PdropdownGeneralComponent', () => {
   let component: PdropdownGeneralComponent;
@@ -68,6 +68,7 @@ describe('PdropdownGeneralComponent', () => {
     component.ngOnInit();
     expect(goToFormSpy).toHaveBeenCalled();
   });
+
   it('should call dropdownOnChange', () => {
     let fieldsTab = new FormArray([
       new FormGroup({
@@ -88,8 +89,8 @@ describe('PdropdownGeneralComponent', () => {
     ];
 
     component.dropdownOnChange(fieldsTab, 'Font', labelFont);
-    component['cancelSubscription'] = new Subscription();
-    const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
+    // component['cancelSubscription'] = new Subscription();
+    // const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
     expect(component.dropdownOnChange).toBeTruthy();
   });
 });
