@@ -116,7 +116,7 @@ export class FormDefinitionComponent
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
-  protected breadCrumbValues: ISymplrBreadCrumb[];
+  protected breadCrumbValues: ISymplrBreadCrumb[] = [{ text: '', key: '' }]; // Default values need to set
   public isTabDevice: boolean = false;
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];

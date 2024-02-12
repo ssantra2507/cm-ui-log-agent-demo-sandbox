@@ -63,14 +63,13 @@
   </div>
   <div class="row px-5">
     <div class="col mb-2 p-0">
-      <button
+      <sympl-primary-button
         type="button"
+        text="Add"
+        class="m-2"
         (click)="addFavorite()"
-        class="btn btn-primary lower-btn btn-rounded btn-small btn-popup-wd ms-0"
         [disabled]="!canAddSelectedFavorite()"
-      >
-        Add
-      </button>
+      ></sympl-primary-button>
     </div>
   </div>
   <div class="row pt-1 mb-1 px-5">
