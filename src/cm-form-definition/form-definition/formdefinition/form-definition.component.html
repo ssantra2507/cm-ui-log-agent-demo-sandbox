@@ -141,11 +141,12 @@
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
+                            readonly: isEdit,
                             form_type_border:
                               !theForm?.controls?.focusDefnType?.valid && functionCode !== 'ESD' && deftype === null
                           }"
                           appendTo="body"
-                          class="p-0 form-control formType"
+                          class="p-0 form-control formType border-rounded"
                           name="focusDefnType"
                           optionValue="type"
                           optionLabel="type"
@@ -552,14 +553,14 @@
                       class="align-fix-date"
                       [placeholder]="'MM/DD/YYYY'"
                     ></cm-date>
-                    <div
+                    <span
                       *ngIf="
                         hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
                       "
                       class="text-invalid ipad-ml-3"
                     >
                       {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
-                    </div>
+                    </span>
                   </div>
                   <div
                     *ngIf="isFD"

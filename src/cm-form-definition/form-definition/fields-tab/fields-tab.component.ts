@@ -355,25 +355,19 @@ export class FieldsTabComponent
 
   removeRow(rowIndex, selectedRowData) {
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-      if(this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDE)
+    if (this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDE) {
+      const message = warningMessages.DBFieldWarning;
+      const modalOptions = this.modelWindow(message, false);
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, modalOptions);
+    } else if (!this.isRDE && selectedRowData?.value?.LocationToStore !== '') {
       {
-        const message =
-        warningMessages.DBFieldWarning;
+        const message = warningMessages.nonDraftModeWarning;
         const modalOptions = this.modelWindow(message, false);
         modalOptions.ignoreBackdropClick = true;
         this.modalService?.show(MessageComponent, modalOptions);
-      }else
-      if(!this.isRDE && selectedRowData?.value?.LocationToStore !== '')
-      {
-        {
-          const message =
-          warningMessages.nonDraftModeWarning;
-          const modalOptions = this.modelWindow(message, false);
-          modalOptions.ignoreBackdropClick = true;
-          this.modalService?.show(MessageComponent, modalOptions);
-        }
-      }else
-    if (
+      }
+    } else if (
       selectedRowData?.get('ResponseValidation')?.get('Name')?.value !== '' &&
       MemberOfTypes?.includes(selectedRowData?.get('ResponseValidation')?.get('Name')?.value) &&
       this.isItContainerField(selectedRowData)
@@ -990,18 +984,31 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      selectedRowData?.value?.SystemField ||
-      (selectedRowData?.value?.LocationToStore &&
-        this.formDefinitionService?.isSelectedMemberOfIsGrid(
-          selectedRowData?.value?.MemberOf?.Name,
-          this.fieldsData,
-          'GRID'
-        )) ||
+      selectedRowData?.SystemField ||
+      (selectedRowData?.LocationToStore && this.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, 'GRID')) ||
       this.isInquiryMode
     ) {
       return true;
     }
   }
+
+  /**
+   *
+   * @param memberOfItemName selected row name
+   * @param type GRID/TAB/GROUP
+   * @returns true / false based on condition
+   */
+  private isSelectedMemberOfIsGrid(memberOfItemName, type) {
+    let status: boolean = false;
+    for (let item of this.fieldsData.values()) {
+      if (item?.Criteria === memberOfItemName && item?.ResponseValidation?.Name === type) {
+        status = true;
+        break;
+      }
+    }
+    return status;
+  }
+
   disableTooltip(elementRef) {
     this.disableTooltipStatus = this.fieldTabService.disableTooltip(elementRef);
   }
@@ -1068,6 +1075,7 @@ export class FieldsTabComponent
       this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      this.fieldsTab?.controls[index]?.get('MemberOfDisabled').setValue(this.isMemberDisabled(data));
       if (
         this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
         this.checkRDEDBFormFields(this.fieldsTab?.controls[index]) ||
