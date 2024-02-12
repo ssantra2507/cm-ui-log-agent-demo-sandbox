@@ -540,6 +540,7 @@ export class FormDefinitionComponent
         this.setFormFromSession();
       }
     } else {
+      this.isDataLoaded = true;
       this.isEdit = false;
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
@@ -1053,7 +1054,7 @@ export class FormDefinitionComponent
       message =
         deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else {
-      message = deleteFMsg?.messageDel + this.name;
+      message = deleteFMsg?.messageDel + this.name + deleteFMsg?.messageDelEnd;
     }
     modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     this.validateValue = this.modalService?.show(MessageComponent, modalOptions);

@@ -314,6 +314,9 @@ export class FormDefinitionService {
     if (isRDE) {
       subTabData = responseTypeSubTabCommonConfig.FieldSubTabsRDE;
     }
+    if (functionCode === 'FD') {
+      subTabData = responseTypeSubTabCommonConfig.FocusSubTabPatient;
+    }
     return subTabData;
   }
 

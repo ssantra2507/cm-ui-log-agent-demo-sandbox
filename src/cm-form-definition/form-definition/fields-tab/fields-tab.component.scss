@@ -524,6 +524,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 
 .customTooltip {
   top: 1.05rem !important;
+  overflow: hidden;
   .tooltip-inner {
     background-color: $tooltip-background-color !important;
     border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
@@ -534,6 +535,28 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
     display: none !important;
   }
 }
+.focusTooltip {
+  .tooltip-inner {
+    background-color: $tooltip-background-color !important;
+    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+    border-radius: 0.125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+  .tooltip-arrow {
+    display: none !important;
+  }
+}
+.customDescriptionIpad {
+  .focusTooltip {
+    right: 0% !important;
+  }
+}
+.customCodeIpad {
+  .focusTooltip {
+    right: 60% !important;
+  }
+}
+
 #tblFieldsTab .p-dropdown.p-disabled {
   background: $table-disabled-bg-color !important;
   color: $table-disabled-color !important;
