@@ -89,8 +89,6 @@ describe('PdropdownGeneralComponent', () => {
     ];
 
     component.dropdownOnChange(fieldsTab, 'Font', labelFont);
-    // component['cancelSubscription'] = new Subscription();
-    // const subscription = spyOn(component['cancelSubscription'], 'unsubscribe');
     expect(component.dropdownOnChange).toBeTruthy();
   });
 });
