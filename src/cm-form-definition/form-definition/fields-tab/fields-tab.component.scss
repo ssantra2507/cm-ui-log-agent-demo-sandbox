@@ -539,7 +539,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   .tooltip-inner {
     background-color: $tooltip-background-color !important;
     border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
-    border-radius: 2px;
+    border-radius: 0.125rem;
     color: var(--alloy-alias-color-text-default);
   }
   .tooltip-arrow {
