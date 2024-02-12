@@ -5,6 +5,7 @@ import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
+import { filter } from 'rxjs';
 import { FormlyBaseComponent } from '../formly-base.component';
 
 /** Component declaration */
@@ -24,6 +25,7 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   /** Secure Comments Display */
   secureCommentsDisplay = '';
   gridName: string = '';
+  commentCss: string = '';
 
   /** constructor method for the Comments Component
    * @param authenticationService is the authentication service
@@ -56,6 +58,9 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
         }
       }
     }
+    this.subSink.sink = this.rulesService?.formsaveclickedStatus?.pipe(filter((data: boolean) => data))?.subscribe(() => {
+      this.commentCss = this.formControl?.invalid ? 'form-icon-field-invalid' : ''
+    })
   }
   onChange() {
     if (this.fieldData?.onChange) {
@@ -82,9 +87,9 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
         (ruleServiceCheck || this.formControl?.value) && this.formControl?.status === 'INVALID'
           ? 'form-icon-field-invalid'
           : 'form-icon-field';
-      return `form-control textarea-default-size ${commentsFieldCSS}`;
+      return `form-control textarea-default-size ${commentsFieldCSS} ${this.commentCss}`;
     } else {
-      return 'textarea-default-size';
+      return `textarea-default-size ${this.commentCss}`;
     }
   }
 
@@ -112,5 +117,12 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
       }
       finishedSubscriber.unsubscribe();
     });
+  }
+
+  /**accessing securecomments and displaying it in control */
+  public secureCommentsDisplayVal(){
+    const securecommentsValue = this.formControl && this.formControl?.value !== null ? (this.formControl?.value.split('---')[2] ?? this.formControl?.value) : ''
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return securecommentsValue;
   }
 }

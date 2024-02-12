@@ -824,4 +824,11 @@ export class CoreService {
   public dictItemGet(dictionary: Dictionary, oid: number, fileManNo: number): Observable<DictItem> {
     return this.apiCoreService.dictItemGet(dictionary, oid, fileManNo);
   }
+  /** getRiskMgmtIncTypeClass retrieves the Risk Event Class OID from the Risk Event Type OID.
+   * @param eventTypeOID the risk event Type OID
+   * @return the risk event Type Class OID
+   */
+  public getRiskMgmtIncTypeCLass(eventTypeOID: number = 0) {
+    return this.apiCoreService.riskMgmtIncTypeClass(eventTypeOID);
+  }
 }

@@ -1,50 +1,41 @@
-<div class="home-container">
+<div class="home-container message-rssfeeds-outerlayout">
   <div class="row card-area">
-    <div class="full-height messages" id="MessagePanel" [ngClass]="showRSS ? 'col-lg-6 h-md-50' : 'col-lg-12'">
-      <div class="card msg-box-left-padding full-height">
+    <div
+      class="full-height messages"
+      id="MessagePanel"
+      [ngClass]="showRSS ? 'col-lg-6 col-md-6 h-md-50 pe-2' : 'col-lg-12 col-md-12 pe-0'"
+    >
+      <div class="card">
         <div class="card-body my-1">
-          <div class="card-title fs-xl font-weight-bold">
+          <div class="card-title">
             <span>Messages</span>
           </div>
-          <div class="card-subtitle mb-2 text-muted">
+          <div class="card-subtitle mb-2">
             {{ this.homeService.getWorkListLabel() }}
-            <button
-              class="btn btn-primary btn-circle btn-circle-xxs m-1"
+            <sympl-icon-button
+              icon="si-arrow-right-circle"
+              size="sm"
+              type="button"
               routerLink="/worklist"
               tooltip="Go to Worklist"
               [hidden]="!this.homeService.worklistButtonShown()"
-            >
-              <i class="fa fa-arrow-right text-white"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
 
           <div *ngFor="let BoardMessage of boardMessages?.Messages">
             <div class="card-text">
-              <div class="fs-lg font-weight-bold">{{ BoardMessage.Subject }}</div>
-              <div class="fs-xs text-lightgrey">
-                {{ BoardMessage.ClientStartDate }}  {{ BoardMessage.ClientStartTime}}
-              </div>
-              <div class="fs-md mt-3 mb-3">{{ BoardMessage.Message }}</div>
+              <div class="msg-subject">{{ BoardMessage?.Subject }}</div>
+              <div class="time-stamp">{{ BoardMessage?.ClientStartDate }} {{ BoardMessage?.ClientStartTime }}</div>
+              <div class="msg-content mt-3 mb-3">{{ BoardMessage?.Message }}</div>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="col-lg-6 full-height rss h-md-50" id="RSSPanel" [hidden]="!showRSS">
+    <div class="col-lg-6 col-md-6 full-height rss h-md-50 ps-2" id="RSSPanel" [hidden]="!showRSS">
       <div class="card msg-box-left-padding full-height">
         <div class="card-body rssfeedcontents my-1" [innerHTML]="accessRSSList | async"></div>
       </div>
     </div>
   </div>
 </div>
-<button
-  class="btn btn-lg btn-primary dashboard-button fa-plus-bottom"
-  *ngIf="this.showEditor"
-  (click)="this.addWidgetClick()"
->
-  <i class="fa fa-plus"></i>
-</button>
-<button class="btn btn-lg btn-primary dashboard-button fa-edit-bottom" (click)="this.editDashboardClick()">
-  <i *ngIf="!this.showEditor" class="far fa-edit"></i>
-  <i *ngIf="this.showEditor" class="fas fa-check"></i>
-</button>

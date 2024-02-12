@@ -12,7 +12,6 @@
 
 export interface UIUXEnvironmentConfiguration { 
     DBServerName?: string;
-    DBServerPort?: number;
     DBServerNameSpace?: string;
     SpellCheckVersion?: string;
     DictLookupMaxToReturn?: number;
@@ -24,4 +23,5 @@ export interface UIUXEnvironmentConfiguration {
     BrandingMarkup?: string;
     UseAnonymousRDE?: boolean;
     LibreOfficeJavaApi?: string;
+    ViewDevelopmentFeatures?: boolean;
 }

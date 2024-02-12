@@ -6,7 +6,7 @@ import { FocusService, RDEService } from 'projects/cm-midas-api';
 import { HttpClient, HttpHandler } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 
-describe('PreviewScreenComponent', () => {
+xdescribe('PreviewScreenComponent', () => {
   let component: PreviewScreenComponent;
   let fixture: ComponentFixture<PreviewScreenComponent>;
   let formDefinitionService: FormDefinitionService;

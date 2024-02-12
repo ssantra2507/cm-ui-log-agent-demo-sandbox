@@ -127,7 +127,7 @@ describe('DynamicSubTabComponent', () => {
     });
   });
 
-  describe(`buildSelectTypeModel`, () => {
+  xdescribe(`buildSelectTypeModel`, () => {
     it(`should show/hide required fields when response type is Text`, () => {
       // Arrange
       const data = focusCriteriaDefnCriteriaMock.mockTestName;

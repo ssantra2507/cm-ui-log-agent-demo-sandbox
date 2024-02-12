@@ -22,7 +22,6 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     </ng-template>
     <div
       class="form-group row clearfix"
-      [ngStyle]="isRadioControl() ? { 'margin-top': '-15px' } : null"
       [ngClass]="
         fieldData?.field?.Column === 0 && isSelectControl() && getTooltipPlacement() === 'top'
           ? 'horizontal-wrapper'
@@ -56,14 +55,17 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
           }"
           [ngStyle]="{ 'max-width': fieldData.fieldType === 'CheckBox' ? 'fit-content' : '' }"
         ></div>
-        <i
+        <sympl-icon
           *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
-          class="imp-label fa fa-info-circle fa-md"
+          name="si-info-outline"
+          size="sm"
+          class="ml-2 mt-1"
           [tooltip]="to.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
-        ></i>
+        >
+        </sympl-icon>
       </label>
       <div
         [style.min-width]="calcWidth(fieldData.fieldWidth)"
@@ -73,8 +75,6 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
       </div>
     </div>
     <div class="row validation-row ps-2" *ngIf="hasValidationError | async">
-      <div class="col-form-label ps-0 pe-1" [ngClass]="fieldData.promptWidth" *ngIf="to.label"></div>
-
       <div
         *ngIf="!field.formControl.valid && !to.disabled"
         class="col-12 ps-4 invalid-feedback formly-text-invalid d-block"
@@ -188,7 +188,8 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
         this.showErrMsgForCommentAndWordProcessing() &&
         // real-time validation errors are shown during data entry via formly-text component with exception of 'field required'
         (!hasRealTimeValidation(this.fieldData.fieldType) ||
-          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required || this.field?.formControl?.hasError)) &&
+          (hasRealTimeValidation(this.fieldData.fieldType) && this.field?.formControl?.errors?.required) ||
+          this.field?.formControl?.hasError) &&
         (validationDisplayStatus ||
           (this.field.formControl.value && this.fieldData.isDisplayValidation && validationDisplayStatus === false))
       );
@@ -225,12 +226,12 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
    */
   public showErrMsgForCommentAndWordProcessing(): boolean {
     return (
-      (this.fieldData.fieldType !== this.baseFieldTypes.Comments ||
-        (this.fieldData.fieldType === this.baseFieldTypes.Comments &&
-          !this.field?.formControl?.errors?.invalidCacheCharacters)) ||
-      (this.fieldData.fieldType !== this.baseFieldTypes.WordProcessing ||
-        (this.fieldData.fieldType === this.baseFieldTypes.WordProcessing &&
-          !this.field?.formControl?.errors?.invalidCacheCharacters))
+      this.fieldData.fieldType !== this.baseFieldTypes.Comments ||
+      (this.fieldData.fieldType === this.baseFieldTypes.Comments &&
+        !this.field?.formControl?.errors?.invalidCacheCharacters) ||
+      this.fieldData.fieldType !== this.baseFieldTypes.WordProcessing ||
+      (this.fieldData.fieldType === this.baseFieldTypes.WordProcessing &&
+        !this.field?.formControl?.errors?.invalidCacheCharacters)
     );
   }
 

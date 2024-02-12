@@ -1,28 +1,17 @@
 <div class="container-fluid form-section">
   <div class="row">
-    <div class="col-3 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
-        {{ title }}
-      </div>
+      {{ title }}
     </div>
     <div class="col-3 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
+      <sympl-icon
+        name="si-help-circle"
+        class="mr-1"
+        size="md"
         aria-label="Help"
         (click)="loadHelpDocument()"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
   <tabset type="pills" justified="true" #formTabs>
@@ -32,7 +21,7 @@
         <div class="row">
           <div class="col align-top">
             <div class="row mt-2 mb-2 ms-1">
-              <div class="fw-bold">Primary Facility</div>
+              <div class="row-header">Primary Facility</div>
             </div>
             <div class="row">
               <div class="form-icon-wrapper col m-0 p-0 pe-3 ms-1 me-1">
@@ -47,7 +36,7 @@
               </div>
             </div>
             <div class="row mt-2 mb-2 ms-1">
-              <div class="fw-bold">Default Worklist Reviewer</div>
+              <div class="row-header">Default Worklist Reviewer</div>
             </div>
             <div class="row">
               <div class="form-icon-wrapper col m-0 p-0 pe-3 ms-1 me-1">
@@ -63,8 +52,8 @@
             </div>
           </div>
           <div class="col align-top">
-            <div class="row mt-2 mb-2 ms-0">
-              <div class="fw-bold">Default ID Type for Lookup</div>
+            <div class="row mt-2 mb-2 ms-1">
+              <div class="row-header">Default ID Type for Lookup</div>
             </div>
             <div class="row">
               <div class="form-icon-wrapper col m-0 p-0 pe-3 ms-1 me-1">
@@ -80,7 +69,7 @@
             <div class="row mt-2 mb-2">&nbsp;</div>
             <div class="row">
               <div class="col ms-0">
-                <label class="checkboxinput pt-2">
+                <label>
                   <input
                     class="form-check-input"
                     type="checkbox"
@@ -90,7 +79,6 @@
                     ng-true-value="true"
                     ng-false-value="false"
                   />
-                  <span class="checkbox"></span>
                   <span class="checkboxlabel ps-2">Open Worklist after Login</span>
                 </label>
               </div>
@@ -98,7 +86,7 @@
             <div class="row mt-2 mb-2">&nbsp;</div>
             <div class="row">
               <div class="col ms-0">
-                <label class="checkboxinput pt-2">
+                <label>
                   <input
                     class="form-check-input"
                     type="checkbox"
@@ -108,7 +96,6 @@
                     ng-true-value="true"
                     ng-false-value="false"
                   />
-                  <span class="checkbox"></span>
                   <span class="checkboxlabel ps-2">Enable Inline Spell Checker</span>
                 </label>
               </div>
@@ -117,7 +104,7 @@
         </div>
         <div class="config-input me-3 ms-2 mt-3">
           <div class="row pad-form">
-            <p class="mb-1 ms-0"><br />Clients Only Website Login</p>
+            <p class="mb-1 ms-0 website-cred-label">Clients Only Website Login</p>
           </div>
           <div class="row">
             <div class="col form-icon-wrapper pad-form ms-1">
@@ -129,7 +116,7 @@
             </div>
           </div>
           <div class="row pad-form">
-            <p class="mb-1 ms-0"><br />Clients Only Website Password</p>
+            <p class="mb-1 ms-0 website-cred-label">Clients Only Website Password</p>
           </div>
           <div class="row">
             <div class="col form-icon-wrapper pad-form ms-1">
@@ -144,7 +131,7 @@
       <!-- View tab -->
       <div id="SettingsViewTab" class="container-min-h">
         <div class="mt-2">
-          <label class="checkboxinput">
+          <label>
             <input
               class="form-check-input"
               type="checkbox"
@@ -154,12 +141,11 @@
               ng-true-value="true"
               ng-false-value="false"
             />
-            <span class="checkbox"></span>
             <span class="checkboxlabel ps-2">Expand Patient Header by Default</span>
           </label>
         </div>
         <div class="mt-2">
-          <label class="checkboxinput">
+          <label>
             <input
               class="form-check-input"
               type="checkbox"
@@ -169,12 +155,11 @@
               ng-true-value="true"
               ng-false-value="false"
             />
-            <span class="checkbox"></span>
             <span class="checkboxlabel ps-2">Show Favorites</span>
           </label>
         </div>
         <div class="mt-2">
-          <label class="checkboxinput">
+          <label>
             <input
               class="form-check-input"
               type="checkbox"
@@ -184,16 +169,42 @@
               ng-true-value="true"
               ng-false-value="false"
             />
-            <span class="checkbox"></span>
+
             <span class="checkboxlabel ps-2">Show Reminder Notes</span>
           </label>
+        </div>
+        <div class="mt-2">
+          <label>
+            <input class="form-check-input" type="checkbox" [(ngModel)]="this.showFeed" (click)="ToggleFeed()" />
+            <span class="checkboxlabel ps-2">Show RSS Feed</span>
+          </label>
+        </div>
+        <div>
+          <label for="rssFeed" id="RSSlabel" class="row-header ml-0" [ngClass]="this.showFeed ? 'required' : ''"
+            >RSS Feed</label
+          >
+        </div>
+        <div class="mt-2">
+          <cm-dictionary
+            [(ngModel)]="this.rssFeed"
+            id="rssFeedBox"
+            dictionary="RSSFeeds"
+            [filterParameter]="this.RSSFilter"
+            [disabled]="!showFeed"
+            fieldLabelText="RSS Feed"
+          ></cm-dictionary>
         </div>
       </div>
     </tab>
     <div class="button-section text-center">
-      <button type="submit" class="btn btn-primary btn-rounded mx-2 px-5" (click)="this.save()">Save</button>
-      &nbsp;&nbsp;&nbsp;
-      <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">Cancel</button>
+      <sympl-primary-button
+        type="submit"
+        text="Save"
+        class="m-2"
+        (click)="this.save()"
+        [disabled]="DisableSaveButton()"
+      ></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </tabset>
 </div>

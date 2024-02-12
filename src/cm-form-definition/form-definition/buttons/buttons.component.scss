@@ -3,10 +3,23 @@
 }
 
 .pad {
-  padding-right: 3.4%;
+  padding-right: 4%;
   position: relative;
-  top: 25px;
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1050px) and (orientation: portrait) {
-    padding-right: 2.6%;
+  padding-top: 1.5rem;
+}
+
+@media only screen and (min-device-width: 950px) and (max-device-width: 1220px) {
+  .pad {
+    padding-right: 5% !important;
+    bottom: 5.75rem;
+    position: absolute;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 820px) {
+  .pad {
+    padding-right: 5% !important;
+    bottom: 5.75rem;
+    position: absolute;
   }
 }

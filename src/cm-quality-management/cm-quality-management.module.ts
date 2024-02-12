@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { TabsModule } from 'ngx-bootstrap/tabs';
@@ -12,8 +12,6 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { TableModule } from 'primeng/table';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
-import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
-import { DrugTherapyGeneralComponent } from './drug-therapy/general/general.component';
 import { GeneralComponent } from './quality-management/general/general.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
@@ -28,8 +26,6 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,
-    DrugTherapyComponent,
-    DrugTherapyGeneralComponent,
   ],
   imports: [
     CommonModule,
@@ -44,10 +40,11 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgxSpinnerModule,
     NgSelectModule,
     NgxDatatableModule,
-    TableModule
+    TableModule,
   ],
   providers: [CMValidators],
   exports: [],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 
 /** Encounter Module class declaration */

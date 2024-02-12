@@ -23,6 +23,7 @@ import {
   AccessLogAction,
   RDEReturnValue,
   RDESaveButtonDisplay,
+  UserFormField,
   UserFormForm,
   UserFormGetParams,
 } from 'projects/cm-midas-api';
@@ -38,9 +39,10 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { Subject, Subscription } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { mergeMap, takeUntil } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 
 /** Feature component for user-defined forms */
 @Component({
@@ -118,9 +120,23 @@ export class FormEntryComponent
   PRForms: SelectItem[];
   /** RiskForms */
   RiskForms: SelectItem[];
+  /**
+   * The below two variables are specific to a form where there is Risk Event Type
+   and Risk Event Parameters for a given Risk Event form */
+  /**
+   * Risk Event Type Field */
+  eventTypeField: UserFormField[] = [];
+  /* Risk Event Parameters Field*/
+  riskParamField: UserFormField;
+  takeOnce: boolean = true;
 
   /** Unsubscribe Form State Params  */
   private unsubscribeFormStateParams$: Subject<boolean> = new Subject();
+
+  private filterDataSet;
+
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
 
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -133,7 +149,7 @@ export class FormEntryComponent
     this.typeAh.updateTypeAheadPosition(0);
   }
 
-  @HostListener('touchend',['$event'])
+  @HostListener('touchend', ['$event'])
   onTouchEnd() {
     this.typeAh.updateTypeAheadPosition(0);
   }
@@ -203,6 +219,7 @@ export class FormEntryComponent
 
     this.unsubscribeFormStateParams$.next(true);
     this.unsubscribeFormStateParams$.complete();
+    this.rdeService?.eventFilterParams?.unsubscribe();
     super.ngOnDestroy();
   }
 
@@ -225,6 +242,24 @@ export class FormEntryComponent
         }
       });
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   initRdeForm(): void {
@@ -260,6 +295,18 @@ export class FormEntryComponent
   ngAfterViewChecked(): void {
     if (this.changeDetectorRef) {
       this.changeDetectorRef.detectChanges();
+    }
+    /** The below code is required to filter the Risk Event Parameters dictionary based on the Risk Event Type Selected
+     * if the form is of Risk Type and the Risk Event Type is associated with Risk Event Type Class- Bug# 860311
+     */
+    if (this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID] && this.takeOnce) {
+      this.child?.theForm?.controls[this.eventTypeField[0]?.FieldID].valueChanges
+        .pipe(mergeMap((data) => this.coreService.getRiskMgmtIncTypeCLass(data?.OID)))
+        .subscribe((response) => {
+          const filter = response !== '' ? 'RiskMgmtIncParams' : null;
+          this.rdeService.updateEventParamFilter(this.riskParamField?.FieldID, filter, response);
+        });
+      this.takeOnce = false;
     }
   }
 
@@ -361,9 +408,31 @@ export class FormEntryComponent
       if (!this.lockId) {
         this.lockId = response.LockID;
       }
+      this.filterDataSet = [];
+      // The below code is applicable for a form which is of Risk Type and has the fields Event Type and Event Parameters
+      this.eventTypeField = this.getRiskTypeAndParamFields(response?.RootField?.Fields, 'RiskEventTypes_8');
+      this.filterDataSet = [];
+      this.riskParamField = this.getRiskTypeAndParamFields(response?.RootField?.Fields, 'RiskParameters_139')[0];
     });
   }
-
+  /** This function will loop through the data items
+   * to find out the Risk EventType and Risk Event Parameters dictionary fields in the form to trigger
+   * Risk Event Filtering */
+  private getRiskTypeAndParamFields(data, dictField) {
+    // eslint-disable-next-line @typescript-eslint/prefer-for-of
+    for (let i = 0; i < data?.length; i++) {
+      if (data[i]?.Dictionary === dictField) {
+        this.filterDataSet?.push(data[i]);
+        break;
+      } else {
+        if (data[i]?.Fields?.length && this.filterDataSet?.length === 0) {
+          this.getRiskTypeAndParamFields(data[i]?.Fields, dictField);
+        }
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.filterDataSet;
+  }
   /** called from UI to post a RDE save */
   async saveForm() {
     this.rulesService.setValidationDisplayStatus(true);
@@ -431,10 +500,10 @@ export class FormEntryComponent
     });
   }
 
- /** Loads Help Documentation */
- loadHelpDocument() {
-  this.helpService.loadHelpDocument('Entry');
-}
+  /** Loads Help Documentation */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('Entry');
+  }
 
   /** attachFiles */
   AttachFiles() {

@@ -57,20 +57,20 @@
       <div class="col-lg-2 col-md-12 pe-0 ps-0">
         <label for="patientIdNumber" class="ps-patient-id-numbers">Patient ID Numbers</label>
       </div>
-      <div class="col-lg-10 col-md-12 ps-0">
-        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1 patient-id-number">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col referral-header ps-2 pe-0">Type</div>
-              <div class="col-2 referral-header ps-1">ID Number</div>
-              <div class="col referral-header ps-1">Facility</div>
-              <div class="col-auto referral-header px-1 custom-w-21-px"></div>
+      <div class="col-lg-10 col-md-12 ps-0 pe-0 grid-table">
+        <div class="row form-row mx-0 p-0 patient-id-number">
+          <div class="col multiline-table-header pt-0">
+            <div class="form-row row p-0">
+              <div class="col grid-header py-1"><label class="py-0 my-0 ps-3">Type</label></div>
+              <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">ID Number</label></div>
+              <div class="col grid-header py-1"><label class="py-0 my-0 ps-3">Facility</label></div>
+              <div class="col-auto grid-header py-1 min-w-20-px"></div>
             </div>
           </div>
         </div>
 
         <div
-          class="border-gray bg-whiteback table-overflow"
+          class="table-overflow"
           [ngClass]="
             setClasses(isDemographicsTabBtnClicked, patientIdNumberGrid, intialNumofRows, false, 'PatientIDNumbersGrid')
           "
@@ -78,8 +78,12 @@
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'PatientIDNumbers'); let i = index"
-            class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            class="form-row row p-0 pe-2 m-0"
+            [ngClass]="
+              !isInquiry && i === currentRow
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="PatientIDNumbersGrid{{ i }}"
           >
@@ -108,23 +112,47 @@
               [ngClass]="this.hasValue(item) ? 'conditionally-required-grid' : ''"
             >
               <cm-text
+                *ngIf="
+                  !(
+                    item?.get('PatientIDType')?.value &&
+                    item.get('PatientIDType')?.value?.Code === 'SSN' &&
+                    item.get('PatientIDNumber')?.value === '<Blocked>'
+                  );
+                  else showPrivateIcon
+                "
                 name="PatientIDNumber"
                 formControlName="PatientIDNumber"
                 maxlength="25"
                 (onfocus)="setCurrentRow(i)"
-                [readonly]="functionCode === 'REGI'"
+                [readonly]="setPatientIDReadOnly(item)"
                 [cmclass]="
                   hasError(item.get('PatientIDNumber')) || isInvalidPatientID(i)
                     ? 'form-icon-field-invalid'
                     : 'form-icon-field'
                 "
-                (changed)="errorCheck(item, patientIdTemplate)"
-                (cleared)="errorCheck(item, patientIdTemplate)"
+                (changed)="
+                  item.get('PatientIDNumber')?.value !== '<Blocked>' ? errorCheck(item, patientIdTemplate) : null
+                "
+                (cleared)="
+                  item.get('PatientIDNumber')?.value !== '<Blocked>' ? errorCheck(item, patientIdTemplate) : null
+                "
                 class="w-100"
               ></cm-text>
-              <span *ngIf="patientIdValidation.length > 0 && patientIdValidation[i]?.Valid" class="invalid-id">{{
-                patientIdValidation[i]?.Valid
-              }}</span>
+              <ng-template #showPrivateIcon>
+                <span class="private" tooltip="Private"></span>
+              </ng-template>
+              <span
+                *ngIf="
+                  (patientIdValidation.length > 0 &&
+                    patientIdValidation[i]?.Valid &&
+                    item.get('PatientIDType')?.value?.Name === 'SSN' &&
+                    item.get('PatientIDType')?.value?.Code === 'SSN' &&
+                    item.get('PatientIDNumber')?.value !== '<Blocked>') ||
+                  item.get('PatientIDNumber')?.value === ''
+                "
+                class="invalid-id"
+                >{{ patientIdValidation[i]?.Valid }}</span
+              >
             </div>
             <div
               class="col ps-1 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
@@ -149,18 +177,16 @@
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <sympl-icon
                 id="PatientIdMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
-                type="button"
+                name="si-more-horizontal"
+                class="action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></sympl-icon>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
@@ -173,7 +199,9 @@
                   class="dropdown-item horizontal-dropdown-item"
                   (click)="insertItem(i, item, patientIdTemplate); errorCheck(item, patientIdTemplate)"
                 >
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
                 </li>
 
                 <li
@@ -181,32 +209,36 @@
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'patientid'); errorCheck(item, patientIdTemplate)"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'patientid')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('patientid') ? 'dropdown-item-disabled' : ''"
                   (click)="pasteItem(i, item, 'patientid', patientIdTemplate); errorCheck(item, patientIdTemplate)"
                 >
-                  <i
-                    class="fa fa-paste"
-                    [tooltip]="isClipboardEmpty('patientid') ? '' : 'Paste Row'"
-                    container="body"
-                  ></i>
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('patientid') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(i, item); errorCheck(item, patientIdTemplate)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
               </ul>
             </div>
@@ -223,7 +255,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row bg-hsl">
+        <div class="row validation-row">
           <div class="col text-invalid patient-id-invalid">&nbsp;{{ patientIdErrorMessage }}</div>
         </div>
       </div>
@@ -386,11 +418,9 @@
         </div>
       </div>
       <div class="col-sm-6 py-0 ps-3 pe-0">
-        <div class="form-row row">
+        <div class="form-row row m-0">
           <div class="col-lg-4 col-md-12"><label for="inpRace">Race</label></div>
-          <div
-            class="col-lg-8 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame"
-          >
+          <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
             <cm-dictionarymultr
               dictionary="Race"
               [disabled]="functionCode === 'REGI'"

@@ -30,6 +30,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
 import { GetDefaultAccessLog, MidasUser, Patient } from 'src/cm-model/public-api';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import {
   AccessLogService,
   AuthenticationService,
@@ -146,6 +147,11 @@ export class PtExplorerComponent
   // Patient Inquiry Security Message
   patientInquirySecurityMessage = '';
 
+  rightSideStyle = '';
+
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
+
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -225,12 +231,28 @@ export class PtExplorerComponent
     setTimeout(() => {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     }, 100); // RR audit logs are added once per patient
+
+    this.symplMenuItems = [
+      {
+        key: 'reload',
+        text: 'Reload Page',
+        icon: 'si-refresh-cw',
+      },
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /**ngAfterViewChecked - called after view checked in angular life cycle
    * Removing this causes the data to not load properly
    */
   ngAfterViewChecked() {
+    this.rightSideStyle = this.authenticationService.getSideBarState()
+      ? 'pt-explorer-alignment-3'
+      : 'pt-explorer-alignment-4';
     this.cdRef.detectChanges();
   }
 
@@ -254,6 +276,18 @@ export class PtExplorerComponent
     this.patientService.leaveExplorer();
     this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
     super.ngOnDestroy();
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'reload':
+        this.reload();
+        return;
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** Expand all nodes in data tree */
@@ -468,8 +502,8 @@ export class PtExplorerComponent
           // ** Add children nodes and corresponding icons when available */
           if (eachNode.Nodes) {
             treeNode.children = eachNode.Nodes as TreeNode[];
-            treeNode.collapsedIcon = 'text-conduentblue far fa-plus-square pe-2';
-            treeNode.expandedIcon = 'text-conduentblue far fa-minus-square pe-2';
+            treeNode.collapsedIcon = 'si-plus-square ps-1';
+            treeNode.expandedIcon = 'si-minus-square ps-1';
             treeNode.styleClass = 'text-dark font-weight-bold';
             treeNode.expanded = true;
             for (const eachChild of eachNode.Nodes) {
@@ -503,18 +537,17 @@ export class PtExplorerComponent
 
               childTreeNode.label = eachChild.Description;
               childTreeNode.children = eachChild.Nodes as TreeNode[];
-              childTreeNode.collapsedIcon = 'text-grey far fa-plus-square pe-2';
-              childTreeNode.styleClass = 'font-weight-normal';
+              childTreeNode.collapsedIcon = 'si-plus-square';
               childTreeNode.key = this.getUniqueId();
               if (eachChild.Nodes) {
-                childTreeNode.collapsedIcon = 'text-conduentblue far fa-plus-square pe-2';
-                childTreeNode.expandedIcon = 'text-conduentblue far fa-minus-square pe-2';
+                childTreeNode.collapsedIcon = 'si-plus-square';
+                childTreeNode.expandedIcon = 'si-minus-square';
                 childTreeNode.styleClass = 'encounters';
                 for (const eachGrandChild of eachChild.Nodes) {
                   let grandChildTreeNode = eachGrandChild as TreeNode;
                   grandChildTreeNode.label = eachGrandChild.Description;
                   delete eachGrandChild.Description;
-                  grandChildTreeNode.styleClass = 'encounters';
+                  grandChildTreeNode.styleClass = 'encounters shift-right';
                   grandChildTreeNode.key = this.getUniqueId();
                   if (
                     this.isSelectedGrandChild(
@@ -718,10 +751,10 @@ export class PtExplorerComponent
       selectedNode.parentNode.parentNode.classList.contains('encounters')
     ) {
       // Add background color to parent of selected node
-      selectedNode.parentNode.style.backgroundColor = 'rgba(70, 140, 255, 0.2)';
+      selectedNode.parentNode.style.backgroundColor = 'var(--alloy-comp-color-table-background-light)';
     } else {
       // Add background color to grand-parent of each encounter event
-      selectedNode.parentNode.parentNode.style.backgroundColor = 'rgba(70, 140, 255, 0.2)';
+      selectedNode.parentNode.parentNode.style.backgroundColor = 'var(--alloy-comp-color-table-background-light)';
     }
   }
 

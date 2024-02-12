@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { SelectItem } from 'primeng/api';
 import {
   RDEService,
@@ -6,35 +7,52 @@ import {
   FocusCriteriaDefn,
   FocusCriteriaDefnCheckName,
   RDEParameters,
+  MidasFunctions,
+  DictLookupResults,
+  DictFilter,
+  DictLookupParameters,
+  CoreService,
 } from 'projects/cm-midas-api';
-import { BehaviorSubject, Observable, Subject } from 'rxjs';
-import { ExcludeGridFromListedResponseType, ExcludeList } from 'src/cm-model/form-definition';
+import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  ExcludeGridFromListedResponseType,
+  ExcludeList,
+  ResponseTypeObject,
+  ResponseTypeObjectAPI,
+  responseTypeSubTabCommonConfig,
+  responseTypeSubtabMap,
+} from 'src/cm-model/form-definition';
 
 @Injectable({
   providedIn: 'root',
 })
 export class FormDefinitionService {
-  public disableAddaboveFD = new BehaviorSubject<boolean>(true);
-  public disableAddaboveFD$ = this.disableAddaboveFD.asObservable();
-
-  public disableAddaboveRDE = new BehaviorSubject<boolean>(true);
-  public disableAddaboveRDE$ = this.disableAddaboveRDE.asObservable();
-
-  public disableAddaboveESD = new BehaviorSubject<boolean>(true);
-  public disableAddaboveESD$ = this.disableAddaboveESD.asObservable();
-
+  public disableAddabove: boolean = true;
   public addtopRow = new Subject<void>();
   public addbottomRow = new Subject<void>();
   public addaboveSelectedRow = new Subject<void>();
   public FavouriteClass = new Subject<void>();
+  public updateReponseType = new BehaviorSubject<ResponseTypeObject>({} as ResponseTypeObject);
+  public ResponseTypeob = new Subject();
+  /** edit info at focus designer page */
+  public enableEditInfo: boolean;
 
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
   addbottomRow$ = this.addbottomRow.asObservable();
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
+  formDefinitionType: string = '';
+  updateReponseType$ = this.updateReponseType.asObservable();
 
-  constructor(private rdeDefinitionService: RDEService, private focusService: FocusService) {}
+  constructor(
+    private rdeDefinitionService: RDEService,
+    private focusService: FocusService,
+    public coreservice: CoreService,
+    public modalService: BsModalService
+  ) {}
 
   /** Verifies the given Name is not already in use. Returns 1 if it is, 0 if not, in result object.
    * @param formName The form name to search on
@@ -56,6 +74,62 @@ export class FormDefinitionService {
    */
   public getRdeUserFormData(focusOID: number): Observable<FocusCriteriaDefn> {
     return this.focusService.getUserFormDefinition(focusOID);
+  }
+
+  public ResponseType(functionCode): Observable<ResponseTypeObjectAPI> {
+    let code: MidasFunctions;
+    let single = 'Single';
+    let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
+    code =
+      functionCode === MidasFunctions.RDEDP ||
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE
+        ? MidasFunctions.RDEDP
+        : MidasFunctions.FD;
+
+    if (!responseType[code]) {
+      const apiCalls$ = forkJoin([this.getResponseType(functionCode), this.getResponseType(single)]);
+      firstValueFrom(apiCalls$).then(([response1, response2]) => {
+        responseType[code] = response1?.Results?.Dict;
+        responseType[single] = response2?.Results?.Dict;
+        sessionStorage.setItem('responseType', JSON.stringify(responseType));
+        this.ResponseTypeob.next(responseType);
+      });
+    }
+    return this.ResponseTypeob?.asObservable();
+  }
+  /**
+   * getResponseType this method is to get form details based on form id
+   * @param functionCode  form Function code
+   * @returns  Response type object
+   */
+  public getResponseType(functionCode): Observable<DictLookupResults> {
+    let filterValue: DictFilter;
+
+    filterValue =
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP
+        ? 'FocusDefnLabelTypes'
+        : functionCode === 'Single'
+        ? 'FocusDefnSingleTypes'
+        : 'FocusDefnFocusTypes';
+
+    const modalStructure: DictLookupParameters = {
+      DictNum: 'CriteriaRespValid_94',
+      MaxToReturn: 10000,
+      PageSize: 500,
+      DisplayFields: 'DefaultValue',
+      Filter: filterValue, // Assign the value of filter based on the condition
+      FilterParameter: '',
+      Fetch: 'DefaultValue',
+      FunctionCode: functionCode,
+      IndexExactMatch: 'DefaultValue',
+      SearchIndices: 'DefaultValue',
+      ShowDeactivatedTerms: false,
+      SortColumnDirection: 'Descending',
+    };
+    return this.coreservice.dictionaryLookup(modalStructure);
   }
 
   /**  Service to get form module global options
@@ -100,16 +174,6 @@ export class FormDefinitionService {
   triggerClassToggleFav() {
     this.FavouriteClass.next();
   }
-
-  toggleAddAboveFD(newValue: boolean): void {
-    this.disableAddaboveFD.next(newValue);
-  }
-  toggleAddAboveESD(newValue: boolean): void {
-    this.disableAddaboveESD.next(newValue);
-  }
-  toggleAddAboveRDE(newValue: boolean): void {
-    this.disableAddaboveRDE.next(newValue);
-  }
   /**
    * This method is used to validate the member of selection valid or not.
    * A grouping response type cannot be a member of itself
@@ -132,14 +196,16 @@ export class FormDefinitionService {
           return data === selectedRowData?.value?.MemberOf?.Name;
         } else {
           /*Eleminating GRID items*/
-          return data !== selectedRowData?.value?.Criteria && !this.isSelectedMemberOfIsGrid(data, fieldData, 'GRID');
+          return data !== selectedRowData?.value?.Criteria;
         }
       });
     } else {
       /*For newly added fields*/
-      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
-        ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
-        : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
+      if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
+        filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
+          ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
+          : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
+      }
     }
     return filteredData;
   }
@@ -152,11 +218,12 @@ export class FormDefinitionService {
    */
   public isSelectedMemberOfIsGrid(memberOfItemName, fieldData, type) {
     let status: boolean = false;
-    fieldData?.forEach((data) => {
-      if (data?.Criteria === memberOfItemName && data?.ResponseValidation?.Name === type) {
+    for (let i = 0; i <= fieldData?.length; i++) {
+      if (fieldData[i]?.Criteria === memberOfItemName && fieldData[i]?.ResponseValidation?.Name === type) {
         status = true;
+        break;
       }
-    });
+    }
     return status;
   }
   /**
@@ -196,5 +263,124 @@ export class FormDefinitionService {
   public ReturnMax(fieldsData) {
     const maxFieldID: number = fieldsData?.reduce((max, obj) => Math.max(max, obj?.FieldID ?? 0), 0);
     return maxFieldID + 1;
+  }
+
+  /**
+   * This method is used to update the form definition type
+   * @param functionCode : function code
+   * @param formResData: form resposne data
+   */
+
+  public getFormDefinitionType(functionCode: string, formResData?, userDefinedFormType?) {
+    switch (functionCode) {
+      case MidasFunctions.RDEDR:
+      case 'RDEDRI': {
+        this.formDefinitionType = 'Risk';
+        break;
+      }
+      case MidasFunctions.RDEEHE:
+      case 'RDEEHEI': {
+        this.formDefinitionType = 'Employee Health';
+        break;
+      }
+      case 'RDEDPI':
+      case MidasFunctions.RDEDP: {
+        this.formDefinitionType = 'Patient Relations';
+        break;
+      }
+    }
+
+    if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
+      this.formDefinitionType = formResData?.Type ? formResData?.Type : userDefinedFormType;
+    }
+
+    return this.formDefinitionType;
+  }
+
+  resetFormDefinitiontype() {
+    this.formDefinitionType = '';
+  }
+
+  getResponseTypeSubtabConfig(functionCode, isRDE) {
+    let subTabData = {};
+    responseTypeSubtabMap.forEach((mapItem) => {
+      if (mapItem.name === this.formDefinitionType || mapItem.name === functionCode) {
+        subTabData = responseTypeSubTabCommonConfig[mapItem.key];
+      }
+    });
+    if (isRDE) {
+      subTabData = responseTypeSubTabCommonConfig.FieldSubTabsRDE;
+    }
+    if (functionCode === 'FD') {
+      subTabData = responseTypeSubTabCommonConfig.FocusSubTabPatient;
+    }
+    return subTabData;
+  }
+
+  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string) {
+    const activationText = endsWith ? 'Activate form' : 'Deactivate form';
+    let items: object[] = [];
+    const qualifyingCriteriaItem = {
+      text: 'View qualifying criteria',
+      icon: 'si-list-checks',
+      key: 'View qualifying criteria',
+    };
+    const activationItem = {
+      text: activationText,
+      icon: endsWith ? 'si-power' : 'si-power-off',
+      key: activationText,
+    };
+    const deleteItem = {
+      text: 'Delete form',
+      icon: 'si-trash-2',
+      key: 'Delete',
+    };
+    if (functionCode !== 'ESD' && formOID !== 0) {
+      items?.push(activationItem);
+      items?.push(deleteItem);
+    }
+    if (functionCode === 'FD') {
+      items?.push(qualifyingCriteriaItem);
+    }
+    return items;
+  }
+
+  public openModal(message) {
+    const modalOptions = this.modalWindowConfig(message, true);
+    modalOptions.ignoreBackdropClick = false;
+    return this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  public modalWindowConfig(windowMessage, canButton: boolean = false, confirmOK: boolean = false) {
+    const btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        cancelbuttontext: canButton ? 'Cancel' : 'OK',
+        cancelstyle: 'btn-primary',
+        responseButtons: canButton ? [{ text: btnConfirmOK, value: 'OK', class: '' }] : [],
+      },
+      'message-dialog'
+    );
+  }
+
+  triggerReponseTypeChange(responseType) {
+    this.updateReponseType.next(responseType);
+  }
+  public getDropdownlist(functionCode): Observable<DictLookupResults> {
+    const modalStructure: DictLookupParameters = {
+      DictNum: functionCode,
+      MaxToReturn: 10000,
+      PageSize: 500,
+      DisplayFields: 'DefaultValue',
+      Fetch: 'DefaultValue',
+      IndexExactMatch: 'DefaultValue',
+      SearchIndices: 'DefaultValue',
+      ShowDeactivatedTerms: false,
+      SortColumnDirection: 'Descending',
+    };
+    return this.coreservice.dictionaryLookup(modalStructure);
   }
 }

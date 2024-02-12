@@ -1,10 +1,15 @@
-<div class="container-fluid text-wrap focus-form my-3" [formGroup]="theForm">
-  <span class="anchor">
-    <cm-comment
-      [commentRows]="4"
-      [commentsCSS]="'promptCmnt'"
-      formControlName="instruction"
-      id="instruction"
-    ></cm-comment>
-  </span>
+<div class="prompt" [formGroup]="definitionGridData">
+  <div class="row mt-3">
+    <div class="col-sm-12">
+      <cm-comment
+        formControlName="CriteriaInstructions"
+        [placeHolder]=""
+        (updateCharCount)="updateCharCount($event)"
+        (changed)="checkSpelling()"
+        class="bg-white form-area br-1 px-0 p-relative col-lg-6 cursor-pointer cm_criteriaInstructions"
+        id="cm_criteriaInstructions"
+        [showCounter]="true"
+      ></cm-comment>
+    </div>
+  </div>
 </div>

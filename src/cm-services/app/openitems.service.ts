@@ -54,6 +54,8 @@ export class OpenitemsService implements OnDestroy {
   public userSelectedValue: string;
   /** user selected value at focus definition pop up */
   public userSelectedFocusDefTypeValue: string;
+
+  public newPageStatus: boolean = false;
   /** Openitems Service constructor.
    * @param lockingService is the locking service
    * @param coreService is the core service

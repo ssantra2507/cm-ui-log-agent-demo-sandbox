@@ -3,13 +3,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RdeSaveOptionsTabComponent } from './rde-save-options-tab.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgSelectComponent } from '@ng-select/ng-select';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ElementRef, SimpleChange, SimpleChanges } from '@angular/core';
 
 describe('RdeSaveOptionsTabComponent', () => {
   let component: RdeSaveOptionsTabComponent;
   let fixture: ComponentFixture<RdeSaveOptionsTabComponent>;
   let mockSelect: NgSelectComponent;
+  let elementRef: ElementRef;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -20,6 +22,10 @@ describe('RdeSaveOptionsTabComponent', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     mockSelect = jasmine.createSpyObj('NgSelectComponent', ['close']);
+  });
+
+  beforeEach(() => {
+    elementRef = new ElementRef(document.createElement('div'));
   });
 
   it('should create', () => {
@@ -55,70 +61,73 @@ describe('RdeSaveOptionsTabComponent', () => {
     });
   });
 
-  it('should set the value of appendCheckbox in the form when called with true', () => {
-    const event = { currentTarget: { checked: true } };
-
-    component.checkbox(event);
-
-    expect(component.saveOptionForm.get('appendCheckbox').value).toBe(true);
-  });
-
-  it('should set the value of appendCheckbox in the form when called with false', () => {
-    const event = { currentTarget: { checked: false } };
-
-    component.checkbox(event);
-
-    expect(component.saveOptionForm.get('appendCheckbox').value).toBe(false);
-  });
-
-  it('should update charCounter correctly', () => {
-    const eventValue = '10'; // Replace with the desired event value for testing
-
-    component.updateCharCount(eventValue);
-
-    expect(component.charCounter).toBe(eventValue);
-  });
-
   it('should close dropdown on Closedropdown', () => {
     component.Closedropdown(mockSelect);
 
     expect(mockSelect.close).toHaveBeenCalled();
   });
 
-  it('should set showError to true when theModel is not provided', () => {
-    component.theModel = null; // Simulating theModel not being provided
+  it('should set default value for RDESaveButtonDisplay when theModel is undefined', () => {
+    const changes: SimpleChanges = {
+      theModel: new SimpleChange(null, undefined, true),
+    };
 
-    component.ngOnChanges();
+    spyOn(component.saveOptionForm.get('RDESaveButtonDisplay'), 'setValue');
+    component.ngOnChanges(changes);
 
-    // Expect showError to be true
-    expect(component.showError).toBe(true);
+    expect(component.saveOptionForm.get('RDESaveButtonDisplay').setValue).toHaveBeenCalledWith('MakeAnotherEntry');
   });
 
-  it('should set InvalidUrl to true when URL is invalid and enteredValue is provided', () => {
-    const mockEnteredValue = 'invalidurl';
-    spyOn(Utilities, 'isValidURL').and.returnValue(false); // Mock isValidURL to return false
+  it('should call Utilities.refreshKeyotiControls()', () => {
+    spyOn(Utilities, 'refreshKeyotiControls');
+    component.checkSpelling();
 
-    component.saveOptionForm = {
-      get: jasmine.createSpy().and.returnValue({ value: mockEnteredValue }),
-    } as any;
-
-    component.handleUrlValidation();
-
-    // Expect InvalidUrl to be true when URL is invalid and enteredValue is provided
-    expect(component.InvalidUrl).toBe(true);
+    expect(Utilities.refreshKeyotiControls).toHaveBeenCalled();
   });
 
-  it('should not set InvalidUrl to true when URL is valid', () => {
-    const mockEnteredValue = 'https://example.com';
-    spyOn(Utilities, 'isValidURL').and.returnValue(true); // Mock isValidURL to return true
+  it('should toggle form control value when clicked', () => {
+    const event = {
+      currentTarget: {
+        checked: true,
+      },
+    };
+    component.checkbox(event);
 
-    component.saveOptionForm = {
-      get: jasmine.createSpy().and.returnValue({ value: mockEnteredValue }),
-    } as any;
+    expect(component.saveOptionForm.get('RDESaveLinkPtName').value).toBe(true);
+  });
 
-    component.handleUrlValidation();
+  it('should set form control value to false when unchecked', () => {
+    const event = {
+      currentTarget: {
+        checked: false,
+      },
+    };
+    component.checkbox(event);
 
-    // Expect InvalidUrl to remain false when URL is valid
-    expect(component.InvalidUrl).toBe(false);
+    expect(component.saveOptionForm.get('RDESaveLinkPtName').value).toBe(false);
+  });
+
+  it('should set urlDisabled to false if url tooltip overflows', () => {
+    // mock tooltip element width/scroll width
+    elementRef.nativeElement.querySelector = jasmine.createSpy().and.returnValue({
+      offsetWidth: 100,
+      scrollWidth: 80,
+    });
+
+    const result = component.disableTooltip('url', 'tooltip-1');
+
+    expect(component.urlTooltip).toBeFalse();
+  });
+
+  it('should set labelDisabled to false if label tooltip overflows', () => {
+    // mock tooltip element width/scroll width
+    elementRef.nativeElement.querySelector = jasmine.createSpy().and.returnValue({
+      offsetWidth: 120,
+      scrollWidth: 90,
+    });
+
+    const result = component.disableTooltip('label', 'tooltip-2');
+
+    expect(component.labelTooltip).toBeFalse();
   });
 });

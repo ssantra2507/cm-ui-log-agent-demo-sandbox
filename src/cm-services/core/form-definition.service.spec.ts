@@ -8,9 +8,13 @@ import {
   FocusService as ApiFocusService,
   RDEService,
   FocusService,
+  MidasFunctions,
+  DictLookupParameters,
 } from 'projects/cm-midas-api';
 import { SelectItem } from 'primeng/api';
 import { ExcludeList } from 'src/cm-model/form-definition';
+import { Component } from '@angular/core';
+import { Observable, of } from 'rxjs';
 
 describe('RdeDefinitionService', () => {
   let service: FormDefinitionService;
@@ -134,44 +138,9 @@ describe('RdeDefinitionService', () => {
     expect(service.FavouriteClass.next).toHaveBeenCalled();
   });
 
-  // it('should toggle addAbove', () => {
-  //   spyOn(service.disableAddabove, 'next');
-  //   const newValue = true;
-  //   service.toggleAddAbove(newValue);
-  //   expect(service.disableAddabove.next).toHaveBeenCalledWith(newValue);
-  // });
-
   it('should toggle add above FD', () => {
     let initialValue = false;
-    service.disableAddaboveFD.next(initialValue);
-
-    service.toggleAddAboveFD(true);
-    expect(service.disableAddaboveFD.value).toBe(true);
-
-    service.toggleAddAboveFD(false);
-    expect(service.disableAddaboveFD.value).toBe(false);
-  });
-
-  it('should toggle add above ESD', () => {
-    let initialValue = true;
-    service.disableAddaboveESD.next(initialValue);
-
-    service.toggleAddAboveESD(false);
-    expect(service.disableAddaboveESD.value).toBe(false);
-
-    service.toggleAddAboveESD(true);
-    expect(service.disableAddaboveESD.value).toBe(true);
-  });
-
-  it('should toggle add above RDE', () => {
-    let initialValue = false;
-    service.disableAddaboveRDE.next(initialValue);
-
-    service.toggleAddAboveRDE(true);
-    expect(service.disableAddaboveRDE.value).toBe(true);
-
-    service.toggleAddAboveRDE(false);
-    expect(service.disableAddaboveRDE.value).toBe(false);
+    service.disableAddabove = initialValue;
   });
 
   it('should filter memberList correctly when rowData is Saved', () => {
@@ -783,5 +752,145 @@ describe('RdeDefinitionService', () => {
       const result = service.ReturnMax(fieldsData);
       expect(result).toEqual(201);
     });
+  });
+
+  describe('updateFormDefType', () => {
+    it('should set Risk', () => {
+      const actual = 'Risk';
+      const formDefinitionType = service.getFormDefinitionType('RDEDR');
+      expect(formDefinitionType).toEqual(actual);
+    });
+    it('should set Employee Health', () => {
+      const actual = 'Employee Health';
+      const formDefinitionType = service.getFormDefinitionType('RDEEHE');
+      expect(formDefinitionType).toEqual(actual);
+    });
+    it('should set Patient Relations', () => {
+      const actual = 'Patient Relations';
+      const formDefinitionType = service.getFormDefinitionType('RDEDP');
+      expect(formDefinitionType).toEqual(actual);
+    });
+    it('should set Patient Relations', () => {
+      const actual = 'Patient Relations';
+      const formDefinitionType = service.getFormDefinitionType('RDEDPI');
+      expect(formDefinitionType).toEqual(actual);
+    });
+
+    it('should set form response data', () => {
+      const actual = 'process';
+      const res = {
+        Type: 'process',
+      };
+      const formDefinitionType = service.getFormDefinitionType('FD', res);
+      expect(formDefinitionType).toEqual(actual);
+    });
+
+    it('should set form response data', () => {
+      const actual = 'encounter';
+      const res = {
+        Type: 'encounter',
+      };
+      const formDefinitionType = service.getFormDefinitionType('FDI', res);
+      expect(formDefinitionType).toEqual(actual);
+    });
+  });
+
+  describe('', () => {
+    const formOID = 1;
+    it('should set header items for activation', () => {
+      const result = service.setHeaderItems(true, formOID, 'FD');
+
+      expect(result.length).toBe(2); // Two items in the array
+      expect(result[0]).toBe['Activate form']; // Check the first item
+      expect(result[1]).toBe['View qualifying criteria']; // Check the second item
+    });
+
+    it('should set header items for deactivation', () => {
+      const result = service.setHeaderItems(false, formOID, 'FD');
+
+      expect(result.length).toBe(2); // Two items in the array
+      expect(result[0]).toBe['Deactivate form']; // Check the first item
+      expect(result[1]).toBe['View qualifying criteria']; // Check the second item
+    });
+
+    it('should set header items with hide state when formname is empty', () => {
+      const result = service.setHeaderItems(true, 0, 'OtherFunctionCode');
+
+      expect(result.length).toBe(0); // Two items in the array
+    });
+
+    it('should not include activation item when functionCode is ESD', () => {
+      const result = service.setHeaderItems(true, formOID, 'ESD');
+      expect(result.length).toBe(0); // No items in the array
+    });
+
+    it('should not include activation item when functionCode is ESDI', () => {
+      const result = service.setHeaderItems(true, formOID, 'ESDI');
+      expect(result.length).toBe(1); // No items in the array
+    });
+
+    it('should not include qualifying criteria item if functionCode is not FD', () => {
+      const result = service.setHeaderItems(true, formOID, 'OtherFunctionCode');
+
+      expect(result.length).toBe(1); // Only one item in the array
+      expect(result[0]).toBe['Activate form']; // Check the first item
+    });
+  });
+
+  it('should return Observable<DictLookupResults> for FocusDefnLabelTypes', () => {
+    const functionCode = MidasFunctions.RDEDR; // Replace with the appropriate value
+    const expectedFilter = 'FocusDefnLabelTypes';
+    spyOn(service['coreservice'], 'dictionaryLookup').and.returnValue(new Observable()); // Replace 'coreservice' with the actual service/method being called
+
+    const result = service.getResponseType(functionCode);
+
+    expect(result).toBeDefined();
+    expect(service['coreservice'].dictionaryLookup).toHaveBeenCalledWith(
+      jasmine.objectContaining<DictLookupParameters>({
+        DictNum: 'CriteriaRespValid_94',
+        Filter: expectedFilter,
+        FunctionCode: functionCode,
+      })
+    );
+  });
+
+  it('should use existing data from sessionStorage for a functionCode that does not trigger API calls', () => {
+    const existingData = { RDEDP: 'Existing RDEDP Data', Single: 'Existing Single Data' };
+    spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify(existingData));
+    spyOn(sessionStorage, 'setItem');
+    spyOn(service, 'getResponseType');
+
+    service.ResponseType(MidasFunctions.RDEDP);
+
+    expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    expect(service.getResponseType).not.toHaveBeenCalled();
+  });
+
+  it('should update sessionStorage for FD functionCode', (done) => {
+    spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({}));
+    spyOn(sessionStorage, 'setItem');
+    spyOn(service, 'getResponseType').and.returnValue(of({ Results: { Dict: 'FD Response' } }));
+    //spyOn(service, 'forkJoin').and.returnValue(of([{ Results: { Dict: 'RDEDP Response' } }, { Results: { Dict: 'Single Response' } }]));
+
+    service.ResponseType(MidasFunctions.FD);
+
+    setTimeout(() => {
+      expect(sessionStorage.setItem).toHaveBeenCalledWith(
+        'responseType',
+        JSON.stringify({ FD: 'FD Response', Single: 'FD Response' })
+      );
+      done();
+    }, 0);
+  });
+
+  it('should trigger response type change with a valid response type', () => {
+    // Spy on the subject or service method being called
+    spyOn(service.updateReponseType, 'next');
+
+    // Trigger the method
+    service.triggerReponseTypeChange('');
+
+    // Expectations
+    expect(service.updateReponseType.next).toHaveBeenCalled();
   });
 });

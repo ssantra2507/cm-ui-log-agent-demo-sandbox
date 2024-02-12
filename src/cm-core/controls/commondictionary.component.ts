@@ -14,7 +14,7 @@ import { DictFilter, DictLookupParameters, DictLookupResults, DictTerm, MidasFun
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
-import { Dictionaries, DictionaryEnum } from '../classes/dictionaries';
+import { Dictionaries, DictionaryEnum, DictionaryConfigs } from '../classes/dictionaries';
 import { getStyledText, Utilities } from '../classes/utilities';
 
 export interface DictTermItem extends DictTerm {
@@ -202,7 +202,6 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
   /** filter attribute declaration */
   @HostBinding('attr.filter') private _filter: DictFilter = null;
-
   /** filter setter */
   @Input()
   public set filter(value: DictFilter) {
@@ -216,6 +215,8 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
   /** filterParameter attribute declaration */
   @HostBinding('attr.filterParameter') private _filterParameter: string = null;
+  /** Show deactivate attribute declaration */
+  @HostBinding('attr.showDeactivate') private _showDeactivate: boolean = false;
 
   /** filterParameter setter */
   @Input()
@@ -228,6 +229,16 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._filterParameter;
   }
 
+  /** show deactivate setter */
+  @Input()
+  public set showDeactivate(value: boolean) {
+    this._showDeactivate = value;
+  }
+
+  /** show deactivate getter */
+  public get showDeactivate(): boolean {
+    return this._showDeactivate;
+  }
   /** functionCode attribute declaration */
   @HostBinding('attr.functionCode') private _functionCode: MidasFunctions = null;
 
@@ -393,10 +404,15 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     const input = term ? { Input: '[' + term.trim() } : {};
     const filter = this.filter ? { Filter: this.filter, FilterParameter: this.filterParameter } : {};
     const functionCode = this.functionCode ? { FunctionCode: this.functionCode } : {};
-
     let searchColumn = { SearchColumn: searchBy };
-
-    return { ...input, ...filter, ...functionCode, ...searchColumn, MaxToReturn: 21 };
+    return {
+      ...input,
+      ...filter,
+      ...functionCode,
+      ...searchColumn,
+      MaxToReturn: DictionaryConfigs?.MaxToReturn,
+      ShowDeactivatedTerms: this.showDeactivate,
+    };
   }
 
   /** getDictionary calls the dictionary service and subscribes to the result from the service to populate the list

@@ -7,7 +7,7 @@ export const validFileType = [
     'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'audio/mp3',
+    'audio/mpeg',
     'audio/mp4',
     'audio/ogg',
     'audio/wav',
@@ -18,6 +18,7 @@ export const validFileType = [
     'image/tiff',
     'image/webp',
     'image/bmp',
+    'image/svg+xml',
     'text/csv',
     'text/plain',
     'video/mpeg',
@@ -53,3 +54,7 @@ export const supportedExtensions = [
   ]
 
 export const SupportedFilesMessage = `files are not supported.<br/>Please select a ${supportedExtensions.join(', ')} file.`
+
+export const ErrormessageText = 'Please select a .bmp, .csv, .doc, .docx, .gif, .jpg, .jpeg, .mp3, .mp4, .ogg, .ppt, .pptx, .pdf, .png, .rtf, .svg, .tiff, .txt, .wav, .webm, .webp, .xls, .xlsx file.';
+
+export const headerText = 'Invalid File .exe, .com, .dll, .msi';

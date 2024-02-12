@@ -2,36 +2,32 @@
   <!-- Spinner -->
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
+      <div>
         {{ Title }}
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal px-0"
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
         aria-label="Help"
         (click)="loadHelpDocument()"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        aria-label="Close"
-        (click)="cancel()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="cancel()"></sympl-icon>
     </div>
   </div>
 
   <div class="button-section text-end mt-1" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
-    <button type="submit" class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5" *ngIf="!ViewOnly" (click)="addFile()">
-      <i class="fas fa-plus"></i> &nbsp; Add
-    </button>
+    <sympl-tertiary-button
+      *ngIf="!ViewOnly"
+      icon="si-plus"
+      type="submit"
+      text="Add File"
+      class="m-1"
+      (click)="addFile()"
+    ></sympl-tertiary-button>
     <input
       #fileSelector
       id="SelectedFile"
@@ -47,7 +43,7 @@
 
   <div class="row mt-1 ms-2 pe-3 d-flex flex-grow-1 display-box" id="DisplayBox">
     <div class="col-6 left-column ms-0 me-0 ps-0 pe-0 h-100">
-      <div class="row font-weight-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1">Attached files</div>
+      <div class="row font-weight-bold separator-border ms-0 me-0 ps-1 pt-1 pb-1 attached-file">Attached files</div>
       <div class="row">
         <div class="col">
           <div
@@ -55,32 +51,36 @@
             class="row p-0 m-0 border-bottom pointer"
             id="UploadRow_{{ i }}"
           >
-            <div class="col-8 align-bottom ps-0 ms-1 pt-2 pe-0" (click)="selectRow(i)">
+            <div class="col-8 align-bottom ps-0 ms-1 pe-0" (click)="selectRow(i)">
               <div class="attached-file-name">{{ Files[i].Name }}</div>
             </div>
             <div class="col-1 pe-2">
-              <i
-                class="far fa-folder-open text-conduentblue clickable at-icon"
+              <sympl-icon
+                name="si-folder-open"
+                size="sm"
+                class="pt-1"
                 (click)="previewFile(i)"
                 tooltip="Open"
-              ></i>
+              ></sympl-icon>
             </div>
             <div class="col-1 pe-2">
-              <i
-                class="fas fa-download text-conduentblue clickable at-icon"
+              <sympl-icon
+                name="si-download"
+                size="sm"
+                class="pt-1"
                 (click)="downloadFile(i)"
                 tooltip="Download"
-              >
-              </i>
+              ></sympl-icon>
             </div>
-            <div *ngIf="!ViewOnly" class="col-1 pe-2">
-              <i
-                class="far fa-trash-alt text-conduentblue clickable at-icon"
+            <div *ngIf="!ViewOnly" class="col-1 pt-1">
+              <sympl-icon
+                name="si-trash-2"
+                size="sm"
+                class="at-icon"
                 (click)="deleteFile(i)"
                 tooltip="Delete"
                 [hidden]="!canDeleteFile(i)"
-              >
-              </i>
+              ></sympl-icon>
             </div>
           </div>
         </div>
@@ -106,38 +106,35 @@
     </div>
   </div>
   <div class="row">
-    <p class="my-1 ms-2">Accepted file formats: {{supportedExtensions.join(', ')}}</p>
+    <p class="my-1 ms-2 file-format">Accepted file formats: {{ supportedExtensions.join(', ') }}</p>
   </div>
 
   <div class="row mt-2 mb-2 btn-footer">
     <div class="col text-center">
-      <button
+      <sympl-primary-button
         *ngIf="!ViewOnly"
         type="submit"
-        class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
-        [disabled]="disableOK()"
+        text="OK"
+        class="m-2"
         (click)="save()"
-      >
-        &nbsp; &nbsp; OK &nbsp; &nbsp;
-      </button>
-      <button
+        [disabled]="disableOK()"
+      ></sympl-primary-button>
+      <sympl-secondary-button
         *ngIf="!ViewOnly"
-        type="button"
         id="btnCancel"
-        class="btn btn-light btn-rounded me-2 ms-2 ps-5 pe-5"
+        type="button"
+        text="Cancel"
+        class="m-2"
         (click)="cancel()"
-      >
-        Cancel
-      </button>
-      <button
+      ></sympl-secondary-button>
+      <sympl-primary-button
         *ngIf="ViewOnly"
-        type="button"
         id="btnCancel"
-        class="btn btn-primary btn-rounded me-2 ms-2 ps-5 pe-5"
+        type="button"
+        text="Close"
+        class="m-2"
         (click)="cancel()"
-      >
-        Close
-      </button>
+      ></sympl-primary-button>
     </div>
   </div>
 </div>

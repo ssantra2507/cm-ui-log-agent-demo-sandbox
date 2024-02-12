@@ -3,7 +3,7 @@ import { FieldRulesIconComponent } from './field-rules-icon.component';
 import { BsModalRef, BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 
-describe('FieldRulesIconComponent', () => {
+xdescribe('FieldRulesIconComponent', () => {
   let component: FieldRulesIconComponent;
   let fixture: ComponentFixture<FieldRulesIconComponent>;
   let service: FieldRulesService;

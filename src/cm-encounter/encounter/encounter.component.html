@@ -1,8 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
-<div
-  class="d-flex flex-column"
-  [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
->
+<div class="d-flex flex-column">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
@@ -10,22 +7,11 @@
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section">
             <cm-field-rules-icon></cm-field-rules-icon>
-            <span class="anchor">
-              <button
-                class="btn btn-primary btn-circle btn-circle-xs m-1"
-                (click)="AttachFiles()"
-                tooltip="Attachments"
-                type="button"
-              >
-                <i class="fa fa-paperclip"></i>
-              </button>
-              <span class="counter" [hidden]="CountFiles() === 0">{{ CountFiles() >= 10 ? '9+' : CountFiles() }} </span>
-            </span>
-            <!-- <button class="btn btn-primary m-1 btn-rounded-submenu" [hidden]="functionCode=='RI'">Copy to QM</button> -->
-            <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Print"><i class="fa fa-print"></i></button> -->
-            <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-              <i class="fa fa-question"></i>
-            </button>
+            <sympl-tools-menu
+              [items]="symplMenuItems"
+              class="float-end"
+              (selected)="onToolsMenuClick($event.detail)"
+            ></sympl-tools-menu>
           </div>
         </div>
       </div>
@@ -34,8 +20,8 @@
     <div #mainform class="container-fluid no-padding alloybody form-background ipad-container-padding">
       <div class="row">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-          <div class="fs-xl fw-bold form-header">Encounter</div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
+          <div class="form-header page-title">Encounter</div>
           <tabset type="pills" justified="true" #formTabs>
             <tab
               id="GeneralTab"
@@ -205,8 +191,9 @@
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
               [customClass]="
-                (isTabValid('UserFields') ? 'midastab' : 'midastab-invalid') +
-                (EncounterTypeCached === null ? ' hide' : '')
+                ((isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async)
+                  ? 'midastab'
+                  : 'midastab-invalid') + (EncounterTypeCached === null ? ' hide' : '')
               "
             >
               <div
@@ -239,31 +226,28 @@
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
           <div class="button-section float-end lower-btn-section">
-            <button
+            <sympl-primary-button
               type="button"
-              class="btn btn-primary lower-btn btn-rounded"
+              text="Save"
+              class="text-nowrap button-pad float-end"
               [hidden]="isInquiryMode"
               (click)="saveForm()"
               [disabled]="this.EncounterTypeCached === null || saveClicked"
-            >
-              Save
-            </button>
-            <button
+            ></sympl-primary-button>
+            <sympl-secondary-button
               type="button"
-              class="btn btn-light lower-btn btn-rounded"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
               [hidden]="isInquiryMode"
               (click)="cancelForm(theForm, encounter, accessLog)"
-            >
-              Cancel
-            </button>
-            <button
+            ></sympl-secondary-button>
+            <sympl-secondary-button
               type="button"
-              class="btn btn-primary lower-btn btn-rounded"
+              text="Close"
+              class="text-nowrap button-pad float-end"
               [hidden]="!isInquiryMode"
               (click)="cancelForm(theForm, encounter, accessLog)"
-            >
-              Close
-            </button>
+            ></sympl-secondary-button>
           </div>
         </div>
       </div>

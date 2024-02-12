@@ -1,51 +1,26 @@
 @import 'src/cm-app/variables.scss';
 
 .focus-restriction-dialog {
-  max-width: 38.188rem !important;
-  height: 38.25rem !important;
-  .modal-title {
-    font-weight: 700 !important;
-  }
-  .charcoal-text-color {
-    color: var(--alloy-comp-color-table-strong) !important;
-  }
-  .border-right-color-col {
-    border-right: solid 0.1875rem $whiteback !important;
-  }
+  max-width: 39rem !important;
+  height: 42rem !important;
   .modal-content {
     padding: 1rem;
     resize: none;
     border-radius: 0.625rem 0.625rem 0.625rem 0.625rem !important;
   }
-  .focus-restriction-modal-header {
-    border-bottom: 1px solid $table-row-border-color !important;
-  }
   .focus-restriction-modal-close {
     padding-left: 0rem;
     padding-right: 0.4375rem;
   }
-  .si-x {
-    font-size: 1.5rem !important;
-  }
-  .si-help-circle,
-  .si-help-circle::before {
-    height: 1.25rem !important;
-    width: 1.25rem !important;
-  }
   .modal-close-button {
+    padding-left: 0.8rem !important;
     .si-x,
     .si-x::before {
       width: 1.25rem;
       height: 1.25rem;
     }
   }
-  // Tired to use gutter in html part but row css gets overwrited . So p-0 was not reflected there.
-  .padding-left-zero {
-    padding-left: 0rem !important;
-  }
-  .padding-right-zero {
-    padding-right: 0rem !important;
-  }
+
   .focus-restriction-modal-footer {
     border-top: 1px solid $table-row-border-color !important;
   }
@@ -73,10 +48,33 @@
     }
   }
   .p-datatable-table {
-    table-layout: fixed;
+    display: contents !important;
   }
+  .p-datatable-table .p-datatable-tbody > tr,
+  .p-datatable .p-datatable-table .p-datatable-thead > tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .no-records,
+  .no-record-row {
+    display: revert !important;
+    .p-datatable-tbody > tr,
+    .p-datatable-thead > tr {
+      display: revert !important;
+    }
+  }
+  .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
+    width: 7.2rem !important;
+  }
+
+  .p-datatable-table .p-datatable-tbody > tr > td:nth-child(2) {
+    width: 25rem !important;
+  }
+
   .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(1) {
-    width: 6rem !important;
+    width: 7.2rem !important;
   }
   .p-datatable .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
     word-break: break-all !important;
@@ -85,69 +83,50 @@
     width: 25rem !important;
   }
   #modal-table .p-datatable-thead > tr > th {
-    color: $table-header-color;
     height: 1.875rem;
-    background: $table-header-bg-color !important;
     padding: 0.375rem 0.375rem;
   }
-  #modal-table .p-datatable .p-datatable-tbody .p-highlight {
-    background-color: $table-hover-color !important;
+  .desktop-width {
+    width: 4.1rem !important;
+  }
+  .ipad-width {
+    width: 4.6rem !important;
+  }
+  .edit-btn {
+    position: relative;
+    right: 0.31rem;
   }
   #modal-table .p-datatable .p-datatable-tbody > tr {
-    border-bottom: 1px solid $table-row-border-color !important;
-    border-left: 1px solid $table-row-border-color !important;
-    border-right: 1px solid $table-row-border-color !important;
-    border-radius: 0.125rem;
-    color: $table-content-color;
     max-height: 4.125rem;
 
     td {
-      padding: 12px 8px 8px 8px !important;
-      color: var(--alloy-comp-color-table-text-default) !important;
-      // In bootstrap by default it was 12px want to overwrite to 14px .
-      font-size: 0.875rem !important;
+      padding: 0.75rem 0.5rem 0.5rem !important;
     }
     td > div {
-      word-wrap: break-word;
-      color: var(--alloy-comp-color-table-text-default) !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .no-record {
       text-align: center;
-      color: var(--alloy-comp-color-table-text-default) !important;
+    }
+    td:nth-child(3) {
+      padding: 0.75rem 0.5rem 0.5rem !important;
+      width: 4rem !important;
     }
     .row-Edit {
       position: relative;
-      // by default it was 12px want to overwrite to 14px .
-      font-size: 0.75rem;
-      font-weight: 400;
-      color: var(--alloy-comp-color-table-text-default) !important;
     }
   }
 
-  #modal-table .p-datatable .p-datatable-tbody > tr:hover {
-    background: $table-hover-color !important;
-  }
-  .dictionary-button > button:hover {
-    text-decoration: none;
-  }
-  .dictionary-button > button:focus {
-    border: none;
-    border-style: none;
-  }
   .select-height {
-    height: 2rem;
+    height: 2.03rem;
     padding-top: 0rem !important;
   }
 
   .Search {
     .p-dropdown-empty-message {
-      font-size: 0.875rem;
-      line-height: 1.5625rem;
       padding: 0.375rem;
-    }
-    .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
-    .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
-      background-color: $alloyMenuhoverColor !important;
     }
     .p-dropdown-clear-icon {
       right: 15%;
@@ -159,6 +138,49 @@
       width: 100% !important;
       height: 2.125rem !important;
       padding-top: 0.5rem;
+    }
+  }
+
+  .focus {
+    .p-dropdown {
+      width: 15rem !important;
+      height: 2rem;
+      border-radius: 0.375rem !important;
+    }
+  }
+
+  .focus-restr-drop-down {
+    width: 100%;
+
+    .ng-select-container {
+      height: 2rem !important;
+    }
+    .ng-arrow-wrapper > .ng-arrow {
+      border-width: 0;
+    }
+    .ng-arrow-wrapper {
+      background-image: URL('assets/down-arrows.png');
+      background-repeat: no-repeat;
+      background-size: 1.125rem 1.125rem;
+      top: 0rem;
+    }
+    .ng-select-container {
+      min-height: 33px;
+      border-radius: 6px;
+    }
+  }
+
+  .field-restrction-table {
+    border-radius: 0.125rem;
+    top: 1.05rem !important;
+    .tooltip-inner {
+      background-color: $tooltip-background-color !important;
+      border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+      border-radius: 0.125rem;
+      color: var(--alloy-alias-color-text-default);
+    }
+    .tooltip-arrow {
+      display: none !important;
     }
   }
 }

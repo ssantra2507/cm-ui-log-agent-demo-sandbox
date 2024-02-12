@@ -1,14 +1,4 @@
 @import 'src/cm-app/variables.scss';
-.referral-header {
-  background: rgba(#0047ba, 0.1);
-  // border: 1px solid white;
-  //width: 50%;
-  // padding-left: 10px;
-  // padding-right: 10px;
-  padding-top: 3px;
-  padding-bottom: 3px;
-  font-weight: 600;
-}
 
 .dependent-grid-label {
   top: -5px;
@@ -47,12 +37,16 @@
   width: 0px;
 }
 
+.radio-input-physician {
+  height: 0px !important;
+}
+
 .radio-input-physician + div {
   cursor: pointer;
 }
 
 .radio-input-physician ~ div:after {
-  color: dimgray;
+  color: var(--alloy-alias-color-graphic-primary);
   font-family: 'Font Awesome 5 Free';
   font-weight: 400;
   content: '\f007';
@@ -61,7 +55,7 @@
 }
 
 .radio-input-physician:checked ~ div:after {
-  color: $conduentblue;
+  color: var(--alloy-alias-color-graphic-primary);
   font-family: 'Font Awesome 5 Free';
   font-weight: 900;
   content: '\f007';
@@ -69,19 +63,18 @@
   cursor: pointer;
 }
 
-/* When the radio button is checked, change label to be bold 'conduentblue' */
 .radio-input-physician input:checked ~ .radiobuttonlabel {
-  color: $conduentblue;
+  color: var(--alloy-alias-color-graphic-primary);
   font-weight: 900;
 }
 
 .radio-input-physician:focus ~ div:after {
-  color: $conduentblue;
+  color: var(--alloy-alias-color-graphic-primary);
   cursor: pointer;
 }
 
 .physician-disabled ~ div:after {
-  color: #dadddc;
+  color: var(--alloy-alias-color-graphic-midtone);
   font-family: 'Font Awesome 5 Free';
   font-weight: 900;
   content: '\f007';

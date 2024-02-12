@@ -9,7 +9,7 @@ import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedata
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { UserFieldsDefinitionComponent } from 'src/cm-core/modal/user-fields-definition/user-fields-definition.component';
-import { FunctionListItem } from 'projects/cm-midas-api';
+import { FunctionListItem, MidasFunctions } from 'projects/cm-midas-api';
 import { RdeParameterLookupComponent } from 'src/cm-core/modal/rde-parameter-lookup/rde-parameter-lookup.component';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
@@ -27,14 +27,10 @@ export class MenuService {
   private cmFunctions: CareManagementFunctions;
   /** Stored Header Menu Bar Items List */
   private storedHeaderMenuItems: MenuItem[];
-  /** JSON Array for loading the Entry menu and rendering through user security */
-  private entryArray: CMFunction[] = [];
-  /** JSON Array for loading the Lookup menu and rendering through user security */
-  private lookupArray: CMFunction[] = [];
-  /** JSON Array for loading the Form Designer menu and rendering through user security */
-  private formDesignerRDESubMenuArray: CMFunction[] = [];
   /** JSON Array for loading the Mega Menu and rendering through user security */
   private megaMenuArray: CMFunction[] = [];
+  /** JSON Array for loading the Mega Menu (System Management) and rendering through user security */
+  private megaMenuSMArray: CMFunction[] = [];
 
   private bsModalRef: BsModalRef;
 
@@ -69,7 +65,11 @@ export class MenuService {
     ];
 
     // Add MenuItems as needed for MegaMenu structure
+    if (this.megaMenuArray.length === 0) {
+      megaMenuItems = [];
+    }
     if (this.megaMenuArray.length > 0) {
+      let mnuArray = new Array<CMFunction>();
       // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
       for (const [index, cmFunction] of this.megaMenuArray.entries()) {
         const columns = new Array<MenuItem>();
@@ -77,9 +77,50 @@ export class MenuService {
         const i = { items: [] } as MenuItem;
         // Create Header Row
         i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
-        // Loop cmFunction SubMenus to set remaining row items
+        // Loop cmFunction SubMenus to set remaining row items and
+        // check if user has both Entry and Inquiry access then add Entry Level Submenu as Inquiry is not needed Ref:US#627831
         for (const sub of cmFunction.SubMenus) {
-          i.items.push(this.buildMenuItem(sub, false));
+          const editItem = this.cmFunctions?.editFunctions.find((func) => func === sub?.FunctionCode);
+          if (editItem) {
+            mnuArray.push(sub);
+            i.items.push(this.buildMenuItem(sub, true));
+          } else {
+            // If not Entry/Edit function, then check if Inquiry function
+            const viewItem = this.cmFunctions?.viewFunctions.find((viewFunc) => viewFunc === sub?.FunctionCode);
+            if (viewItem) {
+              if (cmFunction?.DisplayName === 'Focus Study') {
+                // Need to process the Focus Study Functions separately:Both FEE, FPE entries have FCI as Inquiry Mode
+                if (viewItem === MidasFunctions.FCI) {
+                  const focusEntry = this.cmFunctions.getEditFromView(viewItem);
+                  if (focusEntry !== undefined && focusEntry === 'FEE,FPE' && focusEntry?.split(',')?.length > 1) {
+                    // this is Focus Patient Entry permission
+                    // Check if a corresponding Focus Entry Item already Exists in mnuArray, so no need to add Inquiry
+                    const viewEntry = mnuArray.find(
+                      (itm) => itm.FunctionCode === focusEntry?.split(',')[0]?.toString()
+                    );
+                    if (!viewEntry || viewEntry === undefined) {
+                      i.items.push(this.buildMenuItem(sub, true));
+                    }
+                  }
+                } else if (viewItem === MidasFunctions.FPRI) {
+                  const focusEntry = this.cmFunctions.getEditFromView(viewItem);
+                  if (focusEntry && focusEntry !== undefined) {
+                    const procEntry = mnuArray.find((item) => item.DisplayName === sub.DisplayName);
+                    if (!procEntry || procEntry === undefined) {
+                      i.items.push(this.buildMenuItem(sub, true));
+                    }
+                  }
+                }
+              } else {
+                // check if the Display Names match for both the Entries.
+                const viewEntry = mnuArray.find((itm) => itm.DisplayName === sub.DisplayName);
+                if (!viewEntry || viewEntry === undefined) {
+                  // entry item exist
+                  i.items.push(this.buildMenuItem(sub, true));
+                }
+              }
+            }
+          }
         }
         // Push Items into MenuItem[] rows array
         rows.push(i);
@@ -106,81 +147,56 @@ export class MenuService {
     return megaMenuItems;
   }
 
-  /** getMenuItems is the main point of entry for MenuBar Module
-   * @param isHeader - boolean - To determine if this is the header - Affects what event to trigger
-   * @returns MenuItem[] - An array of menu items
+  /** getMegaMenuSMItems is the main point of entry for Mega Menu (System Management) Module
+   * @returns MegaMenuItem[] - An array of menu items within MegaMenuItem wrapper
    */
-  public getMenuItems(isIPadScreen: boolean = false): MenuItem[] {
-    // Initialize menu items if not already done so
-    //  This may no longer be needed since called within header component ngOnInit()
-    if (this.storedHeaderMenuItems === undefined || this.storedHeaderMenuItems === null) {
-      this.securityFilterMenus();
+  public getMegaMenuSMItems(): MegaMenuItem[] {
+    // Initialize MegaMenu Header
+    let megaMenuItems = [] as MegaMenuItem[];
+    megaMenuItems = [
+      {
+        label: 'System Management',
+        styleClass: 'p-menuitem-showdrop text-center',
+        items: [],
+      },
+    ];
+    if (this.megaMenuSMArray.length === 0) {
+      megaMenuItems = [];
     }
-    // Store menu items to memory
-    let menuItems = this.storedHeaderMenuItems;
-    // If Menu has not been loaded prior, build out MenuBar module for use in HTML
-    if (!menuItems) {
-      menuItems = [] as MenuItem[];
-      if (this.entryArray.length > 0) {
-        menuItems.push({
-          label: 'Entry',
-          icon: isIPadScreen ? 'fa fa-plus' : '',
-          styleClass: 'p-menuitem-showdrop text-center',
-          items: this.entryArray.map((item) => {
-            return this.buildMenuItem(item, false, isIPadScreen);
-          }),
-        });
-      }
-      if (this.lookupArray.length > 0) {
-        menuItems.push({
-          label: 'Lookup',
-          icon: isIPadScreen ? 'fa fa-search' : '',
-          styleClass: 'p-menuitem-showdrop text-center',
-          items: this.lookupArray.map((item) => {
-            return this.buildMenuItem(item, false, isIPadScreen);
-          }),
-        });
-      }
 
-      if (this.formDesignerRDESubMenuArray.length > 0) {
-        menuItems.push({
-          label: 'Form Designer',
-          icon: isIPadScreen ? 'fa fa-file-invoice' : '',
-          styleClass: 'p-menuitem-showdrop text-center align-sub-menu-left',
-          items: this.formDesignerRDESubMenuArray.map((item) => {
-            return this.buildMenuItem(item, true, isIPadScreen);
-          }),
-        });
+    // Add MenuItems as needed for MegaMenu structure
+    if (this.megaMenuSMArray.length > 0) {
+      // Loop megaMenuArray groups as set within CMFunctions Navigation Menu
+      for (const cmFunction of this.megaMenuSMArray) {
+        const columns = new Array<MenuItem>();
+        const rows = new Array<MenuItem>();
+        const i = { items: [] } as MenuItem;
+        // Create Header Row
+        i.items.push({ label: cmFunction.DisplayName, icon: cmFunction.icon });
+        // Loop cmFunction SubMenus to set remaining row items
+        for (const sub of cmFunction.SubMenus) {
+          i.items.push(this.buildMenuItem(sub, false));
+        }
+        // Push Items into MenuItem[] rows array
+        rows.push(i);
+        // Push MenuItem[] rows array into MenuItem[] columns array
+        columns.push(rows[0]);
+        // Push MenuItem[] columns array into MegaMenuItem[] array
+        megaMenuItems[0].items.push(columns);
       }
     }
-    this.storedHeaderMenuItems = menuItems;
-    return menuItems;
+    return megaMenuItems;
   }
 
-  /** securityFilterMenus - Runs full access menus up against user security to determine which functions should appear.
-   * @param isHeader - boolean - Defaults to false - To determine if this is the header - Affects what event to trigger
-   */
+  /** securityFilterMenus - Filters full access menus based on user security to determine which functions should appear. */
   public securityFilterMenus(): void {
-    this.loadMenuArrays();
+    // MegaMenu Array - Functions
+    this.megaMenuArray = this.cmFunctions.getMegaMenuNavigationMenu();
+    // MegaMenu Array - System Management
+    this.megaMenuSMArray = this.cmFunctions.getMegaMenuSMNavigationMenu();
     // Once they're loaded, apply user specific security
     this.traverseCMFunctionForAccess(this.megaMenuArray);
-    this.traverseCMFunctionForAccess(this.entryArray);
-    this.traverseCMFunctionForAccess(this.lookupArray);
-    this.traverseCMFunctionForAccess(this.formDesignerRDESubMenuArray);
-  }
-
-  /** loadMenuArrays fills array variables with menus for full access. To be rendered through security
-   * @param isHeader - boolean - Defaults to false - To determine if this is the header - Affects what event to trigger
-   */
-  private loadMenuArrays(): void {
-    // MegaMenu
-    this.megaMenuArray = this.cmFunctions.getMegaMenuNavigationMenu();
-    // EntryArray
-    this.entryArray = this.cmFunctions.getEntryNavigationMenu();
-    // LookupArray
-    this.lookupArray = this.cmFunctions.getLookupNavigationMenu();
-    // RDE form designer
-    this.formDesignerRDESubMenuArray = this.cmFunctions.getFormDesignerNavigationSubMenu();
+    this.traverseCMFunctionForAccess(this.megaMenuSMArray);
   }
 
   /** traverseCMFunctionForAccess goes through the CMFunction array and checks the user account for access and removes menu items that are not allowed
@@ -188,30 +204,23 @@ export class MenuService {
    */
   private traverseCMFunctionForAccess(jsonArray: CMFunction[]): void {
     for (let i = 0; i < jsonArray.length; i++) {
-      // Worklist authorization is not important here.
+      // If sub-menu exists, first traverse/filter sub-menu
+      //  Note: As of mega menu adoption, all functions will launch from sub-menus
+      if (jsonArray[i].SubMenus) {
+        this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
+        // If after traversing sub-menu the sub-menu is empty, remove parent
+        if (jsonArray[i].SubMenus.length === 0) {
+          delete jsonArray[i].SubMenus;
+        }
+      }
+      // If user does not have access to function...
       if (
         !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(jsonArray[i].FunctionCode, true, false, false)
       ) {
-        // If a sub array has any data, do not remove the parent
-        if (jsonArray[i].SubMenus) {
-          this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
-          if (jsonArray[i].SubMenus.length === 0) {
-            delete jsonArray[i].SubMenus;
-          }
-        }
+        // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
         if (!jsonArray[i].SubMenus) {
-          // The user doesn't have access to the function code or any child function codes.
-          // Remove this entry from the array, subtract 1 from i to avoid skipping an entry
           jsonArray.splice(i, 1);
           i--;
-        }
-      } else {
-        // If a user has access to a function code, check and see if that code has sub menus a process them as well.
-        if (jsonArray[i].SubMenus) {
-          this.traverseCMFunctionForAccess(jsonArray[i].SubMenus);
-          if (jsonArray[i].SubMenus.length === 0) {
-            delete jsonArray[i].SubMenus;
-          }
         }
       }
     }
@@ -336,13 +345,7 @@ export class MenuService {
     this.modalService.show(FocuslookupComponent, modalOptions);
   }
 
-  public openRemoteDataEntryLookup(cmFunction: CMFunction, event): void {
-    if (event?.originalEvent) {
-      event.originalEvent.preventDefault();
-    } else {
-      event.preventDefault();
-    }
-
+  public openRemoteDataEntryLookup(cmFunction: CMFunction): void {
     const modalOptions = Utilities.getModalOptions<RemoteDataentryLookupComponent>(
       {
         cmFunction,
@@ -370,8 +373,7 @@ export class MenuService {
   /** clearMenuItems is called during application logout to reset all menus for access reasons. */
   private clearMenuItems(): void {
     this.megaMenuArray = null;
-    this.entryArray = null;
-    this.lookupArray = null;
+    this.megaMenuSMArray = null;
     this.storedHeaderMenuItems = null;
   }
 

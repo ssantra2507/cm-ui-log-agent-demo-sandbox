@@ -2,7 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
-import { DictTerm } from 'projects/cm-midas-api';
+import { CoreService, DictTerm } from 'projects/cm-midas-api';
 import { PatientService, RiskEventService } from 'src/cm-services/public-api';
 import { tap } from 'rxjs/operators';
 import { RiskEvent } from 'src/cm-model/risk-event';
@@ -27,7 +27,7 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
   riskParameterTemplate = { Parameter: [''], ParameterName: '' };
   /** riskEventTypeClass is the Event Type Class OID used for filtering Event Parameters, if applicable */
   riskEventTypeClass: string = '';
-
+  filter: string = '';
   /** Flag to check if the CopytoQM Button clicked.  */
   @Input() btnCopytoQMClicked: boolean = false;
   /** Used to check event details loaded or not. */
@@ -38,6 +38,7 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
     private riskEventService: RiskEventService,
     private patientservice: PatientService,
     protected modalService: BsModalService,
+    public coreService: CoreService,
     protected uiControlComponentService: UIControlComponentService
   ) {
     super(modalService, uiControlComponentService);
@@ -108,7 +109,8 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
    */
   onEventTypeChange(eventType: DictTerm) {
     //Update this.riskEventTypeClass once Server Method API is available
-    this.riskEventService.getRiskMgmtIncTypeClass(eventType.OID).subscribe((response) => {
+    this.coreService.riskMgmtIncTypeClass(eventType?.OID).subscribe((response) => {
+      this.filter = response !== '' ? 'RiskMgmtIncParams' : null;
       this.riskEventTypeClass = response;
     });
   }

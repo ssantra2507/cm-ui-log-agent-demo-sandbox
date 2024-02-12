@@ -6,9 +6,9 @@ import {
   EventEmitter,
   forwardRef,
   HostBinding,
-  HostListener,
   Input,
   NgZone,
+  OnChanges,
   OnInit,
   Output,
   QueryList,
@@ -42,7 +42,7 @@ import { UIControlComponent } from '../uicontrol.component';
 })
 
 /** TextComponent is a common component which allows for reuse of common styling in the CM application */
-export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit {
+export class CommentComponent extends UIControlComponent<string> implements OnInit, AfterViewInit, OnChanges {
   /** validated event emitter. */
   @Output() public validated: EventEmitter<boolean> = new EventEmitter();
 
@@ -71,6 +71,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
 
   /** Array of original comment texts */
   public comments: Array<string>;
+
+  commentStyles: string = '';
 
   /** Below 4 variables are used for Qualifying Criteria */
   /** spellCheckerInit - boolean to determine whether or not to run spellchecker */
@@ -108,6 +110,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public get fullheight(): boolean {
     return this._fullHeight;
   }
+
+  @Input() showCounter: boolean = true;
 
   /**  Override indicates whether the end-user may modify older comments  */
   @HostBinding('attr.override') private _override: boolean = null;
@@ -250,7 +254,11 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     super();
   }
 
-  ngOnInit(): void {
+  ngOnChanges() {
+    this.commentStyles = this.getCommentStyle();
+  }
+
+  ngOnInit() {
     //Bug -381094 changes to identify the associated formcontrol with textarea and updated the value on spell correction
     //subscribe to commentTextArea subject which pass the textarea
     this.subSink.sink = this.commonProperties.commentTextArea
@@ -258,7 +266,14 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       .subscribe((tb) => {
         this.updateModelOnSpellCorrection(tb);
       });
-    this.rulesService.formsaveclickedStatus.subscribe((data) => (this.clikedsaveForm = data));
+    this.subSink.sink = this.rulesService.formsaveclickedStatus.subscribe((data) => {
+      this.clikedsaveForm = data;
+    });
+    this.subSink.sink = this.commentForm.get('NewComment')?.statusChanges?.subscribe(() => {
+      this.commentStyles = this.getCommentStyle();
+      this.applyFocusShadow(this.isFocused);
+      this.commentStyles = this.getCommentStyle();
+    });
   }
 
   @Input()
@@ -300,6 +315,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public onFocus(event): void {
     this.onfocus.emit(event);
     this.isFocused = true;
+    this.applyFocusShadow(true);
+    this.commentStyles = this.getCommentStyle();
   }
 
   /** onBlur - event emitter for onBlur event
@@ -308,6 +325,8 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
   public onBlur(event): void {
     this.onblur.emit(event);
     this.isFocused = false;
+    this.applyFocusShadow(false);
+    this.commentStyles = this.getCommentStyle();
   }
 
   /** createArray - Create local array of comments from input string
@@ -583,6 +602,7 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     if (index === -1) {
       currentLength = this.commentForm.get('NewComment')?.value?.length;
       this.textOverflow = currentLength > startAmount;
+      this.counter = `${currentLength}/${startAmount} characters`;
     }
     return startAmount;
   }
@@ -639,6 +659,10 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
     }, 10);
   }
 
+  public onInput() {
+    this.commonProperties?.inlineError?.next(this.commentForm?.get('NewComment')?.status === 'INVALID' ? true : false);
+  }
+
   /**
    * Bug 353606: Patient relations/Risk event : Twisty Icon is retained value while user has removed value.
    * Using change event we can resolve this
@@ -661,41 +685,30 @@ export class CommentComponent extends UIControlComponent<string> implements OnIn
       ref?.controls[index]?.get('CommentText')?.value !== '' &&
       ref?.controls[index]?.get('CommentText')?.value?.length >= startAmount
     ) {
+      this.textOverflow = false;
+      ref?.controls[index].setErrors({ maxLength: null });
       const newComment = ref?.controls[index]?.get('CommentText')?.value?.substring(0, startAmount);
       ref?.controls[index]?.get('CommentText')?.setValue(newComment);
     }
-  }
-
-  /** To count the char length and validate it */
-
-  public onCharChange($event): boolean {
-    // Trigger change detection manually, ipad textarea cutting the text is not reducing count
     this.cdRef.detectChanges();
-    this.charachtersCount = $event?.target?.value?.length;
-
-    if (this.charachtersCount - 1 >= this.maxlen) {
-      this.counter = `${this.maxlen}/${this.maxlen} characters`;
-      this.retrunVal = false;
-    } else {
-      this.counter = `${this.charachtersCount}/${this.maxlen} characters`;
-      this.retrunVal = true;
-    }
-    this.inputChange.emit(this.counter);
-    this.touchChange.emit(this.counter);
-    return this.retrunVal;
   }
 
-  /** cut method to change the char count in ipad */
-  @HostListener('window:input', ['$event.target'])
-  public cutCharChange($event) {
-    const textArea = $event?.target?.value;
-    const selectedText = textArea?.value?.substring(textArea?.selectionStart, textArea?.selectionEnd);
+  getCommentStyle() {
+    let someClass: string = this.commentsCSS || 'textarea-default';
+    if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').valid) {
+      someClass = someClass?.split('form-icon-field-invalid').join('');
+    } else if (this.commentForm.get('NewComment')?.value && this.commentForm.get('NewComment').invalid) {
+      someClass += ' form-icon-field-invalid';
+    }
+    return someClass;
+  }
 
-    // Use Clipboard API to write data to clipboard
-    navigator?.clipboard?.writeText(selectedText)?.then(() => {
-      // Remove the selected text from the textarea
-      textArea?.setRangeText('', textArea?.selectionStart, textArea?.selectionEnd, 'end');
-    });
-    this.cutChange.emit(this.counter);
+  applyFocusShadow(focused: boolean) {
+    let fieldInvalid = this.commentStyles?.includes('form-icon-field-invalid');
+    this.commentsCSS = this.commentsCSS?.split(' invalid-focus-shadow').join('');
+    this.commentsCSS = this.commentsCSS?.split(' focus-shadow').join('');
+    if (focused) {
+      this.commentsCSS += fieldInvalid ? ' invalid-focus-shadow' : ' focus-shadow';
+    }
   }
 }

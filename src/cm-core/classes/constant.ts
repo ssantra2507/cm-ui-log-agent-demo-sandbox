@@ -117,8 +117,23 @@ export class constantSubTabs {
   static image = 'IMAGE';
   static label = 'LABEL';
   static set = 'SET';
+  static tab = 'TAB';
 }
 
+export class quickMenu {
+  static qcDisplay = 'Qualifying criteria for ';
+}
+
+export class deleteFMsg {
+  static messageDel = ' Delete ';
+  static messageDelEnd = '?';
+  static messageNotDel = ' not deleted.';
+  static caseStMsg = ' Data from ';
+  static caseMidMsg = ' associated with ';
+  static caseEMsg = ' will be deleted. Continue?';
+  static indStartMsg = 'You must delete the indicator definitions ';
+  static indEndMsg = ' before you can delete ';
+}
 export class warningMessages {
   static warningStart = 'Field name ';
   static responseTypeChangeWarning =
@@ -126,7 +141,9 @@ export class warningMessages {
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
-  static computaionChangeWarning = ' entry for a new Focus Definition save the Focus Definition first';
+  static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
+  static nonDraftModeWarning = 'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
+  static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1:
@@ -140,4 +157,17 @@ export const fieldsTabComponentText = {
 export const placeHolderText = {
   quality: 'Add the qualifying criteria for your focus study',
   description: 'Use this form for reporting of all patient and non-patient fall events.',
+};
+
+export const defTypeArray = {
+  RDEDR: 'Risk Remote Data Entry Definition',
+  RDEDRI: 'Risk Remote Data Entry Definition',
+  RDEEHE: 'Employee Health Remote Data Entry Definition',
+  RDEEHEI: 'Employee Health Remote Data Entry Definition',
+  RDEDP: 'Pat Rel Remote Data Entry Definition',
+  RDEDPI: 'Pat Rel Remote Data Entry Definition',
+  ESD: 'User Fields Definition',
+  ESDI: 'User Fields Definition',
+  FD: 'Focus Definition',
+  FDI: 'Focus Definition',
 };

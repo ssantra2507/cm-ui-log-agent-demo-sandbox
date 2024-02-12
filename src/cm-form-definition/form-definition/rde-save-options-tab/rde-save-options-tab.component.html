@@ -6,49 +6,57 @@
   spellcheck="false"
   class="bg-alloy"
 >
-  <div class="col-lg-12 col-md-12 d-flex flex-column">
-    <div class="pt-2 Subheading pb-1 p-3">Save message text</div>
+  <div class="col-lg-12 col-md-12 d-flex flex-column" [ngClass]="{ 'pe-lg-2': isIOSDevice() }">
+    <div class="pt-2 ControlLabel pb-1 p-3">Save message text</div>
     <div class="pe-2 pe-xl-2 pe-md-3 pe-sm-3 pl-md-3 pl-3 pb-3 pb-md-3">
-      <cm-app-textarea-character-count
-        formControlName="textareaChar"
-        (updateCharCount)="updateCharCount($event)"
+      <cm-comment
+        formControlName="RDESaveText"
         (changed)="checkSpelling()"
         class="bg-white form-area br-1 px-0 p-relative col-lg-6"
         id="cm_rdeSaveOption"
-      ></cm-app-textarea-character-count>
-
-      <div class="row ps-0 counter-qualifying">
-        <div class="col-lg-13 col-md-13 ms-auto">
-          <span class="ps-md-0 ps-lg-0"> {{ charCounter }}</span>
-        </div>
-      </div>
+        [showCounter]="true"
+      ></cm-comment>
     </div>
-
     <div class="col-lg-12 col-md-12 d-flex flex-column pl-3">
       <div class="Subheading-head">Custom Link</div>
-      <div class="pt-3 Subheading pb-1">URL (must start with https:// or http://)</div>
+      <div class="pt-3 ControlLabel pb-1">URL (must start with https:// or http://)</div>
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
-          [ngClass]="customLinkURL + (InvalidUrl && showError ? ' input-invalid' : ' linkInput')"
-          formControlName="URLinput"
-          label="URLinput"
+          [ngClass]="
+            customLinkURL +
+            (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true
+              ? ' input-invalid'
+              : ' linkInput')
+          "
+          formControlName="RDESaveLinkUrl"
+          label="RDESaveLinkUrl"
           placeholder="https://www.symplr.com"
           value=""
-          [setTooltip]="false"
-          (onblur)="showError = true"
           (onfocus)="showError = false"
+          (onblur)="showError = true"
           maxlength="32767"
+          [setTooltip]="false"
           [showMaxLengthError]="false"
+          [tooltip]="saveOptionForm?.get('RDESaveLinkUrl').getRawValue()"
+          triggers="mouseenter:mouseleave"
+          (mouseenter)="disableTooltip('url', 'customLinkWidth input')"
+          containerClass="rdeTooltip"
+          [adaptivePosition]="false"
+          placement="top"
+          [isDisabled]="this.urlTooltip"
         ></cm-text>
-        <span class="text-invalid-error position-absolute d-flex" *ngIf="InvalidUrl && showError">
-          <div class="invalid-text">{{ constantRDE?.invalidURL }}</div>
+        <span
+          class="text-invalid-error position-absolute d-flex text-invalid"
+          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true"
+        >
+          {{ validationError(saveOptionForm?.get('RDESaveLinkUrl')) }}
         </span>
         <div
           class="align-items-center checkbox-text fieldTab-custom-checkbox-style text-center"
           [ngClass]="checkboxContainer"
         >
-          <label class="checkboxinput pt-1 pl-2 pb-0 pr-3 mr-1 d-flex" for="Append-Pt.name">
+          <label class="pt-2 pl-2 pb-0 pr-2 pe-1 mr-1 d-flex" for="Append-Pt.name">
             <input
               class="checkbox-size custom-control-input form-check-input"
               type="checkbox"
@@ -56,41 +64,63 @@
               id="Append-Pt.name"
               [checked]="checkedCheckbox"
               (change)="checkbox($event)"
-              [disabled]="enableCheck"
+              [disabled]="
+                validationError(saveOptionForm?.get('RDESaveLinkUrl')) ||
+                saveOptionForm?.get('RDESaveLinkUrl').value === ''
+              "
             />
-            <span class="pl-2 checkbox mb-0 mr-2" for="Append-Pt.name"></span>
-            <div class="checkbox-label">Append patient name</div>
+            <span class="pl-2 checkboxlabel textLabel">Append patient name</span>
           </label>
         </div>
       </div>
 
       <div class="pt-4 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
-        <div [class]="enableCheck ? 'Subheading-disabled' : 'Subheading'" class="pb-1">Label</div>
+        <div
+          [class]="validationError(saveOptionForm?.get('RDESaveLinkUrl')) ? 'Subheading-disabled' : 'ControlLabel'"
+          class="pb-1"
+        >
+          Label
+        </div>
         <cm-text
-          formControlName="Label"
-          label="Label"
+          formControlName="RDESaveLinkLabel"
+          label="RDESaveLinkLabel"
           placeholder=""
           value=""
-          [readonly]="enableCheck"
-          [setTooltip]="false"
-          [ngClass]="validationError(saveOptionForm?.get('Label')) ? 'input-invalid' : 'linkInput'"
+          class="customLinkLabel"
+          [readonly]="
+            validationError(saveOptionForm?.get('RDESaveLinkUrl')) || saveOptionForm?.get('RDESaveLinkUrl').value === ''
+          "
+          [ngClass]="{
+            'input-invalid': validationError(saveOptionForm?.get('RDESaveLinkLabel')),
+            linkInput: !validationError(saveOptionForm?.get('RDESaveLinkLabel')),
+            customLinkLabelIpad: isIOSDevice() && !validationError(saveOptionForm?.get('RDESaveLinkLabel'))
+          }"
           maxlength="32767"
+          [setTooltip]="false"
           [showMaxLengthError]="false"
+          [tooltip]="saveOptionForm?.get('RDESaveLinkLabel').getRawValue()"
+          containerClass="rdeTooltip"
+          triggers="mouseenter:mouseleave"
+          (mouseenter)="disableTooltip('Label', 'customLinkLabel input')"
+          [isDisabled]="this.labelTooltip"
+          [adaptivePosition]="false"
+          placement="top"
+          [container]="'.customLinkLabel'"
         ></cm-text>
         <span
-          class="text-invalid-error-label d-flex position-absolute"
-          *ngIf="validationError(saveOptionForm?.get('Label'))"
+          class="text-invalid-error-label d-flex position-absolute text-invalid"
+          *ngIf="validationError(saveOptionForm?.get('RDESaveLinkLabel'))"
         >
-          <div>{{ validationError(saveOptionForm?.get('Label'), 'invalidCacheCharacters') }}</div>
+          <div>{{ validationError(saveOptionForm?.get('RDESaveLinkLabel'), 'invalidCacheCharacters') }}</div>
         </span>
       </div>
     </div>
     <div class="buttondropdown pt-1 pe-xl-2 pe-md-3 pe-sm-3 pb-3 position-relative">
-      <div class="Subheading pb-1 btnheading">Buttons</div>
+      <div class="ControlLabel pb-1 btnheading">Buttons</div>
       <div class="DropdowncustomLink" (window:resize)="Closedropdown(ButtonSelectdropdown)">
         <ng-select
           #ButtonSelectdropdown
-          class="fs-lg saveoptiondropdown"
+          class="saveoptiondropdown form-control p-0"
           id="btndropdown"
           [searchable]="false"
           formControlName="RDESaveButtonDisplay"

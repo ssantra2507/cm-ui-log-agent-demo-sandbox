@@ -1,55 +1,31 @@
 .event-header {
-  background: rgba(#0047ba, 0.1);
   padding-top: 3px;
   padding-bottom: 3px;
-  font-weight: 650;
-  color: #000;
-  font-size: 12px;
 }
 .event-header-main {
   text-align: center;
-  background: rgba(0, 71, 186, 0.1);
 }
 .event-header-dep {
-  background: #dee6f2;
   padding-bottom: 5px;
   padding-top: 5px;
   display: flex;
   justify-content: flex-start;
-  font-weight: 650;
-  font-size: 12px;
-  color: #000;
-}
-.border-dep {
-  border-top: 1px solid #dadddc;
-}
-.qm-border {
-  border: 1px solid #dadddc;
-  border-top: none !important;
-}
-.qr-border-right {
-  border-right: 1px solid #dee2e6;
-}
-.border-qrblue {
-  border: #468cff !important;
 }
 .qr-row-height-dep {
   height: 25px;
-  border: 1px solid #468cff !important;
 }
 .text-white {
   color: #fff !important;
   top: 1px;
 }
 .qr-row-height-main {
-  max-height: 80px;
+  max-height: 16rem;
   overflow-y: auto;
   overflow-x: hidden;
-  min-height: 80px;
-  margin-bottom: 20px !important;
+  min-height: 16rem;
+  padding-bottom: 1.25rem !important;
 }
 .qr-event-table-body {
-  border: 1px solid #dadddc;
   height: 196px;
 }
 
@@ -75,16 +51,8 @@
 .qr-row-height-main .form-row {
   padding: 0 0 0 !important;
 }
-.qr-row-border {
-  border: 1px solid #dadddc !important;
-}
-.qr-row-selected-border {
-  border: 1px solid #468cff !important;
-}
 .process-grid-row.disabled {
-  background-color: #f4f4f4;
   border: 0;
-  color: #55585a;
   opacity: 1;
   cursor: default;
 }
@@ -191,18 +159,4 @@
   .ipad-grid-mb {
     margin-bottom: 65px !important;
   }
-}
-
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
-
-::ng-deep .dropdown-menu {
-  left: $dictionary-left !important;
-}
-
-::ng-deep .dropdown-menu.dictionary-no-results {
-  left: -9px !important;
 }

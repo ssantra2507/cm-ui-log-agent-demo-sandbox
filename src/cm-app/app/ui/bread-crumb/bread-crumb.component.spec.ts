@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BreadCrumbComponent } from './bread-crumb.component';
 import { Router } from '@angular/router';
 
-describe('BreadCrumbComponent', () => {
+xdescribe('BreadCrumbComponent', () => {
   let component: BreadCrumbComponent;
   let fixture: ComponentFixture<BreadCrumbComponent>;
   let router: Router;

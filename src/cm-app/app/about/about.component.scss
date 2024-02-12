@@ -1,4 +1,6 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .radio-line {
   padding-top: 12px;
@@ -34,7 +36,12 @@
 }
 
 .focus-row {
-  padding-bottom: 10px;
+  padding-bottom: 0.75 * symplr-tools.get-spacing('sm');
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+.focus-row-bold {
+  padding-bottom: 0.75 * symplr-tools.get-spacing('sm');
+  @include typography-content('bodysmbold', --alloy-alias-color-text-strong);
 }
 
 .go-to-form-container {
@@ -54,12 +61,6 @@
 .header-text {
   color: black;
   font-size: 18px;
-  font-weight: bold;
-}
-
-.label-text {
-  color: black;
-  font-size: 12px;
   font-weight: bold;
 }
 .aboutStyle {
@@ -87,13 +88,12 @@
   -webkit-hyphens: auto;
   hyphens: auto;
   overflow-y: scroll;
-  font-size: 12px;
   height: 100%;
   width: 100%;
   resize: none;
 }
 .commentArea {
-  border: 1px solid #aaafb9;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
   border-radius: 6px;
   padding: 0 4px;
 }

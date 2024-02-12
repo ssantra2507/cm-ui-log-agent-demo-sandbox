@@ -1,0 +1,110 @@
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+/*
+  $property contains css propertyName
+  $value contains value we define to that property(
+    only single value is allowed here for one property not multiple values like we define for box-shadow, border and etc
+    )
+*/
+@mixin commonStyles($commonReq...) {
+  @each $property, $value, $imp in $commonReq {
+    #{$property}: $value $imp;
+  }
+}
+/*
+    $property contains property names like border-radius/top/bottom etc
+    $width contains thickness like 1px or 2px and etc as defined
+    $style contains solid, dashed, light and etc 
+    $color contains color of the border
+    */
+@mixin htmlBorderStyles($borderReq...) {
+  @each $property, $width, $style, $color in $borderReq {
+    #{$property}: $width $style $color;
+  }
+}
+/*
+    $property contains property names margin/padding/margin-top/padding-top etc
+    $top, $right, $bottom, $left contains values respectively as user defined
+    if you pass only one value to any of it ($top, $right, $bottom, $left) then that value will apply allsides
+    padding:4px apply all sides in similar way to margin as well
+  */
+@mixin padding-marginStyles($padding-marginReq...) {
+  @each $property, $top, $right, $bottom, $left in $padding-marginReq {
+    #{$property}: $top $right $bottom $left;
+  }
+}
+
+// Standard Styles for the application below this point
+
+@mixin typography-content($size, $fontColor: --alloy-alias-color-text-default) {
+  font-family: var(--alloy-alias-type-#{$size}-font);
+  font-size: var(--alloy-alias-type-#{$size}-size);
+  line-height: var(--alloy-alias-type-#{$size}-height);
+  letter-spacing: var(--alloy-alias-type-#{$size}-spacing);
+  font-weight: var(--alloy-alias-type-#{$size}-weight);
+  color: var($fontColor) !important;
+}
+
+@mixin border($token-value, $placement: '', $size: 0.0625rem) {
+  @if ($placement == 'x') {
+    border-left: $size solid var($token-value);
+    border-right: $size solid var($token-value);
+  } @else if($placement == 'y') {
+    border-top: $size solid var($token-value);
+    border-bottom: $size solid var($token-value);
+  } @else if($placement != '') {
+    border-#{$placement}: $size solid var($token-value);
+  } @else {
+    border: $size solid var($token-value);
+  }
+}
+
+/*
+  $sizes-------------------
+  $spacing-sizes: (
+  xxs: $_spacing-base * 0.25, // 4px,
+  xs: $_spacing-base * 0.5, // 8px,
+  sm: $_spacing-base, // 16px,
+  md: $_spacing-base * 1.5, // 24px,
+  lg: $_spacing-base * 3, // 48px,
+  xl: $_spacing-base * 6 // 96px
+  --------
+);
+$val --holds custom val
+  */
+
+@function spaceVal($size, $val: 1) {
+  @return (symplr-tools.get-spacing($size) * symplr-tools.to-number($val));
+}
+/*
+patient lookup screen table height adjustments
+'#recentPatienTable' --- recent patient table id
+'#PatientTable' ---- patient list table id
+'#EncounterTable' ---- encounter table id
+*/
+@mixin tableScrollHeight(
+  $mainTableClassName: '',
+  $recentPatienTable: '#recentPatienTable',
+  $PatientTable: '#PatientTable',
+  $EncounterTable: '#EncounterTable',
+  $maxHeight: 35vh,
+  $overflowY: scroll,
+  $ipadPotrait: false
+) {
+  #{unquote($mainTableClassName)} {
+    max-height: $maxHeight;
+    overflow-y: $overflowY;
+    #{unquote($recentPatienTable)} .p-datatable > .p-datatable-wrapper {
+      max-height: $maxHeight;
+    }
+    #{unquote($PatientTable)} .p-datatable > .p-datatable-wrapper {
+      max-height: patientLoookupTables($maxHeight);
+    }
+    #{unquote($EncounterTable)} .p-datatable > .p-datatable-wrapper {
+      max-height: patientLoookupTables($maxHeight);
+    }
+  }
+}
+//function to return height for patientlookuptable/PatientTable/EncounterTable
+@function patientLoookupTables($tableHeight) {
+  @return calc($tableHeight / 2);
+}

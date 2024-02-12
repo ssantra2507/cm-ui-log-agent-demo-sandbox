@@ -139,6 +139,10 @@
   border: none;
 }
 
+::ng-deep .p-menubar-end .divider-vertical {
+  margin-left: 8px;
+}
+
 a.app-title {
   color: #ffffff !important;
   cursor: pointer;
@@ -225,9 +229,8 @@ a.app-title:hover {
   }
 }
 .symplr-header-logo {
-  height: 24px;
-  width: 58px;
-  margin: 7px 0px;
+  height: 18px;
+  width: 229.67px;
 }
 .right-container {
   margin-left: auto;
@@ -253,10 +256,25 @@ a.app-title:hover {
   display: inline !important;
 }
 
+::ng-deep body .p-menubar .p-menuitem .p-menuitem-text {
+  font-size: 14px;
+}
+
 /** Mega Menu Styling */
 
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  :host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem {
+    padding-top: 15px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  :host ::ng-deep .p-megamenu .p-megamenu-panel .p-menuitem {
+    padding-top: 15px;
+  }
+}
+
 :host ::ng-deep .p-megamenu {
-  padding-left: 5px;
   background-color: rgb(39, 68, 99) !important;
   border: none;
   display: flex;
@@ -272,7 +290,7 @@ a.app-title:hover {
 }
 
 :host ::ng-deep .p-megamenu .p-menuitem-active {
-  border-bottom: 1px solid $activeLink !important;
+  border-bottom: 2px solid $activeLink !important;
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem {
@@ -296,9 +314,10 @@ a.app-title:hover {
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-panel {
-  top: 42px;
+  position: fixed;
+  top: 48px;
   width: 100vw;
-  left: -268px;
+  left: 0;
   padding-top: 25px;
   padding-bottom: 25px;
   padding-left: 10px;
@@ -306,10 +325,6 @@ a.app-title:hover {
   background-color: #ffffff !important;
   border: 1px solid lightgray;
   box-shadow: 2px 2px 5px lightgrey;
-  
-  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    left: -185px;
-  }
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-grid div {

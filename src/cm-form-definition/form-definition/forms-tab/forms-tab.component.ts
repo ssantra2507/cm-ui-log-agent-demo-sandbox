@@ -1,33 +1,35 @@
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
-import { constantRDE } from 'src/cm-core/classes/constant';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { isIOSDevice } from 'src/cm-core/classes/utilities';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
-import { SubSink } from 'subsink';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { DictionaryService } from 'src/cm-services/public-api';
+import { FormGroup } from '@angular/forms';
 import { FocusRestrictionModalComponent } from '../focus-restriction-modal/focus-restriction-modal.component';
-
+import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restriction.modal.const';
 @Component({
   selector: 'cm-app-forms-tab',
   templateUrl: './forms-tab.component.html',
   styleUrls: ['./forms-tab.component.scss'],
 })
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
-  @Input() defaultPromptWidth;
-  @Input() allowLoadFromLastEntry;
-  @Input() focusRestriction;
+  @Input() PromptColumnWidth;
+  @Input() AllowLoadFromLastEntry;
+  @Input() focusRestriction:FocusRestrictionResponse;
   @Input() formDesignerType;
-  promtWidth: number = 0;
-  isAllowLastEntryData: boolean = false;
+  @Input() theForm: FormGroup;
+  @Input() theModel;
   isFocusDefinition: boolean = false;
-  focusRestrictionData: string = '';
   isRDE: boolean = false;
-  public bsModalRef: BsModalRef;
-  private subsink = new SubSink();
+  isIOSDevice = isIOSDevice;
+  selectedFocusRestirctionValue:string;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
-    protected route: ActivatedRoute
+    protected route: ActivatedRoute,
+    private bsModalRef: BsModalRef,
+    private dictService:DictionaryService
   ) {
     super(modalService, cdRef);
   }
@@ -40,18 +42,21 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
         ? true
         : false;
-    if (this.defaultPromptWidth === undefined) {
-      if (this.isFocusDefinition || this.isRDE) {
-        this.promtWidth = constantRDE.defaultPromptValue;
-      }
-    }
+    this.dictService.getSelectedValue().subscribe(data => {
+      this.focusRestriction.Name = data?.DisplayValue;
+      this.focusRestriction.Code = data?.Code;
+      this.focusRestriction.OID = data?.OID;
+      this.theForm.get('FocusRestriction').setValue(this.focusRestriction);
+      this.selectedFocusRestirctionValue = data?.DisplayValue;
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes?.defaultPromptWidth) {
-      this.promtWidth = this.defaultPromptWidth;
-      this.isAllowLastEntryData = this.allowLoadFromLastEntry;
-      this.focusRestrictionData = this.isFocusDefinition ? this.focusRestriction?.Name : '';
+    if (changes?.theModel) {
+      this.theForm.patchValue(this.theModel);
+      this.focusRestriction = this.theModel?.FocusRestriction;
+      this.selectedFocusRestirctionValue = this.focusRestriction?.Name;
+      this.theForm?.markAsPristine();
     }
   }
 
@@ -64,13 +69,6 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       'focus-restriction-dialog modal-dialog-centered'
     );
     modalOptions.ignoreBackdropClick = false;
-    const modalRef = this.modalService.show(FocusRestrictionModalComponent, modalOptions);
-    this.subsink.sink = modalRef.content.passEntry.subscribe((data) => {
-      this.focusRestrictionData = data.DisplayValue;
-    });
-  }
-
-  ngOnDestroy() {
-    this.subsink.unsubscribe();
+    this.modalService.show(FocusRestrictionModalComponent, modalOptions);
   }
 }

@@ -1,47 +1,84 @@
 @use '@symplr-ux/alloy-theme/dist/scss' as symplr;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .form-header {
   display: flex;
 }
-.bg-alloy {
-  background: $alloy-body-background;
+#TabwidthId {
+  width: 62% !important;
+  .sympl-tabs-content {
+    width: 161.3% !important;
+    border-top: 0.063rem solid #c0c7cf;
+  }
 }
+#formType {
+  height: 2.625rem;
+}
+.form-wrapper-class {
+  height: 100%;
+}
+.desktop-page-wrapper {
+  height: calc(100vh - 10.6rem);
+  overflow-y: clip;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .desktop-page-wrapper {
+    height: 84vh !important;
+    overflow-y: clip;
+  }
+}
+
+.edit-info {
+  height: calc(100vh - 28.7rem);
+}
+
+.page-container {
+  height: calc(100vh - 13.12rem);
+  overflow-y: clip;
+}
+
+.ipad-tab-height {
+  height: 69em;
+  overflow-y: scroll;
+}
+
 .p-relative {
   position: relative;
 }
 .boxcover {
-  width: 25px;
-  height: 25px;
-  padding: 3px;
+  width: 1.563rem;
+  height: 1.563rem;
+  padding: 0.188rem;
   position: absolute;
-  right: 15px;
+  right: 0.938rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  border: 1px solid $iconBorderColor;
-  border-radius: 4px;
+  border: 0.063rem solid $iconBorderColor;
+  border-radius: 0.25rem;
 }
 .boxcover.r-15 {
-  right: 55px;
+  right: 3.438rem;
 }
 .br-1 {
-  border-right: 1px solid $panelSeparatelineColor;
+  border-right: 0.063rem solid $panelSeparatelineColor;
 }
 .form-area {
-  border-radius: 0px;
+  border-radius: 0rem;
 }
 .form-def-view-Panel {
-  border-bottom: 1px solid $table-row-border-color;
+  border-bottom: 0.063rem solid $table-row-border-color;
 }
 
 .preview-Panel-bl {
-  border-left: 1px solid $table-row-border-color;
+  border-left: 0.063rem solid $table-row-border-color;
 }
 .form-Panel-br {
-  border-right: 1px solid $table-row-border-color;
+  border-right: 0.063rem solid $table-row-border-color;
 }
 /* Preview panel toggle style*/
 .width-95 {
@@ -53,9 +90,6 @@
 }
 /* End */
 
-.focus-header {
-  border-bottom: 1px solid #000;
-}
 .hid-dsk {
   display: none;
 }
@@ -77,10 +111,6 @@
 
 .lower-button-bar {
   bottom: 4.5%;
-}
-
-.breadcrumb-wrapper {
-  padding-left: 0px !important;
 }
 
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
@@ -107,6 +137,9 @@
     width: 100%;
   }
 }
+.Fields-container {
+  height: calc(100vh - 19.25rem);
+}
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
   .si-eye-tab-mr-top-26 {
     margin-top: 1.125rem;
@@ -119,7 +152,7 @@
 }
 /* Main COntainer Height */
 .main-content-body-height {
-  height: calc(100vh - 80px);
+  height: calc(100vh - 5rem);
 }
 /* End */
 
@@ -128,7 +161,7 @@
   height: calc(100vh - 19.31rem);
 }
 .container-height-Ipad {
-  height: calc(100vh - 21.31rem);
+  height: calc(100vh - 19.31rem);
 }
 .container-height-small {
   height: calc(100vh - 24.25rem);
@@ -137,10 +170,10 @@
   height: calc(100vh - 21.75rem);
 }
 .container-height-Ipad-small {
-  height: calc(100vh - 26.25rem);
+  height: calc(100vh - 24.25rem);
 }
 .container-height-Ipad-header-small {
-  height: calc(100vh - 23.68rem);
+  height: calc(100vh - 21.68rem);
 }
 /* End */
 
@@ -161,66 +194,54 @@
   font-family: 'Lato';
   font-style: normal;
   font-weight: 700;
-  font-size: 16px;
-  line-height: 18px;
+  font-size: 1rem;
+  line-height: 1.125rem;
   color: #000000;
 }
 .preview-header-height {
-  height: 4.375rem;
+  height: 15%;
 }
 .definition-name {
-  font-weight: 700 !important;
-  font-size: 18px !important;
+  @include typography-content(bodyxlbold, --alloy-alias-color-text-default);
 }
 .secondary-content {
-  font-weight: 400;
-  font-size: 16px;
+  @include typography-content(bodylg, --alloy-alias-color-text-subtle);
 }
 .option {
-  padding: 4px 8px;
+  padding: 0.25rem 0.5rem;
   background: $table-hover-color;
-  border: 2px solid $iconBorderColor;
-  border-radius: 8px;
+  border: 0.125rem solid $iconBorderColor;
+  border-radius: 0.5rem;
 }
 .basicinformation-button {
-  padding: 4px;
-  width: 32px;
-  height: 32px;
+  padding: 0.25rem;
+  width: 2rem;
+  height: 2rem;
   background: white;
-  border: 1px solid $iconBorderColor;
-  border-radius: 4px;
+  border: 0.063rem solid $iconBorderColor;
+  border-radius: 0.25rem;
 }
 .applybtn {
   position: absolute;
-  top: -13px;
-  right: 12px;
+  top: -0.813rem;
+  right: 0.75rem;
 }
 body .p-dropdown {
-  background: $inactive-footerpill-bg-color !important;
-  border: 1px solid $border-color !important;
-  padding: 8px !important;
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
+  padding: 0.5rem !important;
   width: 100% !important;
-  height: 34px !important;
-  border-radius: 2px !important;
+  height: 2.125rem !important;
   flex: none;
   order: 1;
   align-self: stretch !important;
   flex-grow: 0;
-  min-width: 150px !important;
-}
-p-dropdown .p-dropdown-trigger {
-  background-color: transparent !important;
-}
-
-input[type='checkbox'] {
-  accent-color: $checkbox-active-color;
 }
 .form-overview-card {
   background-color: var(--alloy-alias-background-light) !important;
   color: var(--alloy-alias-color-text-strong);
 }
 .checkboxinput {
-  margin-left: 10px !important;
+  margin-left: 0.625rem !important;
 }
 .required::before {
   content: none;
@@ -229,15 +250,15 @@ input[type='checkbox'] {
   content: '*';
   color: var(--alloy-alias-color-status-critical-strong);
   display: inline;
-  margin-right: 4px;
+  margin-right: 0.25rem;
   position: relative;
-  padding-left: 3px;
+  padding-left: 0.188rem;
 }
 /* End */
 /* Icon Label styles*/
 .expand-label {
   position: absolute;
-  top: 17px;
+  top: 1.063rem;
 
   label {
     font-weight: 400 !important;
@@ -246,7 +267,7 @@ input[type='checkbox'] {
 }
 .refresh-label {
   position: absolute;
-  top: 24px;
+  top: 1.5rem;
   label {
     font-weight: 400 !important;
     color: alloyActivemenu;
@@ -255,73 +276,66 @@ input[type='checkbox'] {
 .expand-icon {
   justify-content: center;
   align-items: center;
-  top: 16px !important;
-  right: 16px;
+  top: 1rem !important;
+  right: 1rem;
 }
 .sympalloy-icon {
   display: flex;
   position: absolute;
-  top: 8px !important;
-  right: 10px;
-  column-gap: 4px;
+  top: 0.5rem !important;
+  right: 0.625rem;
+  column-gap: 0.25rem;
 }
 .designer-preview-content {
-  top: 56px !important;
+  top: 3.5rem !important;
 }
 .preview-expand-icon {
-  padding-inline: 5px;
+  padding-inline: 0.313rem;
 }
 .sympalloy-preview-icon {
   display: flex;
   position: absolute;
-  top: 8px !important;
+  top: 0.5rem !important;
   justify-content: center;
 }
 .ipad-form-definition-container-padding {
-  padding: 0px 8px 0px 20px;
+  margin: 0 auto !important;
+  padding: 0 !important;
 }
 
 .content-wrapper-sidebar-open-form-definition {
-  margin-left: 0px;
-  margin-right: 0px;
-  padding: 0px 8px 0px 8px;
+  margin-left: 0rem;
+  margin-right: 0rem;
+  padding: 0rem 0.5rem 0rem 0.5rem;
 }
 /* End */
-/* Bug 810679 - Color token */
-.label-style-formdef {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--alloy-alias-color-text-strong);
-}
 
 .checkbox-layout {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .checkbox-label-style {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--alloy-alias-color-text-default);
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 .checkbox-input-style {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 .check-layout {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0px;
+  gap: 0.5rem;
+  padding: 0rem;
 }
 
 .col-gap {
-  column-gap: 16px;
+  column-gap: 1rem;
 }
 
 .drop-down-align {
-  width: 60% !important;
+  width: 15.625rem !important;
 }
 /* End */
 @media only screen and (min-device-width: 1060px) and (max-device-width: 1106px) {
@@ -331,4 +345,13 @@ input[type='checkbox'] {
   .ls-show {
     display: block !important;
   }
+}
+.tabFieldsDropDown {
+  .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item:not(.p-highlight):not(.p-disabled):hover,
+  .p-dropdown-items-wrapper .p-dropdown-items .p-dropdown-item-group:not(.p-highlight):not(.p-disabled):hover {
+    background-color: $alloyMenuhoverColor !important;
+  }
+}
+.flex-grow {
+  flex-grow: 1;
 }

@@ -268,27 +268,15 @@ export const fieldHelp: FieldHelp = {
 
 /** systemDetails Constant represents a full set of sample functionality data for about screen */
 export const systemDetails = {
-  DBVersion: '2017.1.2',
   DisplayVersion: '10.1.2',
-  DBRevision: '2017.1.2',
-  DBExpectedEXEVersion: '2017.1.2',
   Namespace: 'CMUIUXV1',
   ServerName: 'DEVSRV2017',
   SiteCode: 'RTG',
   OKToStart: true,
-  RDEVersionExpected: '2017.1.2',
-  SQLPortNumber: 301000,
-  KBSQLPortNumber: 30100,
   URLMidasPlus: 'http://www.midasplus.com',
-  URLACS: 'http://www.conduent.com',
   URLClientsOnly: 'http://www.midasplus.com',
   CacheVersion: '2017.1.2',
-  CacheMajorVersion: '1.2',
   Reason: '',
-  MainMDITimeOut: 100,
-  LoginTimeOut: 100,
-  TimeOutCloseForms: true,
-  PrivInqBypassLogin: true,
 };
 
 /** FocusEncounterEntry Constant represents the full set of data that could exist in a FocusEncounterEntry JSON response block from the server */

@@ -3,10 +3,12 @@
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
   <div class="alloybody form-header-row row">
     <!-- Top Left Worklist Options -->
-    <i
-      class="fa fa-pencil-alt fa-worklist-label alloy-dark-icon ms-1 me-3 clickable my-auto w-auto ps-0"
+    <sympl-icon-button
+      icon="si-edit"
+      class="ms-1 my-auto w-auto ps-0"
+      size="sm"
       (click)="openWorklistOptions(false, false, this.isDirty)"
-    ></i>
+    ></sympl-icon-button>
     <div class="col form-group my-auto p-0">
       <!-- Specific Worklist Selector -->
       <div class="row p-0 m-0">
@@ -35,7 +37,12 @@
 
     <!-- Top Right WorkList Options -->
     <div class="col-auto my-auto pe-0">
-      <div class="button-section float-end">
+      <sympl-tools-menu
+        [items]="symplMenuItems"
+        class="float-end"
+        (selected)="onToolsMenuClick($event.detail)"
+      ></sympl-tools-menu>
+      <div class="float-end">
         <label class="checkboxinput">
           <input
             class="form-check-input"
@@ -51,34 +58,6 @@
           <div class="checkbox"></div>
           <span class="checkboxlabel ps-2">Include Completed</span>
         </label>
-        <ng-container [ngSwitch]="this.isDirty">
-          <button
-            *ngSwitchCase="true"
-            class="btn btn-primary btn-circle btn-circle-xs m-1"
-            tooltip="Save and Refresh"
-            (click)="loadWorklistRules()"
-          >
-            <i class="fa fa-save"></i>
-          </button>
-          <button
-            *ngSwitchDefault
-            class="btn btn-primary btn-circle btn-circle-xs m-1"
-            tooltip="Refresh"
-            (click)="loadWorklistRules()"
-          >
-            <i class="fa fa-redo"></i>
-          </button>
-        </ng-container>
-        <button
-          class="btn btn-primary btn-circle btn-circle-xs m-1 configureWorkList"
-          tooltip="Configure Worklist"
-          (click)="openWorklistConfig()"
-        >
-          <i class="fa fa-wrench"></i>
-        </button>
-        <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-          <i class="fa fa-question"></i>
-        </button>
       </div>
     </div>
   </div>
@@ -129,10 +108,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
-              <div class="fw-bold">Name</div>
-              <div class="fw-normal">Worklist Item</div>
+              <div>Name</div>
+              <div>Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
+            <span *ngSwitchDefault class="nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
             <span *ngIf="isLast" class="p-column-freeze-marker custom-freez-marker"></span>
@@ -148,10 +127,10 @@
             [style.height.px]="40"
           >
             <span *ngSwitchCase="SmarTrackWorklistColumnType.Patient" [style.width.px]="col?.Width">
-              <div class="fw-bold">Name</div>
-              <div class="fw-normal">Worklist Item</div>
+              <div>Name</div>
+              <div>Worklist Item</div>
             </span>
-            <span *ngSwitchDefault class="fw-normal nowrap" [style.width.px]="col?.Width">
+            <span *ngSwitchDefault class="nowrap" [style.width.px]="col?.Width">
               {{ col.Title }}
             </span>
           </th>
@@ -191,7 +170,7 @@
               (hideTooltip)="PatientName.hide()"
               [tooltipAppendToBody]="true"
               *ngSwitchCase="SmarTrackWorklistColumnType.Patient"
-              class="patient-header-data fw-bold fs-xl worklist-section-header text-truncate worklist-item-text worklist-section-header-row-header"
+              class="patient-header-data-w worklist-section-header text-truncate worklist-section-header-row-header"
             >
               {{ getFormattedPatientName(worklist) }}
             </span>
@@ -204,7 +183,7 @@
             </span>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md fw-normal"
+              class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
               <span
@@ -229,7 +208,7 @@
           >
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.Patient"
-              class="fw-bold fs-xl worklist-section-header worklist-section-header-row-body"
+              class="worklist-section-header worklist-section-header-row-body"
               [style.width.px]="colitem?.Width"
             >
               {{ getFormattedPatientName(worklist) }}
@@ -250,7 +229,7 @@
             </div>
             <span
               *ngIf="colitem.ColumnType === SmarTrackWorklistColumnType.AdmitStatus"
-              class="text-lightgrey fs-md fw-normal"
+              class="text-lightgrey"
               [style.width.px]="colitem?.Width"
             >
               <span
@@ -356,16 +335,18 @@
             </span>
 
             <div *ngIf="colnumber === 0" class="btn-group float-end dropstart">
-              <button
+              <sympl-icon
+                id="extra-menu-button{{ i }}"
+                name="si-more-horizontal"
+                size="sm"
+                class="pr-4"
                 (click)="menuButtonClick()"
                 [hidden]="!hasSpecialInstructions(i)"
-                class="fas fa-ellipsis-v fa-sm ps-2 pe-2 bg-transparent border-0 worklist-special-instruction-menu-button"
-                id="extra-menu-button{{ i }}"
                 data-bs-toggle="dropdown"
                 type="button"
                 aria-haspopup="true"
                 aria-expanded="false"
-              ></button>
+              ></sympl-icon>
               <ul id="extra-menu{{ i }}" class="dropdown-menu dropdown-menu-right" role="menu">
                 <li role="menuitem" [hidden]="!hasSpecialInstructions(i)">
                   <button class="dropdown-item" (click)="openSpecialInstructions(i)">Special Instructions</button>
@@ -457,7 +438,7 @@
             (hideTooltip)="firstPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-step-backward fa-sm"></i>
+            <sympl-icon name="si-chevrons-left" size="sm"></sympl-icon>
           </button>
           <button
             type="button"
@@ -474,7 +455,7 @@
             (hideTooltip)="prevPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-caret-left fa-md"></i>
+            <sympl-icon name="si-chevron-left" size="sm"></sympl-icon>
           </button>
           <input
             id="pager"
@@ -501,7 +482,7 @@
             (hideTooltip)="nextPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-caret-right fa-md"></i>
+            <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
           </button>
           <button
             type="button"
@@ -518,7 +499,7 @@
             (hideTooltip)="lastPage.hide()"
             [tooltipAppendToBody]="true"
           >
-            <i class="fa fa-step-forward fa-sm"></i>
+            <sympl-icon name="si-chevrons-right" size="sm"></sympl-icon>
           </button>
         </div>
       </div>

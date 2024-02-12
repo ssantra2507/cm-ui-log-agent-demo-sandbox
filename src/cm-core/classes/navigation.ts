@@ -96,13 +96,13 @@ export class Navigation {
 
     let moduleFunction = this.cmFunctions.getFunctionFromFunctionCode(this.functioncode);
 
-    const FMDictNo = moduleFunction.MidFMNumber;
+    const FMDictNo = moduleFunction?.MidFMNumber;
 
-    const globref = moduleFunction.GlobalReference?.length > 0 ? moduleFunction.GlobalReference[0] : null;
-    const checkLock = this.functioncode !== moduleFunction.IDView;
+    const globref = moduleFunction?.GlobalReference?.length > 0 ? moduleFunction?.GlobalReference[0] : null;
+    const checkLock = this.functioncode !== moduleFunction?.IDView;
 
     if (checkLock) {
-      switch (moduleFunction.FeatureLevel) {
+      switch (moduleFunction?.FeatureLevel) {
         case FeatureLevel.Encounter: {
           lockCheckID = this.encounterOID;
           break;
@@ -123,7 +123,7 @@ export class Navigation {
       }
     }
 
-    let pillkey = moduleFunction.GetPillKey(
+    let pillkey = moduleFunction?.GetPillKey(
       this.functioncode,
       this.patientOID,
       this.encounterOID,
@@ -131,7 +131,7 @@ export class Navigation {
       this.formOID
     );
 
-    let routeparams = moduleFunction.GetRouteParams(
+    let routeparams = moduleFunction?.GetRouteParams(
       moduleFunction.DefaultRoute,
       this.functioncode,
       this.patientOID,
@@ -180,6 +180,12 @@ export class Navigation {
     globref: string,
     FMDictNo: number
   ): void {
+    if (globref === null && this.functioncode !== MidasFunctions.NAV) {
+      this.toastr.error('', 'Entries available on Desktop Application only', {
+        positionClass: 'toast-top-center',
+      });
+      return;
+    }
     if (globref === 'MIDMR') {
       routeparams[3] = this.episodeOID;
     }

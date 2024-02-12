@@ -1,21 +1,11 @@
-.border-gray {
-  border: 1px solid #dadddc;
-}
 .grid-header-main {
   text-align: center;
-  background: rgba(0, 71, 186, 0.1);
 }
 .grid-header-dep {
-  background: #f4f4f4;
   padding-bottom: 5px;
   padding-top: 5px;
   display: flex;
   justify-content: flex-start;
-}
-.border-dep {
-  border-top: 1px solid #dadddc;
-  font-weight: 600;
-  color: #000;
 }
 // css specifc to changes grid
 .cm-view-less {
@@ -46,5 +36,4 @@
 }
 .cost-center-div {
   overflow-y: auto;
-  background-color: none !important;
 }

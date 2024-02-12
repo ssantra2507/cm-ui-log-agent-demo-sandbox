@@ -32,7 +32,7 @@
           class="form-control border-rounded doubleicon grid-comment-input"
           [ngClass]="fieldData.isInquiry || to.disabled ? 'grid-comment-input-disabled' : ''"
           #formcontrol
-          [value]="secureCommentsDisplay"
+          [value]="secureCommentsDisplayVal()"
           [attr.grid-name]="gridName"
           [attr.grid-field-name]="fieldID"
           name="formcontrol"
@@ -41,15 +41,15 @@
         <!-- Text Bubble Button -->
         <button
           type="button"
-          class="fas fa-comment-dots form-icon grid-comment-icon"
+          class="fas fa-comment-dots form-icon grid-comment-icon mt-n4"
           (click)="onCommentIconClick()"
         ></button>
       </div>
     </div>
     <div
       *ngIf="
-        (!fieldData.inGrid && !this.fieldData?.field?.Column) ||
-        (this.fieldData?.field?.Column && fieldData.rulesDisplayData.length)
+        (!fieldData?.inGrid && !this.fieldData?.field?.Column) ||
+        (this.fieldData?.field?.Column && fieldData?.rulesDisplayData?.length)
       "
       class="col-3 ps-2"
     >

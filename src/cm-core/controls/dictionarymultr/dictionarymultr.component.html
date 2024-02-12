@@ -2,10 +2,10 @@
   <div [style.width.px]="tWidth">
     <div class="row item-row">
       <div class="col-10 item-name-column">
-        <div class="fs-md item-name" [innerHTML]="getStyledText(item.Name, query)"></div>
+        <div class="item-name" [innerHTML]="getStyledText(item.Name, query)"></div>
       </div>
       <div class="col-2 item-code">
-        <div class="fs-md" [innerHTML]="getStyledText(item.Code, query)"></div>
+        <div [innerHTML]="getStyledText(item.Code, query)"></div>
       </div>
     </div>
   </div>
@@ -47,7 +47,11 @@
             triggers="pointerenter:pointerout:click hover"
             container="body"
             [adaptivePosition]="false"
-            [ngClass]="isDuplicateValue(i) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [ngClass]="
+              (duplicateValue && duplicateValue[i]) || (fa?.invalid && clikedsaveForm)
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
             [tabIndex]="tabIDX"
             [disabled]="disabled"
             [spellcheck]="false"
@@ -58,7 +62,7 @@
         </div>
         <button
           type="button"
-          class="fa fa-times form-icon form-icon-mult-x"
+          class="fa fa-times form-icon form-icon-mult-x mt-0"
           [hidden]="!hasValue(item) || disabled || selectedIndex !== i"
           [disabled]="disabled"
           (click)="clearItem(item)"
@@ -68,62 +72,72 @@
         <button
           type="button"
           [disabled]="disabled"
-          class="fa fa-search form-icon form-icon-mult-select"
+          class="fa fa-search form-icon form-icon-mult-select mt-0"
           (click)="openDictionarySearch(i, item)"
           [tabIndex]="tabIDX"
         ></button>
-        <button
-          [disabled]="disabled"
+        <sympl-icon
           [id]="fgName + 'menu' + i"
-          class="bg-transparent border-0 multi-select-menu fa fa-caret-down action-button-dropdown reduce-spacing-arrow"
-          type="button"
+          name="si-more-horizontal"
+          class="multi-select-menu action-button-dropdown reduce-spacing-arrow"
+          [disabled]="disabled"
           data-bs-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false"
           (click)="expandForItem = i"
           [tabIndex]="tabIDX"
-        ></button>
+        ></sympl-icon>
         <div
           class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
           aria-labelledby="fgName + 'menu' + i"
         >
           <p class="dropdown-header text-body">Row Actions</p>
           <br />
-          <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i); expandForItem = -1"
-            ><i class="fa fa-plus" tooltip="Insert Row" placement="top"></i
-          ></a>
+          <a class="dropdown-item horizontal-dropdown-item" (click)="this.insertItem(i); expandForItem = -1">
+            <sympl-icon name="si-plus" size="sm">
+              <sympl-tooltip text="Insert Row"></sympl-tooltip>
+            </sympl-icon>
+          </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             (click)="cutItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+            <sympl-icon name="si-scissors" size="sm"
+              ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             (click)="copyItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+            <sympl-icon name="si-copy" size="sm"
+              ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
             (click)="pasteItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" placement="left"></i>
+            <sympl-icon name="si-clipboard-paste" size="sm"
+              ><sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
             (click)="removeItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="top"></i>
+            <sympl-icon name="si-trash-2" size="sm"
+              ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+            ></sympl-icon>
           </a>
         </div>
       </div>
       <div
-        class="fs-md dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
+        class="dropdown open bottom dropdown-menu text-center font-italic dictionary-multi-no-results"
         *ngIf="noResult && noResultItem === item"
       >
         No results found.

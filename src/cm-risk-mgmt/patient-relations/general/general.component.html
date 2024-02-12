@@ -260,19 +260,19 @@
     </div>
     <div class="row pt-2 ipad-event-row-position">
       <div class="col-sm-6 col-lg-7 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-12">
+        <div class="form-row row m-0">
+          <div class="col-12 grid-table p-0 m-0">
             <div class="row form-row row multiline-table-header py-0 px-0 m-0">
               <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
                 <div class="form-row row p-0">
-                  <div class="col grid-header px-2 required-grid">Event Type</div>
-                  <div class="col-3 grid-header ps-0">Quantity</div>
-                  <div class="col-auto grid-header px-1 min-w-55-px">Files</div>
+                  <div class="col grid-header py-1 required-grid">Event Type</div>
+                  <div class="col-3 grid-header py-1">Quantity</div>
+                  <div class="col-auto grid-header py-1 min-w-55-px">Files</div>
                 </div>
               </div>
             </div>
             <div
-              class="table-overflow table-border-color"
+              class="table-overflow"
               [ngClass]="
                 setClasses(isGeneralTabBtnClicked, eventTypeGridLength, intialNumofRows, false, 'EventTypeGrid')
               "
@@ -281,7 +281,7 @@
               <div
                 *ngFor="let item of this.getControls(theForm, 'Types'); let i = index"
                 class="form-row row m-0 p-0"
-                [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+                [ngClass]="i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : ''"
                 formGroupName="{{ i }}"
                 id="EventTypeGrid{{ i }}"
               >
@@ -317,8 +317,12 @@
                 </div>
                 <div class="col-auto ps-3 my-1 min-w-55-px">
                   <span class="anchor">
-                    <button
-                      class="bg-transparent border-0 ps-0 file-attachment-lh-25"
+                    <sympl-icon-button
+                      icon="si-paperclip"
+                      size="sm"
+                      type="button"
+                      class="pt-1"
+                      container="body"
                       (focus)="this.setCurrentRow(i)"
                       (click)="
                         AttachFile(item, this.messageRef, isInquiry, 'Incident Types: ' + item.value.Type?.Name, [
@@ -326,29 +330,22 @@
                           'Type'
                         ])
                       "
-                      tooltip="Attachments"
-                      container="body"
+                      [disabled]="!hasValue(item)"
                       [adaptivePosition]="false"
-                      type="button"
-                    >
-                      <i class="fa fa-paperclip fa-md" [ngClass]="this.AttachClass(item)"></i>
-                    </button>
+                    ></sympl-icon-button>
                     <span class="counter-grid" [hidden]="CountFiles(item) === 0"
                       >{{ showFileNumberAndErrorCheck(item) }}
                     </span>
                   </span>
-                  <button
+                  <sympl-icon
                     id="typemenu{{ i }}"
-                    class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
-                    type="button"
+                    name="si-more-horizontal"
                     [disabled]="isInquiry"
                     data-bs-toggle="dropdown"
                     aria-haspopup="true"
                     aria-expanded="false"
                     (focus)="this.setCurrentRow(i)"
-                  >
-                    <i class="fa fa-caret-down"></i>
-                  </button>
+                  ></sympl-icon>
                   <ul
                     class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                     container="body"
@@ -361,35 +358,45 @@
                       class="dropdown-item horizontal-dropdown-item"
                       (click)="insertItem(i, item, eventTypesTemplate); errorCheck(item, eventTypesTemplate)"
                     >
-                      <i class="fa fa-plus" tooltip="Insert Row"></i>
+                      <sympl-icon name="si-plus" size="sm">
+                        <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                      </sympl-icon>
                     </li>
                     <li
                       class="dropdown-item horizontal-dropdown-item"
                       [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                       (click)="cutItem(i, item, 'type'); errorCheck(item, eventTypesTemplate)"
                     >
-                      <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'"></i>
+                      <sympl-icon name="si-scissors" size="sm"
+                        ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                      ></sympl-icon>
                     </li>
                     <li
                       class="dropdown-item horizontal-dropdown-item"
                       [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                       (click)="copyItem(i, item, 'type')"
                     >
-                      <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'"></i>
+                      <sympl-icon name="si-copy" size="sm"
+                        ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                      ></sympl-icon>
                     </li>
                     <li
                       class="dropdown-item horizontal-dropdown-item"
                       [ngClass]="isClipboardEmpty('type') ? 'dropdown-item-disabled' : ''"
                       (click)="pasteItem(i, item, 'type', eventTypesTemplate); errorCheck(item, eventTypesTemplate)"
                     >
-                      <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'"></i>
+                      <sympl-icon name="si-clipboard-paste" size="sm"
+                        ><sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip
+                      ></sympl-icon>
                     </li>
                     <li
                       class="dropdown-item horizontal-dropdown-item"
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item); errorCheck(item, eventTypesTemplate)"
                     >
-                      <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></i>
+                      <sympl-icon name="si-trash-2" size="sm"
+                        ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                      ></sympl-icon>
                     </li>
                   </ul>
                 </div>

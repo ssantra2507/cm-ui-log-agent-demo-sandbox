@@ -1,4 +1,4 @@
-<div #fcontainer class="row mt-1 bg-whiteback over-flow-x-hidden">
+<div #fcontainer class="row mt-1 over-flow-x-hidden">
   <form
     [formGroup]="theForm"
     autocomplete="off"
@@ -7,154 +7,164 @@
     spellcheck="false"
     class="min-w-100-percent"
   >
-    <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-      <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+    <div class="row form-row pe-0 ps-0 m-0 grid-table">
+      <div class="col multiline-table-header p-0 pt-0">
         <div class="form-row row p-0">
-          <div class="col grid-header px-2">Name</div>
-          <div class="col-2 grid-header px-1">Relationship</div>
-          <div class="col-2 grid-header px-1">Home Phone</div>
-          <div class="col-2 grid-header px-1">Work Phone</div>
-          <div class="col-auto grid-header px-1 custom-w-32-px"></div>
+          <div class="col grid-header ms-3 py-1"><label class="py-0 my-0 ps-3">Name</label></div>
+          <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">Relationship</label></div>
+          <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">Home Phone</label></div>
+          <div class="col-2 grid-header py-1"><label class="py-0 my-0 ps-3">Work Phone</label></div>
+          <div class="col-auto grid-header py-1 custom-w-32-px"></div>
         </div>
       </div>
-    </div>
-    <div
-      class="over-flow-y-auto over-flow-x-hidden bg-none"
-      [ngClass]="
-        setClasses(
-          isContactsTabBtnClicked,
-          contactGridLength,
-          intialNumofRows,
-          isContactDependentGridExpanded,
-          'ContactsGrid'
-        )
-      "
-      formArrayName="Contacts"
-      class="border-gray border-view bg-whiteback"
-    >
+
       <div
-        *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
-        class="form-row row p-0 m-0 bg-fff"
-        [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
-        formGroupName="{{ i }}"
-        id="ContactsGrid{{ i }}"
+        [ngClass]="
+          setClasses(
+            isContactsTabBtnClicked,
+            contactGridLength,
+            intialNumofRows,
+            isContactDependentGridExpanded,
+            'ContactsGrid'
+          )
+        "
+        formArrayName="Contacts"
+        class="border-view over-flow-y-auto over-flow-x-hidden bg-none"
       >
         <div
-          class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
-          [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
+          *ngFor="let item of this.getControls(theForm, 'Contacts'); let i = index"
+          class="form-row row p-0 bg-fff"
+          [ngClass]="
+            !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+          "
+          formGroupName="{{ i }}"
+          id="ContactsGrid{{ i }}"
         >
-          <!-- can not set min-width on this due to IE rendering issues. -->
-          <cm-text
-            name="ContactName"
-            maxlength="80"
-            formControlName="ContactName"
-            (click)="setCurrentRow(i)"
-            [readonly]="isInquiry"
-            [cmclass]="hasError(item.get('ContactName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="errorCheck(item, contactsTemplate)"
-            (cleared)="errorCheck(item, contactsTemplate)"
-            class="w-100"
-          ></cm-text>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-dictionarylocal
-            name="Relationship"
-            [dictdata]="relationship"
-            formControlName="Relationship"
-            [readonly]="isInquiry"
-            (click)="setCurrentRow(i)"
-            (changed)="errorCheck(item, contactsTemplate)"
-            (cleared)="errorCheck(item, contactsTemplate)"
-            container="body"
-            class="w-100"
-            fieldLabelText="Relationship"
-          ></cm-dictionarylocal>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-text
-            name="ContactHomePhoneNumber"
-            formControlName="ContactHomePhoneNumber"
-            (click)="setCurrentRow(i)"
-            maxlength="30"
-            [readonly]="isInquiry"
-            (changed)="errorCheck(item, contactsTemplate)"
-            (cleared)="errorCheck(item, contactsTemplate)"
-            [cmclass]="hasError(item.get('ContactHomePhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            class="w-100"
-          ></cm-text>
-        </div>
-        <div
-          class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-        >
-          <cm-text
-            name="ContactWorkPhoneNumber"
-            formControlName="ContactWorkPhoneNumber"
-            maxlength="30"
-            (click)="setCurrentRow(i)"
-            [readonly]="isInquiry"
-            (changed)="errorCheck(item, contactsTemplate)"
-            (cleared)="errorCheck(item, contactsTemplate)"
-            [cmclass]="hasError(item.get('ContactWorkPhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            class="w-100"
-          ></cm-text>
-        </div>
-        <div class="col-auto px-1 my-1">
-          <button
-            id="contactMenu{{ i }}"
-            class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
-            type="button"
-            [disabled]="isInquiry"
-            data-bs-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-            (focus)="this.setCurrentRow(i)"
+          <div
+            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
+            [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
-            <i class="fa fa-caret-down"></i>
-          </button>
-          <ul
-            class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
-            container="body"
-            aria-labelledby="dropdownMenuButton"
-            [attr.aria-labelledby]="'menu' + i"
+            <!-- can not set min-width on this due to IE rendering issues. -->
+            <cm-text
+              name="ContactName"
+              maxlength="80"
+              formControlName="ContactName"
+              (click)="setCurrentRow(i)"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(item.get('ContactName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="errorCheck(item, contactsTemplate)"
+              (cleared)="errorCheck(item, contactsTemplate)"
+              class="w-100"
+            ></cm-text>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
           >
-            <li class="dropdown-header text-body">Row Actions</li>
-            <br />
-            <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, contactsTemplate)">
-              <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-              (click)="cutItem(i, item, 'contact')"
+            <cm-dictionarylocal
+              name="Relationship"
+              [dictdata]="relationship"
+              formControlName="Relationship"
+              [readonly]="isInquiry"
+              (click)="setCurrentRow(i)"
+              (changed)="errorCheck(item, contactsTemplate)"
+              (cleared)="errorCheck(item, contactsTemplate)"
+              container="body"
+              class="w-100"
+              fieldLabelText="Relationship"
+            ></cm-dictionarylocal>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <cm-text
+              name="ContactHomePhoneNumber"
+              formControlName="ContactHomePhoneNumber"
+              (click)="setCurrentRow(i)"
+              maxlength="30"
+              [readonly]="isInquiry"
+              (changed)="errorCheck(item, contactsTemplate)"
+              (cleared)="errorCheck(item, contactsTemplate)"
+              [cmclass]="hasError(item.get('ContactHomePhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              class="w-100"
+            ></cm-text>
+          </div>
+          <div
+            class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
+          >
+            <cm-text
+              name="ContactWorkPhoneNumber"
+              formControlName="ContactWorkPhoneNumber"
+              maxlength="30"
+              (click)="setCurrentRow(i)"
+              [readonly]="isInquiry"
+              (changed)="errorCheck(item, contactsTemplate)"
+              (cleared)="errorCheck(item, contactsTemplate)"
+              [cmclass]="hasError(item.get('ContactWorkPhoneNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              class="w-100"
+            ></cm-text>
+          </div>
+          <div class="col-auto px-1 my-1">
+            <sympl-icon
+              id="contactMenu{{ i }}"
+              name="si-more-horizontal"
+              class="action-button-dropdown"
+              [disabled]="isInquiry"
+              data-bs-toggle="dropdown"
+              aria-haspopup="true"
+              aria-expanded="false"
+              (focus)="this.setCurrentRow(i)"
+            ></sympl-icon>
+            <ul
+              class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
+              container="body"
+              aria-labelledby="dropdownMenuButton"
+              [attr.aria-labelledby]="'menu' + i"
             >
-              <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
-              (click)="copyItem(i, item, 'contact')"
-            >
-              <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
-              (click)="pasteItem(i, item, 'contact', contactsTemplate)"
-            >
-              <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
-            </li>
-            <li
-              class="dropdown-item horizontal-dropdown-item"
-              [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-              (click)="removeItem(i, item)"
-            >
-              <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
-            </li>
-          </ul>
+              <li class="dropdown-header text-body">Row Actions</li>
+              <br />
+              <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, contactsTemplate)">
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="cutItem(i, item, 'contact')"
+              >
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
+                (click)="copyItem(i, item, 'contact')"
+              >
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
+                (click)="pasteItem(i, item, 'contact', contactsTemplate)"
+              >
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('contact') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+              <li
+                class="dropdown-item horizontal-dropdown-item"
+                [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
+                (click)="removeItem(i, item)"
+              >
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -182,11 +192,11 @@
       >
         <div
           *ngIf="isContactDependentGridExpanded; else collapsed"
-          class="border border-rounded border-mediumgrey contact-expand-container bg-white mt-2 mx-1 px-3"
+          class="border-alloy-subtle border-rounded border-mediumgrey contact-expand-container bg-white mt-2 mx-1 px-3"
         >
           <div *ngIf="childi === this.currentRow">
-            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+              <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <!-- Address 1 / Address 2 -->
@@ -341,9 +351,9 @@
         </div>
         <ng-template #collapsed>
           <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isContactDependentGridExpanded)" class="cm-twisty-icon px-2">
+            <span [ngClass]="getDependentGridClass(isContactDependentGridExpanded)" class="cm-twisty-icon">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firtFieldLabel class="mr-3">

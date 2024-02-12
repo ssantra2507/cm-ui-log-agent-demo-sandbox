@@ -32,6 +32,7 @@ export class CMFunction {
   SubMenus?: CMFunction[];
   LookupOptions?: PatientLookupOptions;
   icon?: string;
+  inDevelopment?: boolean;
 }
 
 export enum FeatureLevel {
@@ -478,180 +479,14 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
-  public static DrugTherapy: CMModuleFunction = {
-    IDEdit: MidasFunctions.DTE,
-    IDView: MidasFunctions.DTI,
-    FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/drugtherapy/',
-    MidFMNumber: 18,
-    GlobalReference: ['MIDDRUG', 'MIDDRUGE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-    },
-    GetRouteParams: (
-      baseRoute: string,
-      functionCode: MidasFunctions,
-      patientOID: number,
-      encounterOID: number,
-      episodeOID: number
-    ) => {
-      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-    },
-  };
-  // public static CriticalCare: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.CE,
-  //   IDView: MidasFunctions.CI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/criticalcare/',
-  //   MidFMNumber: 13,
-  //   GlobalReference: ['MIDCC', 'MIDCCE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Surgery: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.SE,
-  //   IDView: MidasFunctions.SI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/surgery/',
-  //   MidFMNumber: 12,
-  //   GlobalReference: ['MIDSURG', 'MIDSURGE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Neonatal: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.NNE,
-  //   IDView: MidasFunctions.NNI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/neonatal/',
-  //   MidFMNumber: 21,
-  //   GlobalReference: ['MIDNEO', 'MIDNEOE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Obstetrics: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.OBE,
-  //   IDView: MidasFunctions.OBI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/qualitymanagement/obstetrics/',
-  //   MidFMNumber: 20,
-  //   GlobalReference: ['MIDOB', 'MIDOBE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static InfectionControl: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.IE,
-  //   IDView: MidasFunctions.II,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/infectioncontrol/infectioncontrol/',
-  //   MidFMNumber: 14,
-  //   GlobalReference: ['MIDINF', 'MIDINFE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static Microbiology: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.MICE,
-  //   IDView: MidasFunctions.MICI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/infectioncontrol/microbiology/',
-  //   MidFMNumber: 25,
-  //   GlobalReference: ['MIDMICR', 'MIDMICRE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
-
-  // public static ConcurrentReview: CMModuleFunction = {
-  //   IDEdit: MidasFunctions.URE,
-  //   IDView: MidasFunctions.URI,
-  //   FeatureLevel: FeatureLevel.Episode,
-  //   DefaultRoute: '/casemanagement/concurrentreview/',
-  //   MidFMNumber: 34,
-  //   GlobalReference: ['MIDUR', 'MIDURE'],
-  //   GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
-  //     return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
-  //   },
-  //   GetRouteParams: (
-  //     baseRoute: string,
-  //     functionCode: MidasFunctions,
-  //     patientOID: number,
-  //     encounterOID: number,
-  //     episodeOID: number
-  //   ) => {
-  //     return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
-  //   },
-  // };
 }
 
 /** Reference Class for all Care Management Functions */
 export class CareManagementFunctions {
   /** editFunctions is an array of all features that have edit capabilities */
-  private editFunctions: MidasFunctions[];
+  public editFunctions: MidasFunctions[];
   /** viewFunctions is an array of all features that have view capabilities */
-  private viewFunctions: MidasFunctions[];
+  public viewFunctions: MidasFunctions[];
   /** viewFromEdit is a map object with edit functions as keys and view functions as values */
   private viewFromEdit: Map<MidasFunctions, MidasFunctions>;
   /** editFromView is a map object with edit functions as keys and view functions as values */
@@ -672,6 +507,7 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.ESD,
       ClickAction: 'openUserFieldDefinitionLookup',
       DisplayCode: 'ESD',
+      inDevelopment: true,
     },
     {
       DisplayName: 'Discharge Entry',
@@ -724,6 +560,7 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
       },
       DisplayCode: 'OBSVE',
+      inDevelopment: true,
     },
     {
       DisplayName: 'Observation Inquiry',
@@ -734,6 +571,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         ShowFacilitySearch: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Focus Definition',
@@ -742,6 +580,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Focus Entry - Encounter Level',
@@ -807,27 +646,30 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.RDEDR,
-      DisplayName: 'Risk',
+      DisplayName: 'RDE Definition - Risk',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.RDEDP,
-      DisplayName: 'Patient Relations',
+      DisplayName: 'RDE Definition - Patient Relations',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.RDEEHE,
-      DisplayName: 'Employee Health',
+      DisplayName: 'RDE Definition - Employee Health',
       ClickAction: 'openRemoteDataEntryLookup',
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.RDEP,
@@ -836,6 +678,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Patient Explorer',
@@ -873,7 +716,7 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
       DisplayCode: 'QM',
     },
@@ -884,7 +727,7 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
         FormLevel: 'Encounter',
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
     },
     {
@@ -895,7 +738,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         SearchByQMNumber: true,
         RequireEpisode: true,
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
     },
     {
@@ -906,7 +749,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         ReadOnly: true,
         SearchByQMNumber: true,
-        EventLabel: 'QM Number',
+        EventLabel: 'QM number',
       },
     },
     {
@@ -939,6 +782,7 @@ export class CareManagementFunctions {
         LookupTitle: 'Member Relations',
         FormLevel: 'Patient',
       },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.MRELI,
@@ -949,16 +793,26 @@ export class CareManagementFunctions {
         FormLevel: 'Patient',
         ReadOnly: true,
       },
+      inDevelopment: true,
+    },
+    {
+      FunctionCode: MidasFunctions.AUE,
+      DisplayName: 'Authorization Entry',
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+      inDevelopment: true,
     },
     {
       FunctionCode: MidasFunctions.AUI,
       DisplayName: 'Authorization Inquiry',
       ClickAction: 'openPatientLookup',
       LookupOptions: {
-        LookupTitle: 'Authorization',
         FormLevel: 'Patient',
         ReadOnly: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Risk Event Entry',
@@ -968,23 +822,6 @@ export class CareManagementFunctions {
         LookupTitle: 'Risk Management Entry',
         FormLevel: 'Encounter',
         NonPatientDictionary: DictionaryEnum.NonPatientRiskMgmt,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.AUE,
-      DisplayName: 'Authorization Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Patient',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.AUI,
-      DisplayName: 'Authorization Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Patient',
-        ReadOnly: true,
       },
     },
     {
@@ -999,153 +836,6 @@ export class CareManagementFunctions {
       },
     },
     {
-      FunctionCode: MidasFunctions.DTE,
-      DisplayName: 'Drug Therapy Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ShowFacilitySearch: true,
-        HideEventNumberField: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.DTI,
-      DisplayName: 'Drug Therapy Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-        ShowFacilitySearch: true,
-        HideEventNumberField: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.CE,
-      DisplayName: 'Critical Care Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.CI,
-      DisplayName: 'Critical Care Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-
-    {
-      FunctionCode: MidasFunctions.SE,
-      DisplayName: 'Surgery Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.SI,
-      DisplayName: 'Surgery Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-
-    {
-      FunctionCode: MidasFunctions.BE,
-      DisplayName: 'Blood Bank Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.BI,
-      DisplayName: 'Blood Bank Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-
-    {
-      FunctionCode: MidasFunctions.NNE,
-      DisplayName: 'Neonatal Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.NNI,
-      DisplayName: 'Neonatal Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.OBE,
-      DisplayName: 'Obstetrics Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.OBI,
-      DisplayName: 'Obstetrics Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.IE,
-      DisplayName: 'Infection Control Entry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        LookupTitle: 'Infection Control Entry',
-      },
-    },
-    {
-      FunctionCode: MidasFunctions.II,
-      DisplayName: 'Infection Control Inquiry',
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        LookupTitle: 'Infection Control Inquiry',
-        ReadOnly: true,
-        RequireEpisode: false,
-      },
-    },
-    {
-      DisplayName: 'Microbiology Entry',
-      FunctionCode: MidasFunctions.MICE,
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-      },
-      DisplayCode: 'MICE',
-    },
-    {
-      DisplayName: 'Microbiology Inquiry',
-      FunctionCode: MidasFunctions.MICI,
-      ClickAction: 'openPatientLookup',
-      LookupOptions: {
-        FormLevel: 'Encounter',
-        ReadOnly: true,
-      },
-    },
-    {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
@@ -1153,6 +843,7 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideOptionOnlyFieldsWithData: true,
       },
+      inDevelopment: true,
     },
     {
       DisplayName: 'Concurrent Review Inquiry',
@@ -1163,6 +854,7 @@ export class CareManagementFunctions {
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
       },
+      inDevelopment: true,
     },
   ];
 
@@ -1257,6 +949,14 @@ export class CareManagementFunctions {
     return from(this.functionList).any((f) => f.FunctionCode === code);
   }
 
+  /** isFunctionInDevelopment determines if function code is listed as 'in development'
+   * @return boolean
+   */
+  public isFunctionInDevelopment(functionCode: string): boolean {
+    const cmFunction = this.functionList.find((f) => f.FunctionCode === functionCode);
+    return cmFunction?.inDevelopment === true;
+  }
+
   /**
    * getFavoriteListDataForItem - get the entry for the supported
    * @param code is the code to be checked
@@ -1280,10 +980,19 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.REG,
           },
           {
+            FunctionCode: MidasFunctions.REGI,
+          },
+          {
             FunctionCode: MidasFunctions.EE,
           },
           {
+            FunctionCode: MidasFunctions.EI,
+          },
+          {
             FunctionCode: MidasFunctions.DC,
+          },
+          {
+            FunctionCode: MidasFunctions.DI,
           },
           {
             FunctionCode: MidasFunctions.NAV,
@@ -1299,7 +1008,13 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.QAE,
           },
           {
+            FunctionCode: MidasFunctions.QAI,
+          },
+          {
             FunctionCode: MidasFunctions.QAR,
+          },
+          {
+            FunctionCode: MidasFunctions.QARI,
           },
         ],
       },
@@ -1312,17 +1027,13 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.RE,
           },
           {
+            FunctionCode: MidasFunctions.RI,
+          },
+          {
             FunctionCode: MidasFunctions.PRE,
           },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.DTE,
-        DisplayName: 'Clinical Data Management',
-        icon: 'si-database',
-        SubMenus: [
           {
-            FunctionCode: MidasFunctions.DTE,
+            FunctionCode: MidasFunctions.PRI,
           },
         ],
       },
@@ -1332,7 +1043,22 @@ export class CareManagementFunctions {
         icon: 'si-disc',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.ANGFE,
+            FunctionCode: MidasFunctions.FEE,
+          },
+          {
+            FunctionCode: MidasFunctions.FPE,
+          },
+          {
+            FunctionCode: MidasFunctions.FPRE,
+          },
+          {
+            FunctionCode: MidasFunctions.ANGFI,
+          },
+          {
+            FunctionCode: MidasFunctions.FCI,
+          },
+          {
+            FunctionCode: MidasFunctions.FPRI,
           },
         ],
       },
@@ -1345,179 +1071,35 @@ export class CareManagementFunctions {
     return result;
   }
 
-  /** Navigation Menu for Application Header Entry Dropdown
-   * Entries with no submenues loaded from functionList
+  /** MegaMenu System Management Navigation Menu for Application Header Function Dropdown
    * @return JSON Array of Navigation Menu with no permissions filters
    */
-  public getEntryNavigationMenu(): CMFunction[] {
-    let result = [
-      {
-        DisplayCode: 'RG',
-        FunctionCode: MidasFunctions.REG,
-        DisplayName: 'Registration',
-      },
-      {
-        DisplayCode: 'EN',
-        FunctionCode: MidasFunctions.EE,
-        DisplayName: 'Encounter',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.DC,
-          },
-          {
-            FunctionCode: MidasFunctions.EE,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'QM',
-        FunctionCode: MidasFunctions.QAE,
-        DisplayName: 'Quality Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.QAE,
-          },
-          {
-            FunctionCode: MidasFunctions.QAR,
-          },
-          {
-            FunctionCode: MidasFunctions.DTE,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'RM',
-        FunctionCode: MidasFunctions.RE,
-        DisplayName: 'Risk Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.PRE,
-          },
-          {
-            FunctionCode: MidasFunctions.RE,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.ANGFE,
-      },
-    ];
-
-    for (let cmFunction of result) {
-      this.applyFunctionProperty(cmFunction);
-    }
-
-    return result;
-  }
-
-  /** Navigation Sub Menu for Application Header Form Designer Dropdown's submenu RDE */
-  public getFormDesignerNavigationSubMenu(): CMFunction[] {
+  public getMegaMenuSMNavigationMenu(): CMFunction[] {
     let result = [
       {
         FunctionCode: MidasFunctions.FD,
-        DisplayName: 'Focus Definition',
-        DisplayCode: 'RDEDP',
-      },
-      {
-        DisplayCode: 'ESD',
-        FunctionCode: MidasFunctions.ESD,
-        DisplayName: 'User Fields Definition',
-      },
-      {
-        DisplayCode: 'RDEDR',
-        FunctionCode: MidasFunctions.RDEDR,
-        DisplayName: 'Remote Data Entry Definition',
+        DisplayName: 'Form Designer',
+        icon: 'si-brush',
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.RDEDR,
-            DisplayName: 'Risk',
-            DisplayCode: 'RDEDR',
+            FunctionCode: MidasFunctions.FD,
           },
           {
-            DisplayCode: 'RDEDP',
+            FunctionCode: MidasFunctions.ESD,
+          },
+          {
+            FunctionCode: MidasFunctions.RDEDR,
+          },
+          {
             FunctionCode: MidasFunctions.RDEDP,
-            DisplayName: 'Patient Relation',
           },
           {
             FunctionCode: MidasFunctions.RDEEHE,
-            DisplayName: 'Employee Health',
-            DisplayCode: 'RDEEHE',
           },
           {
             FunctionCode: MidasFunctions.RDEP,
-            DisplayName: 'Parameter',
-            DisplayCode: 'RDEP',
           },
         ],
-      },
-    ];
-    for (let cmFunction of result) {
-      this.applyFunctionProperty(cmFunction);
-    }
-    return result;
-  }
-
-  /** Navigation Menu for Application Header Lookup Dropdown
-   * Entries with no submenues loaded from functionList
-   * @return JSON Array of Navigation Menu with no permissions filters
-   */
-  public getLookupNavigationMenu(): CMFunction[] {
-    let result = [
-      {
-        FunctionCode: MidasFunctions.NAV,
-      },
-      /*  {
-        FunctionCode: MidasFunctions.REGI,
-      }, */
-      {
-        DisplayCode: 'RG',
-        FunctionCode: MidasFunctions.REG,
-        DisplayName: 'Registration',
-      },
-      {
-        DisplayCode: 'EN',
-        FunctionCode: MidasFunctions.EI,
-        DisplayName: 'Encounter',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.DI,
-          },
-          {
-            FunctionCode: MidasFunctions.EI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'QM',
-        FunctionCode: MidasFunctions.QAI,
-        DisplayName: 'Quality Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.QAI,
-          },
-          {
-            FunctionCode: MidasFunctions.QARI,
-          },
-          {
-            FunctionCode: MidasFunctions.DTI,
-          },
-        ],
-      },
-      {
-        DisplayCode: 'RM',
-        FunctionCode: MidasFunctions.RI,
-        DisplayName: 'Risk Management',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.PRI,
-          },
-          {
-            FunctionCode: MidasFunctions.RI,
-          },
-        ],
-      },
-      {
-        FunctionCode: MidasFunctions.ANGFI,
       },
     ];
 
@@ -1540,20 +1122,16 @@ export class CareManagementFunctions {
     } else {
       let template = this.functionList.find((f) => f.FunctionCode === cmFunction.FunctionCode);
 
-      if (!template) {
-        throw new Error(`Function ${cmFunction.FunctionCode} not found in functionList`);
-      }
-
       Object.assign(cmFunction, template);
 
       if (!cmFunction.LookupOptions?.LookupTitle) {
         if (!cmFunction.LookupOptions) {
           cmFunction.LookupOptions = {};
         }
-        cmFunction.LookupOptions.LookupTitle = cmFunction.DisplayName.replace(' Inquiry', '');
+        cmFunction.LookupOptions.LookupTitle = cmFunction?.DisplayName?.replace(' Inquiry', '');
       }
 
-      cmFunction.DisplayName = cmFunction.DisplayName.replace(' Entry', '').replace(' Inquiry', '');
+      cmFunction.DisplayName = cmFunction?.DisplayName?.replace(' Entry', '').replace(' Inquiry', '');
     }
   }
 }

@@ -1,43 +1,96 @@
-import { ChangeDetectorRef, Component, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@angular/core';
+import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { FocusCriteriaDefnCriteria } from 'projects/cm-midas-api';
-import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { constantSubTabs } from 'src/cm-core/classes/constant';
+import { map } from 'rxjs';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
+import { SelectItem } from 'primeng/api';
+import { Dictionary } from 'projects/cm-midas-api';
 
 @Component({
   selector: 'cm-app-prompt-tab',
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],
 })
-export class PromptTabComponent extends MidasTabPushComponent<FocusCriteriaDefnCriteria> implements OnInit, OnChanges {
+export class PromptTabComponent implements OnInit, AfterViewInit {
   fieldsToShow = {
-    alignment: true
+    alignment: true,
   };
+  FunctionCode = Dictionary.RdedAlign2105;
+  position: SelectItem[] = [];
 
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {
-    super(modalService, cdRef);
+  private maxlen: number = 32500;
+
+  public charCounter: string = `0/${this.maxlen} characters`;
+  @Input() definitionGridData: FormGroup;
+
+  constructor(
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef,
+    public formDefinitionService: FormDefinitionService,
+    private fieldTabService: FieldTabService
+  ) {}
+
+  ngOnInit(): void {
+    const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
+    this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
+
+    const dropDownListApi = this.formDefinitionService
+      ?.getDropdownlist(this.FunctionCode)
+      ?.pipe(
+        map((res) => {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          return res?.Results?.Dict;
+        })
+      )
+      .subscribe((response) => {
+        this.position = [emptyListElement, ...response];
+        dropDownListApi.unsubscribe();
+      });
   }
 
-  ngOnInit(): void {}
+  ngAfterViewInit() {
+    this.checkFieldsToShow();
+  }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theModel && this.theModel) {
-      this.addControllerToGroup('promptText', this.theModel.DataEntryPrompt);
-      this.addControllerToGroup('promptAlign', this.theModel.PromptAlignment?.Name);
-      this.addControllerToGroup('promptNumber', this.theModel.PromptID);
-      this.addControllerToGroup('promptEnabled', this.theModel.PromptIsBlank);
-      this.checkFieldsToShow();
+  validationError(validate: AbstractControl) {
+    return Utilities.validationError(validate);
+  }
+
+  checkSpelling() {
+    Utilities.refreshKeyotiControls();
+  }
+  updateCharCount($event) {
+    this.charCounter = $event;
+  }
+  promptAlignmentChange(definitionGridData) {
+    const searchValue = definitionGridData.get('PromptAlignment')?.get('Name')?.value;
+    const foundObject = this.fieldTabService.setDropdownList(searchValue, this.position);
+    definitionGridData.get('PromptAlignment')?.patchValue(foundObject[0]);
+  }
+  promptDisabled($event) {
+    if ($event) {
+      this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
+      this.definitionGridData?.get('DataEntryPrompt')?.disable();
+      this.definitionGridData?.get('PromptID')?.disable();
+    } else {
+      this.definitionGridData?.get('PromptAlignment')?.get('Name')?.enable();
+      this.definitionGridData?.get('DataEntryPrompt')?.enable();
+      this.definitionGridData?.get('PromptID')?.enable();
     }
   }
 
   checkFieldsToShow() {
-    if(['TAB', 'GRID'].includes(this.theModel?.ResponseValidation?.Name)){
-      this.fieldsToShow = {
-        alignment : false
-      }
-    } else {
-      this.fieldsToShow = {
-        alignment : true
-      }
+    this.fieldsToShow = {
+      alignment: true,
+    };
+    if (
+      [constantSubTabs.grid, constantSubTabs.tab].includes(this.definitionGridData?.value?.ResponseValidation?.Name)
+    ) {
+      this.fieldsToShow = { alignment: false };
     }
+    this.cdRef.detectChanges();
   }
 }

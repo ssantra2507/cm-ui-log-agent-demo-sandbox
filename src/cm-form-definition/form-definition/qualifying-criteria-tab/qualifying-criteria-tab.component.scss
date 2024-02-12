@@ -4,10 +4,23 @@
   min-width: 10px !important ;
 }
 
+.description-wrapper {
+  height: 60em;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .description-wrapper {
+    height: 72em;
+  }
+}
 .counter-qualifying span {
-  color: var(--alloy-alias-color-text-midtone) !important;
   font-family: inherit;
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
     padding-left: 0px !important;
+  }
+}
+#cm_qualifying {
+  .new-comment {
+    padding-right: 0px !important;
   }
 }

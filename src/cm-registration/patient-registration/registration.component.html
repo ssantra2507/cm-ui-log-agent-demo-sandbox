@@ -1,9 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" color="#ff8700"></ngx-spinner>
-<div
-  class="d-flex flex-column"
-  container="body"
-  [ngClass]="patientService.expanded ? 'main-content-pt-header-expanded' : 'main-content-pt-header-collapsed'"
->
+<div class="d-flex flex-column" container="body">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
     <div class="container-fluid risk-top-bar">
@@ -11,9 +7,11 @@
         <div class="col-md-12">
           <div class="button-section float-end ipad-button-section">
             <cm-field-rules-icon></cm-field-rules-icon>
-            <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-              <i class="fa fa-question"></i>
-            </button>
+            <sympl-tools-menu
+              [items]="symplMenuItems"
+              class="float-end"
+              (selected)="onToolsMenuClick($event.detail)"
+            ></sympl-tools-menu>
           </div>
         </div>
       </div>
@@ -23,7 +21,7 @@
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-          <div class="fs-xl fw-bold form-header">Patient Registration</div>
+          <div class="page-title form-header">Patient Registration</div>
           <tabset type="pills" justified="true" #formTabs>
             <tab
               heading="Demographics"
@@ -32,7 +30,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-demographics
                   [theForm]="patRegForm"
@@ -58,11 +56,12 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-physicians-directives
                   [theForm]="patRegForm"
                   [theModel]="patientData"
+                  [isInquiry]="isInquiryMode"
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="functionCode"
                   [advanceDirective]="advanceDirective"
@@ -81,7 +80,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-home
                   [theForm]="patRegForm"
@@ -99,7 +98,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-work
                   [theForm]="patRegForm"
@@ -117,7 +116,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-contacts
                   [theForm]="patRegForm"
@@ -143,7 +142,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-insurance
                   [theForm]="patRegForm"
@@ -173,7 +172,7 @@
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-rg-other-names
                   [theForm]="patRegForm"
@@ -188,11 +187,13 @@
             <tab
               heading="User Fields"
               (selectTab)="onTabSelect($event)"
-              [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+              [customClass]="
+                (isTabValid('UserFields') && this.child?.isprocessOnSaveRules | async) ? 'midastab' : 'midastab-invalid'
+              "
             >
               <div
                 class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded-patient' : 'form-section-nonmodal'"
               >
                 <cm-tab-user-fields
                   *ngIf="extScreenData?.RootField"
@@ -215,31 +216,28 @@
   <div class="row">
     <div class="col-md-12 lower-btn-row form-lower-button-row">
       <div class="button-section float-end lower-btn-section">
-        <button
+        <sympl-primary-button
           type="button"
-          class="btn btn-primary lower-btn btn-rounded"
+          text="Save"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           [disabled]="isLoading"
           (click)="saveForm()"
-        >
-          Save
-        </button>
-        <button
+        ></sympl-primary-button>
+        <sympl-secondary-button
           type="button"
-          class="btn btn-light lower-btn btn-rounded"
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode === 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
-        >
-          Cancel
-        </button>
-        <button
+        ></sympl-secondary-button>
+        <sympl-secondary-button
           type="button"
-          class="btn btn-primary lower-btn btn-rounded"
+          text="Close"
+          class="text-nowrap button-pad float-end"
           [hidden]="functionCode !== 'REGI'"
           (click)="cancelForm(patRegForm, patientData, accessLog)"
-        >
-          Close
-        </button>
+        ></sympl-secondary-button>
       </div>
     </div>
   </div>

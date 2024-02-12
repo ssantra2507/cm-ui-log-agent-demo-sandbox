@@ -70,6 +70,7 @@ import { iif, Observable, of } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { BatchPayload, WorklistStorageEntity } from 'src/cm-model/worklist';
 import { delay, filter, switchMap, take, takeWhile, tap } from 'rxjs/operators';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { ReadmissionhistoryComponent } from '../readmissionhistory/readmissionhistory.component';
 import { SpecialinstructionsComponent } from '../specialinstructions/specialinstructions.component';
 import { WorklistConfigComponent } from '../worklist-config/worklist-config.component';
@@ -242,6 +243,9 @@ export class WorklistComponent
   /** closeEvent used for access logs to know, if we are closing browser or logging out */
   closeEvent: string;
 
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
+
   /**  current scroll position */
   private scrollPosition: number = 0;
   private scrollPositionleft: number = 0;
@@ -327,6 +331,24 @@ export class WorklistComponent
 
     this.gatherOpenItemsOIDS();
 
+    this.symplMenuItems = [
+      {
+        key: 'save',
+        text: 'Save/Refresh',
+        icon: 'si-refresh-cw',
+      },
+      {
+        key: 'configure',
+        text: 'Configure',
+        icon: 'si-wrench',
+      },
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+
     if (this.midasUser?.SessionID) {
       this.initializePageTracking({ OpenItemsIndex: openItemIndex });
       if (!openItemIndex) {
@@ -368,6 +390,21 @@ export class WorklistComponent
   /** ngAfterContentInit - After Content Init sets isLoaded so that the on Change event for the selected reviewer doesn't fire a load. */
   ngAfterContentInit() {
     this.setWorkListScroll();
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'save':
+        this.loadWorklistRules();
+        return;
+      case 'configure':
+        this.openWorklistConfig();
+        return;
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /**
@@ -1326,11 +1363,7 @@ export class WorklistComponent
       return this.patientService.getPatDemo(patientOID, encounterOID).subscribe(
         (response) => {
           this.patientService.setPatient(response);
-          if (
-            loadEpisode &&
-            this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true) &&
-            this.cmFunctions.isInList(rule)
-          ) {
+          if (loadEpisode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true)) {
             this.selectInstance(index, null);
           }
         },
@@ -1339,11 +1372,7 @@ export class WorklistComponent
           this.toastr.error('Could Not Load Entry');
         }
       );
-    } else if (
-      loadEpisode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true) &&
-      this.cmFunctions.isInList(rule)
-    ) {
+    } else if (loadEpisode && this.authenticationService.hasFunctionOrWorklistFunctionSecurity(rule, true, true)) {
       if (thePat) {
         this.selectInstance(index, null);
       } else if (nonPatientID) {
@@ -1558,7 +1587,7 @@ export class WorklistComponent
   getWorklistHeight() {
     let mainformheight = document.documentElement.clientHeight;
     if (this.selectedArea !== null) {
-      mainformheight = this.patientService.expanded ? mainformheight - 82 : mainformheight - 32.5;
+      mainformheight = this.patientService.expanded ? mainformheight - 147 : mainformheight - 55.5;
     }
     // if paging service is shown then subtract 38
     if (!(this.paging.TotalBatches < 1 || this.paging.TotalBatches == null)) {
@@ -2079,19 +2108,6 @@ export class WorklistComponent
     );
   }
 
-  /** isSupported - Checks to determine if a worklist item in the list of currently supported functions.
-   * @param item The item in the sortable display.
-   * @return boolean indicating whether or not there the function is available in the Angular version
-   *         (all functions are available in the .NET version)
-   */
-  isSupported(item): boolean {
-    let result = false;
-    if (item && item.value.ButtonText) {
-      result = this.cmFunctions.isInList(item.value.FunctionCode);
-    }
-    return result;
-  }
-
   /** Show Readmission History Configuration Modal
    * @param pPatientOID patientOID
    * @param pEncounterOID encounterOID
@@ -2318,11 +2334,10 @@ export class WorklistComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
-   /** Loads Help Documentation */
-   loadHelpDocument() {
+  /** Loads Help Documentation */
+  loadHelpDocument() {
     this.helpService.loadHelpDocument('Worklist_SmartTrackWorklist');
   }
-
 
   /** Formats Patient Name for display purposes
    * @param worklist is the worklist item

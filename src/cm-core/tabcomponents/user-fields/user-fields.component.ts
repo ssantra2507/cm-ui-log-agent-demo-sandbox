@@ -23,7 +23,7 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService, RuleDisplayData, RuleField } from 'src/cm-services/core/field-rules.service';
 import { ContextInterface, RulesService } from 'src/cm-services/core/rules.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
-import { tap } from 'rxjs';
+import { BehaviorSubject, tap } from 'rxjs';
 import { hasValue, htmlStringToElement, isComputedField, Utilities } from '../../classes/utilities';
 import { CMValidators, ValidationFnReturnType } from '../../classes/validators';
 
@@ -145,6 +145,8 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
   /**dynamic column threshold limit to fit in single window beyond it scroll with width:max-content will be applied */
   private columnThresholdToFitWindow: number = 4;
 
+  public isprocessOnSaveRules = new BehaviorSubject<boolean>(true);
+
   /** processes change from child component fields */
   public onChange = (fieldID: string, gridFieldID?: string) => {
     if (gridFieldID) {
@@ -242,7 +244,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
     await this.rulesService.processOnSaveRules();
     this.canSave = this.rulesService.context?.canSave ?? true;
     this.theForm.updateValueAndValidity();
-
+    this.isprocessOnSaveRules.next(this.canSave && canSaveGrid);
     return this.canSave && canSaveGrid;
   }
 

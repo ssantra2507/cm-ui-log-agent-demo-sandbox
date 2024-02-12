@@ -1,0 +1,37 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+// Import Color Variables
+@import 'src/cm-app/variables.scss';
+
+.layout-textarea {
+  height: 35.6rem;
+}
+.scrollbar {
+  overflow: -moz-scrollbars-vertical;
+}
+.header-font {
+  color: $alloyActivemenu !important;
+  font-family: Lato;
+  font-size: 1.125rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.5rem; /* 133.333% */
+}
+
+.text-font {
+  color: $alloyMenuhoverTextColor !important;
+  font-size: 14px;
+}
+
+.qc-modal {
+  ::-webkit-scrollbar {
+    width: 0.5625rem !important;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 0rem !important;
+  }
+
+  .border-bottom {
+    border-bottom: 1px solid var(--alloy-alias-color-border-subtle) !important;
+  }
+}

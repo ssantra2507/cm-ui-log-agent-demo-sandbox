@@ -29,12 +29,16 @@ import { FormDefinitionComponent } from './form-definition/formdefinition/form-d
 import { FormsTabComponent } from './form-definition/forms-tab/forms-tab.component';
 import { RulesTabComponent } from './form-definition/rules-tab/rules-tab.component';
 import { QualifyingCriteriaTabComponent } from './form-definition/qualifying-criteria-tab/qualifying-criteria-tab.component';
-import { SaveOptionTabComponent } from './form-definition/save-option-tab/save-option-tab.component';
 import { PreviewScreenComponent } from './form-definition/preview-screen/preview-screen.component';
 import { ButtonsTabComponent } from './form-definition/buttons/buttons.component';
 import { RdeSaveOptionsTabComponent } from './form-definition/rde-save-options-tab/rde-save-options-tab.component';
+import { FocusRestrictionInnerModalComponent } from './form-definition/forms-tab/focus-restriction-inner-modal/focus-restriction-inner-modal.component';
 import { FocusRestrictionModalComponent } from './form-definition/focus-restriction-modal/focus-restriction-modal.component';
 import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focus-restriction-field/focus-restriction-field.component';
+import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
+import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
+import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab.component';
+
 @NgModule({
   declarations: [
     FormDefinitionComponent,
@@ -46,7 +50,6 @@ import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focu
     LayoutTabComponent,
     DynamicSubTabComponent,
     QualifyingCriteriaTabComponent,
-    SaveOptionTabComponent,
     PreviewScreenComponent,
     ButtonsTabComponent,
     BreadCrumbComponent,
@@ -55,7 +58,11 @@ import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focu
     TextcharcountComponent,
     TextareaCharacterCountComponent,
     DefaultPromptWidthComponent,
+    FocusRestrictionInnerModalComponent,
     FocusRestrictionFieldComponent,
+    QualifyingCreteriaModalComponent,
+    ResponseTypeSubtabConfigComponent,
+    LineTabComponent,
   ],
   imports: [
     CommonModule,

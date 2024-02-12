@@ -42,6 +42,7 @@ import {
 import { Observable, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 
 /** Feature component for form entry screen */
 @Component({
@@ -106,7 +107,8 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   returnRoute = '/focus';
   /** Inquiry mode (always false) */
   isInquiryMode = false;
-
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
     this.authenticationService.logout();
@@ -175,6 +177,15 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     this.rdeService.displayCloseFormModal = true;
     this.rdeService.formEntry = true;
     this.rdeService.formCompleted = false;
+
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
 
     // Start Timeout
     this.rdeService.startTimeout('FOCUS');
@@ -248,6 +259,15 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     this.closeFormSubscription.unsubscribe();
     this.toggleFormCompleteSubscription.unsubscribe();
     super.ngOnDestroy();
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** Used by DOM to close any open modals when timeout expires

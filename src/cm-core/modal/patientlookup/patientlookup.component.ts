@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import { Router } from '@angular/router';
 import _toLower from 'lodash/toLower';
@@ -51,17 +51,17 @@ import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
   selector: 'cm-core-patientlookup',
   templateUrl: './patientlookup.component.html',
   styleUrls: ['./patientlookup.component.scss'],
+  encapsulation: ViewEncapsulation.None,
 })
 
 /**
  * PatientlookupComponent serves as the main class for the Patient Lookup Component.
  */
-export class PatientlookupComponent extends CleanUpComponent implements OnInit, OnDestroy, AfterViewInit {
+export class PatientlookupComponent extends CleanUpComponent implements OnInit, OnDestroy {
   /** the search form element */
   @ViewChild('searchForm') searchForm: NgModel;
   /** grid wrapper view child used for the div to wrap the grid in */
   @ViewChild('encountersTable') encountersTableWrapper: Table;
-  @ViewChild('patientLookupHeader') container: ElementRef;
   @ViewChild('recentTable') recentTableWrapper: Table;
   @ViewChild('patientsTable') patientsTableWrapper: Table;
 
@@ -216,6 +216,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   /** flag to indicate if the User profile has access to Encounters based on the Privacy profile */
   public blockEncDisForPat: boolean = false;
 
+  // tooltipcontent
+  tooltipData = {
+    tooltipText: `Enter one or more of the beginning letters of the patient's last name.  Or, enter lastname, firstname and press tab key.`,
+  };
+
   /** reusable class from utils */
   public dictionaryDropdownLeftAlignment = Utilities.dictionaryDropdownLeftAlignment;
   maxscrollableBodyHeight: string;
@@ -346,10 +351,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.showButtonNewEncounter = this.authservice.hasFunctionOrWorklistFunctionSecurity('EE', true, false)
       ? this.showButtonNewEncounter
       : false;
-  }
-
-  ngAfterViewInit(): void {
-    this.lookupTabScrollHeight();
   }
 
   /** ngOnDestroy - Destroy method clears anything that needs to go away when the page closes */
@@ -553,7 +554,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
     if (result !== this.oldIsContainsNameSearch) {
       this.oldIsContainsNameSearch = result;
-      this.lookupTabScrollHeight();
     }
     return result;
   }
@@ -678,7 +678,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     }
     if (result !== this.oldIsEntriesWithDataOnlyShown) {
       this.oldIsEntriesWithDataOnlyShown = result;
-      this.lookupTabScrollHeight();
     }
     return result;
   }
@@ -768,7 +767,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.subSink.sink = this.patientservice.lookUp(tPayload).subscribe(
         (response) => {
           this.results = this.cleanPatientResults(response);
-          this.lookupTabScrollHeight();
           this.selectedPatient = this.results.Patients[0];
           this.setCurrentPatient({ data: this.selectedPatient });
 
@@ -1087,8 +1085,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.subSink.sink = this.patientservice.lookUp(params).subscribe(
           (response) => {
             this.results = this.cleanPatientResults(response);
-            this.lookupTabScrollHeight();
-
             if (!this.results.Patients) {
               this.searchStatusMessage = 'No results found.';
             }
@@ -1250,7 +1246,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.closeAllToasts();
     this.isRecentShown = true;
     this.isSearchbyQMNo = false;
-    setTimeout(() => this.lookupTabScrollHeight(), 100);
   }
 
   /** cleanPatientResults adds a unique identifier to each patient record for the purpose of tracking the patient. */
@@ -1395,7 +1390,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.resetCurrentEncounters();
     }
     this.isEncounterLoaded = false;
-    this.lookupTabScrollHeight();
   }
 
   /** deselects the current patient */
@@ -1505,7 +1499,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.subSink.sink = this.patientservice.lookUp(tPayload).subscribe(
       (response) => {
         this.results = this.cleanPatientResults(response);
-        this.lookupTabScrollHeight();
         this.selectedPatient = this.results.Patients[0];
 
         this.hasSetCurrentPatient = true;
@@ -2172,10 +2165,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     });
   }
 
- /** Loads Help Documentation */
- loadHelpDocument(): void {
-  this.helpService.loadHelpDocument('PatientLookup_PatientLookup');
-}
+  /** Loads Help Documentation */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('PatientLookup_PatientLookup');
+  }
 
   /**
    * get the label of the field (either Event Number or QM Number) based on the Function code
@@ -2183,7 +2176,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    * @return string - the label.
    */
   getLabel(): string {
-    return this.cmFunction.LookupOptions?.EventLabel ?? 'Event Number';
+    return this.cmFunction.LookupOptions?.EventLabel ?? 'Event number';
   }
 
   /**
@@ -2194,86 +2187,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
   }
-
-  private originalTopPosition: number;
-  private originalRecentTopPosition: number;
-  private originalPatientTopPosition: number;
-
-  /** Patient lookup table scroll height */
-  public lookupTabScrollHeight(): void {
-    const innerHeight = Math.min(document.documentElement.clientHeight, window.innerHeight);
-    const innerWidth = Math.min(document.documentElement.clientWidth, window.innerWidth);
-    this.maxscrollableBodyHeight = '45vh';
-    let footerAdjustment = 90;
-    if (innerWidth < innerHeight) {
-      footerAdjustment = 110;
-    }
-
-    if (innerHeight <= 768) {
-      this.paginationTableHeight = 120;
-      footerAdjustment = 140;
-    } else if (innerHeight <= 1024) {
-      footerAdjustment = 140;
-      this.paginationTableHeight = Math.round(115 + (innerHeight - 767) / 2);
-    } else {
-      this.paginationTableHeight = 303;
-      this.maxscrollableBodyHeight = '60vh';
-    }
-
-    // Client Height is a high of modal content div
-    let clientHeight: number = this.container.nativeElement?.parentElement?.parentElement?.clientHeight;
-    // This is top of second (encounter) grid
-    let topPosition: number = this.encountersTableWrapper?.el?.nativeElement?.parentElement?.offsetTop;
-    if (topPosition <= 0) {
-      topPosition = this.originalTopPosition;
-    } else {
-      if (!this.originalTopPosition) {
-        this.originalTopPosition = topPosition;
-      }
-    }
-    // Size of the encounter table grid is set as per device width
-    const deviceWidth = window.innerWidth;
-    const deviceHeight = window.innerHeight;
-    if (deviceWidth >= 1200 && deviceWidth < 1500) {
-      this.encounterTableHeight = 110;
-    } else if (deviceWidth > 1500 && deviceWidth < 2000 && deviceHeight > 1000) {
-      this.encounterTableHeight = 230;
-    } else if (deviceWidth <= 840 && deviceHeight <= 1042) {
-      this.encounterTableHeight = 300;
-    } else {
-      this.encounterTableHeight = 200;
-    }
-
-    if (this.blockEncDisForPat) {
-      this.encounterTableHeight = 0;
-      let patientsTopPosition: number = this.patientsTableWrapper?.el?.nativeElement?.parentElement?.offsetTop;
-      if (patientsTopPosition <= 0) {
-        patientsTopPosition = this.originalPatientTopPosition;
-      } else {
-        this.originalPatientTopPosition = patientsTopPosition;
-      }
-
-      this.paginationTableHeight =
-        clientHeight -
-        patientsTopPosition -
-        footerAdjustment +
-        (this.oldIsContainsNameSearch || this.oldIsEntriesWithDataOnlyShown ? 0 : 20);
-    }
-
-    let recentTopPosition: number = this.recentTableWrapper?.el?.nativeElement?.parentElement?.offsetTop;
-    if (recentTopPosition <= 0) {
-      recentTopPosition = this.originalRecentTopPosition;
-    } else {
-      this.originalRecentTopPosition = recentTopPosition;
-    }
-
-    this.recentTableHeight =
-      clientHeight -
-      recentTopPosition -
-      footerAdjustment +
-      (this.oldIsContainsNameSearch || this.oldIsEntriesWithDataOnlyShown ? 0 : 20);
-  }
-
   public isIpadScreen(): boolean {
     return window.innerWidth < MAX_WINDOW_WIDTH_IPAD;
   }

@@ -379,6 +379,14 @@ export class RegistrationComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** Check for dirty form */
@@ -392,6 +400,15 @@ export class RegistrationComponent
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.patRegForm, this.patientData);
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** Get Patient Data
@@ -910,53 +927,56 @@ export class RegistrationComponent
       this.updateFacilityState();
     });
 
-    this.dictionaryService.getDictionaries([
-      DictionaryEnum.InsCoverageOpt,
-      DictionaryEnum.InsReimbType,
-      DictionaryEnum.InsGroupId,
-      DictionaryEnum.InsStatus,
-      DictionaryEnum.InsPayer,
-      DictionaryEnum.ContactType,
-      DictionaryEnum.Relationship,
-      DictionaryEnum.States,
-      DictionaryEnum.Facilities,
-      DictionaryEnum.AdvanceDirective,
-    ]).pipe(
-      tap((response: MultipleDictLookupResults[]) => {
-        const responseLookup = from(response);
+    this.dictionaryService
+      .getDictionaries([
+        DictionaryEnum.InsCoverageOpt,
+        DictionaryEnum.InsReimbType,
+        DictionaryEnum.InsGroupId,
+        DictionaryEnum.InsStatus,
+        DictionaryEnum.InsPayer,
+        DictionaryEnum.ContactType,
+        DictionaryEnum.Relationship,
+        DictionaryEnum.States,
+        DictionaryEnum.Facilities,
+        DictionaryEnum.AdvanceDirective,
+      ])
+      .pipe(
+        tap((response: MultipleDictLookupResults[]) => {
+          const responseLookup = from(response);
 
-        this.facilities = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.Facilities)
-          .first() as DictLookupAndLookupResults;
-        this.advanceDirective = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.AdvanceDirective)
-          .first() as DictLookupAndLookupResults;
-        this.states = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.States)
-          .first() as DictLookupAndLookupResults;
-        this.relationship = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.Relationship)
-          .first() as DictLookupAndLookupResults;
-        this.contactType = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.ContactType)
-          .first() as DictLookupAndLookupResults;
-        this.insPayer = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.InsPayer)
-          .first() as DictLookupAndLookupResults;
-        this.insStatus = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.InsStatus)
-          .first() as DictLookupAndLookupResults;
-        this.insGroupId = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.InsGroupId)
-          .first() as DictLookupAndLookupResults;
-        this.insReimbType = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.InsReimbType)
-          .first() as DictLookupAndLookupResults;
-        this.insCoverageOpt = responseLookup
-          .where((r) => r.DictNum === DictionaryEnum.InsCoverageOpt)
-          .first() as DictLookupAndLookupResults;
-      })
-    ).subscribe();
+          this.facilities = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Facilities)
+            .first() as DictLookupAndLookupResults;
+          this.advanceDirective = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.AdvanceDirective)
+            .first() as DictLookupAndLookupResults;
+          this.states = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.States)
+            .first() as DictLookupAndLookupResults;
+          this.relationship = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.Relationship)
+            .first() as DictLookupAndLookupResults;
+          this.contactType = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.ContactType)
+            .first() as DictLookupAndLookupResults;
+          this.insPayer = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.InsPayer)
+            .first() as DictLookupAndLookupResults;
+          this.insStatus = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.InsStatus)
+            .first() as DictLookupAndLookupResults;
+          this.insGroupId = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.InsGroupId)
+            .first() as DictLookupAndLookupResults;
+          this.insReimbType = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.InsReimbType)
+            .first() as DictLookupAndLookupResults;
+          this.insCoverageOpt = responseLookup
+            .where((r) => r.DictNum === DictionaryEnum.InsCoverageOpt)
+            .first() as DictLookupAndLookupResults;
+        })
+      )
+      .subscribe();
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
@@ -994,12 +1014,16 @@ export class RegistrationComponent
       )
       .subscribe((res) => {
         this.patientIdValidation = res;
+        const copyres = [...res];
+        const excludeBlockedSSN = copyres?.filter((el) => {
+          return el?.PatientIDNumber !== '<Blocked>';
+        });
 
         // Only save if valid
         if (
           this.patRegForm.valid &&
           (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
-          !this.invalidIDs(res) &&
+          !this.invalidIDs(excludeBlockedSSN) &&
           !this.isLoading
         ) {
           this.finishSave();
@@ -1178,10 +1202,10 @@ export class RegistrationComponent
   public insuranceDependentGridClicked(twistyIconClicked: boolean): void {
     this.isInsuranceDependentGridExpanded = twistyIconClicked;
   }
-   /**
+  /**
    * Loads Help Documentation
    */
-   loadHelpDocument() {
+  loadHelpDocument() {
     this.helpService.loadHelpDocument('PatientRegistration_PatReg');
   }
 }

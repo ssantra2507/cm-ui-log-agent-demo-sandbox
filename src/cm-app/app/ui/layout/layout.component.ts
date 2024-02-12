@@ -4,7 +4,7 @@ import { Subscription } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RdeService } from 'src/cm-services/core/rde.service';
-import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 
 /** component selector for the layout component */
 @Component({
@@ -37,7 +37,8 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
     private patientService: PatientService,
     public rdeService: RdeService,
     private commonProperties: CommonPropertiesService,
-    private router: Router
+    private router: Router,
+    private dictService:DictionaryService
   ) {
     super();
   }
@@ -106,5 +107,9 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
    */
   onSidebarTogglerClicked() {
     this.toggleSideNav();
+  }
+
+  layoutTextFocusOut(){
+    this.dictService.focusOutObsMethod(false);
   }
 }

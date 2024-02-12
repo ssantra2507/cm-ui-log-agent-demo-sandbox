@@ -271,6 +271,14 @@ export class QualityManagementComponent
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
     });
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -293,6 +301,15 @@ export class QualityManagementComponent
       this.qrLockSubscription.unsubscribe();
     }
     super.ngOnDestroy();
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** get URL Query and QMNo site parameter values */
@@ -559,10 +576,6 @@ export class QualityManagementComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(this.saveClicked);
     updateFormValidity(this.qualityManagementForm);
-    // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
-    if (this.child) {
-      updateFormValidity(this.child.theForm);
-    }
 
     // If User Fields are disabled for any reason, do not validate them as part of a save.
     let userFieldsValid = true;
@@ -571,6 +584,10 @@ export class QualityManagementComponent
       if (this.child && (!this.child?.theForm?.valid || !userFieldRulesPassed)) {
         userFieldsValid = false;
       }
+    }
+    // NOTE There are not currently tab specific permissions on Encounters. When there are, need to implement code like risk/patient relations.
+    if (this.child) {
+      updateFormValidity(this.child?.theForm);
     }
 
     if (this.qualityManagementForm.valid && userFieldsValid) {

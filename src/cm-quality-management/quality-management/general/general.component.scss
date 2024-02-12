@@ -1,41 +1,3 @@
-.event-header {
-  background: rgba(#0047ba, 0.1);
-  padding-top: 3px;
-  padding-bottom: 3px;
-  font-weight: 650;
-  color: #000;
-
-  @media (min-width: 768px) and (max-width: 1024px) {
-    text-overflow: ellipsis !important;
-    overflow: hidden;
-    white-space: nowrap;
-    display: inline-block;
-  }
-}
-
-.event-header:hover {
-  text-overflow: clip;
-  word-break: break-all;
-}
-.event-header-main {
-  text-align: center;
-  background: rgba(0, 71, 186, 0.1);
-}
-.event-header-dep {
-  background: #f4f4f4;
-  padding-bottom: 5px;
-  padding-top: 5px;
-  display: flex;
-  justify-content: flex-start;
-  font-weight: 650;
-}
-.border-dep {
-  border-top: 1px solid #dadddc;
-}
-.qm-border {
-  border: 1px solid #dadddc;
-  border-top: none !important;
-}
 .qm-provider-grid {
   min-height: 165px;
 }
@@ -44,10 +6,6 @@
 }
 .qm-event-table-body {
   height: 117px;
-}
-.open-label {
-  font-size: 12px;
-  font-weight: 600 !important;
 }
 
 .btn:focus,
@@ -69,10 +27,6 @@ button.open-button:disabled span {
   opacity: 0.65 !important;
 }
 
-.event-header-label {
-  font-weight: 650;
-}
-
 .surg-field {
   min-width: 66%;
 }
@@ -85,9 +39,6 @@ button.open-button:disabled span {
 .input-position {
   z-index: 2;
   position: relative;
-}
-::ng-deep .surg-field .form-icon-sub-x {
-  padding-right: 10px;
 }
 .file-header {
   min-width: 56px !important;
@@ -124,17 +75,9 @@ button.open-button:disabled span {
     padding-right: 15px !important;
   }
 }
-:root {
-  --dictionary-left: '0px';
-}
-
-$dictionary-left: var(--dictionary-left);
 
 ul.dropdown-menu {
-  right:0px!important;
-}
-::ng-deep .dropdown-menu.dictionary-no-results {
-  left: -9px !important;
+  right: 0px !important;
 }
 
 ::ng-deep .qm-container {
@@ -146,4 +89,8 @@ ul.dropdown-menu {
 }
 .border-bottom-none {
   border-bottom: none;
+}
+
+::ng-deep .custom-icon-button-padding sympl-icon-button > button > i {
+  padding: 0px !important;
 }

@@ -1,14 +1,16 @@
 import { Injectable } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
+import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
+import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class FieldTabService {
-  constructor(private customValidators: CMValidators) {}
+  constructor(private customValidators: CMValidators, private formDefinitionService: FormDefinitionService) {}
 
   public populateFieldTable(): FormGroup {
     return new FormGroup({
@@ -26,6 +28,8 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       Active: new FormControl(''),
+      Edited: new FormControl('false'),
+      MemberOfDisabled: new FormControl(false),
       MemberOf: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),
@@ -37,9 +41,67 @@ export class FieldTabService {
       Readonly: new FormControl(''),
       LocationToStore: new FormControl(''),
       isCustomize: new FormControl(false),
-      Mandatory: new FormControl(false),
       SystemField: new FormControl(false),
+      Mandatory: new FormControl(false),
+      PromptAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      DataEntryPrompt: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
+      }),
+      PromptID: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(7),
+          Validators.minLength(1),
+        ],
+      }),
+      CriteriaInstructions: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
+      }),
+      PromptIsBlank: new FormControl(false),
+      contextVisible: new FormControl(false),
+      PromptWidth: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
+      }),
+      LayoutRow: new FormControl('', {
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(1)],
+      }),
+      FieldWidth: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(1)],
+      }),
+      LayoutColumn: new FormControl('', {
+        validators: [this.customValidators.positiveNumeric(), Validators.maxLength(2), Validators.minLength(0)],
+      }),
+      FieldHeight: new FormControl('', {
+        validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
+      }),
+      LineColor: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LineWidth: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LineAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
     });
+  }
+
+  public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
+    if (theForm.get(controlName)) {
+      theForm.get(controlName)?.setValue(value);
+    } else {
+      theForm.addControl(controlName, new FormControl(value, validators));
+    }
   }
 
   public isItContainerField(selectedField, memberOfData): boolean {
@@ -72,6 +134,7 @@ export class FieldTabService {
         rowData?.get('Active')?.value === false
       ) {
         isParentDeactivated = true;
+        return;
       }
     });
     return isParentDeactivated;
@@ -88,8 +151,8 @@ export class FieldTabService {
 
   public fieldFacilityCheckForRDE(fieldRowData) {
     return (
-      fieldRowData?.value?.Criteria === 'Facility' &&
-      fieldRowData?.value?.ResponseValidation?.Name === 'DROP DOWN SINGLE SELECT' &&
+      fieldRowData?.value?.Criteria === FormDefinitionConstants.FACILITY &&
+      fieldRowData?.value?.ResponseValidation?.Name === FormDefinitionConstants.DROPDWON &&
       fieldRowData?.get('Mandatory')?.value === true
     );
   }
@@ -104,7 +167,13 @@ export class FieldTabService {
     return cm_TooltipElement?.offsetWidth >= cm_TooltipElement?.scrollWidth;
   }
 
-  public setDefaultMenuItems(definitionGridData, isInquiryMode: boolean = false, isRDE: boolean = false) {
+  public setDefaultMenuItems(
+    definitionGridData,
+    isInquiryMode: boolean = false,
+    isRDE: boolean = false,
+    rdeFormMandatoryFields?,
+    fieldsTab?
+  ) {
     return [
       {
         text: 'Copy & paste row',
@@ -114,7 +183,8 @@ export class FieldTabService {
           !isInquiryMode &&
           this.isDBFields(definitionGridData.get('ResponseValidation')?.get('Name')?.value, isRDE) &&
           definitionGridData.get('ResponseValidation')?.get('Name')?.value &&
-          definitionGridData.get('Criteria')?.value
+          definitionGridData.get('Criteria')?.value &&
+          !definitionGridData.get('SystemField')?.value
             ? false
             : true,
       },
@@ -122,9 +192,22 @@ export class FieldTabService {
         text: 'Customize row',
         icon: 'pi si-edit',
         key: 'Customize',
-        disabled: definitionGridData.get('ResponseValidation')?.get('Name')?.value ? false : true,
+        disabled:
+          !definitionGridData.get('ResponseValidation')?.get('Name')?.value || this.checkCustomizeErrors(fieldsTab)
+            ? true
+            : false,
       },
-      { text: 'Delete row', icon: 'pi si-trash-2', key: 'Delete', disabled: isInquiryMode ? true : false },
+      {
+        text: 'Delete row',
+        icon: 'pi si-trash-2',
+        key: 'Delete',
+        disabled:
+          isInquiryMode ||
+          definitionGridData.get('SystemField')?.value ||
+          (isRDE && this.checkRDEDBFormFields(definitionGridData, isRDE, rdeFormMandatoryFields))
+            ? true
+            : false,
+      },
     ];
   }
 
@@ -142,16 +225,81 @@ export class FieldTabService {
     return isRDEForm;
   }
 
+  public isUFDForm(functionCode: string): boolean {
+    let isUFDForm: boolean = false;
+    if (functionCode === MidasFunctions.ESD) {
+      isUFDForm = true;
+    } else if (
+      functionCode === MidasFunctions.RDEDR ||
+      functionCode === MidasFunctions.RDEEHE ||
+      functionCode === MidasFunctions.RDEDP ||
+      functionCode === MidasFunctions.FD
+    ) {
+      isUFDForm = false;
+    }
+    return isUFDForm;
+  }
+
   /**
    *
    * @param responseType - Selected row response type value
    * @param isRDE - Is this RDE form or not - Boolean
    * @returns return false if its a Dtabase field
    */
-  private isDBFields(responseType, isRDE) {
+  public isDBFields(responseType, isRDE) {
     if (isRDE) {
       return RDEResponseTypes?.some((obj) => obj.value === responseType);
     }
     return true;
+  }
+
+  /**
+   *
+   * @param renderer - rendering object
+   * @param elementRef - element reference
+   * @returns void: it will create dynamic input ellement and render.
+   */
+  public createInputElement(renderer, elementRef) {
+    let inputField;
+    //Create a dummy input to focus on(Ipad focus fix)
+    inputField = renderer.createElement('input');
+    renderer.addClass(inputField, 'hidden-element');
+    renderer.appendChild(elementRef.nativeElement, inputField);
+    const elementsToFocus = elementRef?.nativeElement?.querySelector('.hidden-element');
+    renderer?.selectRootElement(elementsToFocus).focus();
+  }
+
+  fieldDisableCheck(fieldData, isInquiryMode, isRDE) {
+    return (isInquiryMode ||
+      fieldData?.value?.SystemField ||
+      (isRDE && this.fieldFacilityCheckForRDE(fieldData))) as boolean;
+  }
+
+  isResponseTypeDisabled(fieldData, isInquiryMode, isRDE) {
+    let isResponseDisable: boolean = false;
+    isResponseDisable =
+      this.fieldDisableCheck(fieldData, isInquiryMode, isRDE) ||
+      (fieldData?.get('LocationToStore')?.value &&
+        !this.formDefinitionService?.checkValidity(
+          fieldData?.get('ResponseValidation')?.get('Name')?.value,
+          'ExcludeFromActiveResponseType'
+        ));
+
+    return isResponseDisable;
+  }
+
+  private checkCustomizeErrors(fieldsTab): boolean {
+    let isCustomizeError: boolean = false;
+    fieldsTab?.controls.forEach((field) => {
+      if (field?.get('isCustomize').value && field?.status === 'INVALID') {
+        isCustomizeError = true;
+        return isCustomizeError;
+      }
+    });
+    return isCustomizeError;
+  }
+  public setDropdownList(searchValue, listValue): DictTerm {
+    const foundObject: DictTerm = listValue.filter((obj) => obj?.DisplayValue === searchValue);
+    return foundObject;
   }
 }

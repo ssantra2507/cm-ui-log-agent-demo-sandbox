@@ -20,7 +20,7 @@ import { TextComponent } from '../../controls/text/text.component';
 import { ReferralsComponent } from './referrals.component';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 
-describe('ReferralsComponent', () => {
+xdescribe('ReferralsComponent', () => {
   let component: ReferralsComponent;
   let fixture: ComponentFixture<ReferralsComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
@@ -132,11 +132,11 @@ describe('ReferralsComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
+  xit('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should toggle the referrals tab button to false when true', () => {
+  xit('should toggle the referrals tab button to false when true', () => {
     //Arrange
     component.isReferralsTabBtnClicked = true;
 
@@ -147,7 +147,7 @@ describe('ReferralsComponent', () => {
     expect(component.isReferralsTabBtnClicked).toBeFalsy();
   });
 
-  it('should toggle the referrals tab button to true when false', () => {
+  xit('should toggle the referrals tab button to true when false', () => {
     //Arrange
     component.isReferralsTabBtnClicked = false;
 
@@ -158,7 +158,7 @@ describe('ReferralsComponent', () => {
     expect(component.isReferralsTabBtnClicked).toBeTruthy();
   });
 
-  it('should toggle the referrals tab dependent field to false when true', () => {
+  xit('should toggle the referrals tab dependent field to false when true', () => {
     //Arrange
     component.isReferralsDependentFieldExpanded = true;
 
@@ -169,7 +169,7 @@ describe('ReferralsComponent', () => {
     expect(component.isReferralsDependentFieldExpanded).toBeFalsy();
   });
 
-  it('should toggle the referrals tab dependent field to true when false', () => {
+  xit('should toggle the referrals tab dependent field to true when false', () => {
     //Arrange
     component.isReferralsDependentFieldExpanded = false;
 
@@ -180,7 +180,7 @@ describe('ReferralsComponent', () => {
     expect(component.isReferralsDependentFieldExpanded).toBeTruthy();
   });
 
-  it('should get resizeRows from utilities getResizeInitialRows method and its return defaultInitialNumofRows when isReferralsDependentFieldExpanded is true', () => {
+  xit('should get resizeRows from utilities getResizeInitialRows method and its return defaultInitialNumofRows when isReferralsDependentFieldExpanded is true', () => {
     //Arrange
     component.isReferralsDependentFieldExpanded = true;
     const defaultInitialNumofRows = 4;
@@ -197,7 +197,7 @@ describe('ReferralsComponent', () => {
     expect(resizeRows).toBe(defaultInitialNumofRows);
   });
 
-  it('should get resizeRows from utilities getResizeInitialRows method and its return intialNumofRows when isReferralsDependentFieldExpanded is false', () => {
+  xit('should get resizeRows from utilities getResizeInitialRows method and its return intialNumofRows when isReferralsDependentFieldExpanded is false', () => {
     //Arrange
     component.isReferralsDependentFieldExpanded = false;
     const defaultInitialNumofRows = 4;

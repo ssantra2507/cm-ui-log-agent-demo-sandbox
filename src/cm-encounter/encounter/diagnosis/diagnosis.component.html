@@ -5,9 +5,7 @@
     <!-- Complaints -->
     <div class="form-row row top-row">
       <div class="col-lg-2 col-md-12"><label for="inpComplaint">Complaints</label></div>
-      <div
-        class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
-      >
+      <div class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame">
         <cm-multitext
           fgName="Complaints"
           [templateItem]="complaintTemplate"
@@ -32,31 +30,33 @@
     <!-- Diagnosis -->
     <div class="form-row row">
       <div class="col-lg-2 col-md-12"><label for="diagnosis"></label></div>
-      <div class="col-lg-10 col-md-12 ps-0 pe-0">
-        <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-          <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col grid-header px-2">Diagnosis</div>
-              <div class="col grid-header px-1 ps-1">Present On Admission</div>
+      <div class="col-lg-10 col-md-12 ps-0 pe-0 grid-table">
+        <div class="form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1 mx-0">
+          <div class="col border-top-rounded pt-0">
+            <div class="form-row row p-0">
+              <label class="col grid-header py-1 mb-0">Diagnosis</label>
+              <label class="col grid-header py-1 mb-0">Present On Admission</label>
               <div class="col-auto grid-header px-1 custom-width-21-px"></div>
             </div>
           </div>
         </div>
         <div
-          class="border-gray bg-whiteback table-overflow"
+          class="table-overflow"
           [ngClass]="setClasses(isDiagnosisTabBtnClicked, diagnosisGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index"
-            class="form-row row p-0 pe-2 m-0 bg-fff"
-            [ngClass]="i === currentRow ? 'border border-conduentblue' : 'border-gray'"
+            class="form-row row p-0 pe-2 m-0"
+            [ngClass]="
+              i === currentRow && !isInquiry
+                ? 'grid-selected-row-border grid-selected-row-background'
+                : 'grid-row-border'
+            "
             formGroupName="{{ i }}"
             id="DiagnosisGrid{{ i }}"
           >
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-2 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
               <!-- can not set min-width on this due to IE rendering issues. -->
               <cm-dictionary
                 name="Dx"
@@ -72,9 +72,7 @@
                 (keydown)="onKeyPress($event)"
               ></cm-dictionary>
             </div>
-            <div
-              class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-            >
+            <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
               <cm-dictionarylocal
                 name="PresentOnAdmission"
                 [dictdata]="presentOnAdmission"
@@ -89,18 +87,16 @@
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <sympl-icon
                 id="DiagnosisMenuPID{{ i }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ms-0 mt-1 action-button-dropdown"
-                type="button"
+                name="si-more-horizontal"
+                class="action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></sympl-icon>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
@@ -110,14 +106,18 @@
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, diagnosisTemplate)">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'diagnosis')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
 
                 <li
@@ -125,7 +125,9 @@
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'diagnosis')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
 
                 <li
@@ -133,18 +135,18 @@
                   [ngClass]="isClipboardEmpty('diagnosis') ? 'dropdown-item-disabled' : ''"
                   (click)="pasteItem(i, item, 'diagnosis', diagnosisTemplate)"
                 >
-                  <i
-                    class="fa fa-paste"
-                    [tooltip]="isClipboardEmpty('diagnosis') ? '' : 'Paste Row'"
-                    container="body"
-                  ></i>
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('diagnosis') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(i, item)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
               </ul>
             </div>
@@ -161,7 +163,7 @@
             </button>
           </div>
         </div>
-        <div class="row validation-row bg-fff">
+        <div class="row validation-row mx-0">
           <div class="col text-invalid"></div>
         </div>
       </div>
@@ -170,9 +172,7 @@
     <!-- Diagnostic Order -->
     <div class="form-row row top-row">
       <div class="col-lg-2 col-md-12"><label for="inpDiagOrd">Diagnostic Order</label></div>
-      <div
-        class="col-lg-10 col-md-12 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
-      >
+      <div class="col-lg-10 col-md-12 form-icon-wrapper border-rounded multiline-frame">
         <cm-dictionarymultr
           dictionary="DiagnosticTest"
           fgName="DiagnosticOrders"

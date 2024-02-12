@@ -9,22 +9,14 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal"
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
         aria-label="Help"
         (click)="loadHelpDocument()"
-      >
-        <i class="fa fa-question-circle fa-md"></i>
-      </button>
-      <button
-        type="button"
-        class="text-conduentblue border-0 form-icon-modal pe-1"
-        aria-label="Close"
-        (click)="close()"
-      >
-        <i class="fa fa-times fa-md"></i>
-      </button>
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -156,7 +148,7 @@
           <ng-template let-rule let-i="index" pTemplate="item">
             <div>{{ rule.label }}</div>
             <div *ngIf="!this.worklistRuleAvailable(rule)">
-              <i class="text-white fa fa-sm m-auto message-circle message-circle-warning fa-exclamation"></i>
+              <sympl-icon name="si-alert-circle" size="sm"></sympl-icon>
               <i class="font-weight-normal ps-2">These entries only available on Desktop app.</i>
             </div>
           </ng-template>
@@ -175,13 +167,13 @@
 </form>
 <div class="row mt-2 mb-2 btn-footer">
   <div class="col text-center">
-    <button
-      class="btn btn-primary btn-rounded m-2"
+    <sympl-primary-button
+      type="button"
+      text="Load Worklist"
+      class="m-2"
       (click)="save()"
       [disabled]="!isFormValid(true) || this.hasSaveValidationError"
-    >
-      Load Worklist
-    </button>
-    <button class="btn btn-light btn-rounded m-2" (click)="close()">Cancel</button>
+    ></sympl-primary-button>
+    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>

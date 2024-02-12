@@ -16,6 +16,7 @@ export class CommonPropertiesService {
     private sessionStorage: SessionStorageService
   ) {}
 
+  public inlineError = new Subject<boolean>();
   // subject which emit the HTMLTextAreaElement
   private commentTextArea$ = new Subject<HTMLTextAreaElement>();
   //public readonly poperty to access the commentTextArea$ subject

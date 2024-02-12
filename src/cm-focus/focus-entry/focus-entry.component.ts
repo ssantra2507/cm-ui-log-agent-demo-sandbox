@@ -84,6 +84,8 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   /** Focus Form Completed Status */
   isCompletedStatus: boolean;
 
+  isPatientType: boolean = true;
+
   public focusFiles: FileDictTerm[];
 
   /** Constructor for current instance.
@@ -184,6 +186,23 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         this.isCompletedStatus = false;
       }
     );
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
   }
 
   /** processes change from Focus Date field */
@@ -271,6 +290,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
    * @param parameters - JSON object of parameters from URL.
    */
   initializePageTracking(parameters) {
+    this.isPatientType = !parameters?.EncounterOID && parameters?.PatientOID;
     const componentKey =
       parameters.FunctionCode +
       '|' +
@@ -814,10 +834,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
   protected getTabReferences(): { ByField; ByTab? } {
     return null;
   }
-   /**
+  /**
    * Loads Help Documentation
    */
-   loadHelpDocument() {
+  loadHelpDocument() {
     switch (this.functionCode) {
       case MidasFunctions.FEE:
         this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');

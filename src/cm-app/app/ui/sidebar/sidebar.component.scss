@@ -1,5 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
 
 .sidenav-container {
   border-right: solid 1px grey;
@@ -50,8 +51,6 @@
 }
 
 .sidenav-item {
-  margin-top: 15px;
-  margin-bottom: 15px;
   cursor: pointer;
   display: flex;
   width: 100%;
@@ -63,30 +62,11 @@
 
 .sidenav-item-favorite {
   width: 100%;
-  padding-left: 22px; // align to the header indention.
-  padding-right: 5px;
-  margin: 15px 0px;
+  @include padding-marginStyles(padding 4px 8px 4px 16px);
   cursor: pointer;
 }
 
-.sidenav-item-favorite-header {
-  margin-top: 15px;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.sidenav-item-favorite-sub {
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-  margin-bottom: 15px;
-  font-size: 12px;
-}
-
 .sidenav-item-notes {
-  margin-bottom: 15px;
   cursor: pointer;
 }
 
@@ -103,8 +83,6 @@
   margin-bottom: 5px;
   cursor: pointer;
   display: flex;
-  border-top: solid 1px lightgrey;
-  border-bottom: solid 1px lightgrey;
 }
 
 .sidebar-item-header {
@@ -131,11 +109,11 @@
 
 .expander:before {
   font-family: 'Font Awesome 5 Free';
-  content: '\f0d7';
+  content: '\f078';
   padding: 5px;
 }
 .expander.collapsed:before {
-  content: '\f0d8';
+  content: '\f077';
 }
 
 .remove-icon {
@@ -157,7 +135,7 @@
 }
 
 .reminder-box-edit {
-  border-bottom: 1px solid lightgrey;
+  @include htmlBorderStyles(border-bottom 1px solid var(--alloy-alias-color-border-subtle));
   border-radius: 0px 0px 0px 0px;
   margin-left: 2px;
   margin-right: 0px;
@@ -183,5 +161,46 @@
     z-index: 999;
     position: absolute;
     top: 0px;
+  }
+}
+
+.sidenav-section {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  @include htmlBorderStyles(border 1px solid var(--alloy-alias-color-border-subtle));
+  .sidebar-item {
+    @include htmlBorderStyles(
+      border-top 1px solid var(--alloy-alias-color-border-subtle),
+      border-bottom 1px solid var(--alloy-alias-color-border-subtle)
+    );
+  }
+  .sidebar-item-header {
+    @include commonStyles(
+      font-family var(--alloy-alias-type-bodymdbold-font),
+      font-size var(--alloy-alias-type-bodymdbold-size),
+      font-weight var(--alloy-alias-type-bodymdbold-weight),
+      letter-spacing var(--alloy-alias-type-bodymdbold-spacing),
+      line-height var(--alloy-alias-type-bodymdbold-height),
+      color var(--alloy-alias-color-text-default)
+    );
+  }
+  .sidenav-item {
+    @include commonStyles(
+      color var(--alloy-comp-color-action-link-text-default),
+      font-family var(--alloy-alias-type-bodymdlink-font),
+      font-size var(--alloy-alias-type-bodymdlink-size),
+      font-weight var(--alloy-alias-type-bodymdlink-weight),
+      letter-spacing var(--alloy-alias-type-bodymdlink-spacing),
+      line-height var(--alloy-alias-type-bodymdlink-height)
+    );
+  }
+  .time-stamp {
+    @include commonStyles(
+      font-family var(--alloy-alias-type-bodysm-font),
+      font-size var(--alloy-alias-type-bodysm-size),
+      font-weight var(--alloy-alias-type-bodysm-weight),
+      letter-spacing var(--alloy-alias-type-bodysm-spacing),
+      line-height var(--alloy-alias-type-bodysm-height),
+      color var(--alloy-alias-color-text-midtone)
+    );
   }
 }

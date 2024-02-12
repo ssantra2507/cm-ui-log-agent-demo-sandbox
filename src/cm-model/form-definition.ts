@@ -1,4 +1,4 @@
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -8,9 +8,19 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formOID: number;
   formName: string;
   encounterOID: number;
-  fielDataTable: [{}];
-  rdeSaveOptions: [{}];
+  fieldDataTable: [{}];
+  Criteria: Array<{}>;
+  rdeSaveOptions: {};
   qualifyingCriteria?: string;
+  forms: {};
+  focusRestrictionFeild?: string;
+  displayDeactivatedItems: boolean;
+  draft?: boolean;
+  authentication?: boolean;
+  preview?: boolean;
+  theData?: {};
+  defType?: string;
+  newFormStatus?: boolean;
 }
 
 export enum UFDTabs {
@@ -25,6 +35,10 @@ export enum RDETabs {
   'Description',
   'Form',
   'Save Options',
+}
+
+export interface CriteriaDefn extends FocusCriteriaDefnCriteria {
+  Edited?: boolean;
 }
 
 export enum FieldSubTabsUFD {
@@ -60,14 +74,29 @@ export enum FieldSubTabsUFD {
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
 }
 export enum FieldSubTabsRDE {
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout',
+  'CHECKBOX' = 'Instructions|Prompt|Layout',
+  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
+  'COMMENTS' = 'Instructions|Prompt|Layout',
+  'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
+  'DATE' = 'Instructions|Prompt|Layout',
+  'DROP DOWN SINGLE SELECT' = 'Single/Multi-Select|Instructions|Prompt|Layout',
+  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
+  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
+  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
+  'GRID' = 'Prompt|Layout',
+  'GROUP' = 'Layout',
+  'HTML CODE' = 'HTML|Layout',
+  'IMAGE' = 'Image|Layout',
+  'LABEL' = 'Label|Prompt|Layout',
   'LINE' = 'Line',
-  'NUMERIC' = 'Instructions|Prompt|Layout',
+  'NUMERIC' = 'Numeric|Instructions|Prompt|Layout',
   'RADIO GROUP' = 'Radio Group|Instructions|Prompt|Layout',
   'SELECT MULTIPLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SELECT SINGLE' = 'Single/Multi-Select|Instructions|Prompt|Layout',
   'SPACE' = 'Layout',
   'TAB' = 'Prompt|Layout',
-  'TEXT' = 'Instructions|Prompt|Layout',
+  'TEXT' = 'Text|Instructions|Prompt|Layout',
   'TIME' = 'Instructions|Prompt|Layout',
   'WORD PROCESSING' = 'Instructions|Prompt|Layout',
   'YES/NO' = 'Instructions|Prompt|Layout',
@@ -75,26 +104,9 @@ export enum FieldSubTabsRDE {
   'YES/NO/NA/BLANK' = 'Instructions|Prompt|Layout',
   'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout',
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout',
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout',
-  'CHECKBOX' = 'Instructions|Prompt|Layout',
-  'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout',
-  'COMMENTS' = 'Instructions|Prompt|Layout',
-  'COMPUTED' = 'Computed|Instructions|Prompt|Layout',
-  'DATE' = 'Instructions|Prompt|Layout',
-  'DROP DOWN SINGLE SELECT' = 'Instructions|Prompt|Layout',
-  'ELAPSED COMBINED DAYS/TIME' = 'Elapsed Combo|Instructions|Prompt|Layout',
-  'ELAPSED DAYS' = 'Elapsed Days|Instructions|Prompt|Layout',
-  'ELAPSED TIME' = 'Elapsed Time|Instructions|Prompt|Layout',
-  'GRID' = 'Prompt|Layout',
-  'GROUP' = 'Layout',
-  'HTML CODE' = 'HTML|Layout',
-  'IMAGE' = 'Image|Layout',
-  'LABEL' = 'Label|Prompt|Layout',
-  'MULTI-TEXT' = 'Instructions|Prompt|Layout',
-  'SET' = 'Instructions|Prompt|Layout',
 }
 export enum FocusSubTabProcess {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Lookup',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Lookup',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Lookup',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Lookup',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -127,7 +139,7 @@ export enum FocusSubTabProcess {
 }
 
 export enum FocusSubTabPatient {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -160,7 +172,7 @@ export enum FocusSubTabPatient {
 }
 
 export enum FocusSubTabEncounter {
-  'CATAGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
+  'CATEGORICAL' = 'Categorical|Instructions|Prompt|Layout|Explorer',
   'CHECKBOX' = 'Instructions|Prompt|Layout|Explorer',
   'COMBINED DATE/TIME' = 'Instructions|Prompt|Layout|Explorer',
   'COMMENTS' = 'Comments|Instructions|Prompt|Layout',
@@ -191,6 +203,38 @@ export enum FocusSubTabEncounter {
   'YES/NO/UNKNOWN' = 'Instructions|Prompt|Layout|Explorer',
   'YES/NO/UNKNOWN/BLANK' = 'Instructions|Prompt|Layout|Explorer',
 }
+
+export const responseTypeSubTabCommonConfig = {
+  FieldSubTabsUFD,
+  FieldSubTabsRDE,
+  FocusSubTabProcess,
+  FocusSubTabPatient,
+  FocusSubTabEncounter,
+};
+
+export const responseTypeSubtabMap = [
+  {
+    name: 'ESD',
+    key: 'FieldSubTabsUFD',
+  },
+  {
+    name: 'RDE',
+    key: 'FieldSubTabsRDE',
+  },
+  {
+    name: 'Process',
+    key: 'FocusSubTabProcess',
+  },
+  {
+    name: 'Patient',
+    key: 'FocusSubTabPatient',
+  },
+  {
+    name: 'Encounter',
+    key: 'FocusSubTabEncounter',
+  },
+];
+
 export enum FDTabs {
   'Fields',
   'Rules',
@@ -230,7 +274,7 @@ export const UFDResponseTypes = [
   { label: 'COMPUTED', value: 'COMPUTED' },
   { label: 'DATE', value: 'DATE' },
   { label: 'DROP DOWN SINGLE SELECT', value: 'DROP DOWN SINGLE SELECT' },
-  { label: 'ELAPSED COMBINE DAYS/TIME', value: 'ELAPSED COMBINE DAYS/TIME' },
+  { label: 'ELAPSED COMBINED DAYS/TIME', value: 'ELAPSED COMBINED DAYS/TIME' },
   { label: 'ELAPSED DAYS', value: 'ELAPSED DAYS' },
   { label: 'ELAPSED TIME', value: 'ELAPSED TIME' },
   { label: 'GRID', value: 'GRID' },
@@ -297,7 +341,7 @@ export const ExcludeList = {
     'COMPUTED',
     'CATEGORICAL',
     'ELAPSED DAYS',
-    'ELAPSED COMBINE DAYS/TIME',
+    'ELAPSED COMBINED DAYS/TIME',
     'ELAPSED TIME',
     'GROUP',
     'HTML CODE',
@@ -318,11 +362,85 @@ export const ExcludeList = {
     'SELECT SINGLE',
     'DROP DOWN SINGLE SELECT',
   ],
-  ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINE DAYS/TIME', 'ELAPSED TIME'],
+  ExcludeFromNew: ['COMPUTED', 'CATEGORICAL', 'ELAPSED DAYS', 'ELAPSED COMBINED DAYS/TIME', 'ELAPSED TIME'],
 };
 
 export const RDEFormTypeWithMandatory = {
   RDEDR: 11,
   RDEDP: 36,
   RDEEHE: 40,
+  RDEDRI: 11,
+  RDEEHEI: 40,
+  RDEDPI: 36,
 };
+export enum FocusFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  qualifyingTab,
+  formTab,
+}
+export enum UFFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  formTab,
+}
+export enum RDEFormDefinitionTabs {
+  fieldsTab,
+  rulesTab,
+  qualifyingTab,
+  formTab,
+  rdeSaveOptions,
+}
+export const GetFocusFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      qualifyingTab: FocusFormDefinitionTabs.qualifyingTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+    },
+  };
+};
+export const GetUFFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: UFFormDefinitionTabs.fieldsTab,
+      rulesTab: UFFormDefinitionTabs.rulesTab,
+      formTab: UFFormDefinitionTabs.formTab,
+    },
+  };
+};
+export const GetRDEFormDefinition = () => {
+  return {
+    ByField: {
+      fieldsTab: FocusFormDefinitionTabs.fieldsTab,
+      rulesTab: FocusFormDefinitionTabs.rulesTab,
+      qualifyingTab: FocusFormDefinitionTabs.qualifyingTab,
+      formTab: FocusFormDefinitionTabs.formTab,
+      rdeSaveOptions: RDEFormDefinitionTabs.rdeSaveOptions,
+    },
+  };
+};
+
+export const FormDefinitionCodes = ['FD', 'RDEDR', 'RDEEHE', 'RDEDP', 'ESD'];
+export interface DictMaint_Ext extends DictMaint {
+  DisplayValue?: string;
+  Code?: string;
+}
+export interface DictionaryObject {
+  OID?: number;
+  Name?: string;
+  Code?: string;
+  DisplayValue?: string;
+}
+
+export interface ResponseTypeObjectAPI {
+  OID?: number;
+  Description?: string;
+  Code?: string;
+  DisplayValue?: string;
+}
+export interface ResponseTypeObject {
+  index: string;
+  responseType: string;
+}

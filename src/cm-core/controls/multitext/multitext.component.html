@@ -38,18 +38,18 @@
           [hidden]="!hasValue(item) || inputDisabled"
           tabindex="-1"
         ></button>
-        <button
-          [disabled]="disabled"
-          [id]="fgName + 'menu' + i"
-          class="bg-transparent border-0 multi-select-menu fa fa-caret-down ms-1 action-button-dropdown"
+        <sympl-icon
           *ngIf="!showDeleteButton"
-          type="button"
+          [id]="fgName + 'menu' + i"
+          name="si-more-horizontal"
+          class="multi-select-menu ms-1 action-button-dropdown"
+          [disabled]="disabled"
           data-bs-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false"
-          [tabIndex]="tabIDX"
           (click)="expandForItem = i"
-        ></button>
+          [tabIndex]="tabIDX"
+        ></sympl-icon>
         <div
           class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
           aria-labelledby="fgName + 'menu' + i"
@@ -60,15 +60,21 @@
             class="dropdown-item horizontal-dropdown-item"
             (click)="this.insertItem(i); expandForItem = -1"
             *ngIf="!hideInsertRow"
-            ><i class="fa fa-plus" tooltip="Insert Row" container="body"></i
-          ></a>
+          >
+            <sympl-icon name="si-plus" size="sm" tooltip="Insert Row" container="body"></sympl-icon>
+          </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
             [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
             *ngIf="!hideCutRow"
             (click)="cutItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+            <sympl-icon
+              name="si-scissors"
+              size="sm"
+              [tooltip]="!hasValue(item) ? '' : 'Cut Row'"
+              container="body"
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -76,7 +82,12 @@
             *ngIf="!hideCopyRow"
             (click)="copyItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+            <sympl-icon
+              name="si-copy"
+              size="sm"
+              [tooltip]="!hasValue(item) ? '' : 'Copy Row'"
+              container="body"
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -84,7 +95,12 @@
             *ngIf="!hidePasteRow"
             (click)="pasteItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-paste" [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'" container="body"></i>
+            <sympl-icon
+              name="si-clipboard-paste"
+              size="sm"
+              [tooltip]="isClipboardEmpty() ? '' : 'Paste Row'"
+              container="body"
+            ></sympl-icon>
           </a>
           <a
             class="dropdown-item horizontal-dropdown-item"
@@ -92,23 +108,28 @@
             *ngIf="!hideDeleteRow"
             (click)="removeItem(i, item); expandForItem = -1"
           >
-            <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+            <sympl-icon
+              name="si-trash-2"
+              size="sm"
+              [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'"
+              container="body"
+            ></sympl-icon>
           </a>
         </div>
-        <div>
+        <div class="pt-2">
           <button
+            *ngIf="showDeleteButton"
             [disabled]="!canDeleteItem(i, item) || disabled"
             class="trash-icon-styling"
             [ngClass]="!canDeleteItem(i, item) || disabled ? 'dropdown-item-disabled' : ''"
-            *ngIf="showDeleteButton"
             (click)="removeItem(i, item); expandForItem = -1"
           >
-            <i
-              class="far fa-trash-alt"
-              [adaptivePosition]="false"
+            <sympl-icon
+              name="si-trash-2"
+              size="sm"
               [tooltip]="!canDeleteItem(i, item) || disabled ? '' : 'Delete Row'"
               container="body"
-            ></i>
+            ></sympl-icon>
           </button>
         </div>
       </div>

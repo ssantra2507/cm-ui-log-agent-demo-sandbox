@@ -6,6 +6,7 @@ import {
   UntypedFormControl,
   UntypedFormGroup,
 } from '@angular/forms';
+import { DomSanitizer } from '@angular/platform-browser';
 import { FieldArrayType, FormlyFieldConfig } from '@ngx-formly/core';
 import { ColumnMode, TableColumn } from '@swimlane/ngx-datatable';
 import { filter } from 'rxjs/operators';
@@ -27,14 +28,14 @@ enum GridErrorType {
 enum minWidth {
   Categorical = 150,
   CheckBox = 75,
-  CombinedDateTime = 225,
+  CombinedDateTime = 245,
   Comments = 200,
   Computed = 75,
-  DateField = 125,
+  DateField = 130,
   ElapsedCombinedDateTime = 125,
   ElapsedDays = 50,
   ElapsedTime = 100,
-  Numeric = 100,
+  Numeric = 105,
   SelectSingleFromList = 150,
   SelectSingleFromLookup = 150,
   TextSingle = 200,
@@ -51,11 +52,15 @@ enum minWidth {
 @Component({
   selector: 'formly-field-datatable',
   template: `
-    <div class="grid-header" *ngIf="this.field?.templateOptions?.label">
+    <div class="grid-header py-1" *ngIf="this.field?.templateOptions?.label">
       <p class="text-center">
         <span *ngIf="!fieldData.isInquiry && checkGridMandatory()" class="grid-header-asterisk">*</span>
         <span
-          [innerHTML]="this.fieldData.field?.Prompt ? this.fieldData.field.Prompt : this.field.templateOptions.label"
+          [innerHTML]="
+            this.fieldData.field?.Prompt
+              ? sanitizeHtml(this.fieldData?.field?.Prompt)
+              : this.field.templateOptions.label
+          "
         ></span>
       </p>
     </div>
@@ -69,7 +74,7 @@ enum minWidth {
         [columns]="to.columns"
         [columnMode]="ColumnMode.standard"
         [rowHeight]="to.rowHeight"
-        [headerHeight]="50"
+        [headerHeight]="'100%'"
         [footerHeight]="to.footerHeight"
         [limit]="to.limit"
         [scrollbarH]="to.scrollbarH"
@@ -88,12 +93,12 @@ enum minWidth {
           canAutoResize="false"
         >
           <ng-template let-column="col" ngx-datatable-header-template>
-            <div class="d-flex justify-content-center p-1">
+            <div class="d-flex p-1">
               <div
                 class="column-caption-text two-line-wrap"
                 [tooltip]="col?.name"
                 container="body"
-                [innerText]="col?.name"
+                [innerHTML]="sanitizeHtml(col?.name)"
               ></div>
               <cm-common-icons class="ps-1" [inHeader]="true" [field]="col?.field"></cm-common-icons>
             </div>
@@ -105,7 +110,7 @@ enum minWidth {
             let-row="row"
             let-column="col"
           >
-            <div class="grid-mandatory-row">
+            <div class="grid-mandatory-row py-1">
               <div *ngIf="!fieldData.isInquiry && col.field?.Mandatory">
                 <span
                   style="color: {{
@@ -143,18 +148,16 @@ enum minWidth {
         <ngx-datatable-column name="" prop="name" [maxWidth]="25" [width]="25" style="display: contents">
           <ng-template ngx-datatable-cell-template let-rowIndex="rowIndex" let-value="value" let-row="row">
             <div class="col-auto px-0 my-0 menu-button">
-              <button
+              <sympl-icon
                 id="userFormGrid{{ rowIndex }}"
-                class="bg-transparent border-0 border-mediumgrey multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
-                type="button"
+                name="si-more-horizontal"
+                class="multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
+                [disabled]="fieldData.isInquiry || to.disabled"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(rowIndex)"
-                [disabled]="fieldData.isInquiry || to.disabled"
-              >
-                <i class="fa fa-caret-down"></i>
-              </button>
+              ></sympl-icon>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
@@ -165,7 +168,9 @@ enum minWidth {
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow()">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
                 </li>
 
                 <li
@@ -173,21 +178,27 @@ enum minWidth {
                   [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!showRowAction(row) ? '' : 'Cut Row'"></i>
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!showRowAction(row) ? '' : 'Copy Row'"></i>
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('gridItem') ? 'dropdown-item-disabled' : ''"
                   (click)="pasteItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></i>
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
 
                 <li
@@ -195,7 +206,9 @@ enum minWidth {
                   [ngClass]="!canDeleteItem(rowIndex, row) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(rowIndex, row)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></i>
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
               </ul>
             </div>
@@ -324,7 +337,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   constructor(
     private ruleService: RulesService,
     public utils: Utilities,
-    protected fieldRulesService: FieldRulesService
+    protected fieldRulesService: FieldRulesService,
+    private sanitizer: DomSanitizer
   ) {
     super();
   }
@@ -961,5 +975,9 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
         this.gridMandatoryFields?.set(k, v);
       }
     });
+  }
+
+  sanitizeHtml(data: string) {
+    return this.sanitizer.bypassSecurityTrustHtml(data);
   }
 }

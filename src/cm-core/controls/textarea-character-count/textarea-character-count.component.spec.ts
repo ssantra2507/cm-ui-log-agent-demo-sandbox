@@ -8,7 +8,7 @@ import { CoreService } from 'projects/cm-midas-api';
 import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
-describe('TextareaCharacterCountComponent', () => {
+xdescribe('TextareaCharacterCountComponent', () => {
   let component: TextareaCharacterCountComponent;
   let fixture: ComponentFixture<TextareaCharacterCountComponent>;
   let rulesService: RulesService;

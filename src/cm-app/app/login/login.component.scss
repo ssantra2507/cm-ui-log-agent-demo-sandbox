@@ -1,18 +1,17 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 .img-banner {
   min-height: 100px;
 }
 
 .error-message {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  background: var(--alloy-alias-color-status-warning-subtle);
   text-align: center;
   border-radius: 3px;
   padding: 5px;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 12px;
-  background: rgba(255, 204, 0, 0.5);
   display: inline-block;
   margin-left: auto;
   margin-right: auto;
@@ -42,9 +41,8 @@
 }
 
 .login-bottom {
-  padding: 5px;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   margin: 0 auto;
-  color: whitesmoke;
   position: fixed;
   width: 100%;
   bottom: 5px;
@@ -67,13 +65,8 @@
   text-align: center;
 }
 
-
-
 .btn-login {
-  margin: 20px 0 20px 0;
-  width: 200px;
-  height: 33px;
-  border-radius: 16px;
+  width: 100% !important;
 }
 
 .btn-enter-rde {
@@ -82,9 +75,9 @@
 }
 
 .multi-select-menu {
-  background-color: $conduentblue;
+  background-color: var(--alloy-comp-color-action-primarycta-background-default);
   color: white;
-  border-radius: 15px;
+  border-radius: 4px;
   width: 145px;
   height: 28px;
 }
@@ -98,7 +91,7 @@ button.multi-select-menu:focus {
 .dropdown-menu {
   background: #ffffff 0% 0% no-repeat padding-box;
   box-shadow: 0px 3px 6px #dadddcbf;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 4px 4px;
   opacity: 1;
   width: 145px;
   border: 0px;
@@ -130,8 +123,8 @@ Inline styles moved to class
   line-height: 25px;
 }
 
-.header-font-style {
-  font-size: 18px;
+.or-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .active-dir-font {
@@ -150,11 +143,3 @@ Inline styles moved to class
 /*
 Ends
 */
-@media (pointer: coarse) {
-  .drop-down-menu {
-    display: none;
-  }
-  .buttons-menu {
-    display: unset;
-  }
-}

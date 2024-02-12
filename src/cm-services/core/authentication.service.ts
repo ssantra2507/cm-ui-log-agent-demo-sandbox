@@ -654,21 +654,44 @@ export class AuthenticationService {
     // If user has edit, they should be able to see something in read only mode if forced to look at it that way.
     if (this.midasUser) {
       if (checkAuth && this.midasUser.AuthFunctionsObj) {
-        accessCode.split(',').forEach((fc) => {
+        accessCode?.split(',').forEach((fc) => {
           if (this.midasUser.AuthFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
         });
       }
       if (checkWorklist && this.midasUser.WorklistFunctionsObj) {
-        accessCode.split(',').forEach((fc) => {
+        accessCode?.split(',').forEach((fc) => {
           if (this.midasUser.WorklistFunctionsObj[fc] >= 0) {
             hasAccess = true;
           }
         });
       }
     }
+    return hasAccess && this.isFunctionSupported(functionCode);
+  }
+
+  /** Returns true if Function Code access is supported
+   * @returns boolean
+   */
+  public isFunctionSupported(functionCode: string): boolean {
+    let hasAccess = false;
+    // Check if function code is in list of available functions
+    if (this.cmFunctions.isInList(functionCode)) {
+      hasAccess = true;
+      // ... but revoke access if the function is 'inDevelopment' and this is not a development server
+      if (this.cmFunctions.isFunctionInDevelopment(functionCode) && !this.isDevelopmentEnvironment()) {
+        hasAccess = false;
+      }
+    }
     return hasAccess;
+  }
+
+  /** Returns true if identified as a development environment
+   * @returns boolean
+   */
+  public isDevelopmentEnvironment(): boolean {
+    return this.Config?.ViewDevelopmentFeatures;
   }
 
   /** allowLookupForSecuredEntry determines if user should have ability to launch lookup if episode is secured by sub-level securities

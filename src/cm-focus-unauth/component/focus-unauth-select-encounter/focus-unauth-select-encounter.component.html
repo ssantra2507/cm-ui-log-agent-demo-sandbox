@@ -80,13 +80,13 @@
       <div class="col-md-1">
         <div><label>&nbsp;</label></div>
         <div>
-          <button
-            class="btn btn-primary btn-rounded padding-alignment"
+          <sympl-primary-button
+            size="sm"
+            type="button"
+            text="Search"
             (click)="showEncounterLookup()"
             [disabled]="!focusForm.valid"
-          >
-            Search
-          </button>
+          ></sympl-primary-button>
         </div>
       </div>
     </div>
@@ -97,9 +97,7 @@
   <div *ngIf="showEncounterTable" #encounterTable class="form-row row">
     <div class="col-1"></div>
     <div class="col-10 pt-4">
-      <div
-        class="container-fluid border border-rounded border-mediumgrey bg-whiteps-0 pe-0"
-      >
+      <div class="container-fluid border border-rounded border-mediumgrey bg-whiteps-0 pe-0">
         <div class="row ms-2 me-2">
           <div class="col">
             <span class="dependent-grid-label ps-2 pe-2">{{ this.tableHeader }}</span>
@@ -186,7 +184,7 @@
                     [disabled]="!results.PreviousExists"
                     (click)="loadPreviousPatient(table)"
                   >
-                    <i class="fa fa-caret-left fa-sm me-2"></i>Previous
+                    <sympl-icon name="si-chevron-left" size="sm" class="pt-1 me-2"></sympl-icon>Previous
                   </button>
                   <button
                     type="button"
@@ -194,7 +192,7 @@
                     [disabled]="!results.NextExists"
                     (click)="loadNextPatient(table)"
                   >
-                    Next <i class="fa fa-caret-right fa-sm ms-2"></i>
+                    Next <sympl-icon name="si-chevron-right" size="sm" class="pt-1 me-2"></sympl-icon>
                   </button>
                 </div>
               </div>

@@ -22,6 +22,7 @@ import { DictDefn } from '../model/dictDefn';
 import { DictItem } from '../model/dictItem';
 import { DictLookupParameters } from '../model/dictLookupParameters';
 import { DictLookupResults } from '../model/dictLookupResults';
+import { DictMaint } from '../model/dictMaint';
 import { DictProperty } from '../model/dictProperty';
 import { DictTerm } from '../model/dictTerm';
 import { Dictionary } from '../model/dictionary';
@@ -178,6 +179,67 @@ export class CoreService {
         return this.httpClient.request<number>('post',`${this.basePath}/api/Core/AddExitAccessLog`,
             {
                 body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param dictNum 
+     * @param code 
+     * @param fileManNo 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public cancelDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public cancelDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public cancelDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public cancelDictionaryCode(dictNum: Dictionary, code: string, fileManNo?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (dictNum === null || dictNum === undefined) {
+            throw new Error('Required parameter dictNum was null or undefined when calling cancelDictionaryCode.');
+        }
+
+        if (code === null || code === undefined) {
+            throw new Error('Required parameter code was null or undefined when calling cancelDictionaryCode.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (fileManNo !== undefined && fileManNo !== null) {
+            queryParameters = queryParameters.set('fileManNo', <any>fileManNo);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/Core/dictionary/cancelassignedcode/${encodeURIComponent(String(dictNum))}/${encodeURIComponent(String(code))}`,
+            {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -1393,6 +1455,54 @@ export class CoreService {
     /**
      * 
      * 
+     * @param dictionaryName 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public hasAddOrEditPermission(dictionaryName: Dictionary, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (dictionaryName === null || dictionaryName === undefined) {
+            throw new Error('Required parameter dictionaryName was null or undefined when calling hasAddOrEditPermission.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Core/dictionary/hasaddoreditpermission/${encodeURIComponent(String(dictionaryName))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -1555,6 +1665,62 @@ export class CoreService {
 
         return this.httpClient.request<boolean>('get',`${this.basePath}/api/Core/episode/exists/${encodeURIComponent(String(focusOID))}/${encodeURIComponent(String(episodeOID))}`,
             {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param dictionaryName 
+     * @param fileManNo 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public nextDictionaryCode(dictionaryName: Dictionary, fileManNo?: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public nextDictionaryCode(dictionaryName: Dictionary, fileManNo?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public nextDictionaryCode(dictionaryName: Dictionary, fileManNo?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public nextDictionaryCode(dictionaryName: Dictionary, fileManNo?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (dictionaryName === null || dictionaryName === undefined) {
+            throw new Error('Required parameter dictionaryName was null or undefined when calling nextDictionaryCode.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (fileManNo !== undefined && fileManNo !== null) {
+            queryParameters = queryParameters.set('fileManNo', <any>fileManNo);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/Core/dictionary/getassignedcode/${encodeURIComponent(String(dictionaryName))}`,
+            {
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -1802,6 +1968,116 @@ export class CoreService {
         return this.httpClient.request<number>('post',`${this.basePath}/api/Core/PurgeLock`,
             {
                 body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param incTypeOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public riskMgmtIncTypeClass(incTypeOID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public riskMgmtIncTypeClass(incTypeOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public riskMgmtIncTypeClass(incTypeOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public riskMgmtIncTypeClass(incTypeOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (incTypeOID === null || incTypeOID === undefined) {
+            throw new Error('Required parameter incTypeOID was null or undefined when calling riskMgmtIncTypeClass.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/Core/riskMgmtIncTypeClass/${encodeURIComponent(String(incTypeOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param fileManNo 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public saveDictionaryEntry(body?: DictMaint, fileManNo?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public saveDictionaryEntry(body?: DictMaint, fileManNo?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public saveDictionaryEntry(body?: DictMaint, fileManNo?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public saveDictionaryEntry(body?: DictMaint, fileManNo?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (fileManNo !== undefined && fileManNo !== null) {
+            queryParameters = queryParameters.set('fileManNo', <any>fileManNo);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Core/dictionary/saveentry`,
+            {
+                body: body,
+                params: queryParameters,
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,

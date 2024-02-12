@@ -1,12 +1,14 @@
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins.scss';
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .form-tab-wrapper {
+    height: 69vh !important;
+  }
+}
 
 .text-size {
-  font-family: $alloy-font-family;
-  font-size: 0.75rem !important;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1rem !important;
-  color: var(--alloy-comp-color-action-iconcta-text-default);
+  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }
 .req_field::after {
   padding-left: 0.125rem;
@@ -17,10 +19,6 @@
   position: relative;
 }
 
-input[type='checkbox'] {
-  accent-color: $checkbox-active-color;
-}
-
 .checkboxinput {
   margin-left: 10px !important;
 }
@@ -29,12 +27,39 @@ input[type='checkbox'] {
   width: 18px;
   height: 18px;
 }
-
+.prompt-required-error {
+  position: absolute;
+}
 .checkbox-label-style {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--alloy-alias-color-text-default);
-  margin-left: 8px;
+  margin-left: 0.5rem;
   position: relative;
-  bottom: 0.25rem;
+  bottom: 0.5rem;
+  @include typography-content(bodymd, --alloy-alias-color-text-default);
+}
+
+.checkbox-label-style-Ipad {
+  bottom: 0.125rem;
+}
+.number-border {
+  justify-content: space-between;
+  align-items: center;
+  background: var(--alloy-alias-color-background-light);
+  display: flex;
+  padding: 0.25rem !important;
+  outline: none;
+}
+.number-input {
+  width: 26% !important;
+  min-width: 26% !important;
+}
+
+/* Chrome, Safari, Edge, Opera to disable the arrows*/
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.error-required {
+  position: absolute;
 }

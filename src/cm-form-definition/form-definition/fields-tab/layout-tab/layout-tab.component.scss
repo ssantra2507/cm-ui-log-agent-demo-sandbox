@@ -1,8 +1,26 @@
+@import 'src/cm-app/variables.scss';
+
 td {
   padding: 5px;
 }
 
 .label-style {
   font-weight: normal;
-  width: 32% !important;
+}
+
+:host ::ng-deep cm-text input {
+  min-width: 80px !important;
+}
+
+.inputstyle {
+  border-radius: 0.125rem !important;
+  height: 2.125rem;
+  box-shadow: none;
+  display: block;
+}
+.mb-m4 {
+  margin-bottom: -0.25rem;
+}
+input.inputstyle.ng-dirty.ng-valid.ng-touched {
+  outline: none;
 }

@@ -1,52 +1,54 @@
-<div class="container-fluid">
-  <div class="row justify-content-between pt-explorer-topbar" (click)="topLevelPatientShow()">
-    <div class="col">
-      <h3 class="pt-explorer-topbar__title">
-        Patient: <strong>{{ patientName }}</strong>
-      </h3>
+<div class="container-fluid px-0">
+  <div
+    class="row justify-content-between pt-explorer-topbar"
+    [ngClass]="rightSideStyle"
+    (click)="topLevelPatientShow()"
+  >
+    <div class="col ps-0">
+      <h3 class="pt-explorer-topbar__title page-title m-0">Patient: {{ patientName }}</h3>
     </div>
-    <div class="col-2 text-end">
-      <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Reload Page">
-        <i class="fa fa-redo" (click)="reload()"></i>
-      </button>
-      <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-        <i class="fa fa-question"></i>
-      </button>
+    <div class="col-2 text-end pe-0">
+      <sympl-tools-menu
+        [items]="symplMenuItems"
+        class="float-end"
+        (selected)="onToolsMenuClick($event.detail)"
+      ></sympl-tools-menu>
     </div>
   </div>
 </div>
-<div class="container-fluid">
-  <div class="row">
+<div class="container-fluid px-0">
+  <div class="row" [ngClass]="rightSideStyle">
     <div
       #dataTreeContainer
-      class="col-5 pt-explorer-tree-container"
+      class="col-6 pt-explorer-tree-container"
       [ngClass]="
         patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
       "
     >
-      <div *ngIf="dataTree" class="row pt-explorer-tree-header">
+      <div *ngIf="dataTree" class="row pt-explorer-tree-header m-0 p-2">
         <span>
-          <i
-            class="text-conduentblue fas fa-angle-double-down"
-            tooltip="Expand All"
-            triggers="hover"
+          <sympl-icon-button
+            icon="si-chevrons-down"
+            text="Expand All"
+            size="sm"
+            type="button"
             (click)="expandAll()"
-          ></i>
+          ></sympl-icon-button>
         </span>
-        <span class="divider"> | </span>
         <span>
-          <i
-            class="text-conduentblue fas fa-angle-double-up"
-            tooltip="Collapse All"
-            triggers="hover"
+          <sympl-icon-button
+            icon="si-chevrons-up"
+            text="Collapse All"
+            size="sm"
+            type="button"
             (click)="collapseAll()"
-          ></i>
+          ></sympl-icon-button>
         </span>
       </div>
       <p-tree
         #expandingTree
         [value]="dataTree"
-        styleClass="pt-explorer-tree"
+        styleClass="pt-explorer-tree color-table"
         selectionMode="single"
         [(selection)]="selectedNode"
         (onNodeSelect)="nodeSelect($event)"
@@ -57,16 +59,16 @@
       </p-tree>
     </div>
 
-    <div *ngIf="records; else patientNode" class="col-7 pe-0">
-      <div #eContainer class="encounter-container row w-100">
+    <div *ngIf="records; else patientNode" class="col-6 px-0">
+      <div #eContainer class="encounter-container row w-100 ms-0">
         <div
-          class="col-12 pe-0"
+          class="col-12 px-0"
           [ngClass]="
             patientService.expanded ? 'pt-explorer-tree-container-expanded' : 'pt-explorer-tree-container-collapsed'
           "
         >
           <p-table
-            class="w-100"
+            class="w-100 color-table"
             #selectedDataTable
             [columns]="this.columnDefs"
             [value]="this.records"
@@ -91,7 +93,7 @@
                 [tooltip]="returnSecurityTooltip(rowData.isSecured, rowData.isReadOnly)"
                 class="cursor-pointer"
               >
-                <td *ngFor="let col of columns; let i = index" class="p-resizable-column">
+                <td *ngFor="let col of columns; let i = index" class="p-resizable-column px-2 pt-12px">
                   <span
                     [ngClass]="
                       returnPrivacyStyle(rowData[col.field], rowData.isSecured, col.index, rowData.isReadOnly) ||
@@ -110,8 +112,8 @@
       </div>
     </div>
     <ng-template #patientNode>
-      <div #eContainer *ngIf="patient" class="col">
-        <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw">
+      <div #eContainer *ngIf="patient" class="col-6 px-0">
+        <p-table [value]="patient" tableStyleClass="ptEpisode" [resizableColumns]="true" class="100vw color-table">
           <ng-template pTemplate="header">
             <tr>
               <th pResizableColumn>Name</th>
@@ -125,9 +127,9 @@
               (click)="singleClick($event)"
               class="pat-node"
             >
-              <td class="p-resizable-column">{{ pat.Info.Name }}</td>
-              <td class="p-resizable-column">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
-              <td class="p-resizable-column">{{ pat.Info.DOB }}</td>
+              <td class="p-resizable-column pt-12px">{{ pat.Info.Name }}</td>
+              <td class="p-resizable-column pt-12px">{{ pat.Info.PatientID1 || pat.Info.PatientID2 }}</td>
+              <td class="p-resizable-column pt-12px">{{ pat.Info.DOB }}</td>
             </tr>
             <tr
               *ngIf="patientSecurityMessage && patientInquirySecurityMessage"

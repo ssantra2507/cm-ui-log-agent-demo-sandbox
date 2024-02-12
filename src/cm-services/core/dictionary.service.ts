@@ -1,15 +1,17 @@
 import { Injectable } from '@angular/core';
 import { from } from 'linq-to-typescript';
+import { DictionaryObject } from 'src/cm-model/form-definition';
 import {
   CoreService,
   DictDisplayFields,
   Dictionary,
   DictLookupParameters,
   DictLookupResults,
+  DictMaint,
   MultipleDictLookupResults,
   SortColumnDirection,
 } from 'projects/cm-midas-api';
-import { iif, map, Observable, of } from 'rxjs';
+import { iif, map, Observable, of, Subject } from 'rxjs';
 import { AuthenticationService } from './authentication.service';
 
 /** Injectable declarator for the dictionary service */
@@ -27,6 +29,12 @@ export class DictionaryService {
     });
   }
 
+  private modalValuePass = new Subject();
+  private modalValuePassObs: Observable<DictionaryObject> = this.modalValuePass?.asObservable();
+
+  private focusOut = new Subject();
+  private focusOutObs = this.focusOut?.asObservable();
+
   /** Get Dictionary
    * @param dictNum is the dictionary number
    * @param addlParameters contains any additional parameters
@@ -36,7 +44,7 @@ export class DictionaryService {
   public getDictionary(dictNum: Dictionary, addlParameters: DictLookupParameters = {}, paging: boolean = true) {
     let body = {
       DictNum: dictNum,
-      ShowDeactivatedTerms: false,
+      ShowDeactivatedTerms: addlParameters?.ShowDeactivatedTerms,
       DisplayFields: DictDisplayFields.DefaultValue,
       SortColumnDirection: SortColumnDirection.Ascending,
       MaxToReturn: this.authenticationService.Config.DictLookupMaxToReturn,
@@ -68,21 +76,46 @@ export class DictionaryService {
 
     let notCachedDictionary = from(dictionaries).except(cachedDictionary).toArray();
 
-    return iif(() => notCachedDictionary.length > 0,
+    return iif(
+      () => notCachedDictionary.length > 0,
       this.apiCoreService.dictionariesLookup(notCachedDictionary),
       of([])
-      ).pipe(
-          map((result: MultipleDictLookupResults[])=> {
-            for (let newDictionary of result) {
-              DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
-            }
+    ).pipe(
+      map((result: MultipleDictLookupResults[]) => {
+        for (let newDictionary of result) {
+          DictionaryService.dictionaryCache.set(newDictionary.DictNum, newDictionary);
+        }
 
-            for (let oldDictionary of cachedDictionary) {
-              result.push(DictionaryService.dictionaryCache.get(oldDictionary));
-            }
-            return result;
-          })
-      )
+        for (let oldDictionary of cachedDictionary) {
+          result.push(DictionaryService.dictionaryCache.get(oldDictionary));
+        }
+        return result;
+      })
+    );
+  }
+
+  /**Get new code
+   * @return HTTP get unique code generated for dictionary
+   */
+  public getAutoAssignCode(dictionary: Dictionary, fileManNo: number = 0): Observable<string> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.nextDictionaryCode(dictionary, fileManNo);
+  }
+
+  /**Cancel new generated code
+   * @return HTTP get unique code generated for dictionary
+   */
+  public cancelAutoAssignCode(dictionary: Dictionary, code: string, fileManNo: number = 0): Observable<string> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.cancelDictionaryCode(dictionary, code, fileManNo);
+  }
+
+  /**Save new dictionary entry
+   * @return HTTP get unique code generated for dictionary
+   */
+  public saveDictionaryEntry(dictionary: DictMaint, fileManNo: number = 0): Observable<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.saveDictionaryEntry(dictionary, fileManNo);
   }
 
   /** Get Dictionary Lookup
@@ -129,5 +162,29 @@ export class DictionaryService {
    */
   public isDictionaryVersionOK(LFN: number, contextDate: string, dictionary: number = 20) {
     return this.apiCoreService.isDictionaryVersionOK(dictionary, LFN, contextDate);
+  }
+
+  /** hasAddOrEditPermission check if the user has permission to add or edit dictionary
+   * @param dictNum is dictionary code for which permission needs checking
+   */
+  public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiCoreService.hasAddOrEditPermission(dictNum);
+  }
+
+  public selectedValuePass(selectedValue) {
+    this.modalValuePass?.next(selectedValue);
+  }
+
+  public getSelectedValue(): Observable<DictionaryObject> {
+    return this.modalValuePassObs;
+  }
+
+  public focusOutObsMethod(selectedValue) {
+    this.focusOut?.next(selectedValue);
+  }
+
+  public getfocusOutObs() {
+    return this.focusOutObs;
   }
 }

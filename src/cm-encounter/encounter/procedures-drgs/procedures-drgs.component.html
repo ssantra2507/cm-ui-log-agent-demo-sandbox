@@ -7,19 +7,19 @@
     spellcheck="false"
     class="ipad-form-mb min-w-100-percent"
   >
-    <div class="bg-whiteback">
-      <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1">
-        <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0">
+    <div class="grid-table">
+      <div class="row form-row row multiline-table-header pt-0 pb-0 ps-1 pe-1 mx-0">
+        <div class="col border-top-rounded pt-0">
           <div class="form-row row p-0">
-            <div class="col-7 grid-header px-1 py-0 ps-2"><label>Procedure</label></div>
-            <div class="col grid-header px-1 py-0"><label>Provider</label></div>
+            <div class="col-7 grid-header px-2 py-0"><label class="py-1 mb-0">Procedure</label></div>
+            <div class="col grid-header px-2 py-0"><label class="py-1 mb-0">Provider</label></div>
             <div class="col-auto grid-header px-1 py-0 min-w-20-px"></div>
           </div>
         </div>
       </div>
 
       <div
-        class="border-gray border-view bg-whiteback table-overflow"
+        class="border-view table-overflow"
         [ngClass]="
           setClasses(
             isProceduresTabBtnClicked,
@@ -34,12 +34,14 @@
         <div
           *ngFor="let item of this.getControls(theForm, 'Procedures'); let i = index"
           class="form-row row p-0 m-0"
-          [ngClass]="i === currentRow ? 'border border-conduentblue' : ''"
+          [ngClass]="
+            i === currentRow && !isInquiry ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
+          "
           formGroupName="{{ i }}"
           id="ProceduresDrgsGrid{{ i }}"
         >
           <div
-            class="col-7 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1 ps-2"
+            class="col-7 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1 ps-2"
             [ngClass]="hasValue(item) ? 'conditionally-required-grid' : ''"
           >
             <cm-dictionary
@@ -56,9 +58,7 @@
               fieldLabelText="Procedure"
             ></cm-dictionary>
           </div>
-          <div
-            class="col input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
-          >
+          <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
             <cm-dictionary
               name="ProcedureProvider"
               dictionary="Providers"
@@ -72,18 +72,16 @@
             ></cm-dictionary>
           </div>
           <div class="col-auto px-1 my-1 min-w-20-px">
-            <button
+            <sympl-icon
               id="procedureMenu{{ i }}"
-              class="bg-transparent border-0 border-mediumgrey multi-select-menu action-button-dropdown"
-              type="button"
+              name="si-more-horizontal"
+              class="action-button-dropdown"
               [disabled]="isInquiry"
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
-            >
-              <i class="fa fa-caret-down"></i>
-            </button>
+            ></sympl-icon>
             <ul
               class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
               container="body"
@@ -96,39 +94,45 @@
                 class="dropdown-item horizontal-dropdown-item"
                 (click)="insertItem(i, item, procedureTemplate); setProcedureGridlength()"
               >
-                <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'procedure'); setProcedureGridlength()"
               >
-                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'procedure')"
               >
-                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('procedure') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'procedure', procedureTemplate); setProcedureGridlength()"
               >
-                <i
-                  class="fa fa-paste"
-                  [tooltip]="isClipboardEmpty('procedure') ? '' : 'Paste Row'"
-                  container="body"
-                ></i>
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('procedure') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item); setProcedureGridlength()"
               >
-                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
             </ul>
           </div>
@@ -162,20 +166,17 @@
             <div
               #proceduresgrid
               *ngIf="childi === this.currentRow"
-              class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3"
+              class="border-rounded details-container mt-2 mx-1 px-3"
             >
-              <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-                <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+              <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+                <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
               </span>
               <div class="form-row row mb-3">
                 <div class="col-2 control-line-height">
                   <label>CPT Modifier</label>
                 </div>
-                <div
-                  class="col-10 form-icon-wrapper border border-1 border-solid border-medium-grey multiline-frame"
-                  [formGroup]="item"
-                >
+                <div class="col-10 form-icon-wrapper multiline-frame" [formGroup]="item">
                   <cm-dictionarymultr
                     *ngIf="!isLoading && theModel && theModel.Procedures"
                     dictionary="CPTMODIFIER"
@@ -194,9 +195,9 @@
           </div>
           <ng-template #collapsed>
             <div (click)="toggleExpandCollapseBtn()">
-              <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon px-2">
+              <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon">
                 <span #collapseTitle class="mr-4">
-                  <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                  <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                   <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
                 </span>
                 <span #firstFieldText>
@@ -211,9 +212,7 @@
 
     <div class="form-row row mt-2">
       <div class="col-lg-2 col-md-12"><label>APC</label></div>
-      <div
-        class="col-lg-10 col-md-12 border border-1 border-solid border-medium-grey border-rounded multiline-frame multiline-frame"
-      >
+      <div class="col-lg-10 col-md-12 border-rounded multiline-frame">
         <cm-dictionarymultr
           dictionary="APC"
           [disabled]="isInquiry"

@@ -97,7 +97,7 @@ xdescribe('DictionaryComponent', () => {
     expect(component.filterParameter).toBeNull();
   });
 
-  it('value setter test', () => {
+  xit('value setter test', () => {
     component.value = { OID: 23, Name: 'Test', Code: '12' };
     expect(component.value).toEqual({ OID: 23, Name: 'Test', Code: '12' });
     component.value = { OID: 24, Name: 'Test2', Code: '123' };

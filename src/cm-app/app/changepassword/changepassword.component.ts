@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, SecurityContext } from '@angular/core';
 import { UntypedFormBuilder, Validators } from '@angular/forms';
 import { MidasUser } from 'src/cm-model/public-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
@@ -9,6 +9,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { PasswordChangeResult, SecurityDefn } from 'projects/cm-midas-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { forkJoin } from 'rxjs';
+import { DomSanitizer } from '@angular/platform-browser';
 
 /** component declarator for the change password control. */
 @Component({
@@ -68,7 +69,8 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
     private authenticationService: AuthenticationService,
     private modalService: BsModalService,
     private fb: UntypedFormBuilder,
-    protected helpService: HelpService
+    protected helpService: HelpService,
+    private santizer: DomSanitizer
   ) {
     super();
   }
@@ -126,13 +128,6 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
     const complexText =
       'New password must contain at least: 2 Upper case letters,' + ' 2 Lower case letters and 2 digits.';
     let lengthTextUsed = false;
-    if (
-      this.cpPasswordForm.controls.oldPassword.value.length < this.passwordInfo.MinNumberChars ||
-      this.cpPasswordForm.controls.oldPassword.value.length > this.passwordInfo.MaxNumberChars
-    ) {
-      this.passwordMessage = this.addText(this.passwordMessage, lengthText);
-      lengthTextUsed = true;
-    }
     if (
       (this.cpPasswordForm.controls.newPassword.value.length < this.passwordInfo.MinNumberChars ||
         this.cpPasswordForm.controls.newPassword.value.length > this.passwordInfo.MaxNumberChars) &&
@@ -346,5 +341,9 @@ export class ChangepasswordComponent extends CleanUpComponent implements OnInit,
    */
   public loadHelpDocument() {
     this.helpService.loadHelpDocument('ChangePassword_ChangePW');
+  }
+
+  public sanitizeHTML(data) {
+    return this.santizer.sanitize(SecurityContext?.HTML, data);
   }
 }

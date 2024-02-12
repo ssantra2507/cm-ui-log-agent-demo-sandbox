@@ -49,7 +49,13 @@
             <div class="container-fluid focus-container">
               <div
                 class="container-fluid mt-3 container-alignment"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                [ngClass]="
+                  patientService.expanded
+                    ? theData?.PatientOID && !theData?.EncounterOID
+                      ? 'form-section-nonmodal-expanded-patient'
+                      : 'form-section-nonmodal-expanded'
+                    : 'form-section-nonmodal'
+                "
               >
                 <cm-tab-user-fields
                   *ngIf="theData?.RootField"
@@ -62,15 +68,11 @@
           </div>
           <div class="d-flex">
             <div class="ml-auto">
-              <div>
-                <button
-                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
-                  tooltip="Help"
-                  (click)="loadHelpDocument()"
-                >
-                  <i class="fa fa-question"></i>
-                </button>
-              </div>
+              <sympl-tools-menu
+                [items]="symplMenuItems"
+                class="float-end"
+                (selected)="onToolsMenuClick($event.detail)"
+              ></sympl-tools-menu>
               <div>
                 <button
                   class="btn btn-primary btn-circle btn-circle-xs mt-3"

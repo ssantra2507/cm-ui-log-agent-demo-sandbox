@@ -24,7 +24,7 @@
             (click)="this.setExpanded()"
           >
             Switch Sites
-            <i [class]="this.expanded ? 'fa fa-caret-up' : 'fa fa-caret-down'" class="ps-1"></i>
+            <i [class]="this.expanded ? 'fa fa-chevron-up' : 'fa fa-chevron-down'" class="pl-3 pt-1"></i>
           </button>
           <ul
             class="dropdown-menu p-1 min-w-50-px"
@@ -37,10 +37,6 @@
             <li class="dropdown-item text-center" (click)="openRDE()">Remote Data Entry</li>
           </ul>
         </div>
-        <div class="align-right buttons-menu">
-          <div class="btn btn-primary btn-rounded mt-1 me-2" (click)="openCM()">Care Management</div>
-          <div class="btn btn-primary btn-rounded mt-1 me-2" (click)="openRDE()">Remote Data Entry</div>
-        </div>
       </div>
     </div>
     <div #focusform class="row align-items-center login-screen">
@@ -51,26 +47,24 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center ful-font-style">Midas</div>
-        <div class="text-center p-1 ful-font-style">Focus Study</div>
-        <div
-          *ngIf="this.authenticationService?.Config?.BrandingMarkup"
-          class="text-center p-1"
-          [innerHtml]="getBrandingMarkup()"
-        ></div>
+        <div class="text-center px-2 py-0 modal-header">Midas</div>
+        <div class="text-center p-2 modal-header">Focus Study</div>
         <p></p>
-        <div class="text-center">
-          Focus Study entries do not require a login. Select a Focus below to complete an entry.
-        </div>
+        <div class="text-center or-text">Focus Study entries do not require a login.</div>
+        <div class="text-center or-text">Select a Focus below to complete an entry.</div>
         <p></p>
 
-        <div id="focusForm" class="focus-form">
+        <div id="focusForm" class="focus-form mt-2">
           <div class="form-row row">
-            <div class="col fw-bold pb-1" align="left">Select Focus Name</div>
-            <div class="col" align="right">
-              <button class="btn float-end text-conduentblue pt-0 pe-0" tooltip="Help" (click)="loadHelpDocument()">
-                <i class="fa fa-question-circle fa-md"></i>
-              </button>
+            <div class="col col-form-label-span pb-1 ps-1" align="left">Select Focus Name</div>
+            <div class="col pe-1" align="right">
+              <sympl-icon
+                name="si-help-circle"
+                size="sm"
+                class="float-end"
+                tooltip="Help"
+                (click)="loadHelpDocument()"
+              ></sympl-icon>
             </div>
           </div>
 
@@ -91,10 +85,6 @@
       </div>
       <div class="col"></div>
     </div>
-  </div>
-  <div class="btm-image-container" [style.height.px]="this.getBtmImgHeight()" [hidden]="!this.tokenReady">
-    <div class="btm-img-top" [style.height.px]="this.getBtmImgHeight() / 2"></div>
-    <div class="btm-img-btm" [style.height.px]="this.getBtmImgHeight() / 2"></div>
   </div>
   <div class="login-bottom" [hidden]="!this.tokenReady">
     <div class="row">

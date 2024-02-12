@@ -13,7 +13,7 @@
   <div class="container-fluid form-section text-wrap over-flow-x-hidden">
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <div class="row top-row">
-      <div class="col-6 py-0 ps-0 pe-3">
+      <div class="col-6 py-0 ps-0">
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label class="required" for="inpEncounterType">Encounter Type</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
@@ -26,7 +26,7 @@
         </div>
         <div class="row validation-row">
           <div class="col-lg-8 col-md-12 ms-auto">
-            <span class="text-mediumgrey fs-lg" *ngIf="this.encounterTypeCached === null"
+            <span class="text-mediumgrey" *ngIf="this.encounterTypeCached === null"
               >Select an Encounter Type to continue.</span
             >
             <span *ngIf="hasError(theForm.get('EncounterTypeCurrent'))" class="text-invalid ps-md-2 ps-lg-0">
@@ -144,16 +144,6 @@
             <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid ps-md-2 ps-lg-0 d-inline-block">{{
               validationError(theForm.get('AccountNo'), 'Account Number')
             }}</span>
-            <button
-              *ngIf="accountNumberMessage !== ''"
-              type="button"
-              class="btn btn-primary btn-circle btn-circle-xxxs ms-1 p-0"
-              [tooltip]="accountnumbertooltip"
-              placement="top"
-              [hidden]="!hasValue(theForm.get('AccountNo'))"
-            >
-              <i class="fa fa-info"></i>
-            </button>
           </div>
         </div>
       </div>
@@ -188,24 +178,24 @@
         <div class="row validation-row"></div>
       </div>
     </div>
-    <div class="row" [hidden]="encounterTypeCached === null">
+    <div class="row m-0" [hidden]="encounterTypeCached === null">
       <div class="col-6 py-0 ps-0 pe-3 pt-2">
         <div class="form-row row">
-          <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0">
-            <div class="row form-row row multiline-table-header py-0 px-0 m-0">
-              <div class="col border border-1 border-solid border-medium-grey border-top-rounded pt-0 px-0">
+          <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0 grid-table">
+            <div class="form-row row p-0 m-0">
+              <div class="col multiline-table-header m-0 p-0">
                 <div class="col-lg-12 col-md-12 text-center grid-header-main">
                   <label>Encounter ID Numbers</label>
                 </div>
-                <div class="form-row row ms-0 me-0 p-0 border-dep">
-                  <div class="col-7 grid-header-dep px-2"><label class="py-0 my-0 ps-3">Type</label></div>
-                  <div class="col-4 grid-header-dep"><label class="py-0 my-0">ID Number</label></div>
-                  <div class="col-1 grid-header-dep px-1 min-w-20-px"></div>
+                <div class="form-row row m-0 p-0">
+                  <div class="col-7 grid-header py-1"><label class="py-0 my-0 ps-3">Type</label></div>
+                  <div class="col-4 grid-header py-1"><label class="py-0 my-0">ID Number</label></div>
+                  <div class="col-1 grid-header py-1 min-w-20-px"></div>
                 </div>
               </div>
             </div>
             <div
-              class="border border-greyback bg-whiteback table-overflow"
+              class="table-overflow"
               [ngClass]="
                 setClasses(
                   isGeneralTabBtnClicked,
@@ -219,8 +209,12 @@
             >
               <div
                 *ngFor="let item of this.getControls(theForm, 'EncounterIDNumbers'); let i = index"
-                class="form-row row pe-lg-2 ipad-trash-icon m-0"
-                [ngClass]="i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) ? 'border border-conduentblue' : ''"
+                class="form-row row pe-lg-2 m-0"
+                [ngClass]="
+                  i === getCurrentRow(gridNameList.EncounterIDNumbersGrid) && !isInquiry
+                    ? 'grid-selected-row-border grid-selected-row-background'
+                    : 'grid-row-border'
+                "
                 formGroupName="{{ i }}"
                 id="{{ gridNameList.EncounterIDNumbersGrid }}{{ i }}"
               >
@@ -233,9 +227,7 @@
                     [dictdata]="encounteridtypes"
                     formControlName="EncounterIDType"
                     [readonly]="isInquiry"
-                    (onfocus)="
-                      setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)
-                    "
+                    (onfocus)="setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)"
                     (changed)="fillLastItem(item, encounterIDNumbersTemplate); errorCheck(item)"
                     (cleared)="fillLastItem(item, encounterIDNumbersTemplate); errorCheck(item)"
                     container="body"
@@ -263,17 +255,17 @@
                     class="w-100"
                   ></cm-text>
                 </div>
-                <div class="col-1 my-1 min-w-20-px">
+                <div class="col-1 my-1 min-w-20-px align-self-center">
                   <button
                     id="encounterIDMenu{{ i }}"
-                    class="trash-icon-styling line-h-25-px"
+                    class="trash-icon-styling"
                     type="button"
                     [disabled]="isInquiry"
                     (focus)="this.setCurrentRow(i, gridNameList.EncounterIDNumbersGrid)"
                     [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                     (click)="removeItem(i, item, gridNameList.EncounterIDNumbersGrid); errorCheck(item)"
                   >
-                    <i class="far fa-trash-alt"></i>
+                    <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                   </button>
                 </div>
               </div>
@@ -318,16 +310,13 @@
         </div>
       </div>
       <div class="col-6 py-0 ps-3 pe-0">
-        <div class="form-row row">
+        <div class="form-row row pe-0">
           <div class="col-lg-3 col-md-12" *ngIf="isInpatient"><label for="inpService">Service</label></div>
           <div class="col-lg-3 col-md-12" *ngIf="!isInpatient">
             <label for="inpService">Prim. Care Physician</label>
           </div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper" *ngIf="isInpatient">
-            <cm-dictionary
-              formControlName="AdmittingService"
-              dictionary="Services"
-            ></cm-dictionary>
+            <cm-dictionary formControlName="AdmittingService" dictionary="Services"></cm-dictionary>
           </div>
           <div class="col-lg-9 col-md-12 form-icon-wrapper" *ngIf="!isInpatient">
             <cm-dictionary
@@ -342,15 +331,13 @@
         <div class="form-row row" *ngIf="!isInpatient">
           <div class="col-lg-3 col-md-12"><label for="inpPrincipalPayer">Principal Payer</label></div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
-            <cm-dictionary
-              formControlName="PrincipalPayer"
-              dictionary="InsPayer"
-            ></cm-dictionary>
+            <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1">
-            <button
+          <div class="col-1 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
               placement="top"
@@ -363,24 +350,20 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
         <div class="form-row row" *ngIf="!isInpatient">
           <div class="col-lg-3 col-md-12"><label for="inpSecondaryPayer">Secondary Payer</label></div>
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
-            <cm-dictionary
-              formControlName="SecondaryPayer"
-              dictionary="InsPayer"
-            ></cm-dictionary>
+            <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1">
-            <button
+          <div class="col-1 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               container="body"
               tooltip="Secondary Payer Information"
@@ -393,34 +376,30 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
         <!-- Providers grid on Inpatient -->
-        <div class="form-row row pt-0" *ngIf="isInpatient">
-          <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0">
-            <div class="row form-row row multiline-table-header py-0 px-0 m-0">
-              <div
-                class="col-lg-12 col-md-12 border border-1 border-solid border-medium-grey border-top-rounded ps-0 pe-0"
-              >
+        <div class="form-row row m-0 pt-0 pe-0" *ngIf="isInpatient">
+          <div class="col-lg-12 col-md-12 ms-0 ps-0 pe-0 grid-table">
+            <div class="form-row row py-0 px-0 m-0">
+              <div class="col-lg-12 col-md-12 ps-0 pe-0 multiline-table-header">
                 <div class="col-lg-12 col-md-12 text-center grid-header-main px-0">
                   <label>Providers</label>
-                  <div class="row ms-0 me-0 p-0 border-dep">
-                    <div class="col grid-header-dep px-2">
-                      <label class="py-0 my-0 ps-3">Provider Type</label>
-                    </div>
-                    <div class="col grid-header-dep px-2">
-                      <label class="py-0 my-0">Provider Name</label>
-                    </div>
-                    <div class="col-auto grid-header-dep px-1 min-w-20-px"></div>
+                </div>
+                <div class="row ms-0 me-0 p-0">
+                  <div class="col grid-header py-1">
+                    <label class="py-0 my-0 ps-3">Provider Type</label>
                   </div>
+                  <div class="col grid-header py-1">
+                    <label class="py-0 my-0">Provider Name</label>
+                  </div>
+                  <div class="col-1 grid-header py-1 min-w-20-px"></div>
                 </div>
               </div>
               <div
-                class="border border-greyback col-lg-12 col-md-12 px-0 over-flow-x-hidden over-flow-y-auto"
+                class="col-lg-12 col-md-12 px-0 over-flow-x-hidden over-flow-y-auto"
                 [ngClass]="
                   setClasses(
                     isProvidersTabBtnClicked,
@@ -435,7 +414,11 @@
                 <div
                   *ngFor="let item of this.getControls(theForm, 'Providers'); let i = index"
                   class="form-row row m-0"
-                  [ngClass]="i === getCurrentRow(gridNameList.ProvidersGrid) ? 'border border-conduentblue' : ''"
+                  [ngClass]="
+                    i === getCurrentRow(gridNameList.ProvidersGrid) && !isInquiry
+                      ? 'grid-selected-row-border grid-selected-row-background'
+                      : 'grid-selected-row-border'
+                  "
                   formGroupName="{{ i }}"
                   id="{{ gridNameList.ProvidersGrid }}{{ i }}"
                 >
@@ -466,9 +449,7 @@
                       dictionary="Providers"
                       formControlName="Provider"
                       [readonly]="isInquiry"
-                      (onfocus)="
-                        setCurrentRow(i, gridNameList.ProvidersGrid)
-                      "
+                      (onfocus)="setCurrentRow(i, gridNameList.ProvidersGrid)"
                       (changed)="fillLastItem(item, providersTemplate); updateProviders()"
                       (cleared)="fillLastItem(item, providersTemplate); updateProviders()"
                       container="body"
@@ -477,17 +458,17 @@
                       fieldLabelText="Provider Name"
                     ></cm-dictionary>
                   </div>
-                  <div class="col-auto px-1 my-1 min-w-20-px">
+                  <div class="col-1 px-0 my-1 min-w-20-px align-self-center">
                     <button
                       id="providerMenu{{ i }}"
-                      class="trash-icon-styling line-h-25-px"
+                      class="trash-icon-styling d-flex justify-content-end"
                       type="button"
                       [disabled]="isInquiry"
                       (focus)="this.setCurrentRow(i, gridNameList.ProvidersGrid)"
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item, gridNameList.ProvidersGrid); updateProviders()"
                     >
-                      <i class="far fa-trash-alt"></i>
+                      <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                     </button>
                   </div>
                 </div>

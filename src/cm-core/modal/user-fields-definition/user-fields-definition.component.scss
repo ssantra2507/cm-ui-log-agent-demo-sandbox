@@ -4,7 +4,7 @@ p-listbox {
 }
 
 .btn-width {
-  width: 112px;
+  width: 130px;
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1050px) and (orientation: portrait) {
@@ -19,13 +19,7 @@ p-listbox {
   }
 }
 
-.cm-listbox .p-highlight {
-  color: #fff !important;
-  background-color: #007ad9 !important;
-}
-
 .cm-listbox .p-listbox-item {
-  border: none !important;
   padding: 10px !important;
 }
 

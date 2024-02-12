@@ -8,8 +8,11 @@
             <label for="inpLocation">Location</label>
           </div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="Location" dictionary="Locations"
-            (keydown)="onKeyPress($event)"></cm-dictionary>
+            <cm-dictionary
+              formControlName="Location"
+              dictionary="Locations"
+              (keydown)="onKeyPress($event)"
+            ></cm-dictionary>
           </div>
         </div>
       </div>
@@ -22,10 +25,11 @@
               (keydown)="onKeyPress($event)"
             </cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-1 ps-2">
-            <button
+          <div class="col-lg-1 col-md-1 ps-2 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
               container="body"
@@ -37,9 +41,7 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
       </div>
@@ -72,10 +74,11 @@
               (keydown)="onKeyPress($event)"
             </cm-dictionary>
           </div>
-          <div class="col-lg-1 col-md-1 ps-2">
-            <button
+          <div class="col-lg-1 col-md-1 ps-2 align-self-center custom-icon-button-padding">
+            <sympl-icon-button
+              icon="si-info-outline"
+              size="lg"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               tooltip="Secondary Payer Information"
               container="body"
@@ -87,9 +90,7 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
       </div>
@@ -119,9 +120,7 @@
       <div class="col-sm-12 pt-2">
         <div class="row mt-2 me-1 ps-md-2">
           <div class="col-lg-2 col-md-12 ps-lg-1 ps-md-1"><label for="inpComplaint">Complaint</label></div>
-          <div
-            class="col-lg-10 col-md-12 ps-lg-0 ps-md-2 form-icon-wrapper border border-1 border-solid border-medium-grey border-rounded multiline-frame"
-          >
+          <div class="col-lg-10 col-md-12 ps-lg-0 ps-md-2 form-icon-wrapper border-rounded multiline-frame">
             <cm-multitext
               fgName="Complaints"
               [templateItem]="complaintTemplate"

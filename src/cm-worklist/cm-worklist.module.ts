@@ -1,8 +1,7 @@
-import { NgModule } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
-import { AngularResizedEventModule } from 'angular-resize-event';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModalModule } from 'ngx-bootstrap/modal';
@@ -32,7 +31,6 @@ import { WorklistComponent } from './containers/worklist/worklist.component';
     WorklistRoutingModule,
     FormsModule,
     TypeaheadModule.forRoot(),
-    AngularResizedEventModule,
     TooltipModule.forRoot(),
     CmCoreModule,
     ModalModule.forRoot(),
@@ -50,5 +48,6 @@ import { WorklistComponent } from './containers/worklist/worklist.component';
     NgxSpinnerModule,
   ],
   exports: [WorklistComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CmWorklistModule {}
