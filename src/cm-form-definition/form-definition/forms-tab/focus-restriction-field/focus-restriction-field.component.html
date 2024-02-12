@@ -1,5 +1,5 @@
 <div
-  class="col-9 focus-definition ml-1 pr-4 pb-1 form-control"
+  class="col-9 focus-definition ml-1 pr-4 pb-1 form-control border-rounded"
   [formGroup]="focusModal"
   appLongPress
   #Description="bs-tooltip"
@@ -33,7 +33,7 @@
 
   <ng-container *ngIf="tableValues.length">
     <div
-      class="drop-down-list form-control p-0"
+      class="drop-down-list"
       *ngFor="let data of tableValues"
       (click)="selectRow(data)"
       #fRestrictionList
