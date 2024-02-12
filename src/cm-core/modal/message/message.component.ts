@@ -125,13 +125,11 @@ export class MessageComponent implements OnInit, OnDestroy {
         break;
       }
       case MessageIcon.info: {
-        // Alloy v1.29.0 'si-alert-square'
-        name = 'si-alert-circle';
+        name = 'si-alert-square';
         break;
       }
       case MessageIcon.warning: {
-        // Alloy v1.29.0 'si-alert-diamond'
-        name = 'si-alert-circle';
+        name = 'si-alert-diamond';
         break;
       }
       case MessageIcon.error: {
