@@ -312,7 +312,7 @@
                 #MemberOf
               >
                 <span>
-                  <p-cellEditor *ngIf="!isMemberDisabled(definitionGridData); else staticTemplate">
+                  <p-cellEditor *ngIf="!definitionGridData?.get('MemberOfDisabled')?.value; else staticTemplate">
                     <ng-template pTemplate="input">
                       <p-dropdown
                         class="form-control p-0"
