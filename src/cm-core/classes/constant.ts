@@ -126,6 +126,7 @@ export class quickMenu {
 
 export class deleteFMsg {
   static messageDel = ' Delete ';
+  static messageDelEnd = '?';
   static messageNotDel = ' not deleted.';
   static caseStMsg = ' Data from ';
   static caseMidMsg = ' associated with ';

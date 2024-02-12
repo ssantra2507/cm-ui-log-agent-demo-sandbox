@@ -955,7 +955,7 @@ export class FormDefinitionComponent
       message =
         deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else {
-      message = deleteFMsg?.messageDel + this.name;
+      message = deleteFMsg?.messageDel + this.name + deleteFMsg?.messageDelEnd;
     }
     modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     this.validateValue = this.modalService?.show(MessageComponent, modalOptions);
