@@ -1,3 +1,4 @@
+@import 'src/cm-app/commonmixins.scss';
 .form-header {
   display: flex;
 }
@@ -13,7 +14,7 @@
 }
 
 .focus-label {
-  font-weight: bold;
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
   text-align: right;
   padding-left: 0px;
   padding-right: 0px;
@@ -64,7 +65,7 @@
 }
 
 .focus-header {
-  border-bottom: 1px solid #000;
+  @include border(--alloy-alias-color-border-default, 'bottom');
 }
 
 .text-invalid {
