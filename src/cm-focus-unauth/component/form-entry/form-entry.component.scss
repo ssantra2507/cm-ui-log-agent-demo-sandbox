@@ -27,3 +27,7 @@
 .rde-form-heading {
   @include typography-content('headingsm', --alloy-alias-color-text-default);
 }
+.focus-card {
+  @include commonStyles(background-color var(--alloy-alias-color-background-light));
+  margin: 0.75rem 3.5rem 0;
+}

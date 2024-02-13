@@ -9,8 +9,8 @@
 .rde-bottom-bar {
   display: flex;
   white-space: nowrap;
-  box-shadow: 0 -6px 20px 0 rgba(245, 245, 247, 1);
-  border-top: solid 1px lighten($light-grey-border, 50%);
+
+  @include border(--alloy-alias-color-border-subtle, '');
   height: 38px;
   width: 100%;
   position: absolute;

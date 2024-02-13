@@ -330,9 +330,7 @@ body {
 }
 
 // Navbar
-.nav-item .nav-link {
-  @include htmlBorderStyles('border-bottom' 0.063rem solid var(--alloy-alias-color-border-subtle));
-}
+
 .nav-link:hover {
   color: var(--alloy-alias-color-text-default) !important;
   background-color: var(--alloy-alias-color-background-primary-light) !important;
@@ -1743,7 +1741,4 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .pt-main-details {
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
-}
-.col-form-label-span {
-  @include typography-content('supportlabelsm', --alloy-alias-color-text-strong);
 }

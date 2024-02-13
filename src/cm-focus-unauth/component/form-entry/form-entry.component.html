@@ -10,42 +10,39 @@
       <div class="container-fluid form-divide ipad-container-padding">
         <div class="row justify-content-end mx-0">
           <div class="d-flex flex-row-reverse align-items-end align-self-end">
-              <sympl-tools-menu
-                [items]="symplMenuItems"
-                (selected)="onToolsMenuClick($event.detail)"
-              ></sympl-tools-menu>
-              <div class="ps-2">
-                <button
-                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
-                  (click)="AttachFiles()"
-                  tooltip="Attachments"
-                  type="button"
-                >
-                  <i class="fa fa-paperclip"></i>
-                </button>
-                <span class="counter position-relative t-0 left-6-px" [hidden]="CountFiles() === 0">
-                  {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
-                </span>
-              </div>
-              <div class="ps-2">
-                <button
-                  *ngIf="this.qualifyingCriteria?.length > 0"
-                  container="body"
-                  data-placement="left"
-                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
-                  tooltip="Qualifying Criteria"
-                  (click)="OpenQualifyingCriteria()"
-                >
-                  <i class="far fa-map"></i>
-                </button>
-              </div>
-              <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+            <sympl-tools-menu [items]="symplMenuItems" (selected)="onToolsMenuClick($event.detail)"></sympl-tools-menu>
+            <div class="ps-2">
+              <button
+                class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                (click)="AttachFiles()"
+                tooltip="Attachments"
+                type="button"
+              >
+                <i class="fa fa-paperclip"></i>
+              </button>
+              <span class="counter position-relative t-0 left-6-px" [hidden]="CountFiles() === 0">
+                {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
+              </span>
+            </div>
+            <div class="ps-2">
+              <button
+                *ngIf="this.qualifyingCriteria?.length > 0"
+                container="body"
+                data-placement="left"
+                class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                tooltip="Qualifying Criteria"
+                (click)="OpenQualifyingCriteria()"
+              >
+                <i class="far fa-map"></i>
+              </button>
+            </div>
+            <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
           </div>
         </div>
-        <div class="row">
+        <div class="row focus-card">
           <div class="col">
             <div class="row pt-3 mx-3 focus-header">
-              <div class="col-4 fs-xl fw-bold px-0">{{ focusName }}</div>
+              <div class="col-4 page-title px-0">{{ focusName }}</div>
               <div class="col-8">
                 <div class="row">
                   <div class="col-2 focus-label required mt-1">Date &nbsp;</div>
