@@ -415,18 +415,12 @@ export class FieldsTabComponent
     }
   }
 
-  private removeEntryFromForm(selectedRowData) {
-    let indexArray: Array<number> = [];
-    let memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
-    memberOfData?.forEach((rowData, index) => {
-      if (rowData?.MemberOf?.Name === selectedRowData?.value?.Criteria) {
-        indexArray.unshift(index);
+  private removeEntryFromForm(selectedRowData): void {
+    const memberOfData = this.fieldsTab?.value || [];
+    for (let i = memberOfData.length - 1; i >= 0; i--) {
+      if (memberOfData[i]?.MemberOf?.Name === selectedRowData?.value?.Criteria) {
+        this.fieldsTab.removeAt(i);
       }
-    });
-    if (indexArray?.length) {
-      indexArray?.forEach((index) => {
-        this.fieldsTab?.removeAt(index);
-      });
     }
   }
  /**
@@ -434,13 +428,7 @@ export class FieldsTabComponent
   * @returns  true if its database field
   */
   private isDBField(selectedRow) {
-    let isDbField = true;
-    this.RDEresponse?.forEach((data) => {
-      if (data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name) {
-        isDbField = false;
-      }
-    });
-    return isDbField;
+    return !this.RDEresponse?.some(data => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
   }
   private isRDEForm() {
     return (
