@@ -65,12 +65,10 @@
               (changed)="surgicalProcedureChanged(theForm)"
             ></cm-dictionary>
           </div>
-          <div
-            class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center custom-icon-button-padding"
-          >
+          <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center">
             <sympl-icon-button
-              icon="si-info-outline"
-              size="lg"
+              icon="si-info-square"
+              size="sm"
               type="button"
               [disabled]="!hasValue(theForm.get('SurgicalProcedure'))"
               tooltip="Procedure Criteria"
