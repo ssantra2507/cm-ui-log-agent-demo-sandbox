@@ -31,7 +31,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { delay, of } from 'rxjs';
+import { debounceTime, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
@@ -137,6 +137,27 @@ export class FieldsTabComponent
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
     this.resetCustomize();
+
+    window.addEventListener('scroll', this.scroll.bind(this), true);
+  }
+
+  scroll(event) {
+    //to hide response or member of drop down on table scroll
+    if (event?.target?.className === 'p-datatable-wrapper') {
+      console.log(event);
+      of({})
+        .pipe(debounceTime(200))
+        .subscribe(() => {
+          if (!this.memberDrop?.el?.nativeElement?.hidden) {
+            this.memberDrop?.hide();
+            this.cdRef.detectChanges();
+          }
+          if (!this.responseTypeDrop?.el?.nativeElement?.hidden) {
+            this.responseTypeDrop?.hide();
+            this.cdRef.detectChanges();
+          }
+        });
+    }
   }
 
   ngAfterViewInit() {
