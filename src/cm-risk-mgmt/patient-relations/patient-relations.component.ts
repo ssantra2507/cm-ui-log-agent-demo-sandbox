@@ -278,7 +278,13 @@ export class PatientRelationsComponent
 
   /** gets secure comments. */
   getSecureComments() {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
     this.subSink.sink = this.riskEventService.getSecureComment('PATIENTRELATIONS.ABSTRACT').subscribe(
       (response) => {
@@ -1417,7 +1423,7 @@ export class PatientRelationsComponent
       nonPTName &&
       nonPTName.length > 0 &&
       !this.isInquiryMode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('NPDEL', true, false)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('NPDEL', true, false, true, false)
     );
   }
 
