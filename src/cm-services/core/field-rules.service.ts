@@ -170,7 +170,7 @@ export class FieldRulesService {
         fieldName = fieldName.substr(0, fieldName.length - 1);
       }
     }
-    fieldName = `<span style="font-weight: bold;">${fieldName}</span>`;
+    fieldName = `<span class="default-bold-text">${fieldName}</span>`;
     if (ruleIndex > 0 && fieldId !== null && fieldId !== undefined) {
       switch (isAction) {
         case true:
@@ -215,7 +215,7 @@ export class FieldRulesService {
     if (ruleIndex && ruleIndex > 0 && rule && fieldId !== null && fieldId !== undefined) {
       this.fieldInMultRulesCheck(fieldId, ruleIndex, isAction);
     }
-    return `<span style="font-weight: bold;">${appVarName}</span>`;
+    return `<span class="default-bold-text">${appVarName}</span>`;
   }
   /**
    * Build Rules for Field In Multiple Rules
@@ -257,13 +257,13 @@ export class FieldRulesService {
     const actions: string[] = [];
     if (rule && fieldId && ruleIndex) {
       actions.push(
-        `<tr ><td valign="top" style="font-weight: bold;" nowrap>${ruleIndex}.</td><td style="padding-bottom:20px;" >`
+        `<tr ><td valign="top" class="default-bold-text" nowrap>${ruleIndex}.</td><td class="pb-3" >`
       );
       actions.push(...this.buildRuleAction(rule, fieldId, ruleIndex));
       actions.push(...this.buildRuleIfCondition(rule, fieldId, ruleIndex));
       if (rule.OnLoadBehavior && rule.OnLoadBehavior === RuleOnLoadBehavior.DoNotRun) {
         actions.push(
-          '<span style="color:red; font-style:italic">This rule will only run when the grid cell changes (NOT during OnLoad or OnSave).</span>'
+          '<span class="default-invalid-text fst-italic">This rule will only run when the grid cell changes (NOT during OnLoad or OnSave).</span>'
         );
       }
       actions.push('</td></tr>');

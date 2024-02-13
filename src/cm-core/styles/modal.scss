@@ -38,10 +38,10 @@ modal-container .modal-dialog {
 }
 
 .modal-content {
-  @include border(--alloy-alias-color-border-subtle, '');
+  border: 0;
   border-radius: 10px;
   border-bottom-right-radius: 0px;
-  box-shadow: 0 6px 30px rgba(85, 89, 90, 0.3);
+  box-shadow: 0 0 .5rem 0 var(--alloy-alias-color-border-midtone);
   resize: both;
   overflow-x: hidden;
   overflow-y: auto;
@@ -58,8 +58,6 @@ modal-container .modal-dialog {
   top: 0%;
   left: 50%;
   transform: translate(-50%, 0%);
-  box-shadow: 0px 6px 30px $lightgrey;
-  border: 1px solid $whiteback;
   border-radius: 10px;
   opacity: 1;
   border-bottom-right-radius: 3px;
@@ -114,8 +112,6 @@ modal-container .modal-dialog {
 .message-dialog .modal-content {
   min-height: 200px;
   resize: none;
-  box-shadow: 0px 6px 30px $lightgrey;
-  border: 1px solid $whiteback;
   border-radius: 10px;
   opacity: 1;
   width: 690px;
@@ -159,8 +155,6 @@ modal-container .modal-dialog {
   width: 50%;
   min-width: 620px;
   resize: both;
-  box-shadow: 0px 6px 30px $lightgrey;
-  border: 1px solid $whiteback;
   border-radius: 10px;
   opacity: 1;
   border-bottom-right-radius: 3px;

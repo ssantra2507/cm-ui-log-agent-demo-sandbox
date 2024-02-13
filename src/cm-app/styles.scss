@@ -1715,6 +1715,12 @@ tbody.p-element.p-datatable-tbody > tr {
 .default-text {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
+.default-bold-text {
+  @include typography-content('bodymdbold', --alloy-alias-color-text-default);
+}
+.default-invalid-text {
+  color: var(--alloy-alias-color-critical-strong) !important;
+}
 .timeout-text {
   @include typography-content('bodylg', --alloy-alias-color-text-default);
 }

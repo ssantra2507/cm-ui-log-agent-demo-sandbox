@@ -1,4 +1,7 @@
+@import 'src/cm-app/commonmixins';
+
 .special-content-text {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
   overflow: auto;
   max-height: 13.75rem;
   height: 13.75rem;
