@@ -8,7 +8,41 @@
     <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <!-- main form pane -->
       <div class="container-fluid form-divide ipad-container-padding">
-        <div class="form-row row">
+        <div class="row justify-content-end mx-0">
+          <div class="d-flex flex-row-reverse align-items-end align-self-end">
+              <sympl-tools-menu
+                [items]="symplMenuItems"
+                (selected)="onToolsMenuClick($event.detail)"
+              ></sympl-tools-menu>
+              <div class="ps-2">
+                <button
+                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                  (click)="AttachFiles()"
+                  tooltip="Attachments"
+                  type="button"
+                >
+                  <i class="fa fa-paperclip"></i>
+                </button>
+                <span class="counter position-relative t-0 left-6-px" [hidden]="CountFiles() === 0">
+                  {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
+                </span>
+              </div>
+              <div class="ps-2">
+                <button
+                  *ngIf="this.qualifyingCriteria?.length > 0"
+                  container="body"
+                  data-placement="left"
+                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
+                  tooltip="Qualifying Criteria"
+                  (click)="OpenQualifyingCriteria()"
+                >
+                  <i class="far fa-map"></i>
+                </button>
+              </div>
+              <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+          </div>
+        </div>
+        <div class="row">
           <div class="col">
             <div class="row pt-3 mx-3 focus-header">
               <div class="col-4 fs-xl fw-bold px-0">{{ focusName }}</div>
@@ -64,41 +98,6 @@
                   (mousedown)="this.rdeService.toggleTimeoutCheck()"
                 ></cm-tab-user-fields>
               </div>
-            </div>
-          </div>
-          <div class="d-flex">
-            <div class="ml-auto">
-              <sympl-tools-menu
-                [items]="symplMenuItems"
-                class="float-end"
-                (selected)="onToolsMenuClick($event.detail)"
-              ></sympl-tools-menu>
-              <div>
-                <button
-                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
-                  (click)="AttachFiles()"
-                  tooltip="Attachments"
-                  type="button"
-                >
-                  <i class="fa fa-paperclip"></i>
-                </button>
-                <span class="counter position-relative t-0 left-6-px" [hidden]="CountFiles() === 0">
-                  {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
-                </span>
-              </div>
-              <div>
-                <button
-                  *ngIf="this.qualifyingCriteria?.length > 0"
-                  container="body"
-                  data-placement="left"
-                  class="btn btn-primary btn-circle btn-circle-xs mt-3"
-                  tooltip="Qualifying Criteria"
-                  (click)="OpenQualifyingCriteria()"
-                >
-                  <i class="far fa-map"></i>
-                </button>
-              </div>
-              <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
             </div>
           </div>
         </div>
