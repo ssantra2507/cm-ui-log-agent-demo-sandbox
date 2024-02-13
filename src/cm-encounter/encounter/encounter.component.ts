@@ -437,7 +437,13 @@ export class EncounterComponent
 
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
     this.subSink.sink = this.riskEventService.getSecureComment('ENCOUNTER.ENCOUNTERCOMMENTS').subscribe(
       (response) => {

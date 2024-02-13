@@ -398,7 +398,13 @@ export class QualityReviewComponent
 
   /** The various flags that indicate whether comments are secured */
   public setSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
     this.subSink.sink = this.riskEventService.getSecureComment('QualityMgmtReview_Review.Comments').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;

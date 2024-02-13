@@ -903,7 +903,7 @@ export class RiskEventComponent
       this.riskEvent &&
       this.riskEvent.OID > 0 &&
       !this.isInquiryMode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
     );
   }
 
@@ -915,9 +915,21 @@ export class RiskEventComponent
       this.riskEvent &&
       !this.isInquiryMode &&
       !this.isNonPatient() &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.REXQM, true, false) &&
-      (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RETG, true, false) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, false))
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.REXQM,
+        true,
+        false,
+        true,
+        false
+      ) &&
+      (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.RETG,
+        true,
+        false,
+        true,
+        false
+      ) ||
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, false, true, false))
     );
   }
   /** checks to see if the NonPatient is null */
@@ -973,7 +985,13 @@ export class RiskEventComponent
 
   /** Get the various flags that indicate whether comments are secured */
   public getSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
     this.riskEventService.getSecureComment('RISKMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
@@ -997,7 +1015,13 @@ export class RiskEventComponent
 
   /*** The various flags that indicate whether comments are secured */
   public getQMSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
     this.riskEventService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
