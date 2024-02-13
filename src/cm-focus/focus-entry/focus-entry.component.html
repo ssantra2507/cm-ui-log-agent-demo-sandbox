@@ -140,22 +140,18 @@
         <div class="button-section float-end lower-btn-section">
           <section class="completed-section">
             <div class="custom-control custom-switch completed-margin">
-              <input
-                type="checkbox"
-                class="custom-control-input"
-                formControlName="completed"
-                [attr.disabled]="isInquiryMode ? true : null"
-                id="CompleteSwitch"
-                color="accent"
-              />
-              <label
-                class="custom-control-label"
-                [for]="isInquiryMode ? '' : 'CompleteSwitch'"
-                [ngClass]="this.getCompletedStatus() ? 'completed-true' : 'completed-false'"
-                >Completed</label
-              >
+              <sympl-toggle
+                [disabled]="isInquiryMode ? true : false"
+                label=""
+                name=""
+                read-only="false"
+                value="this.getCompletedStatus()"
+                text-on="Completed"
+                text-off="Completed"
+              ></sympl-toggle>
             </div>
           </section>
+
           <sympl-primary-button
             type="button"
             text="Save"
