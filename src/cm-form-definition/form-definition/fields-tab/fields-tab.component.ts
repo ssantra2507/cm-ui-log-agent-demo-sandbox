@@ -375,21 +375,19 @@ export class FieldsTabComponent
       const message =
         warningMessages.warningStart +
         selectedRowData?.get('Criteria')?.value +
-        warningMessages.responseTypeChangeWarning;
-      const modalOptions = this.modelWindow(message, true);
+        warningMessages.responseDeleteWarning;
+      const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
 
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
-          if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
-            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
-          } else {
-            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
-          }
-          this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-          this.fieldsTab?.removeAt(rowIndex);
+          if (this.isRDE && this.isDBField(selectedRowData)) {
+          this.removeEntryFromForm(selectedRowData);
+        }
+        this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+        this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
             const removeMemberOFIndex = this.memberoFList?.findIndex(
               (row) => row === selectedRowData?.get('Criteria')?.value
@@ -417,6 +415,33 @@ export class FieldsTabComponent
     }
   }
 
+  private removeEntryFromForm(selectedRowData) {
+    let indexArray: Array<number> = [];
+    let memberOfData = this.fieldsTab?.value.length ? this.fieldsTab?.value : [];
+    memberOfData?.forEach((rowData, index) => {
+      if (rowData?.MemberOf?.Name === selectedRowData?.value?.Criteria) {
+        indexArray.unshift(index);
+      }
+    });
+    if (indexArray?.length) {
+      indexArray?.forEach((index) => {
+        this.fieldsTab?.removeAt(index);
+      });
+    }
+  }
+ /**
+  * @param selectedRow selected row data
+  * @returns  true if its database field
+  */
+  private isDBField(selectedRow) {
+    let isDbField = true;
+    this.RDEresponse?.forEach((data) => {
+      if (data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name) {
+        isDbField = false;
+      }
+    });
+    return isDbField;
+  }
   private isRDEForm() {
     return (
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||

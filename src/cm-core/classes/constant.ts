@@ -138,6 +138,7 @@ export class warningMessages {
   static warningStart = 'Field name ';
   static responseTypeChangeWarning =
     ' has members associated with it. If you change the response type, the data in the Member Of column will be removed for each member.';
+    static responseDeleteWarning = ' has members associated with it. If you delete it, the data in the Member Of column will be removed for each member.';
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
