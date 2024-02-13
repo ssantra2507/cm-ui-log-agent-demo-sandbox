@@ -32,12 +32,13 @@
       >
         <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
         <span class="pr-2" *ngIf="this.authenticationService.isGuestUser()">
-          <button type="button" class="btn btn-rounded exitButton" (click)="this.authenticationService.logout()">
-            <span>
-              <i class="fa fa-sign-out-alt"></i>
-              Exit
-            </span>
-          </button>
+          <sympl-primary-button
+            size="sm"
+            type="button"
+            text="Exit"
+            icon="si-log-out"
+            (click)="this.authenticationService.logout()"
+          ></sympl-primary-button>
         </span>
       </span>
     </p-menubar>
