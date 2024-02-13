@@ -1075,6 +1075,7 @@ export class FieldsTabComponent
       this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(data?.isCustomize ? true : false);
       this.fieldsTab?.controls[index]?.get('MemberOfDisabled').setValue(this.isMemberDisabled(data));
       if (
         this.isActiveDisabled(this.fieldsTab?.controls[index]) ||

@@ -976,6 +976,7 @@ export class FormDefinitionComponent
   }
 
   ngOnDestroy(): void {
+    this.saveDataToSessionStorage();
     this.subSink.unsubscribe();
   }
 }

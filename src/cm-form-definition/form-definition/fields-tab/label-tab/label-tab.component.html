@@ -1,0 +1,58 @@
+<div [formGroup]="definitionGridData">
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Font</label>
+      <div formGroupName="Font">
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedFont2100"
+          [placeholder]="definitionGridData?.get('Font')?.get('Name')?.value"
+          [lblGroupName]="'Font'"
+          [lbldropdownData]="definitionGridData"
+          formControlName="Name"
+        ></cm-app-pdropdown-general>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Style</label>
+      <div formGroupName="FontStyle">
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedFontStyle2101"
+          [placeholder]="definitionGridData?.get('FontStyle')?.get('Name')?.value"
+          [lblGroupName]="'FontStyle'"
+          [lbldropdownData]="definitionGridData"
+          formControlName="Name"
+        ></cm-app-pdropdown-general>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Size</label>
+      <div formGroupName="FontSize">
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedFontSize2102"
+          [placeholder]="definitionGridData?.get('FontSize')?.get('Name')?.value"
+          [lblGroupName]="'FontSize'"
+          [lbldropdownData]="definitionGridData"
+          formControlName="Name"
+        ></cm-app-pdropdown-general>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">Color</label>
+      <div formGroupName="LabelColor">
+        <cm-app-pdropdown-general
+          [lbldictonaryValue]="FunctionCode.RdedColor2103"
+          [placeholder]="definitionGridData?.get('LabelColor')?.get('Name')?.value"
+          [lblGroupName]="'LabelColor'"
+          [lbldropdownData]="definitionGridData"
+          formControlName="Name"
+        ></cm-app-pdropdown-general>
+      </div>
+    </div>
+  </div>
+</div>
