@@ -68,6 +68,9 @@ describe('PdropdownGeneralComponent', () => {
     component.ngOnInit();
     expect(goToFormSpy).toHaveBeenCalled();
   });
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
 
   it('should call dropdownOnChange', () => {
     let fieldsTab = new FormArray([
