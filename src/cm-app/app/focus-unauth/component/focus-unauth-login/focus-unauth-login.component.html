@@ -47,8 +47,13 @@
           src="{{ this.authenticationService?.Config?.BrandingImagePath }}"
           alt="Your Brand Here"
         />
-        <div class="text-center px-2 py-0 modal-header">Midas</div>
-        <div class="text-center p-2 modal-header">Focus Study</div>
+        <div class="text-center modal-header">Midas</div>
+        <div class="text-center p-1 modal-header">Focus Study</div>
+        <div
+          *ngIf="this.authenticationService?.Config?.BrandingMarkup"
+          class="text-center p-1"
+          [innerHtml]="getBrandingMarkup()"
+        ></div>
         <p></p>
         <div class="text-center or-text">Focus Study entries do not require a login.</div>
         <div class="text-center or-text">Select a Focus below to complete an entry.</div>
