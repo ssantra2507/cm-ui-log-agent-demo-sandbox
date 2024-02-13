@@ -1000,10 +1000,10 @@ input[type='radio'] {
 }
 
 .dependent-grid-label {
+  @include typography-content('supportlabelmd', --alloy-alias-color-text-strong);
   top: -0.313rem;
   position: relative;
-  background-color: white;
-  font-weight: 600;
+  background-color: var(--alloy-alias-color-background-light);
 }
 
 .trash-icon-styling {
