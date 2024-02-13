@@ -108,7 +108,13 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   /** Inquiry mode (always false) */
   isInquiryMode = false;
   /** symplr Tools Menu array */
-  protected symplMenuItems: ISymplMenuItem[] = [];
+  protected symplMenuItems: ISymplMenuItem[] = [
+    {
+      key: 'help',
+      text: 'Help',
+      icon: 'si-help-circle',
+    },
+  ];
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
     this.authenticationService.logout();
@@ -177,15 +183,6 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
     this.rdeService.displayCloseFormModal = true;
     this.rdeService.formEntry = true;
     this.rdeService.formCompleted = false;
-
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
 
     // Start Timeout
     this.rdeService.startTimeout('FOCUS');
@@ -264,9 +261,41 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
   /** symplr Tools Menu Selection */
   onToolsMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
+      case 'qualifyingCriteria':
+        this.OpenQualifyingCriteria();
+        return;
+      case 'attachments':
+        this.AttachFiles();
+        return;
       case 'help':
         this.loadHelpDocument();
         return;
+    }
+  }
+
+  /** Update Tools Menu after data has chance to load */
+  public updateToolsMenu(): void {
+    this.symplMenuItems = [
+      {
+        key: 'qualifyingCriteria',
+        text: 'Qualifying Criteria',
+        icon: 'si-map',
+      },
+      {
+        key: 'attachments',
+        text: 'Attachments (' + this.CountFiles() + ')',
+        icon: 'si-paperclip',
+      },
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+    // Remove QUALIFYING CRITERIA if none present
+    const qualifyingCriteriaIndex = this.symplMenuItems.findIndex((item) => item.key === 'qualifyingCriteria');
+    if (!this.qualifyingCriteria?.length) {
+      this.symplMenuItems.splice(qualifyingCriteriaIndex, 1);
     }
   }
 
@@ -352,6 +381,8 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
       const workID = initResponse.WorkID;
       params.WorkID = workID;
       this.getForm(params);
+      // Update Tools Menu after data has chance to load
+      this.updateToolsMenu();
     });
   }
 
