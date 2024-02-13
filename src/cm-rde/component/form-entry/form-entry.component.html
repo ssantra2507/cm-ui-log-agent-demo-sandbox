@@ -7,7 +7,15 @@
   <div class="form-row row" *ngIf="!formSaved; else saveSuccess">
     <div class="col w-create-btn-space">
       <div class="row pt-3 mx-3 focus-header">
-        <div class="col text-start rde-form-heading fa-md fw-bold">Enter Selected Form Details</div>
+        <div class="col-6 text-start rde-form-heading fa-md fw-bold">Enter Selected Form Details</div>
+        <div class="col-6 text-end">
+          <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+          <sympl-tools-menu
+            [items]="symplMenuItems"
+            class="float-end"
+            (selected)="onToolsMenuClick($event.detail)"
+          ></sympl-tools-menu>
+        </div>
       </div>
       <hr class="rde-form-hr custom-hr-style" />
       <div class="container-fluid focus-container">
@@ -25,74 +33,50 @@
         </div>
       </div>
     </div>
-    <div class="col-sm-1 w-fit-content">
-      <div class="ml-auto">
-        <sympl-tools-menu
-          [items]="symplMenuItems"
-          class="float-end"
-          (selected)="onToolsMenuClick($event.detail)"
-        ></sympl-tools-menu>
-        <div>
-          <button
-            class="btn btn-primary btn-circle btn-circle-xs mt-3"
-            (click)="AttachFiles()"
-            tooltip="Attachments"
-            type="button"
-          >
-            <i class="fa fa-paperclip"></i>
-          </button>
-          <span class="counter position-relative t-0 left-6-px" [hidden]="CountFiles() === 0">
-            {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
-          </span>
-        </div>
-        <div>
-          <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+    <ng-template #saveSuccess>
+      <div class="row mt-3">
+        <div class="col text-center">
+          <i class="fa fa-check-circle fa-7x text-success"></i>
         </div>
       </div>
-    </div>
-  </div>
-  <ng-template #saveSuccess>
-    <div class="row mt-3">
-      <div class="col text-center">
-        <sympl-icon name="si-success-outline" size="xl"></sympl-icon>
+      <div class="row mt-3">
+        <div class="col text-center font-weight-bold fa-md">
+          <span>Entry Has Been Saved Successfully</span>
+        </div>
       </div>
-    </div>
-    <div class="row mt-3">
-      <div class="col text-center font-weight-bold fa-md">
-        <span>Entry Has Been Saved Successfully</span>
+      <div class="row mt-3">
+        <div class="col text-center" [innerHTML]="saveSuccessData.RDESaveText || defaultSaveText"></div>
       </div>
-    </div>
-    <div class="row mt-3">
-      <div class="col text-center" [innerHTML]="saveSuccessData.RDESaveText || defaultSaveText"></div>
-    </div>
-    <div *ngIf="saveSuccessData.RDESaveLinkUrl" class="row mt-3">
-      <div class="col text-center">
-        <a [href]="saveSuccessData.RDESaveLinkUrl" target="blank" class="font-weight-bold">{{
-          saveSuccessData.RDESaveLinkLabel ? saveSuccessData.RDESaveLinkLabel : saveSuccessData.RDESaveLinkUrl
-        }}</a>
+      <div *ngIf="saveSuccessData.RDESaveLinkUrl" class="row mt-3">
+        <div class="col text-center">
+          <a [href]="saveSuccessData.RDESaveLinkUrl" target="blank" class="font-weight-bold">{{
+            saveSuccessData.RDESaveLinkLabel ? saveSuccessData.RDESaveLinkLabel : saveSuccessData.RDESaveLinkUrl
+          }}</a>
+        </div>
       </div>
-    </div>
-    <div class="row p-0">
-      <div class="col text-center">
-        <div class="row mt-2 mb-2">
-          <div class="col">
-            <sympl-primary-button
-              *ngIf="showNewEntryBtn"
-              type="button"
-              text="New Entry"
-              class="text-nowrap button-pad float-end"
-              (click)="this.gotoNewEntry()"
-            ></sympl-primary-button>
-            <sympl-primary-button
-              *ngIf="showCloseRDEBtn"
-              type="button"
-              text="Close RDE"
-              class="text-nowrap button-pad float-end"
-              (click)="this.authenticationService.logout()"
-            ></sympl-primary-button>
+      <div class="row p-0">
+        <div class="col text-center">
+          <div class="row mt-2 mb-2">
+            <div class="col">
+              <button
+                *ngIf="showNewEntryBtn"
+                (click)="this.gotoNewEntry()"
+                class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
+              >
+                New Entry
+              </button>
+              <button
+                *ngIf="showCloseRDEBtn"
+                class="btn btn-rounded m-2 btn-custom-w-112-px"
+                [ngClass]="{ 'btn-light': showNewEntryBtn, 'btn-primary': !showNewEntryBtn }"
+                (click)="this.authenticationService.logout()"
+              >
+                Close RDE
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </ng-template>
+    </ng-template>
+  </div>
 </div>
