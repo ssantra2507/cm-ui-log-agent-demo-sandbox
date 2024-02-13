@@ -117,10 +117,22 @@ export class constantSubTabs {
   static image = 'IMAGE';
   static label = 'LABEL';
   static set = 'SET';
+  static tab = 'TAB';
 }
 
 export class quickMenu {
   static qcDisplay = 'Qualifying criteria for ';
+}
+
+export class deleteFMsg {
+  static messageDel = ' Delete ';
+  static messageDelEnd = '?';
+  static messageNotDel = ' not deleted.';
+  static caseStMsg = ' Data from ';
+  static caseMidMsg = ' associated with ';
+  static caseEMsg = ' will be deleted. Continue?';
+  static indStartMsg = 'You must delete the indicator definitions ';
+  static indEndMsg = ' before you can delete ';
 }
 export class warningMessages {
   static warningStart = 'Field name ';
@@ -130,6 +142,8 @@ export class warningMessages {
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
   static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
+  static nonDraftModeWarning = 'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
+  static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1:

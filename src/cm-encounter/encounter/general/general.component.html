@@ -144,16 +144,6 @@
             <span *ngIf="hasError(theForm.get('AccountNo'))" class="text-invalid ps-md-2 ps-lg-0 d-inline-block">{{
               validationError(theForm.get('AccountNo'), 'Account Number')
             }}</span>
-            <button
-              *ngIf="accountNumberMessage !== ''"
-              type="button"
-              class="btn btn-primary btn-circle btn-circle-xxxs ms-1 p-0"
-              [tooltip]="accountnumbertooltip"
-              placement="top"
-              [hidden]="!hasValue(theForm.get('AccountNo'))"
-            >
-              <i class="fa fa-info"></i>
-            </button>
           </div>
         </div>
       </div>
@@ -275,7 +265,7 @@
                     [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                     (click)="removeItem(i, item, gridNameList.EncounterIDNumbersGrid); errorCheck(item)"
                   >
-                    <i class="si-trash-2 si-sm"></i>
+                    <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                   </button>
                 </div>
               </div>
@@ -343,10 +333,11 @@
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1">
-            <button
+          <div class="col-1 align-self-center">
+            <sympl-icon-button
+              icon="si-info-square"
+              size="sm"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
               placement="top"
@@ -359,9 +350,7 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
@@ -370,10 +359,11 @@
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1">
-            <button
+          <div class="col-1 align-self-center">
+            <sympl-icon-button
+              icon="si-info-square"
+              size="sm"
               type="button"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               container="body"
               tooltip="Secondary Payer Information"
@@ -386,9 +376,7 @@
                   payermodal
                 )
               "
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row" *ngIf="!isInpatient">&nbsp;</div>
@@ -480,7 +468,7 @@
                       [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                       (click)="removeItem(i, item, gridNameList.ProvidersGrid); updateProviders()"
                     >
-                      <i class="si-trash-2 si-sm"></i>
+                      <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
                     </button>
                   </div>
                 </div>

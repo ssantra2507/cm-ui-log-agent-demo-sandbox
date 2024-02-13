@@ -61,17 +61,17 @@
               fieldLabelText="Payer"
             ></cm-dictionarylocal>
           </div>
-          <div class="col-auto px-1 my-0">
-            <button
-              class="btn btn-primary btn-circle btn-circle-xs my-1 font-size-12-px"
+          <div class="col-auto px-1 align-self-center">
+            <sympl-icon-button
+              icon="si-info-square"
+              size="sm"
+              type="button"
               [disabled]="!hasValue(item.get('Payer'))"
               tooltip="Payer Info"
               container="body"
               [adaptivePosition]="false"
               (click)="ShowPayerInfo(item.get('Payer')); setCurrentRow(i)"
-            >
-              <i class="fas fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
           <div
             class="col-2 input-group-custom border-1 border-rounded border-solid input-group-multiple form-icon-wrapper px-1 my-1"
@@ -138,15 +138,16 @@
             ></cm-date>
           </div>
           <div class="col-auto px-1 my-1">
-            <i
+            <sympl-icon
               id="insMenu{{ i }}"
-              class="si-more-horizontal action-button-dropdown"
+              name="si-more-horizontal"
+              class="action-button-dropdown"
               [disabled]="isInquiry"
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
-            ></i>
+            ></sympl-icon>
             <ul
               class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
               container="body"
@@ -159,35 +160,45 @@
                 class="dropdown-item horizontal-dropdown-item"
                 (click)="insertItem(i, item, payerTemplate); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'contact'); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'contact')"
               >
-                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('contact') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'contact', payerTemplate); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-paste" [tooltip]="isClipboardEmpty('contact') ? '' : 'Paste Row'" container="body"></i>
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('contact') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item); setInsuranceTabGridLength()"
               >
-                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
             </ul>
           </div>
@@ -217,10 +228,10 @@
         <div *ngIf="isInsuranceDependentGridExpanded; else collapsed">
           <div
             *ngIf="childi === this.currentRow"
-            class="dependent-grid-styling border border-rounded contact-expand-container border-mediumgrey bg-white mt-2 mx-1 px-3"
+            class="dependent-grid-styling border-alloy-subtle border-rounded contact-expand-container border-mediumgrey bg-white mt-2 mx-1 px-3"
           >
-            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+              <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <!-- Reimbursement Type / Coverage Option -->
@@ -353,9 +364,9 @@
         </div>
         <ng-template #collapsed>
           <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon px-2">
+            <span [ngClass]="getDependentGridClass(isInsuranceDependentGridExpanded)" class="cm-twisty-icon">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firtFieldLabel class="mr-3">

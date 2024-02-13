@@ -7,8 +7,14 @@
       </div>
     </div>
     <div class="col-2 modal-header text-end">
-      <i class="si-help-circle mr-1" aria-label="Help" (click)="loadHelpDocument()"></i>
-      <i class="si-x" aria-label="Close" (click)="close()"></i>
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelpDocument()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
     </div>
   </div>
 </div>
@@ -57,14 +63,13 @@
   </div>
   <div class="row px-5">
     <div class="col mb-2 p-0">
-      <button
+      <sympl-primary-button
         type="button"
+        text="Add"
+        class="m-2"
         (click)="addFavorite()"
-        class="btn btn-primary lower-btn btn-rounded btn-small btn-popup-wd ms-0"
         [disabled]="!canAddSelectedFavorite()"
-      >
-        Add
-      </button>
+      ></sympl-primary-button>
     </div>
   </div>
   <div class="row pt-1 mb-1 px-5">
@@ -87,17 +92,14 @@
   </div>
   <div class="row cm-popup-position">
     <div class="col text-center">
-      <!--<button type="button" id="btnSave" class="btn btn-primary btn-small" (click)="save()">-->
-      <button
+      <sympl-primary-button
         type="button"
-        class="btn btn-primary lower-btn btn-rounded"
+        text="Save"
+        class="m-2"
         (click)="save()"
         [disabled]="!this.enableSaveButton(sortable.touched)"
-      >
-        Save
-      </button>
-      <!--<button type="button" id="btnCancel" class="btn btn-outline-primary btn-small" (click)="close()" >-->
-      <button type="button" class="btn btn-light lower-btn btn-rounded" (click)="close()">Cancel</button>
+      ></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </form>
@@ -116,23 +118,27 @@
             {{ this.getFavoriteText(item, 2) }}
           </div>
         </div>
-        <div *ngIf="!this.isSupported(item)" class="row">
+        <div *ngIf="!this.authenticationService.isFunctionSupported(item?.value?.FunctionCode)" class="row">
           <div class="col">
-            <i class="fa fa-sm text-white m-auto message-circle message-circle-warning fa-exclamation"></i>
-            &nbsp;
+            <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
             <i>Available to use in desktop application only.</i>
           </div>
         </div>
         <div *ngIf="this.isGenericFocus(item)" class="row">
           <div class="col">
-            <i class="fa fa-sm text-white m-auto message-circle fa-exclamation"></i>
-            &nbsp;
+            <sympl-icon name="si-alert-circle" size="sm" class="mr-2"></sympl-icon>
             <i>In Desktop app displays as '{{ item.value.FunctionMenuText }}'</i>
           </div>
         </div>
       </div>
       <div class="col pe-0 single-line text-end">
-        <i class="si-x si-sm close-card" aria-hidden="true" (click)="removeItem(item.value)"></i>
+        <sympl-icon
+          name="si-x"
+          size="sm"
+          class="close-card"
+          aria-hidden="true"
+          (click)="removeItem(item.value)"
+        ></sympl-icon>
       </div>
     </div>
   </div>

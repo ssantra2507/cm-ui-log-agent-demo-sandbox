@@ -164,16 +164,15 @@
                     >{{ CountFiles(item) >= 10 ? '9+' : CountFiles(item) }}
                   </span>
                 </span>
-                <i
+                <sympl-icon
                   id="referralMenu{{ i }}"
-                  class="si-more-horizontal"
-                  size="sm"
+                  name="si-more-horizontal"
                   [disabled]="isInquiry || disableReferralsForm"
                   data-bs-toggle="dropdown"
                   aria-haspopup="true"
                   aria-expanded="false"
                   (focus)="this.setCurrentRow(i)"
-                ></i>
+                ></sympl-icon>
                 <ul
                   class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                   container="body"
@@ -183,32 +182,36 @@
                   <li class="dropdown-header text-body">Row Actions</li>
                   <br />
                   <li class="dropdown-item horizontal-dropdown-item" (click)="insertItem(i, item, referralTemplate)">
-                    <i class="fa fa-plus" tooltip="Insert Row" placement="top"></i>
+                    <sympl-icon name="si-plus" size="sm">
+                      <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                    </sympl-icon>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                     (click)="cutItem(i, item, 'referral')"
                   >
-                    <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" placement="top"></i>
+                    <sympl-icon name="si-scissors" size="sm"
+                      ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                    ></sympl-icon>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                     (click)="copyItem(i, item, 'referral')"
                   >
-                    <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" placement="top"></i>
+                    <sympl-icon name="si-copy" size="sm"
+                      ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                    ></sympl-icon>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
                     [ngClass]="isClipboardEmpty('referral') ? 'dropdown-item-disabled' : ''"
                     (click)="pasteItem(i, item, 'referral', referralTemplate)"
                   >
-                    <i
-                      class="fa fa-paste"
-                      [tooltip]="isClipboardEmpty('referral') ? '' : 'Paste Row'"
-                      placement="left"
-                    ></i>
+                    <sympl-icon name="si-clipboard-paste" size="sm"
+                      ><sympl-tooltip [text]="isClipboardEmpty('referral') ? '' : 'Paste Row'"></sympl-tooltip
+                    ></sympl-icon>
                   </li>
                   <li
                     class="dropdown-item horizontal-dropdown-item"
@@ -216,7 +219,9 @@
                     (click)="removeItem(i, item)"
                     (click)="errorCheck(item, referralTemplate)"
                   >
-                    <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" placement="left"></i>
+                    <sympl-icon name="si-trash-2" size="sm"
+                      ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                    ></sympl-icon>
                   </li>
                 </ul>
               </div>
@@ -252,8 +257,8 @@
           *ngIf="isReferralsDependentFieldExpanded; else collapsed"
         >
           <div #referralDetailsgrid>
-            <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-              <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+            <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+              <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
               <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
             </span>
             <div class="row mb-lg-3">
@@ -392,9 +397,9 @@
         </div>
         <ng-template #collapsed>
           <div (click)="toggleExpandCollapseBtn()">
-            <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon px-2">
+            <span [ngClass]="getDependentGridClass(isReferralsDependentFieldExpanded)" class="cm-twisty-icon">
               <span #collapseTitle class="mr-4">
-                <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel()"></span>
               </span>
               <span #firstFieldText>

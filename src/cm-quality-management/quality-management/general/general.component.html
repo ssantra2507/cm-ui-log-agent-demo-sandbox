@@ -66,17 +66,16 @@
             ></cm-dictionary>
           </div>
           <div class="col-lg-1 col-md-2 ps-lg-0 ps-sm-2 form-icon-wrapper info-icon align-self-center">
-            <button
+            <sympl-icon-button
+              icon="si-info-square"
+              size="sm"
               type="button"
               [disabled]="!hasValue(theForm.get('SurgicalProcedure'))"
-              class="btn btn-primary btn-circle btn-circle-xs m-0 p-0"
               tooltip="Procedure Criteria"
               container="body"
               [adaptivePosition]="false"
               (click)="showProcedureInfo(theForm.get('SurgicalProcedure'), theForm.get('SurgicalProcedure').value?.OID)"
-            >
-              <i class="fa fa-info"></i>
-            </button>
+            ></sympl-icon-button>
           </div>
         </div>
         <div class="row validation-row"></div>
@@ -118,7 +117,7 @@
             *ngFor="let item of this.getControls(this.theForm, 'Events'); let i = index; trackBy: trackByFn"
             formGroupName="{{ i }}"
             [ngClass]="
-              i === !isInquiry && currentRow
+              i === currentRow && !isInquiry
                 ? 'grid-selected-row-border grid-selected-row-background'
                 : 'grid-row-border'
             "
@@ -216,14 +215,14 @@
                 ></sympl-icon-button>
                 <span class="counter-grid" [hidden]="CountFiles(item) === 0">{{ showFileNumber(item) }} </span>
               </span>
-              <i
-                class="si-more-horizontal"
+              <sympl-icon
+                name="si-more-horizontal"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setEventGridCurrentRow(i)"
-              ></i>
+              ></sympl-icon>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
@@ -232,21 +231,27 @@
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="addRow(i, item)">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'Event')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'Event')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
@@ -256,14 +261,18 @@
                     setReviewStatus(0, item.get('Physicians')[0])
                   "
                 >
-                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('Event') ? '' : 'Paste Row'" container="body"></i>
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('Event') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="deleteItem(i, item, eventGridTemplate); errorCheck(item, eventGridTemplate)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
               </ul>
             </div>
@@ -366,7 +375,7 @@
                             trackBy: trackByFn
                           "
                           [ngClass]="
-                            childi === !isInquiry && getCurrentRow('Physicians')
+                            childi === getCurrentRow('Physicians') && !isInquiry
                               ? 'grid-selected-row-border grid-selected-row-background'
                               : 'grid-row-border'
                           "

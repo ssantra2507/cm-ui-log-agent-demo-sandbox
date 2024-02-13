@@ -148,15 +148,16 @@ enum minWidth {
         <ngx-datatable-column name="" prop="name" [maxWidth]="25" [width]="25" style="display: contents">
           <ng-template ngx-datatable-cell-template let-rowIndex="rowIndex" let-value="value" let-row="row">
             <div class="col-auto px-0 my-0 menu-button">
-              <i
+              <sympl-icon
                 id="userFormGrid{{ rowIndex }}"
-                class="si-more-horizontal multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
+                name="si-more-horizontal"
+                class="multi-select-menu ml-0 mt-1 pt-0 action-button-dropdown"
                 [disabled]="fieldData.isInquiry || to.disabled"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(rowIndex)"
-              ></i>
+              ></sympl-icon>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
                 container="body"
@@ -167,7 +168,9 @@ enum minWidth {
                 <li class="dropdown-header text-body">Row Actions</li>
                 <br />
                 <li class="dropdown-item horizontal-dropdown-item" (click)="addGridRow()">
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
                 </li>
 
                 <li
@@ -175,21 +178,27 @@ enum minWidth {
                   [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-cut" [tooltip]="!showRowAction(row) ? '' : 'Cut Row'"></i>
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!showRowAction(row) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!showRowAction(row) ? '' : 'Copy Row'"></i>
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!showRowAction(row) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('gridItem') ? 'dropdown-item-disabled' : ''"
                   (click)="pasteItem(rowIndex, row, 'gridItem')"
                 >
-                  <i class="fa fa-paste" [tooltip]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></i>
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('gridItem') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
 
                 <li
@@ -197,7 +206,9 @@ enum minWidth {
                   [ngClass]="!canDeleteItem(rowIndex, row) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(rowIndex, row)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></i>
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(rowIndex, row) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
               </ul>
             </div>

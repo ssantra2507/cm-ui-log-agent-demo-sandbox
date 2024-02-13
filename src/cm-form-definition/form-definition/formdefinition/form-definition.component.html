@@ -37,51 +37,63 @@
               #headerheight
               class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area p-3 border-radius-4 border"
             >
-              <div id="readBInfo" *ngIf="!isEditBInfo">
+              <div id="readBInfo" *ngIf="!formDefinitionService?.enableEditInfo">
                 <div class="col-lg-14 p-relative row">
                   <div class="col-9 row flex-grow">
-                    <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2 pb-2">
-                      {{ name }}
-                    </div>
-                    <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">|</div>
-                    <div
-                      class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
-                      *ngIf="functionCode !== 'ESD'"
-                    >
-                      {{ deftype }}
-                    </div>
-                    <div class="col-auto">
-                      <div class="row row-cols-4 pt-1">
-                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
-                          Draft
+                    <div class="d-flex flex-column">
+                      <div class="d-flex flex-row">
+                        <div class="col-auto definition-name pe-lg-2 pe-md-0 pe-sm-0 pe-xs-0 pl-3 pt-2">
+                          {{ name }}
+                        </div>
+                        <div class="col-auto secondary-content pt-2 pr-2 pb-2 pl-2" *ngIf="functionCode !== 'ESD'">
+                          |
                         </div>
                         <div
-                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                          *ngIf="authentication"
+                          class="col-auto secondary-content pt-2 pr-0 pb-2 pl-0 ps-0 pe-0"
+                          *ngIf="functionCode !== 'ESD'"
                         >
-                          Authentication
+                          {{ deftype }}
                         </div>
-                        <div
-                          class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                          *ngIf="displayDeactivatedItems"
-                        >
-                          Display deactivated items
-                        </div>
-                        <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="preview">
-                          Disable rules in preview
+                      </div>
+                      <div class="col-auto">
+                        <div class="row row-cols-4 pl-2">
+                          <div class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center" *ngIf="draft">
+                            Draft
+                          </div>
+                          <div
+                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                            *ngIf="authentication"
+                          >
+                            Authentication
+                          </div>
+                          <div
+                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                            *ngIf="displayDeactivatedItems"
+                          >
+                            Display deactivated items
+                          </div>
+                          <div
+                            class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
+                            *ngIf="preview"
+                          >
+                            Disable rules in preview
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div class="col-3 row-cols-2 gx-4 px-2 mt-2 d-flex align-items-center justify-content-end">
                     <div class="enableEditBInfo px-4 p-pe-4 col-auto">
-                      <sympl-icon-button
+                      <sympl-secondary-button
                         id="editbasiclnk"
                         (click)="enableEditBInfo()"
-                        name="si-edit si-sm"
                         [disabled]="isInquiryMode ? true : false"
+                        size="sm"
+                        type="button"
+                        text="Edit"
+                        icon="si-edit"
                       >
-                      </sympl-icon-button>
+                      </sympl-secondary-button>
                     </div>
                     <div class="quick-action-menu px-2 col-auto">
                       <sympl-quick-menu
@@ -96,11 +108,15 @@
                   </div>
                 </div>
               </div>
-              <div class="form-def-view-Panel p-relative border-0" id="editBInfo" *ngIf="isEditBInfo">
+              <div
+                class="form-def-view-Panel p-relative border-0"
+                id="editBInfo"
+                *ngIf="formDefinitionService?.enableEditInfo"
+              >
                 <div class="col-12">
                   <div class="row pb-3">
                     <div class="col-6 pr-0 position-relative">
-                      <label class="pb-1 label-style-formdef required">{{ constantRDE.Name }}</label>
+                      <label class="pb-1 ControlLabel required">{{ constantRDE.Name }}</label>
                       <cm-text
                         [placeholder]="'Form name here'"
                         name="name"
@@ -129,7 +145,7 @@
                       </span>
                     </div>
                     <div class="col-4 pl-3">
-                      <label class="pb-1 label-style-formdef required" *ngIf="functionCode !== 'ESD'">Type</label>
+                      <label class="pb-1 ControlLabel required" *ngIf="functionCode !== 'ESD'">Type</label>
                       <div class="drop-down-align">
                         <p-dropdown
                           #formType
@@ -137,10 +153,12 @@
                           id="formType"
                           [ngClass]="{
                             formtypeclass: isEdit,
-                            form_type_border: !theForm?.controls?.focusDefnType?.valid
+                            readonly: isEdit,
+                            form_type_border:
+                              !theForm?.controls?.focusDefnType?.valid && functionCode !== 'ESD' && deftype === null
                           }"
                           appendTo="body"
-                          class="formType"
+                          class="p-0 form-control formType border-rounded"
                           name="focusDefnType"
                           optionValue="type"
                           optionLabel="type"
@@ -148,7 +166,7 @@
                           [placeholder]="this.deftype ? this.deftype : 'Select type'"
                           optionLabel="type"
                           formControlName="focusDefnType"
-                          [readonly]="disableFocusDefnTypeList || !this.theForm?.controls?.name?.valid || this.isEdit"
+                          [readonly]="isEdit"
                           (click)="getFocusDefinitionType()"
                           panelStyleClass="tabFieldsDropDown"
                         ></p-dropdown>
@@ -172,13 +190,13 @@
                   </div>
                   <div class="row d-flex align-items-center">
                     <div class="col mt-1 pb-1">
-                      <label class="label-style-formdef">Options</label>
+                      <label class="ControlLabel">Options</label>
                     </div>
                   </div>
                   <div class="row d-flex align-items-center p-relative col-gap">
                     <div class="checkbox-layout pr-0 col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkDraft"
                         id="chkDraft"
@@ -189,7 +207,7 @@
                     </div>
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkAuthentication"
                         id="chkAuthentication"
@@ -200,7 +218,7 @@
                     </div>
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkDisplayDeactivatedItems"
                         id="chkDisplayDeactivatedItems"
@@ -213,7 +231,7 @@
                     </div>
                     <div class="check-layout col-auto d-flex justify-content-center">
                       <input
-                        class="checkbox-input-style"
+                        class="form-check-input checkbox"
                         type="checkbox"
                         name="chkPreview"
                         id="chkPreview"
@@ -276,7 +294,13 @@
                       text="Add row"
                       size="sm"
                       type="button"
-                      [disabled]="isInquiryMode || this.theForm?.get('fieldsTab').status !== 'VALID' ? true : false"
+                      [disabled]="
+                        isInquiryMode ||
+                        this.theForm?.get('fieldsTab').status !== 'VALID' ||
+                        this.isFormCommentInlineError
+                          ? true
+                          : false
+                      "
                       (click)="contextVisible = !contextVisible"
                     >
                     </sympl-icon-button>
@@ -372,12 +396,17 @@
                   >
                     <sympl-tab name="Fields">
                       <cm-app-fields-tab
-                        *ngIf="formOID === 0 || fieldsTabData?.length > 0"
+                        *ngIf="isDataLoaded"
                         [theForm]="theForm"
                         [displayDeactivatedItems]="displayDeactivatedItems"
                         [isInquiryMode]="isInquiryMode"
                         [screenModeValue]="screenMode"
-                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'textarea-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
                     <sympl-tab name="Rules"> Rules </sympl-tab>
@@ -387,7 +416,12 @@
                         [placeHolder]="placeHolderText.quality"
                         [theForm]="theForm.get('qualifyingTab')"
                         class="textarea-comment"
-                        [ngClass]="{ 'textarea-comment-small': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
+                          'textarea-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab *ngIf="isRDE" name="Description">
@@ -396,7 +430,12 @@
                         [theForm]="theForm.get('qualifyingTab')"
                         [placeHolder]="''"
                         class="textarea-comment"
-                        [ngClass]="{ 'textarea-comment-small': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'textarea-comment-small': formDefinitionService?.enableEditInfo,
+                          'textarea-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                       ></cm-app-qualifying-criteria-tab>
                     </sympl-tab>
                     <sympl-tab name="Form">
@@ -412,7 +451,12 @@
                         [theModel]="rdesaveOptionsData"
                         [ngClass]="scrollbarRDE"
                         class="rde-save-options"
-                        [ngClass]="{ 'edit-info': formDefinitionService?.enableEditInfo }"
+                        [ngClass]="{
+                          'edit-info': formDefinitionService?.enableEditInfo,
+                          'SaveOption-header-small':
+                            (draft || authentication || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo
+                        }"
                         [rdeSaveForm]="theForm"
                       ></cm-app-rde-save-options-tab>
                     </sympl-tab>
@@ -534,21 +578,21 @@
                       'col-lg-3': screenMode !== 'iPadDefault'
                     }"
                   >
-                    <label class="label-style-formdef">Date</label>
+                    <label class="ControlLabel">Date</label>
                     <cm-date
                       formControlName="reviewDate"
                       name="reviewDate"
                       class="align-fix-date"
                       [placeholder]="'MM/DD/YYYY'"
                     ></cm-date>
-                    <div
+                    <span
                       *ngIf="
                         hasError(previewScreen?.controls?.reviewDate) && previewScreen?.controls?.reviewDate?.touched
                       "
                       class="text-invalid ipad-ml-3"
                     >
                       {{ validationError(previewScreen?.controls?.reviewDate, 'Focus Date') }}
-                    </div>
+                    </span>
                   </div>
                   <div
                     *ngIf="isFD"
@@ -558,7 +602,7 @@
                       'col-lg-3': screenMode !== 'iPadDefault'
                     }"
                   >
-                    <label class="label-style-formdef">Focus ID</label>
+                    <label class="ControlLabel">Focus ID</label>
                     <div>
                       <cm-text readonly="true" [placeholder]="'Enter Focus ID'"></cm-text>
                     </div>

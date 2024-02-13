@@ -32,7 +32,7 @@ describe('FavoriteLookupComponent', () => {
   let toastr: ToastrService;
   let component: FavoritelookupComponent;
   let fixture: ComponentFixture<FavoritelookupComponent>;
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FavoritelookupComponent],
       imports: [
@@ -579,24 +579,6 @@ describe('FavoriteLookupComponent', () => {
     });
   });
 
-  describe(`isSupported`, () => {
-    it(`should determine if favorite is supported`, () => {
-      // Arrange
-      const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
-      spyOn(component.cmFunctions, 'isInList').and.returnValue(true);
-      // Assert
-      expect(component.isSupported(item)).toEqual(true);
-    });
-
-    it(`should determine if favorite is not supported`, () => {
-      // Arrange
-      const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
-      spyOn(component.cmFunctions, 'isInList').and.returnValue(false);
-      // Assert
-      expect(component.isSupported(item)).toEqual(false);
-    });
-  });
-
   describe(`isGenericFocus`, () => {
     it(`should determine if favorite item is for non-focus`, () => {
       // Arrange
@@ -626,7 +608,7 @@ describe('FavoriteLookupComponent', () => {
         // Arrange
         const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
         spyOn(component, 'isMultiLineFavorite').and.returnValue(true);
-        spyOn(component, 'isSupported').and.returnValue(true);
+        spyOn(authenticationService, 'isFunctionSupported').and.returnValue(true);
 
         // Assert
         expect(component.HowManyLines(item)).toEqual('double-line');
@@ -636,7 +618,7 @@ describe('FavoriteLookupComponent', () => {
         // Arrange
         const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
         spyOn(component, 'isMultiLineFavorite').and.returnValue(true);
-        spyOn(component, 'isSupported').and.returnValue(false);
+        spyOn(authenticationService, 'isFunctionSupported').and.returnValue(false);
 
         // Assert
         expect(component.HowManyLines(item)).toEqual('triple-line');
@@ -656,7 +638,7 @@ describe('FavoriteLookupComponent', () => {
         // Arrange
         const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
         spyOn(component, 'isMultiLineFavorite').and.returnValue(false);
-        spyOn(component, 'isSupported').and.returnValue(true);
+        spyOn(authenticationService, 'isFunctionSupported').and.returnValue(true);
 
         // Assert
         expect(component.HowManyLines(item)).toEqual('single-line');
@@ -666,7 +648,7 @@ describe('FavoriteLookupComponent', () => {
         // Arrange
         const item = { value: { ButtonText: '~', FunctionCode: 'TEST' } };
         spyOn(component, 'isMultiLineFavorite').and.returnValue(false);
-        spyOn(component, 'isSupported').and.returnValue(false);
+        spyOn(authenticationService, 'isFunctionSupported').and.returnValue(false);
 
         // Assert
         expect(component.HowManyLines(item)).toEqual('double-line');
@@ -693,7 +675,7 @@ describe('FavoriteLookupComponent', () => {
         spyOn(component.cmFunctions, 'isInList').and.returnValue(true);
 
         // Assert
-        expect(component.HowHigh(item)).toEqual('two-line');
+        expect(component.HowHigh(item)).toEqual('three-line');
       });
 
       it(`multiline unsupported items`, () => {

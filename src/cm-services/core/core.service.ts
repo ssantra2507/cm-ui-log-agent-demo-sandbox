@@ -828,7 +828,7 @@ export class CoreService {
    * @param eventTypeOID the risk event Type OID
    * @return the risk event Type Class OID
    */
-  public getRiskMgmtIncTypeCLass(eventTypeOID: number) {
+  public getRiskMgmtIncTypeCLass(eventTypeOID: number = 0) {
     return this.apiCoreService.riskMgmtIncTypeClass(eventTypeOID);
   }
 }

@@ -8,21 +8,22 @@ import {
   ElementRef,
   Renderer2,
   AfterViewChecked,
+  OnDestroy,
 } from '@angular/core';
-import { delay, of } from 'rxjs';
+import { EMPTY, delay, mergeMap, of } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType } from 'projects/cm-midas-api';
-import { Subscription } from 'rxjs/internal/Subscription';
+import { FocusCriteriaDefn, MidasFunctions, AccessLogAction, FocusDefnType, FocusService } from 'projects/cm-midas-api';
 import {
   constantRDE,
   placeHolderText,
   quickMenu,
   constantFocusDefinition,
   defTypeArray,
+  deleteFMsg,
 } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -55,7 +56,10 @@ import {
 } from 'src/cm-services/public-api';
 import { ISymplrBreadCrumb } from 'src/cm-model/breadCrumb.model';
 import { RdeService } from 'src/cm-services/core/rde.service';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 
@@ -67,7 +71,7 @@ import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/q
 })
 export class FormDefinitionComponent
   extends ModuleComponent<FocusCriteriaDefn, FormDefinitionStorageEntity>
-  implements OnInit, AfterViewInit, AfterViewChecked
+  implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy
 {
   public headerContextMenu: Array<{}> = []; // This will hold conext menu items list
   /** variable holds list of focus definition type */
@@ -92,8 +96,6 @@ export class FormDefinitionComponent
   //public formtab: ISymplContextualMenuItem[] = [];
   /** isEdit to check the for is edit mode or create mode */
   public isEdit: boolean;
-  /** isEditBInfo to check the for is edit mode or create mode */
-  public isEditBInfo: boolean = false;
   public fieldsTabData = [];
   public rdesaveOptionsData: {};
   public formsTabData: {};
@@ -113,7 +115,7 @@ export class FormDefinitionComponent
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
-  protected breadCrumbValues: ISymplrBreadCrumb[];
+  protected breadCrumbValues: ISymplrBreadCrumb[] = [{ text: '', key: '' }]; // Default values need to set
   public isTabDevice: boolean = false;
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];
@@ -127,9 +129,9 @@ export class FormDefinitionComponent
   public isExistingFormName: boolean = false;
   public DuplicateErrorMessage: string;
   public NotDuplicateFormName: string;
+  public isDataLoaded: boolean = false;
   protected ipadTabValue: boolean = false;
   containerClass: string;
-  fieldClass: string;
   scrollbarRDE: string;
   cmFunctions;
   maxcount: number = 35;
@@ -138,6 +140,8 @@ export class FormDefinitionComponent
   entryCode: MidasFunctions;
   inquiryCode: MidasFunctions;
   public disableFocusDefnTypeList: boolean = true;
+  public isFormCommentInlineError: boolean = false;
+  public validateValue;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -164,7 +168,7 @@ export class FormDefinitionComponent
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
-    protected modalService: BsModalService,
+    public modalService: BsModalService,
     protected openItemsService: OpenitemsService,
     protected customValidators: CMValidators,
     protected lockingService: LockingService,
@@ -181,6 +185,10 @@ export class FormDefinitionComponent
     private focusResInnerRef: BsModalRef,
     public rdeService: RdeService,
     public renderer: Renderer2,
+    public focusService: FocusService,
+    private coreFS: coreFocusService,
+    private commonProperties: CommonPropertiesService,
+    public cdRef: ChangeDetectorRef,
     public elementRef: ElementRef
   ) {
     super(
@@ -204,17 +212,18 @@ export class FormDefinitionComponent
     );
     this.isTabDevice = isIOSDevice();
     this.cmFunctions = new CareManagementFunctions();
-    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
-      this.enableEditBInfo();
-      this.setBreadCrumbValues();
+    this.formDefinitionService.enableEditInfo = false;
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+      this.formDefinitionService.enableEditInfo = false;
     }
   }
-  public favourite: Subscription;
+
   ngAfterViewChecked(): void {
     this.cd?.detectChanges();
   }
+
   ngOnInit(): void {
+    this.isDataLoaded = false;
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.rulesService.setValidationDisplayStatus(false);
     this.formDefinitionService?.resetFormDefinitiontype();
@@ -225,13 +234,16 @@ export class FormDefinitionComponent
       FormOID: this.route.snapshot.paramMap.get('FormOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    if (this.openItemsService?.newPageStatus && this.formOID === 0) {
+      this.enableEditBInfo();
+      this.setBreadCrumbValues();
+    }
+
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
-    }
-    if(this.formOID === 0)
-    {
-      this.cmTextCleared();
     }
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
@@ -248,6 +260,10 @@ export class FormDefinitionComponent
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
     }
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.isFormCommentInlineError = data;
+      this.cdRef.detectChanges();
+    });
   }
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
@@ -302,7 +318,7 @@ export class FormDefinitionComponent
     } else {
       this.maxcount = 35;
     }
-      }
+  }
   ValidateFormName() {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
@@ -310,7 +326,6 @@ export class FormDefinitionComponent
         .subscribe((response) => {
           if (response?.IsDuplicate && this.isExistingFormName) {
             this.isDuplicateName = true;
-            this.disableFocusDefnTypeList = true;
             this.enableEditBInfo();
             const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
             if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
@@ -320,7 +335,6 @@ export class FormDefinitionComponent
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
-            this.disableFocusDefnTypeList = false;
           }
         });
     }
@@ -373,6 +387,7 @@ export class FormDefinitionComponent
               this.theForm.get('preview').setValue(response.Preview);
             }
             this.saveDataToSessionStorage();
+            this.isDataLoaded = true;
             if (this.isEdit) {
               this.assignFields(false);
             }
@@ -406,6 +421,8 @@ export class FormDefinitionComponent
     if (this.theForm?.get('fieldsTab').status === 'VALID') {
       this.fieldsTabData = this.theForm?.getRawValue()?.fieldsTab;
     }
+
+    this.fieldsTabComponent.updateApply();
     this.name = this.theForm?.getRawValue()?.name;
     this.openService.userSelectedValue = this.theForm?.getRawValue()?.name;
     this.openItemsService.setItemFormName(this.footerItemIndex, this.theForm?.getRawValue()?.name);
@@ -413,36 +430,20 @@ export class FormDefinitionComponent
     this.fieldsTabData?.forEach((data) => {
       data.Edited = false;
     });
-    this.draft = this.theForm?.getRawValue()?.draft;
-    this.theForm.get('draft').setValue(this.draft);
-
-    this.authentication = this.theForm?.getRawValue()?.authentication;
-    this.theForm.get('authentication').setValue(this.authentication);
-
-    if (!this.isEdit) {
-      this.deftype = this.theForm.get('focusDefnType').value;
-      this.theForm.get('focusDefnType').setValue(this.deftype);
-    }
-    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
-    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
-    this.preview = this.theForm?.getRawValue()?.preview;
-    this.theForm.get('preview').setValue(this.preview);
-    this.isEditBInfo = false;
-    // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-
+    this.setHeaderSectionConfig();
+    this.formDefinitionService.enableEditInfo = false; // when user enable edit info section and to use in child component
     /**Bellow properties are used for new form  */
     if (this.formOID === 0) this.openItemsService.newPageStatus = false;
 
     this.setBreadCrumbValues();
+    this.saveDataToSessionStorage();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
-    this.isEditBInfo = true;
     // when user enable edit info section and to use in child component
-    this.formDefinitionService.enableEditInfo = this.isEditBInfo;
-    this.fieldClass = this.isTabDevice ? 'field-wrapper-small-ipad' : 'field-wrapper-small';
+    this.formDefinitionService.enableEditInfo = true;
   }
+
   /** getFormDetails will check the url changes and call data */
   public getFormDetails(event?): void {
     if (event instanceof NavigationEnd) {
@@ -457,6 +458,7 @@ export class FormDefinitionComponent
       this.getFormValue(this.formOID);
       this.isEdit = true;
     } else {
+      this.isDataLoaded = true;
       this.isEdit = false;
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
@@ -576,7 +578,8 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.fieldsTabData = storedData?.fielDataTable;
+      this.fieldsTabData = storedData?.fieldDataTable;
+      this.isDataLoaded = true;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
       this.formsTabData = storedData?.forms;
@@ -599,7 +602,7 @@ export class FormDefinitionComponent
       this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
-
+      this.openItemsService.newPageStatus = storedData?.newFormStatus;
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -701,7 +704,7 @@ export class FormDefinitionComponent
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
       Criteria: this.fieldsTabData,
-      fielDataTable: this.theForm?.getRawValue()?.fieldsTab,
+      fieldDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,
@@ -712,6 +715,7 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
+      newFormStatus: this.openItemsService?.newPageStatus,
     };
   }
 
@@ -805,6 +809,9 @@ export class FormDefinitionComponent
         this.enableEditBInfo();
         this.nameFieldValue(menuItemKey.detail);
         break;
+      case 'Delete':
+        this.deleteForm();
+        break;
     }
     return;
   }
@@ -876,10 +883,6 @@ export class FormDefinitionComponent
     }
     this.fdList = [...FDOptions];
   }
-  cmTextCleared() {
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      this.disableFocusDefnTypeList = this.isEdit || !this.theForm?.controls?.name?.valid ? true : false;
-  }
 
   protected getMenuList() {
     this.items = [
@@ -887,5 +890,92 @@ export class FormDefinitionComponent
       { text: 'Add to bottom', key: 'AddBottom', disabled: false },
       { text: 'Add above selected', key: 'AddSelected', disabled: this.formDefinitionService.disableAddabove },
     ];
+  }
+
+  private setHeaderSectionConfig() {
+    this.draft = this.theForm?.getRawValue()?.draft;
+    this.theForm.get('draft').setValue(this.draft);
+
+    this.authentication = this.theForm?.getRawValue()?.authentication;
+    this.theForm.get('authentication').setValue(this.authentication);
+
+    if (!this.isEdit) {
+      this.deftype = this.theForm.get('focusDefnType').value;
+      this.theForm.get('focusDefnType').setValue(this.deftype);
+    }
+    this.displayDeactivatedItems = this.theForm?.getRawValue()?.displayDeactivatedItems;
+    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.preview = this.theForm?.getRawValue()?.preview;
+    this.theForm.get('preview').setValue(this.preview);
+  }
+  public deleteForm() {
+    this.subSink.sink = this.coreFS
+      ?.getIndicatorMsg(this.formOID)
+      .pipe(
+        mergeMap((indicators) => {
+          if (indicators?.Message?.length > 1) {
+            this.handleMultipleMessages(indicators?.Message);
+            return EMPTY;
+          } else {
+            if (this.functionCode === MidasFunctions.ESD) {
+              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData.StandardFileNumber));
+            } else {
+              return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
+            }
+          }
+        })
+      )
+      .subscribe((caseCount) => this.handleCaseCount(caseCount));
+  }
+
+  public handleMultipleMessages(messages: string): void {
+    const indMsg = this.setMessage(messages);
+    const modalOptions = this.formDefinitionService?.modalWindowConfig(indMsg, false, true);
+    this.modalService?.show(MessageComponent, modalOptions);
+  }
+
+  private setMessage(message) {
+    let msAllGridMsg: string = '';
+    message?.split('\r\n').forEach((data) => {
+      msAllGridMsg += data + '<br/>';
+    });
+    return msAllGridMsg;
+  }
+
+  public handleCaseCount(caseCount: number): void {
+    let message = '';
+    let modalOptions = null;
+
+    if (this.theData?.StandardFileNumber === '' || this.theData?.StandardFileNumber === null) {
+      this.theData.StandardFileNumber = '0';
+    }
+    if (caseCount === 1) {
+      message =
+        deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
+    } else if (caseCount > 1) {
+      message =
+        deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
+    } else {
+      message = deleteFMsg?.messageDel + this.name + deleteFMsg?.messageDelEnd;
+    }
+    modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
+    this.validateValue = this.modalService?.show(MessageComponent, modalOptions);
+    this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
+      if (this.validateValue?.content?.value === 'OK') {
+        this.DeletingFormIfOk();
+      }
+    });
+  }
+
+  public DeletingFormIfOk() {
+    this.subSink.sink = this.focusService
+      ?.proceduceDeleteForm(this.formOID, parseInt(this.theData?.StandardFileNumber), this.theData?.LockID)
+      .subscribe(() => {
+        this.openItemsService?.closePill(this.footerItemIndex);
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }

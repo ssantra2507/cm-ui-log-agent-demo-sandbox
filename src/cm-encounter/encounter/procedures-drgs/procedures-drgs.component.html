@@ -72,15 +72,16 @@
             ></cm-dictionary>
           </div>
           <div class="col-auto px-1 my-1 min-w-20-px">
-            <i
+            <sympl-icon
               id="procedureMenu{{ i }}"
-              class="si-more-horizontal action-button-dropdown"
+              name="si-more-horizontal"
+              class="action-button-dropdown"
               [disabled]="isInquiry"
               data-bs-toggle="dropdown"
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
-            ></i>
+            ></sympl-icon>
             <ul
               class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
               container="body"
@@ -93,39 +94,45 @@
                 class="dropdown-item horizontal-dropdown-item"
                 (click)="insertItem(i, item, procedureTemplate); setProcedureGridlength()"
               >
-                <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                <sympl-icon name="si-plus" size="sm">
+                  <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                </sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="cutItem(i, item, 'procedure'); setProcedureGridlength()"
               >
-                <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                <sympl-icon name="si-scissors" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                 (click)="copyItem(i, item, 'procedure')"
               >
-                <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                <sympl-icon name="si-copy" size="sm"
+                  ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="isClipboardEmpty('procedure') ? 'dropdown-item-disabled' : ''"
                 (click)="pasteItem(i, item, 'procedure', procedureTemplate); setProcedureGridlength()"
               >
-                <i
-                  class="fa fa-paste"
-                  [tooltip]="isClipboardEmpty('procedure') ? '' : 'Paste Row'"
-                  container="body"
-                ></i>
+                <sympl-icon name="si-clipboard-paste" size="sm"
+                  ><sympl-tooltip [text]="isClipboardEmpty('procedure') ? '' : 'Paste Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
               <li
                 class="dropdown-item horizontal-dropdown-item"
                 [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                 (click)="removeItem(i, item); setProcedureGridlength()"
               >
-                <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                <sympl-icon name="si-trash-2" size="sm"
+                  ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                ></sympl-icon>
               </li>
             </ul>
           </div>
@@ -161,8 +168,8 @@
               *ngIf="childi === this.currentRow"
               class="border-rounded details-container mt-2 mx-1 px-3"
             >
-              <span class="cm-twisty-icon px-2" (click)="toggleExpandCollapseBtn()">
-                <i class="fa fa-caret-down me-1 cm-twisty-icon-size"></i>
+              <span class="cm-twisty-icon" (click)="toggleExpandCollapseBtn()">
+                <sympl-icon name="si-chevron-down si-sm me-1"></sympl-icon>
                 <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
               </span>
               <div class="form-row row mb-3">
@@ -188,9 +195,9 @@
           </div>
           <ng-template #collapsed>
             <div (click)="toggleExpandCollapseBtn()">
-              <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon px-2">
+              <span [ngClass]="getDependentGridClass(isProceduresDependentGridExpanded)" class="cm-twisty-icon">
                 <span #collapseTitle class="mr-4">
-                  <i class="fa fa-caret-right me-1 cm-twisty-icon-size"></i>
+                  <sympl-icon name="si-chevron-right si-sm me-1"></sympl-icon>
                   <span class="cm-row-position" [innerText]="getRowDetailLabel(item)"></span>
                 </span>
                 <span #firstFieldText>

@@ -27,7 +27,7 @@ import { FormDefinitionService } from '../../../cm-services/core/form-definition
 
 import { MessageComponent, MessageIcon } from '../message/message.component';
 import { CleanUpComponent } from '../../classes/clean-up-component';
-import { TabsetComponent } from 'ngx-formly-tabs';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { RouterTestingModule } from '@angular/router/testing';
 
 import { TooltipModule } from 'ngx-bootstrap/tooltip';

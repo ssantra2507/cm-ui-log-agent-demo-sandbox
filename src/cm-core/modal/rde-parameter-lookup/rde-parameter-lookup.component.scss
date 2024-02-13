@@ -1,9 +1,5 @@
 @import 'src/cm-app/variables.scss';
 
-.header-margin {
-  margin-bottom: 2vh;
-}
-
 @media (min-width: 768px) and (hover: none) {
   .btn-light:hover {
     color: $conduentblue;
@@ -19,26 +15,22 @@
   padding-bottom: 30px;
 }
 
-
 .focus-id-box {
   min-height: 85px;
   min-width: 374px;
   width: 100%;
 }
-.textarea-alignment{
+.textarea-alignment {
   max-height: 350px;
-  overflow: auto;
-  margin-top: -10px;
 }
 
-.dependent-grid-label {
-  font-weight: bold;
-}
-.layout-tabset {
-  margin: 15px;
-}
 .parameter-id-box {
   width: 100%;
+  height: 48vh;
+
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+    height: 60vh;
+  }
 }
 .pt-p8 {
   padding-top: 0.7rem;

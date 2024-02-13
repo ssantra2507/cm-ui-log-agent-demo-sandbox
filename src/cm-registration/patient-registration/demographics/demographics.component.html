@@ -10,7 +10,6 @@
     <!-- Each row will have 2 columns of controls.  equally spaced-->
     <!-- Name / UNVID -->
     <div class="row top-row">
-    
       <div class="col-sm-6 py-0 ps-0 pe-3">
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpName" class="required">Name</label></div>
@@ -178,16 +177,16 @@
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
-              <i
+              <sympl-icon
                 id="PatientIdMenuPID{{ i }}"
-                class="si-more-horizontal"
-                type="button"
+                name="si-more-horizontal"
+                class="action-button-dropdown"
                 [disabled]="isInquiry"
                 data-bs-toggle="dropdown"
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
-              ></i>
+              ></sympl-icon>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
                 container="body"
@@ -200,7 +199,9 @@
                   class="dropdown-item horizontal-dropdown-item"
                   (click)="insertItem(i, item, patientIdTemplate); errorCheck(item, patientIdTemplate)"
                 >
-                  <i class="fa fa-plus" tooltip="Insert Row" container="body"></i>
+                  <sympl-icon name="si-plus" size="sm">
+                    <sympl-tooltip text="Insert Row"></sympl-tooltip>
+                  </sympl-icon>
                 </li>
 
                 <li
@@ -208,32 +209,36 @@
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="cutItem(i, item, 'patientid'); errorCheck(item, patientIdTemplate)"
                 >
-                  <i class="fa fa-cut" [tooltip]="!hasValue(item) ? '' : 'Cut Row'" container="body"></i>
+                  <sympl-icon name="si-scissors" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Cut Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!hasValue(item) ? 'dropdown-item-disabled' : ''"
                   (click)="copyItem(i, item, 'patientid')"
                 >
-                  <i class="fa fa-copy" [tooltip]="!hasValue(item) ? '' : 'Copy Row'" container="body"></i>
+                  <sympl-icon name="si-copy" size="sm"
+                    ><sympl-tooltip [text]="!hasValue(item) ? '' : 'Copy Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="isClipboardEmpty('patientid') ? 'dropdown-item-disabled' : ''"
                   (click)="pasteItem(i, item, 'patientid', patientIdTemplate); errorCheck(item, patientIdTemplate)"
                 >
-                  <i
-                    class="fa fa-paste"
-                    [tooltip]="isClipboardEmpty('patientid') ? '' : 'Paste Row'"
-                    container="body"
-                  ></i>
+                  <sympl-icon name="si-clipboard-paste" size="sm"
+                    ><sympl-tooltip [text]="isClipboardEmpty('patientid') ? '' : 'Paste Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
                 <li
                   class="dropdown-item horizontal-dropdown-item"
                   [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
                   (click)="removeItem(i, item); errorCheck(item, patientIdTemplate)"
                 >
-                  <i class="fa fa-trash" [tooltip]="!canDeleteItem(i, item) ? '' : 'Delete Row'" container="body"></i>
+                  <sympl-icon name="si-trash-2" size="sm"
+                    ><sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip
+                  ></sympl-icon>
                 </li>
               </ul>
             </div>

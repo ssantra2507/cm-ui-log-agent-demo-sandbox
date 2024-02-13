@@ -13,6 +13,7 @@ import {
   SmarTrackWorklistWrapper,
   WorklistService as ApiWorklistService,
 } from 'projects/cm-midas-api';
+import { AuthenticationService } from 'src/cm-services/public-api';
 import { Observable } from 'rxjs';
 
 /** Injectable declarator for the worklist service */
@@ -28,7 +29,10 @@ export class WorklistService {
   /** Constructor for current instance
    * @param apiWorklistService - APIWorklistService - Generated from .Net Middle Tier
    */
-  public constructor(private apiWorklistService: ApiWorklistService) {
+  public constructor(
+    private apiWorklistService: ApiWorklistService,
+    private authenticationService: AuthenticationService
+  ) {
     this.cmFunctions = new CareManagementFunctions();
   }
 
@@ -213,7 +217,7 @@ export class WorklistService {
   checkRule(ruleDef: SmarTrackRules): boolean {
     try {
       if (ruleDef?.DefaultFunction?.Code) {
-        return this.cmFunctions.isInList(ruleDef.DefaultFunction.Code);
+        return this.authenticationService.isFunctionSupported(ruleDef.DefaultFunction.Code);
       }
     } catch (err) {
       return false;
@@ -228,6 +232,10 @@ export class WorklistService {
    * @returns boolean - True if rule has an HCM naming convention
    */
   isHCM(name: string): boolean {
-    return name === 'HCM Concurrent Review' ? true : false;
+    let hasAccess = false;
+    if (name === 'HCM Concurrent Review' && this.authenticationService.isFunctionSupported('URE')) {
+      hasAccess = true;
+    }
+    return hasAccess;
   }
 }

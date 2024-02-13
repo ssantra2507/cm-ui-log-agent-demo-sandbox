@@ -8,7 +8,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formOID: number;
   formName: string;
   encounterOID: number;
-  fielDataTable: [{}];
+  fieldDataTable: [{}];
   Criteria: Array<{}>;
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
@@ -20,6 +20,7 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   preview?: boolean;
   theData?: {};
   defType?: string;
+  newFormStatus?: boolean;
 }
 
 export enum UFDTabs {

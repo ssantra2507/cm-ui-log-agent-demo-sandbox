@@ -54,9 +54,11 @@
                 <i class="fa fa-trash"></i>
               </button>
               <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Generate Document"><i class="far fa-file-word"></i></button> -->
-              <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-                <i class="fa fa-question"></i>
-              </button>
+              <sympl-tools-menu
+                [items]="symplMenuItems"
+                class="float-end"
+                (selected)="onToolsMenuClick($event.detail)"
+              ></sympl-tools-menu>
             </div>
           </div>
         </div>
@@ -154,32 +156,28 @@
               >
             </div>
           </section>
-
-          <button
+          <sympl-primary-button
             type="button"
-            class="btn btn-primary lower-btn btn-rounded"
+            text="Save"
+            class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
             (click)="saveForm()"
             [disabled]="isLoading"
-          >
-            Save
-          </button>
-          <button
+          ></sympl-primary-button>
+          <sympl-secondary-button
             type="button"
-            class="btn btn-light lower-btn btn-rounded"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
             [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
             (click)="cancelForm(theForm, theData, accessLog)"
-          >
-            Cancel
-          </button>
-          <button
+          ></sympl-secondary-button>
+          <sympl-secondary-button
             type="button"
-            class="btn btn-primary lower-btn btn-rounded"
+            text="Close"
+            class="text-nowrap button-pad float-end"
             [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI')"
             (click)="cancelForm(theForm, theData, accessLog)"
-          >
-            Close
-          </button>
+          ></sympl-secondary-button>
         </div>
       </div>
     </div>

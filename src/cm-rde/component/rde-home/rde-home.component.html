@@ -37,7 +37,12 @@
           </span>
         </div>
         <div class="col-md-2 ipad-help-button custom-bottom-5-px">
-          <i class="si-help-circle si-lg float-end" (click)="loadHelpDocument()"></i>
+          <sympl-tools-menu
+            [items]="symplMenuItems"
+            class="float-end"
+            (selected)="onToolsMenuClick($event.detail)"
+          ></sympl-tools-menu>
+          <!--<sympl-icon name="si-help-circle" size="lg" class="float-end" (click)="loadHelpDocument()"></sympl-icon>-->
         </div>
       </div>
 
@@ -110,13 +115,15 @@
                 </ng-template>
                 <div>
                   {{ form.label }}
-                  <i
+                  <sympl-icon
                     *ngIf="form.value.HelpText"
-                    class="si-info-outline si-sm pl-1"
+                    name="si-info-outline"
+                    size="sm"
+                    class="pl-1"
                     [tooltip]="tooltip"
                     container="body"
-                  ></i>
-                  <i class="right-arrow ipad-arrow-align"></i>
+                  ></sympl-icon>
+                  <sympl-icon name="si-chevron-right" size="sm" class="float-end"></sympl-icon>
                 </div>
               </ng-template>
             </p-listbox>
@@ -126,7 +133,13 @@
             <div class="form-row row form-facility">
               <div class="col-md-4 ps-0">
                 <label for="Facility" class="rde-label-tool-tip ipad-label" data-placement="bottom"> Facility </label>
-                <i class="si-info-outline si-sm pl-1" [tooltip]="facilityTooltip"></i>
+                <sympl-icon
+                  name="si-info-outline"
+                  size="sm"
+                  class="pl-1"
+                  [tooltip]="facilityTooltip"
+                  container="body"
+                ></sympl-icon>
               </div>
               <div
                 *ngIf="facilityIsDictionary"
@@ -167,7 +180,13 @@
                 <label for="eventDate" class="rde-label-tool-tip ipad-event-date-label" data-placement="bottom">
                   Event Date
                 </label>
-                <i class="si-info-outline si-sm pl-1" [tooltip]="eventDateTooltip"></i>
+                <sympl-icon
+                  name="si-info-outline"
+                  size="sm"
+                  class="pl-1"
+                  [tooltip]="eventDateTooltip"
+                  container="body"
+                ></sympl-icon>
               </div>
               <div class="padd-left form-icon-wrapper" [ngClass]="{ 'col-md-5': !isIOSDevice(), col: isIOSDevice() }">
                 <cm-date formControlName="eventDate"></cm-date>
@@ -185,7 +204,13 @@
                 <label for="entryType" class="rde-label-tool-tip ipad-label" data-placement="bottom">
                   Affected Individual
                 </label>
-                <i class="si-info-outline si-sm pl-1" [tooltip]="affIndividualTooltip"></i>
+                <sympl-icon
+                  name="si-info-outline"
+                  size="sm"
+                  class="pl-1"
+                  [tooltip]="affIndividualTooltip"
+                  container="body"
+                ></sympl-icon>
               </div>
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
@@ -229,23 +254,23 @@
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
                   <div class="col lower-btn-section d-flex ps-0">
-                    <button
-                      class="btn btn-primary btn-rounded m-2 ipad-next-button custom-btn-style"
+                    <sympl-primary-button
+                      type="submit"
+                      text="{{ rdeForm.controls.entryType.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
+                      class="m-2 ipad-next-button"
                       [disabled]="
                         rdeForm.controls.Facility.errors ||
                         rdeForm.controls.eventDate.errors ||
                         !rdeForm.controls.entryType.value
                       "
                       (click)="submitFormNavigation()"
-                    >
-                      {{ rdeForm.controls.entryType.value === 'nonpatient' ? 'Launch Form' : 'Next' }}
-                    </button>
-                    <button
-                      class="btn btn-light m-2 ipad-cancel-button btn-custom-w-112-px"
+                    ></sympl-primary-button>
+                    <sympl-secondary-button
+                      type="button"
+                      text="Cancel"
+                      class="m-2 ipad-cancel-button"
                       (click)="cancelFormLookup()"
-                    >
-                      Cancel
-                    </button>
+                    ></sympl-secondary-button>
                   </div>
                 </div>
               </div>
@@ -392,20 +417,19 @@
       </div>
       <div class="third-row ipad-buttons-bottom-padd">
         <div class="action-buttons ipad-search-wh">
-          <button
-            class="btn btn-primary btn-rounded my-2 me-2 btn-custom-w-112-px"
+          <sympl-primary-button
+            type="submit"
+            text="Search"
+            class="m-2 ipad-next-button"
             (click)="showPatientEncounterLookup()"
             [disabled]="!rdeForm.valid || !rdeForm?.value?.searchType"
-          >
-            Search
-          </button>
-          <button
-            *ngIf="!showEncounterTable"
-            class="btn btn-light m-2 btn-custom-w-112-px"
+          ></sympl-primary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Back"
+            class="m-2"
             (click)="cancelPatientLookup()"
-          >
-            Back
-          </button>
+          ></sympl-secondary-button>
         </div>
       </div>
       <div class="form-row row ipad-form-mb" *ngIf="showEncounterTable">
@@ -418,14 +442,19 @@
         <div class="col-md-7">
           <div class="row mt-2 mb-2">
             <div class="col button-section lower-btn-section d-flex justify-content-center ipad-button-align">
-              <button
-                class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px"
+              <sympl-primary-button
+                type="submit"
+                text="Launch Form"
+                class="m-2 ipad-next-button"
                 [disabled]="this.encounterTable === undefined || this.encounterTable.selectedEncounter === null"
                 (click)="launchForm()"
-              >
-                Launch Form
-              </button>
-              <button class="btn btn-light m-2 btn-custom-w-112-px" (click)="cancelPatientLookup()">Back</button>
+              ></sympl-primary-button>
+              <sympl-secondary-button
+                type="button"
+                text="Back"
+                class="m-2"
+                (click)="cancelPatientLookup()"
+              ></sympl-secondary-button>
             </div>
           </div>
         </div>

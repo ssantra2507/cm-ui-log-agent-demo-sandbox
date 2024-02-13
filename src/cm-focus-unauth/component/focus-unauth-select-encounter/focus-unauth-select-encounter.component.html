@@ -80,13 +80,13 @@
       <div class="col-md-1">
         <div><label>&nbsp;</label></div>
         <div>
-          <button
-            class="btn btn-primary btn-rounded padding-alignment"
+          <sympl-primary-button
+            size="sm"
+            type="button"
+            text="Search"
             (click)="showEncounterLookup()"
             [disabled]="!focusForm.valid"
-          >
-            Search
-          </button>
+          ></sympl-primary-button>
         </div>
       </div>
     </div>
@@ -184,7 +184,7 @@
                     [disabled]="!results.PreviousExists"
                     (click)="loadPreviousPatient(table)"
                   >
-                    <i class="si-chevron-left si-sm pt-1 me-2"></i>Previous
+                    <sympl-icon name="si-chevron-left" size="sm" class="pt-1 me-2"></sympl-icon>Previous
                   </button>
                   <button
                     type="button"
@@ -192,7 +192,7 @@
                     [disabled]="!results.NextExists"
                     (click)="loadNextPatient(table)"
                   >
-                    Next <i class="si-chevron-right si-sm pt-1 me-2"></i>
+                    Next <sympl-icon name="si-chevron-right" size="sm" class="pt-1 me-2"></sympl-icon>
                   </button>
                 </div>
               </div>

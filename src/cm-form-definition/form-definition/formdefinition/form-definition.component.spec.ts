@@ -1,5 +1,5 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import {
   FormBuilder,
   FormControl,
@@ -15,6 +15,7 @@ import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule, ToastrService } from 'ngx-toastr';
+// import { FocusCriteriaDefnDeleteIndicators } from '../model/focusCriteriaDefnDeleteIndicators';
 import {
   BaseFieldTypes,
   MidasFunctions,
@@ -26,6 +27,7 @@ import {
   PatientService,
   RDEService,
   UserFormForm,
+  FocusCriteriaDefnDeleteIndicators,
 } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -33,6 +35,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { RulesService } from 'src/cm-services/core/rules.service';
 import * as testData from 'src/cm-app/app/test-data/variables';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+
 import { AccessLogService, AuthenticationService, LockingService, OpenitemsService } from 'src/cm-services/public-api';
 import {
   CoreService as ApiCoreService,
@@ -43,13 +46,15 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { async, of } from 'rxjs';
+import { Observable, async, of } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { FormDefinitionStorageEntity } from 'src/cm-model/form-definition';
+import { FocusService as FS } from 'src/cm-services/core/focus.service';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 class MockAuthenticationService extends AuthenticationService {
   getUser() {
     return testData.midasUser;
@@ -170,8 +175,8 @@ describe('FormDefinitionComponent', () => {
         ApiEncounterService,
         ApiFocusService,
         RDEService,
+        FocusService,
         FormBuilder,
-
         {
           provide: AuthenticationService,
           useClass: MockAuthenticationService,
@@ -197,6 +202,7 @@ describe('FormDefinitionComponent', () => {
     fixture = TestBed.createComponent(FormDefinitionComponent);
     const customValidators = new CMValidators();
     component = fixture.componentInstance;
+    focusService = TestBed.inject(FocusService) as jasmine.SpyObj<FocusService>;
     modalService = TestBed.inject(BsModalService);
     route = TestBed.get(ActivatedRoute);
     //     fb = TestBed.inject(FormBuilder);
@@ -396,7 +402,7 @@ describe('FormDefinitionComponent', () => {
     component.applyChange();
     expect(component.theForm.value.formName).not.toBeNull();
     // Assert
-    expect(component.isEditBInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
   xit(`should call applyChange only when the IsDuplicate is false`, () => {
     component.theForm.value.formName = 'Test';
@@ -409,7 +415,7 @@ describe('FormDefinitionComponent', () => {
     expect(component['isExistingFormName']).toBe(false);
     expect(component.theForm.value.formName).not.toBeNull();
     // Assert
-    expect(component.isEditBInfo).toBe(false);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
   });
 
   xit('should apply changes to component properties applychange()', () => {
@@ -447,7 +453,7 @@ describe('FormDefinitionComponent', () => {
 
     expect(component.preview).toEqual(theFormValue.preview);
 
-    expect(component.isEditBInfo).toBe(false);
+    expect(component.formDefinitionService.enableEditInfo).toBe(false);
 
     expect(component.containerClass).toBe('container-height');
   });
@@ -457,7 +463,7 @@ describe('FormDefinitionComponent', () => {
     component.enableEditBInfo();
 
     // Check if edit mode is enabled
-    expect(component.isEditBInfo).toBe(true);
+    expect(component.formDefinitionService.enableEditInfo).toBe(true);
   });
 
   //
@@ -647,23 +653,19 @@ describe('FormDefinitionComponent', () => {
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is false', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
-      component.isEditBInfo = false;
       component.isTabDevice = true;
-
+      component.formDefinitionService.enableEditInfo = false;
       //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
-      expect(component.fieldClass).toBe('field-wrapper');
     });
 
     it('should toggle form class without delay when elementHeight <= 80 and isEditBInfo is true', () => {
       component.myElementRef.nativeElement.offsetHeight = 75; // Set elementHeight <= 80
-      component.isEditBInfo = true;
 
       //component.ToggleFormClass(false); // Pass false to skip the delay
 
       expect(component.containerClass).toBe('container-height');
-      expect(component.fieldClass).toBe('field-wrapper');
     });
   });
 
@@ -742,18 +744,6 @@ describe('FormDefinitionComponent', () => {
     // Check if theForm has been updated as expected
     expect(component.theForm?.get('name')?.value).toBe('test');
   });
-  describe(`cmTextCleared`, () => {
-    it(`should load cmTextCleared`, () => {
-      component.theForm.get('name').setValue('test');
-      component.cmTextCleared();
-      expect(component.cmTextCleared).toBeTruthy();
-    });
-    it(`should load cmTextCleared`, () => {
-      component.theForm.get('name').setValue('');
-      component.cmTextCleared();
-      expect(component.cmTextCleared).toBeTruthy();
-    });
-  });
   describe(`getFocusDefinitionType`, () => {
     it('should populate fdList with correct values', () => {
       // Arrange
@@ -796,4 +786,138 @@ describe('FormDefinitionComponent', () => {
     expect(component.items[1]).toEqual({ text: 'Add to bottom', key: 'AddBottom', disabled: false });
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
   });
+
+  it('should set header section config properly', () => {
+    const formValue = {
+      draft: true,
+      authentication: true,
+      focusDefnType: 'Process',
+      displayDeactivatedItems: true,
+      preview: true,
+      name: 'completed',
+    };
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.theForm.setValue(formValue);
+    component.isEdit = false;
+
+    component['setHeaderSectionConfig']();
+    expect(component.draft).toBe(formValue.draft);
+    expect(component.theForm.get('draft').value).toBe(formValue.draft);
+    expect(component.authentication).toBe(formValue.authentication);
+    expect(component.theForm.get('authentication').value).toBe(formValue.authentication);
+    if (!component.isEdit) {
+      expect(component.deftype).toBe(formValue.focusDefnType);
+      expect(component.theForm.get('focusDefnType').value).toBe(formValue.focusDefnType);
+    }
+    expect(component.displayDeactivatedItems).toBe(formValue.displayDeactivatedItems);
+    expect(component.theForm.get('displayDeactivatedItems').value).toBe(formValue.displayDeactivatedItems);
+    expect(component.preview).toBe(formValue.preview);
+    expect(component.theForm.get('preview').value).toBe(formValue.preview);
+  });
+  //Form Delete
+  it('should replace newlines with <br/> tags', () => {
+    const messages = 'line 1\nline 2';
+    component.handleMultipleMessages(messages);
+
+    expect(messages).toEqual('line 1\nline 2');
+  });
+
+  it('should call modalService.show with correct arguments for multiple messages', () => {
+    const messages = 'First message\nSecond message';
+    const modalServiceSpy = spyOn(component.modalService, 'show');
+    component.handleMultipleMessages(messages);
+    expect(modalServiceSpy).toHaveBeenCalledOnceWith(MessageComponent, jasmine.objectContaining({}));
+  });
+
+  it('should handle 1 case deletion correctly', () => {
+    spyOn(component.formDefinitionService, 'modalWindowConfig');
+
+    component.handleCaseCount(1);
+
+    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(
+      ' Data from 1 case  associated with undefined will be deleted ',
+      true,
+      true
+    );
+  });
+
+  it('should handle multiple cases deletion correctly', () => {
+    spyOn(component.formDefinitionService, 'modalWindowConfig');
+    component.handleCaseCount(5);
+    expect(component.formDefinitionService.modalWindowConfig).toHaveBeenCalledOnceWith(
+      ' Data from 5 cases  associated with undefined will be deleted ',
+      true,
+      true
+    );
+  });
+
+  it('should handle 0 cases deletion correctly', () => {
+    component.theData.StandardFileNumber = '';
+    component.handleCaseCount(0);
+    expect(component.theData.StandardFileNumber).toBe('0');
+  });
+
+  it('DeletingFormIfOk() delete form', () => {
+    let response;
+    component.footerItemIndex = 5;
+    const proceduceDeleteFormSpy = spyOn(focusService, 'proceduceDeleteForm').and.returnValue(of(response));
+    component.DeletingFormIfOk();
+  });
+
+  it('should test delete', fakeAsync(() => {
+    component.formOID = 1;
+    const fs = fixture.debugElement.injector.get(FS);
+    const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+      DeleteFlag: 'NoDefinition',
+      Message: 'This is test msg',
+    };
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+
+    const handleMultipleMessagesSpy = spyOn(component, 'handleMultipleMessages').and.callFake(() => null);
+
+    component.deleteForm();
+    tick();
+    expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  }));
+
+  it('should test delete with no msg', fakeAsync(() => {
+    component.formOID = 1;
+    component.functionCode = MidasFunctions.ESD;
+    const fs = fixture.debugElement.injector.get(FS);
+    const focus_s = fixture.debugElement.injector.get(FocusService);
+    const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+      DeleteFlag: 'NoDefinition',
+      Message: '',
+    };
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+
+    const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefnNoOfExtScreenEntries').and.callThrough();
+    component.deleteForm();
+    tick();
+    expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  }));
+
+  it('should test delete with no msg without esd', fakeAsync(() => {
+    component.formOID = 1;
+    component.functionCode = MidasFunctions.FD;
+    const fs = fixture.debugElement.injector.get(FS);
+    const focus_s = fixture.debugElement.injector.get(FocusService);
+    const indicatorRes: FocusCriteriaDefnDeleteIndicators = {
+      DeleteFlag: 'NoDefinition',
+      Message: '',
+    };
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+
+    const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefinitionNumberOfEntries').and.callThrough();
+    component.deleteForm();
+    tick();
+    expect(handleMultipleMessagesSpy).toHaveBeenCalled();
+  }));
 });

@@ -1,6 +1,6 @@
 <div>
   <div class="row my-3">
-    <i *ngIf="iconDisplay" class="fa fa-lg text-white m-auto message-circle" [ngClass]="getIcon()"></i>
+    <sympl-icon *ngIf="iconDisplay" [name]="getIcon()" size="xl" class="text-center"></sympl-icon>
   </div>
   <div class="row my-3">
     <div class="col warning-heading text-center">
@@ -13,17 +13,19 @@
   </div>
   <div class="row my-3">
     <div class="col button-section lower-btn-section d-flex justify-content-center">
-      <button
+      <sympl-primary-button
         *ngFor="let item of responseButtons; index as i"
-        class="btn btn-primary btn-rounded m-2 btn-width"
-        [ngClass]="item.class ? item.class : ''"
+        type="button"
+        text="{{ item.text }}"
+        class="m-2"
         (click)="save(i)"
-      >
-        {{ item.text }}
-      </button>
-      <button class="btn btn-rounded m-2 btn-width" [ngClass]="cancelstyle" (click)="close()">
-        {{ cancelbuttontext }}
-      </button>
+      ></sympl-primary-button>
+      <sympl-secondary-button
+        type="button"
+        text="{{ cancelbuttontext }}"
+        class="m-2"
+        (click)="close()"
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>
