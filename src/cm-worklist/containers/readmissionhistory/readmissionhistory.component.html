@@ -25,19 +25,19 @@
         [tableStyle]="{ 'margin-bottom': '10px' }"
       >
         <ng-template pTemplate="frozenbody" let-admission let-rowIndex="rowIndex">
-          <tr *ngIf="rowIndex === 0" class="h-30-px">
+          <tr *ngIf="rowIndex === 0">
             <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 1" class="h-30-px">
+          <tr *ngIf="rowIndex === 1">
             <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 2" class="h-30-px">
+          <tr *ngIf="rowIndex === 2">
             <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 3" class="h-30-px">
+          <tr *ngIf="rowIndex === 3">
             <th class="w-200-px">{{ admission.header }}</th>
           </tr>
-          <tr *ngIf="rowIndex === 4" class="h-30-px">
+          <tr *ngIf="rowIndex === 4">
             <th class="w-200-px">{{ admission.header }}</th>
           </tr>
           <tr *ngIf="rowIndex === 5" [style.height.px]="admission.height">
@@ -60,35 +60,35 @@
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-admission let-rowIndex="rowIndex">
-          <tr *ngIf="rowIndex === 0" class="h-30-px">
+          <tr *ngIf="rowIndex === 0">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.AdmitDate) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 1" class="h-30-px">
+          <tr *ngIf="rowIndex === 1">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">{{ this.setDash(record.Facility) }}</td>
           </tr>
-          <tr *ngIf="rowIndex === 2" class="h-30-px">
+          <tr *ngIf="rowIndex === 2">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.DischargeDate) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 3" class="h-30-px">
+          <tr *ngIf="rowIndex === 3">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.LengthOfStay) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 4" class="h-30-px">
+          <tr *ngIf="rowIndex === 4">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.EncounterType) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 5" class="h-30-px">
+          <tr *ngIf="rowIndex === 5">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.PrincipalPayer) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 6" class="h-30-px">
+          <tr *ngIf="rowIndex === 6">
             <td *ngFor="let record of admissions" class="admissionHistoryTD">
               {{ this.setDash(record.AttendingPhysician) }}
             </td>
@@ -115,7 +115,7 @@
               {{ this.setDash(record.PrincipalDiagnosis) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 9" class="h-30-px">
+          <tr *ngIf="rowIndex === 9">
             <td
               *ngFor="let record of admissions"
               (click)="resetViewDiagnosis($event, rowIndex)"
@@ -126,7 +126,7 @@
               {{ this.setDash(record.PrincipalProcedure) }}
             </td>
           </tr>
-          <tr *ngIf="rowIndex === 10" class="h-30-px">
+          <tr *ngIf="rowIndex === 10">
             <td
               *ngFor="let record of admissions"
               (click)="resetViewDiagnosis($event, rowIndex)"

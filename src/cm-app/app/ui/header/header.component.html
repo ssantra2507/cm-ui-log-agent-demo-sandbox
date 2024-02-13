@@ -30,7 +30,7 @@
         class="nav-item float-start"
         [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
       >
-        <span *ngIf="this.rdeService.rdeAccess" class="timeout fs-lg">{{ this.timeoutDisplay }}</span>
+        <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
         <span class="pr-2" *ngIf="this.authenticationService.isGuestUser()">
           <button type="button" class="btn btn-rounded exitButton" (click)="this.authenticationService.logout()">
             <span>

@@ -6,6 +6,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
+  height: 3rem !important;
 }
 .viewAdmissionHistoryTD {
   white-space: normal;
@@ -21,11 +22,8 @@ table.raTableTable {
   width: 112px;
 }
 .h-440-px {
-  height: 440px;
-}
-.h-30-px {
-  height: 30px !important;
+  height: 27.5rem;
 }
 .w-200-px {
-  width: 200px !important;
+  width: 12.5rem !important;
 }
