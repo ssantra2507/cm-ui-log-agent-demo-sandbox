@@ -39,6 +39,7 @@ export enum RDETabs {
 
 export interface CriteriaDefn extends FocusCriteriaDefnCriteria {
   Edited?: boolean;
+  isCustomize?: boolean;
 }
 
 export enum FieldSubTabsUFD {
