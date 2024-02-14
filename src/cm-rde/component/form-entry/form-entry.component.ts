@@ -136,7 +136,13 @@ export class FormEntryComponent
   private filterDataSet;
 
   /** symplr Tools Menu array */
-  protected symplMenuItems: ISymplMenuItem[] = [];
+  protected symplMenuItems: ISymplMenuItem[] = [
+    {
+      key: 'help',
+      text: 'Help',
+      icon: 'si-help-circle',
+    },
+  ];
 
   /** used to remove lock on browser close */
   @HostListener('window:pagehide') pagehideHandler() {
@@ -242,24 +248,34 @@ export class FormEntryComponent
         }
       });
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+  }
 
-    // Define symplr Tools Menu
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'attachments':
+        this.AttachFiles();
+        return;
+      case 'help':
+        this.loadHelpDocument();
+        return;
+    }
+  }
+
+  /** Update Tools Menu after data has chance to load */
+  public updateToolsMenu(): void {
     this.symplMenuItems = [
+      {
+        key: 'attachments',
+        text: 'Attachments (' + this.CountFiles() + ')',
+        icon: 'si-paperclip',
+      },
       {
         key: 'help',
         text: 'Help',
         icon: 'si-help-circle',
       },
     ];
-  }
-
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
   }
 
   initRdeForm(): void {
@@ -285,6 +301,8 @@ export class FormEntryComponent
     this.setAccessLogID(this.formOIDParam, this.patientOIDParam, this.encOIDParam);
     this.rdeService.rdeFormName = this.formName;
     this.rdeService.showFormHeader(true);
+    // Update Tools Menu after data has chance to load
+    this.updateToolsMenu();
   }
 
   public gotoNewEntry(): void {

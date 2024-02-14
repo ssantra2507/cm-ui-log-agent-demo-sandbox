@@ -14,18 +14,21 @@
           "
         >
           <span class="p-2">
-            <button
-              class="btn btn-primary btn-rounded rde-bottom-bar-button"
+            <sympl-primary-button
+              type="button"
+              text="OK"
+              class="text-nowrap button-pad float-end"
               (click)="this.launchForm()"
               [disabled]="!this.rdeService.selectedPatient"
-            >
-              OK
-            </button>
+            ></sympl-primary-button>
           </span>
           <span class="p-2">
-            <button class="btn btn-light rde-bottom-bar-button" (click)="this.authenticationService.logout()">
-              Cancel
-            </button>
+            <sympl-secondary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              (click)="this.authenticationService.logout()"
+            ></sympl-secondary-button>
           </span>
         </span>
         <!-- Form Entry (Focus Unauthenticated) -->
@@ -39,39 +42,35 @@
         >
           <span>
             <div class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center">
-              <input
-                type="checkbox"
-                class="custom-control-input"
+              <sympl-toggle
+                [disabled]="isInquiryMode ? true : false"
+                label=""
+                name=""
+                read-only="false"
+                value="this.getCompletedStatus()"
+                text-on="Completed"
+                text-off="Completed"
                 (click)="this.toggleFormComplete()"
-                id="rdeCompleteSwitch"
-                color="accent"
-              />
-              <label
-                class="custom-control-label px-1"
-                for="rdeCompleteSwitch"
-                [ngClass]="this.rdeService.formCompleted ? 'completed-true' : ''"
-                >Completed</label
-              >
+              ></sympl-toggle>
             </div>
           </span>
 
           <span class="p-2">
-            <button
-              class="btn btn-primary btn-rounded rde-bottom-bar-button"
+            <sympl-primary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
               (click)="this.saveForm()"
               [disabled]="!this.rdeService.displayCloseFormModal"
-            >
-              Save
-            </button>
+            ></sympl-primary-button>
           </span>
           <span class="p-2">
-            <button
-              class="btn btn-rounded rde-bottom-bar-button"
-              [ngClass]="this.rdeService.displayCloseFormModal ? 'btn-light' : 'btn-primary'"
+            <sympl-secondary-button
+              type="button"
+              text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
+              class="text-nowrap button-pad float-end"
               (click)="this.closeForm()"
-            >
-              {{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}
-            </button>
+            ></sympl-secondary-button>
           </span>
         </span>
         <!-- Form Entry (RDE) -->
@@ -81,13 +80,20 @@
             this.rdeService.formEntry && this.authenticationService.isAppModeRDE() && !this.rdeService.timeoutExpired
           "
         >
+          <sympl-primary-button
+            type="button"
+            text="Submit"
+            class="text-nowrap button-pad float-end"
+            (click)="this.submitForm()"
+          ></sympl-primary-button>
+
           <span class="p-2">
-            <button class="btn btn-primary btn-rounded rde-bottom-bar-button" (click)="this.submitForm()">
-              Submit
-            </button>
-          </span>
-          <span class="p-2">
-            <button class="btn btn-light rde-bottom-bar-button" (click)="this.cancelForm()">Cancel</button>
+            <sympl-secondary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              (click)="this.cancelForm()"
+            ></sympl-secondary-button>
           </span>
         </span>
       </span>

@@ -13,7 +13,13 @@ import { FileService } from 'src/cm-services/core/file.service';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { FileViewerComponent } from '../fileviewer/fileviewer.component';
-import { validFileType, supportedExtensions, SupportedFilesMessage, ErrormessageText, headerText } from './attachfile.const';
+import {
+  validFileType,
+  supportedExtensions,
+  SupportedFilesMessage,
+  ErrormessageText,
+  headerText,
+} from './attachfile.const';
 
 /** Attach file component. */
 @Component({
@@ -87,7 +93,13 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     this.CanDeleteFiles = false;
     this.ShowImagePreview = -1;
     this.DeleteList = new Array();
-    this.CanDeleteFiles = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('LFDEL', true, false);
+    this.CanDeleteFiles = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'LFDEL',
+      true,
+      false,
+      true,
+      false
+    );
   }
 
   /** Destroy current instance */
@@ -101,7 +113,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
    */
   public fileChange(event): void {
     const fileList: FileList = event.target.files;
-    let [skipIndices, invalidFormats]= this.validateFileType(fileList);
+    let [skipIndices, invalidFormats] = this.validateFileType(fileList);
     let linebreak = '';
     let messages = '';
     let message = '';
@@ -109,7 +121,7 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
     let header = '';
     let caption = '';
     const ok = [];
-    let reponseStatus:boolean = true;
+    let reponseStatus: boolean = true;
     if (skipIndices?.length) {
       header = `Invalid File Format${skipIndices?.length > 1 ? 's' : ''}`;
       messages = `Sorry, .${invalidFormats.join(', .')} ${SupportedFilesMessage}`;
@@ -180,8 +192,8 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
         this.spinner.show();
         this.subSink.sink = this.fileService.fileChange(event, i).subscribe(
           (response) => {
-            if(response === 0){
-              if(reponseStatus){
+            if (response === 0) {
+              if (reponseStatus) {
                 this.spinner.hide();
                 header = headerText;
                 messages = ErrormessageText;
@@ -595,17 +607,19 @@ export class AttachfileComponent extends CleanUpComponent implements OnInit, OnD
   private validateFileType(fileList: FileList) {
     let skipIndices: number[] = [];
     let invalidFileFormatss = new Set();
-    for (let i=0; i<fileList?.length; i++) {
+    for (let i = 0; i < fileList?.length; i++) {
       if (!(this.validFileTypes.includes(fileList?.item(i)?.type) && this.textFilesCheck(fileList?.item(i)))) {
         skipIndices.push(i);
         invalidFileFormatss.add(fileList.item(i)?.name.split('.').slice(-1));
       }
     }
-    return [skipIndices,[...invalidFileFormatss]];
+    return [skipIndices, [...invalidFileFormatss]];
   }
 
   private textFilesCheck(file: File) {
     const fileExt = file?.name?.split('.');
-    return file?.type !== 'text/plain' || file?.type === 'text/plain' && (fileExt?.length > 1) && fileExt?.at(-1) === 'txt';
+    return (
+      file?.type !== 'text/plain' || (file?.type === 'text/plain' && fileExt?.length > 1 && fileExt?.at(-1) === 'txt')
+    );
   }
 }

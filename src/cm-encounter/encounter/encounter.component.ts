@@ -385,19 +385,6 @@ export class EncounterComponent
     }
 
     this.getSecureComments();
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'attachments',
-        text: 'Attachments',
-        icon: 'si-paperclip',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
   ngOnChanges(changes: SimpleChanges) {
     if (changes && !this.submittedInvalid) {
@@ -418,9 +405,23 @@ export class EncounterComponent
         }
         this.theForm.markAsDirty();
       }
-      // Update Attachments menu text after form is loaded
-      this.symplMenuItems[0].text = 'Attachments (' + this.CountFiles() + ')';
     });
+  }
+
+  /** Update Tools Menu after data has chance to load */
+  public updateToolsMenu(): void {
+    this.symplMenuItems = [
+      {
+        key: 'attachments',
+        text: 'Attachments (' + this.CountFiles() + ')',
+        icon: 'si-paperclip',
+      },
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
   }
 
   /** symplr Tools Menu Selection */
@@ -437,7 +438,13 @@ export class EncounterComponent
 
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
     this.subSink.sink = this.riskEventService.getSecureComment('ENCOUNTER.ENCOUNTERCOMMENTS').subscribe(
       (response) => {
@@ -491,19 +498,8 @@ export class EncounterComponent
           if (checkEncounterOID) {
             this.getEncounterTypeType(checkEncounterOID);
           }
-          // Define symplr Tools Menu
-          this.symplMenuItems = [
-            {
-              key: 'attachments',
-              text: 'Attachments (' + this.CountFiles() + ')',
-              icon: 'si-paperclip',
-            },
-            {
-              key: 'help',
-              text: 'Help',
-              icon: 'si-help-circle',
-            },
-          ];
+          // Update Tools Menu after data has chance to load
+          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -563,6 +559,8 @@ export class EncounterComponent
         setTimeout(() => {
           if (this.encounter) {
             this.assignFields(fromStorage);
+            // Update Tools Menu after data has chance to load
+            this.updateToolsMenu();
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
       }
