@@ -228,7 +228,7 @@ xdescribe('RiskEventComponent', () => {
       },
       { validator: component.validateTab() }
     );
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null);
     component.child.theForm = component.riskEventForm;
   });
 
@@ -447,7 +447,7 @@ xdescribe('RiskEventComponent', () => {
     });
   });
 
-  describe(`checkDeletePermission`, () => {
+  describe(`hasDeletePermission`, () => {
     it(`should check Delete Permission`, () => {
       // Arrange
       component.riskEvent = testData.riskEvent;
