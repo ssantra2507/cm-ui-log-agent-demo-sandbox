@@ -144,7 +144,6 @@ export class FieldsTabComponent
   scroll(event) {
     //to hide response or member of drop down on table scroll
     if (event?.target?.className === 'p-datatable-wrapper') {
-      console.log(event);
       of({})
         .pipe(debounceTime(200))
         .subscribe(() => {
@@ -394,9 +393,7 @@ export class FieldsTabComponent
       this.isItContainerField(selectedRowData)
     ) {
       const message =
-        warningMessages.warningStart +
-        selectedRowData?.get('Criteria')?.value +
-        warningMessages.responseDeleteWarning;
+        warningMessages.warningStart + selectedRowData?.get('Criteria')?.value + warningMessages.responseDeleteWarning;
       const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
 
       modalOptions.ignoreBackdropClick = true;
@@ -405,10 +402,10 @@ export class FieldsTabComponent
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
           if (this.isRDE && this.isDBField(selectedRowData)) {
-          this.removeEntryFromForm(selectedRowData);
-        }
-        this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-        this.fieldsTab?.removeAt(rowIndex);
+            this.removeEntryFromForm(selectedRowData);
+          }
+          this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+          this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
             const removeMemberOFIndex = this.memberoFList?.findIndex(
               (row) => row === selectedRowData?.get('Criteria')?.value
@@ -444,12 +441,12 @@ export class FieldsTabComponent
       }
     }
   }
- /**
-  * @param selectedRow selected row data
-  * @returns  true if its database field
-  */
+  /**
+   * @param selectedRow selected row data
+   * @returns  true if its database field
+   */
   private isDBField(selectedRow) {
-    return !this.RDEresponse?.some(data => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
+    return !this.RDEresponse?.some((data) => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
   }
   private isRDEForm() {
     return (
