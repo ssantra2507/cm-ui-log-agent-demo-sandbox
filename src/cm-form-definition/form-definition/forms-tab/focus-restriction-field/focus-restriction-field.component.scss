@@ -89,6 +89,15 @@
   float: right;
 }
 
+.customWidthIpad {
+  .customTooltip {
+    left: 4.25rem !important;
+  }
+  .tooltip-inner {
+    width: 28.125rem;
+    max-width: 28.125rem;
+  }
+}
 .field-restrction-toolTip {
   border-radius: 0.125rem;
   top: 1.05rem !important;
