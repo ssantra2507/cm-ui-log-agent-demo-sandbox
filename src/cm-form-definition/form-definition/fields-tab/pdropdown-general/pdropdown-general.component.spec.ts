@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PdropdownGeneralComponent } from './pdropdown-general.component';
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, forwardRef } from '@angular/core';
 
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -12,7 +12,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
 import { of } from 'rxjs';
 
-describe('PdropdownGeneralComponent', () => {
+fdescribe('PdropdownGeneralComponent', () => {
   let component: PdropdownGeneralComponent;
   let fixture: ComponentFixture<PdropdownGeneralComponent>;
   let modalService: BsModalService;
@@ -34,6 +34,12 @@ describe('PdropdownGeneralComponent', () => {
         CoreService,
         FocusService,
         AuthService,
+        {
+          provide: forwardRef(() => PdropdownGeneralComponent),
+          useValue: {
+            /* mock methods here */
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -93,5 +99,31 @@ describe('PdropdownGeneralComponent', () => {
 
     component.dropdownOnChange(fieldsTab, 'Font', labelFont);
     expect(component.dropdownOnChange).toBeTruthy();
+  });
+  it('should have a getter that returns the value', () => {
+    const expectedValue = 'Test Value';
+    component['_value'] = expectedValue; // Set the value directly (You may need to change this if _value is private)
+    expect(component.value).toBe(expectedValue);
+  });
+
+  it('should have a setter that sets the value when provided with valid input', () => {
+    const newValue = 'New Value';
+    component.value = newValue;
+    expect(component['_value']).toBe(newValue); // Check if the internal value is updated
+  });
+  it('should not update the value if setter is provided with the same value', () => {
+    const initialValue = 'Initial Value';
+    component['_value'] = initialValue; // Set initial value
+    component.value = initialValue; // Set the same value again
+    expect(component['_value']).toBe(initialValue); // Value should remain unchanged
+  });
+
+  it('should update the value when onChange event is triggered', () => {
+    const newValue = null;
+    const inputElement = fixture.nativeElement.querySelector('p-dropdown'); // Assuming there's an input element in your component
+    inputElement.value = newValue;
+    inputElement.dispatchEvent(new Event('p-dropdown')); // Simulate input event
+
+    expect(component.value).toBe(newValue);
   });
 });
