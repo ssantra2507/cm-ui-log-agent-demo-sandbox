@@ -127,6 +127,8 @@ export class RiskEventComponent
   afterViewInitPassed: boolean = false;
   /** Flag to check if the Copyto QM button is clicked */
   public btnCopytoQMClicked: boolean = false;
+  /** Flag to check if the Copyto QM button should be disabled via Risk Service */
+  public disableCopytoQM: boolean = false;
   /** Flag to Indicated if traversing from Risk Management */
   public traverseFromRisk: boolean = false;
   /** Quality Management Event Data */
@@ -245,15 +247,6 @@ export class RiskEventComponent
 
     this.getSecureComments();
 
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
-
     /* when trying to create QM event from Risk by using CopytoQM button,
      subscribe to the notification from QM Form to disable Copyto QM button on Risk after successful creation of QM Event */
 
@@ -263,7 +256,9 @@ export class RiskEventComponent
         filter((val) => val)
       )
       .subscribe(() => {
-        document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+        //document.querySelector<HTMLElement>('#btnCopytoQM')?.setAttribute('disabled', 'disabled');
+        this.disableCopytoQM = true;
+        this.updateToolsMenu();
       });
   }
 
@@ -297,9 +292,55 @@ export class RiskEventComponent
   /** symplr Tools Menu Selection */
   onToolsMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
+      case 'delete':
+        this.deleteEntry();
+        return;
+      case 'copyToQM':
+        this.copytoQM();
+        return;
+      case 'attachments':
+        this.AttachFiles();
+        return;
       case 'help':
         this.loadHelpDocument();
         return;
+    }
+  }
+
+  /** Update Tools Menu after data has chance to load */
+  public updateToolsMenu(): void {
+    this.symplMenuItems = [
+      {
+        key: 'delete',
+        text: 'Delete',
+        icon: 'si-trash-2',
+      },
+      {
+        key: 'copyToQM',
+        text: 'Copy to QM',
+        icon: 'si-copy',
+        disabled: this.disableCopytoQM,
+      },
+      {
+        key: 'attachments',
+        text: 'Attachments (' + this.CountFiles() + ')',
+        icon: 'si-paperclip',
+      },
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+    // Remove DELETE if no permissions
+    const deleteIndex = this.symplMenuItems.findIndex((item) => item.key === 'delete');
+    if (!this.hasDeletePermission()) {
+      this.symplMenuItems.splice(deleteIndex, 1);
+    }
+    // Remove COPY TO QM if no permissions
+    const copyIndex = this.symplMenuItems.findIndex((item) => item.key === 'copy');
+    if (!this.hasCopytoQMPermission()) {
+      this.symplMenuItems.splice(copyIndex, 1);
     }
   }
 
@@ -342,6 +383,8 @@ export class RiskEventComponent
           this.extScreenData = response.ExtScreenData;
           this.riskEvent.ExtScreen = response.ExtScreenData;
           this.assignFields(false);
+          // Update Tools Menu after data has chance to load
+          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -897,27 +940,39 @@ export class RiskEventComponent
   /** checks to see if the user has permission to delete
    * @returns boolean true if user has permission to delete this risk event entry
    */
-  public checkDeletePermission(): boolean {
+  public hasDeletePermission(): boolean {
     const permission = this.isNonPatient() ? MidasFunctions.NPDEL : MidasFunctions.DELRSK;
     return (
       this.riskEvent &&
       this.riskEvent.OID > 0 &&
       !this.isInquiryMode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
     );
   }
 
   /** checks to see if the user has permission to copy the Risk Event to Quality Management
    * @returns boolean true if user has permission to copy this risk event entry to Quality Management
    */
-  public checkCopytoQMPermission(): boolean {
+  public hasCopytoQMPermission(): boolean {
     return (
       this.riskEvent &&
       !this.isInquiryMode &&
       !this.isNonPatient() &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.REXQM, true, false) &&
-      (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RETG, true, false) ||
-        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, false))
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.REXQM,
+        true,
+        false,
+        true,
+        false
+      ) &&
+      (this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.RETG,
+        true,
+        false,
+        true,
+        false
+      ) ||
+        this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.RITG, true, false, true, false))
     );
   }
   /** checks to see if the NonPatient is null */
@@ -973,7 +1028,13 @@ export class RiskEventComponent
 
   /** Get the various flags that indicate whether comments are secured */
   public getSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
     this.riskEventService.getSecureComment('RISKMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
@@ -997,7 +1058,13 @@ export class RiskEventComponent
 
   /*** The various flags that indicate whether comments are secured */
   public getQMSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
     this.riskEventService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
@@ -1085,6 +1152,8 @@ export class RiskEventComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
+          // Update Tools Menu after data has chance to load
+          this.updateToolsMenu();
         }, 10); // JT 20200313 allow isLoading to propagate down.
       }
     } else {

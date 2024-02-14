@@ -1,6 +1,6 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
-
+@import 'src/cm-app/commonmixins.scss';
 .layout-container-div {
   min-height: 100vh;
   flex-direction: column;
@@ -80,4 +80,7 @@
 
 .bg-color-dcdcdc {
   background-color: #dcdcdc !important;
+}
+.Focus-Rde-Heading {
+  @include typography-content('bodylg', --alloy-alias-color-text-subtle);
 }

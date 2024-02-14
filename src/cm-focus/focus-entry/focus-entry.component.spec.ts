@@ -144,7 +144,7 @@ xdescribe('FocusEntryComponent', () => {
   let saveWarnRef: BsModalRef;
   let toastService: ToastrService;
 
-  beforeEach(async() => {
+  beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [FocusEntryComponent],
       imports: [
@@ -227,7 +227,7 @@ xdescribe('FocusEntryComponent', () => {
       completed: new UntypedFormControl(),
       Files: fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null);
     component.child.loaded = new EventEmitter<boolean>(true);
     component.theData = {};
     component.patient = testData.patient;
@@ -241,7 +241,7 @@ xdescribe('FocusEntryComponent', () => {
   afterEach(() => {
     fixture.destroy();
     TestBed.resetTestingModule();
-});
+  });
 
   xit('should create', () => {
     expect(component).toBeTruthy();
@@ -597,7 +597,7 @@ xdescribe('FocusEntryComponent', () => {
       // Arrange//
       component.theData = theData;
       component.functionCode = 'FPRE';
-      const focusPermSpy = spyOn(component, 'checkFocusDeletePermission').and.callThrough();
+      const focusPermSpy = spyOn(component, 'hasFocusDeletePermission').and.callThrough();
       // Act//
       fixture.detectChanges();
       const deletebutton = fixture.debugElement.nativeElement.querySelector('#Delete');
@@ -609,7 +609,7 @@ xdescribe('FocusEntryComponent', () => {
       // Arrange//
       component.theData = theData;
       component.functionCode = 'FEE';
-      const focusPermSpy = spyOn(component, 'checkFocusDeletePermission').and.callThrough();
+      const focusPermSpy = spyOn(component, 'hasFocusDeletePermission').and.callThrough();
       // Act//
       fixture.detectChanges();
       const deletebutton = fixture.debugElement.nativeElement.querySelector('#Delete');

@@ -1,16 +1,16 @@
 // Import Color Variables
 @import './src/cm-app/variables.scss';
-
+@import 'src/cm-app/commonmixins.scss';
 .appInfo {
   color: rgb(163, 160, 160);
-  padding: 5px;
+  padding: 0.125rem;
 }
 
 .rde-bottom-bar {
   display: flex;
   white-space: nowrap;
-  box-shadow: 0 -6px 20px 0 rgba(245, 245, 247, 1);
-  border-top: solid 1px lighten($light-grey-border, 50%);
+
+  @include border(--alloy-alias-color-border-subtle, '');
   height: 38px;
   width: 100%;
   position: absolute;
@@ -32,4 +32,7 @@
 
 .align-form-entry {
   margin-top: -4px;
+}
+.float-start {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
 }

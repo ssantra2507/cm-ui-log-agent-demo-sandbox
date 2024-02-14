@@ -326,14 +326,6 @@ export class DischargeComponent
           }
         });
     }
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
 
   /** Destroy current instance */

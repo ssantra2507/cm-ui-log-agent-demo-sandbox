@@ -9,51 +9,6 @@
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section">
               <cm-field-rules-icon></cm-field-rules-icon>
-              <!-- <button class="btn btn-primary m-1 btn-rounded-submenu" [hidden]="functionCode=='RI'">Copy to QM</button> -->
-              <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Print"><i class="fa fa-print"></i></button> -->
-              <button
-                class="btn btn-primary btn-circle btn-circle-xs m-1"
-                (click)="loadLastValues()"
-                tooltip="Load Last Values"
-                type="button"
-                [disabled]="!lastEntryEpisodeOID || isInquiryMode"
-                *ngIf="displayLoadLastValues"
-              >
-                <i class="fa fa-sync"></i>
-              </button>
-              <button
-                class="btn btn-primary btn-circle btn-circle-xs m-1"
-                (click)="OpenQualifyingCriteria()"
-                tooltip="Qualifying Criteria"
-                type="button"
-                *ngIf="this.qualifyingCriteria?.length > 0"
-              >
-                <i class="far fa-map"></i>
-              </button>
-              <span class="anchor">
-                <button
-                  class="btn btn-primary btn-circle btn-circle-xs m-1"
-                  (click)="AttachFiles()"
-                  tooltip="Attachments"
-                  type="button"
-                >
-                  <i class="fa fa-paperclip"></i>
-                </button>
-                <span class="counter" [hidden]="CountFiles() === 0">
-                  {{ CountFiles() >= 10 ? '9+' : CountFiles() }}
-                </span>
-              </span>
-              <button
-                id="Delete"
-                class="btn btn-primary btn-circle btn-circle-xs m-1"
-                tooltip="Delete"
-                *ngIf="checkFocusDeletePermission()"
-                (click)="deleteFocusEntry()"
-                [hidden]="isInquiryMode"
-              >
-                <i class="fa fa-trash"></i>
-              </button>
-              <!-- <button class="btn btn-primary btn-circle btn-circle-xs m-1" [hidden]="functionCode=='RI'" tooltip="Generate Document"><i class="far fa-file-word"></i></button> -->
               <sympl-tools-menu
                 [items]="symplMenuItems"
                 class="float-end"
@@ -140,22 +95,18 @@
         <div class="button-section float-end lower-btn-section">
           <section class="completed-section">
             <div class="custom-control custom-switch completed-margin">
-              <input
-                type="checkbox"
-                class="custom-control-input"
-                formControlName="completed"
-                [attr.disabled]="isInquiryMode ? true : null"
-                id="CompleteSwitch"
-                color="accent"
-              />
-              <label
-                class="custom-control-label"
-                [for]="isInquiryMode ? '' : 'CompleteSwitch'"
-                [ngClass]="this.getCompletedStatus() ? 'completed-true' : 'completed-false'"
-                >Completed</label
-              >
+              <sympl-toggle
+                [disabled]="isInquiryMode ? true : false"
+                label=""
+                name=""
+                read-only="false"
+                value="this.getCompletedStatus()"
+                text-on="Completed"
+                text-off="Completed"
+              ></sympl-toggle>
             </div>
           </section>
+
           <sympl-primary-button
             type="button"
             text="Save"
