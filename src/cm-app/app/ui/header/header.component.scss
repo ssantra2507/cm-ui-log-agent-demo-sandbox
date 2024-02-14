@@ -261,6 +261,9 @@ a.app-title:hover {
   font-size: 14px;
 }
 
+::ng-deep .no-drop-down > .p-menuitem-link > .p-icon-wrapper {
+  display: none;
+}
 /** Mega Menu Styling */
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
@@ -292,6 +295,10 @@ a.app-title:hover {
 
 :host ::ng-deep .p-megamenu .p-menuitem-active {
   border-bottom: 2px solid $activeLink !important;
+}
+
+:host ::ng-deep .p-megamenu .p-menuitem-active > .p-menuitem-link .p-icon-wrapper {
+  color: $activeLink !important;
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem {
