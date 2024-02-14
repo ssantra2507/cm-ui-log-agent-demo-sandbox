@@ -31,7 +31,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { delay, of } from 'rxjs';
+import { debounceTime, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
@@ -137,6 +137,26 @@ export class FieldsTabComponent
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
     this.resetCustomize();
+
+    window.addEventListener('scroll', this.scroll.bind(this), true);
+  }
+
+  scroll(event) {
+    //to hide response or member of drop down on table scroll
+    if (event?.target?.className === 'p-datatable-wrapper') {
+      of({})
+        .pipe(debounceTime(200))
+        .subscribe(() => {
+          if (!this.memberDrop?.el?.nativeElement?.hidden) {
+            this.memberDrop?.hide();
+            this.cdRef.detectChanges();
+          }
+          if (!this.responseTypeDrop?.el?.nativeElement?.hidden) {
+            this.responseTypeDrop?.hide();
+            this.cdRef.detectChanges();
+          }
+        });
+    }
   }
 
   ngAfterViewInit() {
@@ -373,9 +393,7 @@ export class FieldsTabComponent
       this.isItContainerField(selectedRowData)
     ) {
       const message =
-        warningMessages.warningStart +
-        selectedRowData?.get('Criteria')?.value +
-        warningMessages.responseDeleteWarning;
+        warningMessages.warningStart + selectedRowData?.get('Criteria')?.value + warningMessages.responseDeleteWarning;
       const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
 
       modalOptions.ignoreBackdropClick = true;
@@ -384,10 +402,10 @@ export class FieldsTabComponent
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
           if (this.isRDE && this.isDBField(selectedRowData)) {
-          this.removeEntryFromForm(selectedRowData);
-        }
-        this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
-        this.fieldsTab?.removeAt(rowIndex);
+            this.removeEntryFromForm(selectedRowData);
+          }
+          this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
+          this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
             const removeMemberOFIndex = this.memberoFList?.findIndex(
               (row) => row === selectedRowData?.get('Criteria')?.value
@@ -423,12 +441,12 @@ export class FieldsTabComponent
       }
     }
   }
- /**
-  * @param selectedRow selected row data
-  * @returns  true if its database field
-  */
+  /**
+   * @param selectedRow selected row data
+   * @returns  true if its database field
+   */
   private isDBField(selectedRow) {
-    return !this.RDEresponse?.some(data => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
+    return !this.RDEresponse?.some((data) => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
   }
   private isRDEForm() {
     return (
