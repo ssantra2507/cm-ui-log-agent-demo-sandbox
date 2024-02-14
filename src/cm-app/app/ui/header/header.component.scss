@@ -304,9 +304,18 @@ a.app-title:hover {
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-menuitem-text {
   color: #ffffff;
+  padding-right: 5px;
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-menuitem-text {
+  color: $activeLink !important;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-icon-wrapper {
+  color: #ffffff;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-icon-wrapper {
   color: $activeLink !important;
 }
 

@@ -7,7 +7,7 @@ import { PatLUParams, PatLUResults } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-
+import { trackByFn } from 'src/cm-core/classes/utilities';
 /** Feature component for patient selection screen */
 @Component({
   selector: 'lib-cm-focus-unauth-select-patient',
@@ -39,7 +39,7 @@ export class FocusUnauthSelectPatientComponent extends CleanUpComponent implemen
   results: PatLUResults = {};
   /**  Patient Column Headers */
   PatientColumnHeaders: string[] = ['Patient Name', 'Birth Date', 'SSN', 'Universal ID'];
-
+  public trackByFn = trackByFn;
   /** validation error */
   public validationError = Utilities.validationError;
   /** has error */

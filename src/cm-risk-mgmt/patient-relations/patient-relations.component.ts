@@ -214,15 +214,6 @@ export class PatientRelationsComponent
     }
 
     this.getSecureComments();
-
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -243,9 +234,40 @@ export class PatientRelationsComponent
   /** symplr Tools Menu Selection */
   onToolsMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
+      case 'delete':
+        this.deleteEntry();
+        return;
+      case 'attachments':
+        this.AttachFiles();
+        return;
       case 'help':
         this.loadHelpDocument();
         return;
+    }
+  }
+
+  /** Update Tools Menu after data has chance to load */
+  public updateToolsMenu(): void {
+    this.symplMenuItems = [
+      {
+        key: 'delete',
+        text: 'Delete',
+        icon: 'si-trash-2',
+      },
+      {
+        key: 'attachments',
+        text: 'Attachments (' + this.CountFiles() + ')',
+        icon: 'si-paperclip',
+      },
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+    // Remove DELETE if no permissions
+    if (!this.hasDeletePermission()) {
+      this.symplMenuItems.splice(0, 1);
     }
   }
 
@@ -278,7 +300,13 @@ export class PatientRelationsComponent
 
   /** gets secure comments. */
   getSecureComments() {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
     this.subSink.sink = this.riskEventService.getSecureComment('PATIENTRELATIONS.ABSTRACT').subscribe(
       (response) => {
@@ -317,6 +345,8 @@ export class PatientRelationsComponent
           this.patientRelationsEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
           this.assignFields();
+          // Update Tools Menu after data has chance to load
+          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -1266,6 +1296,8 @@ export class PatientRelationsComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
+          // Update Tools Menu after data has chance to load
+          this.updateToolsMenu();
         }, 10); // JT 20200313 allow isLoading to propagate down.
       }
     } else {
@@ -1406,7 +1438,7 @@ export class PatientRelationsComponent
   }
 
   /** checks to see if the user has permission to delete a non-patient relation */
-  checkDeletePermission() {
+  hasDeletePermission() {
     // TODO: Refactor to use CareManagementFunctions object for delete function code when complete
     const nonPTName = this.patientRelationsEvent
       ? this.patientRelationsEvent.NonPTName || this.patientService.getNonPatientName()
@@ -1417,7 +1449,7 @@ export class PatientRelationsComponent
       nonPTName &&
       nonPTName.length > 0 &&
       !this.isInquiryMode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('NPDEL', true, false)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('NPDEL', true, false, true, false)
     );
   }
 

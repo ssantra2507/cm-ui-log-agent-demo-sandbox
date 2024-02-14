@@ -260,7 +260,7 @@ export class QualityManagementComponent
     }
 
     this.setSecureComments();
-    this.deleteEntryBtn();
+
     this.lockIdSubscription = this.openItemsService.lockIdEvent.subscribe((lockIdArray: number[]) => {
       for (const lockId of lockIdArray) {
         this.cleanupPage(lockId);
@@ -271,14 +271,6 @@ export class QualityManagementComponent
         this.cancelForm(this.qualityManagementForm, this.qmEvent, this.accessLog, event.closeDirtyForm);
       }
     });
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -306,10 +298,39 @@ export class QualityManagementComponent
   /** symplr Tools Menu Selection */
   onToolsMenuClick(menuItemKey: string): void {
     switch (menuItemKey) {
+      case 'delete':
+        this.deleteEntry();
+        return;
       case 'help':
         this.loadHelpDocument();
         return;
     }
+  }
+
+  /** Update Tools Menu after data has chance to load */
+  public updateToolsMenu(): void {
+    const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
+    this.subSink.sink = this.qmEventService.episodeHasReviews(episodeOID).subscribe((response) => {
+      this.isQMReviewExists = !response ? false : true;
+      // Add DELETE once we know if it should be disabled or not
+      this.symplMenuItems = [
+        {
+          key: 'delete',
+          text: 'Delete',
+          icon: 'si-trash-2',
+          disabled: this.isQMReviewExists,
+        },
+        {
+          key: 'help',
+          text: 'Help',
+          icon: 'si-help-circle',
+        },
+      ];
+      // Remove DELETE if no permissions
+      if (!this.hasDeletePermission()) {
+        this.symplMenuItems.splice(0, 1);
+      }
+    });
   }
 
   /** get URL Query and QMNo site parameter values */
@@ -426,6 +447,8 @@ export class QualityManagementComponent
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
         this.assignFields(fromStorage);
+        // Update Tools Menu after data has chance to load
+        this.updateToolsMenu();
       } else {
         this.encounterOID = parameters.EncounterOID;
         this.patientOID = parameters.PatientOID;
@@ -479,6 +502,8 @@ export class QualityManagementComponent
           this.qmEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
+          // Update Tools Menu after data has chance to load
+          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -486,7 +511,13 @@ export class QualityManagementComponent
 
   /** The various flags that indicate whether comments are secured */
   public setSecureComments(): void {
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity('ESCM', true, false);
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
     this.subSink.sink = this.riskEventService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe((response) => {
       this.secureAbstract = response.Secured;
     });
@@ -1342,13 +1373,6 @@ export class QualityManagementComponent
     }
   }
 
-  /** deletes the qm event entry */
-  public deleteEntryBtn(): void {
-    const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
-    this.subSink.sink = this.qmEventService.episodeHasReviews(episodeOID).subscribe((response) => {
-      this.isQMReviewExists = !response ? false : true;
-    });
-  }
   /** Notify the Risk Event Component and disable the copyto QM button */
   public disableCopyQMBtn(): void {
     this.riskEventService.notifyQM(true);
@@ -1357,13 +1381,13 @@ export class QualityManagementComponent
   /** checks to see if the user has permission to delete
    * @returns boolean true if user has permission to delete this qm event entry
    */
-  public checkDeletePermission(): boolean {
+  public hasDeletePermission(): boolean {
     const permission = MidasFunctions.DELQM;
     return (
       this.qmEvent &&
       this.qmEvent.OID > 0 &&
       !this.isInquiryMode &&
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false)
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(permission, true, false, true, false)
     );
   }
 

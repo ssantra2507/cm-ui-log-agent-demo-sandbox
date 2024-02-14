@@ -116,6 +116,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',
       true,
+      false,
+      true,
       false
     );
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
