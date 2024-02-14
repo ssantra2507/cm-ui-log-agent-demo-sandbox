@@ -645,6 +645,8 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
+    this.formDefinitionService.triggercustomization();
+
     if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
@@ -664,6 +666,7 @@ export class FieldsTabComponent
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
       this.editRow = this?.selectedIndex;
     }
+
     if (!isNewrow) {
       this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
         let btuttonName = 'btnEditSave';

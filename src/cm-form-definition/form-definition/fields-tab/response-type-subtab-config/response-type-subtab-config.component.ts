@@ -6,6 +6,7 @@ import {
   OnChanges,
   SimpleChanges,
   ChangeDetectionStrategy,
+  ViewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -13,6 +14,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
 
 @Component({
   selector: 'cm-app-response-type-subtab-config',
@@ -27,6 +29,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   @Input() index;
   @Input() selectedResponse;
 
+  @ViewChild('subtabset') // id of the tab in your html template
+  private _headingTab: TabsetComponent;
   private functionCode;
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
@@ -34,6 +38,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   tabSetConfig = [];
   responseType;
   responseTypeTabs;
+  public activeIndex;
 
   constructor(
     private formDefinitionService: FormDefinitionService,
@@ -51,6 +56,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
+    this.formDefinitionService.customization$.subscribe(() => {
+      this.tabSelect();
+    });
   }
 
   private checkMandatoryField() {
@@ -100,5 +108,25 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
 
   checkSubTabshow(tabName) {
     return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
+  }
+  tabSelect() {
+    let errortabs = this.fieldTabService.validateTab(this.tabSetConfig, this.defGridRowData);
+
+    if (errortabs?.length > 0) {
+      let i = 0;
+      document?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
+      errortabs?.forEach((tab) => {
+        if (document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.contains(`midastab-invalid`)) {
+          document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.remove(`midastab-invalid`);
+        }
+
+        document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.add(`midastab-invalid`);
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        if (i === 0) {
+          this._headingTab.tabs[tab?.id].active = true;
+          i++;
+        }
+      });
+    }
   }
 }

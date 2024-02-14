@@ -307,6 +307,7 @@ export class FormDefinitionComponent
       this.AccessLogSaved = true;
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
+      this.formDefinitionService.triggercustomization();
     }
   }
   onFormNameChange() {
