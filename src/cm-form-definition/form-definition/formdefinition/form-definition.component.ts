@@ -803,8 +803,9 @@ export class FormDefinitionComponent
       theData: this.theData,
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
-      newFormStatus: this.openItemsService?.newPageStatus,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
     };
   }
 
