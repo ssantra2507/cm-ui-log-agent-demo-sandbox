@@ -802,21 +802,21 @@ export class AuthService {
     /**
      * 
      * 
-     * @param token 
+     * @param Integration_Key 
      * @param userId 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public validateIntegrationToken(token?: string, userId?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
-    public validateIntegrationToken(token?: string, userId?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
-    public validateIntegrationToken(token?: string, userId?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
-    public validateIntegrationToken(token?: string, userId?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public validateIntegrationToken(Integration_Key?: string, userId?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
+    public validateIntegrationToken(Integration_Key?: string, userId?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
+    public validateIntegrationToken(Integration_Key?: string, userId?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
+    public validateIntegrationToken(Integration_Key?: string, userId?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
 
         let headers = this.defaultHeaders;
-        if (token !== undefined && token !== null) {
-            headers = headers.set('token', String(token));
+        if (Integration_Key !== undefined && Integration_Key !== null) {
+            headers = headers.set('Integration_Key', String(Integration_Key));
         }
         if (userId !== undefined && userId !== null) {
             headers = headers.set('userId', String(userId));
@@ -855,19 +855,19 @@ export class AuthService {
     /**
      * 
      * 
-     * @param token 
+     * @param Integration_Key 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
-    public validateWinAuthToken(token?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
-    public validateWinAuthToken(token?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
-    public validateWinAuthToken(token?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
-    public validateWinAuthToken(token?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+    public validateWinAuthToken(Integration_Key?: string, observe?: 'body', reportProgress?: boolean): Observable<AuthResult>;
+    public validateWinAuthToken(Integration_Key?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<AuthResult>>;
+    public validateWinAuthToken(Integration_Key?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<AuthResult>>;
+    public validateWinAuthToken(Integration_Key?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
 
 
         let headers = this.defaultHeaders;
-        if (token !== undefined && token !== null) {
-            headers = headers.set('token', String(token));
+        if (Integration_Key !== undefined && Integration_Key !== null) {
+            headers = headers.set('Integration_Key', String(Integration_Key));
         }
 
         // authentication (Bearer) required
