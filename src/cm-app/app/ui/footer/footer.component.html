@@ -13,10 +13,7 @@
         class="unsaved-changes"
         tooltip="Contains unsaved changes."
       >
-        <i
-          [class]="openitem.selected ? 'unsaved-icon-light fa fa-save' : 'unsaved-icon-dark fa fa-save'"
-          aria-hidden="true"
-        ></i>
+        <sympl-icon name="si-save" size="sm" [color]="openitem.selected ? 'light' : 'default'"></sympl-icon>
       </div>
       <div class="fs-sm pill-row" (click)="pillClick(openitem.id)">
         {{ openitem?.name }}
