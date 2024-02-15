@@ -552,7 +552,6 @@ export class FieldsTabComponent
         if (!initialLoad) {
           this.isEdited(rowData);
         }
-
         rowData?.get('Active')?.setValue(checkBoxValue);
         if (childStatus) {
           rowData?.get('Active')?.enable();
