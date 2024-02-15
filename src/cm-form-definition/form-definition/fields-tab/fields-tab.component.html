@@ -315,7 +315,7 @@
                   <p-cellEditor *ngIf="!definitionGridData?.get('MemberOfDisabled')?.value; else staticTemplate">
                     <ng-template pTemplate="input">
                       <p-dropdown
-                        class="form-control p-0"
+                        class="ResponseValidation form-control p-0"
                         [options]="memberOfListOptions"
                         (click)="filterMemberOfDataList(definitionGridData)"
                         appendTo="body"
