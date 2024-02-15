@@ -715,7 +715,7 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
-      newFormStatus: this.openItemsService?.newPageStatus,
+      newFormStatus:this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus
     };
   }
 

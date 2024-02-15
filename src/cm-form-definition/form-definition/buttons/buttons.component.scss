@@ -4,24 +4,22 @@
 
 .pad {
   padding-right: 4%;
-  position: fixed;
+  position: relative;
   padding-top: 1.5rem;
-  background: var(--alloy-alias-color-background-default);
 }
 
 @media only screen and (min-device-width: 950px) and (max-device-width: 1220px) {
   .pad {
     padding-right: 5% !important;
-    bottom: 3.75rem;
-    position: fixed;
-    background: var(--alloy-alias-color-background-default);
+    bottom: 5.75rem;
+    position: absolute;
   }
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 820px) {
   .pad {
     padding-right: 5% !important;
-    bottom: 3.75rem;
+    bottom: 5.75rem;
     position: absolute;
   }
 }
