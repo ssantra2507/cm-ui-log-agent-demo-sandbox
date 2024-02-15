@@ -1,0 +1,24 @@
+<div>
+  <div class="row col-sm-12 col-lg-12 mt-3">
+    <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+      <label> Dictionary: </label>
+      <cm-app-lookup-new-view></cm-app-lookup-new-view>
+    </div>
+    <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+      <sympl-radio-group
+        label="Terms:"
+        [options]="radioOptions"
+        required="false"
+        inline="true"
+        value=""
+        (symplvalue)="radioCallback($event)"
+      ></sympl-radio-group>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+    <label> Display Order: </label>
+    <select class="form-icon-field form-select form-control" id="ddlSelector">
+      <option *ngFor="let selector of displayOrderCollection" [value]="selector">{{ selector }}</option>
+    </select>
+  </div>
+</div>

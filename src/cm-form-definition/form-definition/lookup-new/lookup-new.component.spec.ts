@@ -1,0 +1,138 @@
+import { ComponentFixture, TestBed, fakeAsync } from '@angular/core/testing';
+
+import { LookUpNewViewComponent } from './lookup-new.component';
+import { HttpClient, HttpClientModule, HttpHandler } from '@angular/common/http';
+import { DictionaryService } from 'src/cm-services/public-api';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { ReactiveFormsModule } from '@angular/forms';
+import { EMPTY, of } from 'rxjs';
+
+class DictionaryServiceStub {
+  getfocusOutObs() {
+    return EMPTY.pipe();
+  }
+  getDictionary() {
+    return EMPTY.pipe();
+  }
+}
+
+xdescribe('LookUpNewViewComponent', () => {
+  let component: LookUpNewViewComponent;
+  let fixture: ComponentFixture<LookUpNewViewComponent>;
+  let dictService: DictionaryService;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [LookUpNewViewComponent],
+      imports: [ReactiveFormsModule, HttpClientTestingModule],
+      providers: [
+        DictionaryService,
+        {
+          provide: DictionaryService,
+          useClass: DictionaryServiceStub,
+        },
+      ],
+    }).compileComponents();
+    dictService = TestBed.inject(DictionaryService);
+    fixture = TestBed.createComponent(LookUpNewViewComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  xit('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  xit('should create ngOnint', () => {
+    expect(component.ngOnInit()).toBeUndefined();
+  });
+
+  xit('calling ngOnInit formModal', () => {
+    component['focusModal'].setValue({
+      focusRestricationField: '',
+    });
+    expect(component['focusModal'].valid).toBe(true);
+  });
+  xit('checking FormModal Values', () => {
+    const formValues = {
+      focusRestricationField: 'value one',
+    };
+    component['focusModal'].setValue({
+      focusRestricationField: 'value one',
+    });
+    component.ngOnInit();
+
+    fixture.detectChanges();
+    expect(component['focusModal'].get('focusRestricationField').value).toBe(null);
+  });
+
+  xit('should call getfocusOutObs ', () => {
+    let response: boolean = false;
+    const dictService = fixture.debugElement.injector.get(DictionaryService);
+    spyOn(dictService, 'getfocusOutObs').and.returnValue(of(response));
+
+    component.ngOnInit();
+
+    fixture.detectChanges();
+
+    expect(component['listDisable']).toEqual(response);
+  });
+
+  xit('should call focusInput false cond', fakeAsync(() => {
+    component.focusInput();
+    component['focusModal'].controls['focusRestricationField'].setValue('');
+    fixture.detectChanges();
+    expect(component['listDisable']).toBe(false);
+  }));
+
+  xit('should call focusInput true cond', fakeAsync(() => {
+    const data = {
+      Results: {
+        Dict: [
+          {
+            Code: '1',
+            Description: 'Some description',
+          },
+        ],
+      },
+      ColumnHeaders: ['Some Header'],
+      ColumnWidths: [1],
+      Title: 'title one',
+    };
+
+    const dictService: DictionaryService = fixture.debugElement.injector.get(DictionaryService);
+    const dictResultSpy = spyOn(dictService, 'getDictionary').and.returnValue(of(data));
+
+    component.focusInput();
+    fixture.detectChanges();
+    component['focusModal'].setValue({
+      focusRestricationField: 'value one',
+    });
+  }));
+
+  xit('should call focusOut ', () => {
+    component.focusOut();
+    fixture.detectChanges();
+    expect(component['listDisable']).toBeFalse();
+  });
+
+  xit('should call onClickFocusRestriction', () => {
+    component.onClickFocusRestriction();
+    spyOn(component.ClickFocusRestrictionText, 'emit');
+    fixture.detectChanges();
+  });
+
+  xit('should call selectRow', () => {
+    const data = {
+      DisplayValue: 'value one',
+      OID: 12,
+    };
+    component.selectRow(data);
+    fixture.detectChanges();
+    expect(component['listDisable ']).toBeUndefined();
+    component['focusRestrictionValue'] = data.DisplayValue;
+    component['focusModal'].setValue({
+      focusRestricationField: data.DisplayValue,
+    });
+  });
+});

@@ -38,6 +38,8 @@ import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focu
 import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
 import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab.component';
+import { ResponseSelectMultipleComponent } from './form-definition/fields-tab/response-select-multiple/response-select-multiple.component';
+import { LookUpNewViewComponent } from './form-definition/lookup-new/lookup-new.component';
 
 @NgModule({
   declarations: [
@@ -63,6 +65,8 @@ import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab
     QualifyingCreteriaModalComponent,
     ResponseTypeSubtabConfigComponent,
     LineTabComponent,
+    ResponseSelectMultipleComponent,
+    LookUpNewViewComponent,
   ],
   imports: [
     CommonModule,

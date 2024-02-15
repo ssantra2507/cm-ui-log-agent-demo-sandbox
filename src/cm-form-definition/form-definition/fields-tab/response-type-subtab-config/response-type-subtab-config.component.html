@@ -45,6 +45,14 @@
             <div *ngSwitchCase="'Line'">
               <cm-app-line-tab [definitionGridData]="defGridRowData"></cm-app-line-tab>
             </div>
+            <div *ngSwitchCase="'Label'">
+              <cm-app-label-tab [definitionGridData]="defGridRowData"></cm-app-label-tab>
+            </div>
+            <div *ngSwitchCase="'Single/Multi-Select'">
+              <cm-app-response-select-multiple
+                [definitionGridData]="definitionGridData"
+              ></cm-app-response-select-multiple>
+            </div>
           </div>
         </tab>
       </tabset>
