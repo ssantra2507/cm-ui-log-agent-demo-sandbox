@@ -332,11 +332,7 @@ export class FormDefinitionService {
     };
     if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
-      //items?.push(deleteItem);
     }
-    // if (functionCode === 'ESD' && fieldsTabData.length) {
-    //   items?.push(deleteItem);
-    // }
     if (fieldsTabData > 0 && formOID !== 0) {
       items?.push(deleteItem);
     }
