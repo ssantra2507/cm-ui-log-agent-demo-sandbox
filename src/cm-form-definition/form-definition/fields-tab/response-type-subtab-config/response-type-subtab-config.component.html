@@ -30,13 +30,12 @@
       </div>
     </div>
     <div class="grid col-12 responseType_sub_tab">
-      <tabset #subtabset>
+      <tabset #tabElemnt>
         <tab
           id="{{ tabItem.tabTitle }}"
           *ngFor="let tabItem of tabSetConfig; trackBy: tabName"
           heading="{{ tabItem.tabTitle }}"
           (selectTab)="tabSelect(tabItem.tabTitle)"
-          #subtabset
           [activeIndex]="activeIndex"
         >
           <div class="form-group px-3 pb-1" [ngSwitch]="tabItem.tabTitle">

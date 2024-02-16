@@ -7,6 +7,7 @@ import {
   SimpleChanges,
   ChangeDetectionStrategy,
   ViewChild,
+  ElementRef,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -28,9 +29,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   @Input() isInquiryMode;
   @Input() index;
   @Input() selectedResponse;
-
-  @ViewChild('subtabset') // id of the tab in your html template
-  private _headingTab: TabsetComponent;
+  @ViewChild('tabElemnt', { read: ElementRef }) tabElemnt: ElementRef;
+  @ViewChild('tabElemnt') private _headingTab: TabsetComponent;
   private functionCode;
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
@@ -116,9 +116,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     if (errortabs?.length > 0) {
       let i = 0;
 
-      document?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
+      this.tabElemnt?.nativeElement?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
       errortabs?.forEach((tab) => {
-        document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.add(`midastab-invalid`);
+        this.tabElemnt?.nativeElement
+          ?.querySelector(`#${tab?.tabTitle}-link`)
+          ?.parentElement?.classList?.add(`midastab-invalid`);
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         if (i === 0 && selectedTab === undefined) {
           this._headingTab.tabs[tab?.id].active = true;
