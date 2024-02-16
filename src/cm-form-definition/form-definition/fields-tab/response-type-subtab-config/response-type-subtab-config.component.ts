@@ -115,6 +115,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
 
     if (errortabs?.length > 0) {
       let i = 0;
+
       document?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
       errortabs?.forEach((tab) => {
         document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.add(`midastab-invalid`);
@@ -125,5 +126,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
         }
       });
     }
+  }
+  tabName(index, item) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return item?.tabTitle;
   }
 }
