@@ -404,6 +404,11 @@ export class FieldsTabComponent
           if (this.isRDE && this.isDBField(selectedRowData)) {
             this.removeEntryFromForm(selectedRowData);
           }
+          if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
+            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
+          } else {
+            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
+          }
           this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
           this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
@@ -815,15 +820,14 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        this.triggerMemberOfList(fieldObj);
+        if (
+          fieldObj?.value?.Criteria !== '' &&
+          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+        ) {
+          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        }
       }
-    } else {
-      this.triggerMemberOfList(fieldObj);
-    }
-  }
-
-  private triggerMemberOfList(fieldObj) {
-    if (
+    } else if (
       fieldObj?.value?.Criteria === '' &&
       (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
     ) {

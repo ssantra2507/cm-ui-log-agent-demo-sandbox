@@ -246,13 +246,12 @@
           </div>
           <div *ngIf="changesGridLength > intialNumofRows" class="cm-view-more-background">
             <div class="btn-view-more-less-container border-alloy-subtle">
-              <button
+              <sympl-tertiary-button
                 type="button"
-                class="btn btn-primary btn-rounded btn-sm m-2 px-3"
+                [text]="'View ' + (isChangesTabBtnClicked ? 'Less' : 'More')"
+                class="m-2"
                 (click)="toggleChangesBtnClicked()"
-              >
-                View {{ isChangesTabBtnClicked ? 'Less' : 'More' }}
-              </button>
+              ></sympl-tertiary-button>
             </div>
           </div>
           <div class="row validation-row">
