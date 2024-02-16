@@ -56,8 +56,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
-    this.formDefinitionService.customization$.subscribe(() => {
+    let customization = this.formDefinitionService.customization$.subscribe(() => {
       this.tabSelect();
+      customization.unsubscribe();
     });
   }
 
@@ -109,20 +110,16 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   checkSubTabshow(tabName) {
     return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
   }
-  tabSelect() {
-    let errortabs = this.fieldTabService.validateTab(this.tabSetConfig, this.defGridRowData);
+  tabSelect(selectedTab?: string) {
+    let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
 
     if (errortabs?.length > 0) {
       let i = 0;
       document?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
       errortabs?.forEach((tab) => {
-        if (document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.contains(`midastab-invalid`)) {
-          document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.remove(`midastab-invalid`);
-        }
-
         document?.querySelector(`#${tab?.tabTitle}-link`)?.parentElement?.classList.add(`midastab-invalid`);
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        if (i === 0) {
+        if (i === 0 && selectedTab === undefined) {
           this._headingTab.tabs[tab?.id].active = true;
           i++;
         }

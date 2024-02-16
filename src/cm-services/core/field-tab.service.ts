@@ -134,7 +134,7 @@ export class FieldTabService {
         if (fieldsTab.get(tab).status === 'INVALID') {
           // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
           isinvalidTab.push(rowData);
-          return;
+          return false;
         }
       });
     });

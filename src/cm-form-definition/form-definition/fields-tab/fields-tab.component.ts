@@ -650,7 +650,7 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    this.formDefinitionService.triggercustomization();
+    this.formDefinitionService?.triggercustomization();
 
     if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
       this.closingCustomizeSection(rowInd);
