@@ -1036,19 +1036,19 @@ export class RiskEventComponent
       false
     );
 
-    this.riskEventService.getSecureComment('RISKMANAGEMENT.ABSTRACT').subscribe(
+    this.coreService.getSecureComment('RISKMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
       },
       (err) => console.log(err)
     );
-    this.riskEventService.getSecureComment('RISKMANAGEMENT_REFERRALS.COMMENTS').subscribe(
+    this.coreService.getSecureComment('RISKMANAGEMENT_REFERRALS.COMMENTS').subscribe(
       (response) => {
         this.secureComments = response.Secured;
       },
       (err) => console.log(err)
     );
-    this.riskEventService.getSecureComment('RISKMANAGEMENT_REFERRALS.REASON').subscribe(
+    this.coreService.getSecureComment('RISKMANAGEMENT_REFERRALS.REASON').subscribe(
       (response) => {
         this.secureReason = response.Secured;
       },
@@ -1065,7 +1065,7 @@ export class RiskEventComponent
       true,
       false
     );
-    this.riskEventService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe(
+    this.coreService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
       },

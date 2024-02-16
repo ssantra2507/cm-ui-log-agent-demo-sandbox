@@ -446,7 +446,7 @@ export class EncounterComponent
       false
     );
 
-    this.subSink.sink = this.riskEventService.getSecureComment('ENCOUNTER.ENCOUNTERCOMMENTS').subscribe(
+    this.subSink.sink = this.coreService.getSecureComment('ENCOUNTER.ENCOUNTERCOMMENTS').subscribe(
       (response) => {
         this.secureComments = response.Secured;
       },

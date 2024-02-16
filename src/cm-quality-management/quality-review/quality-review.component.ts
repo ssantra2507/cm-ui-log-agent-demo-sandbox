@@ -405,7 +405,7 @@ export class QualityReviewComponent
       true,
       false
     );
-    this.subSink.sink = this.riskEventService.getSecureComment('QualityMgmtReview_Review.Comments').subscribe(
+    this.subSink.sink = this.coreService.getSecureComment('QualityMgmtReview_Review.Comments').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
       },
