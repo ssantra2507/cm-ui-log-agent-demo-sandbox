@@ -420,8 +420,8 @@ export class AuthenticationService {
     }
   }
 
-  public validateToken(token: string, userID: string, route: ActivatedRoute, router: Router): void {
-    this.authService.validateIntegrationToken(token, userID).subscribe(
+  public validateToken(integration_key: string, userID: string, route: ActivatedRoute, router: Router): void {
+    this.authService.validateIntegrationToken(integration_key, userID).subscribe(
       (resp) => {
         if (resp?.LoginStatus === UserLoginStatus.OK && resp?.Token) {
           this.setUserToken(resp);

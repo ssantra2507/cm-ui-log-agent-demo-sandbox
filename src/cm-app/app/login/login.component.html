@@ -46,21 +46,21 @@
           </ul>
         </div>
         <div class="align-right buttons-menu">
-          <div
-            class="btn btn-primary btn-rounded mt-1 me-2"
+          <sympl-primary-button
+            type="button"
+            text="Remote Data Entry"
+            class="m-2"
             *ngIf="!this.authenticationService.isAppModeRDE()"
             (click)="openRDE()"
-          >
-            Remote Data Entry
-          </div>
-          <div
-            class="btn btn-primary btn-rounded mt-1 me-2"
+          ></sympl-primary-button>
+          <sympl-primary-button
+            type="button"
+            text="Care Management"
+            class="m-2"
             *ngIf="this.authenticationService.isAppModeRDE()"
             (click)="openCM()"
-          >
-            Care Management
-          </div>
-          <div class="btn btn-primary btn-rounded mt-1" (click)="openFocus()">Focus</div>
+          ></sympl-primary-button>
+          <sympl-primary-button type="button" text="Focus" class="m-2" (click)="openFocus()"></sympl-primary-button>
         </div>
       </div>
     </div>
