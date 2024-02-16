@@ -260,6 +260,7 @@ export class QualityManagementComponent
     }
 
     this.setSecureComments();
+    this.disableDeleteEntryBtn();
 
     this.lockIdSubscription = this.openItemsService.lockIdEvent.subscribe((lockIdArray: number[]) => {
       for (const lockId of lockIdArray) {
@@ -293,44 +294,6 @@ export class QualityManagementComponent
       this.qrLockSubscription.unsubscribe();
     }
     super.ngOnDestroy();
-  }
-
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'delete':
-        this.deleteEntry();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
-  /** Update Tools Menu after data has chance to load */
-  public updateToolsMenu(): void {
-    const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
-    this.subSink.sink = this.qmEventService.episodeHasReviews(episodeOID).subscribe((response) => {
-      this.isQMReviewExists = !response ? false : true;
-      // Add DELETE once we know if it should be disabled or not
-      this.symplMenuItems = [
-        {
-          key: 'delete',
-          text: 'Delete',
-          icon: 'si-trash-2',
-          disabled: this.isQMReviewExists,
-        },
-        {
-          key: 'help',
-          text: 'Help',
-          icon: 'si-help-circle',
-        },
-      ];
-      // Remove DELETE if no permissions
-      if (!this.hasDeletePermission()) {
-        this.symplMenuItems.splice(0, 1);
-      }
-    });
   }
 
   /** get URL Query and QMNo site parameter values */
@@ -447,8 +410,6 @@ export class QualityManagementComponent
         this.updateMyFooter({ description: desc });
         this.isDirty = storedData.isDirty;
         this.assignFields(fromStorage);
-        // Update Tools Menu after data has chance to load
-        this.updateToolsMenu();
       } else {
         this.encounterOID = parameters.EncounterOID;
         this.patientOID = parameters.PatientOID;
@@ -502,8 +463,6 @@ export class QualityManagementComponent
           this.qmEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
           this.assignFields(false);
-          // Update Tools Menu after data has chance to load
-          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -1371,6 +1330,14 @@ export class QualityManagementComponent
           this.eventsObj[eventGroupIndex][physiciansGroupIndex] = response === 'Y' ? true : false;
         });
     }
+  }
+
+  /** disables delete button if the QM Event has Reviews associated */
+  public disableDeleteEntryBtn(): void {
+    const episodeOID = this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID;
+    this.subSink.sink = this.qmEventService.episodeHasReviews(episodeOID).subscribe((response) => {
+      this.isQMReviewExists = !response ? false : true;
+    });
   }
 
   /** Notify the Risk Event Component and disable the copyto QM button */

@@ -1,23 +1,18 @@
 <ng-container *ngIf="fieldRulesService.hasRules$ | async" [ngSwitch]="fieldRulesService.showRules$ | async">
-  <button
+  <sympl-tertiary-button
     *ngSwitchCase="false"
-    class="btn btn-rules-hide btn-circle btn-circle-xs"
-    tooltip="Show Field Rules"
+    type="button"
+    icon="si-list-checks"
+    text="Show Field Rules"
+    class="mirror-sympl-tools-menu"
     (click)="toggleRulesDisplay(true)"
-    [ngClass]="cmClass"
-          container="body" 
-  >
-    <i class="fa fa-tasks"></i>
-  </button>
-
-  <button
+  ></sympl-tertiary-button>
+  <sympl-tertiary-button
     *ngSwitchCase="true"
-    class="btn btn-rules-show btn-circle btn-circle-xs"
-    tooltip="Hide Field Rules"
+    type="button"
+    icon="si-list-checks"
+    text="Hide Field Rules"
+    class="mirror-sympl-tools-menu"
     (click)="toggleRulesDisplay(false)"
-    [ngClass]="cmClass"
-          container="body" 
-  >
-    <i class="fa fa-tasks"></i>
-  </button>
+  ></sympl-tertiary-button>
 </ng-container>

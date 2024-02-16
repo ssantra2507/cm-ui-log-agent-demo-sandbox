@@ -408,34 +408,6 @@ export class EncounterComponent
     });
   }
 
-  /** Update Tools Menu after data has chance to load */
-  public updateToolsMenu(): void {
-    this.symplMenuItems = [
-      {
-        key: 'attachments',
-        text: 'Attachments (' + this.CountFiles() + ')',
-        icon: 'si-paperclip',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
-  }
-
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'attachments':
-        this.AttachFiles();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
   /** Get the various flags that indicate whether comments are secured */
   getSecureComments() {
     this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
@@ -498,8 +470,6 @@ export class EncounterComponent
           if (checkEncounterOID) {
             this.getEncounterTypeType(checkEncounterOID);
           }
-          // Update Tools Menu after data has chance to load
-          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -559,8 +529,6 @@ export class EncounterComponent
         setTimeout(() => {
           if (this.encounter) {
             this.assignFields(fromStorage);
-            // Update Tools Menu after data has chance to load
-            this.updateToolsMenu();
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
       }
