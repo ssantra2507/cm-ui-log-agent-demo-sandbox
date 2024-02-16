@@ -703,6 +703,6 @@
     </div>
   </div>
   <div class="button-wrapper">
-    <cm-app-buttons></cm-app-buttons>
+    <cm-app-buttons [theForm]="theForm" (formClose)="cancelForm(theForm, theData, this.accessLog)"></cm-app-buttons>
   </div>
 </form>
