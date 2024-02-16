@@ -308,25 +308,25 @@ export class PatientRelationsComponent
       false
     );
 
-    this.subSink.sink = this.riskEventService.getSecureComment('PATIENTRELATIONS.ABSTRACT').subscribe(
+    this.subSink.sink = this.coreService.getSecureComment('PATIENTRELATIONS.ABSTRACT').subscribe(
       (response) => {
         this.secureAbstract = response.Secured;
       },
       (err) => console.log(err)
     );
-    this.subSink.sink = this.riskEventService.getSecureComment('PATIENTRELATIONS_REFERRALS.COMMENTS').subscribe(
+    this.subSink.sink = this.coreService.getSecureComment('PATIENTRELATIONS_REFERRALS.COMMENTS').subscribe(
       (response) => {
         this.secureComments = response.Secured;
       },
       (err) => console.log(err)
     );
-    this.subSink.sink = this.riskEventService.getSecureComment('PATIENTRELATIONS_REFERRALS.REASON').subscribe(
+    this.subSink.sink = this.coreService.getSecureComment('PATIENTRELATIONS_REFERRALS.REASON').subscribe(
       (response) => {
         this.secureReason = response.Secured;
       },
       (err) => console.log(err)
     );
-    this.subSink.sink = this.riskEventService.getSecureComment('PATIENTRELATIONS_INTERVIEWS.INTERVIEWNOTES').subscribe(
+    this.subSink.sink = this.coreService.getSecureComment('PATIENTRELATIONS_INTERVIEWS.INTERVIEWNOTES').subscribe(
       (response) => {
         this.secureNotes = response.Secured;
       },

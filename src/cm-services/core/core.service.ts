@@ -730,7 +730,7 @@ export class CoreService {
       return of(CoreService.commentsCache.get(commentName));
     } else {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-      return this.apiCoreService.getCoreSecureCommentInfo(commentName).pipe(
+      return this.apiCoreService.getSecureCommentInfo(commentName).pipe(
         tap((param) => {
           CoreService.commentsCache.set(commentName, param);
         })

@@ -518,7 +518,7 @@ export class QualityManagementComponent
       true,
       false
     );
-    this.subSink.sink = this.riskEventService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe((response) => {
+    this.subSink.sink = this.coreService.getSecureComment('QUALITYMANAGEMENT.ABSTRACT').subscribe((response) => {
       this.secureAbstract = response.Secured;
     });
     this.subSink.sink = this.riskEventService.notifyQMComments
