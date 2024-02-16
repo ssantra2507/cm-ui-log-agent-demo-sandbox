@@ -548,7 +548,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 .popover {
-  border: 0.125rem solid $conduentblue;
+  border: 0.125rem solid var(--alloy-alias-color-border-subtle);
 
   .popover-arrow.arrow {
     position: absolute;
@@ -561,26 +561,6 @@ input[type='number']::-webkit-inner-spin-button {
   margin-right: 0.313rem;
   margin-left: -0.313rem;
   padding-left: 0.625rem;
-}
-
-.popover-top .popover-arrow:before,
-.popover-top .popover-arrow {
-  border-top-color: $conduentblue;
-}
-
-.popover-bottom .popover-arrow:before,
-.popover-bottom .popover-arrow {
-  border-bottom-color: $conduentblue;
-}
-
-.popover-left .popover-arrow:before,
-.popover-left .popover-arrow {
-  border-left-color: $conduentblue;
-}
-
-.popover-right .popover-arrow:before,
-.popover-right .popover-arrow {
-  border-right-color: $conduentblue;
 }
 
 .encounter-table-data {
