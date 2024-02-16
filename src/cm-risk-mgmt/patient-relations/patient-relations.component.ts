@@ -231,46 +231,6 @@ export class PatientRelationsComponent
     this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
   }
 
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'delete':
-        this.deleteEntry();
-        return;
-      case 'attachments':
-        this.AttachFiles();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
-  /** Update Tools Menu after data has chance to load */
-  public updateToolsMenu(): void {
-    this.symplMenuItems = [
-      {
-        key: 'delete',
-        text: 'Delete',
-        icon: 'si-trash-2',
-      },
-      {
-        key: 'attachments',
-        text: 'Attachments (' + this.CountFiles() + ')',
-        icon: 'si-paperclip',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
-    // Remove DELETE if no permissions
-    if (!this.hasDeletePermission()) {
-      this.symplMenuItems.splice(0, 1);
-    }
-  }
-
   /** Get patient from Database
    * @return Observable pointing to the patient demo from the database.
    */
@@ -345,8 +305,6 @@ export class PatientRelationsComponent
           this.patientRelationsEvent.ExtScreen = response.ExtScreenData;
           this.extScreenData = response.ExtScreenData;
           this.assignFields();
-          // Update Tools Menu after data has chance to load
-          this.updateToolsMenu();
         },
         (err) => this.handleCriticalError('load', err)
       );
@@ -1296,8 +1254,6 @@ export class PatientRelationsComponent
         this.isDirty = storedData.isDirty;
         setTimeout(() => {
           this.assignFields(fromStorage);
-          // Update Tools Menu after data has chance to load
-          this.updateToolsMenu();
         }, 10); // JT 20200313 allow isLoading to propagate down.
       }
     } else {

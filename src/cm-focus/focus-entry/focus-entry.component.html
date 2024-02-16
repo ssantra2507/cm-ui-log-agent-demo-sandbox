@@ -9,11 +9,48 @@
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section">
               <cm-field-rules-icon></cm-field-rules-icon>
-              <sympl-tools-menu
-                [items]="symplMenuItems"
-                class="float-end"
-                (selected)="onToolsMenuClick($event.detail)"
-              ></sympl-tools-menu>
+              <sympl-tertiary-button
+                icon="si-refresh-cw"
+                (click)="loadLastValues()"
+                text="Load Last Values"
+                type="button"
+                class="mirror-sympl-tools-menu"
+                [disabled]="!lastEntryEpisodeOID || isInquiryMode"
+                *ngIf="displayLoadLastValues"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-map"
+                (click)="OpenQualifyingCriteria()"
+                text="Qualifying Criteria"
+                type="button"
+                class="mirror-sympl-tools-menu"
+                *ngIf="this.qualifyingCriteria?.length > 0"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-paperclip"
+                [text]="'Attachments (' + CountFiles() + ')'"
+                (click)="AttachFiles()"
+                class="mirror-sympl-tools-menu"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-trash-2"
+                text="Delete"
+                class="mirror-sympl-tools-menu"
+                *ngIf="hasFocusDeletePermission()"
+                (click)="deleteFocusEntry()"
+                [hidden]="isInquiryMode"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+              >
+              </sympl-tertiary-button>
             </div>
           </div>
         </div>

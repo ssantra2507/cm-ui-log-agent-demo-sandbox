@@ -200,15 +200,6 @@ export class QualityReviewComponent
     }
 
     this.setSecureComments();
-
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
 
   /** AfterViewInit - Potentially cancel the existing form */
@@ -222,15 +213,6 @@ export class QualityReviewComponent
       this.openItemsService.setItemIsDirty(this.footerItemIndex, this.qualityReviewForm.dirty);
     }
     this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
-  }
-
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
   }
 
   /** gets all local dictionaries needed for this form. */
