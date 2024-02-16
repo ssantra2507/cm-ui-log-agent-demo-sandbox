@@ -115,7 +115,7 @@ export class FormDefinitionComponent
   public qualifyingCriteria: string = '';
   public formTitle: string;
   public closeBtnLabel: string = 'Close';
-  protected breadCrumbValues: ISymplrBreadCrumb[];
+  protected breadCrumbValues: ISymplrBreadCrumb[] = [{ text: '', key: '' }]; // Default values need to set
   public isTabDevice: boolean = false;
   focusRestrictionValue: string;
   items: ISymplContextualMenuItem[];
@@ -467,6 +467,7 @@ export class FormDefinitionComponent
       this.getFormValue(this.formOID);
       this.isEdit = true;
     } else {
+      this.isDataLoaded = true;
       this.isEdit = false;
       /** theData may required to be changed for the new form once the save functionality is implemented. */
       this.theData = {
@@ -724,7 +725,7 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
-      newFormStatus: this.openItemsService?.newPageStatus,
+      newFormStatus:this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus
     };
   }
 
@@ -970,7 +971,7 @@ export class FormDefinitionComponent
       message =
         deleteFMsg?.caseStMsg + caseCount + ' cases ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
     } else {
-      message = deleteFMsg?.messageDel + this.name;
+      message = deleteFMsg?.messageDel + this.name + deleteFMsg?.messageDelEnd;
     }
     modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
     this.validateValue = this.modalService?.show(MessageComponent, modalOptions);
@@ -990,6 +991,7 @@ export class FormDefinitionComponent
   }
 
   ngOnDestroy(): void {
+    this.saveDataToSessionStorage();
     this.subSink.unsubscribe();
   }
 }

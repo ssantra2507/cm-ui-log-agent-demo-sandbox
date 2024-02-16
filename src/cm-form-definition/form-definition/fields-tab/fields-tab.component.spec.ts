@@ -1375,6 +1375,39 @@ describe('FieldsTabComponent', () => {
       expect(component.cloneRow).toBeTruthy();
       expect(component['newRowAdd']).toBeFalse();
     });
+    it('should open DBFieldWarning modal if type is GRID, checkRDEDBFormFields returns false, and isRDE is true', () => {
+      // Arrange
+      component.type = 'GRID';
+      const formOID = '123';
+      component.isRDE = true;
+      component.removeRow(0, 0);
+      // Act
+      const message = warningMessages.DBFieldWarning;
+      const expectedOptions = { ignoreBackdropClick: true };
+      component.modelWindow(message, false);
+
+      expect(modalService.show).toHaveBeenCalledWith(fieldsTabComponentText, expectedOptions);
+      expect(component.removeRow).toBeTruthy();
+    });
+    it('should open nonDraftModeWarning modal if isRDE is false and LocationToStore is not empty', () => {
+      // Arrange
+      component.isRDE = false;
+      const selectedRowData = {
+        value: {
+          LocationToStore: 'MEMORY',
+        },
+      };
+      //expect(localStorage).not.toEqual('');
+      selectedRowData.value.LocationToStore = 'some value';
+      component.removeRow(0, 0);
+      const message = warningMessages.nonDraftModeWarning;
+      const expectedOptions = { ignoreBackdropClick: true };
+      component.modelWindow(message, false);
+
+      expect(modalService.show).toHaveBeenCalledWith(fieldsTabComponentText, expectedOptions);
+
+      expect(component.removeRow).toBeTruthy();
+    });
     xit('should trigger the oncontextMenuClick method with Remove Row', () => {
       const event = 'Delete';
       const menu = createSpyObj('menu', ['nativeElement']);
@@ -2081,10 +2114,8 @@ describe('FieldsTabComponent', () => {
   it('should return true when isSelectedMemberOfIsGrid returns true', () => {
     spyOn(formDefinitionService, 'isSelectedMemberOfIsGrid').and.returnValue(true);
     const selectedRowData = {
-      value: {
-        MemberOf: { Name: 'GRID' },
-        LocationToStore: 'MEMORY',
-      },
+      MemberOf: { Name: 'GRID' },
+      LocationToStore: 'MEMORY',
     };
     const result = component['isMemberDisabled'](selectedRowData);
     expect(result).toBe(true);

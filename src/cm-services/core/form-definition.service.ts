@@ -201,9 +201,11 @@ export class FormDefinitionService {
       });
     } else {
       /*For newly added fields*/
-      filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
-        ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
-        : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
+      if (selectedRowData?.value?.ResponseValidation?.Name !== '') {
+        filteredData = ExcludeGridFromListedResponseType?.includes(selectedRowData?.value?.ResponseValidation?.Name)
+          ? this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, true)
+          : this.extractDataFromTheList('GRID', selectedRowData, memberList, fieldData, false);
+      }
     }
     return filteredData;
   }
@@ -308,6 +310,9 @@ export class FormDefinitionService {
     });
     if (isRDE) {
       subTabData = responseTypeSubTabCommonConfig.FieldSubTabsRDE;
+    }
+    if (functionCode === 'FD') {
+      subTabData = responseTypeSubTabCommonConfig.FocusSubTabPatient;
     }
     return subTabData;
   }

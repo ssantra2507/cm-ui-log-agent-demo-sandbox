@@ -1,9 +1,10 @@
 // Import Color Variables
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 .main-nav {
-  min-width: 650px;
-  height: 48px;
+  min-width: 40.625rem;
+  height: 3rem;
 }
 
 .dropdown-menu {
@@ -107,7 +108,7 @@
 }
 
 .timeout {
-  color: white;
+  @include typography-content('bodymd', --alloy-alias-color-text-light);
   padding-right: 60px;
 }
 
@@ -260,6 +261,9 @@ a.app-title:hover {
   font-size: 14px;
 }
 
+::ng-deep .no-drop-down > .p-menuitem-link > .p-icon-wrapper {
+  display: none;
+}
 /** Mega Menu Styling */
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
@@ -293,6 +297,10 @@ a.app-title:hover {
   border-bottom: 2px solid $activeLink !important;
 }
 
+:host ::ng-deep .p-megamenu .p-menuitem-active > .p-menuitem-link .p-icon-wrapper {
+  color: $activeLink !important;
+}
+
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem {
   border-bottom: 1px solid rgb(39, 68, 99);
 }
@@ -303,9 +311,18 @@ a.app-title:hover {
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-menuitem-text {
   color: #ffffff;
+  padding-right: 5px;
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-menuitem-text {
+  color: $activeLink !important;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-icon-wrapper {
+  color: #ffffff;
+}
+
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-icon-wrapper {
   color: $activeLink !important;
 }
 

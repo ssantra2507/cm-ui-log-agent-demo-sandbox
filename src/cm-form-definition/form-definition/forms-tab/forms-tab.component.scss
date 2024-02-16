@@ -37,16 +37,12 @@
   @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 
-.checkbox-label-style-Ipad {
-  bottom: 0.125rem;
-}
 .number-border {
   justify-content: space-between;
   align-items: center;
   background: var(--alloy-alias-color-background-light);
   display: flex;
   padding: 0.25rem !important;
-  border: 0.063rem solid var(--alloy-alias-color-border-default) !important;
   outline: none;
 }
 .number-input {

@@ -95,7 +95,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   emptyDictEntry = { OID: 0, Code: '', Name: '' };
 
   /** symplr Tools Menu array */
-  protected symplMenuItems: ISymplMenuItem[] = [];
+  protected symplMenuItems: ISymplMenuItem[] = [
+    {
+      key: 'help',
+      text: 'Help',
+      icon: 'si-help-circle',
+    },
+  ];
 
   /** allowing function access from template */
   hasValue = hasValue;

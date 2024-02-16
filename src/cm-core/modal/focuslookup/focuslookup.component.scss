@@ -1,5 +1,5 @@
 @import 'src/cm-app/variables.scss';
-
+@import 'src/cm-app/commonmixins.scss';
 .radio-line {
   padding-top: 12px;
 }
@@ -104,4 +104,7 @@
 
 .add-focus_definition-btn {
   margin-top: 4px;
+}
+.focusLabel {
+  @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
 }

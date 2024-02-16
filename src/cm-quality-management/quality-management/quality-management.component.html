@@ -7,21 +7,17 @@
         <div class="col-md-12">
           <div class="button-section float-end qm-icon-align ipad-button-section">
             <div class="col pe-0">
-              <button
-                class="btn btn-primary btn-circle btn-circle-xs m-1 trash-icon-h"
-                *ngIf="checkDeletePermission()"
-                (click)="deleteEntry()"
-                [disabled]="isQMReviewExists"
-              >
-                <span [tooltip]="isQMReviewExists ? 'Disabled while review(s) exist' : 'Delete'">
-                  <i class="fa fa-trash trash-icon"> </i>
-                </span>
-              </button>
-            </div>
-            <div class="col ps-0">
-              <button class="btn btn-primary btn-circle btn-circle-xs m-1" tooltip="Help" (click)="loadHelpDocument()">
-                <i class="fa fa-question"></i>
-              </button>
+              <sympl-tools-menu
+                [items]="symplMenuItems"
+                class="float-end"
+                (selected)="onToolsMenuClick($event.detail)"
+              ></sympl-tools-menu>
+              <sympl-tooltip
+                *ngIf="this.symplMenuItems[0].disabled"
+                text="Disabled while review(s) exist"
+                target="sympl-tools-menu sympl-menu-segment:nth-child(1)"
+                direction="bottom-start"
+              ></sympl-tooltip>
             </div>
           </div>
         </div>

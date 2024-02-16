@@ -302,7 +302,7 @@
             <cm-dictionarymultr
               dictionary="Parameters"
               [disabled]="isInquiry"
-              filter="RiskMgmtIncParams"
+              [filter]="this.filter"
               [filterParameter]="this.riskEventTypeClass"
               fgName="RiskParameters"
               [templateItem]="this.riskParameterTemplate"

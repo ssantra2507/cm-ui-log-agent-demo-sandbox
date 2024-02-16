@@ -287,13 +287,12 @@
               </div>
               <div *ngIf="encounterIdNumGridLength > intialNumofRows" class="cm-view-more-background">
                 <div class="btn-view-more-less-container">
-                  <button
+                  <sympl-tertiary-button
                     type="button"
-                    class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
+                    [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
+                    class="m-2"
                     (click)="toggleViewMoreViewLess()"
-                  >
-                    View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
-                  </button>
+                  ></sympl-tertiary-button>
                 </div>
               </div>
             </div>
@@ -333,10 +332,10 @@
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1 align-self-center custom-icon-button-padding">
+          <div class="col-1 align-self-center">
             <sympl-icon-button
-              icon="si-info-outline"
-              size="lg"
+              icon="si-info-square"
+              size="sm"
               type="button"
               [disabled]="!hasValue(theForm.get('PrincipalPayer'))"
               tooltip="Principal Payer Information"
@@ -359,10 +358,10 @@
           <div class="col-lg-8 col-md-10 form-icon-wrapper">
             <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer"></cm-dictionary>
           </div>
-          <div class="col-1 align-self-center custom-icon-button-padding">
+          <div class="col-1 align-self-center">
             <sympl-icon-button
-              icon="si-info-outline"
-              size="lg"
+              icon="si-info-square"
+              size="sm"
               type="button"
               [disabled]="!hasValue(theForm.get('SecondaryPayer'))"
               container="body"
@@ -475,13 +474,12 @@
               </div>
               <div *ngIf="providersGridLength > intialNumofRows" class="cm-view-more-background">
                 <div class="btn-view-more-less-container">
-                  <button
+                  <sympl-tertiary-button
                     type="button"
-                    class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
+                    [text]="'View ' + (isProvidersTabBtnClicked ? 'Less' : 'More')"
+                    class="m-2"
                     (click)="toggleProvidersBtnClicked()"
-                  >
-                    View {{ isProvidersTabBtnClicked ? 'Less' : 'More' }}
-                  </button>
+                  ></sympl-tertiary-button>
                 </div>
               </div>
             </div>

@@ -1,10 +1,7 @@
 <div class="container-fluid form-section text-wrap">
   <div class="row">
-    <div class="col-2 modal-header"></div>
     <div class="col modal-header flex-grow-1" appDraggable>
-      <div class="fs-xxl">
-        {{ title }}
-      </div>
+      {{ title }}
     </div>
     <div class="col-2 modal-header text-end">
       <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()"></sympl-icon>
@@ -16,7 +13,7 @@
   <form #searchForm="ngForm">
     <div class="p-0 m-0" *ngIf="this.selectedPatientText">
       <div class="row mx-2">
-        <div class="col p-1 fw-bold text-conduentblue">Select {{ focusType }}Focus</div>
+        <div class="col p-1">Select {{ focusType }}Focus</div>
       </div>
       <div class="row mx-2">
         <div class="col p-1">
@@ -26,7 +23,7 @@
     </div>
     <div class="row mx-2 mt-2 focus-row">
       <div class="col p-1 align-self-end">
-        <div class="fw-bold">Focus</div>
+        <div class="col-form-label-span">Focus</div>
         <div class="wrapper-search_add">
           <div class="form-icon-wrapper mt-2">
             <cm-dictionary
@@ -45,26 +42,24 @@
             class="add-focus_definition-btn align-self-start ms-3"
             *ngIf="cmFunction?.DisplayName === 'Focus Definition' && cmFunction?.FunctionCode === 'FD'"
           >
-            <button
+            <sympl-tertiary-button
+              size="sm"
               type="button"
-              [tooltip]="'Add'"
-              [adaptivePosition]="false"
-              #fdAdd="bs-tooltip"
-              tooltipFadeDuration="1500"
-              class="btn btn-primary btn-circle btn-circle-xs mt-1 mb-0 me-1 ms-0"
-            >
-              <i class="fa fa-plus fa-sm info-btn-alignment"></i>
-            </button>
+              text="Add Episode"
+              icon="si-plus"
+              class="mt-1 mb-0 me-1 ms-0"
+              (click)="newEpisode()"
+            ></sympl-tertiary-button>
           </div>
         </div>
       </div>
     </div>
     <ng-container *ngIf="cmFunction?.DisplayName !== 'Focus Definition' && cmFunction?.FunctionCode !== 'FD'">
       <div *ngIf="!this.selectedEncounter && !this.selectedPatient" class="row mx-2 mt-2 focus-row">
-        <div class="border border-rounded border-mediumgrey bg-white mt-2 mx-1 px-3 focus-id-box">
-          <span class="dependent-grid-label px-2" [innerText]="'Or, Go Directly to Form'"></span>
+        <div class="border-rounded border-alloy-default bg-white mt-2 mx-1 px-3 focus-id-box">
+          <span class="cm-feild-position px-2" [innerText]="'Or, Go Directly to Form'"></span>
           <div class="col p-1 align-self-end">
-            <div class="fw-bold">Focus ID</div>
+            <div class="col-form-label-span">Focus ID</div>
           </div>
           <div class="row mx-2 mt-2">
             <div class="col p-0 align-self-end">

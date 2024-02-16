@@ -1,15 +1,29 @@
 <div class="row flex-nowrap">
   <ng-container *ngIf="!this.field?.data?.inGrid && to && !to.label && to.helpText">
     <div [ngClass]="isRadioButton() ? 'col-1 ps-2' : 'col-1 ps-0'">
-      <sympl-icon name="si-info-outline" size="md">
-        <sympl-tooltip [text]="to.helpText"></sympl-tooltip>
+      <sympl-icon
+        name="si-info-outline"
+        size="sm"
+        class="ml-2 mt-1"
+        [tooltip]="to.helpText"
+        triggers="click hover"
+        placement="auto"
+        container="body"
+      >
       </sympl-icon>
     </div>
   </ng-container>
   <ng-container *ngIf="!this.field?.data && this.field?.HelpText">
     <div class="col-1">
-      <sympl-icon name="si-info-outline" size="md">
-        <sympl-tooltip [text]="this.field?.HelpText"></sympl-tooltip>
+      <sympl-icon
+        name="si-info-outline"
+        size="sm"
+        class="ml-2 mt-1"
+        [tooltip]="to.helpText"
+        triggers="click hover"
+        placement="auto"
+        container="body"
+      >
       </sympl-icon>
     </div>
   </ng-container>

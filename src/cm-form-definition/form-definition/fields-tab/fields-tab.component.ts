@@ -31,7 +31,7 @@ import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
-import { delay, of } from 'rxjs';
+import { debounceTime, delay, of } from 'rxjs';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { warningMessages, fieldsTabComponentText } from 'src/cm-core/classes/constant';
@@ -67,12 +67,12 @@ export class FieldsTabComponent
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
   protected selectedField;
   protected fieldsData = new Set<CriteriaDefn>();
-  protected isRDE: boolean = false;
+  public isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
   protected isESD: boolean = false;
   protected isUFD: boolean = false;
-  protected type: string = '';
+  public type: string = '';
   protected selectedTab = '';
   protected memberoFList = [];
   protected items: ISymplContextualMenuItem[] = [];
@@ -106,6 +106,7 @@ export class FieldsTabComponent
   public Singleresponse = [];
   public memberOfListOptions; // This will hold member of dropdown options list
   public isCommentInlineError: boolean = false;
+  public formOID: number;
 
   constructor(
     protected modalService: BsModalService,
@@ -136,6 +137,26 @@ export class FieldsTabComponent
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
     this.resetCustomize();
+
+    window.addEventListener('scroll', this.scroll.bind(this), true);
+  }
+
+  scroll(event) {
+    //to hide response or member of drop down on table scroll
+    if (event?.target?.className === 'p-datatable-wrapper') {
+      of({})
+        .pipe(debounceTime(200))
+        .subscribe(() => {
+          if (!this.memberDrop?.el?.nativeElement?.hidden) {
+            this.memberDrop?.hide();
+            this.cdRef.detectChanges();
+          }
+          if (!this.responseTypeDrop?.el?.nativeElement?.hidden) {
+            this.responseTypeDrop?.hide();
+            this.cdRef.detectChanges();
+          }
+        });
+    }
   }
 
   ngAfterViewInit() {
@@ -353,22 +374,36 @@ export class FieldsTabComponent
   }
 
   removeRow(rowIndex, selectedRowData) {
-    if (
+    this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
+    if (this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDE) {
+      const message = warningMessages.DBFieldWarning;
+      const modalOptions = this.modelWindow(message, false);
+      modalOptions.ignoreBackdropClick = true;
+      this.modalService?.show(MessageComponent, modalOptions);
+    } else if (!this.isRDE && selectedRowData?.value?.LocationToStore !== '') {
+      {
+        const message = warningMessages.nonDraftModeWarning;
+        const modalOptions = this.modelWindow(message, false);
+        modalOptions.ignoreBackdropClick = true;
+        this.modalService?.show(MessageComponent, modalOptions);
+      }
+    } else if (
       selectedRowData?.get('ResponseValidation')?.get('Name')?.value !== '' &&
       MemberOfTypes?.includes(selectedRowData?.get('ResponseValidation')?.get('Name')?.value) &&
       this.isItContainerField(selectedRowData)
     ) {
       const message =
-        warningMessages.warningStart +
-        selectedRowData?.get('Criteria')?.value +
-        warningMessages.responseTypeChangeWarning;
-      const modalOptions = this.modelWindow(message, true);
+        warningMessages.warningStart + selectedRowData?.get('Criteria')?.value + warningMessages.responseDeleteWarning;
+      const modalOptions = this.formDefinitionService?.modalWindowConfig(message, true, true);
 
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+          if (this.isRDE && this.isDBField(selectedRowData)) {
+            this.removeEntryFromForm(selectedRowData);
+          }
           if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
             this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
           } else {
@@ -403,6 +438,21 @@ export class FieldsTabComponent
     }
   }
 
+  private removeEntryFromForm(selectedRowData): void {
+    const memberOfData = this.fieldsTab?.value || [];
+    for (let i = memberOfData.length - 1; i >= 0; i--) {
+      if (memberOfData[i]?.MemberOf?.Name === selectedRowData?.value?.Criteria) {
+        this.fieldsTab.removeAt(i);
+      }
+    }
+  }
+  /**
+   * @param selectedRow selected row data
+   * @returns  true if its database field
+   */
+  private isDBField(selectedRow) {
+    return !this.RDEresponse?.some((data) => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
+  }
   private isRDEForm() {
     return (
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
@@ -411,7 +461,7 @@ export class FieldsTabComponent
     );
   }
 
-  private modelWindow(windowMessage, canButton: boolean = false) {
+  public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
       {
         title: 'Caution',
@@ -767,15 +817,14 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        this.triggerMemberOfList(fieldObj);
+        if (
+          fieldObj?.value?.Criteria !== '' &&
+          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+        ) {
+          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        }
       }
-    } else {
-      this.triggerMemberOfList(fieldObj);
-    }
-  }
-
-  private triggerMemberOfList(fieldObj) {
-    if (
+    } else if (
       fieldObj?.value?.Criteria === '' &&
       (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
     ) {
@@ -970,18 +1019,31 @@ export class FieldsTabComponent
    */
   private isMemberDisabled(selectedRowData) {
     if (
-      selectedRowData?.value?.SystemField ||
-      (selectedRowData?.value?.LocationToStore &&
-        this.formDefinitionService?.isSelectedMemberOfIsGrid(
-          selectedRowData?.value?.MemberOf?.Name,
-          this.fieldsData,
-          'GRID'
-        )) ||
+      selectedRowData?.SystemField ||
+      (selectedRowData?.LocationToStore && this.isSelectedMemberOfIsGrid(selectedRowData?.MemberOf?.Name, 'GRID')) ||
       this.isInquiryMode
     ) {
       return true;
     }
   }
+
+  /**
+   *
+   * @param memberOfItemName selected row name
+   * @param type GRID/TAB/GROUP
+   * @returns true / false based on condition
+   */
+  private isSelectedMemberOfIsGrid(memberOfItemName, type) {
+    let status: boolean = false;
+    for (let item of this.fieldsData.values()) {
+      if (item?.Criteria === memberOfItemName && item?.ResponseValidation?.Name === type) {
+        status = true;
+        break;
+      }
+    }
+    return status;
+  }
+
   disableTooltip(elementRef) {
     this.disableTooltipStatus = this.fieldTabService.disableTooltip(elementRef);
   }
@@ -1048,6 +1110,8 @@ export class FieldsTabComponent
       this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
+      this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(data?.isCustomize ? true : false);
+      this.fieldsTab?.controls[index]?.get('MemberOfDisabled').setValue(this.isMemberDisabled(data));
       if (
         this.isActiveDisabled(this.fieldsTab?.controls[index]) ||
         this.checkRDEDBFormFields(this.fieldsTab?.controls[index]) ||

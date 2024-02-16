@@ -29,6 +29,7 @@ export class FieldTabService {
       }),
       Active: new FormControl(''),
       Edited: new FormControl('false'),
+      MemberOfDisabled: new FormControl(false),
       MemberOf: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),
@@ -88,6 +89,26 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       LineAlignment: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      Font: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      FontStyle: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      FontSize: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+      LabelColor: new FormGroup({
         Name: new FormControl(''),
         OID: new FormControl(''),
         Code: new FormControl(''),

@@ -420,8 +420,8 @@ export class AuthenticationService {
     }
   }
 
-  public validateToken(token: string, userID: string, route: ActivatedRoute, router: Router): void {
-    this.authService.validateIntegrationToken(token, userID).subscribe(
+  public validateToken(integration_key: string, userID: string, route: ActivatedRoute, router: Router): void {
+    this.authService.validateIntegrationToken(integration_key, userID).subscribe(
       (resp) => {
         if (resp?.LoginStatus === UserLoginStatus.OK && resp?.Token) {
           this.setUserToken(resp);
@@ -637,13 +637,15 @@ export class AuthenticationService {
    * @param checkAuth - boolean - defaults to true. If true, method checks the standard authorization functions
    * @param checkWorklist - boolean - defaults to true. If true, method checks the worklist authorization functions
    * @param checkEditFromView - boolean - defaults to true. If true, method will check edit function as well
+   * @param moduleFunction - boolean - defaults to true. If true, method will check if function is supported as well
    * @return boolean - Indicating whether or not the user has the desired permissions
    */
   public hasFunctionOrWorklistFunctionSecurity(
     functionCode: MidasFunctions,
     checkAuth = true,
     checkWorklist = true,
-    checkEditFromView = true
+    checkEditFromView = true,
+    moduleFunction = true
   ): boolean {
     let hasAccess = false;
     const accessCode =
@@ -668,7 +670,8 @@ export class AuthenticationService {
         });
       }
     }
-    return hasAccess && this.isFunctionSupported(functionCode);
+    // If this is a module-level function, check if function is supported
+    return moduleFunction ? hasAccess && this.isFunctionSupported(functionCode) : hasAccess;
   }
 
   /** Returns true if Function Code access is supported
@@ -711,7 +714,7 @@ export class AuthenticationService {
     // Determine if user should have ability to launch lookup if episode is secured by sub-level securities
     // TO DO - NEED TO CHECK WITH PRODUCT ON HOW TO HANDLE WORKLIST FUNCTION SECURITY
     //         This may require passing a traverse variable from worklist to identify navigation from worklist
-    return this.hasFunctionOrWorklistFunctionSecurity(lookupFunctionCode, true, false, false);
+    return this.hasFunctionOrWorklistFunctionSecurity(lookupFunctionCode, true, false, false, true);
   }
 
   private appMode: MidasAppMode = null;

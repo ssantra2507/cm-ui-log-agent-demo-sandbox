@@ -1,14 +1,20 @@
 <div *ngIf="this.rdeService.rdeAccess; else noAccess">
   <div class="timeout-text pb-2">The Remote Data Entry web session has timed out or is no longer valid.</div>
   <div *ngIf="!this.authenticationService.isGuestUser()">
-    <button class="btn btn-primary btn-rounded" (click)="this.authenticationService.logout()">
-      Return to Log In Page
-    </button>
+    <sympl-primary-button
+      type="button"
+      text="Return to Log In Page"
+      class="text-nowrap button-pad"
+      (click)="this.authenticationService.logout()"
+    ></sympl-primary-button>
   </div>
   <div *ngIf="this.authenticationService.isGuestUser()">
-    <button class="btn btn-primary btn-rounded" [routerLink]="'/rde/home'">
-      Start Over
-    </button>
+    <sympl-primary-button
+      type="button"
+      text="Start Over"
+      class="text-nowrap button-pad"
+      [routerLink]="'/rde/home'"
+    ></sympl-primary-button>
   </div>
 </div>
 
@@ -19,8 +25,11 @@
     Please contact your Midas System Manager.
   </div>
   <div>
-    <button class="btn btn-primary btn-rounded" (click)="this.authenticationService.logout()">
-      Return to Log In Page
-    </button>
+    <sympl-primary-button
+      type="button"
+      text="Return to Log In Page"
+      class="text-nowrap button-pad"
+      (click)="this.authenticationService.logout()"
+    ></sympl-primary-button>
   </div>
 </ng-template>

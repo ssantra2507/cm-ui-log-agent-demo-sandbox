@@ -215,7 +215,13 @@ export class MenuService {
       }
       // If user does not have access to function...
       if (
-        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(jsonArray[i].FunctionCode, true, false, false)
+        !this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+          jsonArray[i].FunctionCode,
+          true,
+          false,
+          false,
+          true
+        )
       ) {
         // Remove this entry from the array and subtract 1 from i to avoid skipping an entry
         if (!jsonArray[i].SubMenus) {

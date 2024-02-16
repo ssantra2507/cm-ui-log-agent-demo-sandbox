@@ -50,8 +50,8 @@
   </div>
   <div class="row">
     <div class="col text-center">
-      <button #btnOK type="submit" (click)="submitUFD()" class="btn btn-primary btn-rounded m-2 btn-width">OK</button>
-      <button class="btn btn-light m-2 btn-width" (click)="close()">Close</button>
+      <sympl-primary-button type="submit" text="OK" class="m-2" (click)="submitUFD()"></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Close" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </ng-container>

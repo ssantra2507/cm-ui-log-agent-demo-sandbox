@@ -15,6 +15,14 @@ td {
   padding: 0rem;
 }
 
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .check-layout {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+  }
+}
+
 :host ::ng-deep cm-text input {
   min-width: 80px !important;
 }
@@ -35,7 +43,7 @@ td {
   color: var(--alloy-comp-color-action-secondarycta-text-default);
 }
 .mb-m4 {
-  margin-bottom: -0.25rem; //to make the checkbox bottom
+  margin-bottom: -0.5rem; //to make the checkbox bottom
 }
 input.inputstyle.ng-dirty.ng-valid.ng-touched {
   outline: none;
@@ -45,6 +53,10 @@ input.inputstyle.ng-dirty.ng-valid.ng-touched {
 }
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .mb-m4 {
-    margin-bottom: 0.313rem; //to make the checkbox bottom
+    margin-bottom: -0.5rem; //to make the checkbox bottom
+  }
+  .responseValidation {
+    display: block;
+    height: 2.125rem;
   }
 }
