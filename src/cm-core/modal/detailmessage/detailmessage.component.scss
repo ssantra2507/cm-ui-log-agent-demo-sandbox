@@ -8,17 +8,15 @@
 }
 
 .detail-outer-box {
-  background-color: #f5f5f7;
-  padding-bottom: 16px;
-  max-height: 320px;
+  background-color: var(--alloy-alias-color-background-subtle);
+  max-height: 20rem;
   min-width: 0;
 }
 
 .detail-message-box {
-  background-color: #f5f5f7;
+  background-color: var(--alloy-alias-color-background-subtle);
   overflow: auto;
-  max-height: 300px;
-  padding: 5px;
+  max-height: 18.75rem;
   white-space: pre-wrap;
 
   /* Series of CSS commands to supoprt forcing word wrap */

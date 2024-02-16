@@ -75,13 +75,13 @@
       <div class="col-md-1">
         <div><label>&nbsp;</label></div>
         <div>
-          <button
-            class="btn btn-primary btn-rounded ps-4 pe-4"
+          <sympl-primary-button
+            size="sm"
+            type="button"
+            text="Search"
             (click)="showPatientLookup()"
             [disabled]="!focusForm.valid"
-          >
-            Search
-          </button>
+          ></sympl-primary-button>
         </div>
       </div>
     </div>
@@ -92,10 +92,10 @@
   <div *ngIf="showPatientTable" #patientTable class="form-row row">
     <div class="col-1"></div>
     <div class="col-10 pt-3">
-      <div class="container-fluid border border-rounded border-mediumgrey bg-white ps-0 pe-0">
+      <div class="container-fluid border-alloy-subtle border-rounded ps-0 pe-0">
         <div class="row ms-2 me-2">
           <div class="col">
-            <span class="dependent-grid-label ps-2 pe-2">{{ this.tableHeader }}</span>
+            <span class="cm-feild-position ps-2 pe-2">{{ this.tableHeader }}</span>
             <p-table
               [value]="results.Patients"
               [scrollable]="true"
@@ -114,7 +114,7 @@
               </ng-template>
               <ng-template pTemplate="header" let-columns>
                 <tr class="encounter-table-header-row">
-                  <th *ngFor="let col of PatientColumnHeaders" pResizableColumn>
+                  <th *ngFor="let col of PatientColumnHeaders; let i = index; trackBy: trackByFn" pResizableColumn>
                     {{ col }}
                   </th>
                 </tr>

@@ -379,14 +379,6 @@ export class RegistrationComponent
       this.patientService.clearPatient();
       this.getPatientFromDB();
     }
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
 
   /** Check for dirty form */

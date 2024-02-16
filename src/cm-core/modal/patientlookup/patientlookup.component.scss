@@ -64,6 +64,7 @@
 .radioControl {
   @include commonStyles(display flex, align-items center, gap spaceVal('xxs'));
 }
+
 .unhappy-text {
   @include typography-content(bodylgbold, --alloy-alias-color-text-default);
 }
@@ -74,6 +75,7 @@
   @include commonStyles(background-color var(--alloy-alias-color-background-subtle) !important);
 }
 .EncLabel {
+  @include commonStyles(max-width 70%, overflow hidden, text-overflow ellipsis, white-space nowrap);
   @include typography-content(bodymd, --alloy-alias-color-text-default);
 }
 // -----------------------

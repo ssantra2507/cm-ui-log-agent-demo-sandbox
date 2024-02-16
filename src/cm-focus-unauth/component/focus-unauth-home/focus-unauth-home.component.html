@@ -10,20 +10,22 @@
       <div class="row mt-4">
         <div class="col-md-1"></div>
         <div class="col-md-8 text-start fs-6">
-          <span class="custom-title fa-md">
+          <span class="modal-subtitle">
             {{ formTitle }}
           </span>
         </div>
         <div class="col-md-2 bottom-5-px">
-          <button class="btn float-end text-conduentblue" tooltip="Help" (click)="loadHelpDocument()">
-            <i class="fa fa-question-circle fa-md"></i>
-          </button>
+          <sympl-tools-menu
+            [items]="symplMenuItems"
+            class="float-end"
+            (selected)="onToolsMenuClick($event.detail)"
+          ></sympl-tools-menu>
         </div>
       </div>
       <div class="row p-0">
         <div class="col-md-1"></div>
         <div class="col-md-10 bottom-20-px">
-          <hr class="hr-style" />
+          <hr class="border-alloy-default" />
         </div>
       </div>
     </div>

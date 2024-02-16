@@ -55,13 +55,16 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
           }"
           [ngStyle]="{ 'max-width': fieldData.fieldType === 'CheckBox' ? 'fit-content' : '' }"
         ></div>
-        <sympl-icon *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'" name="si-info-outline" size="md">
-          <sympl-tooltip
-            [text]="to.helpText !== '' ? labelTooltip : ''"
-            [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
-            [placement]="getTooltipPlacement()"
-            [triggers]="isIOSDevice() ? 'click' : 'hover'"
-          ></sympl-tooltip>
+        <sympl-icon
+          *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
+          name="si-info-outline"
+          size="sm"
+          class="ml-2 mt-1"
+          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
+          [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
+          [placement]="getTooltipPlacement()"
+          [triggers]="isIOSDevice() ? 'click' : 'hover'"
+        >
         </sympl-icon>
       </label>
       <div

@@ -63,7 +63,7 @@ export class FeatureAccessGuard implements CanActivate {
       //for RiskEvent Entry (RE) and Copyto QM(REXQM) but do not have access to QM Entry or QM Inquiry.
       // We need to show the QM Event form in Read only mode once QM Event is created successfully.User Permissions for QM module(either Function or Worklist tab) are irrelevant in this scenario.
       else if (state?.url?.toLowerCase().startsWith('/qualitymanagement/')) {
-        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('REXQM', true, true, true)) {
+        if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('REXQM', true, true, true, false)) {
           return true;
         }
       } else {

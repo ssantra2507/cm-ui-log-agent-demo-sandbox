@@ -1,4 +1,4 @@
-<div class="layout-container-div"  (click)="layoutTextFocusOut()">
+<div class="layout-container-div" (click)="layoutTextFocusOut()">
   <app-header *ngIf="isAuthenticated()" (sidebarTogglerClicked)="onSidebarTogglerClicked($event)"></app-header>
 
   <div [ngClass]="{ 'fixed-header-padding': isAuthenticated() }" class="layout-container content-outer">
@@ -11,14 +11,16 @@
               'content-wrapper': this.authenticationService.isAppModeCM(),
               'content-wrapper-sidebar-open': isAuthenticated() && authenticationService.getSideBarState(),
               'content-wrapper-sidebar-closed': !isAuthenticated() || !authenticationService.getSideBarState(),
-              'overflow-hidden': !this.authenticationService.isAppModeCM() && this.authenticationService.isUserLoggedIn(),
+              'overflow-hidden':
+                !this.authenticationService.isAppModeCM() && this.authenticationService.isUserLoggedIn(),
               'rde-content-wrapper': this.authenticationService.isAppModeRDE()
             }"
           >
             <app-patheader *ngIf="isPatientSelected() && !hidePatientHeader"></app-patheader>
-            <div *ngIf="showRdeFormHeader" class="main-nav pt-3 pb-3 bg-color-dcdcdc">
-              <span class="fs-lg mt-4 ps-4 rdeFormHeaderIpad"
-                >{{ this.rdeService.rdeFormHeaderPrefix }} <strong>{{ this.rdeService.rdeFormName }}</strong></span
+            <div *ngIf="showRdeFormHeader" class="main-nav pt-3 pb-3">
+              <span class="mt-4 ps-4 Focus-Rde-Heading"
+                >{{ this.rdeService?.rdeFormHeaderPrefix }}
+                <span class="pt-name">{{ this.rdeService?.rdeFormName }}</span></span
               >
             </div>
             <ng-content></ng-content>

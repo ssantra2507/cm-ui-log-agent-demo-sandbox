@@ -5,16 +5,104 @@
       <cm-app-lookup-new-view></cm-app-lookup-new-view>
     </div>
     <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
-      <sympl-radio-group
-        label="Terms:"
-        [options]="radioOptions"
-        required="false"
-        inline="true"
-        value=""
-        (symplvalue)="radioCallback($event)"
-      ></sympl-radio-group>
+      <label class="width-20 ps-3 label-style"> Terms: </label>
+      <div class="radio-wrapper width-80">
+        <input class="radio-input ms-3" [(ngModel)]="termsModel" type="radio" id="all" name="terms" value="All" />
+        <label class="label-style" for="all">All</label>
+
+        <input
+          type="radio"
+          [(ngModel)]="termsModel"
+          class="radio-input ms-3"
+          id="selected"
+          name="terms"
+          value="Selected"
+        />
+        <label class="label-style" for="selected">Selected</label>
+
+        <input
+          class="radio-input ms-3"
+          [(ngModel)]="termsModel"
+          type="radio"
+          id="begin"
+          name="terms"
+          value="BeginEnd"
+        />
+        <label class="label-style" for="begin">Begin/End</label>
+      </div>
     </div>
   </div>
+
+  <div class="row" *ngIf="termsModel === 'All'">All</div>
+  <div class="row" *ngIf="termsModel === 'Selected'">
+    Selected
+    <p-table
+      [id]="'tblSingleSelect'"
+      [value]="definitionGridData?.get('SubCriteria')?.controls"
+      [columns]="selectColumns"
+      [(selection)]="selectedField"
+      selectionMode="single"
+      [scrollHeight]="'80px'"
+      [columnResizeMode]="'expand'"
+      [resizableColumns]="true"
+    >
+      <ng-template pTemplate="header" let-columns>
+        <tr>
+          <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
+            {{ col.name }}
+          </th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-gridRowData>
+        <tr [pSelectableRow]="definitionGridData">
+          <p-cellEditor>
+            <ng-template pTemplate="input"> </ng-template>
+            <ng-template pTemplate="output">
+              <span>{{ gridRowData?.get('SubCriteria')?.get('Name')?.value }}</span>
+            </ng-template>
+          </p-cellEditor>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+  <div class="row" *ngIf="termsModel === 'begin'">
+    <div class="col-sm-6 col-lg-6">
+      <label class="width-20 ps-3 label-style"> Begin With: </label>
+      <p-table
+        [id]="'tblSingleSelect'"
+        [value]="definitionGridData.SubCriteria"
+        [columns]="selectColumns"
+        [(selection)]="selectedField"
+        selectionMode="single"
+        [scrollHeight]="'80px'"
+        [columnResizeMode]="'expand'"
+        [resizableColumns]="true"
+      >
+        <ng-template pTemplate="header" let-columns>
+          <tr>
+            <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
+              {{ col.name }}
+            </th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-definitionGridData>
+          <tr [pSelectableRow]="definitionGridData">
+            <p-cellEditor>
+              <ng-template pTemplate="input"> </ng-template>
+              <ng-template pTemplate="output">
+                <span>{{ definitionGridData?.get('SubCriteria')?.Name }}</span>
+              </ng-template>
+            </p-cellEditor>
+          </tr>
+        </ng-template>
+      </p-table>
+      <
+    </div>
+    <div class="col-sm-6 col-lg-6">
+      <label class="width-20 ps-3 label-style"> Ends With: </label>
+    </div>
+  </div>
+
   <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
     <label> Display Order: </label>
     <select class="form-icon-field form-select form-control" id="ddlSelector">

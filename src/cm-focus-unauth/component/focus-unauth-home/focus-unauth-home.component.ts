@@ -6,6 +6,7 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, CoreService, LogoutReason } from 'src/cm-services/public-api';
 import { Subscription } from 'rxjs';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 
 /** Focus (Unauthenticated) Component */
 @Component({
@@ -26,6 +27,8 @@ export class FocusUnauthHomeComponent extends CleanUpComponent implements OnInit
   formType: FocusDefnType;
   /** launchForm Subscription */
   launchFormSubscription: Subscription;
+  /** symplr Tools Menu array */
+  protected symplMenuItems: ISymplMenuItem[] = [];
   /**
    * Creates an instance of Focus (Unauthenticated) component.
    * @param authenticationService is the instance of AuthenticationService
@@ -105,6 +108,23 @@ export class FocusUnauthHomeComponent extends CleanUpComponent implements OnInit
     } else {
       console.log('Check Focus ID in URL: May be required');
       this.authenticationService.logout(LogoutReason.Manual);
+    }
+    // Define symplr Tools Menu
+    this.symplMenuItems = [
+      {
+        key: 'help',
+        text: 'Help',
+        icon: 'si-help-circle',
+      },
+    ];
+  }
+
+  /** symplr Tools Menu Selection */
+  onToolsMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'help':
+        this.loadHelpDocument();
+        return;
     }
   }
 
