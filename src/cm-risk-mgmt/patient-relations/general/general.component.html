@@ -404,13 +404,12 @@
             </div>
             <div *ngIf="eventTypeGridLength > intialNumofRows" class="cm-view-more-background">
               <div class="btn-view-more-less-container">
-                <button
+                <sympl-tertiary-button
                   type="button"
-                  class="btn btn-sm btn-primary btn-rounded me-2 mt-3 ms-1 px-3"
+                  [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
+                  class="m-2"
                   (click)="toggleViewMoreLessButton()"
-                >
-                  View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
-                </button>
+                ></sympl-tertiary-button>
               </div>
             </div>
             <div class="form-row row validation-row pt-1">

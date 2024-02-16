@@ -43,27 +43,28 @@
     </div>
   </div>
   <div [hidden]="!checkRemindersEnabled()" class="sidebar-item" id="notesHeader">
+    &nbsp;&nbsp;&nbsp;
+    <label class="checkboxControl" [hidden]="!editReminderNotes">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        tooltip="Click to select or unselect all."
+        ng-true-value="true"
+        ng-false-value="false"
+        (click)="toggleRNState()"
+        [ngClass]="getRNState() ? 'form-check-input checkbox' : getRNState() === false ? '' : 'tri-state-undefined'"
+        [hidden]="!editReminderNotes || !areThereReminderNotes()"
+      />
+    </label>
     <div
       class="sidebar-item-header align-self-center mb-0 pb-0"
       (click)="toggleNotes()"
       [ngClass]="editReminderNotes ? 'pad-rnhead' : isNotesCollapsed ? 'expander collapsed' : 'expander'"
       aria-controls="collapseNotes"
     >
-      &nbsp;Reminder Notes
+      Reminder Notes
     </div>
-    <button
-      [hidden]="!editReminderNotes || !areThereReminderNotes()"
-      class="tri-state-checkboxRemainder"
-      (click)="toggleRNState()"
-      tooltip="Click to select or unselect all."
-      [ngClass]="
-        getRNState()
-          ? 'fas fa-check-square text-conduentblue border-0'
-          : getRNState() === false
-          ? ''
-          : 'tri-state-undefined'
-      "
-    ></button>
+
     <div class="sidebar-item-add pt-1" [hidden]="editReminderNotes">
       <sympl-icon-button icon="si-edit" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
     </div>
@@ -80,6 +81,9 @@
     </div>
     <div class="sidebar-item-edit pt-1" [hidden]="!editReminderNotes">
       <sympl-icon-button icon="si-x" size="sm" (click)="toggleReminderNotesMode()"></sympl-icon-button>
+    </div>
+    <div class="sidebar-item-edit pt-1" [hidden]="false">
+      <sympl-icon-button icon="si-help-circle" size="sm" (click)="loadHelpDocument()"></sympl-icon-button>
     </div>
   </div>
   <div
@@ -98,7 +102,7 @@
         >
           <div class="sidenav-item my-1 pt-1">
             <div class="input-group w-100">
-              <label class="checkboxinput" [hidden]="!editReminderNotes">
+              <label class="checkboxControl" [hidden]="!editReminderNotes">
                 <input
                   class="form-check-input"
                   type="checkbox"
@@ -106,7 +110,6 @@
                   ng-true-value="true"
                   ng-false-value="false"
                 />
-                <div class="checkbox"></div>
               </label>
               <div
                 class="ms-1 check-box-item"

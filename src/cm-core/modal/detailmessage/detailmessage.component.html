@@ -2,7 +2,7 @@
   <div class="container-fluid form-section text-wrap message-header p-3">
     <div class="row mx-0 mb-2">
       <div class="col modal-header flex-grow-1 p-0" appDraggable>
-          {{ title }}
+        {{ title }}
       </div>
       <div class="col-2 modal-header text-end p-0">
         <sympl-icon
@@ -18,9 +18,7 @@
   </div>
   <div class="row mx-0 px-3 flex-grow-1 message-body">
     <div class="border-rounded px-2 flex-grow-1 detail-outer-box border-alloy-subtle">
-      <span *ngIf="iSurgOID" class="surgical-comments px-2 cm-feild-position">{{
-        this.dictionaryEntry?.Name
-      }}</span>
+      <span *ngIf="iSurgOID" class="surgical-comments px-2 cm-feild-position">{{ this.dictionaryEntry?.Name }}</span>
       <span *ngIf="subTitle" class="dependent-grid-label px-2" [innerText]="subTitle"></span>
       <div class="detail-message-box default-text">
         {{ detailText }}
@@ -30,7 +28,7 @@
 
   <div class="row mx-0 mt-4 mb-3">
     <div class="col button-section lower-btn-section d-flex justify-content-center">
-      <button class="btn btn-primary btn-rounded m-2 btn-custom-w-112-px" (click)="close()">Close</button>
+      <sympl-primary-button type="button" text="Close" class="m-2" (click)="close()"></sympl-primary-button>
     </div>
   </div>
 </div>

@@ -16,6 +16,7 @@ import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
 import { AuthenticationService, FavoritesService, OpenitemsService } from 'src/cm-services/public-api';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
@@ -75,6 +76,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private reminderNoteService: RemindernoteService,
     public menuService: MenuService,
     private commonProperties: CommonPropertiesService,
+    protected helpService: HelpService,
     private openitemsService: OpenitemsService
   ) {}
 
@@ -457,5 +459,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     );
     this.bsModalRef = this.modalService.show(RdeParameterLookupComponent, modalOptions);
     return false;
+  }
+  /**
+   * Loads Help Documentation
+   */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('ReminderNoteDefinition_ReminderNote');
   }
 }
