@@ -438,6 +438,7 @@ export class FormDefinitionComponent
 
     this.setBreadCrumbValues();
     this.saveDataToSessionStorage();
+    this.ValidateFormName();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
@@ -716,7 +717,8 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
-      newFormStatus:this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
     };
   }
 
