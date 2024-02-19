@@ -240,7 +240,7 @@ export class FormDefinitionComponent
       this.enableEditBInfo();
       this.setBreadCrumbValues();
     }
-    if (this.formOID === 0 && this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.ESD) {
+    if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
     }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
