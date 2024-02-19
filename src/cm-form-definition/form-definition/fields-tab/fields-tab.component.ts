@@ -404,11 +404,7 @@ export class FieldsTabComponent
           if (this.isRDE && this.isDBField(selectedRowData)) {
             this.removeEntryFromForm(selectedRowData);
           }
-          if (this.memberoFList?.includes(selectedRowData?.get('Criteria')?.value)) {
-            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, true, false);
-          } else {
-            this.setActiveChekBoxStatus(selectedRowData, selectedRowData?.get('Active')?.value, false, false);
-          }
+          this.removeDiableField(selectedRowData?.get('Criteria')?.value);
           this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
           this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
@@ -1375,5 +1371,14 @@ export class FieldsTabComponent
     }
     subscribe.unsubscribe();
     return modelresponce;
+  }
+  removeDiableField(fieldName: string) {
+    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
+    memberOfData?.forEach((rowData) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
+        rowData?.get('Active')?.enable();
+      }
+    });
+    this.cdRef?.markForCheck();
   }
 }
