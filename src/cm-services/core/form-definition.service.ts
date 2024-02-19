@@ -320,7 +320,7 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string, fieldsTabData) {
+  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string, fieldsTabData: number) {
     const activationText = endsWith ? 'Activate form' : 'Deactivate form';
     let items: object[] = [];
     const qualifyingCriteriaItem = {

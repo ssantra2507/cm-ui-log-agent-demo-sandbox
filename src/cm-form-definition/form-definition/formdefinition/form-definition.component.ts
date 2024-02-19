@@ -253,7 +253,7 @@ export class FormDefinitionComponent
 
   assignUDFName() {
     this.name = this.openService?.userSelectedValue;
-    this.theForm.get('name').setValue(this.name);
+    this.theForm?.get('name')?.setValue(this.name);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
   }
@@ -476,7 +476,6 @@ export class FormDefinitionComponent
         Name: this.theForm.value.name,
       };
     }
-    console.log('formname', this.theData.Name);
   }
 
   /** getDefaultRDEForm - Returns the default form, so it can be moved out of the variable declarations above
