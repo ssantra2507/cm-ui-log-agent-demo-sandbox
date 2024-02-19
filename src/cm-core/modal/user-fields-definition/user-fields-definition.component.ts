@@ -82,7 +82,6 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     if (!this.selectedUFD && this.selectedUFD !== 0) {
       this.toastr.error('Please select a User Field Definition');
     } else {
-      //this.openitemsService.userSelectedValue = this.getUserSelectedValueFromList(this.userFieldItems).Name;
       this.selectedUFD = this.getUserSelectedValueFromList(this.userFieldItems).OID;
       this.openitemsService.userSelectedValue = this.selectedUFDName;
       this.nv.navigate(
