@@ -252,7 +252,6 @@ export class FormDefinitionComponent
   }
 
   assignUDFName() {
-    console.log('this.name in UFD selected', this.name);
     this.name = this.openService.userSelectedValue;
     this.theForm.get('name').setValue(this.name);
     this.setBreadCrumbValues();
@@ -725,7 +724,8 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
-      newFormStatus:this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
     };
   }
 

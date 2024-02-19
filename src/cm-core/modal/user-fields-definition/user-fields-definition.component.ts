@@ -27,6 +27,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   /** accessLogID returned by auditlog */
   accessLogID: number;
   selectedUFD: number;
+  selectedUFDName: string = '';
   navParams = {};
   messageRef: BsModalRef;
   nv: Navigation;
@@ -71,6 +72,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
         secondUserFieldItem.Name.localeCompare(firstUserFieldItems.Name)
       );
       this.selectedUFD = this.userFieldItems[0].OID;
+      this.selectedUFDName = this.userFieldItems[0].Name;
       this.isDataLoaded = true;
     });
   }
@@ -80,7 +82,9 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
     if (!this.selectedUFD && this.selectedUFD !== 0) {
       this.toastr.error('Please select a User Field Definition');
     } else {
-      this.openitemsService.userSelectedValue = this.getUserSelectedValueFromList(this.userFieldItems).Name;
+      //this.openitemsService.userSelectedValue = this.getUserSelectedValueFromList(this.userFieldItems).Name;
+      this.selectedUFD = this.getUserSelectedValueFromList(this.userFieldItems).OID;
+      this.openitemsService.userSelectedValue = this.selectedUFDName;
       this.nv.navigate(
         this.functioncode,
         this.patientOID,
@@ -97,7 +101,7 @@ export class UserFieldsDefinitionComponent extends CleanUpComponent implements O
   }
 
   private getUserSelectedValueFromList(arrList: UserFieldItem[]) {
-    return arrList.find((userfieldlist) => userfieldlist.OID === this.selectedUFD);
+    return arrList.find((userfieldlist) => userfieldlist.Name === this.selectedUFDName);
   }
 
   /** accessLogAdd - adds an entry to the audit trails
