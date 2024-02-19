@@ -8,16 +8,18 @@
         <div class="col-8 grid-header py-1">Outcome</div>
       </div>
     </div>
-    <div
-      class="row pe-0 m-0 col-12 grid-row"
+    <div class="border-view px-0">
+      <div
+      class="row m-0 grid-row"
       *ngFor="let event of theModel?.Events; let i = index"
       [ngClass]="
         !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
       "
       (click)="setCurrentRow(i)"
     >
-      <div class="col-4 ps-0 py-1">{{ event?.Event?.Name }}</div>
-      <div class="col-8 ps-1 py-1">{{ event?.Outcome?.Name }}</div>
+      <div class="col-4 py-1">{{ event?.Event?.Name }}</div>
+      <div class="col-8 py-1">{{ event?.Outcome?.Name }}</div>
+    </div>
     </div>
   </div>
   <div class="row mt-5">
@@ -44,7 +46,7 @@
           </div>
         </div>
         <div formArrayName="Actions">
-          <div class="table-overflow qm-event-table-body">
+          <div class="table-overflow qm-event-table-body border-view">
             <div
               class="form-row row ps-2 py-0 pe-0 m-0 border-alloy-subtle"
               *ngFor="let item of this.getControls(event, 'Actions'); let childi = index"

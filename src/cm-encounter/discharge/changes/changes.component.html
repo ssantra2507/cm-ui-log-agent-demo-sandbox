@@ -118,8 +118,8 @@
       </div>
       <!-- Charges -->
       <div class="row">
-        <div class="col-lg-12 col-md-12 ms-0 ps-0 me-0 pe-0">
-          <div class="row form-row row pt-0 pb-0 ps-0 pe-0 m-0 grid-table">
+        <div class="col-lg-12 col-md-12 px-0 grid-table">
+          <div class="row m-0">
             <div class="col multiline-table-header ps-0 pe-0 m-0">
               <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-header-main">
                 <label for="charges">Charges</label>
@@ -134,7 +134,7 @@
           <div
             [ngClass]="setClasses(isChangesTabBtnClicked, changesGridLength, intialNumofRows, false, 'ChargesGrid')"
             formArrayName="CostCenters"
-            class="over-flow-x-hidden cost-center-div pb-0"
+            class="over-flow-x-hidden cost-center-div pb-0 border-view"
           >
             <div
               *ngFor="let item of this.getControls(theForm, 'CostCenters'); let i = index"

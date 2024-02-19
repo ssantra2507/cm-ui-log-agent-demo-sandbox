@@ -119,9 +119,6 @@
     color: $checkbox-active-color !important;
   }
 }
-.fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
-  color: $table-row-border-color !important;
-}
 
 .checkbox:focus,
 .checkboxinput input:focus ~ .checkbox {

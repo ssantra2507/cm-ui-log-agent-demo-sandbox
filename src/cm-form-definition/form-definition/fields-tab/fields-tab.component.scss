@@ -10,7 +10,6 @@
 .checkboxinput {
   padding: 0;
   margin: 0;
-  font-weight: normal;
 }
 
 @mixin table-height() {
@@ -113,8 +112,6 @@ p-cellEditor,
 .p-inputtext:enabled:focus {
   outline: 0 none;
   outline-offset: 0;
-  box-shadow: 0 0 0 0.2rem #a6d5fa;
-  border-color: #2196f3;
 }
 
 #tblFieldsTab .p-datatable .p-criteria input {
@@ -124,9 +121,6 @@ p-cellEditor,
   box-shadow: none;
 }
 
-span.hasTexError.text-invalid {
-  font-size: 0.75rem;
-}
 .sympl-list-item-icon.si-sm {
   padding-left: 0;
 }
@@ -168,12 +162,7 @@ span.hasTexError.text-invalid {
   box-shadow: none;
 }
 
-#tblFieldsTab .p-datatable .p-datatable-tbody > tr:hover {
-  background-color: var(--alloy-comp-color-table-background-light) !important;
-}
 #tblFieldsTab .p-datatable .p-datatable-tbody > tr.p-highlight {
-  @include commonStyles(background-color var(--alloy-comp-color-table-background-light));
-  @include htmlBorderStyles(border 0.063rem solid var(--alloy-comp-color-table-border-default));
   height: 4.125rem;
 
   .editable {
@@ -209,7 +198,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   .p-datatable
   .p-datatable-tbody
   > tr.p-element.p-selectable-row.ng-star-inserted.ng-dirty.ng-invalid.ng-touched {
-  background-color: #ffffff;
   max-height: 5.5rem !important;
   height: 5.1rem !important;
   .editable {
@@ -238,19 +226,12 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 
 .readonly {
   #tblFieldsTab {
-    .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
-      color: $table-row-border-color !important;
-    }
     .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
-      border-color: $disabledgrey !important;
       display: inline-block;
       height: 1.125rem;
       width: 1.125rem;
       border-radius: 0.063rem;
-      border: 0.063rem solid $disabledgrey !important;
-      line-height: 1rem;
       box-sizing: border-box;
-      background: $bg-white;
     }
   }
 }
@@ -259,10 +240,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   height: 1rem;
   width: 1rem;
   border-radius: 0.063rem;
-  border: 0.063rem solid #2d4460;
-  line-height: 0.625rem;
   box-sizing: border-box;
-  background: #ffff;
 }
 .p-contextmenu.p-component {
   margin-top: 1rem;
@@ -281,9 +259,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   #tblFieldsTab .p-datatable-tbody > tr {
     position: relative;
   }
-}
-#tblFieldsTab .p-dropdown-label {
-  font-size: 0.875rem;
 }
 
 #tblFieldsTab .p-dropdown {
@@ -308,8 +283,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .cdk-drag-preview {
   box-sizing: border-box;
   border-radius: 0.25rem;
-  box-shadow: 0 0.313rem 0.313rem -0.188rem rgba(0, 0, 0, 0.2), 0 0.5rem 0.625rem 0.063rem rgba(0, 0, 0, 0.14),
-    0 0.188rem 0.875rem 0.125rem rgba(0, 0, 0, 0.12);
 }
 
 .cdk-drag-placeholder {
@@ -384,18 +357,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   }
 }
 
-.border-left-color {
-  border-left-color: $table-header-bg-color !important;
-}
-
 .border-none {
   border: none;
-}
-
-.fieldTab-custom-checkbox-style {
-  .checkboxinput .checkbox:after {
-    color: $checkbox-active-color !important;
-  }
 }
 
 .icon-align {
@@ -419,10 +382,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 #tblFieldsTab {
   .p-datatable-table {
     display: contents !important;
-  }
-  .fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
-    color: $table-row-border-color !important;
-    font-size: 1.188rem;
   }
 }
 
@@ -448,7 +407,7 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   background-color: var(--alloy-alias-color-background-primary-light) !important;
   padding-left: 0%;
   text-align: left;
-  border: 0.063rem solid #c0c7cf !important;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle) !important;
   border-top: 0 !important;
 }
 
@@ -537,25 +496,10 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 .customTooltip {
   top: 1.05rem !important;
   overflow: hidden;
-  .tooltip-inner {
-    background-color: $tooltip-background-color !important;
-    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
-    border-radius: 0.125rem;
-    color: var(--alloy-alias-color-text-default);
-  }
-  .tooltip-arrow {
-    display: none !important;
-  }
 }
 .focusTooltip {
   .tooltip-inner {
-    background-color: $tooltip-background-color !important;
-    border: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
     border-radius: 0.125rem;
-    color: var(--alloy-alias-color-text-default);
-  }
-  .tooltip-arrow {
-    display: none !important;
   }
 }
 .customDescriptionIpad {
@@ -579,7 +523,6 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
   @include border(--alloy-alias-color-border-subtle, '');
   opacity: 0.8;
   margin-top: -0.313rem;
-  height: 2.125rem;
   padding-left: 0.3rem;
 }
 

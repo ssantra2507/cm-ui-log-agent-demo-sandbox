@@ -467,7 +467,6 @@ form-icon:active {
 label {
   @extend .col-form-label-span;
   padding-top: 0.5rem; // align forms
-  margin-bottom: 0.5rem;
 }
 
 .form-icon-field:focus ~ i {

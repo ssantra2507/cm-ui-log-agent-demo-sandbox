@@ -208,7 +208,7 @@
   color: #000000;
 }
 .preview-header-height {
-  height: 15%;
+  min-height: 4.375rem;
 }
 .definition-name {
   @include typography-content(bodyxlbold, --alloy-alias-color-text-default);
@@ -217,17 +217,18 @@
   @include typography-content(bodylg, --alloy-alias-color-text-subtle);
 }
 .option {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
   padding: 0.25rem 0.5rem;
-  background: $table-hover-color;
-  border: 0.125rem solid $iconBorderColor;
+  background: var(--alloy-alias-color-background-primary-light);
+  border: 0.125rem solid var(--alloy-alias-color-border-primary-default);
   border-radius: 0.5rem;
 }
 .basicinformation-button {
   padding: 0.25rem;
   width: 2rem;
   height: 2rem;
-  background: white;
-  border: 0.063rem solid $iconBorderColor;
+  background: var(--alloy-alias-color-background-light);
+  border: 0.063rem solid var(--alloy-alias-color-border-primary-default);
   border-radius: 0.25rem;
 }
 .applybtn {

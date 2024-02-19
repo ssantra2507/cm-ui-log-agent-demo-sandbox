@@ -14,7 +14,7 @@
           <div class="col grid-header py-1">Days in Location</div>
         </div>
       </div>
-      <div class="min-h-50-px flex-grow-1 over-flow-y-auto over-flow-x-hidden px-0">
+      <div class="min-h-50-px flex-grow-1 over-flow-y-auto over-flow-x-hidden px-0 border-view">
         <div
           *ngFor="let item of get('LocationHistory'); let i = index; trackBy: trackByFn"
           class="form-row row grid-row m-0 pe-0"
@@ -53,7 +53,7 @@
           <div class="col-3 grid-header py-1">Days</div>
         </div>
       </div>
-      <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1">
+      <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1 border-view">
         <div
           *ngFor="let item of get('TypeHistory'); let i = index; trackBy: trackByFn"
           class="form-row row grid-row p-0"
@@ -83,7 +83,7 @@
           <div class="col-3 grid-header py-1">Days</div>
         </div>
       </div>
-      <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1">
+      <div class="min-h-20-px over-flow-y-auto over-flow-x-hidden flex-grow-1 border-view">
         <div
           *ngFor="let item of get('AccommodationHistory'); let i = index; trackBy: trackByFn"
           class="form-row row grid-row m-0 p-0"
