@@ -188,75 +188,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     );
   }
 
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'delete':
-        this.deleteFocusEntry();
-        return;
-      case 'loadLastValues':
-        this.loadLastValues();
-        return;
-      case 'qualifyingCriteria':
-        this.OpenQualifyingCriteria();
-        return;
-      case 'attachments':
-        this.AttachFiles();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
-  /** Update Tools Menu after data has chance to load */
-  public updateToolsMenu(): void {
-    this.symplMenuItems = [
-      {
-        key: 'delete',
-        text: 'Delete',
-        icon: 'si-trash-2',
-      },
-      {
-        key: 'loadLastValues',
-        text: 'Load Last Values',
-        icon: 'si-refresh-cw',
-        disabled: !this.lastEntryEpisodeOID || this.isInquiryMode,
-      },
-      {
-        key: 'qualifyingCriteria',
-        text: 'Qualifying Criteria',
-        icon: 'si-map',
-      },
-      {
-        key: 'attachments',
-        text: 'Attachments (' + this.CountFiles() + ')',
-        icon: 'si-paperclip',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
-    // Remove DELETE if no permissions
-    const deleteIndex = this.symplMenuItems.findIndex((item) => item.key === 'delete');
-    if (!this.hasFocusDeletePermission()) {
-      this.symplMenuItems.splice(deleteIndex, 1);
-    }
-    // Remove LOAD LAST VALUES if not applicable
-    const loadLastValuesIndex = this.symplMenuItems.findIndex((item) => item.key === 'loadLastValues');
-    if (!this.displayLoadLastValues) {
-      this.symplMenuItems.splice(loadLastValuesIndex, 1);
-      console.log(this.displayLoadLastValues);
-    }
-    // Remove QUALIFYING CRITERIA if none present
-    const qualifyingCriteriaIndex = this.symplMenuItems.findIndex((item) => item.key === 'qualifyingCriteria');
-    if (!this.qualifyingCriteria?.length) {
-      this.symplMenuItems.splice(qualifyingCriteriaIndex, 1);
-    }
-  }
-
   /** processes change from Focus Date field */
   public onChangeDateOfFocus = () => {
     // Calculated values use current Form Data from user fields form; however, Focus Date value is stored in parent focus form.
@@ -287,8 +218,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         }
         this.updateMyFooter({ description: desc, descriptionMod: encStartDate, descriptionType: encType });
         this.getForm();
-        // Update Tools Menu after data has chance to load
-        this.updateToolsMenu();
       },
       (err) => {
         this.handleCriticalError('load', err);
@@ -399,8 +328,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           if (this.theData) {
             this.assignFields(fromStorage);
             this.finishLoading();
-            // Update Tools Menu after data has chance to load
-            this.updateToolsMenu();
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
       }
@@ -836,8 +763,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       (response) => {
         this.focusFiles = response;
         this.assignFields(false);
-        // Update Tools Menu after data has chance to load
-        this.updateToolsMenu();
       },
       () => {
         this.finishLoading();

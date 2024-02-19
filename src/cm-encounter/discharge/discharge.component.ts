@@ -340,15 +340,6 @@ export class DischargeComponent
     super.ngOnDestroy();
   }
 
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
   /** Get patient from Database
    * @return Observable pointing to the patient demo from the database.
    */

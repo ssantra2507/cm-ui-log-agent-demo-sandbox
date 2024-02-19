@@ -38,7 +38,7 @@ export class FormDefinitionService {
   public ResponseTypeob = new Subject();
   /** edit info at focus designer page */
   public enableEditInfo: boolean;
-
+  public customization = new Subject<void>();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
@@ -46,7 +46,7 @@ export class FormDefinitionService {
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
   updateReponseType$ = this.updateReponseType.asObservable();
-
+  customization$ = this.customization.asObservable();
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
@@ -170,6 +170,9 @@ export class FormDefinitionService {
   }
   triggerAddaboveselectedRow() {
     this.addaboveSelectedRow.next();
+  }
+  triggercustomization() {
+    this.customization.next();
   }
   triggerClassToggleFav() {
     this.FavouriteClass.next();

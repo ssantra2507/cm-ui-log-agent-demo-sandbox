@@ -4,22 +4,26 @@
 
 .pad {
   padding-right: 4%;
-  position: relative;
   padding-top: 1.5rem;
+  background: var(--alloy-alias-color-background-default);
 }
 
-@media only screen and (min-device-width: 950px) and (max-device-width: 1220px) {
+@media only screen and (max-width: 1365px) and (orientation: landscape) {
   .pad {
     padding-right: 5% !important;
-    bottom: 5.75rem;
-    position: absolute;
+    bottom: 2rem;
+    position: relative;
+    padding-top: 2.5% !important;
+    background: var(--alloy-alias-color-background-default);
   }
 }
 
-@media only screen and (min-device-width: 768px) and (max-device-width: 820px) {
+@media only screen and (min-width: 1024px) and (min-width: 950px) and (orientation: portrait) {
   .pad {
     padding-right: 5% !important;
-    bottom: 5.75rem;
-    position: absolute;
+    bottom: 3.75rem;
+    position: fixed;
+    padding-top: 3.5% !important;
+    background: var(--alloy-alias-color-background-default);
   }
 }
