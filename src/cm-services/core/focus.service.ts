@@ -191,7 +191,7 @@ export class FocusService {
     return this.apiFocusService?.focusQualifyingCriteria(focusQCid);
   }
 
-  public getIndicatorMsg(formOid: number, StandardFileNumber: number, functionCode) {
+  public getIndicatorMsg(formOid: number, StandardFileNumber: number, functionCode: string) {
     if (functionCode === MidasFunctions.ESD) {
       return this.apiFocusService?.getIndicatorMsg(formOid, StandardFileNumber);
     } else {
