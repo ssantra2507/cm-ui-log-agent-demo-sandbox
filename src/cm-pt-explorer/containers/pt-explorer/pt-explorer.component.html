@@ -8,11 +8,15 @@
       <h3 class="pt-explorer-topbar__title page-title m-0">Patient: {{ patientName }}</h3>
     </div>
     <div class="col-2 text-end pe-0">
-      <sympl-tools-menu
-        [items]="symplMenuItems"
-        class="float-end"
-        (selected)="onToolsMenuClick($event.detail)"
-      ></sympl-tools-menu>
+      <sympl-tertiary-button icon="si-refresh-cw" text="Reload Page" class="mirror-sympl-tools-menu" (click)="reload()">
+      </sympl-tertiary-button>
+      <sympl-tertiary-button
+        icon="si-help-circle"
+        text="Help"
+        class="mirror-sympl-tools-menu"
+        (click)="loadHelpDocument()"
+      >
+      </sympl-tertiary-button>
     </div>
   </div>
 </div>

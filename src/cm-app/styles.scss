@@ -1005,11 +1005,6 @@ input[type='checkbox'] {
     box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
     -webkit-box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
   }
-  &:disabled {
-    background: var(--alloy-alias-color-background-subtle);
-    @include border(--alloy-alias-color-border-subtle, '');
-    box-shadow: none;
-  }
 }
 .form-check-input {
   cursor: pointer;

@@ -30,7 +30,6 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { PatientExplorerStorageEntity, PtExploreRecord, PtSelectedEncounter } from 'src/cm-model/pt-explorer';
 import { GetDefaultAccessLog, MidasUser, Patient } from 'src/cm-model/public-api';
-import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import {
   AccessLogService,
   AuthenticationService,
@@ -149,9 +148,6 @@ export class PtExplorerComponent
 
   rightSideStyle = '';
 
-  /** symplr Tools Menu array */
-  protected symplMenuItems: ISymplMenuItem[] = [];
-
   /** Host Listener method */
   @HostListener('window:pagehide') pagehideHandler() {
     this.saveDataToSessionStorage();
@@ -231,19 +227,6 @@ export class PtExplorerComponent
     setTimeout(() => {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog);
     }, 100); // RR audit logs are added once per patient
-
-    this.symplMenuItems = [
-      {
-        key: 'reload',
-        text: 'Reload Page',
-        icon: 'si-refresh-cw',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
   }
 
   /**ngAfterViewChecked - called after view checked in angular life cycle
@@ -276,18 +259,6 @@ export class PtExplorerComponent
     this.patientService.leaveExplorer();
     this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
     super.ngOnDestroy();
-  }
-
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'reload':
-        this.reload();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
   }
 
   /** Expand all nodes in data tree */

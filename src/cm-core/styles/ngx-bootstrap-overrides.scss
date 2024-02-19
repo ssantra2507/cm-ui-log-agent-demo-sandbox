@@ -1,110 +1,60 @@
 @import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
 
 /* Tooltip style */
-
-.popover {
-  font-family: $alloy-font-family !important;
-}
-
-.tooltip {
-  font-family: $alloy-font-family !important;
-}
-
-.tooltip-inner {
-  background-color: white;
-  color: black;
-  font-size: 11px;
-  border: 2px solid $conduentblue;
-}
-
-.tooltip.in {
-  opacity: 1 !important;
-  filter: alpha(opacity=100) !important;
-}
-
-.tooltip-top .tooltip-arrow:before,
-.tooltip-top .tooltip-arrow {
-  border-top-color: $conduentblue;
-  position: absolute;
-}
-
-.tooltip-bottom .tooltip-arrow:before,
-.tooltip-bottom .tooltip-arrow {
-  border-bottom-color: $conduentblue;
-  position: absolute;
-}
-
-.tooltip-left .tooltip-arrow:before,
-.tooltip-left .tooltip-arrow {
-  border-left-color: $conduentblue;
-  position: absolute;
-}
-
-.tooltip-right .tooltip-arrow:before,
-.tooltip-right .tooltip-arrow {
-  border-right-color: $conduentblue;
-  position: absolute;
-}
 
 /* This change is being made globally so that all tooltips are left aligned.  This is in reference to bug 247068 and is the suggested design by Susan. */
 .tooltip-inner {
   text-align: left;
+  @include typography-content('bodysm',--alloy-alias-color-text-default);
+  border: .0625rem solid var(--alloy-alias-color-border-subtle);
+  background: var(--alloy-alias-color-background-default);
+
+  & .container {
+    padding: 0;
+    
+    .row {
+      margin: 0;
+
+      i {
+        padding: 0;
+      }
+    }
+  }
+}
+
+.tooltip-arrow.arrow {
+  display: none;
 }
 
 .popover-title {
-  color: $conduentblue;
-  font-size: 12px;
-  font-weight: bold;
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
   text-align: center;
   margin: -0.5rem -0.75rem 0 -0.75rem;
 }
 
 .popover-content {
-  font-size: 12px;
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 .bs-popover-left > .arrow::after,
 .bs-popover-auto[x-placement^='left'] > .arrow::after {
   right: 0px;
-  border-left-color: $conduentblue;
 }
 
 .bs-popover-right > .arrow::after,
 .bs-popover-auto[x-placement^='right'] > .arrow::after {
   left: 0px;
-  border-right-color: $conduentblue;
 }
 
 .bs-popover-top > .arrow::after,
 .bs-popover-auto[x-placement^='top'] > .arrow::after {
   bottom: 0px;
-  border-top-color: $conduentblue;
 }
 
 .bs-popover-bottom > .arrow::after,
 .bs-popover-auto[x-placement^='bottom'] > .arrow::after {
   top: 0px;
-  border-bottom-color: $conduentblue;
-}
-
-.popover-top .popover-arrow:before,
-.popover-top .popover-arrow {
-  border-top-color: $conduentblue;
-}
-
-.popover-bottom .popover-arrow:before,
-.popover-bottom .popover-arrow {
-  border-bottom-color: $conduentblue;
-}
-
-.popover-left .popover-arrow:before,
-.popover-left .popover-arrow {
-  border-left-color: $conduentblue;
-}
-
-.popover-right .popover-arrow:before,
-.popover-right .popover-arrow {
-  border-right-color: $conduentblue;
 }
 
 .popover {

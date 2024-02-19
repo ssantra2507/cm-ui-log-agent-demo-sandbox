@@ -250,34 +250,6 @@ export class FormEntryComponent
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
   }
 
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'attachments':
-        this.AttachFiles();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
-  /** Update Tools Menu after data has chance to load */
-  public updateToolsMenu(): void {
-    this.symplMenuItems = [
-      {
-        key: 'attachments',
-        text: 'Attachments (' + this.CountFiles() + ')',
-        icon: 'si-paperclip',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
-  }
-
   initRdeForm(): void {
     let patient: Patient;
 
@@ -301,8 +273,6 @@ export class FormEntryComponent
     this.setAccessLogID(this.formOIDParam, this.patientOIDParam, this.encOIDParam);
     this.rdeService.rdeFormName = this.formName;
     this.rdeService.showFormHeader(true);
-    // Update Tools Menu after data has chance to load
-    this.updateToolsMenu();
   }
 
   public gotoNewEntry(): void {
