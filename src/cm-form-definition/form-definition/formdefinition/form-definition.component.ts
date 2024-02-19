@@ -991,7 +991,6 @@ export class FormDefinitionComponent
         this.openItemsService?.closePill(this.footerItemIndex);
       });
   }
-
   ngOnDestroy(): void {
     this.saveDataToSessionStorage();
     this.subSink.unsubscribe();
