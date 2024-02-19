@@ -67,23 +67,6 @@
   border-bottom: 1px solid var(--alloy-alias-color-border-default) !important;
 }
 
-.linkInput input,
-.linkInput input:focus,
-.linkInput input:active {
-  height: 2.12rem;
-  border: 1px solid var(--alloy-alias-color-border-default) !important;
-}
-
-.input-invalid input,
-.input-invalid input:focus,
-.input-invalid input:active {
-  font-size: 0.875rem;
-  height: 2.12rem;
-  border-radius: 0.125rem !important;
-  border: 1px solid var(--alloy-alias-color-status-critical-strong) !important;
-  box-shadow: none;
-}
-
 .text-invalid-error {
   top: 2.2rem;
 }
