@@ -62,7 +62,7 @@
                           </div>
                           <div
                             class="col-auto option mt-1 mr-0 mb-1 ml-3 d-flex justify-content-center"
-                            *ngIf="authentication"
+                            *ngIf="authentication && functionCode !== 'ESD'"
                           >
                             Authentication
                           </div>
@@ -205,7 +205,7 @@
                       />
                       <label class="checkbox-label-style" for="chkDraft">Draft</label>
                     </div>
-                    <div class="check-layout col-auto d-flex justify-content-center">
+                    <div class="check-layout col-auto d-flex justify-content-center" *ngIf="functionCode !== 'ESD'">
                       <input
                         class="form-check-input checkbox"
                         type="checkbox"
