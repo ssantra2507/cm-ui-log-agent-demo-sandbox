@@ -245,7 +245,7 @@ xdescribe('PatientRelationsComponent', () => {
       Files: [],
     };
     component.patientRelationsForm = component.getDefaultPatientRelationsForm();
-    component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null);
+    component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null);
     component.child.theForm = component.patientRelationsForm;
   });
 
@@ -302,9 +302,7 @@ xdescribe('PatientRelationsComponent', () => {
   describe(`getSecureComments`, () => {
     it(`should get secure comments`, () => {
       // Arrange
-      const getSecureCommentSpy = spyOn(riskEventService, 'getSecureComment').and.callFake(() =>
-        of({ Secured: false })
-      );
+      const getSecureCommentSpy = spyOn(coreService, 'getSecureComment').and.callFake(() => of({ Secured: false }));
 
       // Act
       component.getSecureComments();
@@ -565,7 +563,7 @@ xdescribe('PatientRelationsComponent', () => {
     it(`should save form`, () => {
       // Arrange
       component.patientRelationsForm = component.getDefaultPatientRelationsForm();
-      component.child = new UserFieldsComponent(null, null, null, null, null, null, null,null);
+      component.child = new UserFieldsComponent(null, null, null, null, null, null, null, null);
       component.child.theForm = component.patientRelationsForm;
       spyOn(component, 'updateFormValidity').and.callFake(() => null);
       const processInvalidSaveSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);

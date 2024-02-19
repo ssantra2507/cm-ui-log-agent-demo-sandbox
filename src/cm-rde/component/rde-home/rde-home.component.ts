@@ -28,7 +28,6 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { iif } from 'rxjs';
 import { take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
 import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-encounter-component.component';
 
 /** RDE Home Component */
@@ -90,10 +89,6 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   blockLookupByNumber = false;
   /** flag for identifying if form was manually reset via cancel */
   cancelButtonClicked = false;
-
-  /** symplr Tools Menu array */
-  protected symplMenuItems: ISymplMenuItem[] = [];
-
   /** validation error */
   public validationError = Utilities.validationError;
   /** has error */
@@ -178,15 +173,6 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         this.blockLookupByNumber = mUser.PrivacyProfile.BlockLookupByNumber;
       }
     }
-
-    // Define symplr Tools Menu
-    this.symplMenuItems = [
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
 
     // Define lookup form
     this.rdeForm = this.fb.group({
