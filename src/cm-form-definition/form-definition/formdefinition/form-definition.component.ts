@@ -252,7 +252,7 @@ export class FormDefinitionComponent
   }
 
   assignUDFName() {
-    this.name = this.openService.userSelectedValue;
+    this.name = this.openService?.userSelectedValue;
     this.theForm.get('name').setValue(this.name);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
@@ -927,7 +927,7 @@ export class FormDefinitionComponent
   }
   public deleteForm() {
     this.subSink.sink = this.coreFS
-      ?.getIndicatorMsg(this.formOID, parseInt(this.theData.StandardFileNumber), this.functionCode)
+      ?.getIndicatorMsg(this.formOID, parseInt(this.theData?.StandardFileNumber), this.functionCode)
       .pipe(
         mergeMap((indicators) => {
           if (indicators?.Message?.length > 1) {
@@ -935,7 +935,7 @@ export class FormDefinitionComponent
             return EMPTY;
           } else {
             if (this.functionCode === MidasFunctions.ESD) {
-              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData.StandardFileNumber));
+              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData?.StandardFileNumber));
             } else {
               return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
             }
