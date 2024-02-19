@@ -220,7 +220,8 @@ tr.p-element.p-selectable-row.ng-star-inserted.errordata.ng-touched.ng-dirty.ng-
 }
 
 .ResponseValidation {
-  display: block;
+  display: flex;
+  align-items: center;
   height: 2.125rem;
 }
 
@@ -583,6 +584,5 @@ p-dropdown.form_type_border {
   #tblFieldsTab .p-dropdown {
     align-items: center;
     width: 100% !important;
-    height: 1.5rem;
   }
 }

@@ -157,13 +157,6 @@
   right: 0.5rem;
 }
 
-#cm_rdeSaveOption {
-  .form-icon-field-invalid {
-    border: 0.0625rem solid $disabledgrey !important;
-    box-shadow: 0px 2px 4px rgba(201, 37, 0, 0.6) !important;
-  }
-}
-
 .rdeTooltip {
   .tooltip-inner {
     background-color: $tooltip-background-color !important;
