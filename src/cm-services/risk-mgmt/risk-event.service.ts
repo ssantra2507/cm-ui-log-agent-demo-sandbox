@@ -1,7 +1,5 @@
 import { EventEmitter, Injectable, Output } from '@angular/core';
 import { MidasFunctions, RiskManagement, RiskService, SecureCommentInfo, UserFormForm } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
-import { tap } from 'rxjs/operators';
 import { NonPatientDeleteModules } from 'src/cm-model/patient-relations';
 import { RiskEvent } from 'src/cm-model/risk-event';
 
@@ -39,21 +37,6 @@ export class RiskEventService {
   }
 
   private static commentsCache = new Map<string, SecureCommentInfo>();
-
-  /** getSecureComment retrieves the flag that indicates whether a specific comment is secured
-   * @param commentName is the name of the comment to be evaluated
-   */
-  public getSecureComment(commentName: string) {
-    if (RiskEventService.commentsCache.has(commentName)) {
-      return of(RiskEventService.commentsCache.get(commentName));
-    } else {
-      return this.apiRiskService.getSecureCommentInfo(commentName).pipe(
-        tap((param) => {
-          RiskEventService.commentsCache.set(commentName, param);
-        })
-      );
-    }
-  }
 
   /** saveRiskEvent takes a riskEvent object and sends it to the database to be saved.
    *  Builds POST request using the session ID pulled from session storage:

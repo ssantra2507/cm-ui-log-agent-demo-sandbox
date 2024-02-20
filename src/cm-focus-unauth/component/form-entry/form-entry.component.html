@@ -10,8 +10,30 @@
       <div class="container-fluid form-divide ipad-container-padding">
         <div class="row justify-content-end mx-5">
           <div class="d-flex flex-row-reverse align-items-end align-self-end">
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-paperclip"
+              [text]="'Attachments (' + CountFiles() + ')'"
+              (click)="AttachFiles()"
+              class="mirror-sympl-tools-menu"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-map"
+              (click)="OpenQualifyingCriteria()"
+              text="Qualifying Criteria"
+              type="button"
+              class="mirror-sympl-tools-menu"
+              *ngIf="this.qualifyingCriteria?.length > 0"
+            >
+            </sympl-tertiary-button>
             <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
-            <sympl-tools-menu [items]="symplMenuItems" (selected)="onToolsMenuClick($event.detail)"></sympl-tools-menu>
           </div>
         </div>
         <div class="row focus-card">
@@ -20,7 +42,7 @@
               <div class="col-4 page-title px-0 wb-bw">{{ focusName }}</div>
               <div class="col-8">
                 <div class="row">
-                  <div class="col-2 focus-label required mt-1">Date &nbsp;</div>
+                  <div class="col-2 focus-label required mt-2">Date &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
                     <cm-date
                       formControlName="focusDate"
@@ -34,7 +56,7 @@
                     }}</span>
                     <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
                   </div>
-                  <div class="col-2 focus-label required mt-1">Focus ID &nbsp;</div>
+                  <div class="col-2 focus-label required mt-2">Focus ID &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
                     <cm-text
                       name="focusID"

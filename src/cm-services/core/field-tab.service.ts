@@ -4,8 +4,8 @@ import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
-import { FormDefinitionService } from './form-definition.service';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
+import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
   providedIn: 'root',

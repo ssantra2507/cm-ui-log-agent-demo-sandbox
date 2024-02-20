@@ -15,11 +15,13 @@
           </span>
         </div>
         <div class="col-md-2 bottom-5-px">
-          <sympl-tools-menu
-            [items]="symplMenuItems"
-            class="float-end"
-            (selected)="onToolsMenuClick($event.detail)"
-          ></sympl-tools-menu>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="float-end mirror-sympl-tools-menu"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
         </div>
       </div>
       <div class="row p-0">
