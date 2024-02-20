@@ -23,6 +23,7 @@
               class="number-input number-border form-control"
               value="PromptColumnWidth"
               maxlength="3"
+              [ngClass]="theForm?.get('PromptColumnWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             />
             <div class="row ps-0">
               <div class="col-lg-13 col-md-13 ms-auto">
