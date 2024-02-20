@@ -1,6 +1,5 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
@@ -13,7 +12,6 @@ export class HtmlTabComponent implements OnInit {
 
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() definitionGridData: FormGroup;
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
 
   ngOnInit(): void {}
 
