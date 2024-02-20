@@ -39,7 +39,6 @@ import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-c
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
 import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab.component';
 import { ResponseSelectMultipleComponent } from './form-definition/fields-tab/response-select-multiple/response-select-multiple.component';
-import { LookUpNewViewComponent } from './form-definition/lookup-new/lookup-new.component';
 import { LabelTabComponent } from './form-definition/fields-tab/label-tab/label-tab.component';
 import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdown-general/pdropdown-general.component';
 
@@ -68,7 +67,6 @@ import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdow
     ResponseTypeSubtabConfigComponent,
     LineTabComponent,
     ResponseSelectMultipleComponent,
-    LookUpNewViewComponent,
     LabelTabComponent,
     PdropdownGeneralComponent,
   ],

@@ -32,7 +32,73 @@ describe('FieldTabService', () => {
   });
 
   it('should create a FormGroup with correct form controls and validators', () => {
-    const formGroup = service.populateFieldTable();
+    const rowData = {
+      Active: true,
+      AddValidationResponseType: '',
+      AgeRange: '',
+      CategoricalSourceFieldID: '',
+      Criteria: 'Date',
+      CriteriaCode: 'DT01',
+      DictionaryNo: 0,
+      DictionaryNumber: 'None',
+      DictTermsToUse: 'None',
+      Display: '',
+      DisplayOnGrid: false,
+      DisplayOrder: '1',
+      SubcritDisplayOrder: 'None',
+      EndCombinedFieldID: '',
+      EndDateFieldID: '',
+      EndTimeFieldID: '',
+      FieldID: 4,
+      FieldValidation: '',
+      FieldWidth: '100',
+      FieldHeight: '',
+      GroupID: '',
+      HideInStandardReports: false,
+      HTMLCode: '',
+      ImageFile: '',
+      LayoutColumn: '',
+      LayoutRow: '',
+      LocationToStore: '10721||104',
+      Mandatory: true,
+      PatientExplorerColHeader: '',
+      PatientExplorerDisplayField: false,
+      PromptAlignment: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PromptID: '',
+      PromptIsBlank: false,
+      PromptWidth: '',
+      ProcessFocusLkupColHeader: '',
+      ProcessFocusLookUpField: false,
+      ProviderType: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      Readonly: false,
+      ResponseValidation: {
+        OID: 5,
+        Name: 'DATE',
+        Code: 'DT',
+      },
+      Saved: true,
+      SecureComments: false,
+      Sex: '',
+      StartCombinedFieldID: '',
+      StartDateFieldID: '',
+      StartTimeFieldID: '',
+      SystemField: false,
+      TabName: '',
+      TextValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+    };
+    const formGroup = service.populateFieldTable(rowData);
 
     expect(formGroup).toBeTruthy();
     expect(formGroup.get('promptEnabled')).toBeTruthy();
@@ -45,7 +111,73 @@ describe('FieldTabService', () => {
   });
 
   it('should have a populated form group', () => {
-    const formGroup = service.populateFieldTable();
+    const rowData = {
+      Active: true,
+      AddValidationResponseType: '',
+      AgeRange: '',
+      CategoricalSourceFieldID: '',
+      Criteria: 'Date',
+      CriteriaCode: 'DT01',
+      DictionaryNo: 0,
+      DictionaryNumber: 'None',
+      DictTermsToUse: 'None',
+      Display: '',
+      DisplayOnGrid: false,
+      DisplayOrder: '1',
+      SubcritDisplayOrder: 'None',
+      EndCombinedFieldID: '',
+      EndDateFieldID: '',
+      EndTimeFieldID: '',
+      FieldID: 4,
+      FieldValidation: '',
+      FieldWidth: '100',
+      FieldHeight: '',
+      GroupID: '',
+      HideInStandardReports: false,
+      HTMLCode: '',
+      ImageFile: '',
+      LayoutColumn: '',
+      LayoutRow: '',
+      LocationToStore: '10721||104',
+      Mandatory: true,
+      PatientExplorerColHeader: '',
+      PatientExplorerDisplayField: false,
+      PromptAlignment: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PromptID: '',
+      PromptIsBlank: false,
+      PromptWidth: '',
+      ProcessFocusLkupColHeader: '',
+      ProcessFocusLookUpField: false,
+      ProviderType: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      Readonly: false,
+      ResponseValidation: {
+        OID: 5,
+        Name: 'DATE',
+        Code: 'DT',
+      },
+      Saved: true,
+      SecureComments: false,
+      Sex: '',
+      StartCombinedFieldID: '',
+      StartDateFieldID: '',
+      StartTimeFieldID: '',
+      SystemField: false,
+      TabName: '',
+      TextValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+    };
+    const formGroup = service.populateFieldTable(rowData);
 
     expect(formGroup.get('Criteria')).toBeTruthy();
     expect(formGroup.get('ResponseValidation')).toBeTruthy();
@@ -61,7 +193,73 @@ describe('FieldTabService', () => {
   });
 
   it('should set default menu items correctly', () => {
-    const definitionGridData = service.populateFieldTable();
+    const rowData = {
+      Active: true,
+      AddValidationResponseType: '',
+      AgeRange: '',
+      CategoricalSourceFieldID: '',
+      Criteria: 'Date',
+      CriteriaCode: 'DT01',
+      DictionaryNo: 0,
+      DictionaryNumber: 'None',
+      DictTermsToUse: 'None',
+      Display: '',
+      DisplayOnGrid: false,
+      DisplayOrder: '1',
+      SubcritDisplayOrder: 'None',
+      EndCombinedFieldID: '',
+      EndDateFieldID: '',
+      EndTimeFieldID: '',
+      FieldID: 4,
+      FieldValidation: '',
+      FieldWidth: '100',
+      FieldHeight: '',
+      GroupID: '',
+      HideInStandardReports: false,
+      HTMLCode: '',
+      ImageFile: '',
+      LayoutColumn: '',
+      LayoutRow: '',
+      LocationToStore: '10721||104',
+      Mandatory: true,
+      PatientExplorerColHeader: '',
+      PatientExplorerDisplayField: false,
+      PromptAlignment: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      PromptID: '',
+      PromptIsBlank: false,
+      PromptWidth: '',
+      ProcessFocusLkupColHeader: '',
+      ProcessFocusLookUpField: false,
+      ProviderType: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+      Readonly: false,
+      ResponseValidation: {
+        OID: 5,
+        Name: 'DATE',
+        Code: 'DT',
+      },
+      Saved: true,
+      SecureComments: false,
+      Sex: '',
+      StartCombinedFieldID: '',
+      StartDateFieldID: '',
+      StartTimeFieldID: '',
+      SystemField: false,
+      TabName: '',
+      TextValidation: {
+        OID: 0,
+        Name: '',
+        Code: '',
+      },
+    };
+    const definitionGridData = service.populateFieldTable(rowData);
     const isInquiryMode = false;
     const isRDE = false;
     const rdeFormMandatoryFields = null;

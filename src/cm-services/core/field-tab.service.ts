@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
@@ -12,9 +12,9 @@ import { FormDefinitionService } from './form-definition.service';
 export class FieldTabService {
   constructor(private customValidators: CMValidators, private formDefinitionService: FormDefinitionService) {}
 
-  public populateFieldTable(): FormGroup {
+  public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
-      Criteria: new FormControl('', {
+      Criteria: new FormControl(rowData?.Criteria || '', {
         validators: [
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
@@ -23,104 +23,110 @@ export class FieldTabService {
         ],
       }),
       ResponseValidation: new FormGroup({
-        Name: new FormControl('', [Validators.required]),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.ResponseValidation?.Name || '', [Validators.required]),
+        OID: new FormControl(rowData?.ResponseValidation?.OID || ''),
+        Code: new FormControl(rowData?.ResponseValidation?.Code || ''),
       }),
-      Active: new FormControl(''),
-      Edited: new FormControl('false'),
-      MemberOfDisabled: new FormControl(false),
+      Active: new FormControl(rowData?.Active || ''),
+      Edited: new FormControl(rowData?.Edited || 'false'),
+      MemberOfDisabled: new FormControl(rowData?.MemberOfDisabled || false),
       MemberOf: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.MemberOf?.Name || ''),
+        OID: new FormControl(rowData?.MemberOf?.OID || ''),
+        Code: new FormControl(rowData?.MemberOf?.Code || ''),
       }),
-      Saved: new FormControl(''),
-      Draft: new FormControl(''),
-      FieldID: new FormControl(''),
-      Readonly: new FormControl(''),
-      LocationToStore: new FormControl(''),
-      isCustomize: new FormControl(false),
-      SystemField: new FormControl(false),
-      Mandatory: new FormControl(false),
+      Saved: new FormControl(rowData?.Saved || ''),
+      Draft: new FormControl(rowData?.Draft || ''),
+      FieldID: new FormControl(rowData?.FieldID || ''),
+      Readonly: new FormControl(rowData?.Readonly || ''),
+      LocationToStore: new FormControl(rowData?.LocationToStore || ''),
+      isCustomize: new FormControl(rowData?.isCustomize || false),
+      SystemField: new FormControl(rowData?.SystemField || false),
+      Mandatory: new FormControl(rowData?.Mandatory || false),
       PromptAlignment: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.PromptAlignment?.Name || ''),
+        OID: new FormControl(rowData?.PromptAlignment?.OID || ''),
+        Code: new FormControl(rowData?.PromptAlignment?.Code || ''),
       }),
-      DataEntryPrompt: new FormControl('', {
+      DataEntryPrompt: new FormControl(rowData?.DataEntryPrompt || '', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
-      PromptID: new FormControl('', {
+      PromptID: new FormControl(rowData?.PromptID || '', {
         validators: [
           this.customValidators.noInvalidCacheCharacters(),
           Validators.maxLength(7),
           Validators.minLength(1),
         ],
       }),
-      CriteriaInstructions: new FormControl('', {
+      CriteriaInstructions: new FormControl(rowData?.CriteriaInstructions || '', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
-      PromptIsBlank: new FormControl(false),
-      contextVisible: new FormControl(false),
-      PromptWidth: new FormControl('', {
+      PromptIsBlank: new FormControl(rowData?.PromptIsBlank || false),
+      contextVisible: new FormControl(rowData?.contextVisible || false),
+      PromptWidth: new FormControl(rowData?.PromptWidth || '', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
       }),
-      LayoutRow: new FormControl('', {
+      LayoutRow: new FormControl(rowData?.LayoutRow || '', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(1)],
       }),
-      FieldWidth: new FormControl('', {
+      FieldWidth: new FormControl(rowData?.FieldWidth || '', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(1)],
       }),
-      LayoutColumn: new FormControl('', {
+      LayoutColumn: new FormControl(rowData?.LayoutColumn || '', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(2), Validators.minLength(0)],
       }),
-      FieldHeight: new FormControl('', {
+      FieldHeight: new FormControl(rowData?.FieldHeight || '', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
       }),
       LineColor: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.LineColor?.Name || ''),
+        OID: new FormControl(rowData?.LineColor?.OID || ''),
+        Code: new FormControl(rowData?.LineColor?.Code || ''),
       }),
       LineWidth: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.LineWidth?.Name || ''),
+        OID: new FormControl(rowData?.LineWidth?.OID || ''),
+        Code: new FormControl(rowData?.LineWidth?.Code || ''),
       }),
       LineAlignment: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.LineAlignment?.Name || ''),
+        OID: new FormControl(rowData?.LineAlignment?.OID || ''),
+        Code: new FormControl(rowData?.LineAlignment?.Code || ''),
       }),
       Font: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.Font?.Name || ''),
+        OID: new FormControl(rowData?.Font?.OID || ''),
+        Code: new FormControl(rowData?.Font?.Code || ''),
       }),
       FontStyle: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.FontStyle?.Name || ''),
+        OID: new FormControl(rowData?.FontStyle?.OID || ''),
+        Code: new FormControl(rowData?.FontStyle?.Code || ''),
       }),
       FontSize: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.FontSize?.Name || ''),
+        OID: new FormControl(rowData?.FontSize?.OID || ''),
+        Code: new FormControl(rowData?.FontSize?.Code || ''),
       }),
       LabelColor: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
+        Name: new FormControl(rowData?.LabelColor?.Name || ''),
+        OID: new FormControl(rowData?.LabelColor?.OID || ''),
+        Code: new FormControl(rowData?.LabelColor?.Code || ''),
       }),
-      SubCriteria: new FormGroup({
-        SubCriteria: new FormGroup({
-          Name: new FormControl(''),
-          OID: new FormControl(''),
-          Code: new FormControl(''),
-        }),
-      }),
-      DictTermsToUse: new FormControl(''),
+      SubCriteria: new FormArray(
+        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
+      ),
+      DictTermsToUse: new FormControl(rowData?.DictTermsToUse || ''),
+      DictionaryNumber: new FormControl(rowData?.DictionaryNumber || ''),
+      MidicDictionary: new FormControl(rowData?.MidicDictionary || ''),
+    });
+  }
+
+  getSubCriteria(subItem) {
+    return new FormGroup({
+      Name: new FormControl(subItem?.SubCriteria?.Name || ''),
+      OID: new FormControl(subItem?.SubCriteria?.OID || ''),
+      Code: new FormControl(subItem?.SubCriteria?.Code || ''),
     });
   }
 
