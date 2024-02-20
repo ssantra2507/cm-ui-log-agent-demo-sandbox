@@ -83,8 +83,6 @@
 }
 p-cellEditor,
 .rt_disabled_type {
-  display: inline-block;
-  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -121,9 +119,6 @@ p-cellEditor,
 
 #tblFieldsTab .p-datatable .p-criteria input {
   width: 98%;
-  padding: 0.313rem;
-  // height: 2.125rem;
-  box-shadow: none;
 }
 
 .sympl-list-item-icon.si-sm {

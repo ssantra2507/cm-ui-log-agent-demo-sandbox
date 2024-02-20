@@ -399,7 +399,7 @@ form-icon:active {
 }
 
 .form-control:focus,
-.form-control:active {
+.form-control:active, .p-inputwrapper-focus {
   @include border(--alloy-alias-color-border-secondary-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
@@ -410,6 +410,10 @@ form-icon:active {
   @include border(--alloy-alias-color-border-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
   box-shadow: none;
+}
+
+p-dropdown.ng-invalid.p-inputwrapper-focus {
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
 }
 
 .form-icon-multiple {
@@ -1102,12 +1106,4 @@ select {
   );
 
   @extend .dropdownSelectBox;
-}
-.ng-select.ng-select-opened > .ng-select-container {
-  border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
-  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
-}
-.ng-select.ng-select-focused:not(.ng-select-opened) > .ng-select-container {
-  border: 0.0625rem solid var(--alloy-alias-color-border-secondary-strong) !important;
-  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle) !important;
 }
