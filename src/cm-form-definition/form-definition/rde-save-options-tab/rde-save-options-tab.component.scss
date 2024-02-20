@@ -4,9 +4,7 @@
 .customLinkWidth {
   width: calc(100% - 11.75rem) !important;
 }
-.customLinkWidth-web {
-  width: calc(100% - 11.2rem) !important;
-}
+
 .Subheading-head {
   @include typography-content('headingxs', --alloy-alias-color-text-default);
 }
