@@ -44,14 +44,14 @@
             <div class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center">
               <sympl-toggle
                 [disabled]="isInquiryMode ? true : false"
-                class="toggleLabel"
+                [ngClass]="this.rdeService.formCompleted ? 'completed-true' : ''"
                 label=""
                 name=""
                 read-only="false"
-                value="this.getCompletedStatus()"
+                [value]="this.rdeService?.formCompleted"
                 text-on="Completed"
                 text-off="Completed"
-                (click)="this.toggleFormComplete()"
+                (symplvalue)="this.toggleFormComplete($event)"
               >
               </sympl-toggle>
             </div>
