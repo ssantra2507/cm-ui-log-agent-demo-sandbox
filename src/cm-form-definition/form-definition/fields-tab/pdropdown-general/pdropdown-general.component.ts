@@ -24,7 +24,6 @@ export class PdropdownGeneralComponent extends UIControlComponent<string> implem
   @Input() lblGroupName;
   @Input() lbldropdownData;
   lblSelect: SelectItem[] = [];
-  // private subSink = new SubSink();
   /** constructor for the control (does nothing right now) */
   constructor(
     private cdRef: ChangeDetectorRef,

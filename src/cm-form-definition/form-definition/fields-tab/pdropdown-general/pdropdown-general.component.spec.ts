@@ -102,7 +102,7 @@ fdescribe('PdropdownGeneralComponent', () => {
   });
   it('should have a getter that returns the value', () => {
     const expectedValue = 'Test Value';
-    component['_value'] = expectedValue; // Set the value directly (You may need to change this if _value is private)
+    component['_value'] = expectedValue;
     expect(component.value).toBe(expectedValue);
   });
 
