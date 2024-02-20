@@ -13,7 +13,7 @@
 /*
     $property contains property names like border-radius/top/bottom etc
     $width contains thickness like 1px or 2px and etc as defined
-    $style contains solid, dashed, light and etc 
+    $style contains solid, dashed, light and etc
     $color contains color of the border
     */
 @mixin htmlBorderStyles($borderReq...) {
@@ -107,4 +107,21 @@ patient lookup screen table height adjustments
 //function to return height for patientlookuptable/PatientTable/EncounterTable
 @function patientLoookupTables($tableHeight) {
   @return calc($tableHeight / 2);
+}
+
+// Allows tertiary buttons to display like sympl-tools-menu, when applicable
+//  Necessary due to sympl-tools-menu not supporting all functionality for current module-header icon buttons
+:host ::ng-deep .mirror-sympl-tools-menu {
+  .tertiary-btn-sm {
+    padding-left: 8px;
+    padding-right: 8px;
+    border-radius: 0px;
+  }
+  .tertiary-btn-sm:hover {
+    text-decoration: none !important;
+    background: var(--alloy-alias-color-background-secondary-subtle);
+  }
+  .tertiary-btn-sm:active {
+    background: var(--alloy-alias-color-background-secondary-default);
+  }
 }

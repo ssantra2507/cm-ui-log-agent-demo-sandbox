@@ -31,47 +31,47 @@
             <div class="border-alloy-subtle border-rounded mt-4 mx-1 px-3 focus-id-box">
               <span class="cm-feild-position px-2" [innerText]="'Enabled RDE Sections'"></span>
               <div class="col p-1 align-self-end">
-                  <div class="row">
-                    <div class="col-md-4">
-                      <label class="ps-0 pe-1 float-start">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="riskCheck"
-                          name="chEmployeeHealth"
-                          id="chkLiability"
-                          value="Liability"
-                          formControlName="RDERiskScreen"
-                        />
-                        <span class="checkboxlabel pl-2">{{ constantRDE.risk }}</span>
-                      </label>
-                    </div>
-
-                    <div class="col-md-4">
-                      <label class="ps-0 pe-1 float-start">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="patCheck"
-                          name="chPatientRelations"
-                          formControlName="RDEPatrelScreen"
-                        />
-                        <span class="checkboxlabel pl-2">{{ constantRDE.patRelation }}</span>
-                      </label>
-                    </div>
-                    <div class="col-md-4">
-                      <label class="ps-0 pe-1 float-start">
-                        <input
-                          class="form-check-input"
-                          type="checkbox"
-                          id="empCheck"
-                          name="chEmployeeHealth"
-                          formControlName="RDEEmployeeScreen"
-                        />
-                        <span class="checkboxlabel pl-2">{{ constantRDE.empHealth }}</span>
-                      </label>
-                    </div>
+                <div class="row">
+                  <div class="col-md-4">
+                    <label class="ps-0 pe-1 float-start">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="riskCheck"
+                        name="chEmployeeHealth"
+                        id="chkLiability"
+                        value="Liability"
+                        formControlName="RDERiskScreen"
+                      />
+                      <span class="checkboxlabel pl-2">{{ constantRDE.risk }}</span>
+                    </label>
                   </div>
+
+                  <div class="col-md-4">
+                    <label class="ps-0 pe-1 float-start">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="patCheck"
+                        name="chPatientRelations"
+                        formControlName="RDEPatrelScreen"
+                      />
+                      <span class="checkboxlabel pl-2">{{ constantRDE.patRelation }}</span>
+                    </label>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="ps-0 pe-1 float-start">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="empCheck"
+                        name="chEmployeeHealth"
+                        formControlName="RDEEmployeeScreen"
+                      />
+                      <span class="checkboxlabel pl-2">{{ constantRDE.empHealth }}</span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -129,7 +129,9 @@
           </div>
         </div>
         <div class="mx-0">
-          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center mt-2 col-form-label-span">{{ constantRDE.helpText }}</div>
+          <div class="col-lg-4 col-md-12 pb-sm-2 align-self-center mt-2 col-form-label-span">
+            {{ constantRDE.helpText }}
+          </div>
           <div class="row textarea-alignment mx-0" rows="22">
             <div class="col-sm-12 col-lg-12 p-0">
               <div class="row mx-0">
@@ -160,14 +162,14 @@
   </div>
   <div class="btn-footer">
     <div class="col text-center">
-      <button
-        class="btn btn-primary btn-rounded m-2 btn-width"
+      <sympl-primary-button
+        type="button"
+        text="Save"
+        class="m-2"
         (click)="saveRemoteDataEntryParameter()"
         [disabled]="!theForm.dirty || theForm.status === 'INVALID'"
-      >
-        Save
-      </button>
-      <button class="btn btn-light m-2 btn-width" (click)="close()">Cancel</button>
+      ></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </form>

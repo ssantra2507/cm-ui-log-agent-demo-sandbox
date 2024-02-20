@@ -18,7 +18,7 @@
       <div class="row">
         <div *ngIf="fieldsToShow?.alignment" class="form-group col-sm-4">
           <label class="lbtext">Alignment</label>
-          <div class="" formGroupName="PromptAlignment">
+          <div class="responseValidation" formGroupName="PromptAlignment">
             <p-dropdown
               class="form-control p-0"
               appendTo="body"
@@ -52,7 +52,7 @@
         </div>
         <div class="col-sm-4 d-flex align-self-end">
           <div class="form-group d-flex align-self-end">
-            <div class="check-layout" [ngClass]="fieldsToShow?.alignment ? 'mb-m4' : 'mb-m5'">
+            <div class="check-layout mb-m4">
               <input
                 class="form-check-input checkbox"
                 type="checkbox"

@@ -404,6 +404,7 @@ export class FieldsTabComponent
           if (this.isRDE && this.isDBField(selectedRowData)) {
             this.removeEntryFromForm(selectedRowData);
           }
+          this.removeDiableField(selectedRowData?.get('Criteria')?.value);
           this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
           this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
@@ -645,6 +646,8 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
+    this.formDefinitionService?.triggercustomization();
+
     if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
@@ -664,6 +667,7 @@ export class FieldsTabComponent
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
       this.editRow = this?.selectedIndex;
     }
+
     if (!isNewrow) {
       this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
         let btuttonName = 'btnEditSave';
@@ -812,15 +816,14 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        this.triggerMemberOfList(fieldObj);
+        if (
+          fieldObj?.value?.Criteria !== '' &&
+          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+        ) {
+          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        }
       }
-    } else {
-      this.triggerMemberOfList(fieldObj);
-    }
-  }
-
-  private triggerMemberOfList(fieldObj) {
-    if (
+    } else if (
       fieldObj?.value?.Criteria === '' &&
       (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
     ) {
@@ -1368,5 +1371,14 @@ export class FieldsTabComponent
     }
     subscribe.unsubscribe();
     return modelresponce;
+  }
+  removeDiableField(fieldName: string) {
+    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
+    memberOfData?.forEach((rowData) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
+        rowData?.get('Active')?.enable();
+      }
+    });
+    this.cdRef?.markForCheck();
   }
 }

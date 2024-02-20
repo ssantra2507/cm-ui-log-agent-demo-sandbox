@@ -37,12 +37,7 @@
 
     <!-- Top Right WorkList Options -->
     <div class="col-auto my-auto pe-0">
-      <sympl-tools-menu
-        [items]="symplMenuItems"
-        class="float-end"
-        (selected)="onToolsMenuClick($event.detail)"
-      ></sympl-tools-menu>
-      <div class="float-end">
+      <div class="button-section float-end">
         <label class="checkboxinput">
           <input
             class="form-check-input"
@@ -58,6 +53,38 @@
           <div class="checkbox"></div>
           <span class="checkboxlabel ps-2">Include Completed</span>
         </label>
+        <ng-container [ngSwitch]="this.isDirty">
+          <sympl-tertiary-button
+            *ngSwitchCase="true"
+            icon="si-save"
+            text="Save and Refresh"
+            class="mirror-sympl-tools-menu"
+            (click)="loadWorklistRules()"
+          >
+          </sympl-tertiary-button>
+          <sympl-tertiary-button
+            *ngSwitchDefault
+            icon="si-refresh-cw"
+            text="Refresh"
+            class="mirror-sympl-tools-menu"
+            (click)="loadWorklistRules()"
+          >
+          </sympl-tertiary-button>
+        </ng-container>
+        <sympl-tertiary-button
+          icon="si-wrench"
+          text="Configure"
+          class="mirror-sympl-tools-menu"
+          (click)="openWorklistConfig()"
+        >
+        </sympl-tertiary-button>
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          class="mirror-sympl-tools-menu"
+          (click)="loadHelpDocument()"
+        >
+        </sympl-tertiary-button>
       </div>
     </div>
   </div>

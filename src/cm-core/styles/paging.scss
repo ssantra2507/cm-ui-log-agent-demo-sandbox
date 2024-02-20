@@ -11,15 +11,15 @@
 }
 
 .paging-button:hover {
-  color: $conduentblue;
+  color: transparent;
 }
 
 .paging-button:disabled {
-  color: $mediumgrey !important;
+  color: transparent !important;
 }
 
 .paging-button:disabled:hover {
-  color: $mediumgrey;
+  color: transparent;
 }
 
 .paging-input {
