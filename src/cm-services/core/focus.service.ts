@@ -6,6 +6,7 @@ import {
   ProcessFocusLUParams,
   UserFormForm,
   UserFormGetParams,
+  MidasFunctions,
 } from 'projects/cm-midas-api';
 import { BaseFieldTypes } from 'projects/cm-midas-api/model/baseFieldTypes';
 
@@ -190,7 +191,11 @@ export class FocusService {
     return this.apiFocusService?.focusQualifyingCriteria(focusQCid);
   }
 
-  public getIndicatorMsg(formOid: number) {
-    return this.apiFocusService?.getIndicatorMsg(formOid);
+  public getIndicatorMsg(formOid: number, StandardFileNumber: number, functionCode: string) {
+    if (functionCode === MidasFunctions.ESD) {
+      return this.apiFocusService?.getIndicatorMsg(formOid, StandardFileNumber);
+    } else {
+      return this.apiFocusService?.getIndicatorMsg(formOid);
+    }
   }
 }

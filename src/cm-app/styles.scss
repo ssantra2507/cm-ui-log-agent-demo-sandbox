@@ -1269,7 +1269,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .alloyheader {
-  background-color: $alloy-header-background;
+  background-color: var(--alloy-alias-color-text-strong);
   padding-left: 0.75rem !important;
 }
 
@@ -1741,4 +1741,9 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .pt-main-details {
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+.toggleLabel {
+  .sympl-toggle-text {
+    @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+  }
 }

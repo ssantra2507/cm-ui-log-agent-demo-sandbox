@@ -1,0 +1,16 @@
+<div [formGroup]="definitionGridData">
+  <div class="row mt-3">
+    <div class="col-sm-12">
+      <label class="lbtext">HTML code</label>
+      <cm-comment
+        formControlName="HTMLCode"
+        [placeHolder]=""
+        (updateCharCount)="updateCharCount($event)"
+        (changed)="checkSpelling()"
+        class="bg-white form-area br-1 px-0 p-relative col-lg-6 cursor-pointer cm_criteriaInstructions"
+        id="cm_criteriaInstructions"
+        [showCounter]="true"
+      ></cm-comment>
+    </div>
+  </div>
+</div>

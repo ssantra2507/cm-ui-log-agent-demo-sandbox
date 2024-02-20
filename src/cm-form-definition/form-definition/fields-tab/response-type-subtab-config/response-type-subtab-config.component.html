@@ -54,6 +54,12 @@
             <div *ngSwitchCase="'Label'">
               <cm-app-label-tab [definitionGridData]="defGridRowData"></cm-app-label-tab>
             </div>
+            <div *ngSwitchCase="'HTML'">
+              <cm-app-html-tab [definitionGridData]="defGridRowData"></cm-app-html-tab>
+            </div>
+            <div *ngSwitchCase="'Image'">
+              <cm-app-image-tab [definitionGridData]="defGridRowData"></cm-app-image-tab>
+            </div>
           </div>
         </tab>
       </tabset>
