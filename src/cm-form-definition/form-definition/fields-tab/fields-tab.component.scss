@@ -91,6 +91,11 @@ p-cellEditor,
 .rt_disabled_type {
   margin-top: -0.313rem;
 }
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  p-dropdown.rt_disabled_type {
+    height: 2.3125rem;
+  }
+}
 
 #tblFieldsTab .p-datatable-thead > tr {
   display: flex;
