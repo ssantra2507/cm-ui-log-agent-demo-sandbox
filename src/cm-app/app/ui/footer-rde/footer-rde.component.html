@@ -44,6 +44,7 @@
             <div class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center">
               <sympl-toggle
                 [disabled]="isInquiryMode ? true : false"
+                class="completedToggle"
                 label=""
                 name=""
                 read-only="false"
@@ -51,7 +52,8 @@
                 text-on="Completed"
                 text-off="Completed"
                 (click)="this.toggleFormComplete()"
-              ></sympl-toggle>
+              >
+              </sympl-toggle>
             </div>
           </span>
 
