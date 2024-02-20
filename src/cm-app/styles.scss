@@ -1743,7 +1743,7 @@ tbody.p-element.p-datatable-tbody > tr {
 .pt-main-details {
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
 }
-.completedToggle {
+.toggleLabel {
   .sympl-toggle-text {
     @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
   }
