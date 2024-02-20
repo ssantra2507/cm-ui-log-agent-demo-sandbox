@@ -122,7 +122,7 @@
 @media only screen and (min-device-width: 740px) and (max-device-width: 1059px) {
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
-    background-color: $preview-button-t-bg-color;
+    background-color: var(--alloy-alias-color-background-primary-subtle);
   }
   /* Ends */
 
@@ -152,7 +152,7 @@
   }
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
-    background-color: $preview-button-t-bg-color;
+    background-color:  var(--alloy-alias-color-background-primary-subtle);
   }
   /* Ends */
 }
@@ -197,12 +197,7 @@
 
 .preview-text {
   position: absolute;
-  font-family: 'Lato';
-  font-style: normal;
-  font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.125rem;
-  color: #000000;
+  @include typography-content(bodylgbold, --alloy-alias-color-text-strong);
 }
 .preview-header-height {
   min-height: 4.375rem;
@@ -294,7 +289,7 @@ body .p-dropdown {
   column-gap: 0.25rem;
 }
 .designer-preview-content {
-  top: 3.5rem !important;
+  top: 3.3rem !important;
 }
 .preview-expand-icon {
   padding-inline: 0.313rem;
