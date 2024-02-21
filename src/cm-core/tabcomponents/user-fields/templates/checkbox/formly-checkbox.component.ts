@@ -14,7 +14,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
               type="checkbox"
               [attr.grid-name]="gridName"
               [attr.grid-field-name]="fieldID"
-              class="form-check-input check-inline"
+              class="check-inline"
               [class.is-invalid]="showError"
               [indeterminate]="to.indeterminate && formControl.value === null"
               [formControl]="formControl"

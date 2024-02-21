@@ -985,54 +985,6 @@ input::-ms-clear {
 .checkboxlabel {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
-.form-check-input:checked {
-  background: var(--alloy-alias-color-background-secondary-strong);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
-  border: 0.063rem solid gray;
-}
-input[type='checkbox'] {
-  appearance: none;
-  @include commonStyles(width 1.25rem, height 1.25rem);
-  &:not(:checked) {
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-default));
-    background: none !important;
-  }
-  &:checked,
-  &:hover {
-    @include commonStyles(accent-color var(--alloy-alias-color-background-secondary-strong));
-    @include htmlBorderStyles(border 0.063rem solid var(--alloy-alias-color-border-secondary-strong));
-  }
-  &:focus {
-    box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
-    -webkit-box-shadow: 0 0 0.1875rem 0 var(--alloy-alias-color-border-secondary-strong);
-  }
-}
-.form-check-input {
-  cursor: pointer;
-  border-radius: 0% !important;
-  -moz-appearance: none;
-  appearance: none;
-  outline: 0;
-  background: white;
-  height: 1rem;
-  width: 1rem;
-  border: 0.063rem solid gray;
-  color: white;
-}
-.form-check-input:checked:after {
-  display: block;
-}
-.form-check-input:after {
-  position: relative;
-  left: 39%;
-  top: 0;
-  width: 36%;
-  height: 84%;
-  border: solid #fff;
-  border-width: 0 0.125rem 0.125rem 0;
-  transform: rotate(50deg);
-  display: none;
-}
 .cm-feild-position {
   @include typography-content('supportlabelmd', --alloy-alias-color-text-strong);
   background-color: var(--alloy-alias-color-background-light);
