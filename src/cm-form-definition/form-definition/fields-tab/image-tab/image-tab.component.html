@@ -1,0 +1,24 @@
+<div [formGroup]="definitionGridData">
+  <div class="row">
+    <div class="form-group col-sm-4">
+      <label class="lbtext">File name</label>
+      <cm-text
+        type="text"
+        formControlName="ImageFile"
+        [placeholder]=""
+        maxlength="80"
+        minlength="0"
+        [showMaxLengthError]="false"
+        [cmclass]="definitionGridData?.get('ImageFile')?.invalid ? 'form-icon-field-invalid' : ''"
+        [setTooltip]="false"
+      ></cm-text>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-sm-4">
+      <span *ngIf="definitionGridData?.get('ImageFile')?.invalid" class="d-block hasTexError text-invalid">
+        {{ validationError(definitionGridData?.get('ImageFile'), '') }}
+      </span>
+    </div>
+  </div>
+</div>

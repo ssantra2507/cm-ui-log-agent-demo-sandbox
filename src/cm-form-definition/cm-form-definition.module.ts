@@ -41,6 +41,8 @@ import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab
 import { ResponseSelectMultipleComponent } from './form-definition/fields-tab/response-select-multiple/response-select-multiple.component';
 import { LabelTabComponent } from './form-definition/fields-tab/label-tab/label-tab.component';
 import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdown-general/pdropdown-general.component';
+import { HtmlTabComponent } from './form-definition/fields-tab/html-tab/html-tab.component';
+import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-tab.component';
 
 @NgModule({
   declarations: [
@@ -69,6 +71,8 @@ import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdow
     ResponseSelectMultipleComponent,
     LabelTabComponent,
     PdropdownGeneralComponent,
+    HtmlTabComponent,
+    ImageTabComponent,
   ],
   imports: [
     CommonModule,

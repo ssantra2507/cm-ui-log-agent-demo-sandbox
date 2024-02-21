@@ -120,6 +120,16 @@ export class FieldTabService {
       DictTermsToUse: new FormControl(''),
       DictionaryNumber: new FormControl(''),
       MidicDictionary: new FormControl(''),
+      HTMLCode: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
+      }),
+      ImageFile: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(80),
+          Validators.minLength(0),
+        ],
+      }),
     });
   }
 
