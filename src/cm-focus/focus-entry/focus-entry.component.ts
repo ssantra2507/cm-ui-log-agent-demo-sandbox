@@ -15,7 +15,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, FileDictTerm, MidasFunctions, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  FileDictTerm,
+  MidasFunctions,
+  PatDemographics,
+  UserFormForm,
+  UserFormGetParams,
+} from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -202,7 +209,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
    */
   getPatientFromDB() {
     return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
-      (response) => {
+      (response: PatDemographics) => {
         this.patient = response;
         this.patient.Info.EpisodeOID = Number(this.episodeOID);
         this.patientService.setPatient(this.patient);
@@ -665,6 +672,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     return returnResult;
   }
 
+  public toggleValue(event) {
+    this.isCompletedStatus = event.detail;
+    this.theForm.get('completed').setValue(this.isCompletedStatus);
+  }
   /** This asynchronous validator takes the entered value of the FocusID and makes sure it doesn't already exist.
    * @return Reference to async validator function
    */

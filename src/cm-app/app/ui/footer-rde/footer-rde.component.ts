@@ -43,8 +43,8 @@ export class FooterRdeComponent {
   }
 
   /** Trigger Event Emitter to Toggle Form Completed Property */
-  toggleFormComplete() {
-    this.rdeService.toggleFormComplete.emit();
+  toggleFormComplete(event) {
+    this.rdeService.toggleFormComplete.emit(event?.detail);
   }
 
   /** Trigger Event Emitter to Submit RDE Form */

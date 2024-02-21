@@ -923,9 +923,9 @@ input::-ms-clear {
 
 // View more less buttons background mask
 .btn-view-more-less-container {
+  @include border(--alloy-alias-color-border-subtle, '');
   background-color: var(--alloy-alias-color-background-light);
   width: 100%;
-  border-bottom: none;
   position: relative;
 }
 .cm-view-more-background {
@@ -987,6 +987,7 @@ input::-ms-clear {
 }
 .form-check-input:checked {
   background: var(--alloy-alias-color-background-secondary-strong);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
   border: 0.063rem solid gray;
 }
 input[type='checkbox'] {
@@ -1268,7 +1269,7 @@ body.sidebar-is-open .reviewer-dictionary {
 }
 
 .alloyheader {
-  background-color: $alloy-header-background;
+  background-color: var(--alloy-alias-color-text-strong);
   padding-left: 0.75rem !important;
 }
 
@@ -1332,14 +1333,14 @@ div#form-def-tabpanel {
       outline: none;
     }
     .sympl-tabs-header {
-      padding: 0.938rem 0 1.719rem 0;
+      padding: 0.938rem 0 1.125rem 0;
     }
   }
 }
 .form-def-view-Panel {
   .p-dropdown,
   input:not([type='checkbox']) {
-    padding: 0.5rem;
+    padding: 0.375rem;
     width: 100%;
     flex: none;
     order: 1;
@@ -1383,11 +1384,7 @@ body .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
     background-color: var(--alloy-alias-color-background-secondary-subtle);
   }
 }
-body .p-disabled,
-body p-component:disabled {
-  background: $inactive-footerpill-bg-color !important;
-  border: 0.063rem solid $border-color !important;
-}
+
 body .p-dropdown .p-dropdown-trigger {
   background-color: transparent !important;
 }
@@ -1557,7 +1554,6 @@ $typeahead-z: var(--typeahead-z);
 
 // User Field Grid Style
 formly-field-datatable {
-  @include border(--alloy-comp-color-table-border-default, '');
   .ngx-datatable .datatable-header-cell {
     @extend .ControlLabel;
   }
@@ -1573,16 +1569,17 @@ formly-field-datatable {
   ngx-datatable datatable-header datatable-header-cell {
     @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
   }
-  ngx-datatable datatable-body datatable-selection datatable-body-row.active {
-    background-color: var(--alloy-comp-color-table-background-light);
+  ngx-datatable datatable-body {
     @include border(--alloy-comp-color-table-border-default, '');
+
+    datatable-selection datatable-body-row.active {
+      background-color: var(--alloy-comp-color-table-background-light);
+    }
   }
 }
 
 // p-datatable
 .p-datatable-table {
-  @include border(--alloy-comp-color-table-border-default, '');
-
   .p-datatable-thead tr th.p-element {
     @include border(--alloy-comp-color-table-border-light, 'right', 0.125rem);
   }
@@ -1612,7 +1609,6 @@ formly-field-datatable {
   @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 .grid-table {
-  @include border(--alloy-comp-color-table-border-default, '');
   background-color: var(--alloy-comp-color-table-background-default);
   .multiline-table-header {
     @extend .ControlLabel;
@@ -1629,10 +1625,13 @@ formly-field-datatable {
       }
     }
   }
+  .border-view {
+    @include border(--alloy-comp-color-table-border-default, '');
+  }
 }
 
 .grid-selected-row-border {
-  @include border(--alloy-comp-color-table-border-default, '');
+  @include border(--alloy-comp-color-table-border-default, 'bottom');
 }
 .grid-selected-row-background {
   background-color: var(--alloy-comp-color-table-background-light);
@@ -1742,4 +1741,9 @@ tbody.p-element.p-datatable-tbody > tr {
 }
 .pt-main-details {
   @include typography-content('bodymd', --alloy-alias-color-text-subtle);
+}
+.toggleLabel {
+  .sympl-toggle-text {
+    @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+  }
 }

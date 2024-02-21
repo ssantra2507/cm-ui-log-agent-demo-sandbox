@@ -46,6 +46,11 @@
             [adaptivePosition]="false"
             placement="top"
             [isDisabled]="description"
+            [cmclass]="(restricionInnerForm.get('description')?.value === '' && restricionInnerForm.get('description')?.touched) ||
+              (!uniqueDescription && this.restricionInnerForm.get('description').valid) ||
+              (validationError(restricionInnerForm.get('description'), 'invalidCacheCharacters') && restricionInnerForm.get('description')?.value !== '')
+                ? 'form-icon-field-invalid' : ''
+            "
           >
           </cm-text>
           <span
@@ -92,6 +97,12 @@
             [adaptivePosition]="false"
             placement="top"
             [isDisabled]="code"
+            [cmclass]="
+            (restricionInnerForm.get('code')?.value === '' && restricionInnerForm.get('code')?.touched) ||
+            (!uniqueCode && this.restricionInnerForm.get('code').valid) ||
+            (validationError(restricionInnerForm.get('code'), 'invalidCacheCharacters') && restricionInnerForm.get('code')?.value !== '')
+              ? 'form-icon-field-invalid' : ''
+            "
           >
           </cm-text>
           <span

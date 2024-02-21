@@ -42,7 +42,7 @@
               <div class="col-4 page-title px-0 wb-bw">{{ focusName }}</div>
               <div class="col-8">
                 <div class="row">
-                  <div class="col-2 focus-label required mt-2">Date &nbsp;</div>
+                  <div class="col-2 focus-label required pt-1 mt-2">Date &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
                     <cm-date
                       formControlName="focusDate"
@@ -56,7 +56,7 @@
                     }}</span>
                     <span *ngIf="!hasError(theForm.get('focusDate'))">&nbsp;</span>
                   </div>
-                  <div class="col-2 focus-label required mt-2">Focus ID &nbsp;</div>
+                  <div class="col-2 focus-label required pt-1 mt-2">Focus ID &nbsp;</div>
                   <div class="col-4 form-icon-wrapper px-1">
                     <cm-text
                       name="focusID"

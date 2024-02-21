@@ -107,7 +107,7 @@
         <div
           [ngClass]="setClasses(isGeneralTabBtnClicked, diagnosesGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
-          class="over-flow-x-hidden g-container-style"
+          class="over-flow-x-hidden g-container-style border-view"
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index; trackBy: trackByFn"
