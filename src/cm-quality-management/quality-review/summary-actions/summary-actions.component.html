@@ -11,7 +11,7 @@
     <div class="border-view px-0">
       <div
       class="row m-0 grid-row"
-      *ngFor="let event of theModel?.Events; let i = index"
+      *ngFor="let event of theModel?.Events; let i = index; trackBy: trackByFn"
       [ngClass]="
         !isInquiry && i === currentRow ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'
       "
