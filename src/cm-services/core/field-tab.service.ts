@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ValidatorFn, Validators, NonNullableFormBuilder } from '@angular/forms';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
@@ -11,9 +11,13 @@ import { FormDefinitionService } from './form-definition.service';
   providedIn: 'root',
 })
 export class FieldTabService {
-  constructor(private customValidators: CMValidators, private formDefinitionService: FormDefinitionService) {}
+  constructor(
+    private customValidators: CMValidators,
+    private formDefinitionService: FormDefinitionService,
+    private nonNullFormBuilder: NonNullableFormBuilder
+  ) {}
 
-  public populateFieldTable(): FormGroup {
+  public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
         validators: [
@@ -29,7 +33,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       Active: new FormControl(''),
-      Edited: new FormControl('false'),
+      Edited: new FormControl(false),
       MemberOfDisabled: new FormControl(false),
       MemberOf: new FormGroup({
         Name: new FormControl(''),
@@ -114,6 +118,12 @@ export class FieldTabService {
         OID: new FormControl(''),
         Code: new FormControl(''),
       }),
+      SubCriteria: new FormArray(
+        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
+      ),
+      DictTermsToUse: new FormControl(''),
+      DictionaryNumber: new FormControl(''),
+      MidicDictionary: new FormControl(''),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
@@ -125,6 +135,15 @@ export class FieldTabService {
         ],
       }),
     });
+  }
+
+  getSubCriteria(subItem): FormGroup {
+    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+      Name: new FormControl(subItem?.SubCriteria?.Name || ''),
+      OID: new FormControl(subItem?.SubCriteria?.OID || ''),
+      Code: new FormControl(subItem?.SubCriteria?.Code || ''),
+    });
+    return subCriteriaFormGriup;
   }
 
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
