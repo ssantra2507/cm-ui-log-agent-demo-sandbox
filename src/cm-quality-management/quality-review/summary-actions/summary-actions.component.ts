@@ -2,6 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { UntypedFormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { trackByFn } from 'src/cm-core/classes/utilities';
 import { QREvent } from 'src/cm-model/public-api';
 
 @Component({
@@ -21,6 +22,7 @@ export class SummaryActionsComponent extends MidasTabComponent<QREvent> implemen
 
   /** Checking Invalid date error message */
   public errorMessage: string;
+  public trackByFn = trackByFn;
 
   constructor(protected modalService: BsModalService) {
     super(modalService);

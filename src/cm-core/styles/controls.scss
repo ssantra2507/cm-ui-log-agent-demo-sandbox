@@ -399,7 +399,7 @@ form-icon:active {
 }
 
 .form-control:focus,
-.form-control:active {
+.form-control:active, .p-inputwrapper-focus {
   @include border(--alloy-alias-color-border-secondary-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
@@ -410,6 +410,10 @@ form-icon:active {
   @include border(--alloy-alias-color-border-subtle, '');
   background-color: var(--alloy-alias-color-background-subtle) !important;
   box-shadow: none;
+}
+
+p-dropdown.ng-invalid.p-inputwrapper-focus {
+  box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-status-critical-default);
 }
 
 .form-icon-multiple {
@@ -467,7 +471,6 @@ form-icon:active {
 label {
   @extend .col-form-label-span;
   padding-top: 0.5rem; // align forms
-  margin-bottom: 0.5rem;
 }
 
 .form-icon-field:focus ~ i {
@@ -907,12 +910,16 @@ select {
     font-size var(--alloy-alias-type-bodymd-size),
     font-weight var(--alloy-alias-type-bodymd-weight),
     font-family var(--alloy-alias-type-bodymd-font),
-    line-height vay(--alloy-alias-type-bodymd-height) !important,
+    line-height var(--alloy-alias-type-bodymd-height) !important,
     letter-spacing var(--alloy-alias-type-bodymd-weight)
   );
 }
 .ng-select {
   @include commonStyles(background-color var(--alloy-alias-color-background-light));
+
+  & .ng-select-container {
+    border: 0;
+  }
 }
 .ng-dropdown-panel {
   box-shadow: 0 0.038rem 0.113rem 0 var(--alloy-alias-color-background-subtle),
@@ -937,8 +944,7 @@ select {
 }
 .ng-select-container {
   @include htmlBorderStyles(
-    border-radius spaceVal('xxs') + 0.125 !important,
-    border 0.063rem solid var(--alloy-alias-color-border-default) !important
+    border-radius spaceVal('xxs') + 0.125 !important
   );
 
   @extend .dropdownSelectBox;

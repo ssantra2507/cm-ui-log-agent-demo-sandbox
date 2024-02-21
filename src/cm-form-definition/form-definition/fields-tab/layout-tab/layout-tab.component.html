@@ -2,7 +2,7 @@
   <div class="row mt-0">
     <div class="row">
       <div *ngIf="fieldsToShow?.promptWidth" class="form-group col-sm-4">
-        <label class="lbtext">Prompt width</label>
+        <label class="mb-0">Prompt width</label>
         <cm-text
           type="text"
           formControlName="PromptWidth"
@@ -13,13 +13,13 @@
           minlength="0"
           [showMaxLengthError]="false"
           class="inputstyle"
-          [ngClass]="definitionGridData?.get('PromptWidth')?.invalid ? 'field-invalid' : ''"
+          [cmclass]="definitionGridData?.get('PromptWidth')?.invalid ? 'form-icon-field-invalid' : ''"
           [setTooltip]="false"
         ></cm-text>
       </div>
       <div *ngIf="layoutColRow1 === 'FieldWidth'" class="form-group col-sm-4">
         <div *ngIf="fieldsToShow?.fieldWidth">
-          <label class="lbtext">Field width</label>
+          <label class="mb-0">Field width</label>
           <cm-text
             type="text"
             formControlName="FieldWidth"
@@ -30,13 +30,13 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
-            [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
+            [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
       </div>
       <div *ngIf="fieldsToShow?.layoutRow" class="form-group col-sm-4">
-        <label class="lbtext">Row</label>
+        <label class="mb-0">Row</label>
         <cm-text
           type="text"
           formControlName="LayoutRow"
@@ -47,7 +47,7 @@
           minlength="0"
           [showMaxLengthError]="false"
           class="inputstyle"
-          [ngClass]="definitionGridData?.get('LayoutRow')?.invalid ? 'field-invalid' : ''"
+          [cmclass]="definitionGridData?.get('LayoutRow')?.invalid ? 'form-icon-field-invalid' : ''"
           [setTooltip]="false"
         ></cm-text>
       </div>
@@ -76,7 +76,7 @@
     <div class="row">
       <div *ngIf="layoutColRow2 !== 'LayoutColumn' && layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
         <div *ngIf="fieldsToShow?.fieldWidth">
-          <label class="lbtext">Field width</label>
+          <label class="mb-0">Field width</label>
           <cm-text
             type="text"
             formControlName="FieldWidth"
@@ -87,14 +87,14 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
-            [ngClass]="definitionGridData?.get('FieldWidth')?.invalid ? 'field-invalid' : ''"
+            [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
       </div>
       <div *ngIf="layoutColRow2 === 'FieldHeight'" class="form-group col-sm-4">
         <div *ngIf="fieldsToShow?.fieldHeight">
-          <label class="lbtext">Field height</label>
+          <label class="mb-0">Field height</label>
           <cm-text
             type="text"
             formControlName="FieldHeight"
@@ -105,13 +105,13 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
-            [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
+            [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
       </div>
       <div *ngIf="fieldsToShow?.layoutColumn" class="form-group col-sm-4">
-        <label class="lbtext">Column</label>
+        <label class="mb-0">Column</label>
         <cm-text
           type="text"
           formControlName="LayoutColumn"
@@ -122,7 +122,7 @@
           minlength="0"
           [showMaxLengthError]="false"
           class="inputstyle"
-          [ngClass]="definitionGridData?.get('LayoutColumn')?.invalid ? 'field-invalid' : ''"
+          [cmclass]="definitionGridData?.get('LayoutColumn')?.invalid ? 'form-icon-field-invalid' : ''"
           [setTooltip]="false"
         ></cm-text>
       </div>
@@ -160,7 +160,7 @@
     <div class="row">
       <div *ngIf="layoutColRow2 !== 'FieldHeight'" class="form-group col-sm-4">
         <div *ngIf="fieldsToShow?.fieldHeight">
-          <label class="lbtext">Field height</label>
+          <label class="mb-0">Field height</label>
           <cm-text
             type="text"
             formControlName="FieldHeight"
@@ -171,7 +171,7 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
-            [ngClass]="definitionGridData?.get('FieldHeight')?.invalid ? 'field-invalid' : ''"
+            [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
