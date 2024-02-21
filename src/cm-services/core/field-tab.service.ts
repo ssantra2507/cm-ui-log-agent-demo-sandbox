@@ -15,7 +15,7 @@ export class FieldTabService {
 
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
-      Criteria: new FormControl(rowData?.Criteria || '', {
+      Criteria: new FormControl('', {
         validators: [
           Validators.required,
           this.customValidators.noInvalidCacheCharacters(),
@@ -24,102 +24,102 @@ export class FieldTabService {
         ],
       }),
       ResponseValidation: new FormGroup({
-        Name: new FormControl(rowData?.ResponseValidation?.Name || '', [Validators.required]),
-        OID: new FormControl(rowData?.ResponseValidation?.OID || ''),
-        Code: new FormControl(rowData?.ResponseValidation?.Code || ''),
+        Name: new FormControl('', [Validators.required]),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
-      Active: new FormControl(rowData?.Active || ''),
-      Edited: new FormControl(rowData?.Edited || 'false'),
-      MemberOfDisabled: new FormControl(rowData?.MemberOfDisabled || false),
+      Active: new FormControl(''),
+      Edited: new FormControl(false),
+      MemberOfDisabled: new FormControl(false),
       MemberOf: new FormGroup({
-        Name: new FormControl(rowData?.MemberOf?.Name || ''),
-        OID: new FormControl(rowData?.MemberOf?.OID || ''),
-        Code: new FormControl(rowData?.MemberOf?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
-      Saved: new FormControl(rowData?.Saved || ''),
-      Draft: new FormControl(rowData?.Draft || ''),
-      FieldID: new FormControl(rowData?.FieldID || ''),
-      Readonly: new FormControl(rowData?.Readonly || ''),
-      LocationToStore: new FormControl(rowData?.LocationToStore || ''),
-      isCustomize: new FormControl(rowData?.isCustomize || false),
-      SystemField: new FormControl(rowData?.SystemField || false),
-      Mandatory: new FormControl(rowData?.Mandatory || false),
+      Saved: new FormControl(''),
+      Draft: new FormControl(''),
+      FieldID: new FormControl(''),
+      Readonly: new FormControl(''),
+      LocationToStore: new FormControl(''),
+      isCustomize: new FormControl(false),
+      SystemField: new FormControl(false),
+      Mandatory: new FormControl(false),
       PromptAlignment: new FormGroup({
-        Name: new FormControl(rowData?.PromptAlignment?.Name || ''),
-        OID: new FormControl(rowData?.PromptAlignment?.OID || ''),
-        Code: new FormControl(rowData?.PromptAlignment?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
-      DataEntryPrompt: new FormControl(rowData?.DataEntryPrompt || '', {
+      DataEntryPrompt: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
-      PromptID: new FormControl(rowData?.PromptID || '', {
+      PromptID: new FormControl('', {
         validators: [
           this.customValidators.noInvalidCacheCharacters(),
           Validators.maxLength(7),
           Validators.minLength(1),
         ],
       }),
-      CriteriaInstructions: new FormControl(rowData?.CriteriaInstructions || '', {
+      CriteriaInstructions: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
       }),
-      PromptIsBlank: new FormControl(rowData?.PromptIsBlank || false),
-      contextVisible: new FormControl(rowData?.contextVisible || false),
-      PromptWidth: new FormControl(rowData?.PromptWidth || '', {
+      PromptIsBlank: new FormControl(false),
+      contextVisible: new FormControl(false),
+      PromptWidth: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(3), Validators.minLength(0)],
       }),
-      LayoutRow: new FormControl(rowData?.LayoutRow || '', {
+      LayoutRow: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(3), Validators.minLength(1)],
       }),
-      FieldWidth: new FormControl(rowData?.FieldWidth || '', {
+      FieldWidth: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(1)],
       }),
-      LayoutColumn: new FormControl(rowData?.LayoutColumn || '', {
+      LayoutColumn: new FormControl('', {
         validators: [this.customValidators.positiveNumeric(), Validators.maxLength(2), Validators.minLength(0)],
       }),
-      FieldHeight: new FormControl(rowData?.FieldHeight || '', {
+      FieldHeight: new FormControl('', {
         validators: [this.customValidators.nonNegativeInteger(), Validators.maxLength(4), Validators.minLength(0)],
       }),
       LineColor: new FormGroup({
-        Name: new FormControl(rowData?.LineColor?.Name || ''),
-        OID: new FormControl(rowData?.LineColor?.OID || ''),
-        Code: new FormControl(rowData?.LineColor?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       LineWidth: new FormGroup({
-        Name: new FormControl(rowData?.LineWidth?.Name || ''),
-        OID: new FormControl(rowData?.LineWidth?.OID || ''),
-        Code: new FormControl(rowData?.LineWidth?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       LineAlignment: new FormGroup({
-        Name: new FormControl(rowData?.LineAlignment?.Name || ''),
-        OID: new FormControl(rowData?.LineAlignment?.OID || ''),
-        Code: new FormControl(rowData?.LineAlignment?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       Font: new FormGroup({
-        Name: new FormControl(rowData?.Font?.Name || ''),
-        OID: new FormControl(rowData?.Font?.OID || ''),
-        Code: new FormControl(rowData?.Font?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       FontStyle: new FormGroup({
-        Name: new FormControl(rowData?.FontStyle?.Name || ''),
-        OID: new FormControl(rowData?.FontStyle?.OID || ''),
-        Code: new FormControl(rowData?.FontStyle?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       FontSize: new FormGroup({
-        Name: new FormControl(rowData?.FontSize?.Name || ''),
-        OID: new FormControl(rowData?.FontSize?.OID || ''),
-        Code: new FormControl(rowData?.FontSize?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       LabelColor: new FormGroup({
-        Name: new FormControl(rowData?.LabelColor?.Name || ''),
-        OID: new FormControl(rowData?.LabelColor?.OID || ''),
-        Code: new FormControl(rowData?.LabelColor?.Code || ''),
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
       }),
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
       ),
-      DictTermsToUse: new FormControl(rowData?.DictTermsToUse || ''),
-      DictionaryNumber: new FormControl(rowData?.DictionaryNumber || ''),
-      MidicDictionary: new FormControl(rowData?.MidicDictionary || ''),
+      DictTermsToUse: new FormControl(''),
+      DictionaryNumber: new FormControl(''),
+      MidicDictionary: new FormControl(''),
     });
   }
 

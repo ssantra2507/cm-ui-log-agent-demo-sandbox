@@ -10,18 +10,18 @@
           fieldLabelText="Dictionary: "
           [detachFromBody]="true"
           formControlName="MidicDictionary"
-          [readonly]="definitionGridData.getRawValue().LocationToStore"
+          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
         ></cm-dictionary>
       </div>
       <div class="col-sm-6 col-lg-6">
         <label class="width-20 ps-3 label-style"> Terms: </label>
-        <div class="radio-wrapper width-80 d-flex">
+        <div class="radio-wrapper d-flex">
           <div class="termRadio d-flex">
             <input
               class="radio-input ms-3"
               type="radio"
               id="all"
-              name="terms"
+              name="DictTermsToUse"
               value="All"
               formControlName="DictTermsToUse"
             />
@@ -32,7 +32,7 @@
               type="radio"
               class="radio-input ms-3"
               id="selected"
-              name="terms"
+              name="DictTermsToUse"
               value="Selected"
               formControlName="DictTermsToUse"
             />
@@ -44,7 +44,7 @@
               class="radio-input ms-3"
               type="radio"
               id="begin"
-              name="terms"
+              name="DictTermsToUse"
               value="BeginEnd"
               formControlName="DictTermsToUse"
             />
@@ -53,92 +53,5 @@
         </div>
       </div>
     </div>
-    <!-- 
-    <div class="row" *ngIf="termsModel === 'Selected'">
-      <div class="row col-sm-6 col-lg-6"></div>
-      <div class="row col-sm-6 col-lg-6 pt-3">
-        <p-table
-          [id]="'tblSingleSelect'"
-          [value]="definitionGridData?.get('SubCriteria')?.controls"
-          [columns]="selectColumns"
-          [(selection)]="selectedField"
-          selectionMode="single"
-          [scrollHeight]="'130px'"
-          [columnResizeMode]="'expand'"
-          [resizableColumns]="true"
-          [scrollable]="true"
-          responsiveLayout="scroll"
-        >
-          <ng-template pTemplate="header" let-columns>
-            <tr>
-              <th class="width-80">
-                {{ columnHeader }}
-              </th>
-              <th class="icon-column"></th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-gridRowData>
-            <tr [pSelectableRow]="gridRowData" [pEditableColumn]="gridRowData?.get('Name')">
-              <td class="width-80">
-                <p-cellEditor>
-                  <ng-template pTemplate="input">
-                    <cm-dictionary
-                      dictionary="FocusSubcriteria"
-                      filter=""
-                      name="localtions"
-                      fieldLabelText="Dictionary: "
-                      [detachFromBody]="true"
-                    ></cm-dictionary>
-                  </ng-template>
-                  <ng-template pTemplate="output">
-                    <span>{{ gridRowData?.get('Name')?.value }}</span>
-                  </ng-template>
-                </p-cellEditor>
-              </td>
-              <td class="icon-column">
-                <sympl-quick-menu></sympl-quick-menu>
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
-    </div>
-    <div class="row" *ngIf="termsModel === 'begin'">
-      <div class="col-sm-6 col-lg-6">
-        <label class="width-20 ps-3 label-style"> Begin With: </label>
-        <p-table
-          [id]="'tblSingleSelect'"
-          [value]="definitionGridData.SubCriteria"
-          [columns]="selectColumns"
-          [(selection)]="selectedField"
-          selectionMode="single"
-          [scrollHeight]="'80px'"
-          [columnResizeMode]="'expand'"
-          [resizableColumns]="true"
-        >
-          <ng-template pTemplate="header" let-columns>
-            <tr>
-              <th *ngFor="let col of columns" [ngClass]="{ 'required-table-header': true }">
-                {{ col.name }}
-              </th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-definitionGridData>
-            <tr [pSelectableRow]="definitionGridData">
-              <p-cellEditor>
-                <ng-template pTemplate="input"> </ng-template>
-                <ng-template pTemplate="output">
-                  <span>{{ definitionGridData?.get('SubCriteria')?.Name }}</span>
-                </ng-template>
-              </p-cellEditor>
-            </tr>
-          </ng-template>
-        </p-table>
-        <
-      </div>
-      <div class="col-sm-6 col-lg-6">
-        <label class="width-20 ps-3 label-style"> Ends With: </label>
-      </div>
-    </div> -->
   </form>
 </div>
