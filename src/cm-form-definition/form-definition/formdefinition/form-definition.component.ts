@@ -60,6 +60,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 
@@ -142,6 +143,7 @@ export class FormDefinitionComponent
   public disableFocusDefnTypeList: boolean = true;
   public isFormCommentInlineError: boolean = false;
   public validateValue;
+
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -189,7 +191,8 @@ export class FormDefinitionComponent
     private coreFS: coreFocusService,
     private commonProperties: CommonPropertiesService,
     public cdRef: ChangeDetectorRef,
-    public elementRef: ElementRef
+    public elementRef: ElementRef,
+    public fieldTabService: FieldTabService
   ) {
     super(
       authenticationService,

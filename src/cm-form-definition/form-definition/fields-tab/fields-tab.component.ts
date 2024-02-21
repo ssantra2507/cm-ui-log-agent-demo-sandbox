@@ -648,7 +648,12 @@ export class FieldsTabComponent
   onClickCustomize(rowInd) {
     this.formDefinitionService?.triggercustomization();
 
-    if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
+    if (
+      this.fieldsTab?.controls[rowInd]?.status === 'VALID' ||
+      (this.fieldsTab?.controls[rowInd]?.get('Criteria').status === 'INVALID' &&
+        this.fieldsTab?.controls[rowInd]?.get('ResponseValidation')?.get('Name').status === 'VALID' &&
+        !this.fieldTabService.tabvalid)
+    ) {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
       this.scrollToSelectedRow();
@@ -757,6 +762,7 @@ export class FieldsTabComponent
    */
   addNewRow(index, newForm?) {
     this.addedNewRow = true;
+    this.fieldTabService.CriteriaInvalid = true;
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
@@ -857,6 +863,7 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData, rowIndex) {
+    this.fieldTabService.CriteriaInvalid = false;
     let excludeFromNew = false;
     const searchValue = selectedRowData.get('ResponseValidation')?.get('Name')?.value; // Value to search for
 

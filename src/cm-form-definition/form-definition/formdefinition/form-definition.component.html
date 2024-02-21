@@ -296,8 +296,9 @@
                       type="button"
                       [disabled]="
                         isInquiryMode ||
-                        this.theForm?.get('fieldsTab').status !== 'VALID' ||
-                        this.isFormCommentInlineError
+                        this.isFormCommentInlineError ||
+                        this.fieldTabService.CriteriaInvalid ||
+                        this.fieldTabService.tabvalid
                           ? true
                           : false
                       "
