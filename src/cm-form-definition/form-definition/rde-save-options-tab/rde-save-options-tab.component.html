@@ -23,11 +23,11 @@
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
-          [ngClass]="
+          [cmclass]="
             customLinkURL +
             (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true
-              ? ' input-invalid'
-              : ' linkInput')
+              ? ' form-icon-field-invalid'
+              : '')
           "
           formControlName="RDESaveLinkUrl"
           label="RDESaveLinkUrl"
@@ -90,11 +90,10 @@
           [readonly]="
             validationError(saveOptionForm?.get('RDESaveLinkUrl')) || saveOptionForm?.get('RDESaveLinkUrl').value === ''
           "
-          [ngClass]="{
-            'input-invalid': validationError(saveOptionForm?.get('RDESaveLinkLabel')),
-            linkInput: !validationError(saveOptionForm?.get('RDESaveLinkLabel')),
-            customLinkLabelIpad: isIOSDevice() && !validationError(saveOptionForm?.get('RDESaveLinkLabel'))
-          }"
+          [cmclass]="
+            validationError(saveOptionForm?.get('RDESaveLinkLabel')) 
+              ? 'form-icon-field-invalid'
+              : isIOSDevice() ? 'customLinkLabelIpad' : ''"
           maxlength="32767"
           [setTooltip]="false"
           [showMaxLengthError]="false"
