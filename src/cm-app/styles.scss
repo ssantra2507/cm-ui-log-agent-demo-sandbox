@@ -1745,5 +1745,6 @@ tbody.p-element.p-datatable-tbody > tr {
 .toggleLabel {
   .sympl-toggle-text {
     @include typography-content(supportlabelsm, --alloy-alias-color-text-strong);
+    margin-bottom: 0.375rem;
   }
 }
