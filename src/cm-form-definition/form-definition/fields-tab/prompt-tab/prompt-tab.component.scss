@@ -44,6 +44,9 @@ input.inputstyle.ng-dirty.ng-valid.ng-touched {
 .h-30 {
   height: 1.875rem !important;
 }
+.chk-align {
+  margin-right: 0rem !important;
+}
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .responseValidation {
     display: flex;
