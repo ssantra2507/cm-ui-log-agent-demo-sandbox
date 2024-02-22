@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PdropdownGeneralComponent } from './pdropdown-general.component';
-import { ChangeDetectorRef, forwardRef } from '@angular/core';
+import { ChangeDetectorRef } from '@angular/core';
 import { FormGroup, FormArray, FormControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
