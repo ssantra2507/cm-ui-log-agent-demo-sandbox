@@ -41,10 +41,13 @@
           "
         >
           <span>
-            <div class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center">
+            <div
+              class="custom-control custom-switch completed-margin d-flex align-items-center justify-content-center mt-2"
+            >
               <sympl-toggle
                 [disabled]="isInquiryMode ? true : false"
                 [ngClass]="this.rdeService.formCompleted ? 'completed-true' : ''"
+                class="toggleLabel"
                 label=""
                 name=""
                 read-only="false"

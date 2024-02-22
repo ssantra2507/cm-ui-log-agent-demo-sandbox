@@ -8,9 +8,3 @@
   padding-top: 0.4rem !important;
   padding-left: 0.5rem !important;
 }
-input[type='checkbox']:not(:checked):disabled {
-  background: var(--alloy-alias-color-background-subtle);
-}
-input[type='checkbox']:checked:disabled {
-  background: var(--alloy-alias-color-background-subtle);
-}
