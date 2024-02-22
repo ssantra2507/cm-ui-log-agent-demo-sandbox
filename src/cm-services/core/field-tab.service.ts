@@ -5,6 +5,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
+import { BehaviorSubject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -16,6 +17,9 @@ export class FieldTabService {
     private formDefinitionService: FormDefinitionService,
     private nonNullFormBuilder: NonNullableFormBuilder
   ) {}
+  public tabvalid: boolean = false;
+
+  public CriteriaInvalid = new BehaviorSubject(false);
 
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
@@ -157,10 +161,11 @@ export class FieldTabService {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     let isinvalidTab = [];
     //const tabSelected = tabSetConfig?.length > 0 && tabSetConfig?.map((tab) => tab.tabTitle === selectedTab).length > 0;
-
+    this.tabvalid = false;
     tabSetConfig?.filter((rowData) => {
       CustomizationTabs[rowData?.tabTitle]?.filter((tab) => {
         if (fieldsTab.get(tab).status === 'INVALID') {
+          this.tabvalid = true;
           // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
           isinvalidTab.push(rowData);
           return false;
@@ -367,5 +372,9 @@ export class FieldTabService {
   public setDropdownList(searchValue, listValue): DictTerm {
     const foundObject: DictTerm = listValue.filter((obj) => obj?.DisplayValue === searchValue);
     return foundObject;
+  }
+
+  getCriteriaStatus() {
+    return this.CriteriaInvalid;
   }
 }
