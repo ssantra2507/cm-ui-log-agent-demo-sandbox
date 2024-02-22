@@ -1,9 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { PdropdownGeneralComponent } from './pdropdown-general.component';
 import { ChangeDetectorRef } from '@angular/core';
-
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { FormGroup, FormArray, FormControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -19,6 +17,7 @@ describe('PdropdownGeneralComponent', () => {
   let customValidators: CMValidators;
   let formDefinitionService: FormDefinitionService;
   let fieldTabService: FieldTabService;
+  let RdeService: RDEService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -49,7 +48,7 @@ describe('PdropdownGeneralComponent', () => {
   });
 
   it('should call ngOnInit', () => {
-    let labelFont = {
+    let lbldictonaryValue = {
       Results: {
         Dict: [
           {
@@ -64,7 +63,7 @@ describe('PdropdownGeneralComponent', () => {
       ColumnWidths: [75, 9999],
       Title: 'Rded Font',
     };
-    const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(labelFont));
+    const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(lbldictonaryValue));
     component.ngOnInit();
     expect(goToFormSpy).toHaveBeenCalled();
   });
@@ -93,5 +92,22 @@ describe('PdropdownGeneralComponent', () => {
 
     component.dropdownOnChange(fieldsTab, 'Font', labelFont);
     expect(component.dropdownOnChange).toBeTruthy();
+  });
+  it('should have a getter that returns the value', () => {
+    const expectedValue = 'Test Value';
+    component['_value'] = expectedValue;
+    expect(component.value).toBe(expectedValue);
+  });
+
+  it('should have a setter that sets the value when provided with valid input', () => {
+    const newValue = 'New Value';
+    component.value = newValue;
+    expect(component['_value']).toBe(newValue); // Check if the internal value is updated
+  });
+  it('should not update the value if setter is provided with the same value', () => {
+    const initialValue = 'Initial Value';
+    component['_value'] = initialValue; // Set initial value
+    component.value = initialValue; // Set the same value again
+    expect(component['_value']).toBe(initialValue); // Value should remain unchanged
   });
 });
