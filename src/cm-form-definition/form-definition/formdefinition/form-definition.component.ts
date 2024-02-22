@@ -308,14 +308,12 @@ export class FormDefinitionComponent
       if (this.isDuplicateName) {
         return;
       }
-      if (this.functionCode === MidasFunctions.ESD && this.formOID === 0 && !this.draft) {
+      if (this.functionCode === MidasFunctions.ESD && this.theData.Draft && !this.draft) {
         //Check if its a new form and draft is unchecked show warrning message
         this.formDefinitionService
           .userResponseModal(validationMessage.UserField_UncheckDraft, true)
           .subscribe((response) => {
-            if (!response) {
-              console.log('CClose the model');
-            } else {
+            if (response) {
               console.log('Continue with non draft mode');
               this.validateAnyActiveStatusChange();
             }

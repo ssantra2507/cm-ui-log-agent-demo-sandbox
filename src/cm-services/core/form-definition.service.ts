@@ -298,6 +298,9 @@ export class FormDefinitionService {
         this.formDefinitionType = 'Patient Relations';
         break;
       }
+      default: {
+        this.formDefinitionType = 'User Fields Definition';
+      }
     }
 
     if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
