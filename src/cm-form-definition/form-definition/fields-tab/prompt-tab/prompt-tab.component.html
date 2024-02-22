@@ -21,6 +21,7 @@
           <div class="responseValidation" formGroupName="PromptAlignment">
             <p-dropdown
               class="form-control p-0 align-dropdown"
+              [ngClass]="definitionGridData?.get('PromptIsBlank')?.value ? 'rt_disabled_type' : ''"
               appendTo="body"
               [options]="position"
               optionValue="DisplayValue"
@@ -51,11 +52,11 @@
             [setTooltip]="false"
           ></cm-text>
         </div>
-        <div class="col-sm-4 d-flex align-self-end pb-1">
+        <div class="col-sm-4 d-flex align-self-end pb-0">
           <div class="form-group d-flex align-self-end">
             <div class="check-layout">
               <input
-                class="form-check-input checkbox"
+                class="form-check-input checkbox mr-0"
                 type="checkbox"
                 name="chkPromptEnabled"
                 ng-true-value="true"
