@@ -308,18 +308,38 @@ export class FormDefinitionComponent
       if (this.isDuplicateName) {
         return;
       }
-      // If user check or unchecked any active checkbox
-      if (this.formDefinitionService?.fieldActiveStatusChanged) {
-        this.formDefinitionService.userResponseModal(validationMessage.Active_Checkbox_Warning, false).subscribe(() => {
-          this.validateFormRename();
-        });
+      if (this.functionCode === MidasFunctions.ESD && this.formOID === 0 && !this.draft) {
+        //Check if its a new form and draft is unchecked show warrning message
+        this.formDefinitionService
+          .userResponseModal(validationMessage.UserField_UncheckDraft, true)
+          .subscribe((response) => {
+            if (!response) {
+              console.log('CClose the model');
+            } else {
+              console.log('Continue with non draft mode');
+              this.validateAnyActiveStatusChange();
+            }
+          });
       } else {
-        this.validateFormRename();
+        this.validateAnyActiveStatusChange();
       }
       /** If  form is not in draft mode*/
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
       this.formDefinitionService.triggercustomization();
+    }
+  }
+
+  /**
+   * If user check or unchecked any active checkbox
+   */
+  private validateAnyActiveStatusChange() {
+    if (this.formDefinitionService?.fieldActiveStatusChanged) {
+      this.formDefinitionService.userResponseModal(validationMessage.Active_Checkbox_Warning, false).subscribe(() => {
+        this.validateFormRename();
+      });
+    } else {
+      this.validateFormRename();
     }
   }
   /**
