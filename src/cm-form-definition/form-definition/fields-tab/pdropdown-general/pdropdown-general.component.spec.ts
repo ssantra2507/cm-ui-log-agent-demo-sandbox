@@ -1,9 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
 import { PdropdownGeneralComponent } from './pdropdown-general.component';
 import { ChangeDetectorRef, forwardRef } from '@angular/core';
-
-import { FormArray, FormControl, FormGroup, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { FormGroup, FormArray, FormControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
@@ -12,13 +10,14 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
 import { of } from 'rxjs';
 
-fdescribe('PdropdownGeneralComponent', () => {
+describe('PdropdownGeneralComponent', () => {
   let component: PdropdownGeneralComponent;
   let fixture: ComponentFixture<PdropdownGeneralComponent>;
   let modalService: BsModalService;
   let customValidators: CMValidators;
   let formDefinitionService: FormDefinitionService;
   let fieldTabService: FieldTabService;
+  let RdeService: RDEService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -34,12 +33,6 @@ fdescribe('PdropdownGeneralComponent', () => {
         CoreService,
         FocusService,
         AuthService,
-        {
-          provide: forwardRef(() => PdropdownGeneralComponent),
-          useValue: {
-            /* mock methods here */
-          },
-        },
       ],
     }).compileComponents();
   });
@@ -55,7 +48,7 @@ fdescribe('PdropdownGeneralComponent', () => {
   });
 
   it('should call ngOnInit', () => {
-    let labelFont = {
+    let lbldictonaryValue = {
       Results: {
         Dict: [
           {
@@ -70,7 +63,7 @@ fdescribe('PdropdownGeneralComponent', () => {
       ColumnWidths: [75, 9999],
       Title: 'Rded Font',
     };
-    const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(labelFont));
+    const goToFormSpy = spyOn(formDefinitionService, 'getDropdownlist').and.callFake(() => of(lbldictonaryValue));
     component.ngOnInit();
     expect(goToFormSpy).toHaveBeenCalled();
   });
@@ -116,14 +109,5 @@ fdescribe('PdropdownGeneralComponent', () => {
     component['_value'] = initialValue; // Set initial value
     component.value = initialValue; // Set the same value again
     expect(component['_value']).toBe(initialValue); // Value should remain unchanged
-  });
-
-  it('should update the value when onChange event is triggered', () => {
-    const newValue = null;
-    const inputElement = fixture.nativeElement.querySelector('p-dropdown'); // Assuming there's an input element in your component
-    inputElement.value = newValue;
-    inputElement.dispatchEvent(new Event('p-dropdown')); // Simulate input event
-
-    expect(component.value).toBe(newValue);
   });
 });

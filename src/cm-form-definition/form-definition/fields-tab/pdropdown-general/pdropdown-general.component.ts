@@ -1,21 +1,12 @@
-import { ChangeDetectorRef, Component, Input, OnInit, forwardRef } from '@angular/core';
-import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { SelectItem } from 'primeng/api';
 import { map } from 'rxjs';
 import { UIControlComponent } from 'src/cm-core/controls/uicontrol.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-//import { SubSink } from 'subsink';
 
 @Component({
   selector: 'cm-app-pdropdown-general',
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => PdropdownGeneralComponent),
-      multi: true,
-    },
-  ],
   templateUrl: './pdropdown-general.component.html',
   styleUrls: ['./pdropdown-general.component.scss'],
 })
@@ -68,8 +59,5 @@ export class PdropdownGeneralComponent extends UIControlComponent<string> implem
           this.subSink.sink?.unsubscribe();
         })
     );
-  }
-  public onChange(event) {
-    this.value = event.srcElement.value;
   }
 }
