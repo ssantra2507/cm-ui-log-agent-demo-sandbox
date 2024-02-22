@@ -308,13 +308,12 @@ export class FormDefinitionComponent
       if (this.isDuplicateName) {
         return;
       }
-      if (this.functionCode === MidasFunctions.ESD && this.theData.Draft && !this.draft) {
-        //Check if its a new form and draft is unchecked show warrning message
+      if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
+        /** Show warning message if UFD form draft status change from draft to real.**/
         this.formDefinitionService
-          .userResponseModal(validationMessage.UserField_UncheckDraft, true)
+          ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
           .subscribe((response) => {
             if (response) {
-              console.log('Continue with non draft mode');
               this.validateAnyActiveStatusChange();
             }
           });
@@ -333,7 +332,7 @@ export class FormDefinitionComponent
    */
   private validateAnyActiveStatusChange() {
     if (this.formDefinitionService?.fieldActiveStatusChanged) {
-      this.formDefinitionService.userResponseModal(validationMessage.Active_Checkbox_Warning, false).subscribe(() => {
+      this.formDefinitionService?.userResponseModal(validationMessage?.Active_Checkbox_Warning, false).subscribe(() => {
         this.validateFormRename();
       });
     } else {
@@ -346,17 +345,17 @@ export class FormDefinitionComponent
   private validateFormRename() {
     /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
     if (
-      this.formDefinitionService.validateFormRename(this.theForm?.getRawValue()) &&
+      this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue()) &&
       !this.formDefinitionService?.enableEditInfo
     ) {
       this.formDefinitionService
-        .userResponseModal(this.formDefinitionService?.errorMessage, true)
+        ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe((response) => {
           if (!response) {
             console.log('Change in name, But user click on cancel, so form save with old name');
-            this.theForm.get('name').setValue(this.formDefinitionService?.formNameRef);
+            this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
             this.formDefinitionService
-              .userResponseModal(validationMessage.Definition_not_Save_Warning, false)
+              ?.userResponseModal(validationMessage?.Definition_not_Save_Warning, false)
               .subscribe(() => {
                 this.validateGrid();
               });
@@ -375,11 +374,13 @@ export class FormDefinitionComponent
    */
   private validateGrid() {
     if (!this.draft) {
-      if (this.formDefinitionService.validateGrid(this.theForm?.getRawValue())) {
-        this.formDefinitionService.userResponseModal(this.formDefinitionService?.errorMessage, false).subscribe(() => {
-          this.formDefinitionService.userResponseModal(validationMessage?.No_Save_Data, false).subscribe((response) => {
-            console.log('Stop Save if any empty grid even for any response', response);
-          });
+      if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
+        this.formDefinitionService?.userResponseModal(this.formDefinitionService?.errorMessage, false).subscribe(() => {
+          this.formDefinitionService
+            ?.userResponseModal(validationMessage?.No_Save_Data, false)
+            .subscribe((response) => {
+              console.log('Stop Save if any empty grid even for any response', response);
+            });
         });
       } else {
         console.log('NO empty grid so continue to next check');
@@ -393,9 +394,9 @@ export class FormDefinitionComponent
    * This method is used to check any computed filed added in the form
    */
   private validateComputed() {
-    if (this.formDefinitionService.validateComputed(this.theForm?.getRawValue())) {
+    if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
       this.formDefinitionService
-        .userResponseModal(this.formDefinitionService?.errorMessage, true)
+        ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe((response) => {
           if (!response) {
             console.log('user clicked on cancel but continue to save');
@@ -416,7 +417,7 @@ export class FormDefinitionComponent
     this.afterSuccessfulSave();
     this.AccessLogSaved = true;
     this.formDefinitionService.fieldActiveStatusChanged = false;
-    /*this.formDefinitionService.formNameRef = this.name; // Update only if save success */
+    /*this.formDefinitionService.formNameRef = this.name; // Update only if save success and user click save and continue else set ref-name to '' */
     this.formDefinitionService.formNameRef = '';
   }
 
