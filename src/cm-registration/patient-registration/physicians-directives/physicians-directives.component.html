@@ -18,7 +18,7 @@
           </div>
         </div>
         <div
-          class="table-overflow"
+          class="table-overflow border-view"
           [ngClass]="
             setClasses(isPhysiciansTabBtnClicked, physiciansGridLength, intialNumofRows, false, 'PhysiciansGrid')
           "
@@ -143,13 +143,12 @@
         </div>
         <div *ngIf="physiciansGridLength > intialNumofRows" class="cm-view-more-background">
           <div class="btn-view-more-less-container">
-            <button
+            <sympl-tertiary-button
               type="button"
-              class="btn btn-sm btn-primary btn-rounded me-2 mt-3 ms-1 px-3"
+              [text]="'View ' + (isPhysiciansTabBtnClicked ? 'Less' : 'More')"
+              class="m-2"
               (click)="toggleViewMoreLessPhysicianButton()"
-            >
-              View {{ isPhysiciansTabBtnClicked ? 'Less' : 'More' }}
-            </button>
+            ></sympl-tertiary-button>
           </div>
         </div>
         <div class="row validation-row">
@@ -174,7 +173,7 @@
           </div>
         </div>
         <div
-          class="table-overflow"
+          class="table-overflow border-view"
           [ngClass]="
             setClasses(isDirectivesTabBtnClicked, directivesGridLength, intialNumofRows, false, 'DirectivesGrid')
           "
@@ -308,13 +307,12 @@
         </div>
         <div *ngIf="directivesGridLength > intialNumofRows" class="cm-view-more-background">
           <div class="btn-view-more-less-container">
-            <button
+            <sympl-tertiary-button
               type="button"
-              class="btn btn-sm btn-primary btn-rounded me-2 mt-3 ms-1 px-3"
+              [text]="'View ' + (isDirectivesTabBtnClicked ? 'Less' : 'More')"
+              class="m-2"
               (click)="toggleViewMoreLessDirectivesButton()"
-            >
-              View {{ isDirectivesTabBtnClicked ? 'Less' : 'More' }}
-            </button>
+            ></sympl-tertiary-button>
           </div>
         </div>
         <div class="row validation-row">

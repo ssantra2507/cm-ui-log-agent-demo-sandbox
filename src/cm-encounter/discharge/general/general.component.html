@@ -107,7 +107,7 @@
         <div
           [ngClass]="setClasses(isGeneralTabBtnClicked, diagnosesGridLength, intialNumofRows, false, 'DiagnosisGrid')"
           formArrayName="Diagnoses"
-          class="over-flow-x-hidden g-container-style"
+          class="over-flow-x-hidden g-container-style border-view"
         >
           <div
             *ngFor="let item of this.getControls(theForm, 'Diagnoses'); let i = index; trackBy: trackByFn"
@@ -252,13 +252,12 @@
         </div>
         <div *ngIf="diagnosesGridLength > intialNumofRows" class="cm-view-more-background border-alloy-subtle">
           <div class="btn-view-more-less-container">
-            <button
+            <sympl-tertiary-button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm m-2 px-3"
+              [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
+              class="m-2"
               (click)="toggleDiagnosesBtnClicked()"
-            >
-              View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
-            </button>
+            ></sympl-tertiary-button>
           </div>
         </div>
       </div>

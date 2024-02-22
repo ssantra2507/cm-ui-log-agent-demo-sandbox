@@ -4,11 +4,12 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RiskEventService } from 'src/cm-services/public-api';
 import { HttpClient } from '@angular/common/http';
 import * as TestData from 'src/cm-app/app/test-data/variables';
-import { RiskService as apiRiskService } from 'projects/cm-midas-api';
+import { CoreService, RiskService as apiRiskService } from 'projects/cm-midas-api';
 
 xdescribe('RiskEventService', () => {
   let service: RiskEventService;
   let http: HttpClient;
+  let coreService: CoreService;
 
   beforeEach(() =>
     TestBed.configureTestingModule({
@@ -19,6 +20,7 @@ xdescribe('RiskEventService', () => {
 
   beforeEach(() => {
     service = TestBed.inject(RiskEventService);
+    coreService = TestBed.inject(CoreService);
     http = TestBed.inject(HttpClient);
   });
 
@@ -57,7 +59,7 @@ xdescribe('RiskEventService', () => {
       const getSpy = spyOn(http, 'get').and.callThrough();
 
       // Act
-      service.getSecureComment('test');
+      coreService.getSecureCommentInfo('test');
 
       // Assert
       expect(getSpy).toHaveBeenCalled();

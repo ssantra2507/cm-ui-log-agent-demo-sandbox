@@ -6,7 +6,7 @@
   spellcheck="false"
   class="bg-alloy"
 >
-  <div class="col-lg-12 col-md-12 d-flex flex-column" [ngClass]="{ 'pe-lg-2': isIOSDevice() }">
+  <div class="col-lg-12 col-md-12 d-flex flex-column" [ngClass]="{ 'pe-lg-1': isIOSDevice() }">
     <div class="pt-2 ControlLabel pb-1 p-3">Save message text</div>
     <div class="pe-2 pe-xl-2 pe-md-3 pe-sm-3 pl-md-3 pl-3 pb-3 pb-md-3">
       <cm-comment
@@ -23,11 +23,11 @@
       <div class="pb-1 position-relative d-flex flex-row">
         <cm-text
           class="customLinkWidth"
-          [ngClass]="
+          [cmclass]="
             customLinkURL +
             (validationError(saveOptionForm?.get('RDESaveLinkUrl')) && showError === true
-              ? ' input-invalid'
-              : ' linkInput')
+              ? ' form-icon-field-invalid'
+              : '')
           "
           formControlName="RDESaveLinkUrl"
           label="RDESaveLinkUrl"
@@ -90,11 +90,10 @@
           [readonly]="
             validationError(saveOptionForm?.get('RDESaveLinkUrl')) || saveOptionForm?.get('RDESaveLinkUrl').value === ''
           "
-          [ngClass]="{
-            'input-invalid': validationError(saveOptionForm?.get('RDESaveLinkLabel')),
-            linkInput: !validationError(saveOptionForm?.get('RDESaveLinkLabel')),
-            customLinkLabelIpad: isIOSDevice() && !validationError(saveOptionForm?.get('RDESaveLinkLabel'))
-          }"
+          [cmclass]="
+            validationError(saveOptionForm?.get('RDESaveLinkLabel')) 
+              ? 'form-icon-field-invalid'
+              : isIOSDevice() ? 'customLinkLabelIpad' : ''"
           maxlength="32767"
           [setTooltip]="false"
           [showMaxLengthError]="false"

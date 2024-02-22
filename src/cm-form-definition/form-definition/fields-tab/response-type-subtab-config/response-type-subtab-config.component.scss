@@ -2,31 +2,16 @@
 @import 'src/cm-app/variables.scss';
 @import 'src/cm-app/commonmixins.scss';
 
-.fieldTab-custom-checkbox-style {
-  .checkboxinput .checkbox:after {
-    color: $checkbox-active-color !important;
-  }
-}
 
-.fieldTab-custom-checkbox-style .form-check-input:disabled ~ .checkbox:after {
-  color: $table-row-border-color !important;
-}
 
 .readonly {
   #tblFieldsTab {
-    .fieldTab-custom-checkbox-style .checkboxinput .checkbox:after {
-      color: $table-row-border-color !important;
-    }
     .fieldTab-custom-checkbox-style .checkboxinput input:checked ~ .checkbox {
-      border-color: $disabledgrey !important;
       display: inline-block;
       height: 1.125rem;
       width: 1.125rem;
       border-radius: 0.063rem;
-      border: 0.063rem solid $disabledgrey !important;
-      line-height: 1rem;
       box-sizing: border-box;
-      background: $bg-white;
     }
   }
 }
@@ -77,19 +62,8 @@
 }
 
 .customize {
-  font-size: 1rem;
   width: 96%;
   margin: auto;
-}
-
-.fieldTab-custom-checkbox-style {
-  .form-check-input:disabled ~ .checkbox:after {
-    color: $table-row-border-color !important;
-  }
-
-  .checkboxinput .checkbox:after {
-    color: $checkbox-active-color !important;
-  }
 }
 
 .mandatory-label {
@@ -102,14 +76,6 @@
 .checkboxinput .checkbox:after {
   color: $checkbox-active-color !important;
 }
-.inputstyle .form-control {
-  height: 2.125rem;
-}
-.inputstyle.field-invalid {
-  input {
-    border-color: var(--alloy-alias-color-status-critical-strong) !important;
-  }
-}
 
 .pl-l59 {
   padding-left: 1.59rem !important;
@@ -117,16 +83,8 @@
 .sympl-tabs-content {
   padding-bottom: 2rem;
 }
-.form-icon-field:focus,
-.form-icon-field:active {
-  border: 0.063rem solid var(--alloy-alias-color-text-subtle) !important;
-}
 .pl-26 {
   padding-left: 0.626rem;
-}
-.lbtext {
-  color: var(--alloy-comp-color-action-secondarycta-text-default);
-  margin-bottom: 0rem;
 }
 
 .responseType_sub_tab {
@@ -202,9 +160,6 @@ div#cm_dataEntryPrompt,
 .mandatory-label {
   margin-top: 0.3rem;
 }
-.lbtext {
-  color: var(--alloy-comp-color-action-secondarycta-text-default);
-}
 
 #cm_criteriaInstructions textarea.form-control {
   height: 12.5rem;
@@ -229,4 +184,7 @@ div#cm_dataEntryPrompt,
       height: 3.875rem !important;
     }
   }
+}
+.midastab-invalid > a {
+  background: none !important;
 }

@@ -15,7 +15,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, FileDictTerm, MidasFunctions, UserFormForm, UserFormGetParams } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  FileDictTerm,
+  MidasFunctions,
+  PatDemographics,
+  UserFormForm,
+  UserFormGetParams,
+} from 'projects/cm-midas-api';
 import { Observable, of } from 'rxjs';
 import { map, switchMap, take, tap } from 'rxjs/operators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
@@ -188,75 +195,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     );
   }
 
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'delete':
-        this.deleteFocusEntry();
-        return;
-      case 'loadLastValues':
-        this.loadLastValues();
-        return;
-      case 'qualifyingCriteria':
-        this.OpenQualifyingCriteria();
-        return;
-      case 'attachments':
-        this.AttachFiles();
-        return;
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
-  /** Update Tools Menu after data has chance to load */
-  public updateToolsMenu(): void {
-    this.symplMenuItems = [
-      {
-        key: 'delete',
-        text: 'Delete',
-        icon: 'si-trash-2',
-      },
-      {
-        key: 'loadLastValues',
-        text: 'Load Last Values',
-        icon: 'si-refresh-cw',
-        disabled: !this.lastEntryEpisodeOID || this.isInquiryMode,
-      },
-      {
-        key: 'qualifyingCriteria',
-        text: 'Qualifying Criteria',
-        icon: 'si-map',
-      },
-      {
-        key: 'attachments',
-        text: 'Attachments (' + this.CountFiles() + ')',
-        icon: 'si-paperclip',
-      },
-      {
-        key: 'help',
-        text: 'Help',
-        icon: 'si-help-circle',
-      },
-    ];
-    // Remove DELETE if no permissions
-    const deleteIndex = this.symplMenuItems.findIndex((item) => item.key === 'delete');
-    if (!this.hasFocusDeletePermission()) {
-      this.symplMenuItems.splice(deleteIndex, 1);
-    }
-    // Remove LOAD LAST VALUES if not applicable
-    const loadLastValuesIndex = this.symplMenuItems.findIndex((item) => item.key === 'loadLastValues');
-    if (!this.displayLoadLastValues) {
-      this.symplMenuItems.splice(loadLastValuesIndex, 1);
-      console.log(this.displayLoadLastValues);
-    }
-    // Remove QUALIFYING CRITERIA if none present
-    const qualifyingCriteriaIndex = this.symplMenuItems.findIndex((item) => item.key === 'qualifyingCriteria');
-    if (!this.qualifyingCriteria?.length) {
-      this.symplMenuItems.splice(qualifyingCriteriaIndex, 1);
-    }
-  }
-
   /** processes change from Focus Date field */
   public onChangeDateOfFocus = () => {
     // Calculated values use current Form Data from user fields form; however, Focus Date value is stored in parent focus form.
@@ -271,7 +209,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
    */
   getPatientFromDB() {
     return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
-      (response) => {
+      (response: PatDemographics) => {
         this.patient = response;
         this.patient.Info.EpisodeOID = Number(this.episodeOID);
         this.patientService.setPatient(this.patient);
@@ -287,8 +225,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
         }
         this.updateMyFooter({ description: desc, descriptionMod: encStartDate, descriptionType: encType });
         this.getForm();
-        // Update Tools Menu after data has chance to load
-        this.updateToolsMenu();
       },
       (err) => {
         this.handleCriticalError('load', err);
@@ -399,8 +335,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           if (this.theData) {
             this.assignFields(fromStorage);
             this.finishLoading();
-            // Update Tools Menu after data has chance to load
-            this.updateToolsMenu();
           }
         }, 10); // JT 20200313 allow isLoading to propogate down.
       }
@@ -738,6 +672,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
     return returnResult;
   }
 
+  public toggleValue(event) {
+    this.isCompletedStatus = event.detail;
+    this.theForm.get('completed').setValue(this.isCompletedStatus);
+  }
   /** This asynchronous validator takes the entered value of the FocusID and makes sure it doesn't already exist.
    * @return Reference to async validator function
    */
@@ -836,8 +774,6 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       (response) => {
         this.focusFiles = response;
         this.assignFields(false);
-        // Update Tools Menu after data has chance to load
-        this.updateToolsMenu();
       },
       () => {
         this.finishLoading();

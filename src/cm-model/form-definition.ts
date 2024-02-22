@@ -1,4 +1,5 @@
 import { DictMaint, FocusCriteriaDefnCriteria, MidasFunctions } from 'projects/cm-midas-api';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { PillEntity } from './core';
 
 export interface FormDefinitionStorageEntity extends PillEntity {
@@ -42,6 +43,53 @@ export enum RDETabs {
 export interface CriteriaDefn extends FocusCriteriaDefnCriteria {
   Edited?: boolean;
   isCustomize?: boolean;
+}
+
+export interface FormModel {
+  Criteria: FormControl<string>;
+  ResponseValidation: FormGroup;
+  Active: FormControl<Boolean>;
+  Edited: FormControl<Boolean>;
+  MemberOfDisabled: FormControl<Boolean>;
+  MemberOf: FormGroup;
+  Saved: FormControl<Boolean>;
+  Draft: FormControl<string>;
+  FieldID: FormControl<string>;
+  Readonly: FormControl<Boolean>;
+  LocationToStore: FormControl<string>;
+  isCustomize: FormControl<Boolean>;
+  SystemField: FormControl<Boolean>;
+  Mandatory: FormControl<Boolean>;
+  PromptAlignment: FormGroup;
+  DataEntryPrompt: FormControl<string>;
+  PromptID: FormControl<string>;
+  CriteriaInstructions: FormControl<string>;
+  PromptIsBlank: FormControl<Boolean>;
+  contextVisible: FormControl<string>;
+  PromptWidth: FormControl<string>;
+  LayoutRow: FormControl<string>;
+  FieldWidth: FormControl<string>;
+  LayoutColumn: FormControl<string>;
+  FieldHeight: FormControl<string>;
+  LineColor: FormGroup;
+  LineWidth: FormGroup;
+  LineAlignment: FormGroup;
+  Font: FormGroup;
+  FontStyle: FormGroup;
+  FontSize: FormGroup;
+  LabelColor: FormGroup;
+  SubCriteria?: FormArray<FormGroup<SubCriteria>>;
+  DictTermsToUse?: FormControl<string>;
+}
+
+export interface SubCriteria {
+  SubCriteria: FormGroup<FormItem>;
+}
+
+export interface FormItem {
+  Code: FormControl<string>;
+  Name: FormControl<string>;
+  OID: FormControl<string>;
 }
 
 export enum FieldSubTabsUFD {

@@ -55,18 +55,14 @@
         </div>
         <div class="button-section lower-btn-section text-center">
           <div class="button-section lower-btn-section" align="center">
-            <button
+            <sympl-primary-button
               type="submit"
-              class="btn btn-primary btn-rounded mx-2 px-5"
+              text="OK"
+              class="m-2"
               (click)="this.login()"
               [disabled]="this.loginForm.invalid"
-            >
-              OK
-            </button>
-            &nbsp;&nbsp;&nbsp;
-            <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">
-              Cancel
-            </button>
+            ></sympl-primary-button>
+            <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
           </div>
         </div>
       </div>

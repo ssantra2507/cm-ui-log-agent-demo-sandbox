@@ -41,6 +41,7 @@ export class FormDefinitionService {
   /** edit info at focus designer page */
   public enableEditInfo: boolean;
   public fieldActiveStatusChanged: boolean = false; // If user check or uncheck any field active checkbox it showud be true
+  public customization = new Subject<void>();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
@@ -52,6 +53,7 @@ export class FormDefinitionService {
   public formNameRef: string = ''; //This variable hold form name
   public validateSaveModal: BsModalRef;
   public cancelSubscription;
+  customization$ = this.customization.asObservable();
   constructor(
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
@@ -175,6 +177,9 @@ export class FormDefinitionService {
   }
   triggerAddaboveselectedRow() {
     this.addaboveSelectedRow.next();
+  }
+  triggercustomization() {
+    this.customization.next();
   }
   triggerClassToggleFav() {
     this.FavouriteClass.next();
@@ -322,7 +327,7 @@ export class FormDefinitionService {
     return subTabData;
   }
 
-  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string) {
+  public setHeaderItems(endsWith: boolean, formOID: number, functionCode: string, fieldsTabData: number) {
     const activationText = endsWith ? 'Activate form' : 'Deactivate form';
     let items: object[] = [];
     const qualifyingCriteriaItem = {
@@ -342,6 +347,8 @@ export class FormDefinitionService {
     };
     if (functionCode !== 'ESD' && formOID !== 0) {
       items?.push(activationItem);
+    }
+    if (fieldsTabData > 0 && formOID !== 0) {
       items?.push(deleteItem);
     }
     if (functionCode === 'FD') {

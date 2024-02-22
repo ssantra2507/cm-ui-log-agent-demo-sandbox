@@ -280,7 +280,7 @@ export class FieldsTabComponent
     newData.isDuplicate = true;
     const FieldID = this.generateUniqueFieldID();
     const nextIndex = rowIndex + 1;
-    this.fieldsTab?.insert(nextIndex, this.fieldTabService?.populateFieldTable());
+    this.fieldsTab?.insert(nextIndex, this.fieldTabService?.populateFieldTable({}));
     this.fieldsTab?.controls[nextIndex]?.patchValue(newData.value);
     this.fieldsTab?.controls[nextIndex]?.get('FieldID')?.setValue(FieldID);
     this.fieldsTab?.controls[nextIndex]?.get('LocationToStore')?.setValue('');
@@ -404,6 +404,7 @@ export class FieldsTabComponent
           if (this.isRDE && this.isDBField(selectedRowData)) {
             this.removeEntryFromForm(selectedRowData);
           }
+          this.removeDiableField(selectedRowData?.get('Criteria')?.value);
           this.removeMemberOfDataFromField(selectedRowData?.get('Criteria')?.value);
           this.fieldsTab?.removeAt(rowIndex);
           if (this.memberoFList?.indexOf(selectedRowData?.get('Criteria')?.value !== -1)) {
@@ -645,6 +646,8 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
+    this.formDefinitionService?.triggercustomization();
+
     if (this.fieldsTab?.controls[rowInd]?.status === 'VALID') {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
@@ -664,6 +667,7 @@ export class FieldsTabComponent
     if (action === 'edit' && this.editRow !== this?.selectedIndex) {
       this.editRow = this?.selectedIndex;
     }
+
     if (!isNewrow) {
       this.fieldsTab?.controls?.forEach((field, fieldIndex) => {
         let btuttonName = 'btnEditSave';
@@ -755,9 +759,9 @@ export class FieldsTabComponent
     this.addedNewRow = true;
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
-      this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable());
+      this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
     } else {
-      this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
+      this.fieldsTab.push(this.fieldTabService?.populateFieldTable({}));
     }
     this.setFieldData(index, 'FieldID', newFieldID);
     this.setFieldData(index, 'Active', true);
@@ -812,15 +816,14 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        this.triggerMemberOfList(fieldObj);
+        if (
+          fieldObj?.value?.Criteria !== '' &&
+          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
+        ) {
+          this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
+        }
       }
-    } else {
-      this.triggerMemberOfList(fieldObj);
-    }
-  }
-
-  private triggerMemberOfList(fieldObj) {
-    if (
+    } else if (
       fieldObj?.value?.Criteria === '' &&
       (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
     ) {
@@ -1103,7 +1106,7 @@ export class FieldsTabComponent
     this.fieldsTab.controls = [];
     const fieldArray = [...this.fieldsData];
     fieldArray?.forEach((data, index) => {
-      this.fieldsTab.push(this.fieldTabService?.populateFieldTable());
+      this.fieldsTab.push(this.fieldTabService?.populateFieldTable(data));
       this.fieldsTab?.controls[index].patchValue(data);
       this.fieldsTab?.controls[index]?.get('Edited')?.setValue(data?.Edited);
       this.fieldsTab?.controls[index]?.get('isCustomize')?.setValue(data?.isCustomize ? true : false);
@@ -1371,5 +1374,14 @@ export class FieldsTabComponent
     }
     subscribe.unsubscribe();
     return modelresponce;
+  }
+  removeDiableField(fieldName: string) {
+    const memberOfData = this.fieldsTab?.controls.length ? this.fieldsTab?.controls : [];
+    memberOfData?.forEach((rowData) => {
+      if (rowData?.get('MemberOf')?.get('Name')?.value === fieldName) {
+        rowData?.get('Active')?.enable();
+      }
+    });
+    this.cdRef?.markForCheck();
   }
 }

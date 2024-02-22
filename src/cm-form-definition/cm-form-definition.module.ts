@@ -38,8 +38,11 @@ import { FocusRestrictionFieldComponent } from './form-definition/forms-tab/focu
 import { QualifyingCreteriaModalComponent } from './form-definition/qualifying-creteria-modal/qualifying-creteria-modal.component';
 import { ResponseTypeSubtabConfigComponent } from './form-definition/fields-tab/response-type-subtab-config/response-type-subtab-config.component';
 import { LineTabComponent } from './form-definition/fields-tab/line-tab/line-tab.component';
+import { ResponseSelectMultipleComponent } from './form-definition/fields-tab/response-select-multiple/response-select-multiple.component';
 import { LabelTabComponent } from './form-definition/fields-tab/label-tab/label-tab.component';
 import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdown-general/pdropdown-general.component';
+import { HtmlTabComponent } from './form-definition/fields-tab/html-tab/html-tab.component';
+import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-tab.component';
 
 @NgModule({
   declarations: [
@@ -65,8 +68,11 @@ import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdow
     QualifyingCreteriaModalComponent,
     ResponseTypeSubtabConfigComponent,
     LineTabComponent,
+    ResponseSelectMultipleComponent,
     LabelTabComponent,
     PdropdownGeneralComponent,
+    HtmlTabComponent,
+    ImageTabComponent,
   ],
   imports: [
     CommonModule,

@@ -1115,7 +1115,7 @@ describe('FormDefinitionComponent', () => {
       DeleteFlag: 'NoDefinition',
       Message: 'This is test msg',
     };
-    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 2, '3').and.returnValue(of(indicatorRes));
 
     const handleMultipleMessagesSpy = spyOn(component, 'handleMultipleMessages').and.callFake(() => null);
 
@@ -1133,7 +1133,7 @@ describe('FormDefinitionComponent', () => {
       DeleteFlag: 'NoDefinition',
       Message: '',
     };
-    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 2, '3').and.returnValue(of(indicatorRes));
 
     const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefnNoOfExtScreenEntries').and.callThrough();
     component.deleteForm();
@@ -1150,7 +1150,7 @@ describe('FormDefinitionComponent', () => {
       DeleteFlag: 'NoDefinition',
       Message: '',
     };
-    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1).and.returnValue(of(indicatorRes));
+    const getIndicatorMsgSpy = spyOn(fs, 'getIndicatorMsg').withArgs(1, 2, '3').and.returnValue(of(indicatorRes));
 
     const handleMultipleMessagesSpy = spyOn(focus_s, 'getUserFormDefinitionNumberOfEntries').and.callThrough();
     component.deleteForm();
