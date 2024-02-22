@@ -143,7 +143,7 @@ export class FormDefinitionComponent
   public disableFocusDefnTypeList: boolean = true;
   public isFormCommentInlineError: boolean = false;
   public validateValue;
-
+  public CriteriaInvalid;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -252,6 +252,9 @@ export class FormDefinitionComponent
     }
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
+    this.subSink.sink = this.fieldTabService.CriteriaInvalid.subscribe((data) => {
+      this.CriteriaInvalid = data;
+    });
   }
 
   assignUDFName() {

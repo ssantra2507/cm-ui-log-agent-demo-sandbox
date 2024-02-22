@@ -762,7 +762,7 @@ export class FieldsTabComponent
    */
   addNewRow(index, newForm?) {
     this.addedNewRow = true;
-    this.fieldTabService.CriteriaInvalid = true;
+    this.fieldTabService.CriteriaInvalid.next(true);
     const newFieldID = this.generateUniqueFieldID();
     if (this.fieldsTab?.value?.length) {
       this.fieldsTab?.insert(index, this.fieldTabService?.populateFieldTable({}));
@@ -863,7 +863,7 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData, rowIndex) {
-    this.fieldTabService.CriteriaInvalid = false;
+    this.fieldTabService.CriteriaInvalid.next(false);
     let excludeFromNew = false;
     const searchValue = selectedRowData.get('ResponseValidation')?.get('Name')?.value; // Value to search for
 

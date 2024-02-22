@@ -5,6 +5,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -17,7 +18,8 @@ export class FieldTabService {
     private nonNullFormBuilder: NonNullableFormBuilder
   ) {}
   public tabvalid: boolean = false;
-  public CriteriaInvalid: boolean = false;
+
+  public CriteriaInvalid = new BehaviorSubject(false);
 
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
@@ -370,5 +372,9 @@ export class FieldTabService {
   public setDropdownList(searchValue, listValue): DictTerm {
     const foundObject: DictTerm = listValue.filter((obj) => obj?.DisplayValue === searchValue);
     return foundObject;
+  }
+
+  getCriteriaStatus() {
+    return this.CriteriaInvalid;
   }
 }
