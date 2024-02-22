@@ -1,4 +1,12 @@
-import { ChangeDetectorRef, Component, Input, OnInit, AfterViewInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnInit,
+  AfterViewInit,
+  ViewEncapsulation,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantSubTabs } from 'src/cm-core/classes/constant';
@@ -13,6 +21,8 @@ import { Dictionary } from 'projects/cm-midas-api';
   selector: 'cm-app-prompt-tab',
   templateUrl: './prompt-tab.component.html',
   styleUrls: ['./prompt-tab.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PromptTabComponent implements OnInit, AfterViewInit {
   fieldsToShow = {
@@ -34,9 +44,14 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
   ) {}
 
   ngOnInit(): void {
-    const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     this.promptDisabled(this.definitionGridData?.value?.PromptIsBlank);
+  }
 
+  ngAfterViewInit() {
+    this.checkFieldsToShow();
+  }
+  getDropDownList() {
+    const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
     const dropDownListApi = this.formDefinitionService
       ?.getDropdownlist(this.FunctionCode)
       ?.pipe(
@@ -50,11 +65,6 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
         dropDownListApi.unsubscribe();
       });
   }
-
-  ngAfterViewInit() {
-    this.checkFieldsToShow();
-  }
-
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
   }
