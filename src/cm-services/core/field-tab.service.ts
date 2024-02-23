@@ -40,6 +40,7 @@ export class FieldTabService {
       Draft: new FormControl(''),
       FieldID: new FormControl(''),
       Readonly: new FormControl(''),
+      CriteriaCode: new FormControl(''),
       LocationToStore: new FormControl(''),
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
