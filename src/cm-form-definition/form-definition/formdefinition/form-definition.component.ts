@@ -299,7 +299,7 @@ export class FormDefinitionComponent
       this.theData = this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
       this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
-          if (response === this.formOID) {
+          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
             if (status) {
               this.afterSuccessfulSave();
             } else {
