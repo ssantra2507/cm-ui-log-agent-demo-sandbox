@@ -60,4 +60,14 @@ describe('ButtonsTabComponent', () => {
     component.onCancel();
     expect(component.formClose.emit).toHaveBeenCalled();
   });
+  it('should emit formSave&Continue event when onSave&Continue is called', () => {
+    spyOn(component.formSaveAndContinue, 'emit');
+    component.onSaveCont();
+    expect(component.formSaveAndContinue.emit).toHaveBeenCalled();
+  });
+  it('should emit formSave&Close event when onSave&Continue is called', () => {
+    spyOn(component.formSaveAndClose, 'emit');
+    component.onSaveClose();
+    expect(component.formSaveAndClose.emit).toHaveBeenCalled();
+  });
 });

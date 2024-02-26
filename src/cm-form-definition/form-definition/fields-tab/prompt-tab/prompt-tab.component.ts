@@ -51,6 +51,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit() {
     this.checkFieldsToShow();
+    this.getDropDownList();
   }
   getDropDownList() {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };

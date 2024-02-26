@@ -4,6 +4,7 @@
 .pad {
   padding-right: 4%;
   padding-top: 1.5rem;
+
   background: var(--alloy-alias-color-background-default);
 }
 // iPad Air 5 landscape fixed
@@ -20,13 +21,15 @@
     bottom: 1.5rem;
     position: fixed;
     padding-bottom: 1.2rem;
+    padding-right: 2%;
   }
 }
-//iPad Pro 2022 landscape
+//iPad Pro 12.9.2022
 @media only screen and (min-width: 1024px) and (max-height: 1292px) and (-webkit-min-device-pixel-ratio: 1.5) {
   .pad {
     bottom: 1.5rem;
     position: fixed;
     padding-bottom: 2rem;
+    padding-right: 2.9%;
   }
 }
