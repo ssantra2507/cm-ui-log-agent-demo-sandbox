@@ -798,7 +798,7 @@ describe('RdeDefinitionService', () => {
   describe('', () => {
     const formOID = 1;
     it('should set header items for activation', () => {
-      const result = service.setHeaderItems(true, formOID, 'FD');
+      const result = service.setHeaderItems(true, formOID, 'FD', 1);
 
       expect(result.length).toBe(2); // Two items in the array
       expect(result[0]).toBe['Activate form']; // Check the first item
@@ -806,7 +806,7 @@ describe('RdeDefinitionService', () => {
     });
 
     it('should set header items for deactivation', () => {
-      const result = service.setHeaderItems(false, formOID, 'FD');
+      const result = service.setHeaderItems(false, formOID, 'FD', 1);
 
       expect(result.length).toBe(2); // Two items in the array
       expect(result[0]).toBe['Deactivate form']; // Check the first item
@@ -814,23 +814,23 @@ describe('RdeDefinitionService', () => {
     });
 
     it('should set header items with hide state when formname is empty', () => {
-      const result = service.setHeaderItems(true, 0, 'OtherFunctionCode');
+      const result = service.setHeaderItems(true, 0, 'OtherFunctionCode', 1);
 
       expect(result.length).toBe(0); // Two items in the array
     });
 
     it('should not include activation item when functionCode is ESD', () => {
-      const result = service.setHeaderItems(true, formOID, 'ESD');
+      const result = service.setHeaderItems(true, formOID, 'ESD', 1);
       expect(result.length).toBe(0); // No items in the array
     });
 
     it('should not include activation item when functionCode is ESDI', () => {
-      const result = service.setHeaderItems(true, formOID, 'ESDI');
+      const result = service.setHeaderItems(true, formOID, 'ESDI', 1);
       expect(result.length).toBe(1); // No items in the array
     });
 
     it('should not include qualifying criteria item if functionCode is not FD', () => {
-      const result = service.setHeaderItems(true, formOID, 'OtherFunctionCode');
+      const result = service.setHeaderItems(true, formOID, 'OtherFunctionCode', 1);
 
       expect(result.length).toBe(1); // Only one item in the array
       expect(result[0]).toBe['Activate form']; // Check the first item

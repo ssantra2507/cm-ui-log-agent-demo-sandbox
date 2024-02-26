@@ -195,7 +195,7 @@
               </div>
             </div>
             <div
-              class="table-overflow"
+              class="table-overflow border-view"
               [ngClass]="
                 setClasses(
                   isGeneralTabBtnClicked,
@@ -287,13 +287,12 @@
               </div>
               <div *ngIf="encounterIdNumGridLength > intialNumofRows" class="cm-view-more-background">
                 <div class="btn-view-more-less-container">
-                  <button
+                  <sympl-tertiary-button
                     type="button"
-                    class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
+                    [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
+                    class="m-2"
                     (click)="toggleViewMoreViewLess()"
-                  >
-                    View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
-                  </button>
+                  ></sympl-tertiary-button>
                 </div>
               </div>
             </div>
@@ -399,7 +398,7 @@
                 </div>
               </div>
               <div
-                class="col-lg-12 col-md-12 px-0 over-flow-x-hidden over-flow-y-auto"
+                class="col-lg-12 col-md-12 px-0 over-flow-x-hidden over-flow-y-auto border-view"
                 [ngClass]="
                   setClasses(
                     isProvidersTabBtnClicked,
@@ -475,13 +474,12 @@
               </div>
               <div *ngIf="providersGridLength > intialNumofRows" class="cm-view-more-background">
                 <div class="btn-view-more-less-container">
-                  <button
+                  <sympl-tertiary-button
                     type="button"
-                    class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
+                    [text]="'View ' + (isProvidersTabBtnClicked ? 'Less' : 'More')"
+                    class="m-2"
                     (click)="toggleProvidersBtnClicked()"
-                  >
-                    View {{ isProvidersTabBtnClicked ? 'Less' : 'More' }}
-                  </button>
+                  ></sympl-tertiary-button>
                 </div>
               </div>
             </div>

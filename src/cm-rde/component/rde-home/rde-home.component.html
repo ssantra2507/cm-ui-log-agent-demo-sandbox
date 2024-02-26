@@ -37,12 +37,13 @@
           </span>
         </div>
         <div class="col-md-2 ipad-help-button custom-bottom-5-px">
-          <sympl-tools-menu
-            [items]="symplMenuItems"
-            class="float-end"
-            (selected)="onToolsMenuClick($event.detail)"
-          ></sympl-tools-menu>
-          <!--<sympl-icon name="si-help-circle" size="lg" class="float-end" (click)="loadHelpDocument()"></sympl-icon>-->
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="float-end mirror-sympl-tools-menu"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
         </div>
       </div>
 
@@ -61,8 +62,8 @@
             {{ this.rdeService.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
-          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-start radio-group-padd-left ps-1">
-            <label class="radiohidedefault type-risk-label lh-14-px" for="typeRisk">
+          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-start ps-3">
+            <label class="radiohidedefault pr-4" for="typeRisk">
               <input
                 class="radio-input"
                 type="radio"
@@ -73,10 +74,10 @@
                 formControlName="formType"
               />
               <div></div>
-              <span class="radiobuttonlabel radio-padd-left">Risk</span>
+              <span>Risk</span>
             </label>
 
-            <label class="radiohidedefault me-3 type-pat-rel-label lh-14-px" for="typePatRel">
+            <label class="radiohidedefault" for="typePatRel">
               <input
                 class="radio-input"
                 type="radio"
@@ -87,7 +88,7 @@
                 formControlName="formType"
               />
               <div></div>
-              <span class="radiobuttonlabel radio-padd-left">Patient Relations</span>
+              <span>Patient Relations</span>
             </label>
           </div>
           <div class="col-md-1"></div>

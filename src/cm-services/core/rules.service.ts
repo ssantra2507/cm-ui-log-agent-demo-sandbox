@@ -138,11 +138,8 @@ export class RulesService {
   /**
    * page completed status
    * */
-  private completedStatus = new Subject<boolean>();
-  /**
-   * Integration  page completed status$ of desktop icon service
-   */
-  readonly completedStatus$ = this.completedStatus.asObservable();
+  private completedStatusSubject = new BehaviorSubject<boolean>(false);
+  completedStatus$ = this.completedStatusSubject.asObservable();
 
   /** warnings */
   private warnings = [];
@@ -2213,11 +2210,11 @@ export class RulesService {
    * @param isCompleted
    */
   public setCompleted(isCompleted: boolean) {
-    this.completedStatus.next(isCompleted);
+    this.completedStatusSubject.next(isCompleted);
   }
 
   /**
-   * Save functionality should wait until resolve the grid type validations.
+   * Save functionality should wait until resolve the grid type validation
    * @returns boolean promise.
    */
   public async gridTypeValidateAsync(): Promise<boolean> {

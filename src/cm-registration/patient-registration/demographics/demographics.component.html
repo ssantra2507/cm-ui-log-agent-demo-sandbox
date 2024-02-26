@@ -70,7 +70,7 @@
         </div>
 
         <div
-          class="table-overflow"
+          class="table-overflow border-view"
           [ngClass]="
             setClasses(isDemographicsTabBtnClicked, patientIdNumberGrid, intialNumofRows, false, 'PatientIDNumbersGrid')
           "
@@ -246,13 +246,12 @@
         </div>
         <div *ngIf="patientIdNumberGrid > intialNumofRows" class="cm-view-more-background">
           <div class="btn-view-more-less-container">
-            <button
+            <sympl-tertiary-button
               type="button"
-              class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
+              [text]="'View ' + (isDemographicsTabBtnClicked ? 'Less' : 'More')"
+              class="m-2"
               (click)="toggleViewMoreViewLess()"
-            >
-              View {{ isDemographicsTabBtnClicked ? 'Less' : 'More' }}
-            </button>
+            ></sympl-tertiary-button>
           </div>
         </div>
         <div class="row validation-row">

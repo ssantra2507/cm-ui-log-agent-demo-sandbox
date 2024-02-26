@@ -394,15 +394,6 @@ export class RegistrationComponent
     super.ngAfterViewInit(this.patRegForm, this.patientData);
   }
 
-  /** symplr Tools Menu Selection */
-  onToolsMenuClick(menuItemKey: string): void {
-    switch (menuItemKey) {
-      case 'help':
-        this.loadHelpDocument();
-        return;
-    }
-  }
-
   /** Get Patient Data
    * @returns reference to http service that obtains patient information, and sets it to this.patientData
    */

@@ -80,19 +80,27 @@
           Select one or more items.
         </div>
         <div class="col">
-          <button class="btn btn-primary float-end btn-rounded px-4" *ngIf="this.addTerms">
-            <i class="fas fa-plus"></i> Add Term
-          </button>
+          <sympl-primary-button
+            *ngIf="this.addTerms"
+            type="button"
+            icon="si-plus"
+            text="Add Term"
+            class="float-end"
+          ></sympl-primary-button>
         </div>
       </div>
       <div [hidden]="!isLoaded || !(!rowData || !(rowData.length > 0))">
         <div class="unhappy-text text-center mt-20-per">No results found.</div>
       </div>
       <!-- page-content and style are taken from the p-table documentation -->
-      <div [hidden]="!rowData || !(rowData.length > 0)" class="page-content"
+      <div
+        [hidden]="!rowData || !(rowData.length > 0)"
+        class="page-content"
         [ngClass]="
-          !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple'
-            ? 'mh-45-vh' : ''">
+          !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
+        "
+        [ngStyle]="{ height: getScrollHeight() }"
+      >
         <p-table
           #lookupGrid
           [scrollable]="true"

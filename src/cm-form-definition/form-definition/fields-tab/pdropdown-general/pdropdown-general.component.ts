@@ -1,32 +1,43 @@
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { SelectItem } from 'primeng/api';
 import { map } from 'rxjs';
+import { UIControlComponent } from 'src/cm-core/controls/uicontrol.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
-import { SubSink } from 'subsink';
+
 @Component({
   selector: 'cm-app-pdropdown-general',
   templateUrl: './pdropdown-general.component.html',
   styleUrls: ['./pdropdown-general.component.scss'],
 })
-export class PdropdownGeneralComponent implements OnInit {
+export class PdropdownGeneralComponent extends UIControlComponent<string> implements OnInit {
   @Input() lbldictonaryValue;
   @Input() lblGroupName;
-  @Input() placeholder;
   @Input() lbldropdownData;
   lblSelect: SelectItem[] = [];
-  private subSink = new SubSink();
   /** constructor for the control (does nothing right now) */
   constructor(
     private cdRef: ChangeDetectorRef,
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService
-  ) {}
+  ) {
+    super();
+  }
 
   ngOnInit(): void {
     this.dropdownLoad();
   }
+  /** value getter */
+  public get value(): string {
+    return this._value;
+  }
 
+  /** value setter */
+  public set value(val: string) {
+    if (this._value !== val) {
+      this._value = val;
+    }
+  }
   dropdownOnChange(definitionGridData, dropval, selectedDropdownVal) {
     const searchValue = definitionGridData.get(dropval)?.get('Name')?.value;
     const foundObject = this.fieldTabService.setDropdownList(searchValue, selectedDropdownVal);

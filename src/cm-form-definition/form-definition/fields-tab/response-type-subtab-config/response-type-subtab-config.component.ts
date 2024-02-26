@@ -6,6 +6,9 @@ import {
   OnChanges,
   SimpleChanges,
   ChangeDetectionStrategy,
+  ViewChild,
+  ElementRef,
+  OnDestroy,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -13,7 +16,8 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
-
+import { TabsetComponent } from 'ngx-bootstrap/tabs';
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
@@ -21,12 +25,13 @@ import { FormGroup } from '@angular/forms';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
+export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnDestroy {
   @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
   @Input() index;
   @Input() selectedResponse;
-
+  @ViewChild('tabElemnt', { read: ElementRef }) tabElemnt: ElementRef;
+  @ViewChild('tabElemnt') private _headingTab: TabsetComponent;
   private functionCode;
   private isRDE: boolean = false;
   private rdeFormMandatoryFields;
@@ -34,7 +39,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   tabSetConfig = [];
   responseType;
   responseTypeTabs;
+  public activeIndex;
 
+  private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService,
@@ -51,6 +58,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
+    this.subSink.sink = this.formDefinitionService.customization$.subscribe(() => {
+      this.tabSelect();
+    });
   }
 
   private checkMandatoryField() {
@@ -100,5 +110,30 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
 
   checkSubTabshow(tabName) {
     return this.tabSetConfig.length > 0 && this.tabSetConfig.filter((tab) => tab.tabTitle === tabName).length > 0;
+  }
+  tabSelect(selectedTab?: string) {
+    let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
+    this.tabElemnt?.nativeElement?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
+    if (errortabs?.length > 0) {
+      let i = 0;
+
+      errortabs?.forEach((tab) => {
+        this.tabElemnt?.nativeElement
+          ?.querySelector(`#${tab?.tabTitle}-link`)
+          ?.parentElement?.classList?.add(`midastab-invalid`);
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        if (i === 0 && selectedTab === undefined) {
+          this._headingTab.tabs[tab?.id].active = true;
+          i++;
+        }
+      });
+    }
+  }
+  tabName(index, item) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return item?.index;
+  }
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }

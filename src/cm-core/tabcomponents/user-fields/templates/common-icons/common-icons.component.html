@@ -39,15 +39,17 @@
             : null
       }"
     >
-      <i
-        class="fa fa-tasks fa-md text-conduentblue btn-rule-show"
-        tooltip="Show Field Rule"
-        triggers="hover"
-        placement="auto"
+      <sympl-icon
         *ngIf="fieldRulesService.checkFieldHasRules(field.data ? field.data : this.field)"
-        (click)="fieldRulesService.displayRuleData(field.data ? field.data : this.field); hidetootip()"
+        name="si-list-checks"
+        size="sm"
+        tooltip="Show Field Rule"
+        triggers="click hover"
+        placement="auto"
         container="body"
-      ></i>
+        (click)="fieldRulesService.displayRuleData(field.data ? field.data : this.field); hidetootip()"
+      >
+      </sympl-icon>
     </div>
   </ng-container>
 </div>

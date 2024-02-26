@@ -404,13 +404,12 @@
             </div>
             <div *ngIf="eventTypeGridLength > intialNumofRows" class="cm-view-more-background">
               <div class="btn-view-more-less-container">
-                <button
+                <sympl-tertiary-button
                   type="button"
-                  class="btn btn-sm btn-primary btn-rounded me-2 mt-3 ms-1 px-3"
+                  [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
+                  class="m-2"
                   (click)="toggleViewMoreLessButton()"
-                >
-                  View {{ isGeneralTabBtnClicked ? 'Less' : 'More' }}
-                </button>
+                ></sympl-tertiary-button>
               </div>
             </div>
             <div class="form-row row validation-row pt-1">
@@ -429,7 +428,6 @@
               <div class="col-lg-4 col-md-12 ps-0 form-icon-wrapper">
                 <label class="checkboxinput">
                   <input
-                    class="form-check-input"
                     type="checkbox"
                     name="chkRiskMgmt"
                     id="chkRiskMgmt"
@@ -437,7 +435,6 @@
                     formControlName="riskmanagement"
                     [attr.disabled]="isInquiry ? true : null"
                   />
-                  <span class="checkbox"></span>
                 </label>
               </div>
             </div>
@@ -450,7 +447,6 @@
               <div class="col-lg-4 col-md-12 form-icon-wrapper ps-0">
                 <label class="checkboxinput">
                   <input
-                    class="form-check-input"
                     type="checkbox"
                     name="chkPhysicianNotified"
                     id="chkPhysicianNotified"
@@ -458,7 +454,6 @@
                     formControlName="physiciannotified"
                     [attr.disabled]="isInquiry ? true : null"
                   />
-                  <span class="checkbox"></span>
                 </label>
               </div>
             </div>

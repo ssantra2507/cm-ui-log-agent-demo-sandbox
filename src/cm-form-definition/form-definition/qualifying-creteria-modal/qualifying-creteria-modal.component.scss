@@ -8,19 +8,6 @@
 .scrollbar {
   overflow: -moz-scrollbars-vertical;
 }
-.header-font {
-  color: $alloyActivemenu !important;
-  font-family: Lato;
-  font-size: 1.125rem;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 1.5rem; /* 133.333% */
-}
-
-.text-font {
-  color: $alloyMenuhoverTextColor !important;
-  font-size: 14px;
-}
 
 .qc-modal {
   ::-webkit-scrollbar {

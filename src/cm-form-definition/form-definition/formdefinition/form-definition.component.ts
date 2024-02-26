@@ -60,6 +60,7 @@ import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FocusService as coreFocusService } from 'src/cm-services/core/focus.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FieldsTabComponent } from '../fields-tab/fields-tab.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
 
@@ -142,6 +143,7 @@ export class FormDefinitionComponent
   public disableFocusDefnTypeList: boolean = true;
   public isFormCommentInlineError: boolean = false;
   public validateValue;
+  public CriteriaInvalid;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -189,7 +191,8 @@ export class FormDefinitionComponent
     private coreFS: coreFocusService,
     private commonProperties: CommonPropertiesService,
     public cdRef: ChangeDetectorRef,
-    public elementRef: ElementRef
+    public elementRef: ElementRef,
+    public fieldTabService: FieldTabService
   ) {
     super(
       authenticationService,
@@ -240,15 +243,26 @@ export class FormDefinitionComponent
       this.enableEditBInfo();
       this.setBreadCrumbValues();
     }
-
+    if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
+      this.assignUDFName();
+    }
     this.screenMode = this.isTabDevice ? 'iPadDefault' : 'default';
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
+    this.subSink.sink = this.fieldTabService.CriteriaInvalid.subscribe((data) => {
+      this.CriteriaInvalid = data;
+    });
   }
 
+  assignUDFName() {
+    this.name = this.openService?.userSelectedValue;
+    this.theForm?.get('name')?.setValue(this.name);
+    this.setBreadCrumbValues();
+    this.isDataLoaded = true;
+  }
   /** AfterViewInit - Potentially cancel the existing form */
   ngAfterViewInit() {
     this.assignFormValue();
@@ -307,6 +321,7 @@ export class FormDefinitionComponent
       this.AccessLogSaved = true;
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
+      this.formDefinitionService.triggercustomization();
     }
   }
   onFormNameChange() {
@@ -437,6 +452,7 @@ export class FormDefinitionComponent
 
     this.setBreadCrumbValues();
     this.saveDataToSessionStorage();
+    this.ValidateFormName();
   }
   public enableEditBInfo(): void {
     this.getDataToStore();
@@ -715,7 +731,8 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
-      newFormStatus: this.openItemsService?.newPageStatus,
+      newFormStatus:
+        this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
     };
   }
 
@@ -795,7 +812,12 @@ export class FormDefinitionComponent
     if (this.theForm?.value?.name?.includes('@')) {
       endsWithAt = true;
     }
-    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(endsWithAt, this.formOID, this.functionCode);
+    this.headerContextMenu = this.formDefinitionService?.setHeaderItems(
+      endsWithAt,
+      this.formOID,
+      this.functionCode,
+      this.theData?.Criteria?.length
+    );
   }
 
   onHeaderMenu(menuItemKey): void {
@@ -910,7 +932,7 @@ export class FormDefinitionComponent
   }
   public deleteForm() {
     this.subSink.sink = this.coreFS
-      ?.getIndicatorMsg(this.formOID)
+      ?.getIndicatorMsg(this.formOID, parseInt(this.theData?.StandardFileNumber), this.functionCode)
       .pipe(
         mergeMap((indicators) => {
           if (indicators?.Message?.length > 1) {
@@ -918,7 +940,7 @@ export class FormDefinitionComponent
             return EMPTY;
           } else {
             if (this.functionCode === MidasFunctions.ESD) {
-              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData.StandardFileNumber));
+              return this.focusService.getUserFormDefnNoOfExtScreenEntries(parseInt(this.theData?.StandardFileNumber));
             } else {
               return this.focusService.getUserFormDefinitionNumberOfEntries(this.formOID);
             }
@@ -974,7 +996,6 @@ export class FormDefinitionComponent
         this.openItemsService?.closePill(this.footerItemIndex);
       });
   }
-
   ngOnDestroy(): void {
     this.saveDataToSessionStorage();
     this.subSink.unsubscribe();

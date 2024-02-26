@@ -173,16 +173,14 @@
   <div class="row ms-1"></div>
   <div class="col text-center">
     <div *ngIf="isEditMode" class="button-section lower-btn-section text-center">
-      <button
+      <sympl-primary-button
         type="submit"
-        class="btn btn-primary btn-rounded mx-2 px-5"
+        text="Apply Settings"
+        class="m-2"
         [disabled]="this.widgetSettingForm?.status === 'INVALID'"
         (click)="this.applySettings()"
-      >
-        Apply Settings
-      </button>
-      &nbsp;&nbsp;&nbsp;
-      <button type="button" id="btnCancel" class="btn btn-light btn-rounded mx-2 px-5" (click)="close()">Cancel</button>
+      ></sympl-primary-button>
+      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </div>

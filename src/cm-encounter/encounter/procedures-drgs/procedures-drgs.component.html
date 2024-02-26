@@ -141,13 +141,12 @@
 
       <div *ngIf="procedureGridLength > defaultNoOfRows" class="cm-view-more-background">
         <div class="btn-view-more-less-container">
-          <button
+          <sympl-tertiary-button
             type="button"
-            class="btn btn-primary btn-rounded btn-sm me-2 ms-1 mt-3 px-3"
+            [text]="'View ' + (isProceduresTabBtnClicked ? 'Less' : 'More')"
+            class="m-2"
             (click)="toggleViewMoreViewLess()"
-          >
-            View {{ isProceduresTabBtnClicked ? 'Less' : 'More' }}
-          </button>
+          ></sympl-tertiary-button>
         </div>
       </div>
 

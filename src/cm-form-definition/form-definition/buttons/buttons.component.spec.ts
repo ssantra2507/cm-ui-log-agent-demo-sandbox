@@ -55,4 +55,9 @@ describe('ButtonsTabComponent', () => {
     expect(buttonElement).toBeTruthy();
     expect(buttonElement.getAttribute('text')).toEqual(expectedButtonName);
   });
+  it('should emit formClose event when onCancel is called', () => {
+    spyOn(component.formClose, 'emit');
+    component.onCancel();
+    expect(component.formClose.emit).toHaveBeenCalled();
+  });
 });
