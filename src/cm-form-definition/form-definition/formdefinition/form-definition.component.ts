@@ -262,6 +262,8 @@ export class FormDefinitionComponent
   assignUDFName() {
     this.name = this.openService?.userSelectedValue;
     this.theForm?.get('name')?.setValue(this.name);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
   }
@@ -304,26 +306,27 @@ export class FormDefinitionComponent
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
-    if (this.theForm?.valid && !this.isLoading) {
-      if (this.isDuplicateName) {
-        return;
-      }
-      if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
-        /** Show warning message if UFD form draft status change from draft to real.**/
-        this.formDefinitionService
-          ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
-          .subscribe((response) => {
-            if (response) {
-              this.validateAnyActiveStatusChange();
-            }
-          });
-      } else {
-        this.validateAnyActiveStatusChange();
-      }
-      /** If  form is not in draft mode*/
-    } else {
+
+    if (!this.theForm?.valid || this.isLoading) {
       this.processInvalidSave(this.setFormDefinitionForm());
-      this.formDefinitionService.triggercustomization();
+      this.formDefinitionService?.triggercustomization();
+      return;
+    }
+
+    if (this.isDuplicateName) {
+      return;
+    }
+
+    if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
+      this.formDefinitionService
+        ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
+        .subscribe((response) => {
+          if (response) {
+            this.validateAnyActiveStatusChange();
+          }
+        });
+    } else {
+      this.validateAnyActiveStatusChange();
     }
   }
 
@@ -581,6 +584,7 @@ export class FormDefinitionComponent
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
+        Draft: this.draft,
       };
     }
   }
