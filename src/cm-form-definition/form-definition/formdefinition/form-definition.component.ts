@@ -318,7 +318,7 @@ export class FormDefinitionComponent
     }
 
     if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
-      this.formDefinitionService
+      this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
         .subscribe((response) => {
           if (response) {
@@ -335,9 +335,11 @@ export class FormDefinitionComponent
    */
   private validateAnyActiveStatusChange() {
     if (this.formDefinitionService?.fieldActiveStatusChanged) {
-      this.formDefinitionService?.userResponseModal(validationMessage?.Active_Checkbox_Warning, false).subscribe(() => {
-        this.validateFormRename();
-      });
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(validationMessage?.Active_Checkbox_Warning, false)
+        .subscribe(() => {
+          this.validateFormRename();
+        });
     } else {
       this.validateFormRename();
     }
@@ -351,13 +353,13 @@ export class FormDefinitionComponent
       this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue()) &&
       !this.formDefinitionService?.enableEditInfo
     ) {
-      this.formDefinitionService
+      this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe((response) => {
           if (!response) {
             console.log('Change in name, But user click on cancel, so form save with old name');
             this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
-            this.formDefinitionService
+            this.subSink.sink = this.formDefinitionService
               ?.userResponseModal(validationMessage?.Definition_not_Save_Warning, false)
               .subscribe(() => {
                 this.validateGrid();
@@ -378,13 +380,15 @@ export class FormDefinitionComponent
   private validateGrid() {
     if (!this.draft) {
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
-        this.formDefinitionService?.userResponseModal(this.formDefinitionService?.errorMessage, false).subscribe(() => {
-          this.formDefinitionService
-            ?.userResponseModal(validationMessage?.No_Save_Data, false)
-            .subscribe((response) => {
-              console.log('Stop Save if any empty grid even for any response', response);
-            });
-        });
+        this.subSink.sink = this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
+          .subscribe(() => {
+            this.subSink.sink = this.formDefinitionService
+              ?.userResponseModal(validationMessage?.No_Save_Data, false)
+              .subscribe((response) => {
+                console.log('Stop Save if any empty grid even for any response', response);
+              });
+          });
       } else {
         console.log('NO empty grid so continue to next check');
         this.validateComputed();
@@ -398,7 +402,7 @@ export class FormDefinitionComponent
    */
   private validateComputed() {
     if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
-      this.formDefinitionService
+      this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe((response) => {
           if (!response) {
