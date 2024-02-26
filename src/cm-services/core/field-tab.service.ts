@@ -130,8 +130,8 @@ export class FieldTabService {
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
       ),
-      DictTermsToUse: new FormControl(''),
-      DictionaryNumber: new FormControl(''),
+      DictTermsToUse: new FormControl(null),
+      DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl(''),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],

@@ -260,6 +260,8 @@ export class FormDefinitionComponent
   assignUDFName() {
     this.name = this.openService?.userSelectedValue;
     this.theForm?.get('name')?.setValue(this.name);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
   }
@@ -301,10 +303,6 @@ export class FormDefinitionComponent
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
     if (this.theForm?.valid && !this.isLoading) {
-      /**
-       * Build Save form
-       * Save and continue/Close Logic
-       */
       /** Build data for save method */
       if (this.isDuplicateName) {
         return;
@@ -314,14 +312,7 @@ export class FormDefinitionComponent
       this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
-            if (status) {
-              this.afterSuccessfulSave();
-            } else {
-              // this.theForm.dirty = false;
-              this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-              this.toastr.success('Save Success!', 'Form Saved Successfully');
-              console.log(this.theForm);
-            }
+            this.saveAndContinueMessage(status);
           } else {
             this.handleError('Save Failed!', 'Unable to save the form');
           }
@@ -334,6 +325,22 @@ export class FormDefinitionComponent
       this.formDefinitionService.triggercustomization();
     }
   }
+
+  /**
+   * * Save and continue/Close Logic
+   * @param status -- Save and continue/Close button click change param status
+   */
+  saveAndContinueMessage(status) {
+    if (status) {
+      this.afterSuccessfulSave();
+    } else {
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    }
+  }
+
   onFormNameChange() {
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
@@ -490,6 +497,8 @@ export class FormDefinitionComponent
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
+        LockID: 0,
+        LockMessage: '',
       };
     }
   }

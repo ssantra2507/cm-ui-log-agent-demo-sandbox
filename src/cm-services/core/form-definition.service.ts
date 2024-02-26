@@ -307,6 +307,9 @@ export class FormDefinitionService {
         this.formDefinitionType = 'Patient Relations';
         break;
       }
+      default: {
+        this.formDefinitionType = 'User Fields Definition';
+      }
     }
 
     if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
@@ -413,14 +416,14 @@ export class FormDefinitionService {
       Name: this.authenticationService.getUser().Name,
       Code: this.authenticationService.getUser().Code,
     };
-    const validTypes = ['Patient Relations', 'Employee Health', 'Encounter', '', 'Risk'];
+    const validTypes = ['Patient Relations', 'Employee Health', 'Encounter', '', 'Risk', 'User Fields Definition'];
 
     formType = validTypes.includes(theForm?.getRawValue().focusDefnType)
       ? 'Encounter'
       : theForm?.getRawValue().focusDefnType;
 
     switch (theForm?.getRawValue().focusDefnType) {
-      case '':
+      case 'User Fields Definition':
         originType = 'ExtendedScreen';
         break;
       case 'Encounter':
