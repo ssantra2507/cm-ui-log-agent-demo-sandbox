@@ -262,6 +262,8 @@ export class FormDefinitionComponent
   assignUDFName() {
     this.name = this.openService?.userSelectedValue;
     this.theForm?.get('name')?.setValue(this.name);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
   }
@@ -294,37 +296,37 @@ export class FormDefinitionComponent
         ? [initialCrumb]
         : [initialCrumb, { text: this.name, key: '' }];
   }
+  private saveAnCancelStatus: boolean = false;
   /** for saving form details */
-
-  /** accessLogAdd - adds an entry to the audit trails
-   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
-   * @param accessLog - accesslog to work with
+  /** Changing Status value to differentiate b/w Save&close and save&continue
+   * @param status - true or false
    */
-  public saveForm(): void {
+  public saveForm(status: boolean = false): void {
+    this.saveAnCancelStatus = status;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
 
-    if (!this.theForm?.valid || this.isLoading) {
+    if (this.theForm?.valid && !this.isLoading) {
+      /** Build data for save method */
+      if (this.isDuplicateName) {
+        return;
+      }
+      if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
+          .subscribe((response) => {
+            if (response) {
+              this.validateAnyActiveStatusChange();
+            }
+          });
+      } else {
+        this.validateAnyActiveStatusChange();
+      }
+    } else {
       this.processInvalidSave(this.setFormDefinitionForm());
       this.formDefinitionService?.triggercustomization();
       return;
-    }
-
-    if (this.isDuplicateName) {
-      return;
-    }
-
-    if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
-      this.subSink.sink = this.formDefinitionService
-        ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
-        .subscribe((response) => {
-          if (response) {
-            this.validateAnyActiveStatusChange();
-          }
-        });
-    } else {
-      this.validateAnyActiveStatusChange();
     }
   }
 
@@ -419,11 +421,36 @@ export class FormDefinitionComponent
    * This method is for saving for-definition after all validations
    */
   public saveDefinition() {
-    this.afterSuccessfulSave();
+    this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
+    this.theData = this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+    this.subSink.sink = this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
+      (response: number) => {
+        if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+          this.saveAndContinueMessage();
+        } else {
+          this.handleError('Save Failed!', 'Unable to save the form');
+        }
+      },
+      (err) => this.handleError(err, 'Unable to save the form')
+    );
     this.AccessLogSaved = true;
     this.formDefinitionService.fieldActiveStatusChanged = false;
-    /*this.formDefinitionService.formNameRef = this.name; // Update only if save success and user click save and continue else set ref-name to '' */
-    this.formDefinitionService.formNameRef = '';
+  }
+
+  /*
+   * * Save and continue/Close Logic
+   */
+  private saveAndContinueMessage() {
+    if (this.saveAnCancelStatus) {
+      this.formDefinitionService.formNameRef = '';
+      this.afterSuccessfulSave();
+    } else {
+      this.formDefinitionService.formNameRef = this.name;
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    }
   }
 
   onFormNameChange() {
@@ -587,6 +614,8 @@ export class FormDefinitionComponent
         OID: this.formOID,
         Name: this.theForm.value.name,
         Draft: this.draft,
+        LockID: 0,
+        LockMessage: '',
       };
     }
   }
