@@ -1,14 +1,26 @@
-import { ChangeDetectorRef, Component, Input, OnChanges, OnInit, SimpleChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  ViewEncapsulation,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { constantSubTabs } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 
 @Component({
   selector: 'cm-app-layout-tab',
   templateUrl: './layout-tab.component.html',
   styleUrls: ['./layout-tab.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutTabComponent implements OnInit, OnChanges {
   fieldsToShow = {
@@ -22,7 +34,11 @@ export class LayoutTabComponent implements OnInit, OnChanges {
   layoutColRow2: string = '';
 
   @Input() definitionGridData: FormGroup;
-  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {}
+  constructor(
+    protected modalService: BsModalService,
+    private cdRef: ChangeDetectorRef,
+    private fieldTabService: FieldTabService
+  ) {}
 
   ngOnInit(): void {}
 
@@ -35,7 +51,13 @@ export class LayoutTabComponent implements OnInit, OnChanges {
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
   }
-
+  public onChange(status) {
+    if (status) {
+      this.fieldTabService.CriteriaInvalid.next(true);
+    } else {
+      this.fieldTabService.CriteriaInvalid.next(false);
+    }
+  }
   checkFieldsToShow() {
     this.fieldsToShow = {
       promptWidth: false,
