@@ -82,6 +82,9 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
   }
   promptDisabled($event) {
     if ($event) {
+      this.definitionGridData?.get('PromptAlignment')?.get('Name')?.setValue('');
+      this.definitionGridData?.get('DataEntryPrompt')?.setValue('');
+      this.definitionGridData?.get('PromptID')?.setValue('');
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
