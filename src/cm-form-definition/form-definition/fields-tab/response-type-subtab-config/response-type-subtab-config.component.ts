@@ -131,7 +131,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   tabName(index, item) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return item?.tabTitle;
+    return item?.index;
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
