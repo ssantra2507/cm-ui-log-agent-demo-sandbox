@@ -1,7 +1,7 @@
 <div class="prompt" [formGroup]="definitionGridData">
   <div class="row">
     <div class="col-sm-12">
-      <label class="lbtext">Prompt</label>
+      <label class="mb-0">Prompt</label>
       <cm-comment
         formControlName="DataEntryPrompt"
         [placeHolder]=""
@@ -17,10 +17,11 @@
     <div class="col-sm-12">
       <div class="row">
         <div *ngIf="fieldsToShow?.alignment" class="form-group col-sm-4">
-          <label class="lbtext">Alignment</label>
+          <label class="mb-0">Alignment</label>
           <div class="responseValidation" formGroupName="PromptAlignment">
             <p-dropdown
-              class="form-control p-0"
+              class="form-control p-0 align-dropdown"
+              [ngClass]="definitionGridData?.get('PromptIsBlank')?.value ? 'rt_disabled_type' : ''"
               appendTo="body"
               [options]="position"
               optionValue="DisplayValue"
@@ -32,12 +33,13 @@
               "
               formControlName="Name"
               (onChange)="promptAlignmentChange(definitionGridData)"
+              (click)="getDropDownList()"
               id="promptAlign"
             ></p-dropdown>
           </div>
         </div>
         <div class="form-group col-sm-4">
-          <label class="lbtext">Numbering</label>
+          <label class="mb-0">Numbering</label>
           <cm-text
             type="text"
             formControlName="PromptID"
@@ -46,15 +48,15 @@
             minlength="0"
             [showMaxLengthError]="false"
             class="inputstyle"
-            [ngClass]="definitionGridData?.get('PromptID')?.invalid ? 'field-invalid' : ''"
+            [cmclass]="definitionGridData?.get('PromptID')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
           ></cm-text>
         </div>
-        <div class="col-sm-4 d-flex align-self-end">
+        <div class="col-sm-4 d-flex align-self-end pb-0">
           <div class="form-group d-flex align-self-end">
-            <div class="check-layout mb-m4">
+            <div class="check-layout">
               <input
-                class="form-check-input checkbox"
+                class="form-check-input checkbox chk-align mr-0"
                 type="checkbox"
                 name="chkPromptEnabled"
                 ng-true-value="true"
@@ -62,7 +64,7 @@
                 formControlName="PromptIsBlank"
                 (change)="promptDisabled($event?.target?.checked)"
               />
-              <label class="checkboxlabel" for="chkPromptEnabled">No prompt</label>
+              <label class="checkboxlabel p-0" for="chkPromptEnabled">No prompt</label>
             </div>
           </div>
         </div>

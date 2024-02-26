@@ -99,6 +99,7 @@
         [ngClass]="
           !(paging.TotalBatches <= 1 || paging.TotalBatches === null) && selectionMode === 'multiple' ? 'mh-45-vh' : ''
         "
+        [ngStyle]="{ height: getScrollHeight() }"
       >
         <p-table
           #lookupGrid

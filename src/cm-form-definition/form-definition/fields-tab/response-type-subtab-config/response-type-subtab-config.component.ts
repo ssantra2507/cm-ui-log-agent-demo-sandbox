@@ -8,6 +8,7 @@ import {
   ChangeDetectionStrategy,
   ViewChild,
   ElementRef,
+  OnDestroy,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -16,7 +17,7 @@ import { MidasFunctions } from 'projects/cm-midas-api';
 import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
-
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
@@ -24,7 +25,7 @@ import { TabsetComponent } from 'ngx-bootstrap/tabs';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
+export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnDestroy {
   @Input() defGridRowData: FormGroup;
   @Input() isInquiryMode;
   @Input() index;
@@ -40,6 +41,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   responseTypeTabs;
   public activeIndex;
 
+  private subSink = new SubSink();
   constructor(
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService,
@@ -56,9 +58,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
     this.responseTypeTabs = this.formDefinitionService?.getResponseTypeSubtabConfig(this.functionCode, this.isRDE);
     this.updateResponseTab();
     this.checkMandatoryField();
-    let customization = this.formDefinitionService.customization$.subscribe(() => {
+    this.subSink.sink = this.formDefinitionService.customization$.subscribe(() => {
       this.tabSelect();
-      customization.unsubscribe();
     });
   }
 
@@ -112,11 +113,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   }
   tabSelect(selectedTab?: string) {
     let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
-
+    this.tabElemnt?.nativeElement?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
     if (errortabs?.length > 0) {
       let i = 0;
 
-      this.tabElemnt?.nativeElement?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
       errortabs?.forEach((tab) => {
         this.tabElemnt?.nativeElement
           ?.querySelector(`#${tab?.tabTitle}-link`)
@@ -131,6 +131,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges {
   }
   tabName(index, item) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return item?.tabTitle;
+    return item?.index;
+  }
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }

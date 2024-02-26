@@ -1,0 +1,57 @@
+<div class="row">
+  <form [formGroup]="definitionGridData">
+    <div class="row col-sm-12 col-lg-12 mt-3">
+      <div class="col-sm-6 col-lg-6">
+        <label class="width-20 label-style"> Dictionary: </label>
+        <cm-dictionary
+          dictionary="MidsDictDirectory"
+          filter=""
+          name="localtions"
+          fieldLabelText="Dictionary: "
+          [detachFromBody]="true"
+          formControlName="MidicDictionary"
+          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+        ></cm-dictionary>
+      </div>
+      <div class="col-sm-6 col-lg-6">
+        <label class="width-20 ps-3 label-style"> Terms: </label>
+        <div class="radio-wrapper d-flex p-2">
+          <div class="termRadio d-flex">
+            <input
+              class="radio-input ms-3"
+              type="radio"
+              id="all"
+              name="DictTermsToUse"
+              value="All"
+              formControlName="DictTermsToUse"
+            />
+            <label class="label-style p-0" for="all">All</label>
+          </div>
+          <div class="termRadio d-flex p-0">
+            <input
+              type="radio"
+              class="radio-input ms-3"
+              id="selected"
+              name="DictTermsToUse"
+              value="Selected"
+              formControlName="DictTermsToUse"
+            />
+            <label class="label-style p-0" for="selected">Selected</label>
+          </div>
+
+          <div class="termRadio d-flex p-0">
+            <input
+              class="radio-input ms-3"
+              type="radio"
+              id="begin"
+              name="DictTermsToUse"
+              value="BeginEnd"
+              formControlName="DictTermsToUse"
+            />
+            <label class="label-style p-0" for="begin">Begin/End</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

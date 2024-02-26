@@ -1,19 +1,27 @@
 import { Injectable } from '@angular/core';
-import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ValidatorFn, Validators, NonNullableFormBuilder } from '@angular/forms';
 import { DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
+import { BehaviorSubject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class FieldTabService {
-  constructor(private customValidators: CMValidators, private formDefinitionService: FormDefinitionService) {}
+  constructor(
+    private customValidators: CMValidators,
+    private formDefinitionService: FormDefinitionService,
+    private nonNullFormBuilder: NonNullableFormBuilder
+  ) {}
+  public tabvalid: boolean = false;
 
-  public populateFieldTable(): FormGroup {
+  public CriteriaInvalid = new BehaviorSubject(false);
+
+  public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
         validators: [
@@ -29,7 +37,7 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       Active: new FormControl(''),
-      Edited: new FormControl('false'),
+      Edited: new FormControl(false),
       MemberOfDisabled: new FormControl(false),
       MemberOf: new FormGroup({
         Name: new FormControl(''),
@@ -119,7 +127,32 @@ export class FieldTabService {
         OID: new FormControl(''),
         Code: new FormControl(''),
       }),
+      SubCriteria: new FormArray(
+        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
+      ),
+      DictTermsToUse: new FormControl(''),
+      DictionaryNumber: new FormControl(''),
+      MidicDictionary: new FormControl(''),
+      HTMLCode: new FormControl('', {
+        validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],
+      }),
+      ImageFile: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(80),
+          Validators.minLength(0),
+        ],
+      }),
     });
+  }
+
+  getSubCriteria(subItem): FormGroup {
+    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+      Name: new FormControl(subItem?.SubCriteria?.Name || ''),
+      OID: new FormControl(subItem?.SubCriteria?.OID || ''),
+      Code: new FormControl(subItem?.SubCriteria?.Code || ''),
+    });
+    return subCriteriaFormGriup;
   }
 
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
@@ -133,10 +166,11 @@ export class FieldTabService {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     let isinvalidTab = [];
     //const tabSelected = tabSetConfig?.length > 0 && tabSetConfig?.map((tab) => tab.tabTitle === selectedTab).length > 0;
-
+    this.tabvalid = false;
     tabSetConfig?.filter((rowData) => {
       CustomizationTabs[rowData?.tabTitle]?.filter((tab) => {
         if (fieldsTab.get(tab).status === 'INVALID') {
+          this.tabvalid = true;
           // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
           isinvalidTab.push(rowData);
           return false;
@@ -343,5 +377,9 @@ export class FieldTabService {
   public setDropdownList(searchValue, listValue): DictTerm {
     const foundObject: DictTerm = listValue.filter((obj) => obj?.DisplayValue === searchValue);
     return foundObject;
+  }
+
+  getCriteriaStatus() {
+    return this.CriteriaInvalid;
   }
 }
