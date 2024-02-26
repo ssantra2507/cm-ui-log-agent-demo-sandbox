@@ -1017,7 +1017,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
    * @param field Instance of the field.
    */
   private getInstructions(field: ExtendedUserFormField): string {
-    return (field && field.HelpText) || '';
+    return (field && field?.HelpText) || '';
   }
 
   /** Parse incoming JSON into Select input */

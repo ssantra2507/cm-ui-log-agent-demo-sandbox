@@ -493,7 +493,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
    * @returns  grid template
    */
   private getGridTemplate() {
-    const arrayObject = this.field.fieldArray.fieldGroup;
+    // eslint-disable-next-line @typescript-eslint/dot-notation
+    const arrayObject = this.field?.fieldArray['fieldGroup'];
     let arrayTemplate: Array<object>;
     arrayObject.forEach((field) => {
       arrayTemplate = { [String(field.key)]: [null], ...arrayTemplate };

@@ -252,7 +252,7 @@ export class CMValidators {
         return null;
       }
       const name = control.value;
-      if (name === null) {
+      if (name === null || name === undefined) {
         return null;
       }
       if (name === '') {
@@ -503,7 +503,7 @@ export class CMValidators {
       if (!control) {
         return null;
       }
-      if (control.value === null) {
+      if (control.value === null || control.value === undefined) {
         return null;
       }
       if (control.value === '') {
@@ -821,7 +821,7 @@ export class CMValidators {
         return null;
       }
       const name = control.value;
-      if (name === null) {
+      if (name === null || name === undefined) {
         return null;
       }
       if (name === '') {
@@ -843,7 +843,7 @@ export class CMValidators {
       if (!control) {
         return null;
       }
-      if (control.value === null) {
+      if (control.value === null || control.value === undefined) {
         return null;
       }
       if (control.value === '') {
@@ -915,7 +915,7 @@ export class CMValidators {
       if (!control) {
         return null;
       }
-      if (control.value === null) {
+      if (control.value === null || control.value === undefined) {
         return null;
       }
       if (control.value === '') {
@@ -943,7 +943,7 @@ export class CMValidators {
       if (!control) {
         return null;
       }
-      if (control.value === null) {
+      if (control.value === null || control.value === undefined) {
         return null;
       }
       if (control.value === '') {
@@ -1200,7 +1200,7 @@ export class CMValidators {
         }
       }
 
-      if (!RegExp('^-?[0-9]{1,3}(?:,?[0-9]{3})*.[0-9]{2}$').test(control.value)) {
+      if (control.value !== undefined && !RegExp('^-?[0-9]{1,3}(?:,?[0-9]{3})*.[0-9]{2}$').test(control.value)) {
         return { currency: true, message: 'Invalid currency format' };
       }
       // JT 20200317 if we get here, cool.  no errors in the integer validation.
@@ -1272,7 +1272,7 @@ export class CMValidators {
         return { invalidPositiveInteger: true };
       }
 
-      if (!RegExp('^\\+?[1-9]\\d*$').test(control.value)) {
+      if (control.value !== undefined && !RegExp('^\\+?[1-9]\\d*$').test(control.value)) {
         return { invalidPositiveInteger: true };
       }
 
@@ -1318,7 +1318,7 @@ export class CMValidators {
         return { invalidNumber: true };
       }
 
-      if (!RegExp('^[+-]?\\d*\\.?\\d+$').test(control.value)) {
+      if (control.value !== undefined && !RegExp('^[+-]?\\d*\\.?\\d+$').test(control.value)) {
         return { invalidNumber: true };
       }
 
@@ -1335,7 +1335,7 @@ export class CMValidators {
     if (!control) {
       return true;
     }
-    if (control.value === null) {
+    if (control.value === null || control.value === undefined) {
       return true;
     }
     if (control.value === '') {
@@ -1353,7 +1353,7 @@ export class CMValidators {
    * @returns
    */
   private isInvalidNumber(control: AbstractControl, min: number, max: number): boolean {
-    if (isNaN(Number(control.value))) {
+    if (isNaN(Number(control.value)) && control.value !== undefined) {
       return true;
     }
     if (min !== undefined) {

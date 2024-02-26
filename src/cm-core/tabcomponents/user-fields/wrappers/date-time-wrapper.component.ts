@@ -15,8 +15,8 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
         <div class="row">
           {{ to.label | removeChars : ':' }}
         </div>
-        <div class="row mt-2" *ngIf="to.helpText">
-          <i>{{ to.helpText }}</i>
+        <div class="row mt-2" *ngIf="to?.helpText">
+          <i>{{ to?.helpText }}</i>
         </div>
       </div>
     </ng-template>
@@ -29,7 +29,7 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
       >
         <div
           [class]="rulesService.getHelpTextClass(to)"
-          [tooltip]="to.helpText !== '' ? '' : labelTooltip"
+          [tooltip]="to?.helpText !== '' ? '' : labelTooltip"
           [placement]="getTooltipPlacement()"
           [container]="getTooltipPlacement() === 'bottom' ? 'body' : ''"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
@@ -41,11 +41,11 @@ import { isIOSDevice, Utilities } from '../../../classes/utilities';
           }"
         ></div>
         <sympl-icon
-          *ngIf="to.helpText !== ''"
+          *ngIf="to?.helpText !== ''"
           name="si-info-outline"
           size="sm"
           class="ml-2 mt-1"
-          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
+          [tooltip]="to?.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
@@ -227,7 +227,7 @@ export class DateTimeWrapperComponent extends FieldWrapper implements OnInit, On
     if (!this.tooltipPosition) {
       this.tooltipPosition = this.rulesService.getTooltipPlacement(this.field?.key as string);
       //if any control has helpText and it is not empty then tooltip position will be on right side.
-      if (this.to.helpText !== '') {
+      if (this.to?.helpText !== '') {
         return (this.tooltipPosition = 'right');
       }
     }
