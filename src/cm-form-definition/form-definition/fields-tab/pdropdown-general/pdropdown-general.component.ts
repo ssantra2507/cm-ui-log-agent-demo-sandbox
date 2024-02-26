@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { SelectItem } from 'primeng/api';
 import { map } from 'rxjs';
@@ -10,7 +10,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
   templateUrl: './pdropdown-general.component.html',
   styleUrls: ['./pdropdown-general.component.scss'],
 })
-export class PdropdownGeneralComponent implements OnInit {
+export class PdropdownGeneralComponent implements OnInit, OnDestroy {
   @Input() lbldictonaryValue;
   @Input() lblGroupName;
   @Input() lbldropdownData: FormGroup;
@@ -45,7 +45,9 @@ export class PdropdownGeneralComponent implements OnInit {
       )
       .subscribe((response) => {
         this.lblSelect = [emptyListElement, ...response];
-        this.subSink?.unsubscribe();
       });
+  }
+  ngOnDestroy(): void {
+    this.subSink?.unsubscribe();
   }
 }
