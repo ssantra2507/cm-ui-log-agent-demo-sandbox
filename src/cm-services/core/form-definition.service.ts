@@ -12,6 +12,9 @@ import {
   DictFilter,
   DictLookupParameters,
   CoreService,
+  DictTerm,
+  FocusDefnType,
+  FocusDefnCriteriaOrigin,
 } from 'projects/cm-midas-api';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -24,6 +27,8 @@ import {
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
 } from 'src/cm-model/form-definition';
+import { SubSink } from 'subsink';
+import { AuthenticationService } from './authentication.service';
 
 @Injectable({
   providedIn: 'root',
@@ -39,6 +44,7 @@ export class FormDefinitionService {
   /** edit info at focus designer page */
   public enableEditInfo: boolean;
   public customization = new Subject<void>();
+  private subSink = new SubSink();
   FavouriteClass$ = this.FavouriteClass.asObservable();
 
   addtopRow$ = this.addtopRow.asObservable();
@@ -51,7 +57,8 @@ export class FormDefinitionService {
     private rdeDefinitionService: RDEService,
     private focusService: FocusService,
     public coreservice: CoreService,
-    public modalService: BsModalService
+    public modalService: BsModalService,
+    protected authenticationService: AuthenticationService
   ) {}
 
   /** Verifies the given Name is not already in use. Returns 1 if it is, 0 if not, in result object.
@@ -146,6 +153,15 @@ export class FormDefinitionService {
    */
   public setRdeParameter(rdeParameter: RDEParameters): Observable<number> {
     return this.rdeDefinitionService.saveParameters(rdeParameter);
+  }
+
+  /**
+   * getRdeUserFormData this methode is to get form details based on form id
+   * @param   form details
+   * @returns  focusOID  form id
+   */
+  public setRdeUserFormData(body: FocusCriteriaDefn): Observable<number> {
+    return this.focusService.setUserFormDefinition(body);
   }
 
   private enableEditBInfoSubject = new BehaviorSubject<string>('field-wrapper');
@@ -291,6 +307,9 @@ export class FormDefinitionService {
         this.formDefinitionType = 'Patient Relations';
         break;
       }
+      default: {
+        this.formDefinitionType = 'User Fields Definition';
+      }
     }
 
     if (functionCode === MidasFunctions.FD || functionCode === MidasFunctions.FDI) {
@@ -387,5 +406,66 @@ export class FormDefinitionService {
       SortColumnDirection: 'Descending',
     };
     return this.coreservice.dictionaryLookup(modalStructure);
+  }
+
+  public saveFocusDefinition(theData, theForm, rulesTabData) {
+    let formType: FocusDefnType;
+    let originType: FocusDefnCriteriaOrigin;
+    const UserInfo: DictTerm = {
+      OID: this.authenticationService.getUser()?.OID,
+      Name: this.authenticationService.getUser()?.Name,
+      Code: this.authenticationService.getUser()?.Code,
+    };
+    const validTypes = ['Patient Relations', 'Employee Health', 'Encounter', '', 'Risk', 'User Fields Definition'];
+
+    formType = validTypes.includes(theForm?.getRawValue()?.focusDefnType)
+      ? 'Encounter'
+      : theForm?.getRawValue()?.focusDefnType;
+
+    switch (theForm?.getRawValue()?.focusDefnType) {
+      case 'User Fields Definition':
+        originType = 'ExtendedScreen';
+        break;
+      case 'Encounter':
+      case 'Process':
+      case 'Patient':
+        originType = 'Focus';
+        break;
+      case 'Risk':
+        originType = 'RiskManagement';
+        break;
+      case 'Employee Health':
+        originType = 'RiskRdeEmphealth';
+        break;
+      case 'Patient Relations':
+        originType = 'PatientRelations';
+        break;
+    }
+    let SaveObject: FocusCriteriaDefn = {
+      OID: theData?.OID,
+      AuthenticationRequired: theForm.getRawValue()?.authentication,
+      Name: theForm?.getRawValue()?.name,
+      Criteria: theForm?.getRawValue()?.fieldsTab,
+      QualifyingCriteria: theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
+      Draft: theForm?.getRawValue()?.draft,
+      Type: formType,
+      Origin: originType,
+      SaveValidation: theData?.SaveValidation,
+      LockID: theData?.LockID,
+      LockMessage: theData?.LockMessage,
+      DisplayDeactivatedItems: theForm?.getRawValue()?.displayDeactivatedItems,
+      Preview: theForm?.getRawValue()?.preview,
+      PromptColumnWidth: theForm?.getRawValue()?.formTab?.PromptColumnWidth,
+      AllowLoadFromLastEntry: theForm?.getRawValue()?.formTab?.AllowLoadFromLastEntry,
+      FocusRestriction: theForm?.getRawValue()?.formTab?.FocusRestriction,
+      UpdateBy: UserInfo,
+      RDESaveButtonDisplay: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveButtonDisplay || 'CloseRDE',
+      RDESaveLinkLabel: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkLabel || '',
+      RDESaveLinkPtName: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkPtName || false,
+      RDESaveLinkUrl: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveLinkUrl || '',
+      RDESaveText: theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions?.RDESaveText || '',
+      Rules: rulesTabData || '',
+    };
+    return SaveObject;
   }
 }

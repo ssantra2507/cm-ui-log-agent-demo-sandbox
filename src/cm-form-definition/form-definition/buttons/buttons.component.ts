@@ -8,11 +8,16 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 export class ButtonsTabComponent {
   @Input() theForm;
   @Output() public formClose: EventEmitter<boolean> = new EventEmitter();
+  @Output() public formSaveAndClose: EventEmitter<boolean> = new EventEmitter();
+  @Output() public formSaveAndContinue: EventEmitter<boolean> = new EventEmitter();
 
   onCancel() {
     this.formClose.emit();
   }
-  onSaveCont() {}
-  onSaveClose() {}
-
+  onSaveCont() {
+    this.formSaveAndContinue.emit();
+  }
+  onSaveClose() {
+    this.formSaveAndClose.emit();
+  }
 }

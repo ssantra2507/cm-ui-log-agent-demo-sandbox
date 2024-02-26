@@ -260,6 +260,8 @@ export class FormDefinitionComponent
   assignUDFName() {
     this.name = this.openService?.userSelectedValue;
     this.theForm?.get('name')?.setValue(this.name);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
   }
@@ -293,37 +295,52 @@ export class FormDefinitionComponent
         : [initialCrumb, { text: this.name, key: '' }];
   }
   /** for saving form details */
-
-  /** accessLogAdd - adds an entry to the audit trails
-   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
-   * @param accessLog - accesslog to work with
+  /** Changing Status value to differentiate b/w Save&close and save&continue
+   * @param status - true or false
    */
-  public saveForm(): void {
+  public saveForm(status: boolean = false): void {
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
     if (this.theForm?.valid && !this.isLoading) {
-      /**
-       * Build Save form
-       * Save and continue/Close Logic
-       */
       /** Build data for save method */
       if (this.isDuplicateName) {
         return;
       }
-      this.theData = {
-        OID: this.formOID,
-        Name: this.theForm?.getRawValue()?.name,
-        Criteria: this.theForm?.getRawValue()?.fieldsTab,
-        QualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
-      };
-      this.afterSuccessfulSave();
+      this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
+      this.theData = this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+      this.subSink.sink = this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
+        (response: number) => {
+          if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+            this.saveAndContinueMessage(status);
+          } else {
+            this.handleError('Save Failed!', 'Unable to save the form');
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
       this.AccessLogSaved = true;
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
       this.formDefinitionService.triggercustomization();
     }
   }
+
+  /**
+   * * Save and continue/Close Logic
+   * @param status -- Save and continue/Close button click change param status
+   */
+  saveAndContinueMessage(status) {
+    if (status) {
+      this.afterSuccessfulSave();
+    } else {
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    }
+  }
+
   onFormNameChange() {
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
@@ -480,6 +497,8 @@ export class FormDefinitionComponent
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
+        LockID: 0,
+        LockMessage: '',
       };
     }
   }
