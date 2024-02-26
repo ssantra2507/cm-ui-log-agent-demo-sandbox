@@ -412,17 +412,17 @@ export class FormDefinitionService {
     let formType: FocusDefnType;
     let originType: FocusDefnCriteriaOrigin;
     const UserInfo: DictTerm = {
-      OID: this.authenticationService.getUser().OID,
-      Name: this.authenticationService.getUser().Name,
-      Code: this.authenticationService.getUser().Code,
+      OID: this.authenticationService.getUser()?.OID,
+      Name: this.authenticationService.getUser()?.Name,
+      Code: this.authenticationService.getUser()?.Code,
     };
     const validTypes = ['Patient Relations', 'Employee Health', 'Encounter', '', 'Risk', 'User Fields Definition'];
 
-    formType = validTypes.includes(theForm?.getRawValue().focusDefnType)
+    formType = validTypes.includes(theForm?.getRawValue()?.focusDefnType)
       ? 'Encounter'
-      : theForm?.getRawValue().focusDefnType;
+      : theForm?.getRawValue()?.focusDefnType;
 
-    switch (theForm?.getRawValue().focusDefnType) {
+    switch (theForm?.getRawValue()?.focusDefnType) {
       case 'User Fields Definition':
         originType = 'ExtendedScreen';
         break;
@@ -442,17 +442,17 @@ export class FormDefinitionService {
         break;
     }
     let SaveObject: FocusCriteriaDefn = {
-      OID: theData.OID,
-      AuthenticationRequired: theForm.getRawValue().authentication,
+      OID: theData?.OID,
+      AuthenticationRequired: theForm.getRawValue()?.authentication,
       Name: theForm?.getRawValue()?.name,
       Criteria: theForm?.getRawValue()?.fieldsTab,
       QualifyingCriteria: theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       Draft: theForm?.getRawValue()?.draft,
       Type: formType,
       Origin: originType,
-      SaveValidation: theData.SaveValidation,
-      LockID: theData.LockID,
-      LockMessage: theData.LockMessage,
+      SaveValidation: theData?.SaveValidation,
+      LockID: theData?.LockID,
+      LockMessage: theData?.LockMessage,
       DisplayDeactivatedItems: theForm?.getRawValue()?.displayDeactivatedItems,
       Preview: theForm?.getRawValue()?.preview,
       PromptColumnWidth: theForm?.getRawValue()?.formTab?.PromptColumnWidth,

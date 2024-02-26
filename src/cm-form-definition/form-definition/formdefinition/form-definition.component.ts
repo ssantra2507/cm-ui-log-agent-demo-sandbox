@@ -309,7 +309,7 @@ export class FormDefinitionComponent
       }
       this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
       this.theData = this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
-      this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
+      this.subSink.sink = this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
         (response: number) => {
           if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
             this.saveAndContinueMessage(status);
