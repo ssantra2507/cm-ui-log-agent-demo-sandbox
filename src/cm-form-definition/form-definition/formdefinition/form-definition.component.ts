@@ -438,6 +438,7 @@ export class FormDefinitionComponent
   private saveAndContinueMessage() {
     if (this.saveAnCancelStatus) {
       this.formDefinitionService.formNameRef = this.name;
+      this.NotDuplicateFormName = this.name;
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
