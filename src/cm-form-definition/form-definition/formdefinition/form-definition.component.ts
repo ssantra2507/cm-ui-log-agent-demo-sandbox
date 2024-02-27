@@ -386,11 +386,11 @@ export class FormDefinitionComponent
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
         this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
-          .subscribe(() => {
-            this.subSink.sink = this.formDefinitionService
-              ?.userResponseModal(validationMessage?.No_Save_Data, false)
-              .subscribe(() => {});
-          });
+          .pipe(
+            switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.No_Save_Data, false)),
+            tap(() => {})
+          )
+          .subscribe(() => {});
       } else {
         this.validateComputed();
       }
