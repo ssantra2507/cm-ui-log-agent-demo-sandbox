@@ -1085,4 +1085,29 @@ describe('FormDefinitionComponent', () => {
     tick();
     expect(handleMultipleMessagesSpy).toHaveBeenCalled();
   }));
+
+  /** Start Save form related */
+
+  it('should call validateFormRename when fieldActiveStatusChanged is false', () => {
+    formDefinitionService.fieldActiveStatusChanged = false;
+    spyOn(component as any, 'validateFormRename');
+    component['validateAnyActiveStatusChange']();
+    const formDefinitionServiceSpy = spyOn(component.formDefinitionService, 'userResponseModal');
+    expect(formDefinitionServiceSpy).not.toHaveBeenCalled();
+    expect(component['validateFormRename']).toHaveBeenCalled();
+  });
+
+  it('should call validateFormRename when fieldActiveStatusChanged is true', () => {
+    spyOn(component as any, 'validateFormRename');
+    formDefinitionService.fieldActiveStatusChanged = true;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue(of(null));
+    component['validateAnyActiveStatusChange']();
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+      validationMessage.Active_Checkbox_Warning,
+      false
+    );
+    expect(component['validateFormRename']).toHaveBeenCalled();
+  });
+
+  /** End Save form related */
 });
