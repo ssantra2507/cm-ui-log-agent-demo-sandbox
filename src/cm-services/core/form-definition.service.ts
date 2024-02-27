@@ -438,7 +438,7 @@ export class FormDefinitionService {
    */
   public validateComputed(formData): boolean {
     const gridList = this.getDataBasedOnResponseType(formData, 'COMPUTED');
-    if (gridList.length) {
+    if (gridList?.length) {
       /**'First check if this is a new calc field.  If so, no need to check further.**/
       const newField = gridList?.filter((data) => data.LocationToStore === '');
       if (newField.length) {
