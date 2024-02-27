@@ -10,7 +10,7 @@ import {
   AfterViewChecked,
   OnDestroy,
 } from '@angular/core';
-import { EMPTY, delay, mergeMap, of } from 'rxjs';
+import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -326,7 +326,6 @@ export class FormDefinitionComponent
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
       this.formDefinitionService?.triggercustomization();
-      return;
     }
   }
 
@@ -355,16 +354,24 @@ export class FormDefinitionComponent
     ) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .pipe(
+          switchMap((response) => {
+            if (!response) {
+              this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
+              this.name = this.formDefinitionService?.formNameRef;
+              return this.formDefinitionService?.userResponseModal(
+                validationMessage?.Definition_not_Save_Warning,
+                false
+              );
+            } else {
+              return of(true);
+            }
+          }),
+          tap(() => this.validateGrid())
+        )
         .subscribe((response) => {
           if (!response) {
             this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
-            this.subSink.sink = this.formDefinitionService
-              ?.userResponseModal(validationMessage?.Definition_not_Save_Warning, false)
-              .subscribe(() => {
-                this.validateGrid();
-              });
-          } else {
-            this.validateGrid();
           }
         });
     } else {

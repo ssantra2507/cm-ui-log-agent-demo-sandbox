@@ -1188,9 +1188,9 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
     this.isEdited(selectedField);
-    this.fieldsTab?.getRawValue()?.forEach((data, index) => {
+    this.fieldsTab?.getRawValue()?.forEach((data) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
-        selectedField.get('MemberOf')?.get('OID').patchValue(index);
+        selectedField.get('MemberOf')?.get('OID').patchValue(data?.FieldID);
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
           const message =
@@ -1208,6 +1208,7 @@ export class FieldsTabComponent
           let removeData = this.modalService?.onHide?.subscribe(() => {
             if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
+              selectedField.get('MemberOf')?.get('OID')?.setValue('');
             }
           });
         }
@@ -1337,7 +1338,7 @@ export class FieldsTabComponent
   /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
-    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) !== 0) {
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
       this.formDefinitionService.fieldActiveStatusChanged = true;
     }
   }
