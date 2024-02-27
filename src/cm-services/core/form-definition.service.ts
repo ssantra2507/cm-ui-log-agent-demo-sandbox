@@ -473,12 +473,10 @@ export class FormDefinitionService {
     modalOptions.ignoreBackdropClick = true;
     this.validateSaveModal = this.modalService?.show(MessageComponent, modalOptions);
     const resultSubject = new Subject<boolean>();
-    this.cancelSubscription = this.modalService?.onHide?.subscribe(() => {
+    this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
       if (this.validateSaveModal) {
         this.validateSaveModal?.hide();
-        if (this.cancelSubscription) {
-          this.cancelSubscription?.unsubscribe();
-        }
+
         if (this.validateSaveModal?.content?.value === 'OK') {
           resultSubject.next(true);
         } else {

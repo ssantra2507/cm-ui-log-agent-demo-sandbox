@@ -841,18 +841,10 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (
-          fieldObj?.value?.Criteria !== '' &&
-          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-        ) {
+        if (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria) {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
-    } else if (
-      fieldObj?.value?.Criteria === '' &&
-      (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-    ) {
-      this.updateFieldMemberOfListData(this.previousFieldName);
     }
   }
 
