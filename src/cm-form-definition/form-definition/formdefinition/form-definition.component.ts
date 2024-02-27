@@ -133,6 +133,7 @@ export class FormDefinitionComponent
   public NotDuplicateFormName: string;
   public isDataLoaded: boolean = false;
   protected ipadTabValue: boolean = false;
+  private saveAnCancelStatus: boolean = false;
   containerClass: string;
   scrollbarRDE: string;
   cmFunctions;
@@ -296,7 +297,6 @@ export class FormDefinitionComponent
         ? [initialCrumb]
         : [initialCrumb, { text: this.name, key: '' }];
   }
-  private saveAnCancelStatus: boolean = false;
   /** for saving form details */
   /** Changing Status value to differentiate b/w Save&close and save&continue
    * @param status - true or false
@@ -430,14 +430,14 @@ export class FormDefinitionComponent
    */
   private saveAndContinueMessage() {
     if (this.saveAnCancelStatus) {
-      this.formDefinitionService.formNameRef = '';
-      this.afterSuccessfulSave();
-    } else {
       this.formDefinitionService.formNameRef = this.name;
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.toastr.success('Save Success!', 'Form Saved Successfully');
+    } else {
+      this.formDefinitionService.formNameRef = '';
+      this.afterSuccessfulSave();
     }
   }
 
