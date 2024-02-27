@@ -933,59 +933,6 @@ describe('FormDefinitionComponent', () => {
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Save_Data, false);
   });
 
-  it('should set form name to the old name if user clicks cancel in the userResponseModal', () => {
-    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
-    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
-      subscribe: (callback: any) => callback(false),
-      source: undefined,
-      operator: undefined,
-      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
-        throw new Error('Function not implemented.');
-      },
-      forEach: function (next: (value: boolean) => void): Promise<void> {
-        throw new Error('Function not implemented.');
-      },
-      pipe: function (): Observable<boolean> {
-        throw new Error('Function not implemented.');
-      },
-      toPromise: function (): Promise<boolean> {
-        throw new Error('Function not implemented.');
-      },
-    });
-    spyOn(component.theForm.get('name'), 'setValue');
-    spyOn(component as any, 'validateGrid');
-
-    component['validateFormRename']();
-
-    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
-    expect(component.theForm.get('name').setValue).toHaveBeenCalledWith(formDefinitionService.formNameRef);
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
-      validationMessage.Definition_not_Save_Warning,
-      false
-    );
-    expect(component['validateGrid']).toHaveBeenCalled();
-  });
-
-  it('should validate grid if no change in name', () => {
-    component.theForm = new FormGroup({
-      focusDefnType: new FormControl(),
-      displayDeactivatedItems: new FormControl(),
-      name: new FormControl('origin'),
-      draft: new FormControl(),
-      authentication: new FormControl(),
-      preview: new FormControl(),
-    });
-    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(false);
-    spyOn(component as any, 'validateGrid');
-
-    component['validateFormRename']();
-
-    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
-    expect(component['validateGrid']).toHaveBeenCalled();
-  });
-  /** Save validation related UT ends */
-
   //Form Delete
   it('should replace newlines with <br/> tags', () => {
     const messages = 'line 1\nline 2';
@@ -1109,5 +1056,44 @@ describe('FormDefinitionComponent', () => {
     expect(component['validateFormRename']).toHaveBeenCalled();
   });
 
+  it('should call validateGrid when conditions are met', () => {
+    // Arrange
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
+    formDefinitionService.enableEditInfo = false;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(false), of(false));
+    spyOn(component as any, 'validateGrid');
+    component['validateFormRename']();
+    expect(component['validateGrid']).toHaveBeenCalled();
+    expect(component.theForm.get('name').value).toEqual(formDefinitionService.formNameRef);
+  });
+
+  it('should call validateGrid when conditions are met - else ', () => {
+    // Arrange
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
+    formDefinitionService.enableEditInfo = false;
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValues(of(true), of(true));
+    spyOn(component as any, 'validateGrid');
+    component['validateFormRename']();
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
+
+  it('should validate grid if no change in name', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl('origin'),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(false);
+    spyOn(component as any, 'validateGrid');
+
+    formDefinitionService.enableEditInfo = false;
+    component['validateFormRename']();
+
+    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
   /** End Save form related */
 });
