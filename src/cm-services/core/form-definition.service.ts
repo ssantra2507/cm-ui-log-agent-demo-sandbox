@@ -391,7 +391,7 @@ export class FormDefinitionService {
    * @param formData  formdefinition form data
    * @returns true/false based on validtity
    */
-  public validateFormRename(formData) {
+  public validateFormRename(formData): boolean {
     if (this.formNameRef !== undefined && this.formNameRef !== formData?.name && formData?.OID !== '') {
       let deactivated =
         this.formNameRef?.includes('@') && !formData?.name?.includes('@')
@@ -414,7 +414,7 @@ export class FormDefinitionService {
    * @param formData  formdefinition form data
    * @returns true/false based on validtity
    */
-  public validateGrid(formData) {
+  public validateGrid(formData): boolean {
     const gridList = this.getDataBasedOnResponseType(formData, 'GRID');
     if (gridList?.length) {
       let msAllGridMsg: string = '';
@@ -436,7 +436,7 @@ export class FormDefinitionService {
    * @param formData  formdefinition form data
    * @returns true/false based on validtity
    */
-  public validateComputed(formData) {
+  public validateComputed(formData): boolean {
     const gridList = this.getDataBasedOnResponseType(formData, 'COMPUTED');
     if (gridList.length) {
       /**'First check if this is a new calc field.  If so, no need to check further.**/
