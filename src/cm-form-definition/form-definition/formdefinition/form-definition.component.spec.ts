@@ -46,13 +46,13 @@ import {
   FocusService as ApiFocusService,
 } from 'projects/cm-midas-api';
 import { FormDefinitionComponent } from './form-definition.component';
-import { Observable, async, of } from 'rxjs';
+import { Observable, Operator, async, of } from 'rxjs';
 import { ChangeDetectorRef } from '@angular/core';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { QualifyingCreteriaModalComponent } from '../qualifying-creteria-modal/qualifying-creteria-modal.component';
-import { FormDefinitionStorageEntity } from 'src/cm-model/form-definition';
+import { FormDefinitionStorageEntity, validationMessage } from 'src/cm-model/form-definition';
 import { FocusService as FS } from 'src/cm-services/core/focus.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 class MockAuthenticationService extends AuthenticationService {
@@ -225,7 +225,15 @@ describe('FormDefinitionComponent', () => {
     fixture.detectChanges();
     component.theData = {};
     // component.theData = theData;
-    component.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
+    //component.theForm = new FormGroup({ name: new FormControl(''), completed: new FormControl(false) });
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
   });
   afterEach(() => {
     fixture.destroy();
@@ -614,6 +622,12 @@ describe('FormDefinitionComponent', () => {
     expect(component.isViewPanelMaximize).toEqual(true);
   });
 
+  it('Sould call toggleMinMax - Default', () => {
+    component.toggleMinMax('Default');
+    expect(component.isTabPanelMaximize).toEqual(false);
+    expect(component.isViewPanelMaximize).toEqual(false);
+  });
+
   it('should set RDEDR  to true if functionCode is MidasFunctions.RDEDR ', () => {
     component.functionCode = MidasFunctions.RDEDR;
     component.ngAfterViewInit();
@@ -752,6 +766,93 @@ describe('FormDefinitionComponent', () => {
     expect(component.items[2]).toEqual({ text: 'Add above selected', key: 'AddSelected', disabled: false });
   });
 
+  /**Save validation related UT Starts */
+
+  it('should call saveDefinition if validateComputed returns true and user clicks cancel', () => {
+    spyOn(formDefinitionService, 'validateComputed').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback) => callback(false),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(component, 'saveDefinition');
+
+    component['validateComputed']();
+
+    expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call saveDefinition if validateComputed returns true and user clicks ok', () => {
+    spyOn(formDefinitionService, 'validateComputed').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback) => callback(true),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(component, 'saveDefinition');
+
+    component['validateComputed']();
+
+    expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call saveDefinition if validateComputed returns false', () => {
+    spyOn(formDefinitionService, 'validateComputed').and.returnValue(false);
+    spyOn(component, 'saveDefinition');
+
+    component['validateComputed']();
+
+    expect(formDefinitionService.validateComputed).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call validateComputed if draft is falsy and validateGrid returns false', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.draft = false;
+    spyOn(formDefinitionService, 'validateGrid').and.returnValue(false);
+    spyOn(component as any, 'validateComputed'); // Using 'as any' to bypass TypeScript error
+
+    component['validateGrid']();
+
+    expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect((component as any).validateComputed).toHaveBeenCalled();
+  });
+
   it('should set header section config properly', () => {
     const formValue = {
       draft: true,
@@ -786,6 +887,105 @@ describe('FormDefinitionComponent', () => {
     expect(component.preview).toBe(formValue.preview);
     expect(component.theForm.get('preview').value).toBe(formValue.preview);
   });
+
+  it('should call saveDefinition if draft is truthy', () => {
+    component.draft = true;
+    spyOn(component, 'saveDefinition');
+
+    component['validateGrid']();
+
+    expect(component.saveDefinition).toHaveBeenCalled();
+  });
+
+  it('should call userResponseModal twice if draft is falsy and validateGrid returns true', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl(),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    component.draft = false;
+    spyOn(formDefinitionService, 'validateGrid').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback: any) => callback(),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+
+    component['validateGrid']();
+
+    expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Save_Data, false);
+  });
+
+  it('should set form name to the old name if user clicks cancel in the userResponseModal', () => {
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(true);
+    spyOn(formDefinitionService, 'userResponseModal').and.returnValue({
+      subscribe: (callback: any) => callback(false),
+      source: undefined,
+      operator: undefined,
+      lift: function <R>(operator?: Operator<boolean, R>): Observable<R> {
+        throw new Error('Function not implemented.');
+      },
+      forEach: function (next: (value: boolean) => void): Promise<void> {
+        throw new Error('Function not implemented.');
+      },
+      pipe: function (): Observable<boolean> {
+        throw new Error('Function not implemented.');
+      },
+      toPromise: function (): Promise<boolean> {
+        throw new Error('Function not implemented.');
+      },
+    });
+    spyOn(component.theForm.get('name'), 'setValue');
+    spyOn(component as any, 'validateGrid');
+
+    component['validateFormRename']();
+
+    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, true);
+    expect(component.theForm.get('name').setValue).toHaveBeenCalledWith(formDefinitionService.formNameRef);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(
+      validationMessage.Definition_not_Save_Warning,
+      false
+    );
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
+
+  it('should validate grid if no change in name', () => {
+    component.theForm = new FormGroup({
+      focusDefnType: new FormControl(),
+      displayDeactivatedItems: new FormControl(),
+      name: new FormControl('origin'),
+      draft: new FormControl(),
+      authentication: new FormControl(),
+      preview: new FormControl(),
+    });
+    spyOn(formDefinitionService, 'validateFormRename').and.returnValue(false);
+    spyOn(component as any, 'validateGrid');
+
+    component['validateFormRename']();
+
+    expect(formDefinitionService.validateFormRename).toHaveBeenCalledWith(component.theForm.getRawValue());
+    expect(component['validateGrid']).toHaveBeenCalled();
+  });
+  /** Save validation related UT ends */
+
   //Form Delete
   it('should replace newlines with <br/> tags', () => {
     const messages = 'line 1\nline 2';

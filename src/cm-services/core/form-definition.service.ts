@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { BsModalService } from 'ngx-bootstrap/modal';
 import { SelectItem } from 'primeng/api';
 import {
   RDEService,
@@ -12,6 +11,7 @@ import {
   DictFilter,
   DictLookupParameters,
   CoreService,
+  FocusCriteriaDefnCriteria,
   DictTerm,
   FocusDefnType,
   FocusDefnCriteriaOrigin,
@@ -19,6 +19,7 @@ import {
 import { BehaviorSubject, Observable, Subject, firstValueFrom, forkJoin } from 'rxjs';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import {
   ExcludeGridFromListedResponseType,
   ExcludeList,
@@ -26,6 +27,7 @@ import {
   ResponseTypeObjectAPI,
   responseTypeSubTabCommonConfig,
   responseTypeSubtabMap,
+  validationMessage,
 } from 'src/cm-model/form-definition';
 import { SubSink } from 'subsink';
 import { AuthenticationService } from './authentication.service';
@@ -43,6 +45,7 @@ export class FormDefinitionService {
   public ResponseTypeob = new Subject();
   /** edit info at focus designer page */
   public enableEditInfo: boolean;
+  public fieldActiveStatusChanged: boolean = false; // If user check or uncheck any field active checkbox it showud be true
   public customization = new Subject<void>();
   private subSink = new SubSink();
   FavouriteClass$ = this.FavouriteClass.asObservable();
@@ -52,6 +55,10 @@ export class FormDefinitionService {
   addaboveSelectedRow$ = this.addaboveSelectedRow.asObservable();
   formDefinitionType: string = '';
   updateReponseType$ = this.updateReponseType.asObservable();
+  public errorMessage: string = '';
+  public formNameRef: string = ''; //This variable hold form name
+  public validateSaveModal: BsModalRef;
+  public cancelSubscription;
   customization$ = this.customization.asObservable();
   constructor(
     private rdeDefinitionService: RDEService,
@@ -375,6 +382,113 @@ export class FormDefinitionService {
     return this.modalService?.show(MessageComponent, modalOptions);
   }
 
+  triggerReponseTypeChange(responseType) {
+    this.updateReponseType.next(responseType);
+  }
+
+  /**
+   * This method is used to validate all grid related functionality while saving a form.
+   * @param formData  formdefinition form data
+   * @returns true/false based on validtity
+   */
+  public validateFormRename(formData): boolean {
+    if (this.formNameRef !== undefined && this.formNameRef !== formData?.name && formData?.OID !== '') {
+      let deactivated =
+        this.formNameRef?.includes('@') && !formData?.name?.includes('@')
+          ? validationMessage.Activated
+          : !this.formNameRef?.includes('@') && formData?.name?.includes('@')
+          ? validationMessage.Deactivated
+          : '.';
+      this.errorMessage =
+        validationMessage.Renamed_From +
+        this.formNameRef?.toUpperCase() +
+        validationMessage.To +
+        formData?.name?.toUpperCase() +
+        deactivated;
+      return true;
+    }
+    return false;
+  }
+  /**
+   * This method is used to validate all grid related functionality while saving a form.
+   * @param formData  formdefinition form data
+   * @returns true/false based on validtity
+   */
+  public validateGrid(formData): boolean {
+    const gridList = this.getDataBasedOnResponseType(formData, 'GRID');
+    if (gridList?.length) {
+      let msAllGridMsg: string = '';
+      gridList.forEach((data) => {
+        const counter = formData?.fieldsTab?.filter((row) => row?.MemberOf?.OID === data?.FieldID);
+        if (!counter.length) {
+          msAllGridMsg += data?.Criteria + '\n <br/>';
+        }
+      });
+      if (msAllGridMsg !== '') {
+        this.errorMessage = validationMessage?.No_Child_Grid_Error + msAllGridMsg;
+        return true;
+      }
+    }
+    return false;
+  }
+  /**
+   * This method is used to validate all computed repose type related functionality while saving a form.
+   * @param formData  formdefinition form data
+   * @returns true/false based on validtity
+   */
+  public validateComputed(formData): boolean {
+    const gridList = this.getDataBasedOnResponseType(formData, 'COMPUTED');
+    if (gridList.length) {
+      /**'First check if this is a new calc field.  If so, no need to check further.**/
+      const newField = gridList?.filter((data) => data.LocationToStore === '');
+      if (newField.length) {
+        this.errorMessage = validationMessage?.Computed_Warning;
+        return true;
+      }
+    }
+    return false;
+  }
+  /**
+   * This method will filter data based on response type
+   * @param formData formdefinition form data
+   * @param resType Response type
+   * @returns Filtered list based on response type
+   */
+  private getDataBasedOnResponseType(formData, resType) {
+    const list: Array<FocusCriteriaDefnCriteria> = formData?.fieldsTab?.filter(
+      (row: FocusCriteriaDefnCriteria) => row?.ResponseValidation?.Name === resType && row?.LocationToStore === ''
+    );
+    return list;
+  }
+
+  /**
+   *
+   * @param ErrorMessage Error message content
+   * @param isCancelRequired show cancel and ok button status
+   * @returns modal service observable
+   */
+  public userResponseModal(ErrorMessage: String = 'Error!', isCancelRequired: boolean = true): Observable<boolean> {
+    const message = ErrorMessage;
+    const modalOptions = this.modalWindowConfig(message, isCancelRequired);
+    modalOptions.ignoreBackdropClick = true;
+    this.validateSaveModal = this.modalService?.show(MessageComponent, modalOptions);
+    const resultSubject = new Subject<boolean>();
+    this.subSink.sink = this.modalService?.onHide?.subscribe(() => {
+      if (this.validateSaveModal) {
+        this.validateSaveModal?.hide();
+
+        if (this.validateSaveModal?.content?.value === 'OK') {
+          resultSubject.next(true);
+        } else {
+          resultSubject.next(false);
+        }
+        resultSubject.complete();
+      }
+    });
+
+    return resultSubject.asObservable();
+  }
+
   public modalWindowConfig(windowMessage, canButton: boolean = false, confirmOK: boolean = false) {
     const btnConfirmOK = confirmOK ? 'Confirm' : 'OK';
     return Utilities?.getModalOptions<MessageComponent>(
@@ -388,10 +502,6 @@ export class FormDefinitionService {
       },
       'message-dialog'
     );
-  }
-
-  triggerReponseTypeChange(responseType) {
-    this.updateReponseType.next(responseType);
   }
   public getDropdownlist(functionCode): Observable<DictLookupResults> {
     const modalStructure: DictLookupParameters = {

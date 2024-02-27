@@ -810,11 +810,30 @@ export class FieldsTabComponent
               ?.getRawValue()
               ?.filter((rowData) => rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase())
           : [];
-      if (matched.length > 1) {
+
+      const deactiveMatched =
+        this.fieldsTab?.value?.length > 1
+          ? this.fieldsTab
+              ?.getRawValue()
+              ?.filter(
+                (rowData) =>
+                  rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase() ||
+                  rowData?.Criteria?.substring('deact - '.length).toLowerCase() ===
+                    fieldObj?.value?.Criteria?.toLowerCase() ||
+                  rowData?.Criteria?.toLowerCase() ===
+                    fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
+              )
+          : [];
+      if (matched.length > 1 || deactiveMatched.length > 1) {
         const message =
-          fieldsTabComponentText.getModalOptionsMessage1 +
-          matched[1]?.Criteria +
-          fieldsTabComponentText.getModalOptionsMessage2;
+          matched.length > 1
+            ? fieldsTabComponentText.getModalOptionsMessage1 +
+              matched[1]?.Criteria +
+              fieldsTabComponentText.getModalOptionsMessage2
+            : fieldsTabComponentText.deactivae +
+              deactiveMatched[1]?.Criteria +
+              fieldsTabComponentText.deactivate_duplicate;
+
         const modalOptions = this.modelWindow(message, false);
 
         if (fieldObj?.get('FieldID')?.value) {
@@ -824,18 +843,10 @@ export class FieldsTabComponent
         }
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
       } else {
-        if (
-          fieldObj?.value?.Criteria !== '' &&
-          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-        ) {
+        if (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria) {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
-    } else if (
-      fieldObj?.value?.Criteria === '' &&
-      (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-    ) {
-      this.updateFieldMemberOfListData(this.previousFieldName);
     }
   }
 
@@ -1171,9 +1182,9 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
     this.isEdited(selectedField);
-    this.fieldsTab?.getRawValue()?.forEach((data, index) => {
+    this.fieldsTab?.getRawValue()?.forEach((data) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
-        selectedField.get('MemberOf')?.get('OID').patchValue(index);
+        selectedField.get('MemberOf')?.get('OID').patchValue(data?.FieldID);
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
           const message =
@@ -1191,6 +1202,7 @@ export class FieldsTabComponent
           let removeData = this.modalService?.onHide?.subscribe(() => {
             if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
+              selectedField.get('MemberOf')?.get('OID')?.setValue('');
             }
           });
         }
@@ -1320,6 +1332,9 @@ export class FieldsTabComponent
   /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+      this.formDefinitionService.fieldActiveStatusChanged = true;
+    }
   }
 
   /**

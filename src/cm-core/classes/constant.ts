@@ -138,12 +138,14 @@ export class warningMessages {
   static warningStart = 'Field name ';
   static responseTypeChangeWarning =
     ' has members associated with it. If you change the response type, the data in the Member Of column will be removed for each member.';
-    static responseDeleteWarning = ' has members associated with it. If you delete it, the data in the Member Of column will be removed for each member.';
+  static responseDeleteWarning =
+    ' has members associated with it. If you delete it, the data in the Member Of column will be removed for each member.';
   static activeChangeWarning =
     ' has members associated with it. If you deactivate it, each of the  members will also be deactivated.';
   static computaionStart = 'Cannot enter a ';
   static computaionChangeWarning = ' for a new Focus Definition. Save the Focus Definition first';
-  static nonDraftModeWarning = 'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
+  static nonDraftModeWarning =
+    'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
 }
 export const fieldsTabComponentText = {
@@ -154,6 +156,8 @@ export const fieldsTabComponentText = {
     'You must make an entry in the Field Name before data saved. Any changes made to data on this form were not saved.',
   responseWarningMessage:
     'You must make an entry in the Response Type field before data saved. Any changes made to data on this form were not saved.',
+  deactivae: 'Deactivated Field Name ',
+  deactivate_duplicate: ' is a duplicate. Please modify the name.',
 };
 export const placeHolderText = {
   quality: 'Add the qualifying criteria for your focus study',

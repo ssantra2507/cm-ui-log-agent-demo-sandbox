@@ -707,8 +707,8 @@
     <cm-app-buttons
       [theForm]="theForm"
       (formClose)="cancelForm(theForm, theData, this.accessLog)"
-      (formSaveAndClose)="saveForm(true)"
-      (formSaveAndContinue)="saveForm(false)"
+      (formSaveAndClose)="saveForm(false)"
+      (formSaveAndContinue)="saveForm(true)"
     ></cm-app-buttons>
   </div>
 </form>
