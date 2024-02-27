@@ -814,14 +814,18 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     theData,
     newRegName?: string
   ): void {
-    if ((!theData.OID || theData.OID === 0) && this.functionCode === MidasFunctions.REG && this.closeEvent !== 'Save') {
+    if (
+      (!theData?.OID || theData?.OID === 0) &&
+      this.functionCode === MidasFunctions.REG &&
+      this.closeEvent !== 'Save'
+    ) {
       action = AccessLogAction.Create;
-    } else if (theData.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
+    } else if (theData?.OID === 0 && this.functionCode === MidasFunctions.EE && this.closeEvent === 'Save') {
       action = AccessLogAction.Create;
     }
     // when openning a registration record for a patient OID is always 0
     if (functionCode === MidasFunctions.REG) {
-      if (!this.AccessLogSaved && theData.PatientOID > 0 && action !== AccessLogAction.Modify) {
+      if (!this.AccessLogSaved && theData?.PatientOID > 0 && action !== AccessLogAction.Modify) {
         action = AccessLogAction.Access;
       }
     }
@@ -832,19 +836,19 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     accessLog = this.accesslogService.setAccessLogAction(action, this.AccessLogID, accessLog);
 
     /* Default AccessLog Configuration */
-    accessLog.GenericID = theData.EventNo;
-    accessLog.EncounterOID = theData.EncounterOID || theData.OID;
-    accessLog.PatientOID = theData.PatientOID;
+    accessLog.GenericID = theData?.EventNo;
+    accessLog.EncounterOID = theData?.EncounterOID || theData?.OID;
+    accessLog.PatientOID = theData?.PatientOID;
     accessLog.FunctionCode = functionCode;
-    accessLog.NonPatientName = theData.NonPTName;
-    accessLog.FocusName = theData.Name;
+    accessLog.NonPatientName = theData?.NonPTName;
+    accessLog.FocusName = theData?.Name;
     /* US 784589 - Create Flag for Usage Report */
     accessLog.Application = AccessLogApplication.Web;
 
     /* Function Specific AccessLog Configuration */
     switch (functionCode) {
       case MidasFunctions.DC:
-        if (theData.OID > 0 && !theData.EndDate && action !== AccessLogAction.Modify) {
+        if (theData?.OID > 0 && !theData.EndDate && action !== AccessLogAction.Modify) {
           accessLog.Action = AccessLogAction.Create;
         }
         break;
@@ -860,7 +864,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       case MidasFunctions.PRE:
       case MidasFunctions.RI:
       case MidasFunctions.PRI:
-        if (theData.NonPTName) {
+        if (theData?.NonPTName) {
           // AccessLogs for Risk/Non Patient get an empty action
           accessLog.Action = null;
         }

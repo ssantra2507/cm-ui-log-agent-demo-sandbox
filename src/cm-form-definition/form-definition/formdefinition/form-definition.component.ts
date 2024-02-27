@@ -532,6 +532,7 @@ export class FormDefinitionComponent
         }
         this.NotDuplicateFormName = response.Name;
         this.formDefinitionService.fieldActiveStatusChanged = false;
+        this.formDefinitionService.formNameRef = response.Name;
       },
       (err) => {
         this.spinner.hide();
