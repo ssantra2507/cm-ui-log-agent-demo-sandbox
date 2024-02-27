@@ -149,15 +149,13 @@ export class warningMessages {
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
 }
 export const fieldsTabComponentText = {
-  getModalOptionsMessage1:
-    'Each entry in the Field Name column must be unique regardless of upper/lower case. You may only enter one ',
-  getModalOptionsMessage2: ' in the Field Name column.',
+  getModalOptionsMessage1: 'Field Name ',
+  getModalOptionsMessage2:
+    ' has already been used. Names must be unique across all active and inactive fields and are case insensitive.',
   criteriaWarningMessage:
     'You must make an entry in the Field Name before data saved. Any changes made to data on this form were not saved.',
   responseWarningMessage:
     'You must make an entry in the Response Type field before data saved. Any changes made to data on this form were not saved.',
-  deactivae: 'Deactivated Field Name ',
-  deactivate_duplicate: ' is a duplicate. Please modify the name.',
 };
 export const placeHolderText = {
   quality: 'Add the qualifying criteria for your focus study',
