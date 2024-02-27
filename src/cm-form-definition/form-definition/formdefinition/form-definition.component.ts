@@ -357,7 +357,6 @@ export class FormDefinitionComponent
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .subscribe((response) => {
           if (!response) {
-            console.log('Change in name, But user click on cancel, so form save with old name');
             this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
             this.subSink.sink = this.formDefinitionService
               ?.userResponseModal(validationMessage?.Definition_not_Save_Warning, false)
@@ -365,12 +364,10 @@ export class FormDefinitionComponent
                 this.validateGrid();
               });
           } else {
-            console.log('Change in name, form save with new name');
             this.validateGrid();
           }
         });
     } else {
-      console.log('No change in name, check for next condition');
       this.validateGrid();
     }
   }
@@ -385,12 +382,9 @@ export class FormDefinitionComponent
           .subscribe(() => {
             this.subSink.sink = this.formDefinitionService
               ?.userResponseModal(validationMessage?.No_Save_Data, false)
-              .subscribe((response) => {
-                console.log('Stop Save if any empty grid even for any response', response);
-              });
+              .subscribe(() => {});
           });
       } else {
-        console.log('NO empty grid so continue to next check');
         this.validateComputed();
       }
     } else {
@@ -404,14 +398,8 @@ export class FormDefinitionComponent
     if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
-        .subscribe((response) => {
-          if (!response) {
-            console.log('user clicked on cancel but continue to save');
-            this.saveDefinition();
-          } else {
-            console.log('user clicked on ok and continue to save');
-            this.saveDefinition();
-          }
+        .subscribe(() => {
+          this.saveDefinition();
         });
     } else {
       this.saveDefinition();
@@ -426,6 +414,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
       (response: number) => {
         if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+          this.formDefinitionService.fieldActiveStatusChanged = false;
           this.saveAndContinueMessage();
         } else {
           this.handleError('Save Failed!', 'Unable to save the form');
@@ -434,7 +423,6 @@ export class FormDefinitionComponent
       (err) => this.handleError(err, 'Unable to save the form')
     );
     this.AccessLogSaved = true;
-    this.formDefinitionService.fieldActiveStatusChanged = false;
   }
 
   /*

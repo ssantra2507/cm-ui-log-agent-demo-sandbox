@@ -808,11 +808,30 @@ export class FieldsTabComponent
               ?.getRawValue()
               ?.filter((rowData) => rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase())
           : [];
-      if (matched.length > 1) {
+
+      const deactiveMatched =
+        this.fieldsTab?.value?.length > 1
+          ? this.fieldsTab
+              ?.getRawValue()
+              ?.filter(
+                (rowData) =>
+                  rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase() ||
+                  rowData?.Criteria?.substring('deact - '.length).toLowerCase() ===
+                    fieldObj?.value?.Criteria?.toLowerCase() ||
+                  rowData?.Criteria?.toLowerCase() ===
+                    fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
+              )
+          : [];
+      if (matched.length > 1 || deactiveMatched.length > 1) {
         const message =
-          fieldsTabComponentText.getModalOptionsMessage1 +
-          matched[1]?.Criteria +
-          fieldsTabComponentText.getModalOptionsMessage2;
+          matched.length > 1
+            ? fieldsTabComponentText.getModalOptionsMessage1 +
+              matched[1]?.Criteria +
+              fieldsTabComponentText.getModalOptionsMessage2
+            : fieldsTabComponentText.deactivae +
+              deactiveMatched[1]?.Criteria +
+              fieldsTabComponentText.deactivate_duplicate;
+
         const modalOptions = this.modelWindow(message, false);
 
         if (fieldObj?.get('FieldID')?.value) {
