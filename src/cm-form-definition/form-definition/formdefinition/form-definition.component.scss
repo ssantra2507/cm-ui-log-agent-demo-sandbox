@@ -144,7 +144,7 @@
   }
 }
 .Fields-container {
-  height: calc(100vh - 19.25rem);
+  height: calc(100vh - 22.05rem);
 }
 @media only screen and (min-device-width: 992px) and (max-device-width: 1024px) {
   .si-eye-tab-mr-top-26 {
@@ -152,9 +152,12 @@
   }
   /* Preview panel - eye icon background style */
   .preview-enabler-sm-device {
-    background-color:  var(--alloy-alias-color-background-primary-subtle);
+    background-color: var(--alloy-alias-color-background-primary-subtle);
   }
   /* Ends */
+  .Fields-container {
+    height: calc(100vh - 26rem);
+  }
 }
 /* Main COntainer Height */
 .main-content-body-height {

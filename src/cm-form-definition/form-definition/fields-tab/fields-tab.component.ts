@@ -431,6 +431,8 @@ export class FieldsTabComponent
       this.rowSelected(true);
       //on deletion of row set SelectedField = none
       this.selectedField = [];
+      this.theForm.markAsTouched();
+      this.theForm.markAsDirty();
     }
   }
 
