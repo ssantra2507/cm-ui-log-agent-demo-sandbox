@@ -377,7 +377,7 @@ export class FormDefinitionComponent
   private validateGrid() {
     if (!this.draft) {
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
-        this.subSink.sink = this.subSink.sink = this.formDefinitionService
+        this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
           .subscribe(() => {
             this.subSink.sink = this.formDefinitionService
@@ -410,8 +410,8 @@ export class FormDefinitionComponent
    */
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    this.theData = this.formDefinitionService.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
-    this.subSink.sink = this.formDefinitionService.setRdeUserFormData(this.theData).subscribe(
+    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+    this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
       (response: number) => {
         if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
           this.formDefinitionService.fieldActiveStatusChanged = false;
@@ -436,7 +436,7 @@ export class FormDefinitionComponent
       this.formDefinitionService.formNameRef = this.name;
       this.theForm.markAsUntouched();
       this.theForm.markAsPristine();
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.toastr.success('Save Success!', 'Form Saved Successfully');
     }
   }

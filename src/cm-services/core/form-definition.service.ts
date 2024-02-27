@@ -416,12 +416,12 @@ export class FormDefinitionService {
    */
   public validateGrid(formData) {
     const gridList = this.getDataBasedOnResponseType(formData, 'GRID');
-    if (gridList.length) {
+    if (gridList?.length) {
       let msAllGridMsg: string = '';
       gridList.forEach((data) => {
-        const counter = formData?.fieldsTab?.filter((row) => row?.MemberOf?.OID === data.FieldID);
+        const counter = formData?.fieldsTab?.filter((row) => row?.MemberOf?.OID === data?.FieldID);
         if (!counter.length) {
-          msAllGridMsg += data.Criteria + '\n <br/>';
+          msAllGridMsg += data?.Criteria + '\n <br/>';
         }
       });
       if (msAllGridMsg !== '') {
@@ -442,7 +442,7 @@ export class FormDefinitionService {
       /**'First check if this is a new calc field.  If so, no need to check further.**/
       const newField = gridList?.filter((data) => data.LocationToStore === '');
       if (newField.length) {
-        this.errorMessage = validationMessage.Computed_Warning;
+        this.errorMessage = validationMessage?.Computed_Warning;
         return true;
       }
     }
