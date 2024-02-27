@@ -1,9 +1,18 @@
-<p-dropdown
-  class="form-control p-0"
-  appendTo="body"
-  [options]="lblSelect"
-  optionValue="DisplayValue"
-  optionLabel="DisplayValue"
-  [placeholder]="placeholder"
-  (onChange)="dropdownOnChange(lbldropdownData, lblGroupName, lblSelect)"
-></p-dropdown>
+<div class="prompt" [formGroup]="lbldropdownData">
+  <div formGroupName="{{ lblGroupName }}">
+    <p-dropdown
+      class="form-control p-0"
+      appendTo="body"
+      [options]="lblSelect"
+      optionValue="DisplayValue"
+      optionLabel="DisplayValue"
+      [placeholder]="
+        lbldropdownData?.get(lblGroupName)?.get('Name')?.value
+          ? lbldropdownData?.get(lblGroupName)?.get('Name')?.value
+          : ''
+      "
+      (onChange)="dropdownOnChange(lbldropdownData, lblGroupName, lblSelect)"
+      formControlName="Name"
+    ></p-dropdown>
+  </div>
+</div>

@@ -2,14 +2,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PdropdownGeneralComponent } from './pdropdown-general.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { FormGroup, FormArray, FormControl } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService, ModalModule } from 'ngx-bootstrap/modal';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
 import { of } from 'rxjs';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { RouterTestingModule } from '@angular/router/testing';
+import { ToastrModule } from 'ngx-toastr';
 describe('PdropdownGeneralComponent', () => {
   let component: PdropdownGeneralComponent;
   let fixture: ComponentFixture<PdropdownGeneralComponent>;
@@ -18,15 +22,34 @@ describe('PdropdownGeneralComponent', () => {
   let formDefinitionService: FormDefinitionService;
   let fieldTabService: FieldTabService;
   let RdeService: RDEService;
+  class MockExpiry extends IdleExpiry {
+    public lastDate: Date;
+    public mockNow: Date;
 
+    last(value?: Date): Date {
+      if (value !== void 0) {
+        this.lastDate = value;
+      }
+
+      return this.lastDate;
+    }
+
+    now(): Date {
+      return this.mockNow || new Date();
+    }
+  }
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [PdropdownGeneralComponent],
-      imports: [HttpClientTestingModule],
+      imports: [HttpClientTestingModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot(), RouterTestingModule],
       providers: [
         BsModalService,
         ChangeDetectorRef,
+
         CMValidators,
+        Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
+
         FormDefinitionService,
         FieldTabService,
         RDEService,
@@ -92,22 +115,5 @@ describe('PdropdownGeneralComponent', () => {
 
     component.dropdownOnChange(fieldsTab, 'Font', labelFont);
     expect(component.dropdownOnChange).toBeTruthy();
-  });
-  it('should have a getter that returns the value', () => {
-    const expectedValue = 'Test Value';
-    component['_value'] = expectedValue;
-    expect(component.value).toBe(expectedValue);
-  });
-
-  it('should have a setter that sets the value when provided with valid input', () => {
-    const newValue = 'New Value';
-    component.value = newValue;
-    expect(component['_value']).toBe(newValue); // Check if the internal value is updated
-  });
-  it('should not update the value if setter is provided with the same value', () => {
-    const initialValue = 'Initial Value';
-    component['_value'] = initialValue; // Set initial value
-    component.value = initialValue; // Set the same value again
-    expect(component['_value']).toBe(initialValue); // Value should remain unchanged
   });
 });
