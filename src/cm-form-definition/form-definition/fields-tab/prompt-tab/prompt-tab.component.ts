@@ -112,9 +112,9 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
   }
   public onChange(status) {
     if (status) {
-      this.fieldTabService.CriteriaInvalid.next(true);
+      this.fieldTabService?.CriteriaInvalid.next(true);
     } else {
-      this.fieldTabService.CriteriaInvalid.next(false);
+      this.fieldTabService?.CriteriaInvalid.next(false);
     }
   }
 }
