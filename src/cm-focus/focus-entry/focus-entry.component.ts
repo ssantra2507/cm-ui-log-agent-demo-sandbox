@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
 import {
   AbstractControl,
   AsyncValidatorFn,
@@ -64,10 +64,7 @@ type stateNavParams = { navParams: navParams };
 })
 
 /** Export class for the focus entry component */
-export class FocusEntryComponent
-  extends ModuleComponent<UserFormForm, FocusStorageEntity>
-  implements OnInit, DoCheck, OnDestroy
-{
+export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStorageEntity> implements OnInit, DoCheck {
   /** Focus Entry Form */
   theForm = this.getDefaultFocusEntryForm();
   /** Form OID */
@@ -213,8 +210,8 @@ export class FocusEntryComponent
    * @return Observable pointing to the patient demo from the database.
    */
   getPatientFromDB() {
-    this.subSink.sink = this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
-      (response) => {
+    return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+      (response: PatDemographics) => {
         this.patient = response;
         this.patient.Info.EpisodeOID = Number(this.episodeOID);
         this.patientService.setPatient(this.patient);
@@ -859,8 +856,5 @@ export class FocusEntryComponent
         this.helpService.loadHelpDocument('FocusEncounter_WebFocusEntry');
         break;
     }
-  }
-  ngOnDestroy() {
-    super.ngOnDestroy();
   }
 }
