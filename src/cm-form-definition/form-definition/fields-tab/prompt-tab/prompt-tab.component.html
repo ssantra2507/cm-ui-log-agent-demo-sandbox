@@ -49,6 +49,7 @@
             class="inputstyle"
             [cmclass]="definitionGridData?.get('PromptID')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
+            (input)="onChange(definitionGridData?.get('PromptID')?.invalid ? true : false)"
           ></cm-text>
         </div>
         <div class="col-sm-4 d-flex align-self-end pb-0">
