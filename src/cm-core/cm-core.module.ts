@@ -214,6 +214,12 @@ import { NumericOnlyDirective } from './directives/numeric-only.directive';
         { name: 'cm-formly-html', component: FormlyHtmlComponent },
         { name: 'cm-formly-date-time', component: FormlyDateTimeComponent },
         { name: 'cm-formly-tab', component: FormlyTabTypeComponent },
+        {
+          name: 'formly-group',
+          defaultOptions: {
+            defaultValue: {}
+          }
+        },
       ],
       wrappers: [
         { name: 'horizontal-field-wrapper', component: HorizontalWrapperComponent },

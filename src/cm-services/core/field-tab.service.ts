@@ -48,6 +48,11 @@ export class FieldTabService {
       Draft: new FormControl(''),
       FieldID: new FormControl(''),
       Readonly: new FormControl(''),
+      CriteriaCode: new FormControl(''),
+      DisplayOnGrid: new FormControl(false),
+      DisplayOrder: new FormControl(''),
+      DDFieldLFN: new FormControl(''),
+      DDFieldIdentifier: new FormControl(''),
       LocationToStore: new FormControl(''),
       isCustomize: new FormControl(false),
       SystemField: new FormControl(false),
@@ -125,8 +130,8 @@ export class FieldTabService {
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
       ),
-      DictTermsToUse: new FormControl(''),
-      DictionaryNumber: new FormControl(''),
+      DictTermsToUse: new FormControl(null),
+      DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl(''),
       HTMLCode: new FormControl('', {
         validators: [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(32500)],

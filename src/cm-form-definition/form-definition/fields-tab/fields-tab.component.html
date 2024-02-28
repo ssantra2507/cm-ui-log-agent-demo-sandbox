@@ -119,7 +119,10 @@
                 #Criteria="bs-tooltip"
               >
                 <span>
-                  <p-cellEditor *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate">
+                  <p-cellEditor
+                    class="d-inline-block w-100"
+                    *ngIf="!isFieldNameDisabled(definitionGridData); else staticFieldNameTemplate"
+                  >
                     <ng-template pTemplate="input">
                       <input
                         #fieldName{{index}}
@@ -149,7 +152,7 @@
                   </p-cellEditor>
                   <ng-template #staticFieldNameTemplate class="rt_disable_container">
                     <div class="rt_disabled_field_name_type mt-adjust border-rounded d-flex align-items-center">
-                      <div class="rt_disabled_criteria rt_disabled_type">
+                      <div class="rt_disabled_criteria rt_disabled_type d-inline-block w-100">
                         {{ definitionGridData?.get('Criteria')?.value }}
                       </div>
                     </div>

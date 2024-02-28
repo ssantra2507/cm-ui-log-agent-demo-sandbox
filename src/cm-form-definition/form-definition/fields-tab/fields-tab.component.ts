@@ -431,6 +431,8 @@ export class FieldsTabComponent
       this.rowSelected(true);
       //on deletion of row set SelectedField = none
       this.selectedField = [];
+      this.theForm.markAsTouched();
+      this.theForm.markAsDirty();
     }
   }
 
@@ -804,36 +806,45 @@ export class FieldsTabComponent
     if (fieldObj?.value?.Criteria !== '') {
       const matched =
         this.fieldsTab?.value?.length > 1
-          ? this.fieldsTab
-              ?.getRawValue()
-              ?.filter((rowData) => rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase())
+          ? this.fieldsTab?.getRawValue()?.filter((rowData) => {
+              let rowdataCriteria: string = rowData?.Criteria;
+              rowdataCriteria = rowdataCriteria?.startsWith('deact - ')
+                ? rowData?.Criteria?.substring('deact - '.length).toLowerCase()
+                : rowData?.Criteria.toLowerCase();
+
+              let selectedRowCriteria: string = fieldObj?.value?.Criteria;
+              selectedRowCriteria = selectedRowCriteria?.startsWith('deact - ')
+                ? fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
+                : fieldObj?.value?.Criteria?.toLowerCase();
+
+              return rowdataCriteria === selectedRowCriteria;
+            })
           : [];
+
       if (matched.length > 1) {
         const message =
           fieldsTabComponentText.getModalOptionsMessage1 +
           matched[1]?.Criteria +
           fieldsTabComponentText.getModalOptionsMessage2;
-        const modalOptions = this.modelWindow(message, false);
 
-        if (fieldObj?.get('FieldID')?.value) {
-          fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
-        } else {
-          matched[0]?.get('Criteria')?.setValue('');
-        }
+        const modalOptions = this.modelWindow(message, false);
         this.duplicateWarningRef = this.modalService.show(MessageComponent, modalOptions);
+        let warningModal = this.modalService?.onHide?.subscribe(() => {
+          warningModal?.unsubscribe();
+          if (this.duplicateWarningRef?.content?.value === '') {
+            if (fieldObj?.get('FieldID')?.value) {
+              fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
+              this.focusFieldNameToSelectedRow(this.selectedIndex, false, false);
+            } else {
+              matched[0]?.get('Criteria')?.setValue('');
+            }
+          }
+        });
       } else {
-        if (
-          fieldObj?.value?.Criteria !== '' &&
-          (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-        ) {
+        if (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria) {
           this.updateFieldMemberOfListData(fieldObj?.value?.Criteria);
         }
       }
-    } else if (
-      fieldObj?.value?.Criteria === '' &&
-      (this.previousFieldName === '' || this.previousFieldName !== fieldObj?.value?.Criteria)
-    ) {
-      this.updateFieldMemberOfListData(this.previousFieldName);
     }
   }
 
@@ -1169,9 +1180,9 @@ export class FieldsTabComponent
   private isMemberChained(selectedField) {
     let isMemberChained = true;
     this.isEdited(selectedField);
-    this.fieldsTab?.getRawValue()?.forEach((data, index) => {
+    this.fieldsTab?.getRawValue()?.forEach((data) => {
       if (data?.Criteria !== '' && data?.Criteria === selectedField?.get('MemberOf')?.get('Name')?.value) {
-        selectedField.get('MemberOf')?.get('OID').patchValue(index);
+        selectedField.get('MemberOf')?.get('OID').patchValue(data?.FieldID);
         if (data?.MemberOf?.Name === selectedField?.get('Criteria')?.value && data.MemberOf?.Name !== '') {
           isMemberChained = false;
           const message =
@@ -1189,6 +1200,7 @@ export class FieldsTabComponent
           let removeData = this.modalService?.onHide?.subscribe(() => {
             if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
               selectedField.get('MemberOf')?.get('Name')?.setValue('');
+              selectedField.get('MemberOf')?.get('OID')?.setValue('');
             }
           });
         }
@@ -1318,6 +1330,9 @@ export class FieldsTabComponent
   /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
+    if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
+      this.formDefinitionService.fieldActiveStatusChanged = true;
+    }
   }
 
   /**

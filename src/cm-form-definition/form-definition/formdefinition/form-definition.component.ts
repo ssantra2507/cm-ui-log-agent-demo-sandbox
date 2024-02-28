@@ -10,7 +10,7 @@ import {
   AfterViewChecked,
   OnDestroy,
 } from '@angular/core';
-import { EMPTY, delay, mergeMap, of } from 'rxjs';
+import { EMPTY, delay, mergeMap, of, switchMap, tap } from 'rxjs';
 import { FormArray, FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -40,6 +40,7 @@ import {
   GetFocusFormDefinition,
   GetUFFormDefinition,
   GetRDEFormDefinition,
+  validationMessage,
 } from 'src/cm-model/form-definition';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -132,6 +133,7 @@ export class FormDefinitionComponent
   public NotDuplicateFormName: string;
   public isDataLoaded: boolean = false;
   protected ipadTabValue: boolean = false;
+  private saveAnCancelStatus: boolean = false;
   containerClass: string;
   scrollbarRDE: string;
   cmFunctions;
@@ -250,6 +252,7 @@ export class FormDefinitionComponent
     if (this.isRDE) {
       this.getUserFormRDEMandatoryFields();
     }
+    this.setFormNameReference();
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
     this.subSink.sink = this.fieldTabService.CriteriaInvalid.subscribe((data) => {
@@ -260,6 +263,8 @@ export class FormDefinitionComponent
   assignUDFName() {
     this.name = this.openService?.userSelectedValue;
     this.theForm?.get('name')?.setValue(this.name);
+    this.deftype = this.formDefinitionService?.getFormDefinitionType(this.functionCode);
+    this.theForm.get('focusDefnType').setValue(this.deftype);
     this.setBreadCrumbValues();
     this.isDataLoaded = true;
   }
@@ -293,37 +298,154 @@ export class FormDefinitionComponent
         : [initialCrumb, { text: this.name, key: '' }];
   }
   /** for saving form details */
-
-  /** accessLogAdd - adds an entry to the audit trails
-   * @param action - C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
-   * @param accessLog - accesslog to work with
+  /** Changing Status value to differentiate b/w Save&close and save&continue
+   * @param status - true or false
    */
-  public saveForm(): void {
+  public saveForm(status: boolean = false): void {
+    this.saveAnCancelStatus = status;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
+
     if (this.theForm?.valid && !this.isLoading) {
-      /**
-       * Build Save form
-       * Save and continue/Close Logic
-       */
       /** Build data for save method */
       if (this.isDuplicateName) {
         return;
       }
-      this.theData = {
-        OID: this.formOID,
-        Name: this.theForm?.getRawValue()?.name,
-        Criteria: this.theForm?.getRawValue()?.fieldsTab,
-        QualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
-      };
-      this.afterSuccessfulSave();
-      this.AccessLogSaved = true;
+      if (this.formDefinitionService?.enableEditInfo) {
+        this.applyChange();
+      }
+      if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
+          .subscribe((response) => {
+            if (response) {
+              this.validateAnyActiveStatusChange();
+            }
+          });
+      } else {
+        this.validateAnyActiveStatusChange();
+      }
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
-      this.formDefinitionService.triggercustomization();
+      this.formDefinitionService?.triggercustomization();
     }
   }
+
+  /**
+   * If user check or unchecked any active checkbox
+   */
+  private validateAnyActiveStatusChange() {
+    if (this.formDefinitionService?.fieldActiveStatusChanged) {
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(validationMessage?.Active_Checkbox_Warning, false)
+        .subscribe(() => {
+          this.validateFormRename();
+        });
+    } else {
+      this.validateFormRename();
+    }
+  }
+  /**
+   * This method used to check whether any change in the form name
+   */
+  private validateFormRename() {
+    /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
+    if (this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue())) {
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .pipe(
+          switchMap((response) => {
+            if (!response) {
+              this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
+              this.name = this.formDefinitionService?.formNameRef;
+              return this.formDefinitionService?.userResponseModal(
+                validationMessage?.Definition_not_Save_Warning,
+                false
+              );
+            } else {
+              return of(true);
+            }
+          }),
+          tap(() => this.validateGrid())
+        )
+        .subscribe((response) => {
+          if (!response) {
+            this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
+          }
+        });
+    } else {
+      this.validateGrid();
+    }
+  }
+  /**
+   * This method is used to check any empty grid added to the form
+   */
+  private validateGrid() {
+    if (!this.draft) {
+      if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
+          .pipe(switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.No_Save_Data, false)))
+          .subscribe(() => {});
+      } else {
+        this.validateComputed();
+      }
+    } else {
+      this.saveDefinition();
+    }
+  }
+  /**
+   * This method is used to check any computed filed added in the form
+   */
+  private validateComputed() {
+    if (this.formDefinitionService?.validateComputed(this.theForm?.getRawValue())) {
+      this.subSink.sink = this.formDefinitionService
+        ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
+        .subscribe(() => {
+          this.saveDefinition();
+        });
+    } else {
+      this.saveDefinition();
+    }
+  }
+  /**
+   * This method is for saving for-definition after all validations
+   */
+  public saveDefinition() {
+    this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
+    this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
+    this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
+      (response: number) => {
+        if ((this.formOID !== 0 && response === this.formOID) || this.formOID === 0) {
+          this.formDefinitionService.fieldActiveStatusChanged = false;
+          this.saveAndContinueMessage();
+        } else {
+          this.handleError('Save Failed!', 'Unable to save the form');
+        }
+      },
+      (err) => this.handleError(err, 'Unable to save the form')
+    );
+    this.AccessLogSaved = true;
+  }
+
+  /*
+   * * Save and continue/Close Logic
+   */
+  private saveAndContinueMessage() {
+    if (this.saveAnCancelStatus) {
+      this.formDefinitionService.formNameRef = this.name;
+      this.NotDuplicateFormName = this.name;
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.toastr.success('Save Success!', 'Form Saved Successfully');
+    } else {
+      this.formDefinitionService.formNameRef = '';
+      this.afterSuccessfulSave();
+    }
+  }
+
   onFormNameChange() {
     this.isDuplicateName = false;
     this.DuplicateErrorMessage = '';
@@ -334,6 +456,7 @@ export class FormDefinitionComponent
       this.maxcount = 35;
     }
   }
+
   ValidateFormName() {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
@@ -358,79 +481,78 @@ export class FormDefinitionComponent
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner?.show();
-    const storedData = this.getStoredData();
-    if (!storedData) {
-      this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
-        (response: FocusCriteriaDefn) => {
-          if (response) {
-            this.deftype =
-              (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
-                ? response?.Type
-                : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
-            this.theForm.get('focusDefnType').setValue(this.deftype);
-            this.type = response.Type;
-            this.rulesTabData = response?.Rules;
-            if (!storedData) {
-              this.theForm.get('name').setValue(response?.Name);
-              this.name = response?.Name;
-              this.fieldsTabData = response?.Criteria;
-              this.theData = response;
-              this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
-              this.rdesaveOptionsData = {
-                RDESaveLinkUrl: response?.RDESaveLinkUrl,
-                RDESaveLinkLabel: response?.RDESaveLinkLabel,
-                RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
-                RDESaveText: response?.RDESaveText?.trimEnd(),
-                RDESaveLinkPtName: response?.RDESaveLinkPtName,
-              };
-              /**Form Tab Related Data */
-              this.formsTabData = {
-                FocusRestriction: response.FocusRestriction,
-                PromptColumnWidth: response.PromptColumnWidth,
-                AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
-              };
-              this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
-              this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.subSink.sink = this.formDefinitionService.getRdeUserFormData(FormOID).subscribe(
+      (response: FocusCriteriaDefn) => {
+        if (response) {
+          this.deftype =
+            (this.functionCode === MidasFunctions.FD || this.functionCode === MidasFunctions.FDI) && !response.Type
+              ? response?.Type
+              : this.formDefinitionService?.getFormDefinitionType(this.functionCode, response);
+          this.theForm.get('focusDefnType').setValue(this.deftype);
+          this.type = response.Type;
+          this.rulesTabData = response?.Rules;
+          this.theForm?.get('OID')?.setValue(response?.OID);
+          this.theForm.get('name')?.setValue(response?.Name);
+          this.name = response?.Name;
+          this.fieldsTabData = response?.Criteria;
+          this.theData = response;
+          this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
+          this.rdesaveOptionsData = {
+            RDESaveLinkUrl: response?.RDESaveLinkUrl,
+            RDESaveLinkLabel: response?.RDESaveLinkLabel,
+            RDESaveButtonDisplay: response?.RDESaveButtonDisplay,
+            RDESaveText: response?.RDESaveText?.trimEnd(),
+            RDESaveLinkPtName: response?.RDESaveLinkPtName,
+          };
+          /**Form Tab Related Data */
+          this.formsTabData = {
+            FocusRestriction: response.FocusRestriction,
+            PromptColumnWidth: response.PromptColumnWidth,
+            AllowLoadFromLastEntry: response.AllowLoadFromLastEntry,
+          };
+          this.displayDeactivatedItems = response?.DisplayDeactivatedItems;
+          this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
 
-              this.draft = response.Draft;
-              this.theForm.get('draft').setValue(response.Draft);
+          this.draft = response.Draft;
+          this.theForm.get('draft').setValue(response.Draft);
 
-              this.authentication = response.AuthenticationRequired;
-              this.theForm.get('authentication').setValue(response.AuthenticationRequired);
+          this.authentication = response.AuthenticationRequired;
+          this.theForm.get('authentication').setValue(response.AuthenticationRequired);
 
-              this.preview = response.Preview;
-              this.theForm.get('preview').setValue(response.Preview);
-            }
-            this.saveDataToSessionStorage();
-            this.isDataLoaded = true;
-            if (this.isEdit) {
-              this.assignFields(false);
-            }
-            this.setBreadCrumbValues();
-            this.spinner.hide();
+          this.preview = response.Preview;
+          this.theForm.get('preview').setValue(response.Preview);
+
+          this.saveDataToSessionStorage();
+          this.isDataLoaded = true;
+          if (this.isEdit) {
+            this.assignFields(false);
           }
-          this.NotDuplicateFormName = response.Name;
-        },
-        (err) => {
+          this.setBreadCrumbValues();
           this.spinner.hide();
-          this.handleError(err, 'Something went wrong, please try after sometime.');
         }
-      );
-    } else {
-      if (this.isEdit) {
-        this.assignFields(false);
+        this.NotDuplicateFormName = response.Name;
+        this.formDefinitionService.fieldActiveStatusChanged = false;
+        this.formDefinitionService.formNameRef = response.Name;
+      },
+      (err) => {
+        this.spinner.hide();
+        this.handleError(err, 'Something went wrong, please try after sometime.');
       }
-      this.subSink.sink = of({})
-        .pipe(
-          delay(10) // Adjust the delay time as needed (in milliseconds)
-        )
-        .subscribe(() => {
-          this.spinner?.hide();
-        });
-    }
+    );
   }
 
-  txtareaQualifying = 'textarea-comment';
+  private setFormFromSession() {
+    if (this.isEdit) {
+      this.assignFields(false);
+    }
+    this.subSink.sink = of({})
+      .pipe(
+        delay(10) // Adjust the delay time as needed (in milliseconds)
+      )
+      .subscribe(() => {
+        this.spinner?.hide();
+      });
+  }
 
   public applyChange(): void {
     if (this.theForm?.get('fieldsTab').status === 'VALID') {
@@ -471,8 +593,13 @@ export class FormDefinitionComponent
   public assignFormValue(): void {
     this.formOID = parseInt(this.route.snapshot.paramMap.get('FormOID'));
     if (this.formOID !== 0) {
-      this.getFormValue(this.formOID);
       this.isEdit = true;
+      const storedData = this.getStoredData();
+      if (!storedData) {
+        this.getFormValue(this.formOID);
+      } else {
+        this.setFormFromSession();
+      }
     } else {
       this.isDataLoaded = true;
       this.isEdit = false;
@@ -480,6 +607,9 @@ export class FormDefinitionComponent
       this.theData = {
         OID: this.formOID,
         Name: this.theForm.value.name,
+        Draft: this.draft,
+        LockID: -1,
+        LockMessage: '',
       };
     }
   }
@@ -495,6 +625,7 @@ export class FormDefinitionComponent
       focusDefnType: new FormControl('', {
         validators: [Validators.required],
       }),
+      OID: new FormControl(0),
       draft: new FormControl(true),
       authentication: new FormControl(false),
       displayDeactivatedItems: new FormControl(false),
@@ -618,7 +749,11 @@ export class FormDefinitionComponent
       this.getFocusDefinitionType();
       this.deftype = storedData?.defType;
       this.theForm.get('focusDefnType').setValue(this.deftype);
+      this.theForm?.get('OID')?.setValue(this.formOID);
+
+      this.formDefinitionService.formNameRef = storedData?.existingName;
       this.openItemsService.newPageStatus = storedData?.newFormStatus;
+      this.formDefinitionService.fieldActiveStatusChanged = storedData?.fieldActiveStatusChanged;
       if (this.theData) {
         this.finishLoading();
         this.assignFields(fromStorage);
@@ -731,6 +866,8 @@ export class FormDefinitionComponent
       preview: this.preview,
       theData: this.theData,
       defType: this.deftype,
+      existingName: this.formDefinitionService?.formNameRef,
+      fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
       newFormStatus:
         this.name !== '' && !this.formDefinitionService?.enableEditInfo ? false : this.openItemsService?.newPageStatus,
     };
@@ -930,7 +1067,23 @@ export class FormDefinitionComponent
     this.preview = this.theForm?.getRawValue()?.preview;
     this.theForm.get('preview').setValue(this.preview);
   }
+  /**This method is used to store initial formname */
+  private setFormNameReference() {
+    if (this.formDefinitionService?.formNameRef === '' || this.formDefinitionService?.formNameRef === undefined) {
+      this.formDefinitionService.formNameRef = this.openService?.userSelectedValue
+        ? this.openService?.userSelectedValue
+        : this.name;
+    }
+  }
+
   public deleteForm() {
+    if (
+      this.theData?.StandardFileNumber === '' ||
+      this.theData?.StandardFileNumber === null ||
+      this.theData?.StandardFileNumber === 'NaN'
+    ) {
+      this.theData.StandardFileNumber = '0';
+    }
     this.subSink.sink = this.coreFS
       ?.getIndicatorMsg(this.formOID, parseInt(this.theData?.StandardFileNumber), this.functionCode)
       .pipe(
@@ -967,10 +1120,6 @@ export class FormDefinitionComponent
   public handleCaseCount(caseCount: number): void {
     let message = '';
     let modalOptions = null;
-
-    if (this.theData?.StandardFileNumber === '' || this.theData?.StandardFileNumber === null) {
-      this.theData.StandardFileNumber = '0';
-    }
     if (caseCount === 1) {
       message =
         deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;
@@ -997,7 +1146,10 @@ export class FormDefinitionComponent
       });
   }
   ngOnDestroy(): void {
-    this.saveDataToSessionStorage();
+    this.openService.userSelectedValue = '';
+    if (!this.pageCleanup) {
+      this.saveDataToSessionStorage();
+    }
     this.subSink.unsubscribe();
   }
 }

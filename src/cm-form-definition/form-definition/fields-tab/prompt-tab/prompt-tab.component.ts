@@ -16,6 +16,7 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 import { SelectItem } from 'primeng/api';
 import { Dictionary } from 'projects/cm-midas-api';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 
 @Component({
   selector: 'cm-app-prompt-tab',
@@ -40,7 +41,8 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     public formDefinitionService: FormDefinitionService,
-    private fieldTabService: FieldTabService
+    private fieldTabService: FieldTabService,
+    private commonProperties: CommonPropertiesService
   ) {}
 
   ngOnInit(): void {
@@ -49,6 +51,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
 
   ngAfterViewInit() {
     this.checkFieldsToShow();
+    this.getDropDownList();
   }
   getDropDownList() {
     const emptyListElement = { OID: '', DisplayValue: '', Code: '', Description: '' };
@@ -88,6 +91,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
+      this.commonProperties?.inlineError?.next(false);
     } else {
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.enable();
       this.definitionGridData?.get('DataEntryPrompt')?.enable();
@@ -105,5 +109,12 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
       this.fieldsToShow = { alignment: false };
     }
     this.cdRef.detectChanges();
+  }
+  public onChange(status) {
+    if (status) {
+      this.fieldTabService?.CriteriaInvalid.next(true);
+    } else {
+      this.fieldTabService?.CriteriaInvalid.next(false);
+    }
   }
 }

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { map, shareReplay, take } from 'rxjs/operators';
 import { CoreService } from 'projects/cm-midas-api';
 import { MidasUser } from 'src/cm-model/user';
-import { Subject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { SessionStorageService } from './session-storage.service';
 import { LocalStorageService } from './local-storage.service';
 
@@ -16,7 +16,7 @@ export class CommonPropertiesService {
     private sessionStorage: SessionStorageService
   ) {}
 
-  public inlineError = new Subject<boolean>();
+  public inlineError = new BehaviorSubject<boolean>(false);
   // subject which emit the HTMLTextAreaElement
   private commentTextArea$ = new Subject<HTMLTextAreaElement>();
   //public readonly poperty to access the commentTextArea$ subject

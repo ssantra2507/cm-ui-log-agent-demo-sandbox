@@ -2,7 +2,7 @@
   <form [formGroup]="definitionGridData">
     <div class="row col-sm-12 col-lg-12 mt-3">
       <div class="col-sm-6 col-lg-6">
-        <label class="width-20 label-style"> Dictionary: </label>
+        <label class="mb-0">Dictionary:</label>
         <cm-dictionary
           dictionary="MidsDictDirectory"
           filter=""
@@ -14,41 +14,41 @@
         ></cm-dictionary>
       </div>
       <div class="col-sm-6 col-lg-6">
-        <label class="width-20 ps-3 label-style"> Terms: </label>
+        <label class="mb-0">Terms:</label>
         <div class="radio-wrapper d-flex p-2">
           <div class="termRadio d-flex">
             <input
-              class="radio-input ms-3"
+              class="radio-input"
               type="radio"
               id="all"
               name="DictTermsToUse"
               value="All"
               formControlName="DictTermsToUse"
             />
-            <label class="label-style p-0" for="all">All</label>
+            <label for="all" class="checkboxlabel p-0">All</label>
           </div>
           <div class="termRadio d-flex p-0">
             <input
               type="radio"
-              class="radio-input ms-3"
+              class="radio-input"
               id="selected"
               name="DictTermsToUse"
               value="Selected"
               formControlName="DictTermsToUse"
             />
-            <label class="label-style p-0" for="selected">Selected</label>
+            <label for="selected" class="checkboxlabel p-0">Selected</label>
           </div>
 
           <div class="termRadio d-flex p-0">
             <input
-              class="radio-input ms-3"
+              class="radio-input"
               type="radio"
               id="begin"
               name="DictTermsToUse"
               value="BeginEnd"
               formControlName="DictTermsToUse"
             />
-            <label class="label-style p-0" for="begin">Begin/End</label>
+            <label for="begin" class="checkboxlabel p-0">Begin/End</label>
           </div>
         </div>
       </div>

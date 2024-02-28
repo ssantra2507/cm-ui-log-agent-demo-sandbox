@@ -21,7 +21,9 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   preview?: boolean;
   theData?: {};
   defType?: string;
+  existingName?: string;
   newFormStatus?: boolean;
+  fieldActiveStatusChanged?: boolean;
 }
 
 export enum UFDTabs {
@@ -493,3 +495,30 @@ export interface ResponseTypeObject {
   index: string;
   responseType: string;
 }
+export const validationMessage = {
+  No_Child_Grid_Error:
+    'The following grids have no members. You must add a member or delete the grid.' +
+    '\n <br/>' +
+    'Corrective action must be taken before the definition can be saved.' +
+    '\n <br/> \n <br/>',
+  Computed_Warning:
+    'One or more calculated fields has been added or modified.' +
+    '\n <br/>' +
+    'Re-process calculated fields for this definition?' +
+    '\n <br/>' +
+    'The definition cannot be modified until the processing is complete.',
+  Active_Checkbox_Warning:
+    'You may need to update any user-defined reporting templates which reference this definition.',
+  Definition_not_Save_Warning: 'Definition will be saved but will not be renamed.',
+  No_Save_Data: 'Any changes made to the data on this form were not saved.',
+  Activated: ' and activated.',
+  Deactivated: ' and deactivated.',
+  Renamed_From: 'The definition will be renamed from ',
+  To: ' to ',
+  UserField_UncheckDraft:
+    'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modification to data on the Fields tab.' +
+    '\n <br/>' +
+    'This definition cannot be returned to the draft mode.Click the Help button for additional information.' +
+    '\n <br/>' +
+    'Do you want to continue?',
+};

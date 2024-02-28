@@ -16,20 +16,20 @@ import { FocusRestrictionResponse } from '../focus-restriction-modal/focus-restr
 export class FormsTabComponent extends MidasTabPushComponent<number> implements OnInit, OnChanges, OnDestroy {
   @Input() PromptColumnWidth;
   @Input() AllowLoadFromLastEntry;
-  @Input() focusRestriction:FocusRestrictionResponse;
+  @Input() focusRestriction: FocusRestrictionResponse;
   @Input() formDesignerType;
   @Input() theForm: FormGroup;
   @Input() theModel;
   isFocusDefinition: boolean = false;
   isRDE: boolean = false;
   isIOSDevice = isIOSDevice;
-  selectedFocusRestirctionValue:string;
+  selectedFocusRestirctionValue: string;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     protected route: ActivatedRoute,
     private bsModalRef: BsModalRef,
-    private dictService:DictionaryService
+    private dictService: DictionaryService
   ) {
     super(modalService, cdRef);
   }
@@ -42,7 +42,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
         ? true
         : false;
-    this.dictService.getSelectedValue().subscribe(data => {
+    this.subSink.sink = this.dictService.getSelectedValue().subscribe((data) => {
       this.focusRestriction.Name = data?.DisplayValue;
       this.focusRestriction.Code = data?.Code;
       this.focusRestriction.OID = data?.OID;
@@ -70,5 +70,14 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
     );
     modalOptions.ignoreBackdropClick = false;
     this.modalService.show(FocusRestrictionModalComponent, modalOptions);
+  }
+
+  updateSelectedData(data) {
+    this.focusRestriction.Name = data?.DisplayValue;
+    this.focusRestriction.Code = data?.Code;
+    this.focusRestriction.OID = data?.OID;
+    this.theForm.get('FocusRestriction').setValue(this.focusRestriction);
+    this.selectedFocusRestirctionValue = data?.DisplayValue;
+    this.theForm.markAsDirty();
   }
 }
