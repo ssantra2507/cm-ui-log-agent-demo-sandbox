@@ -10,6 +10,7 @@
     "experimentalDecorators": true,
     "module": "esnext",
     "moduleResolution": "node",
+    "strict": false,
     "importHelpers": true,
     "target": "ES2022",
     "typeRoots": [
@@ -23,6 +24,8 @@
   },
   "angularCompilerOptions": {
     "fullTemplateTypeCheck": false,
-    "strictInjectionParameters": false
+    "strictInjectionParameters": false,
+    "strictTemplates": false,
+    "strictInputAccessModifiers": false
   }
 }
