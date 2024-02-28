@@ -312,6 +312,9 @@ export class FormDefinitionComponent
       if (this.isDuplicateName) {
         return;
       }
+      if (this.formDefinitionService?.enableEditInfo) {
+        this.applyChange();
+      }
       if (this.functionCode === MidasFunctions.ESD && this.theData?.Draft && !this.draft) {
         this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(validationMessage?.UserField_UncheckDraft, true)
@@ -414,10 +417,6 @@ export class FormDefinitionComponent
    */
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    this.theForm?.get('name')?.setValue(this.name);
-    this.theForm?.get('draft')?.setValue(this.draft);
-    this.theForm?.get('authentication')?.setValue(this.authentication);
-    this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
     this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
     this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
       (response: number) => {
@@ -612,7 +611,7 @@ export class FormDefinitionComponent
         OID: this.formOID,
         Name: this.theForm.value.name,
         Draft: this.draft,
-        LockID: 0,
+        LockID: -1,
         LockMessage: '',
       };
     }
