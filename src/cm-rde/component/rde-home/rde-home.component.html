@@ -73,8 +73,7 @@
                 (change)="resetForm()"
                 formControlName="formType"
               />
-              <div></div>
-              <span>Risk</span>
+              <span class="pl-2">Risk</span>
             </label>
 
             <label class="radiohidedefault" for="typePatRel">
@@ -87,8 +86,7 @@
                 (change)="resetForm()"
                 formControlName="formType"
               />
-              <div></div>
-              <span>Patient Relations</span>
+              <span class="pl-2">Patient Relations</span>
             </label>
           </div>
           <div class="col-md-1"></div>
@@ -216,7 +214,7 @@
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
                   <div class="col-md-12 ps-0">
-                    <label class="radiohidedefault patient-type-label lh-14-px" for="patientType">
+                    <label class="radiohidedefault lh-14-px" for="patientType">
                       <input
                         class="radio-input"
                         type="radio"
@@ -226,14 +224,13 @@
                         label="Patient"
                         formControlName="entryType"
                       />
-                      <div></div>
-                      <span class="radiobuttonlabel">Patient</span>
+                      <span class="pl-2">Patient</span>
                     </label>
                   </div>
                 </div>
                 <div class="row">
                   <div class="col-md-12 ps-0">
-                    <label class="radiohidedefault me-3 non-patient-type-label lh-14-px" for="nonpatientType">
+                    <label class="radiohidedefault me-3 lh-14-px" for="nonpatientType">
                       <input
                         class="radio-input"
                         type="radio"
@@ -243,8 +240,7 @@
                         label="Non-Patient"
                         formControlName="entryType"
                       />
-                      <div></div>
-                      <span class="radiobuttonlabel">Non-Patient</span>
+                      <span class="pl-2">Non-Patient</span>
                     </label>
                   </div>
                 </div>
@@ -317,8 +313,7 @@
                 formControlName="searchType"
                 [attr.disabled]="blockLookupByName ? '' : null"
               />
-              <div></div>
-              <span class="radiobuttonlabel search-label ipad-alignment">Name</span>
+              <span class="pl-2 search-label ipad-alignment">Name</span>
             </label>
             <label
               class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 lh-14-px"
@@ -335,8 +330,7 @@
                 formControlName="searchType"
                 [attr.disabled]="blockLookupByNumber ? '' : null"
               />
-              <div></div>
-              <span class="radiobuttonlabel search-label ipad-alignment">Number</span>
+              <span class="pl-2 search-label ipad-alignment">Number</span>
             </label>
           </div>
         </div>
