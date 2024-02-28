@@ -42,7 +42,7 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDP'
         ? true
         : false;
-    this.dictService.getSelectedValue().subscribe((data) => {
+    this.subSink.sink = this.dictService.getSelectedValue().subscribe((data) => {
       this.focusRestriction.Name = data?.DisplayValue;
       this.focusRestriction.Code = data?.Code;
       this.focusRestriction.OID = data?.OID;
