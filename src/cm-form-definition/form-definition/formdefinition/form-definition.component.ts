@@ -348,10 +348,7 @@ export class FormDefinitionComponent
    */
   private validateFormRename() {
     /**!this.isEditBInfo - Remove this condition if we are not checking user trying to save form while editing a name without apply */
-    if (
-      this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue()) &&
-      !this.formDefinitionService?.enableEditInfo
-    ) {
+    if (this.formDefinitionService?.validateFormRename(this.theForm?.getRawValue())) {
       this.subSink.sink = this.formDefinitionService
         ?.userResponseModal(this.formDefinitionService?.errorMessage, true)
         .pipe(
@@ -1081,6 +1078,13 @@ export class FormDefinitionComponent
   }
 
   public deleteForm() {
+    if (
+      this.theData?.StandardFileNumber === '' ||
+      this.theData?.StandardFileNumber === null ||
+      this.theData?.StandardFileNumber === 'NaN'
+    ) {
+      this.theData.StandardFileNumber = '0';
+    }
     this.subSink.sink = this.coreFS
       ?.getIndicatorMsg(this.formOID, parseInt(this.theData?.StandardFileNumber), this.functionCode)
       .pipe(
@@ -1117,10 +1121,6 @@ export class FormDefinitionComponent
   public handleCaseCount(caseCount: number): void {
     let message = '';
     let modalOptions = null;
-
-    if (this.theData?.StandardFileNumber === '' || this.theData?.StandardFileNumber === null) {
-      this.theData.StandardFileNumber = '0';
-    }
     if (caseCount === 1) {
       message =
         deleteFMsg?.caseStMsg + caseCount + ' case ' + deleteFMsg?.caseMidMsg + this.name + deleteFMsg?.caseEMsg;

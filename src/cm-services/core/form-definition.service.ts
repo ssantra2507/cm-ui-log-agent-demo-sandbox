@@ -561,6 +561,7 @@ export class FormDefinitionService {
       Type: formType,
       Origin: originType,
       SaveValidation: theData?.SaveValidation,
+      StandardFileNumber: theData?.StandardFileNumber,
       LockID: theData?.LockID,
       LockMessage: theData?.LockMessage,
       DisplayDeactivatedItems: theForm?.getRawValue()?.displayDeactivatedItems,
