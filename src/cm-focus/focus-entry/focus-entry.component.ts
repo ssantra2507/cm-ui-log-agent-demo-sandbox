@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DoCheck, OnInit } from '@angular/core';
@@ -47,7 +46,6 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { SubSink } from 'subsink';
 
 type navParams = {
   initParams: UserFormGetParams;
