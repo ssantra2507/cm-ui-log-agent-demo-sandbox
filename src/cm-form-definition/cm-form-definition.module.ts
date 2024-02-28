@@ -43,6 +43,7 @@ import { LabelTabComponent } from './form-definition/fields-tab/label-tab/label-
 import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdown-general/pdropdown-general.component';
 import { HtmlTabComponent } from './form-definition/fields-tab/html-tab/html-tab.component';
 import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-tab.component';
+import { NumericTabComponent } from './form-definition/fields-tab/numeric-tab/numeric-tab.component';
 
 @NgModule({
   declarations: [
@@ -73,6 +74,7 @@ import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-
     PdropdownGeneralComponent,
     HtmlTabComponent,
     ImageTabComponent,
+    NumericTabComponent,
   ],
   imports: [
     CommonModule,

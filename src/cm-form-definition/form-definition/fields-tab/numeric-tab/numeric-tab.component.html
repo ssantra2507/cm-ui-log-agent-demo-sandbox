@@ -1,0 +1,16 @@
+<form [formGroup]="definitionGridData">
+  <div class="row col-sm-12 col-lg-12 mt-3">
+    <div class="col-sm-6 col-lg-6">
+      <label class="mb-0">Dictionary:</label>
+      <cm-dictionary
+        dictionary="FocusEUFNumericValidation"
+        filter=""
+        name="localtions"
+        fieldLabelText="Dictionary: "
+        [detachFromBody]="true"
+        formControlName="FocusEUFNumericValidation"
+        [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+      ></cm-dictionary>
+    </div>
+  </div>
+</form>
