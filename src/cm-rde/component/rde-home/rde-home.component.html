@@ -112,12 +112,12 @@
             >
               <ng-template let-form pTemplate="item">
                 <ng-template #tooltip>
-                  <div [innerHtml]="formatInnerHTML(form.value.HelpText)"></div>
+                  <div [innerHtml]="formatInnerHTML(form.value?.HelpText)"></div>
                 </ng-template>
                 <div>
                   {{ form.label }}
                   <sympl-icon
-                    *ngIf="form.value.HelpText"
+                    *ngIf="form.value?.HelpText"
                     name="si-info-outline"
                     size="sm"
                     class="pl-1"

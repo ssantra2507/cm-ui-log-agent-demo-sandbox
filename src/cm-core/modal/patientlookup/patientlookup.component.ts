@@ -774,7 +774,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
           if (selEncounter) {
             for (let iEnc = 0; iEnc < this.selectedPatient?.Encounters.length; iEnc++) {
-              if (this.selectedPatient.Encounters[iEnc].OID === this.currentPatient.Info.EncounterOID) {
+              if (this.selectedPatient.Encounters[iEnc]?.OID === this.currentPatient.Info.EncounterOID) {
                 this.selectedEncounter = this.selectedPatient.Encounters[iEnc];
                 this.openEncounterOrFocus();
               }
@@ -1663,7 +1663,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
             .getEpisodes(
               this.cmFunction.FunctionCode,
               encounterOID,
-              this.selectedPatient.OID,
+              this.selectedPatient?.OID,
               userOID,
               focusDefnOID,
               false,
@@ -1707,7 +1707,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     100
                   );
                 } else {
-                  this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+                  this.openModuleForm(encounterOID, this.selectedPatient?.OID, 0, '');
                 }
                 if (closeRecents) {
                   this.closeRecents();
@@ -1781,7 +1781,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     this.opening = true;
     let patientOID = 0;
     if (!newPatient && this.selectedPatient?.OID) {
-      patientOID = this.selectedPatient.OID;
+      patientOID = this.selectedPatient?.OID;
     } else {
       this.navParams = { firstName: this.firstname, lastName: this.lastname };
     }

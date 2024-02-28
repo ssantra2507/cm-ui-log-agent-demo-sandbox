@@ -1486,13 +1486,13 @@ export class RulesService {
         let theField = this.getFormControl(fieldID, index);
         if (theField && !this.isGridLastEmptyRowField(fieldID, index)) {
           if (categVal) {
-            theField.setValue(categVal.Display);
+            theField?.setValue(categVal.Display);
             this.context.theModel.categoricalFields.set(fieldID, {
               label: categVal.Display,
               value: categVal.Coded,
             });
           } else {
-            theField.setValue('');
+            theField?.setValue('');
             this.context.theModel.categoricalFields.delete(fieldID);
             if (this.context.theModel.categoricalFields.get(fieldID)) {
               this.context.theModel.categoricalFields.set(fieldID, null);
@@ -1610,12 +1610,12 @@ export class RulesService {
             if (conditionMet) {
               if (rule.OnLoadBehavior === RuleOnLoadBehavior.GridRowBased && gridRows) {
                 if (canDelete) {
-                  gridRows[index]?.get(fieldId).setValue(null);
+                  gridRows[index]?.get(fieldId)?.setValue(null);
                 }
                 this.setGridFieldsState(gridId, index, fieldId, 'disabled', true);
               } else if (rule.OnLoadBehavior !== RuleOnLoadBehavior.GridRowBased) {
                 if (canDelete) {
-                  gridRows[_i]?.get(fieldId).setValue(null);
+                  gridRows[_i]?.get(fieldId)?.setValue(null);
                 }
                 this.setGridFieldsState(gridId, _i, fieldId, 'disabled', true);
               }
@@ -1641,18 +1641,18 @@ export class RulesService {
               if (conditionMet) {
                 if (rule.OnLoadBehavior === RuleOnLoadBehavior.GridRowBased && gridRows) {
                   if (canDelete) {
-                    gridRows[index]?.get(fieldId).setValue(null);
+                    gridRows[index]?.get(fieldId)?.setValue(null);
                   }
                 } else if (rule.OnLoadBehavior !== RuleOnLoadBehavior.GridRowBased && gridRows) {
                   if (canDelete) {
-                    gridRows[_i]?.get(fieldId).setValue(null);
+                    gridRows[_i]?.get(fieldId)?.setValue(null);
                   }
                 }
               }
             } else {
               this.context.theModel.isVisible.set(fieldId, !conditionMet);
               if (conditionMet && canDelete) {
-                gridRows[_i]?.get(fieldId).setValue(null);
+                gridRows[_i]?.get(fieldId)?.setValue(null);
               }
             }
             break;
@@ -1767,7 +1767,7 @@ export class RulesService {
    */
   actionInvisibleAndDelete(action: UserFormRuleAction, conditionMet: boolean, rule: UserFormRule, index: number) {
     if (action?.FieldIDs) {
-      action.FieldIDs.forEach((fieldID) => {
+      action?.FieldIDs.forEach((fieldID) => {
         this.context.theModel.isVisible.set(fieldID, !conditionMet);
         this.visibilityTabCheck(fieldID, !conditionMet);
         if (conditionMet && this.context.theForm.get(fieldID)) {

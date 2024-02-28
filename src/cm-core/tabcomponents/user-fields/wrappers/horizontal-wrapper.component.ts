@@ -15,8 +15,8 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
     <ng-template #labelTooltip>
       <div class="container" style="word-break: break-word">
         <div class="row" [innerHTML]="parseBrString(to.label | removeChars : ':')"></div>
-        <div class="row mt-2" *ngIf="to.helpText">
-          <i>{{ to.helpText }}</i>
+        <div class="row mt-2" *ngIf="to?.helpText">
+          <i>{{ to?.helpText }}</i>
         </div>
       </div>
     </ng-template>
@@ -43,7 +43,7 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
         </div>
         <div
           [class]="rulesService.getHelpTextClass(to)"
-          [tooltip]="to.helpText !== '' ? '' : labelTooltip"
+          [tooltip]="to?.helpText !== '' ? '' : labelTooltip"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
@@ -56,11 +56,11 @@ import { isIOSDevice, hasRealTimeValidation } from '../../../classes/utilities';
           [ngStyle]="{ 'max-width': fieldData.fieldType === 'CheckBox' ? 'fit-content' : '' }"
         ></div>
         <sympl-icon
-          *ngIf="to.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
+          *ngIf="to?.helpText !== '' && fieldData.fieldType !== 'CheckBox'"
           name="si-info-outline"
           size="sm"
           class="ml-2 mt-1"
-          [tooltip]="to.helpText !== '' ? labelTooltip : ''"
+          [tooltip]="to?.helpText !== '' ? labelTooltip : ''"
           [container]="getTooltipPlacement() === 'top' ? 'horizontal-wrapper' : 'bhorizontal-wrapper'"
           [placement]="getTooltipPlacement()"
           [triggers]="isIOSDevice() ? 'click' : 'hover'"
@@ -249,7 +249,7 @@ export class HorizontalWrapperComponent extends FieldWrapper implements OnInit {
   public getTooltipPlacement() {
     if (!this.tooltipPosition) {
       this.tooltipPosition = this.rulesService.getTooltipPlacement(this.field?.key as string);
-      if (this.to.helpText !== '') {
+      if (this.to?.helpText !== '') {
         return (this.tooltipPosition = 'right');
       }
     }
