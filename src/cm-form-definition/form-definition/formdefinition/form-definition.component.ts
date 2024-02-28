@@ -414,10 +414,10 @@ export class FormDefinitionComponent
    */
   public saveDefinition() {
     this.theForm.addControl('SaveValidation', new FormControl(this.theData?.SaveValidation || ''));
-    this.theForm.get('name').setValue(this.name);
-    this.theForm.get('draft').setValue(this.draft);
-    this.theForm.get('authentication').setValue(this.authentication);
-    this.theForm.get('displayDeactivatedItems').setValue(this.displayDeactivatedItems);
+    this.theForm?.get('name')?.setValue(this.name);
+    this.theForm?.get('draft')?.setValue(this.draft);
+    this.theForm?.get('authentication')?.setValue(this.authentication);
+    this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
     this.theData = this.formDefinitionService?.saveFocusDefinition(this.theData, this.theForm, this.rulesTabData);
     this.subSink.sink = this.formDefinitionService?.setRdeUserFormData(this.theData).subscribe(
       (response: number) => {
