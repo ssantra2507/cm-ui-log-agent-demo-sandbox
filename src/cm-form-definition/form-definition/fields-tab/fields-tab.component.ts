@@ -806,18 +806,19 @@ export class FieldsTabComponent
     if (fieldObj?.value?.Criteria !== '') {
       const matched =
         this.fieldsTab?.value?.length > 1
-          ? this.fieldsTab
-              ?.getRawValue()
-              ?.filter(
-                (rowData) =>
-                  rowData?.Criteria?.toLowerCase() === fieldObj?.value?.Criteria?.toLowerCase() ||
-                  rowData?.Criteria?.substring('deact - '.length).toLowerCase() ===
-                    fieldObj?.value?.Criteria?.toLowerCase() ||
-                  rowData?.Criteria?.toLowerCase() ===
-                    fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase() ||
-                  rowData?.Criteria?.substring('deact - '.length).toLowerCase() ===
-                    fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
-              )
+          ? this.fieldsTab?.getRawValue()?.filter((rowData) => {
+              let rowdataCriteria: string = rowData?.Criteria;
+              rowdataCriteria = rowdataCriteria?.startsWith('deact - ')
+                ? rowData?.Criteria?.substring('deact - '.length).toLowerCase()
+                : rowData?.Criteria.toLowerCase();
+
+              let selectedRowCriteria: string = fieldObj?.value?.Criteria;
+              selectedRowCriteria = selectedRowCriteria?.startsWith('deact - ')
+                ? fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
+                : fieldObj?.value?.Criteria?.toLowerCase();
+
+              return rowdataCriteria === selectedRowCriteria;
+            })
           : [];
 
       if (matched.length > 1) {
