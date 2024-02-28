@@ -45,6 +45,7 @@
         <cm-app-focus-restriction-field
           [focusRestrictionValue]="selectedFocusRestirctionValue"
           (ClickFocusRestrictionText)="onClickFocusRestriction()"
+          (SelectedData)="updateSelectedData($event)"
         ></cm-app-focus-restriction-field>
       </div>
     </div>

@@ -1148,7 +1148,9 @@ export class FormDefinitionComponent
   }
   ngOnDestroy(): void {
     this.openService.userSelectedValue = '';
-    this.saveDataToSessionStorage();
+    if (!this.pageCleanup) {
+      this.saveDataToSessionStorage();
+    }
     this.subSink.unsubscribe();
   }
 }

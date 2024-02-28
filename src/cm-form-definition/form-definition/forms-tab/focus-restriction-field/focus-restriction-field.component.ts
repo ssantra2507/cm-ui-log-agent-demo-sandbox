@@ -27,6 +27,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
   @Input() focusRestrictionValue: string = '';
   @ViewChild('Description') tooltip: TooltipDirective;
   @Output() ClickFocusRestrictionText = new EventEmitter<string>();
+  @Output() SelectedData = new EventEmitter<string>();
   protected focusModal: FormGroup;
   protected listDisable: boolean = false;
   protected closeIcon: boolean = false;
@@ -103,12 +104,13 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
         if (response?.Results?.Dict?.length > 0) {
           this.listDisable = true;
           this.tableData = response?.Results?.Dict;
-          this.tableData.forEach((each) => {
-            if (each) {
+          this.tableData.forEach((data) => {
+            if (data) {
               this.tableValues?.push({
-                DisplayValue: each?.DisplayValue,
-                OID: each?.OID,
-                isDisable: each?.DisplayValue.length <= 21 ? true : false,
+                DisplayValue: data?.DisplayValue,
+                OID: data?.OID,
+                isDisable: data?.DisplayValue.length <= 21 ? true : false,
+                Code: data?.Code,
               });
             }
           });
@@ -126,6 +128,7 @@ export class FocusRestrictionFieldComponent implements OnInit, OnChanges {
     this.focusModal.patchValue({
       focusRestricationField: row?.DisplayValue,
     });
+    this.SelectedData.emit(row);
   }
   public noRecordSelection() {
     this.focusRestrictionValue = '';
