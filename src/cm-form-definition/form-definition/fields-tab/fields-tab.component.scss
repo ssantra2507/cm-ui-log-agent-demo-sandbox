@@ -17,24 +17,29 @@
 }
 // Table tbody height gave for header should be fixed and tbody alone should scroll
 #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 26.8rem);
+  height: calc(100vh - 26.1rem);
 }
 .edit-info #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 32.6rem) !important;
+  height: calc(100vh - 31.7rem) !important;
 }
 .fieldstab-header-small #tblFieldsTab .p-datatable-table tbody {
-  height: calc(100vh - 28.8rem);
+  height: calc(100vh - 28.5rem);
 }
-
+.fieldstab-Esd-small #tblFieldsTab .p-datatable-table tbody {
+  height: calc(100vh - 27.9rem);
+}
 @media only screen and (max-device-width: 1024px) {
   #tblFieldsTab .p-datatable-table tbody {
-    height: calc(100vh - 28.9rem);
+    height: calc(100vh - 28rem);
   }
   .edit-info #tblFieldsTab .p-datatable-table tbody {
-    height: calc(100vh - 34.7rem) !important;
+    height: calc(100vh - 33.6rem) !important;
   }
   .fieldstab-header-small #tblFieldsTab .p-datatable-table tbody {
-    height: calc(100vh - 31.9rem);
+    height: calc(100vh - 30.5rem);
+  }
+  .fieldstab-Esd-small #tblFieldsTab .p-datatable-table tbody {
+    height: calc(100vh - 29.7rem);
   }
 }
 

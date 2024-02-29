@@ -404,9 +404,14 @@
                         [screenModeValue]="screenMode"
                         [ngClass]="{
                           'edit-info': formDefinitionService?.enableEditInfo,
+                          'fieldstab-Esd-small':
+                            (draft || displayDeactivatedItems || preview) &&
+                            !formDefinitionService?.enableEditInfo &&
+                            isEsd,
                           'fieldstab-header-small':
                             (draft || authentication || displayDeactivatedItems || preview) &&
-                            !formDefinitionService?.enableEditInfo
+                            !formDefinitionService?.enableEditInfo &&
+                            !isEsd
                         }"
                       ></cm-app-fields-tab>
                     </sympl-tab>
