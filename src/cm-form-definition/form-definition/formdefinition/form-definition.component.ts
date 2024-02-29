@@ -383,19 +383,19 @@ export class FormDefinitionComponent
         .pipe(
           switchMap((response) => {
             if (!response) {
-              let deactivated =
-                this.formDefinitionService.formNameRef?.includes('@') &&
+              let ResponseWarning =
+                this.formDefinitionService?.formNameRef?.includes('@') &&
                 !this.theForm?.getRawValue()?.name?.includes('@')
-                  ? validationMessage.Or_Activated
-                  : !this.formDefinitionService.formNameRef?.includes('@') &&
+                  ? validationMessage?.Or_Activated
+                  : !this.formDefinitionService?.formNameRef?.includes('@') &&
                     this.theForm?.getRawValue()?.name?.includes('@')
-                  ? validationMessage.Or_Deactivated
+                  ? validationMessage?.Or_Deactivated
                   : '.';
 
               this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
               this.name = this.formDefinitionService?.formNameRef;
               return this.formDefinitionService?.userResponseModal(
-                validationMessage?.Definition_not_Save_Warning + deactivated,
+                validationMessage?.Definition_not_Save_Warning + ResponseWarning,
                 false
               );
             } else {
