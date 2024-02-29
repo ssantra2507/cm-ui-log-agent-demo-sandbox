@@ -874,8 +874,8 @@ export class FieldsTabComponent
    * @param selectedRowData Selected row data
    */
   responseTypeChange(selectedRowData, rowIndex) {
-    this.fieldTabService.CriteriaInvalid.next(false);
-    this.fieldTabService.tabvalid.next(false);
+    this.fieldTabService?.CriteriaInvalid?.next(false);
+    this.fieldTabService?.tabvalid?.next(false);
     let excludeFromNew = false;
     const searchValue = selectedRowData.get('ResponseValidation')?.get('Name')?.value; // Value to search for
 
