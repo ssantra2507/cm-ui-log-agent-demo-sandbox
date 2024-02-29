@@ -19,29 +19,30 @@
   <p-megaMenu *ngIf="this.authenticationService.isAppModeCM()" [model]="megaMenuSMItems"></p-megaMenu>
 
   <!-- Menu Bar Items (Right) -->
-  <div class="right-container">
+  <div class="right-container" *ngIf="this.authenticationService.isAppModeCM()">
     <p-menubar
       [model]="menuItemsRight"
       [ngClass]="authenticationService.getSideBarState() ? 'sub-item-menu side-bar-star-green' : 'sub-item-menu'"
       [styleClass]="subRightAlignCss"
     >
-      <span
-        *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async"
-        class="nav-item float-start"
-        [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
-      >
-        <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
-        <span class="pr-2" *ngIf="this.authenticationService.isGuestUser()">
-          <sympl-primary-button
-            size="sm"
-            type="button"
-            text="Exit"
-            icon="si-log-out"
-            (click)="this.authenticationService.logout()"
-          ></sympl-primary-button>
-        </span>
-      </span>
     </p-menubar>
+  </div>
+  <div class="right-container" *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async">
+    <span
+      class="nav-item float-start"
+      [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
+    >
+      <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
+      <span class="pr-2" *ngIf="this.authenticationService.isGuestUser()">
+        <sympl-primary-button
+          size="sm"
+          type="button"
+          text="Exit"
+          icon="si-log-out"
+          (click)="this.authenticationService.logout()"
+        ></sympl-primary-button>
+      </span>
+    </span>
   </div>
 </nav>
 <div *ngIf="authenticationService.getSideBarState()" class="overlay" (click)="this.outSideClick()"></div>
