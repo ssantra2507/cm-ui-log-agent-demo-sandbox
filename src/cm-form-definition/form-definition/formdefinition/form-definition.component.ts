@@ -329,7 +329,7 @@ export class FormDefinitionComponent
         this.validateAnyActiveStatusChange();
       }
     } else {
-      if (this.theForm.get('name').invalid) {
+      if (this.theForm?.get('name')?.invalid) {
         const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
         if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
       } else {
