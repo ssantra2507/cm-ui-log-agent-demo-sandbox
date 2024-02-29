@@ -25,7 +25,6 @@ import {
   ResponseTypeObject,
   ConditionalMemberOfTypes,
   CriteriaDefn,
-  FormDefinitionStorageEntity,
 } from 'src/cm-model/form-definition';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import { ISymplContextualMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplContextualMenuItem.model';
@@ -41,6 +40,8 @@ import { Dropdown } from 'primeng/dropdown';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { IndexDbService } from '../formdefinition/service/index-db.service';
 
 @Component({
   selector: 'cm-app-fields-tab',
@@ -119,18 +120,17 @@ export class FieldsTabComponent
     public elementRef: ElementRef,
     protected sessionStorage: SessionStorageService = new SessionStorageService(),
     protected openitemsService: OpenitemsService,
-    private commonProperties: CommonPropertiesService
+    private commonProperties: CommonPropertiesService,
+    private dataBaseService: IndexDbService,
+    protected spinner: NgxSpinnerService
   ) {
     super(modalService, cdRef);
     this.isTabDevice = isIOSDevice();
   }
 
   ngOnInit(): void {
+    this.spinner.show();
     this.getFieldsData();
-    if (parseInt(this.route.snapshot.paramMap.get('FormOID')) === 0 && !this.fieldsData?.size) {
-      this.addNewRow(0, true);
-    }
-    this.FunctionCode = this.route.snapshot.paramMap.get('FunctionCode');
     this.SetResponseType();
     this.isRDE = this.isRDEForm();
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
@@ -198,22 +198,27 @@ export class FieldsTabComponent
   }
 
   getFieldsData() {
-    const openItems = this.openitemsService?.getItemList()?.filter((item) => item.selected === true);
-    const storedData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + openItems[0].id);
-    this.fieldsData = new Set(storedData?.fieldDataTable.length ? storedData.fieldDataTable : storedData?.Criteria);
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
-
-    this.isRDE = this.isRDEForm();
-    if (this.isRDE) {
-      this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
-    }
-    this.populateData();
-    this.updateFieldMemberOfListData();
-    this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
-      .pipe(delay(10))
-      .subscribe(() => {
-        this.fieldTabStateChage();
-      });
+    this.subSink.sink = this.dataBaseService.getAllItemsFromStore(this.FunctionCode).subscribe((result) => {
+      const storedData = result as CriteriaDefn[];
+      this.fieldsData = new Set(storedData);
+      if (this.fieldsData.size) {
+        this.isRDE = this.isRDEForm();
+        if (this.isRDE) {
+          this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+        }
+        this.populateData();
+        this.updateFieldMemberOfListData();
+        this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
+          .pipe(delay(10))
+          .subscribe(() => {
+            this.fieldTabStateChage();
+          });
+      } else {
+        this.addNewRow(0, true);
+      }
+      this.spinner.hide();
+    });
   }
 
   resetCustomize() {
@@ -1154,6 +1159,7 @@ export class FieldsTabComponent
         this.updateFromControl(index, 'Name', false);
       }
     });
+    this.cdRef.markForCheck();
   }
 
   private updateFromControl(index, controlName, isDisable) {

@@ -44,6 +44,7 @@ import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdow
 import { HtmlTabComponent } from './form-definition/fields-tab/html-tab/html-tab.component';
 import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-tab.component';
 import { NumericTabComponent } from './form-definition/fields-tab/numeric-tab/numeric-tab.component';
+import { IndexDbService } from './form-definition/formdefinition/service/index-db.service';
 
 @NgModule({
   declarations: [
@@ -96,6 +97,7 @@ import { NumericTabComponent } from './form-definition/fields-tab/numeric-tab/nu
     ContextMenuModule,
     DragDropModule,
   ],
+  providers: [IndexDbService],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class cmFormDefinitionModule {}
