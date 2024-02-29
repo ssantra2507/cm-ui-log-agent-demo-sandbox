@@ -521,4 +521,7 @@ export const validationMessage = {
     'This definition cannot be returned to the draft mode.Click the Help button for additional information.' +
     '\n <br/>' +
     'Do you want to continue?',
+
+  RDE_Mandatory_Missing:
+    ' field[s] are missing. Click the Database Fields button to add all required fields to the form before saving the definition.',
 };

@@ -323,12 +323,34 @@ export class FormDefinitionComponent
               this.validateAnyActiveStatusChange();
             }
           });
+      } else if (this.isRDE) {
+        this.validateMandatoryFields();
       } else {
         this.validateAnyActiveStatusChange();
       }
     } else {
       this.processInvalidSave(this.setFormDefinitionForm());
       this.formDefinitionService?.triggercustomization();
+    }
+  }
+
+  /**
+   * This method will validate if all mandatory fields are added in RDE related form
+   */
+  private validateMandatoryFields() {
+    if (this.isRDE) {
+      const mandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
+      const getMissingMandatoryList = this.formDefinitionService?.isMandatoryFieldsMissing(
+        this.theForm?.getRawValue().fieldsTab,
+        mandatoryFields
+      );
+      if (getMissingMandatoryList.length) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(getMissingMandatoryList.join(', ') + validationMessage?.RDE_Mandatory_Missing, false)
+          .subscribe(() => {});
+      } else {
+        this.validateAnyActiveStatusChange();
+      }
     }
   }
 
