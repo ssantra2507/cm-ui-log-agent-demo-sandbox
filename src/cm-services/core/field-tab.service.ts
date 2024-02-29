@@ -405,9 +405,7 @@ export class FieldTabService {
     if (status && !comment && checkform.status === 'INVALID') {
       this.tabvalid.next(true);
     } else if (comment) {
-      if (data && checkform.status === 'INVALID') {
-        this.tabvalid.next(true);
-      } else if (!data && checkform.status === 'INVALID') {
+      if (checkform.status === 'INVALID') {
         this.tabvalid.next(true);
       } else if (data && checkform.status === 'VALID') {
         this.tabvalid.next(true);

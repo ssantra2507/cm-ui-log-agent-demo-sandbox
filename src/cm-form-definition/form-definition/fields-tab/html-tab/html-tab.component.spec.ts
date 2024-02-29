@@ -25,7 +25,7 @@ describe('HtmlTabComponent', () => {
     public mockNow: Date;
 
     last(value?: Date): Date {
-      if (value !== void 0) {
+      if (value !== null) {
         this.lastDate = value;
       }
 
