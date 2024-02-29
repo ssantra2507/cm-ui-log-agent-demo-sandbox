@@ -71,24 +71,18 @@ export class IndexDbService {
     });
   }
 
-  public removeItemFromStore() {}
-
-  public isStoreExist(storeName): Observable<Boolean> {
-    return new Observable((observer: Observer<Boolean>) => {
-      this._dataBase.databases().then((db) => {
-        if (db.length) {
-          observer.next(db.filter((item) => item.name === storeName)?.length);
-        } else {
-          observer.next(false);
-        }
-      });
-    });
+  public isStoreExist(storeName): Boolean {
+    return this._dataBase.databases().then((db) => {
+      const isExist = db.length ? db.filter((item) => item.name === storeName)?.length : false;
+      return isExist as Boolean;
+    }) as Boolean;
   }
 
-  public async deleteAllDataBase() {
-    const dbs = await window.indexedDB.databases();
-    dbs.forEach((db) => {
-      window.indexedDB.deleteDatabase(db.name);
+  public deleteAllDataBase() {
+    window.indexedDB.databases().then((dbs) => {
+      dbs.forEach((db) => {
+        window.indexedDB.deleteDatabase(db.name);
+      });
     });
   }
 }

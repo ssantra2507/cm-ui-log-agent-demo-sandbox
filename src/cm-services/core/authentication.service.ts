@@ -25,6 +25,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CareManagementFunctions, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser } from 'src/cm-model/public-api';
+import { IndexDbService } from 'src/cm-form-definition/form-definition/formdefinition/service/index-db.service';
 import { OpenitemsService } from '../app/openitems.service';
 import { CoreService } from '../core/core.service';
 import { CommonPropertiesService } from './common-properties.service';
@@ -113,7 +114,8 @@ export class AuthenticationService {
     private sessionStorage: SessionStorageService,
     private commonProperties: CommonPropertiesService,
     private localStorage: LocalStorageService,
-    private titleService: Title
+    private titleService: Title,
+    private indexDBService: IndexDbService
   ) {
     // Populate the cmFunctions property with the Care Management function list
     this.cmFunctions = new CareManagementFunctions();
@@ -550,6 +552,7 @@ export class AuthenticationService {
     this.openItemsService.clearItemList();
     const midasUser = this.commonProperties.getMidasUser();
     this.sessionStorage.clear();
+    this.indexDBService.deleteAllDataBase();
     if (!logout) {
       this.commonProperties.setMidasUser(midasUser);
     }

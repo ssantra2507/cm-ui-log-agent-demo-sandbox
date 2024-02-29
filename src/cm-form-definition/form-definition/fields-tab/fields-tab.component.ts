@@ -209,11 +209,7 @@ export class FieldsTabComponent
         }
         this.populateData();
         this.updateFieldMemberOfListData();
-        this.subSink.sink = of({}) //Added another delay so that scrolling in the previous delay can be completed
-          .pipe(delay(10))
-          .subscribe(() => {
-            this.fieldTabStateChage();
-          });
+        this.fieldTabStateChage();
       } else {
         this.addNewRow(0, true);
       }
