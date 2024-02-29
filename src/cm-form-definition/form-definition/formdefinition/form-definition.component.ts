@@ -329,8 +329,13 @@ export class FormDefinitionComponent
         this.validateAnyActiveStatusChange();
       }
     } else {
-      this.processInvalidSave(this.setFormDefinitionForm());
-      this.formDefinitionService?.triggercustomization();
+      if (this.theForm.get('name').invalid) {
+        const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+        if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+      } else {
+        this.processInvalidSave(this.setFormDefinitionForm());
+        this.formDefinitionService?.triggercustomization();
+      }
     }
   }
 
@@ -340,10 +345,9 @@ export class FormDefinitionComponent
   private validateMandatoryFields() {
     if (this.isRDE) {
       const mandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
-      const getMissingMandatoryList = this.formDefinitionService?.isMandatoryFieldsMissing(
-        this.theForm?.getRawValue().fieldsTab,
-        mandatoryFields
-      );
+      const getMissingMandatoryList = mandatoryFields?.length
+        ? this.formDefinitionService?.isMandatoryFieldsMissing(this.theForm?.getRawValue().fieldsTab, mandatoryFields)
+        : [];
       if (getMissingMandatoryList.length) {
         this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(getMissingMandatoryList.join(', ') + validationMessage?.RDE_Mandatory_Missing, false)
