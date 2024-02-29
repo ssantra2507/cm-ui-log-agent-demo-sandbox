@@ -117,12 +117,14 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdRef.detectChanges();
   }
   public onChange(status, comment: boolean = false) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('DataEntryPrompt');
-    if (status && !comment && checkform.status === 'INVALID') {
-      this.fieldTabService?.tabvalid.next(true);
-    } else if (comment) {
-      this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      if (status && !comment && checkform.status === 'INVALID') {
+        this.fieldTabService?.tabvalid.next(true);
+      } else if (comment) {
         if (data && checkform.status === 'INVALID') {
           this.fieldTabService?.tabvalid.next(true);
         } else if (!data && checkform.status === 'INVALID') {
@@ -132,12 +134,12 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
         } else {
           this.fieldTabService?.tabvalid.next(false);
         }
-      });
-    } else if (!status && !comment && checkform.status === 'INVALID') {
-      this.fieldTabService?.tabvalid.next(true);
-    } else {
-      this.fieldTabService?.tabvalid.next(false);
-    }
+      } else if (!status && !comment && checkform.status === 'VALID' && data) {
+        this.fieldTabService?.tabvalid.next(true);
+      } else {
+        this.fieldTabService?.tabvalid.next(false);
+      }
+    });
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
