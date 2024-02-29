@@ -93,7 +93,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
       const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
-      if (checkform.status === 'INVALID') {
+      if (checkform?.status === 'INVALID') {
         this.fieldTabService?.tabvalid.next(true);
       } else {
         this.fieldTabService?.tabvalid.next(false);
