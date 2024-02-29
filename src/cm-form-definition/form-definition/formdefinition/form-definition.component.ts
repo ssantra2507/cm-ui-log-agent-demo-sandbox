@@ -345,19 +345,22 @@ export class FormDefinitionComponent
   private validateMandatoryFields() {
     if (this.isRDE) {
       const mandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
-      const getMissingMandatoryList = mandatoryFields?.length
-        ? this.formDefinitionService?.isMandatoryFieldsMissing(this.theForm?.getRawValue().fieldsTab, mandatoryFields)
-        : [];
+      const getMissingMandatoryList = this.formDefinitionService?.isMandatoryFieldsMissing(
+        this.theForm?.getRawValue().fieldsTab,
+        mandatoryFields
+      );
       if (getMissingMandatoryList.length) {
         this.subSink.sink = this.formDefinitionService
-          ?.userResponseModal(getMissingMandatoryList.join(', ') + validationMessage?.RDE_Mandatory_Missing, false)
+          ?.userResponseModal(
+            this.formDefinitionService?.setValidationMessage(getMissingMandatoryList, mandatoryFields),
+            false
+          )
           .subscribe(() => {});
       } else {
         this.validateAnyActiveStatusChange();
       }
     }
   }
-
   /**
    * If user check or unchecked any active checkbox
    */

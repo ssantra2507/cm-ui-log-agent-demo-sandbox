@@ -601,4 +601,15 @@ export class FormDefinitionService {
     }
     return missingMandatoryList;
   }
+
+  public setValidationMessage(missingMandatoryList, mandatoryFields) {
+    let message = validationMessage?.RDE_All_Mandatory_Missing;
+    if (
+      missingMandatoryList.length !==
+      mandatoryFields.Fields.filter((data) => data.LocatationToStore !== '36.037||3').length
+    ) {
+      message = missingMandatoryList.join(', ') + validationMessage?.RDE_Mandatory_Missing;
+    }
+    return message + '<br> ' + validationMessage?.No_Save_Data;
+  }
 }
