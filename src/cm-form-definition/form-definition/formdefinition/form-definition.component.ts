@@ -326,15 +326,44 @@ export class FormDefinitionComponent
               this.validateAnyActiveStatusChange();
             }
           });
+      } else if (this.isRDE) {
+        this.validateMandatoryFields();
       } else {
         this.validateAnyActiveStatusChange();
       }
     } else {
-      this.processInvalidSave(this.setFormDefinitionForm());
-      this.formDefinitionService?.triggercustomization();
+      if (this.theForm?.get('name')?.invalid) {
+        const InputField = this.elementRef?.nativeElement?.querySelector(`#formname input`);
+        if (InputField !== null) this.renderer?.selectRootElement(InputField)?.focus();
+      } else {
+        this.processInvalidSave(this.setFormDefinitionForm());
+        this.formDefinitionService?.triggercustomization();
+      }
     }
   }
 
+  /**
+   * This method will validate if all mandatory fields are added in RDE related form
+   */
+  private validateMandatoryFields() {
+    if (this.isRDE) {
+      const mandatoryFields = this.rdeService.getRDEFormTypeMandatoryFields(this.functionCode);
+      const getMissingMandatoryList = this.formDefinitionService?.isMandatoryFieldsMissing(
+        this.theForm?.getRawValue().fieldsTab,
+        mandatoryFields
+      );
+      if (getMissingMandatoryList.length) {
+        this.subSink.sink = this.formDefinitionService
+          ?.userResponseModal(
+            this.formDefinitionService?.setValidationMessage(getMissingMandatoryList, mandatoryFields),
+            false
+          )
+          .subscribe(() => {});
+      } else {
+        this.validateAnyActiveStatusChange();
+      }
+    }
+  }
   /**
    * If user check or unchecked any active checkbox
    */
@@ -360,10 +389,19 @@ export class FormDefinitionComponent
         .pipe(
           switchMap((response) => {
             if (!response) {
+              let ResponseWarning =
+                this.formDefinitionService?.formNameRef?.includes('@') &&
+                !this.theForm?.getRawValue()?.name?.includes('@')
+                  ? validationMessage?.Or_Activated
+                  : !this.formDefinitionService?.formNameRef?.includes('@') &&
+                    this.theForm?.getRawValue()?.name?.includes('@')
+                  ? validationMessage?.Or_Deactivated
+                  : '.';
+
               this.theForm?.get('name').setValue(this.formDefinitionService?.formNameRef);
               this.name = this.formDefinitionService?.formNameRef;
               return this.formDefinitionService?.userResponseModal(
-                validationMessage?.Definition_not_Save_Warning,
+                validationMessage?.Definition_not_Save_Warning + ResponseWarning,
                 false
               );
             } else {

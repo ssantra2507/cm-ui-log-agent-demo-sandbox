@@ -579,4 +579,37 @@ export class FormDefinitionService {
     };
     return SaveObject;
   }
+
+  public isMandatoryFieldsMissing(fieldTableData, mandatoryList) {
+    let missingMandatoryList: string[] = [];
+
+    if (mandatoryList?.Fields?.length) {
+      for (const data of mandatoryList.Fields) {
+        if (data.LocatationToStore !== '36.037||3') {
+          let isExist = false;
+          for (const fieldData of fieldTableData) {
+            if (fieldData.LocationToStore === data.LocatationToStore) {
+              isExist = true;
+              break;
+            }
+          }
+          if (!isExist) {
+            missingMandatoryList.push(data.FieldName);
+          }
+        }
+      }
+    }
+    return missingMandatoryList;
+  }
+
+  public setValidationMessage(missingMandatoryList, mandatoryFields) {
+    let message = validationMessage?.RDE_All_Mandatory_Missing;
+    if (
+      missingMandatoryList.length !==
+      mandatoryFields.Fields.filter((data) => data.LocatationToStore !== '36.037||3').length
+    ) {
+      message = missingMandatoryList.join(', ') + validationMessage?.RDE_Mandatory_Missing;
+    }
+    return message + '<br> ' + validationMessage?.No_Save_Data;
+  }
 }
