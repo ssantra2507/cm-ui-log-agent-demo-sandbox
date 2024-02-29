@@ -418,6 +418,8 @@ export class FieldsTabComponent
           this.selectedField = [];
 
           this.cdRef?.detectChanges();
+          this.theForm.markAsTouched();
+          this.theForm.markAsDirty();
         }
       });
     } else {
