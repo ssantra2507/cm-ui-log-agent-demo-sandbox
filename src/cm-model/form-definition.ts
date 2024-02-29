@@ -509,10 +509,12 @@ export const validationMessage = {
     'The definition cannot be modified until the processing is complete.',
   Active_Checkbox_Warning:
     'You may need to update any user-defined reporting templates which reference this definition.',
-  Definition_not_Save_Warning: 'Definition will be saved but will not be renamed.',
+  Definition_not_Save_Warning: 'Definition will be saved but will not be renamed',
   No_Save_Data: 'Any changes made to the data on this form were not saved.',
   Activated: ' and activated.',
   Deactivated: ' and deactivated.',
+  Or_Activated: ' or activated.',
+  Or_Deactivated: ' or deactivated.',
   Renamed_From: 'The definition will be renamed from ',
   To: ' to ',
   UserField_UncheckDraft:
@@ -521,4 +523,7 @@ export const validationMessage = {
     'This definition cannot be returned to the draft mode.Click the Help button for additional information.' +
     '\n <br/>' +
     'Do you want to continue?',
+
+  RDE_Mandatory_Missing:
+    ' field[s] are missing. Click the Database Fields button to add all required fields to the form before saving the definition.',
 };

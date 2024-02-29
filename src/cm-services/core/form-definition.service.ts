@@ -579,4 +579,26 @@ export class FormDefinitionService {
     };
     return SaveObject;
   }
+
+  public isMandatoryFieldsMissing(fieldTableData, mandatoryList) {
+    let missingMandatoryList: string[] = [];
+
+    if (mandatoryList?.Fields?.length) {
+      for (const data of mandatoryList.Fields) {
+        if (data.LocatationToStore !== '36.037||3') {
+          let isExist = false;
+          for (const fieldData of fieldTableData) {
+            if (fieldData.LocationToStore === data.LocatationToStore) {
+              isExist = true;
+              break;
+            }
+          }
+          if (!isExist) {
+            missingMandatoryList.push(data.FieldName);
+          }
+        }
+      }
+    }
+    return missingMandatoryList;
+  }
 }
