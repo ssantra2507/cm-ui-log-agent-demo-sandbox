@@ -133,6 +133,8 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
           this.fieldTabService?.tabvalid.next(false);
         }
       });
+    } else if (!status && !comment && checkform.status === 'INVALID') {
+      this.fieldTabService?.tabvalid.next(true);
     } else {
       this.fieldTabService?.tabvalid.next(false);
     }
