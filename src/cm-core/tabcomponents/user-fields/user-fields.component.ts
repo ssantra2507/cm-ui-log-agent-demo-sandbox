@@ -939,7 +939,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
           break;
 
         default: {
-          radioBtns = field.Fields.map((item) => {
+          radioBtns = field?.Fields?.map((item) => {
             if (item.IsDefaultRadioButton) {
               selectedValue = item?.RadioButtonValue;
             }
@@ -955,7 +955,7 @@ export class UserFieldsComponent implements OnInit, ContextInterface, OnChanges,
         }
       }
 
-      radioBtns.forEach((each) => {
+      radioBtns?.forEach((each) => {
         if (each.label === this.getData(field)) {
           this.theModel[field.FieldID] = selectedValue;
           selectedValue = each.value;
