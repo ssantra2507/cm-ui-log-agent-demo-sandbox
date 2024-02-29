@@ -4,16 +4,54 @@ import { ChangeDetectorRef } from '@angular/core';
 
 import { InstructionsTabComponent } from './instructions-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { RouterTestingModule } from '@angular/router/testing';
+import { ToastrModule } from 'ngx-toastr';
 describe('InstructionsTabComponent', () => {
   let component: InstructionsTabComponent;
   let fixture: ComponentFixture<InstructionsTabComponent>;
   let modalService: BsModalService;
+  let customValidators: CMValidators;
+  let RdeService: RDEService;
+  let fieldTabService: FieldTabService;
+  class MockExpiry extends IdleExpiry {
+    public lastDate: Date;
+    public mockNow: Date;
 
+    last(value?: Date): Date {
+      if (value !== void 0) {
+        this.lastDate = value;
+      }
+
+      return this.lastDate;
+    }
+
+    now(): Date {
+      return this.mockNow || new Date();
+    }
+  }
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [InstructionsTabComponent],
-      providers: [BsModalService, ChangeDetectorRef],
+      imports: [HttpClientTestingModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot(), RouterTestingModule],
+      providers: [
+        BsModalService,
+        ChangeDetectorRef,
+        CMValidators,
+        Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
+        FieldTabService,
+        RDEService,
+
+        CoreService,
+        FocusService,
+        AuthService,
+      ],
     }).compileComponents();
   });
 

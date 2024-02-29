@@ -4,20 +4,63 @@ import { ChangeDetectorRef } from '@angular/core';
 import { HtmlTabComponent } from './html-tab.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { AuthService, CoreService, FocusService, RDEService } from 'projects/cm-midas-api';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+
+import { Idle, IdleExpiry } from '@ng-idle/core';
+import { RouterTestingModule } from '@angular/router/testing';
+import { ToastrModule } from 'ngx-toastr';
 describe('HtmlTabComponent', () => {
   let component: HtmlTabComponent;
   let fixture: ComponentFixture<HtmlTabComponent>;
   let modalService: BsModalService;
+  let customValidators: CMValidators;
+  let RdeService: RDEService;
+  let fieldTabService: FieldTabService;
+  class MockExpiry extends IdleExpiry {
+    public lastDate: Date;
+    public mockNow: Date;
 
+    last(value?: Date): Date {
+      if (value !== void 0) {
+        this.lastDate = value;
+      }
+
+      return this.lastDate;
+    }
+
+    now(): Date {
+      return this.mockNow || new Date();
+    }
+  }
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [HtmlTabComponent],
-      providers: [BsModalService, ChangeDetectorRef],
+      imports: [HttpClientTestingModule, NgIdleKeepaliveModule.forRoot(), ToastrModule.forRoot(), RouterTestingModule],
+      providers: [
+        BsModalService,
+        ChangeDetectorRef,
+        CMValidators,
+        Idle,
+        { provide: IdleExpiry, useClass: MockExpiry },
+        FieldTabService,
+        RDEService,
+
+        CoreService,
+        FocusService,
+        AuthService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(HtmlTabComponent);
     component = fixture.componentInstance;
     modalService = TestBed.inject(BsModalService);
+    customValidators = TestBed.inject(CMValidators);
+
+    fieldTabService = TestBed.inject(FieldTabService);
     fixture.detectChanges();
   });
 
