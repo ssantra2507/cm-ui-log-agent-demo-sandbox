@@ -1150,6 +1150,7 @@ export class FormDefinitionComponent
     if (!this.pageCleanup) {
       this.saveDataToSessionStorage();
     }
+    this.formDefinitionService.formNameRef = '';
     this.subSink.unsubscribe();
   }
 }
