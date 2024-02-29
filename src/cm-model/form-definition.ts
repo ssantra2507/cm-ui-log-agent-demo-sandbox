@@ -10,7 +10,6 @@ export interface FormDefinitionStorageEntity extends PillEntity {
   formName: string;
   encounterOID: number;
   fieldDataTable: [{}];
-  Criteria: Array<{}>;
   rdeSaveOptions: {};
   qualifyingCriteria?: string;
   forms: {};

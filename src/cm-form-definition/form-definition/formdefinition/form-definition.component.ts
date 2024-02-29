@@ -851,6 +851,8 @@ export class FormDefinitionComponent
       Criteria: this.theForm?.getRawValue()?.fieldsTab,
     };
     this.indexDbService.updateStore(this.functionCode, updateObj);
+    this.formDefinitionService.formNameRef = '';
+    this.openService.userSelectedValue = '';
   }
 
   protected getDataToStore(): FormDefinitionStorageEntity {
@@ -865,7 +867,6 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
-      Criteria: this.fieldsTabData,
       fieldDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
