@@ -127,11 +127,7 @@ export class FieldTabService {
         OID: new FormControl(''),
         Code: new FormControl(''),
       }),
-      Numeric: new FormGroup({
-        Name: new FormControl(''),
-        OID: new FormControl(''),
-        Code: new FormControl(''),
-      }),
+      NumericValidation: new FormControl({}),
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
       ),
