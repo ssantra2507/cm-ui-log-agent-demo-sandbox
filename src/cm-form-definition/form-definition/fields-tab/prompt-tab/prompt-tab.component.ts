@@ -92,7 +92,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
-      const checkform = this.fieldTabService.customizeFormValidate(this.definitionGridData);
+      const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
       if (checkform.status === 'INVALID') {
         this.fieldTabService?.tabvalid.next(true);
       } else {
@@ -117,7 +117,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdRef.detectChanges();
   }
   public onChange(status, comment: boolean = false) {
-    const checkform = this.fieldTabService.customizeFormValidate(this.definitionGridData);
+    const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('DataEntryPrompt');
     if (status && !comment && checkform.status === 'INVALID') {
       this.fieldTabService?.tabvalid.next(true);

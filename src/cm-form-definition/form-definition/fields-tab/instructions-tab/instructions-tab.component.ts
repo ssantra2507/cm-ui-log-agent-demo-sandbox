@@ -33,10 +33,10 @@ export class InstructionsTabComponent implements OnInit, OnDestroy {
     this.charCounter = $event;
   }
   public onChange(status, comment: boolean = false) {
-    const checkform = this.fieldTabService.customizeFormValidate(this.definitionGridData);
+    const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('CriteriaInstructions');
     if (comment) {
-      this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+      this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
         if (data && checkform.status === 'INVALID') {
           this.fieldTabService?.tabvalid.next(true);
         } else if (!data && checkform.status === 'INVALID') {
