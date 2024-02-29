@@ -37,15 +37,7 @@ export class InstructionsTabComponent implements OnInit, OnDestroy {
     checkform.removeControl('CriteriaInstructions');
     if (comment) {
       this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
-        if (data && checkform.status === 'INVALID') {
-          this.fieldTabService?.tabvalid.next(true);
-        } else if (!data && checkform.status === 'INVALID') {
-          this.fieldTabService?.tabvalid.next(true);
-        } else if (data && checkform.status === 'VALID') {
-          this.fieldTabService?.tabvalid.next(true);
-        } else {
-          this.fieldTabService?.tabvalid.next(false);
-        }
+        this.fieldTabService?.validateAddrow(status, true, checkform, data);
       });
     }
   }

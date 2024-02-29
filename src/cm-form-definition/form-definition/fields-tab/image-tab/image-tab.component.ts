@@ -19,12 +19,6 @@ export class ImageTabComponent implements OnInit {
   }
   public onChange(status) {
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
-    if (status && checkform.status === 'INVALID') {
-      this.fieldTabService.tabvalid.next(true);
-    } else if (!status && checkform.status === 'INVALID') {
-      this.fieldTabService.tabvalid.next(true);
-    } else {
-      this.fieldTabService.tabvalid.next(false);
-    }
+    this.fieldTabService?.validateAddrow(status, false, checkform);
   }
 }

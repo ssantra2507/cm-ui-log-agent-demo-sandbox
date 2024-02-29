@@ -401,4 +401,25 @@ export class FieldTabService {
 
     return copiedFormGroup;
   }
+  validateAddrow(status, comment: boolean = false, checkform, data?: boolean) {
+    if (status && !comment && checkform.status === 'INVALID') {
+      this.tabvalid.next(true);
+    } else if (comment) {
+      if (data && checkform.status === 'INVALID') {
+        this.tabvalid.next(true);
+      } else if (!data && checkform.status === 'INVALID') {
+        this.tabvalid.next(true);
+      } else if (data && checkform.status === 'VALID') {
+        this.tabvalid.next(true);
+      } else {
+        this.tabvalid.next(false);
+      }
+    } else if (!status && !comment && checkform.status === 'VALID' && data) {
+      this.tabvalid.next(true);
+    } else if (!status && !comment && checkform.status === 'INVALID') {
+      this.tabvalid.next(true);
+    } else {
+      this.tabvalid.next(false);
+    }
+  }
 }

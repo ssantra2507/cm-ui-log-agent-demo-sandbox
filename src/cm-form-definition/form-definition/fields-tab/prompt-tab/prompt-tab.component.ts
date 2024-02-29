@@ -121,23 +121,12 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('DataEntryPrompt');
-    this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
-      if (status && !comment && checkform.status === 'INVALID') {
-        this.fieldTabService?.tabvalid.next(true);
-      } else if (comment) {
-        if (data && checkform.status === 'INVALID') {
-          this.fieldTabService?.tabvalid.next(true);
-        } else if (!data && checkform.status === 'INVALID') {
-          this.fieldTabService?.tabvalid.next(true);
-        } else if (data && checkform.status === 'VALID') {
-          this.fieldTabService?.tabvalid.next(true);
-        } else {
-          this.fieldTabService?.tabvalid.next(false);
-        }
-      } else if (!status && !comment && checkform.status === 'VALID' && data) {
-        this.fieldTabService?.tabvalid.next(true);
+
+    this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
+      if (comment) {
+        this.fieldTabService?.validateAddrow(status, true, checkform, data);
       } else {
-        this.fieldTabService?.tabvalid.next(false);
+        this.fieldTabService?.validateAddrow(status, false, checkform, data);
       }
     });
   }
