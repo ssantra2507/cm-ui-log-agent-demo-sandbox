@@ -17,8 +17,7 @@ export class FieldTabService {
     private formDefinitionService: FormDefinitionService,
     private nonNullFormBuilder: NonNullableFormBuilder
   ) {}
-  public tabvalid: boolean = false;
-
+  public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
 
   public populateFieldTable(rowData): FormGroup {
@@ -171,11 +170,10 @@ export class FieldTabService {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     let isinvalidTab = [];
     //const tabSelected = tabSetConfig?.length > 0 && tabSetConfig?.map((tab) => tab.tabTitle === selectedTab).length > 0;
-    this.tabvalid = false;
+
     tabSetConfig?.filter((rowData) => {
       CustomizationTabs[rowData?.tabTitle]?.filter((tab) => {
         if (fieldsTab.get(tab).status === 'INVALID') {
-          this.tabvalid = true;
           // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unsafe-optional-chaining
           isinvalidTab.push(rowData);
           return false;
@@ -386,5 +384,21 @@ export class FieldTabService {
 
   getCriteriaStatus() {
     return this.CriteriaInvalid;
+  }
+  customizeFormValidate(definitionGridData) {
+    let copiedFormGroup = new FormGroup({});
+    Object.keys(definitionGridData.controls).forEach((key) => {
+      const formControls = definitionGridData.get(key);
+
+      const copiedForm = new FormControl(formControls.value, {
+        validators: formControls.validator,
+        asyncValidators: formControls.asyncValidator,
+        updateOn: formControls.updateOn,
+      });
+      copiedFormGroup.addControl(key, copiedForm);
+    });
+    copiedFormGroup.removeControl('Criteria');
+
+    return copiedFormGroup;
   }
 }

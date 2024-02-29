@@ -11,6 +11,7 @@
         [showMaxLengthError]="false"
         [cmclass]="definitionGridData?.get('ImageFile')?.invalid ? 'form-icon-field-invalid' : ''"
         [setTooltip]="false"
+        (input)="onChange(definitionGridData?.get('ImageFile')?.invalid ? true : false)"
       ></cm-text>
     </div>
   </div>

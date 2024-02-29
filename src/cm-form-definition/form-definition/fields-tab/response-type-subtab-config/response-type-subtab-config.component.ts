@@ -113,7 +113,11 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   tabSelect(selectedTab?: string) {
     let errortabs = this.fieldTabService?.validateTab(this.tabSetConfig, this.defGridRowData);
-    this.tabElemnt?.nativeElement?.querySelector('.midastab-invalid')?.classList.remove(`midastab-invalid`);
+    const errorTabsList = this.tabElemnt?.nativeElement?.querySelectorAll('.midastab-invalid');
+    errorTabsList.forEach((list) => {
+      list.classList.remove(`midastab-invalid`);
+    });
+
     if (errortabs?.length > 0) {
       let i = 0;
 

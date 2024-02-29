@@ -294,14 +294,7 @@
                       text="Add row"
                       size="sm"
                       type="button"
-                      [disabled]="
-                        isInquiryMode ||
-                        this.isFormCommentInlineError ||
-                        CriteriaInvalid ||
-                        this.fieldTabService.tabvalid
-                          ? true
-                          : false
-                      "
+                      [disabled]="isInquiryMode || CriteriaInvalid || tabvalid ? true : false"
                       (click)="contextVisible = !contextVisible"
                     >
                     </sympl-icon-button>

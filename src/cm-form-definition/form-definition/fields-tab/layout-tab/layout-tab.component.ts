@@ -52,10 +52,13 @@ export class LayoutTabComponent implements OnInit, OnChanges {
     return Utilities.validationError(validate);
   }
   public onChange(status) {
-    if (status) {
-      this.fieldTabService.CriteriaInvalid.next(true);
+    const checkform = this.fieldTabService.customizeFormValidate(this.definitionGridData);
+    if (status && checkform.status === 'INVALID') {
+      this.fieldTabService.tabvalid.next(true);
+    } else if (!status && checkform.status === 'INVALID') {
+      this.fieldTabService.tabvalid.next(true);
     } else {
-      this.fieldTabService.CriteriaInvalid.next(false);
+      this.fieldTabService.tabvalid.next(false);
     }
   }
   checkFieldsToShow() {

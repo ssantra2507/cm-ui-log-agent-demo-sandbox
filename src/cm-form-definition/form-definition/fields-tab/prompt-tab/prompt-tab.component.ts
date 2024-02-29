@@ -6,6 +6,7 @@ import {
   AfterViewInit,
   ViewEncapsulation,
   ChangeDetectionStrategy,
+  OnDestroy,
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -17,7 +18,7 @@ import { FormDefinitionService } from 'src/cm-services/core/form-definition.serv
 import { SelectItem } from 'primeng/api';
 import { Dictionary } from 'projects/cm-midas-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-
+import { SubSink } from 'subsink';
 @Component({
   selector: 'cm-app-prompt-tab',
   templateUrl: './prompt-tab.component.html',
@@ -25,13 +26,13 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PromptTabComponent implements OnInit, AfterViewInit {
+export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
   fieldsToShow = {
     alignment: true,
   };
   FunctionCode = Dictionary.RdedAlign2105;
   position: SelectItem[] = [];
-
+  private subSink = new SubSink();
   private maxlen: number = 32500;
 
   public charCounter: string = `0/${this.maxlen} characters`;
@@ -91,7 +92,12 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.disable();
       this.definitionGridData?.get('DataEntryPrompt')?.disable();
       this.definitionGridData?.get('PromptID')?.disable();
-      this.commonProperties?.inlineError?.next(false);
+      const checkform = this.fieldTabService.customizeFormValidate(this.definitionGridData);
+      if (checkform.status === 'INVALID') {
+        this.fieldTabService?.tabvalid.next(true);
+      } else {
+        this.fieldTabService?.tabvalid.next(false);
+      }
     } else {
       this.definitionGridData?.get('PromptAlignment')?.get('Name')?.enable();
       this.definitionGridData?.get('DataEntryPrompt')?.enable();
@@ -110,11 +116,28 @@ export class PromptTabComponent implements OnInit, AfterViewInit {
     }
     this.cdRef.detectChanges();
   }
-  public onChange(status) {
-    if (status) {
-      this.fieldTabService?.CriteriaInvalid.next(true);
+  public onChange(status, comment: boolean = false) {
+    const checkform = this.fieldTabService.customizeFormValidate(this.definitionGridData);
+    checkform.removeControl('DataEntryPrompt');
+    if (status && !comment && checkform.status === 'INVALID') {
+      this.fieldTabService?.tabvalid.next(true);
+    } else if (comment) {
+      this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
+        if (data && checkform.status === 'INVALID') {
+          this.fieldTabService?.tabvalid.next(true);
+        } else if (!data && checkform.status === 'INVALID') {
+          this.fieldTabService?.tabvalid.next(true);
+        } else if (data && checkform.status === 'VALID') {
+          this.fieldTabService?.tabvalid.next(true);
+        } else {
+          this.fieldTabService?.tabvalid.next(false);
+        }
+      });
     } else {
-      this.fieldTabService?.CriteriaInvalid.next(false);
+      this.fieldTabService?.tabvalid.next(false);
     }
+  }
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }
