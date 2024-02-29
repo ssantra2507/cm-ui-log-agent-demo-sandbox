@@ -28,12 +28,11 @@
     </p-menubar>
   </div>
   <div class="right-container" *ngIf="!this.authenticationService.isAppModeCM() && this.rdeService.isReady | async">
-    <span
-      class="nav-item float-start"
-      [ngStyle]="{ 'padding-top': !this.authenticationService.isGuestUser() ? '5px' : '0px' }"
-    >
+    <p-menubar [model]="menuItemsRightRDE" class="sub-item-menu float-end mt-1" [styleClass]="subRightAlignCss">
+    </p-menubar>
+    <div class="py-3" style="width: 275px">
       <span *ngIf="this.rdeService.rdeAccess" class="timeout">{{ this.timeoutDisplay }}</span>
-      <span class="pr-2" *ngIf="this.authenticationService.isGuestUser()">
+      <span *ngIf="this.authenticationService.isGuestUser()">
         <sympl-primary-button
           size="sm"
           type="button"
@@ -42,7 +41,7 @@
           (click)="this.authenticationService.logout()"
         ></sympl-primary-button>
       </span>
-    </span>
+    </div>
   </div>
 </nav>
 <div *ngIf="authenticationService.getSideBarState()" class="overlay" (click)="this.outSideClick()"></div>

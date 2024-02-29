@@ -52,6 +52,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private midasUser: MidasUser;
   /** array of menuitemsRight for the menubar  */
   public menuItemsRight: MenuItem[];
+  /** array of menuitemsRight for the menubar - RDE and Focus Unauth Only  */
+  public menuItemsRightRDE: MenuItem[];
   /** array of menuitemsCenter for the menubar  */
   private menuItemsCenter: MenuItem[];
   /** array of items for the megaMenu */
@@ -311,53 +313,100 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
 
-    // Right HEADER Menu
-    if (this.authenticationService.isAppModeCM()) {
-      this.menuItemsRight = [
-        {
-          icon: PrimeIcons.ANGLE_DOUBLE_DOWN,
-          styleClass: 'no-content',
-          items: [
-            {
-              label: 'CM Desktop',
-              visible: this.isWindows && !this.authenticationService.Config.DisableDesktopIntegration,
-              command: () => {
-                if (this.enableDownloadPlugin()) {
-                  this.openDesktopCM();
-                } else {
-                  this.downloadRegFile();
-                }
-              },
+    // Right HEADER Menu - Care Management
+    this.menuItemsRight = [
+      {
+        icon: PrimeIcons.ANGLE_DOUBLE_DOWN,
+        styleClass: 'no-content',
+        items: [
+          {
+            label: 'CM Desktop',
+            visible: this.isWindows && !this.authenticationService.Config.DisableDesktopIntegration,
+            command: () => {
+              if (this.enableDownloadPlugin()) {
+                this.openDesktopCM();
+              } else {
+                this.downloadRegFile();
+              }
             },
-            {
-              label: 'RDE',
-              url: this.generateRDEURL(),
-              target: '_blank',
-            },
-            {
-              label: 'Midas Clients Only Website',
-              url: this.clientOnlyURL,
-              target: '_blank',
-            },
-          ],
-        },
-        {
-          visible: this.sideBarEnabled(),
-          label: '',
-          icon: PrimeIcons.STAR,
-          tooltip: 'Toggle Side Bar',
-          command: () => {
-            this.sidebarTogglerChange();
           },
-        },
-        {
-          label: '',
-          icon: PrimeIcons.QUESTION_CIRCLE,
-          tooltip: 'Show Online Help',
-          command: () => {
-            this.helpService.loadHelpDocument('');
+          {
+            label: 'RDE',
+            url: this.generateRDEURL(),
+            target: '_blank',
           },
+          {
+            label: 'Midas Clients Only Website',
+            url: this.clientOnlyURL,
+            target: '_blank',
+          },
+        ],
+      },
+      {
+        visible: this.sideBarEnabled(),
+        label: '',
+        icon: PrimeIcons.STAR,
+        tooltip: 'Toggle Side Bar',
+        command: () => {
+          this.sidebarTogglerChange();
         },
+      },
+      {
+        label: '',
+        icon: PrimeIcons.QUESTION_CIRCLE,
+        tooltip: 'Show Online Help',
+        command: () => {
+          this.helpService.loadHelpDocument('');
+        },
+      },
+      {
+        label: this.getUserInitials(this.authenticationService.getUser()?.Name),
+        styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
+        items: [
+          {
+            label: this.authenticationService.getUser()?.Name,
+            styleClass: 'account-user-name',
+          },
+          {
+            label: 'Settings',
+            command: () => {
+              this.openSettings();
+            },
+          },
+          {
+            label: 'About',
+            command: () => {
+              this.openAbout();
+            },
+          },
+          {
+            label: 'Logout',
+            command: () => {
+              this.authenticationService.logoutCheck();
+            },
+          },
+        ],
+      },
+    ];
+    this.authenticationService.getAuthType().subscribe((authType) => {
+      console.log('authType', authType);
+      if (authType === MidasAuthType.CMU) {
+        this.menuItemsRight[3]?.items?.splice(1, 0, {
+          label: 'Change Password',
+          command: () => {
+            this.authenticationService.getPasswordInfo().subscribe((response) => {
+              this.openChangePassword(response);
+            });
+          },
+        });
+      }
+    });
+
+    // No menu items for RDE / Focus (Unauthenticated)
+    this.menuItemsRightRDE = [];
+    // Unless authenticated as a non-guest user (RDE Only)
+    if (this.authenticationService.isGuestUser() === false) {
+      this.menuItemsRightRDE = [
         {
           label: this.getUserInitials(this.authenticationService.getUser()?.Name),
           styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
@@ -367,57 +416,14 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
               styleClass: 'account-user-name',
             },
             {
-              label: 'Settings',
-              command: () => {
-                this.openSettings();
-              },
-            },
-            {
-              label: 'About',
-              command: () => {
-                this.openAbout();
-              },
-            },
-            {
-              label: 'Logout',
-              command: () => {
-                this.authenticationService.logoutCheck();
-              },
-            },
-          ],
-        },
-      ];
-      this.authenticationService.getAuthType().subscribe((authType) => {
-        console.log('authType', authType);
-        if (authType === MidasAuthType.CMU) {
-          this.menuItemsRight[3]?.items?.splice(1, 0, {
-            label: 'Change Password',
-            command: () => {
-              this.authenticationService.getPasswordInfo().subscribe((response) => {
-                this.openChangePassword(response);
-              });
-            },
-          });
-        }
-      });
-    } else {
-      // No menu items for RDE / Focus (Unauthenticated)
-      this.menuItemsRight = [];
-      // Unless authenticated as a non-guest user (RDE Only)
-      if (this.authenticationService.isGuestUser() === false) {
-        this.menuItemsRight.push({
-          label: this.authenticationService.getUser().Name,
-          styleClass: 'p-menuitem-showdrop text-center',
-          items: [
-            {
               label: 'Logout',
               command: () => {
                 this.authenticationService.logout(LogoutReason.Manual);
               },
             },
           ],
-        });
-      }
+        },
+      ];
     }
   }
 
