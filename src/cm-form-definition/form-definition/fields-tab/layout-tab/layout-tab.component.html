@@ -15,7 +15,7 @@
           class="inputstyle"
           [cmclass]="definitionGridData?.get('PromptWidth')?.invalid ? 'form-icon-field-invalid' : ''"
           [setTooltip]="false"
-          (input)="onChange(definitionGridData?.get('PromptWidth')?.invalid ? true : false)"
+          (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
         ></cm-text>
       </div>
       <div *ngIf="layoutColRow1 === 'FieldWidth'" class="form-group col-sm-4">
@@ -33,7 +33,7 @@
             class="inputstyle"
             [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
-            (input)="onChange(definitionGridData?.get('FieldWidth')?.invalid ? true : false)"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
       </div>
@@ -51,7 +51,7 @@
           class="inputstyle"
           [cmclass]="definitionGridData?.get('LayoutRow')?.invalid ? 'form-icon-field-invalid' : ''"
           [setTooltip]="false"
-          (input)="onChange(definitionGridData?.get('LayoutRow')?.invalid ? true : false)"
+          (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
         ></cm-text>
       </div>
     </div>
@@ -92,7 +92,7 @@
             class="inputstyle"
             [cmclass]="definitionGridData?.get('FieldWidth')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
-            (input)="onChange(definitionGridData?.get('FieldWidth')?.invalid ? true : false)"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
       </div>
@@ -111,7 +111,7 @@
             class="inputstyle"
             [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
-            (input)="onChange(definitionGridData?.get('FieldHeight')?.invalid ? true : false)"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
       </div>
@@ -129,7 +129,7 @@
           class="inputstyle"
           [cmclass]="definitionGridData?.get('LayoutColumn')?.invalid ? 'form-icon-field-invalid' : ''"
           [setTooltip]="false"
-          (input)="onChange(definitionGridData?.get('LayoutColumn')?.invalid ? true : false)"
+          (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
         ></cm-text>
       </div>
     </div>
@@ -179,7 +179,7 @@
             class="inputstyle"
             [cmclass]="definitionGridData?.get('FieldHeight')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
-            (input)="onChange(definitionGridData?.get('FieldHeight')?.invalid ? true : false)"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
       </div>

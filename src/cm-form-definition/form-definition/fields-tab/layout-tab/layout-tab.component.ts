@@ -37,7 +37,7 @@ export class LayoutTabComponent implements OnInit, OnChanges {
   constructor(
     protected modalService: BsModalService,
     private cdRef: ChangeDetectorRef,
-    private fieldTabService: FieldTabService
+    public fieldTabService: FieldTabService
   ) {}
 
   ngOnInit(): void {}
@@ -51,13 +51,7 @@ export class LayoutTabComponent implements OnInit, OnChanges {
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
   }
-  public onChange(status) {
-    if (status) {
-      this.fieldTabService.CriteriaInvalid.next(true);
-    } else {
-      this.fieldTabService.CriteriaInvalid.next(false);
-    }
-  }
+
   checkFieldsToShow() {
     this.fieldsToShow = {
       promptWidth: false,

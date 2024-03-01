@@ -1,20 +1,28 @@
-import { ChangeDetectorRef, Component, OnInit, Input } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Input, OnDestroy } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { SubSink } from 'subsink';
 
 @Component({
   selector: 'cm-app-instructions-tab',
   templateUrl: './instructions-tab.component.html',
   styleUrls: ['./instructions-tab.component.scss'],
 })
-export class InstructionsTabComponent implements OnInit {
+export class InstructionsTabComponent implements OnInit, OnDestroy {
   private maxlen: number = 32500;
-
+  private subSink = new SubSink();
   public charCounter: string = `0/${this.maxlen} characters`;
   @Input() definitionGridData: FormGroup;
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
+  constructor(
+    protected modalService: BsModalService,
+    private cdRef: ChangeDetectorRef,
+    public fieldTabService: FieldTabService,
+    private commonProperties: CommonPropertiesService
+  ) {}
 
   ngOnInit(): void {}
 
@@ -23,5 +31,16 @@ export class InstructionsTabComponent implements OnInit {
   }
   updateCharCount($event) {
     this.charCounter = $event;
+  }
+  public onChange() {
+    const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
+    checkform.removeControl('CriteriaInstructions');
+
+    this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
+      this.fieldTabService?.validateAddrow(checkform, data);
+    });
+  }
+  ngOnDestroy(): void {
+    this.subSink.unsubscribe();
   }
 }

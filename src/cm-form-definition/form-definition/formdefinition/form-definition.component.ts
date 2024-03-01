@@ -147,6 +147,7 @@ export class FormDefinitionComponent
   public isFormCommentInlineError: boolean = false;
   public validateValue;
   public CriteriaInvalid;
+  public tabvalid;
   /** Constructor for current instance.
    * @param authenticationService is the authentication service
    * @param fb is the form builder
@@ -258,8 +259,11 @@ export class FormDefinitionComponent
     this.setFormNameReference();
     this.formDefinitionService.disableAddabove = true;
     this.getMenuList();
-    this.subSink.sink = this.fieldTabService.CriteriaInvalid.subscribe((data) => {
+    this.subSink.sink = this.fieldTabService?.CriteriaInvalid?.subscribe((data) => {
       this.CriteriaInvalid = data;
+    });
+    this.subSink.sink = this.fieldTabService?.tabvalid?.subscribe((data) => {
+      this.tabvalid = data;
     });
   }
 
