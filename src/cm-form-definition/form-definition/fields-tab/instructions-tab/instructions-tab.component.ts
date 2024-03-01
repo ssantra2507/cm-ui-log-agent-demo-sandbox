@@ -19,7 +19,7 @@ export class InstructionsTabComponent implements OnInit, OnDestroy {
   @Input() definitionGridData: FormGroup;
   constructor(
     protected modalService: BsModalService,
-    public cdRef: ChangeDetectorRef,
+    private cdRef: ChangeDetectorRef,
     public fieldTabService: FieldTabService,
     private commonProperties: CommonPropertiesService
   ) {}
