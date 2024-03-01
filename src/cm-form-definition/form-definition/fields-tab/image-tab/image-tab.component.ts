@@ -1,6 +1,7 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 
 @Component({
   selector: 'cm-app-image-tab',
@@ -9,6 +10,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 })
 export class ImageTabComponent implements OnInit {
   @Input() definitionGridData: FormGroup;
+  constructor(public fieldTabService: FieldTabService) {}
 
   ngOnInit(): void {}
 
