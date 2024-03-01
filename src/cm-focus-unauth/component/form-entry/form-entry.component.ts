@@ -477,8 +477,8 @@ export class FormEntryComponent extends CleanUpComponent implements OnInit, OnDe
             icon: MessageIcon.warning,
             cancelbuttontext: 'Cancel',
             responseButtons: [
-              { text: 'Save Changes', value: 'Save' },
-              { text: 'Discard Changes', value: 'Discard' },
+              { text: 'Discard Changes', value: 'Discard', class: 'btn-secondary' },
+              { text: 'Save Changes', value: 'Save', class: 'btn-primary' },
             ],
           },
           'message-dialog'

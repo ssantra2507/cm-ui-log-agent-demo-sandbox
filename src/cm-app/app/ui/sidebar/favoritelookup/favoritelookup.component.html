@@ -65,8 +65,8 @@
     <div class="col mb-2 p-0">
       <sympl-primary-button
         type="button"
+        class="mt-2 text-nowrap button-pad float-end"
         text="Add"
-        class="m-2"
         (click)="addFavorite()"
         [disabled]="!canAddSelectedFavorite()"
       ></sympl-primary-button>
@@ -95,11 +95,16 @@
       <sympl-primary-button
         type="button"
         text="Save"
-        class="m-2"
+        class="mt-2 text-nowrap button-pad float-end"
         (click)="save()"
         [disabled]="!this.enableSaveButton(sortable.touched)"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        class="mt-2 text-nowrap button-pad float-end"
+        (click)="close()"
+      ></sympl-secondary-button>
     </div>
   </div>
 </form>

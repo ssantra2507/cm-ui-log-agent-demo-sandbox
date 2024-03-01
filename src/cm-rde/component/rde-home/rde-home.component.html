@@ -251,10 +251,16 @@
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
                   <div class="col lower-btn-section d-flex ps-0">
+                    <sympl-secondary-button
+                      type="button"
+                      text="Cancel"
+                      class="text-nowrap button-pad float-end"
+                      (click)="cancelFormLookup()"
+                    ></sympl-secondary-button>
                     <sympl-primary-button
                       type="submit"
                       text="{{ rdeForm.controls.entryType.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
-                      class="m-2 ipad-next-button"
+                      class="text-nowrap button-pad float-end"
                       [disabled]="
                         rdeForm.controls.Facility.errors ||
                         rdeForm.controls.eventDate.errors ||
@@ -262,12 +268,6 @@
                       "
                       (click)="submitFormNavigation()"
                     ></sympl-primary-button>
-                    <sympl-secondary-button
-                      type="button"
-                      text="Cancel"
-                      class="m-2 ipad-cancel-button"
-                      (click)="cancelFormLookup()"
-                    ></sympl-secondary-button>
                   </div>
                 </div>
               </div>

@@ -41,6 +41,17 @@
       >Created {{ this.noteCreationDateTime }}
       &nbsp;&nbsp;&nbsp;
     </span>
+    <sympl-tertiary-button type="button" text="Cancel" class="m-2" (click)="cancelRemote()"></sympl-tertiary-button>
+    <span [hidden]="!noteOID"
+      >&nbsp;&nbsp;&nbsp;
+      <sympl-secondary-button
+        type="button"
+        text="Delete Reminder"
+        class="m-2"
+        (click)="DeleteReminderButton()"
+      ></sympl-secondary-button>
+    </span>
+    &nbsp;&nbsp;&nbsp;
     <sympl-primary-button
       type="button"
       text="Save"
@@ -48,16 +59,5 @@
       [disabled]="SaveButtonDisabled()"
       (click)="saveButton()"
     ></sympl-primary-button>
-    <span [hidden]="!noteOID"
-      >&nbsp;&nbsp;&nbsp;
-      <sympl-primary-button
-        type="button"
-        text="Delete Reminder"
-        class="m-2"
-        (click)="DeleteReminderButton()"
-      ></sympl-primary-button>
-    </span>
-    &nbsp;&nbsp;&nbsp;
-    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="cancelRemote()"></sympl-secondary-button>
   </div>
 </div>
