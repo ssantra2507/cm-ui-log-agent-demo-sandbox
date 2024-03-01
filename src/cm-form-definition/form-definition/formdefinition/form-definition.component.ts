@@ -243,7 +243,7 @@ export class FormDefinitionComponent
     });
 
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode') as MidasFunctions;
     if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
