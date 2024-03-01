@@ -17,7 +17,7 @@ export class HtmlTabComponent implements OnInit, OnDestroy {
   @Input() definitionGridData: FormGroup;
   private subSink = new SubSink();
   // eslint-disable-next-line no-undef
-  constructor(private fieldTabService: FieldTabService, private commonProperties: CommonPropertiesService) {}
+  constructor(public fieldTabService: FieldTabService, private commonProperties: CommonPropertiesService) {}
   ngOnInit(): void {}
 
   checkSpelling() {
@@ -26,14 +26,13 @@ export class HtmlTabComponent implements OnInit, OnDestroy {
   updateCharCount($event) {
     this.charCounter = $event;
   }
-  public onChange(status, comment: boolean = false) {
+  public onChange() {
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('HTMLCode');
-    if (comment) {
-      this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
-        this.fieldTabService?.validateAddrow(status, true, checkform, data);
-      });
-    }
+
+    this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
+      this.fieldTabService?.validateAddrow(checkform, data);
+    });
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();

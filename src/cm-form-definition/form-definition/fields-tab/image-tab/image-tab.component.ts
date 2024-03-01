@@ -10,15 +10,11 @@ import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 })
 export class ImageTabComponent implements OnInit {
   @Input() definitionGridData: FormGroup;
-  constructor(private fieldTabService: FieldTabService) {}
+  constructor(public fieldTabService: FieldTabService) {}
 
   ngOnInit(): void {}
 
   validationError(validate: AbstractControl) {
     return Utilities.validationError(validate);
-  }
-  public onChange(status) {
-    const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
-    this.fieldTabService?.validateAddrow(status, false, checkform);
   }
 }

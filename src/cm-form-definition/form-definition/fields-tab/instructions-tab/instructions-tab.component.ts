@@ -20,7 +20,7 @@ export class InstructionsTabComponent implements OnInit, OnDestroy {
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
-    private fieldTabService: FieldTabService,
+    public fieldTabService: FieldTabService,
     private commonProperties: CommonPropertiesService
   ) {}
 
@@ -32,14 +32,13 @@ export class InstructionsTabComponent implements OnInit, OnDestroy {
   updateCharCount($event) {
     this.charCounter = $event;
   }
-  public onChange(status, comment: boolean = false) {
+  public onChange() {
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('CriteriaInstructions');
-    if (comment) {
-      this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
-        this.fieldTabService?.validateAddrow(status, true, checkform, data);
-      });
-    }
+
+    this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
+      this.fieldTabService?.validateAddrow(checkform, data);
+    });
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();

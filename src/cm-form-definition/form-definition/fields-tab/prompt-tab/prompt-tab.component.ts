@@ -42,7 +42,7 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
     public formDefinitionService: FormDefinitionService,
-    private fieldTabService: FieldTabService,
+    public fieldTabService: FieldTabService,
     private commonProperties: CommonPropertiesService
   ) {}
 
@@ -116,18 +116,14 @@ export class PromptTabComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.cdRef.detectChanges();
   }
-  public onChange(status, comment: boolean = false) {
+  public onChange() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
 
     const checkform = this.fieldTabService?.customizeFormValidate(this.definitionGridData);
     checkform.removeControl('DataEntryPrompt');
 
     this.subSink.sink = this.commonProperties?.inlineError?.subscribe((data) => {
-      if (comment) {
-        this.fieldTabService?.validateAddrow(status, true, checkform, data);
-      } else {
-        this.fieldTabService?.validateAddrow(status, false, checkform, data);
-      }
+      this.fieldTabService?.validateAddrow(checkform, data);
     });
   }
   ngOnDestroy(): void {

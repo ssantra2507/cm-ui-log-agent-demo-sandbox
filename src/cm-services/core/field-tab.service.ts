@@ -401,20 +401,18 @@ export class FieldTabService {
 
     return copiedFormGroup;
   }
-  validateAddrow(status, comment: boolean = false, checkform, data?: boolean) {
-    if (status && !comment && checkform.status === 'INVALID') {
+  validateAddrow(checkform, data?: boolean) {
+    if (checkform.status === 'INVALID') {
       this.tabvalid.next(true);
-    } else if (comment) {
-      if (checkform.status === 'INVALID') {
-        this.tabvalid.next(true);
-      } else if (data && checkform.status === 'VALID') {
-        this.tabvalid.next(true);
-      } else {
-        this.tabvalid.next(false);
-      }
-    } else if (!status && !comment && checkform.status === 'VALID' && data) {
+    } else if (data && checkform.status === 'VALID') {
       this.tabvalid.next(true);
-    } else if (!status && !comment && checkform.status === 'INVALID') {
+    } else if (!data && checkform.status === 'VALID') {
+      this.tabvalid.next(false);
+    }
+  }
+  validateTabOnChange(definitionGridData) {
+    const checkform = this?.customizeFormValidate(definitionGridData);
+    if (checkform.status === 'INVALID') {
       this.tabvalid.next(true);
     } else {
       this.tabvalid.next(false);
