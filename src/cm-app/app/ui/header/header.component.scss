@@ -109,7 +109,7 @@
 
 .timeout {
   @include typography-content('bodymd', --alloy-alias-color-text-light);
-  padding-right: 60px;
+  padding-right: 30px;
 }
 
 .exitButton {
@@ -138,6 +138,14 @@
 .p-menubar {
   background-color: rgb(39, 68, 99) !important;
   border: none;
+}
+
+:host ::ng-deep p-menubarsub andgledownicon {
+  color: #ffffff !important;
+}
+
+:host ::ng-deep p-menubarsub .p-menubar-root-list > .p-menuitem > .p-menuitem-link .p-icon-wrapper {
+  color: #ffffff;
 }
 
 ::ng-deep .p-menubar-end .divider-vertical {
