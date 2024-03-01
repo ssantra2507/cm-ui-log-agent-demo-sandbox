@@ -79,7 +79,7 @@ export class IndexDbService {
   }
 
   deleteDatabase(dbName) {
-    window?.indexedDB?.databases().then((dbs) => {
+    this._dataBase?.databases().then((dbs) => {
       dbs.forEach((db) => {
         if (db.name === dbName) {
           window.indexedDB.deleteDatabase(db.name);
@@ -89,7 +89,7 @@ export class IndexDbService {
   }
 
   public deleteAllDataBase() {
-    window?.indexedDB?.databases().then((dbs) => {
+    this._dataBase?.databases().then((dbs) => {
       dbs.forEach((db) => {
         window?.indexedDB?.deleteDatabase(db.name);
       });

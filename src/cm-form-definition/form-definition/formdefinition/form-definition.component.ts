@@ -749,10 +749,10 @@ export class FormDefinitionComponent
         '|' +
         this.episodeOID,
     });
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        this.indexDbService.deleteDatabase(this.functionCode);
+        this.indexDbService?.deleteDatabase(this.functionCode);
       }
     });
   }
@@ -767,7 +767,6 @@ export class FormDefinitionComponent
       this.AccessLogID = storedData?.accessLogID;
       this.formOID = storedData?.formOID;
       this.isDirty = storedData?.isDirty;
-      this.fieldsTabData = storedData?.fieldDataTable;
       this.isDataLoaded = true;
       this.rdesaveOptionsData = storedData?.rdeSaveOptions;
       this.qualifyingCriteria = storedData?.qualifyingCriteria;
@@ -906,7 +905,6 @@ export class FormDefinitionComponent
       formName: this.name,
       accessLogID: this.AccessLogID,
       isDirty: this.theForm.dirty,
-      fieldDataTable: this.theForm?.getRawValue()?.fieldsTab,
       rdeSaveOptions: this.theForm?.getRawValue()?.rdeSaveOptions?.rdeSaveOptions,
       qualifyingCriteria: this.theForm?.getRawValue()?.qualifyingTab?.qualifyingCriteria,
       invalidTabAndFields: this.invalidTabAndFields,

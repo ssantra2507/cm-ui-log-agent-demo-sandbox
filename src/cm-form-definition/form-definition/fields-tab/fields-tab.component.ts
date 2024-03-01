@@ -68,7 +68,6 @@ export class FieldsTabComponent
   @ViewChild('responseTypeDrop') protected responseTypeDrop: Dropdown;
   protected selectedField;
   protected fieldsData = new Set<CriteriaDefn>();
-  public isRDE: boolean = false;
   protected isFD: boolean = false;
   private isCustomize: boolean = false;
   protected isESD: boolean = false;
@@ -132,7 +131,6 @@ export class FieldsTabComponent
     this.spinner.show();
     this.getFieldsData();
     this.SetResponseType();
-    this.isRDE = this.isRDEForm();
     this.isFD = this.route.snapshot.paramMap.get('FunctionCode') === 'FD' ? true : false;
     this.isESD = this.route.snapshot.paramMap.get('FunctionCode') === 'ESD' ? true : false;
     this.initFieldTableAction();
@@ -203,8 +201,7 @@ export class FieldsTabComponent
       const storedData = result as CriteriaDefn[];
       this.fieldsData = new Set(storedData);
       if (this.fieldsData.size) {
-        this.isRDE = this.isRDEForm();
-        if (this.isRDE) {
+        if (this.isRDEForm()) {
           this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
         }
         this.populateData();
@@ -251,7 +248,7 @@ export class FieldsTabComponent
     if (this.FunctionCode !== undefined) {
       let code: MidasFunctions;
       let responseType = JSON.parse(sessionStorage?.getItem('responseType')) || {};
-      code = this.isRDE ? MidasFunctions.RDEDP : MidasFunctions.FD;
+      code = this.isRDEForm() ? MidasFunctions.RDEDP : MidasFunctions.FD;
 
       if (!responseType[code]) {
         this.subSink.sink = this.formDefinitionService?.ResponseType(this.FunctionCode)?.subscribe((response) => {
@@ -376,12 +373,12 @@ export class FieldsTabComponent
 
   removeRow(rowIndex, selectedRowData) {
     this.formOID = parseInt(this.route?.snapshot?.paramMap?.get('FormOID'));
-    if (this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDE) {
+    if (this.type === 'GRID' && !this.checkRDEDBFormFields(selectedRowData) && this.isRDEForm()) {
       const message = warningMessages.DBFieldWarning;
       const modalOptions = this.modelWindow(message, false);
       modalOptions.ignoreBackdropClick = true;
       this.modalService?.show(MessageComponent, modalOptions);
-    } else if (!this.isRDE && selectedRowData?.value?.LocationToStore !== '') {
+    } else if (!this.isRDEForm() && selectedRowData?.value?.LocationToStore !== '') {
       {
         const message = warningMessages.nonDraftModeWarning;
         const modalOptions = this.modelWindow(message, false);
@@ -402,7 +399,7 @@ export class FieldsTabComponent
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
-          if (this.isRDE && this.isDBField(selectedRowData)) {
+          if (this.isRDEForm() && this.isDBField(selectedRowData)) {
             this.removeEntryFromForm(selectedRowData);
           }
           this.removeDiableField(selectedRowData?.get('Criteria')?.value);
@@ -454,7 +451,7 @@ export class FieldsTabComponent
   private isDBField(selectedRow) {
     return !this.RDEresponse?.some((data) => data?.DisplayValue === selectedRow?.value?.ResponseValidation?.Name);
   }
-  private isRDEForm() {
+  public isRDEForm() {
     return (
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEDR' ||
       this.route.snapshot.paramMap.get('FunctionCode') === 'RDEEHE' ||
@@ -754,7 +751,7 @@ export class FieldsTabComponent
     this.rowBasedContextList = this.fieldTabService.setDefaultMenuItems(
       definitionGridData,
       this.isInquiryMode,
-      this.isRDE,
+      this.isRDEForm(),
       this.rdeFormMandatoryFields,
       this.fieldsTab
     );
@@ -887,7 +884,7 @@ export class FieldsTabComponent
 
     const foundObject = isSingleSelect
       ? this.Singleresponse.filter((obj) => obj?.DisplayValue === searchValue)
-      : this.isRDE
+      : this.isRDEForm()
       ? this.RDEresponse.filter((obj) => obj?.DisplayValue === searchValue)
       : this.FDresponse.filter((obj) => obj?.DisplayValue === searchValue);
 
@@ -1007,7 +1004,7 @@ export class FieldsTabComponent
    * @returns if condtion match retuen true else false
    */
   isResponseTypeDisabled(fieldData): boolean {
-    return this.fieldTabService.isResponseTypeDisabled(fieldData, this.isInquiryMode, this.isRDE);
+    return this.fieldTabService.isResponseTypeDisabled(fieldData, this.isInquiryMode, this.isRDEForm());
   }
 
   /**
@@ -1096,15 +1093,15 @@ export class FieldsTabComponent
   }
 
   private isActiveDisabled(fieldRowData): Boolean {
-    return this.fieldTabService.fieldDisableCheck(fieldRowData, this.isInquiryMode, this.isRDE);
+    return this.fieldTabService.fieldDisableCheck(fieldRowData, this.isInquiryMode, this.isRDEForm());
   }
 
   private checkRDEDBFormFields(rowData): boolean {
-    return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDE, this.rdeFormMandatoryFields);
+    return this.fieldTabService.checkRDEDBFormFields(rowData, this.isRDEForm(), this.rdeFormMandatoryFields);
   }
 
   private fieldFacilityCheckForRDE(fieldRowData) {
-    return this.isRDE && this.fieldTabService.fieldFacilityCheckForRDE(fieldRowData);
+    return this.isRDEForm() && this.fieldTabService.fieldFacilityCheckForRDE(fieldRowData);
   }
 
   /**
@@ -1150,7 +1147,11 @@ export class FieldsTabComponent
         this.fieldsTab?.controls[index]?.get('Active')?.enable();
       }
       if (
-        this.fieldTabService.isResponseTypeDisabled(this.fieldsTab?.controls[index], this.isInquiryMode, this.isRDE)
+        this.fieldTabService.isResponseTypeDisabled(
+          this.fieldsTab?.controls[index],
+          this.isInquiryMode,
+          this.isRDEForm()
+        )
       ) {
         this.updateFromControl(index, 'Name', true);
       } else {
