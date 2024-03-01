@@ -519,15 +519,20 @@
   </div>
 
   <div #buttonsRow class="row mt-4 mb-3 btn-footer">
-    <div class="col button-section lower-btn-section d-flex justify-content-center">
+    <div class="col button-section lower-btn-section d-flex justify-content-end">
+      <sympl-secondary-button
+        type="button"
+        class="text-nowrap button-pad float-end"
+        text="Cancel"
+        (click)="close()"
+      ></sympl-secondary-button>
       <sympl-primary-button
         type="button"
         text="OK"
-        class="m-2"
+        class="text-nowrap button-pad float-end"
         (click)="openFocus(); openingFocus = true"
         [disabled]="!selectedFocus || openingFocus"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </div>

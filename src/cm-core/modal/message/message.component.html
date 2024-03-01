@@ -13,6 +13,12 @@
   </div>
   <div class="row my-3">
     <div class="col button-section lower-btn-section d-flex justify-content-center">
+      <sympl-secondary-button
+        type="button"
+        text="{{ cancelbuttontext }}"
+        class="m-2"
+        (click)="close()"
+      ></sympl-secondary-button>
       <sympl-primary-button
         *ngFor="let item of responseButtons; index as i"
         type="button"
@@ -20,12 +26,6 @@
         class="m-2"
         (click)="save(i)"
       ></sympl-primary-button>
-      <sympl-secondary-button
-        type="button"
-        text="{{ cancelbuttontext }}"
-        class="m-2"
-        (click)="close()"
-      ></sympl-secondary-button>
     </div>
   </div>
 </div>
