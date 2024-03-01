@@ -752,6 +752,7 @@ export class FormDefinitionComponent
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+        this.indexDbService.deleteDatabase(this.functionCode);
       }
     });
   }

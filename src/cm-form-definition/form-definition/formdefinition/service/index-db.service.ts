@@ -78,6 +78,16 @@ export class IndexDbService {
     }) as Boolean;
   }
 
+  deleteDatabase(dbName) {
+    window.indexedDB.databases().then((dbs) => {
+      dbs.forEach((db) => {
+        if (db.name === dbName) {
+          window.indexedDB.deleteDatabase(db.name);
+        }
+      });
+    });
+  }
+
   public deleteAllDataBase() {
     window.indexedDB.databases().then((dbs) => {
       dbs.forEach((db) => {
