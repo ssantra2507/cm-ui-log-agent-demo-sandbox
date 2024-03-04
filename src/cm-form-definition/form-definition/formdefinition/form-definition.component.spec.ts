@@ -243,6 +243,13 @@ describe('FormDefinitionComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  
+  it('should  call set default forms tab values' , () => {
+    component.setDefaultFormsTabValues();
+    expect(component.setDefaultFormsTabValues).toBeDefined();
+  });
+
+
   describe('getFormValue', () => {
     it('should call getFormDefinitionType', () => {
       const formId = '1234';

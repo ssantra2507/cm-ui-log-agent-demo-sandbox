@@ -245,6 +245,7 @@ export class FormDefinitionComponent
     if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
+      this.setDefaultFormsTabValues();
     }
     if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
@@ -288,6 +289,20 @@ export class FormDefinitionComponent
       this.cdRef.detectChanges();
     });
   }
+
+   /** Setting default values for forms tab  */
+  setDefaultFormsTabValues() {
+    this.formsTabData =  {
+      PromptColumnWidth: 120,
+      AllowLoadFromLastEntry: false,
+      FocusRestriction: {
+        Code: '',
+        Name: '',
+        OID: '',
+      },
+    };
+  }
+
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
     const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
