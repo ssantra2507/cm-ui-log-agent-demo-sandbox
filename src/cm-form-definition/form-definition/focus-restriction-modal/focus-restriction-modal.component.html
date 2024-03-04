@@ -47,19 +47,20 @@
         [tableStyleClass]="noRecord"
       >
         <ng-template pTemplate="header">
-          <tr>
+          <tr [ngClass]="!securityCheck ? 'securityCheck' : ''">
             <th class="border-right-color-col">Code</th>
             <th class="border-right-color-col">Description</th>
             <th
               class="text-center action-column"
               [ngClass]="isTabDevice || tableData.length <= 0 ? 'ipad-width' : 'desktop-width'"
+              *ngIf="securityCheck"
             >
               Actions
             </th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-tableValue>
-          <tr [pSelectableRow]="tableValue">
+          <tr [pSelectableRow]="tableValue" [ngClass]="!securityCheck ? 'securityCheck' : ''">
             <td *ngIf="tableValue.Code">{{ tableValue.Code }}</td>
             <td
               #ResDict
@@ -83,10 +84,11 @@
             </td>
             <td class="text-center" [ngClass]="isTabDevice ? 'edit-btn' : ''">
               <sympl-icon-button
+                *ngIf="securityCheck"
                 name="si-edit"
                 text="Edit"
+                class="Editbutton"
                 (click)="editDictionaryEntry(tableValue)"
-                [disabled]="!securityCheck"
               >
               </sympl-icon-button>
             </td>
@@ -109,14 +111,13 @@
         <div class="col-3 px-0 pt-3"></div>
         <div class="col-9 focus-text-right">
           <div class="row">
-            <div class="col-6 focus-text-right px-0 pt-3">
+            <div class="col-6 focus-text-right px-0 pt-3" *ngIf="securityCheck">
               <sympl-tertiary-button
                 class="button-pad dictionary-button"
                 id="addToDictionary"
                 size="sm"
                 text="Add to dictionary"
                 icon=""
-                [disabled]="!securityCheck"
                 (click)="triggerModal()"
               >
               </sympl-tertiary-button>
