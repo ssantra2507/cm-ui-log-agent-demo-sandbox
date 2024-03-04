@@ -37,11 +37,6 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { ChangepasswordComponent } from './changepassword/changepassword.component';
 import { FocusUnauthLoginComponent } from './focus-unauth/component/focus-unauth-login/focus-unauth-login.component';
-import { AddWidgetComponent } from './home/dashboard/addwidget.component';
-import { DynamicWidgetComponent } from './home/dashboard/dynamicwidget.component';
-import { MessagesWidgetComponent } from './home/dashboard/messagesWidget.component';
-import { RssWidgetComponent } from './home/dashboard/rssWidget.component';
-import { WhitespaceWidgetComponent } from './home/dashboard/whitespaceWidget.component';
 import { HomeComponent } from './home/home.component';
 import { LinkMidasToADComponent } from './link-midas-to-ad/link-midas-to-ad.component';
 import { LoginComponent } from './login/login.component';
@@ -69,11 +64,6 @@ export function getRuntimeEnvironment(environmentService: EnvironmentService) {
     RdeLoginComponent,
     LinkMidasToADComponent,
     FocusUnauthLoginComponent,
-    DynamicWidgetComponent,
-    WhitespaceWidgetComponent,
-    MessagesWidgetComponent,
-    RssWidgetComponent,
-    AddWidgetComponent,
   ],
   imports: [
     BrowserModule,

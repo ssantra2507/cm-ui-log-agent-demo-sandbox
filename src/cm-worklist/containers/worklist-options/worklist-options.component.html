@@ -166,14 +166,19 @@
   </div>
 </form>
 <div class="row mt-2 mb-2 btn-footer">
-  <div class="col text-center">
+  <div class="col text-end">
+    <sympl-secondary-button
+      type="button"
+      text="Cancel"
+      class="m-2 text-nowrap button-pad"
+      (click)="close()"
+    ></sympl-secondary-button>
     <sympl-primary-button
       type="button"
       text="Load Worklist"
-      class="m-2"
+      class="m-2 text-nowrap button-pad float-end"
       (click)="save()"
       [disabled]="!isFormValid(true) || this.hasSaveValidationError"
     ></sympl-primary-button>
-    <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
   </div>
 </div>
