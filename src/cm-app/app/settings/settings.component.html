@@ -200,11 +200,16 @@
       <sympl-primary-button
         type="submit"
         text="Save"
-        class="m-2"
+        class="m-2 text-nowrap button-pad float-end"
         (click)="this.save()"
         [disabled]="DisableSaveButton()"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        class="m-2 text-nowrap button-pad float-end"
+        (click)="close()"
+      ></sympl-secondary-button>
     </div>
   </tabset>
 </div>

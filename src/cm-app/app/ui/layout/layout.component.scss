@@ -53,6 +53,11 @@
   }
 }
 
+.rde-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .rde-content-wrapper {
   width: (100vw - 0);
   height: calc(100vh - 85px);

@@ -10,6 +10,7 @@
         class="bg-white form-area br-1 px-0 p-relative col-lg-6 cursor-pointer cm_dataEntryPrompt"
         id="cm_dataEntryPrompt"
         [showCounter]="true"
+        (input)="onChange()"
       ></cm-comment>
     </div>
   </div>
@@ -49,7 +50,7 @@
             class="inputstyle"
             [cmclass]="definitionGridData?.get('PromptID')?.invalid ? 'form-icon-field-invalid' : ''"
             [setTooltip]="false"
-            (input)="onChange(definitionGridData?.get('PromptID')?.invalid ? true : false)"
+            (input)="fieldTabService?.validateTabOnChange(definitionGridData)"
           ></cm-text>
         </div>
         <div class="col-sm-4 d-flex align-self-end pb-0">
