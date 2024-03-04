@@ -608,7 +608,8 @@ export class FormDefinitionService {
       missingMandatoryList.length !==
       mandatoryFields.Fields.filter((data) => data.LocatationToStore !== '36.037||3').length
     ) {
-      message = missingMandatoryList.join(', ') + validationMessage?.RDE_Mandatory_Missing;
+      const oneOrMOre = missingMandatoryList.length === 1 ? ' field[s] is' : ' field[s] are';
+      message = missingMandatoryList.join(', ') + oneOrMOre + validationMessage?.RDE_Mandatory_Missing;
     }
     return message + '<br> ' + validationMessage?.No_Save_Data;
   }
