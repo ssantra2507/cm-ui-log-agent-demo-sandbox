@@ -526,5 +526,5 @@ export const validationMessage = {
   RDE_All_Mandatory_Missing:
     'All required Field Names are missing. Click the Database Fields button to add them to the form before saving the definition.',
   RDE_Mandatory_Missing:
-    ' field[s] are missing. Click the Database Fields button to add all required fields to the form before saving the definition.',
+    ' missing. Click the Database Fields button to add all required fields to the form before saving the definition.',
 };
