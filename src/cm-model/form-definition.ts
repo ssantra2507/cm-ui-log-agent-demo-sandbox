@@ -508,9 +508,9 @@ export const validationMessage = {
     '\n <br/>' +
     'The definition cannot be modified until the processing is complete.',
   Active_Checkbox_Warning:
-    'You may need to update any user-defined reporting templates which reference this definition.',
+    'You may need to update any user-defined reporting templates which reference this definition. ',
   Definition_not_Save_Warning: 'Definition will be saved but will not be renamed',
-  No_Save_Data: 'Any changes made to the data on this form were not saved.',
+  No_Save_Data: 'Any changes made to the data on this form were not saved. ',
   Activated: ' and activated.',
   Deactivated: ' and deactivated.',
   Or_Activated: ' or activated.',
@@ -520,7 +520,7 @@ export const validationMessage = {
   UserField_UncheckDraft:
     'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modification to data on the Fields tab.' +
     '\n <br/>' +
-    'This definition cannot be returned to the draft mode.Click the Help button for additional information.' +
+    'This definition cannot be returned to the draft mode. Click the Help button for additional information.' +
     '\n <br/>' +
     'Do you want to continue?',
   RDE_All_Mandatory_Missing:

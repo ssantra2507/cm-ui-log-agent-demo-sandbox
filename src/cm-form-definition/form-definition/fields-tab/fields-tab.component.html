@@ -288,7 +288,11 @@
                     type="checkbox"
                     (click)="handleRowEdit($event, index)"
                     formControlName="Active"
-                    (change)="selectDeselectActiveItem(definitionGridData); isEdited(definitionGridData)"
+                    (change)="
+                      selectDeselectActiveItem(definitionGridData);
+                      isEdited(definitionGridData);
+                      updateActiveCheckStatus()
+                    "
                 /></label>
               </td>
 
