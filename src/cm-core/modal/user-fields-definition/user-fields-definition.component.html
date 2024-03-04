@@ -49,9 +49,19 @@
     </ng-container>
   </div>
   <div class="row">
-    <div class="col text-center">
-      <sympl-primary-button type="submit" text="OK" class="m-2" (click)="submitUFD()"></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Close" class="m-2" (click)="close()"></sympl-secondary-button>
+    <div class="col text-end">
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="m-2 text-nowrap button-pad"
+        (click)="close()"
+      ></sympl-secondary-button>
+      <sympl-primary-button
+        type="submit"
+        text="OK"
+        class="m-2 text-nowrap button-pad float-end"
+        (click)="submitUFD()"
+      ></sympl-primary-button>
     </div>
   </div>
 </ng-container>
