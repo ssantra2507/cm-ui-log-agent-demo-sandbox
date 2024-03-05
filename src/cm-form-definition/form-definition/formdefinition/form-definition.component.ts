@@ -283,6 +283,7 @@ export class FormDefinitionComponent
       this.isFD = true;
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
+      this.maxcount = 41;
     }
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       this.isFormCommentInlineError = data;
@@ -325,7 +326,7 @@ export class FormDefinitionComponent
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
-
+    console.log(this.theForm);
     if (this.theForm?.valid && !this.isLoading) {
       /** Build data for save method */
       if (this.isDuplicateName) {
