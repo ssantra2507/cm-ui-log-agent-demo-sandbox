@@ -107,7 +107,7 @@ export class FieldsTabComponent
   public memberOfListOptions; // This will hold member of dropdown options list
   public isCommentInlineError: boolean = false;
   public formOID: number;
-
+  public tabvalid;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -183,6 +183,9 @@ export class FieldsTabComponent
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
+    });
+    this.subSink.sink = this.fieldTabService?.tabvalid?.subscribe((data) => {
+      this.tabvalid = data;
     });
   }
 
@@ -657,7 +660,7 @@ export class FieldsTabComponent
       this.fieldsTab?.controls[rowInd]?.status === 'VALID' ||
       (this.fieldsTab?.controls[rowInd]?.get('Criteria').status === 'INVALID' &&
         this.fieldsTab?.controls[rowInd]?.get('ResponseValidation')?.get('Name').status === 'VALID' &&
-        !this.fieldTabService.tabvalid)
+        !this.tabvalid)
     ) {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
