@@ -861,19 +861,12 @@ body .p-menubar .p-menuitem {
 }
 
 @media (min-width: 576px) {
-  body .p-menubar .p-menuitem .p-menuitem-text {
-    display: none !important;
-  }
   body .p-menubar .p-menuitem .p-submenu-dropdown-item span.p-menuitem-text {
     display: inline-flex !important;
   }
 }
 
 @media (min-width: 768px) {
-  body .p-menubar .p-menuitem .p-menuitem-text {
-    display: none !important;
-  }
-
   body .p-menubar .p-menuitem .p-submenu-dropdown-item span.p-menuitem-text,
   body .p-menubar .p-menuitem .p-submenu-list span.p-menuitem-text {
     display: inline-flex !important;

@@ -8,6 +8,25 @@
     <div class="col w-create-btn-space">
       <div class="row pt-3 mx-3 focus-header">
         <div class="col text-start rde-form-heading fa-md fw-bold">Enter Selected Form Details</div>
+        <div class="col-sm-1 w-fit-content">
+          <div class="ml-auto">
+            <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
+            <sympl-tertiary-button
+              icon="si-paperclip"
+              [text]="'Attachments (' + CountFiles() + ')'"
+              (click)="AttachFiles()"
+              class="mirror-sympl-tools-menu"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
       </div>
       <hr class="rde-form-hr custom-hr-style" />
       <div class="container-fluid focus-container">
@@ -23,25 +42,6 @@
             (mousedown)="this.rdeService.toggleTimeoutCheck()"
           ></cm-tab-user-fields>
         </div>
-      </div>
-    </div>
-    <div class="col-sm-1 w-fit-content">
-      <div class="ml-auto">
-        <cm-field-rules-icon cmclass="mt-1"></cm-field-rules-icon>
-        <sympl-tertiary-button
-          icon="si-paperclip"
-          [text]="'Attachments (' + CountFiles() + ')'"
-          (click)="AttachFiles()"
-          class="mirror-sympl-tools-menu"
-        >
-        </sympl-tertiary-button>
-        <sympl-tertiary-button
-          icon="si-help-circle"
-          text="Help"
-          class="mirror-sympl-tools-menu"
-          (click)="loadHelpDocument()"
-        >
-        </sympl-tertiary-button>
       </div>
     </div>
   </div>

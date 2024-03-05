@@ -155,7 +155,7 @@ export class MenuService {
     let megaMenuItems = [] as MegaMenuItem[];
     megaMenuItems = [
       {
-        label: 'System Management',
+        label: Utilities.isIPadScreen() ? 'Sys Mgmt' : 'System Management',
         styleClass: 'p-menuitem-showdrop text-center',
         items: [],
       },
