@@ -72,11 +72,11 @@
     width: 11.2rem !important;
   }
   .p-datatable-table .p-datatable-tbody > tr > td:nth-child(2) {
-    width: 25rem !important;
+    width: 25rem;
   }
-
-  .p-datatable-table .p-datatable-tbody > .securityCheck > th:nth-child(2) {
-    width: 25rem !important;
+  .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(2) {
+    width: 25.2rem !important;
+    border-right: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
   }
 
   .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(1) {
@@ -200,5 +200,8 @@
     .tooltip-arrow {
       display: none !important;
     }
+  }
+  .securityMargin {
+    margin-left: 3.75rem;
   }
 }
