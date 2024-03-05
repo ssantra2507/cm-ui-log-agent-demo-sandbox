@@ -39,7 +39,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { DictionaryEnum } from '../../classes/dictionaries';
-import { fieldMarkupText, MAX_WINDOW_WIDTH_IPAD, Utilities } from '../../classes/utilities';
+import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
 import { SelectfocusComponent } from '../selectfocus/selectfocus.component';
 
@@ -2186,8 +2186,5 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
    */
   isPatientLevel(): boolean {
     return this.cmFunction.LookupOptions?.FormLevel === 'Patient' || this.formLevel === 'Patient';
-  }
-  public isIpadScreen(): boolean {
-    return window.innerWidth < MAX_WINDOW_WIDTH_IPAD;
   }
 }

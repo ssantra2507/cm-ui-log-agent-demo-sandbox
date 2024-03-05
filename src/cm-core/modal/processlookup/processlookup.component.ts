@@ -27,7 +27,7 @@ import {
   OpenitemsService,
 } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
-import { fieldMarkupText, MAX_WINDOW_WIDTH_IPAD, Utilities } from '../../classes/utilities';
+import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { CMValidators } from '../../classes/validators';
 
 /**
@@ -200,7 +200,10 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
    */
   getLookupForm() {
     return this.fb.group({
-      dateFrom: new UntypedFormControl('', { updateOn: 'blur', validators: this.customValidators.dateSyntaxValidator() }),
+      dateFrom: new UntypedFormControl('', {
+        updateOn: 'blur',
+        validators: this.customValidators.dateSyntaxValidator(),
+      }),
       dateTo: new UntypedFormControl('', {
         updateOn: 'blur',
         validators: [
@@ -761,6 +764,6 @@ export class ProcesslookupComponent extends CleanUpComponent implements OnInit, 
   }
 
   public isIpadScreen(): boolean {
-    return window.innerWidth < MAX_WINDOW_WIDTH_IPAD;
+    return Utilities.isIPadScreen();
   }
 }

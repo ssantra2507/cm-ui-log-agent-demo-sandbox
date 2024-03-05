@@ -423,8 +423,9 @@ export class Utilities {
     //return Math.max((clientWidth ?? 0) - 50, 270);
   }
 
-  public static isIPadScreen(winwidth: number): boolean {
-    return winwidth < MAX_WINDOW_WIDTH_IPAD;
+  /** For evaluatiing if it's a Ipad screen size */
+  public static isIPadScreen(): boolean {
+    return window.innerWidth < MAX_WINDOW_WIDTH_IPAD;
   }
 
   /**

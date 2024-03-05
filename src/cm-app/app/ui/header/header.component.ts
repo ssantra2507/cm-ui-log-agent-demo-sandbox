@@ -16,11 +16,10 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipDirective } from 'ngx-bootstrap/tooltip';
 import { MegaMenuItem, MenuItem, PrimeIcons } from 'primeng/api';
 import { MidasAuthType, SecurityDefn } from 'projects/cm-midas-api';
-import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DesktopIconService, HostOS } from 'src/cm-integration/service/desktop-icon.service';
 import { MidasUser } from 'src/cm-model/public-api';
-import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { LocalStorageService } from 'src/cm-services/core/local-storage.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
@@ -52,16 +51,14 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   private midasUser: MidasUser;
   /** array of menuitemsRight for the menubar  */
   public menuItemsRight: MenuItem[];
-  /** array of menuitemsRight for the menubar - RDE and Focus Unauth Only  */
-  public menuItemsRightRDE: MenuItem[];
   /** array of menuitemsCenter for the menubar  */
   private menuItemsCenter: MenuItem[];
   /** array of items for the megaMenu */
   private megaMenuItems: MegaMenuItem[];
   /** array of items for the megaMenu - System Management */
   private megaMenuSMItems: MegaMenuItem[];
-  /** Variable for getting initial innerwidth of the window */
-  private windowWidth: number;
+  /** show Change Password in Account Menu */
+  private showChangePassword: boolean;
 
   public subRightAlignCss: string = 'd-flex flex-row-reverse sub-right-align';
 
@@ -73,7 +70,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Variable for Clients Only URL */
   private clientOnlyURL: string;
-  /** Remining time to display in header */
+  /** Remaining time to display in header */
   public timeoutDisplay: string;
 
   private deleteDashboardMenu: MenuItem;
@@ -93,7 +90,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     private helpService: HelpService,
     private desktopIconService: DesktopIconService,
     private localStorage: LocalStorageService,
-    private dashboardService: DashboardService,
     private changeDetector: ChangeDetectorRef,
     public formDefinitionservice: FormDefinitionService
   ) {}
@@ -102,7 +98,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    *  this function gets the user's password information and also starts the menubar functionality
    */
   async ngOnInit() {
-    this.windowWidth = window.innerWidth;
     this.midasUser = this.authenticationService.getUser();
 
     await this.loadClientOnlyURL();
@@ -115,6 +110,11 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.megaMenuItems = this.menuService.getMegaMenuItems();
     this.megaMenuSMItems = this.menuService.getMegaMenuSMItems();
 
+    // Check if Account Menu (if applicable) should grant access to Change Password modal
+    this.authenticationService.getAuthType().subscribe((authType) => {
+      this.showChangePassword = authType === MidasAuthType.CMU;
+    });
+
     this.homePageMaintenanceAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'HPM',
       true,
@@ -122,6 +122,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       true,
       false
     );
+
     this.subSink.sink = this.authenticationService.integrationToken$.subscribe((url) => {
       this.urlWithToken = url;
       if (this.urlWithToken?.length > 0) {
@@ -135,12 +136,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.changeDetector.detectChanges();
     });
 
-    // this.subSink.sink = this.dashboardService.activeDashboardChanged.subscribe((dashboard) => {
-    //   this.menuItemsCenter[0].label = dashboard.Title;
-    //   this.menuItemsCenter[0].id = dashboard.OID.toString();
-    //   this.deleteDashboardMenu.disabled = this.dashboardService.dashboards.length <= 1;
-    // });
-
     this.subSink.sink = this.authenticationService.sideBarVisibilityChanged.subscribe(() => {
       this.changeDetector.detectChanges();
     });
@@ -148,22 +143,15 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.changeDetector.detectChanges();
   }
 
-  /**
-   * ngAfterViewInit - to perform actionafter view init
-   */
+  /** ngAfterViewInit - to perform actionafter view init */
   public ngAfterViewInit(): void {
     //adding eventlistiner on mouse leave to remove active class from submenu added through defaultSubMenuAction
-    if (!this.isIPadScreen)
+    if (!Utilities.isIPadScreen())
       document.querySelectorAll('li.p-menuitem.p-menu-parent').forEach((submenu) => {
         submenu.addEventListener('mouseleave', () => {
           submenu.classList.remove('p-menuitem-active');
         });
       });
-  }
-
-  /** Getter for evaluatiing if it's a Ipad screen size */
-  public get isIPadScreen(): boolean {
-    return this.windowWidth < MAX_WINDOW_WIDTH_IPAD;
   }
 
   /** Destroy method clears anything that needs to go away when the page closes */
@@ -179,7 +167,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   public sidebarTogglerChange(): void {
     this.sidebarTogglerClicked.emit(true);
     this.formDefinitionservice.triggerClassToggleFav();
-    if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD) {
+    if (Utilities.isIPadScreen()) {
       this.tooltip.hide();
     }
   }
@@ -228,85 +216,18 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** setMenuItems takes the old entry arrays and puts them into something the MenuBar can understand */
   private setMenuItems(): void {
     // Center HEADER Menu
-    //  Show Active Dashboard in Header Menu
     this.menuItemsCenter = [
       {
         label: 'Home',
-        styleClass: 'text-center  no-drop-down',
-        icon: this.isIPadScreen ? 'fa fa-home' : '',
+        styleClass: 'text-center no-drop-down',
         routerLink: '/home',
         items: [],
       },
     ];
-    // //  List All Dashboards in Sub Menu
-    // if (this.dashboardService.dashboards?.length > 0) {
-    //   for (let dashboard of this.dashboardService.dashboards) {
-    //     this.menuItemsCenter[0].items.push({
-    //       label: dashboard.Title,
-    //       id: dashboard.OID.toString(),
-    //       command: () => {
-    //         this.dashboardService.activeDashboard = dashboard;
-    //       },
-    //       routerLink: '/home',
-    //     });
-    //   }
-    // }
-
-    // this.menuItemsCenter[0].items.push({
-    //   separator: true,
-    // });
-
-    // this.menuItemsCenter[0].items.push({
-    //   label: 'New Dashboard',
-    //   command: () => {
-    //     let newDashboardName = prompt('Enter name for new dashboard');
-    //     if (newDashboardName && !this.dashboardService.dashboards.find((d) => d.Title === newDashboardName)) {
-    //       let newDashboard = this.dashboardService.addDashboard(newDashboardName);
-    //       this.menuItemsCenter[0].items?.unshift({
-    //         label: newDashboardName,
-    //         id: newDashboard.OID.toString(),
-    //         command: () => {
-    //           this.dashboardService.activeDashboard = newDashboard;
-    //         },
-    //       });
-    //     }
-    //   },
-    // });
-
-    // this.menuItemsCenter[0].items.push({
-    //   label: 'Rename Dashboard',
-    //   command: () => {
-    //     let newDashboardName = prompt('Enter new name for the dashboard');
-    //     if (newDashboardName && !this.dashboardService.dashboards.find((d) => d.Title === newDashboardName)) {
-    //       this.menuItemsCenter[0].label = newDashboardName;
-    //       this.menuItemsCenter[0].items.find((mi) => mi.label === this.dashboardService.activeDashboard.Title).label =
-    //         newDashboardName;
-    //       this.dashboardService.renameDashboard(newDashboardName);
-    //     }
-    //   },
-    // });
-
-    // this.deleteDashboardMenu = {
-    //   label: 'Delete Active Dashboard',
-    //   disabled: this.dashboardService?.dashboards?.length <= 1,
-    //   command: () => {
-    //     let dashboardToRemove = this.dashboardService.activeDashboard;
-    //     if (confirm(`Are you sure you want to delete dashboard ${dashboardToRemove.Title}?`)) {
-    //       this.dashboardService.deleteDashboard(dashboardToRemove);
-    //       this.menuItemsCenter[0].items.splice(
-    //         this.menuItemsCenter[0].items.findIndex((mi) => mi.label === dashboardToRemove.Title),
-    //         1
-    //       );
-    //     }
-    //   },
-    // };
-    // // Push DELETE item manually to allow disabled attribute to update dynamically
-    // this.menuItemsCenter[0].items.push(this.deleteDashboardMenu);
 
     if (this.authenticationService.hasFunctionOrWorklistFunctionSecurity('STW', true)) {
       this.menuItemsCenter = this.menuItemsCenter.concat({
         label: 'Worklist',
-        icon: this.isIPadScreen ? 'fa fa-tasks' : '',
         styleClass: 'text-center no-drop-down',
         routerLink: ['/worklist'],
         items: [],
@@ -315,33 +236,6 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Right HEADER Menu - Care Management
     this.menuItemsRight = [
-      {
-        icon: PrimeIcons.ANGLE_DOUBLE_DOWN,
-        styleClass: 'no-content',
-        items: [
-          {
-            label: 'CM Desktop',
-            visible: this.isWindows && !this.authenticationService.Config.DisableDesktopIntegration,
-            command: () => {
-              if (this.enableDownloadPlugin()) {
-                this.openDesktopCM();
-              } else {
-                this.downloadRegFile();
-              }
-            },
-          },
-          {
-            label: 'RDE',
-            url: this.generateRDEURL(),
-            target: '_blank',
-          },
-          {
-            label: 'Midas Clients Only Website',
-            url: this.clientOnlyURL,
-            target: '_blank',
-          },
-        ],
-      },
       {
         visible: this.sideBarEnabled(),
         label: '',
@@ -352,6 +246,19 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         },
       },
       {
+        icon: PrimeIcons.DESKTOP,
+        styleClass: 'no-content',
+        visible:
+          this.isWindows && !Utilities.isIPadScreen() && !this.authenticationService.Config.DisableDesktopIntegration,
+        command: () => {
+          if (this.enableDownloadPlugin()) {
+            this.openDesktopCM();
+          } else {
+            this.downloadRegFile();
+          }
+        },
+      },
+      {
         label: '',
         icon: PrimeIcons.QUESTION_CIRCLE,
         tooltip: 'Show Online Help',
@@ -359,72 +266,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.helpService.loadHelpDocument('');
         },
       },
-      {
-        label: this.getUserInitials(this.authenticationService.getUser()?.Name),
-        styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
-        items: [
-          {
-            label: this.authenticationService.getUser()?.Name,
-            styleClass: 'account-user-name',
-          },
-          {
-            label: 'Settings',
-            command: () => {
-              this.openSettings();
-            },
-          },
-          {
-            label: 'About',
-            command: () => {
-              this.openAbout();
-            },
-          },
-          {
-            label: 'Logout',
-            command: () => {
-              this.authenticationService.logoutCheck();
-            },
-          },
-        ],
-      },
     ];
-    this.authenticationService.getAuthType().subscribe((authType) => {
-      console.log('authType', authType);
-      if (authType === MidasAuthType.CMU) {
-        this.menuItemsRight[3]?.items?.splice(1, 0, {
-          label: 'Change Password',
-          command: () => {
-            this.authenticationService.getPasswordInfo().subscribe((response) => {
-              this.openChangePassword(response);
-            });
-          },
-        });
-      }
-    });
-
-    // No menu items for RDE / Focus (Unauthenticated)
-    this.menuItemsRightRDE = [];
-    // Unless authenticated as a non-guest user (RDE Only)
-    if (this.authenticationService.isGuestUser() === false) {
-      this.menuItemsRightRDE = [
-        {
-          label: this.getUserInitials(this.authenticationService.getUser()?.Name),
-          styleClass: 'p-menuitem-showdrop text-center account-border-circle display-account-logo',
-          items: [
-            {
-              label: this.authenticationService.getUser()?.Name,
-              styleClass: 'account-user-name',
-            },
-            {
-              label: 'Logout',
-              command: () => {
-                this.authenticationService.logout(LogoutReason.Manual);
-              },
-            },
-          ],
-        },
-      ];
-    }
   }
 
   /** handles the click event of the appTitle link */
@@ -439,7 +281,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** handles the click event of sidebar's outside click */
   public outSideClick(): void {
-    if (this.windowWidth < MAX_WINDOW_WIDTH_IPAD && this.authenticationService.getSideBarState()) {
+    if (Utilities.isIPadScreen() && this.authenticationService.getSideBarState()) {
       this.sidebarTogglerClicked.emit(false);
     }
   }
@@ -514,5 +356,27 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   public getpath() {
     return Utilities.getbasepath() + 'assets/Midas Logo_Care Management White.svg';
+  }
+
+  /** symplr Account Menu Selection
+   * @param menuItemKey is the 'key' property value being passed from event details
+   */
+  onAccountMenuClick(menuItemKey: string): void {
+    switch (menuItemKey) {
+      case 'settings':
+        this.openSettings();
+        return;
+      case 'change-password':
+        this.authenticationService.getPasswordInfo().subscribe((response) => {
+          this.openChangePassword(response);
+        });
+        return;
+      case 'about':
+        this.openAbout();
+        return;
+      case 'sign-out':
+        this.authenticationService.logoutCheck();
+        return;
+    }
   }
 }
