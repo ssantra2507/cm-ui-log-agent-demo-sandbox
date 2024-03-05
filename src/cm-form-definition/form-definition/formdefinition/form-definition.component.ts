@@ -513,7 +513,7 @@ export class FormDefinitionComponent
     }
   }
 
-  ValidateFormName() {
+  ValidateFormName(event?) {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
@@ -529,11 +529,25 @@ export class FormDefinitionComponent
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
+            if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
           }
         });
     }
   }
 
+  /**
+   * This method will triger the user clicked nethod after name validation
+   * @param identifier clicked buttun name/label
+   */
+  private updateParentEvent(identifier): void {
+    if (identifier === 'Save & close') {
+      this.saveForm(false);
+    } else if (identifier === 'Save & continue') {
+      this.saveForm(true);
+    } else if (identifier === 'Apply') {
+      this.applyChange();
+    }
+  }
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner?.show();
