@@ -326,6 +326,7 @@ export class FormDefinitionComponent
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
+
     if (this.theForm?.valid && !this.isLoading) {
       /** Build data for save method */
       if (this.isDuplicateName) {
