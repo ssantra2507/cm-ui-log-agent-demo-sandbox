@@ -53,5 +53,15 @@
         </div>
       </div>
     </div>
+    <div class="col-md-12 border-rounded multiline-frame">
+      <cm-dictionarymultr
+        [dictionary]="'FocusSubcriteria'"
+        lookuptitle="Focus-Subcriteria"
+        fgName="SubCriteriaBeginWith"
+        [templateItem]="this.actionTemplate"
+        [parentArray]="definitionGridData?.get('SubCriteriaBeginWith').value"
+      ></cm-dictionarymultr>
+    </div>
+    {{ definitionGridData?.get('SubCriteriaBeginWith').value | json }}
   </form>
 </div>

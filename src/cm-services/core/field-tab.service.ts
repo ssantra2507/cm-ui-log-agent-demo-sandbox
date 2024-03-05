@@ -130,6 +130,16 @@ export class FieldTabService {
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
       ),
+      SubCriteriaBeginWith: new FormArray(
+        !rowData?.SubCriteriaBeginWith
+          ? []
+          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteriaBeginWith(subItem))
+      ),
+      SubCriteriaEndWith: new FormArray(
+        !rowData?.SubCriteriaEndWith
+          ? []
+          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteriaEndWith(subItem))
+      ),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl(''),
@@ -146,15 +156,36 @@ export class FieldTabService {
     });
   }
 
-  getSubCriteria(subItem): FormGroup {
+  getSubCriteriaBeginWith(subItem): FormGroup {
     const subCriteriaFormGriup = this.nonNullFormBuilder.group({
-      Name: new FormControl(subItem?.SubCriteria?.Name || ''),
-      OID: new FormControl(subItem?.SubCriteria?.OID || ''),
-      Code: new FormControl(subItem?.SubCriteria?.Code || ''),
+      SubCriteriaBeginWith: new FormGroup({
+        Name: new FormControl(subItem?.SubCriteriaBeginWith?.Name || ''),
+        OID: new FormControl(subItem?.SubCriteriaBeginWith?.OID || ''),
+        Code: new FormControl(subItem?.SubCriteriaBeginWith?.Code || ''),
+      }),
     });
     return subCriteriaFormGriup;
   }
-
+  getSubCriteriaEndWith(subItem): FormGroup {
+    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+      SubCriteriaEndWith: new FormGroup({
+        Name: new FormControl(subItem?.SubCriteriaEndWith?.Name || ''),
+        OID: new FormControl(subItem?.SubCriteriaEndWith?.OID || ''),
+        Code: new FormControl(subItem?.SubCriteriaEndWith?.Code || ''),
+      }),
+    });
+    return subCriteriaFormGriup;
+  }
+  getSubCriteria(subItem): FormGroup {
+    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+      SubCriteria: new FormGroup({
+        Name: new FormControl(subItem?.SubCriteria?.Name || ''),
+        OID: new FormControl(subItem?.SubCriteria?.OID || ''),
+        Code: new FormControl(subItem?.SubCriteria?.Code || ''),
+      }),
+    });
+    return subCriteriaFormGriup;
+  }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
       theForm.get(controlName)?.setValue(value);
