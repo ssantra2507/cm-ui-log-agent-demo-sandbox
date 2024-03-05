@@ -243,12 +243,10 @@ describe('FormDefinitionComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  
-  it('should  call set default forms tab values' , () => {
+  it('should  call set default forms tab values', () => {
     component.setDefaultFormsTabValues();
     expect(component.setDefaultFormsTabValues).toBeDefined();
   });
-
 
   describe('getFormValue', () => {
     it('should call getFormDefinitionType', () => {
@@ -850,7 +848,7 @@ describe('FormDefinitionComponent', () => {
 
     expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Save_Data, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.RDE_Change_Msg, false);
   });
 
   //Form Delete
@@ -1096,7 +1094,7 @@ describe('FormDefinitionComponent', () => {
     component['validateGrid']();
     expect(formDefinitionService.validateGrid).toHaveBeenCalledWith(component.theForm.getRawValue());
     expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(formDefinitionService.errorMessage, false);
-    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.No_Save_Data, false);
+    expect(formDefinitionService.userResponseModal).toHaveBeenCalledWith(validationMessage.RDE_Change_Msg, false);
     expect((component as any).validateComputed).not.toHaveBeenCalled();
     expect(component.saveDefinition).not.toHaveBeenCalled();
   });
