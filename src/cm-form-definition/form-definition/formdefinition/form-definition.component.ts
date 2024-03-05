@@ -290,9 +290,9 @@ export class FormDefinitionComponent
     });
   }
 
-   /** Setting default values for forms tab  */
+  /** Setting default values for forms tab  */
   setDefaultFormsTabValues() {
-    this.formsTabData =  {
+    this.formsTabData = {
       PromptColumnWidth: 120,
       AllowLoadFromLastEntry: false,
       FocusRestriction: {
@@ -370,10 +370,7 @@ export class FormDefinitionComponent
       );
       if (getMissingMandatoryList.length) {
         this.subSink.sink = this.formDefinitionService
-          ?.userResponseModal(
-            this.formDefinitionService?.setValidationMessage(getMissingMandatoryList, mandatoryFields),
-            false
-          )
+          ?.userResponseModal(this.formDefinitionService?.setValidationMessage(getMissingMandatoryList), false)
           .subscribe(() => {});
       } else {
         this.validateAnyActiveStatusChange();
@@ -443,7 +440,9 @@ export class FormDefinitionComponent
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
         this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
-          .pipe(switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.No_Save_Data, false)))
+          .pipe(
+            switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.RDE_Change_Msg, false))
+          )
           .subscribe(() => {});
       } else {
         this.validateComputed();

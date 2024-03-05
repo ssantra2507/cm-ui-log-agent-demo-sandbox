@@ -602,15 +602,17 @@ export class FormDefinitionService {
     return missingMandatoryList;
   }
 
-  public setValidationMessage(missingMandatoryList, mandatoryFields) {
-    let message = validationMessage?.RDE_All_Mandatory_Missing;
-    if (
-      missingMandatoryList.length !==
-      mandatoryFields.Fields.filter((data) => data.LocatationToStore !== '36.037||3').length
-    ) {
-      const oneOrMOre = missingMandatoryList.length === 1 ? ' field[s] is' : ' field[s] are';
-      message = missingMandatoryList.join(', ') + oneOrMOre + validationMessage?.RDE_Mandatory_Missing;
-    }
-    return message + '<br> ' + validationMessage?.No_Save_Data;
+  public setValidationMessage(missingMandatoryList) {
+    const oneOrMOre = missingMandatoryList.length === 1 ? ' field is' : ' fields are';
+    let message = missingMandatoryList.join('<br>');
+    return (
+      validationMessage?.RDE_Mandatory_Start +
+      oneOrMOre +
+      validationMessage?.RDE_Mandatory_Middle +
+      '<br>' +
+      message +
+      '<br> ' +
+      validationMessage?.RDE_Change_Msg
+    );
   }
 }
