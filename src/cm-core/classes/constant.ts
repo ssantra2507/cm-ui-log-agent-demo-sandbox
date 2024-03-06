@@ -175,3 +175,10 @@ export const defTypeArray = {
   FD: 'Focus Definition',
   FDI: 'Focus Definition',
 };
+export interface theDataInterface {
+  OID?: number;
+  Draft?: boolean;
+  LockID?: number;
+  LockMessage?: string;
+  Name?: string;
+}

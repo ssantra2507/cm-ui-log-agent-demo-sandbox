@@ -24,6 +24,7 @@ import {
   constantFocusDefinition,
   defTypeArray,
   deleteFMsg,
+  theDataInterface,
 } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -245,6 +246,7 @@ export class FormDefinitionComponent
     if (this.openItemsService?.newPageStatus && this.formOID === 0) {
       this.enableEditBInfo();
       this.setBreadCrumbValues();
+      this.setDefaultFormsTabValues();
     }
     if (this.formOID === 0 && this.route?.snapshot?.paramMap?.get('FunctionCode') === MidasFunctions.ESD) {
       this.assignUDFName();
@@ -282,12 +284,27 @@ export class FormDefinitionComponent
       this.isFD = true;
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
+      this.maxcount = 41;
     }
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       this.isFormCommentInlineError = data;
       this.cdRef.detectChanges();
     });
   }
+
+  /** Setting default values for forms tab  */
+  setDefaultFormsTabValues() {
+    this.formsTabData = {
+      PromptColumnWidth: 120,
+      AllowLoadFromLastEntry: false,
+      FocusRestriction: {
+        Code: '',
+        Name: '',
+        OID: '',
+      },
+    };
+  }
+
   /** Setting Bread Crumb Values  */
   setBreadCrumbValues() {
     const functionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
@@ -355,10 +372,7 @@ export class FormDefinitionComponent
       );
       if (getMissingMandatoryList.length) {
         this.subSink.sink = this.formDefinitionService
-          ?.userResponseModal(
-            this.formDefinitionService?.setValidationMessage(getMissingMandatoryList, mandatoryFields),
-            false
-          )
+          ?.userResponseModal(this.formDefinitionService?.setValidationMessage(getMissingMandatoryList), false)
           .subscribe(() => {});
       } else {
         this.validateAnyActiveStatusChange();
@@ -428,7 +442,9 @@ export class FormDefinitionComponent
       if (this.formDefinitionService?.validateGrid(this.theForm?.getRawValue())) {
         this.subSink.sink = this.formDefinitionService
           ?.userResponseModal(this.formDefinitionService?.errorMessage, false)
-          .pipe(switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.No_Save_Data, false)))
+          .pipe(
+            switchMap(() => this.formDefinitionService?.userResponseModal(validationMessage?.RDE_Change_Msg, false))
+          )
           .subscribe(() => {});
       } else {
         this.validateComputed();
@@ -499,7 +515,7 @@ export class FormDefinitionComponent
     }
   }
 
-  ValidateFormName() {
+  ValidateFormName(event?) {
     if (this.theForm?.value?.name !== '' && this.NotDuplicateFormName !== this.theForm.value?.name) {
       this.subSink.sink = this.formDefinitionService
         ?.isRdeFormExist(this.theForm?.value?.name)
@@ -515,11 +531,25 @@ export class FormDefinitionComponent
                 : this.theForm?.value?.name + ' ' + this.constantRDE?.DuplicateMessage;
           } else {
             this.isDuplicateName = false;
+            if (event?.relatedTarget?.innerText) this.updateParentEvent(event?.relatedTarget?.innerText);
           }
         });
     }
   }
 
+  /**
+   * This method will triger the user clicked nethod after name validation
+   * @param identifier clicked buttun name/label
+   */
+  private updateParentEvent(identifier): void {
+    if (identifier === 'Save & close') {
+      this.saveForm(false);
+    } else if (identifier === 'Save & continue') {
+      this.saveForm(true);
+    } else if (identifier === 'Apply') {
+      this.applyChange();
+    }
+  }
   /** get form value from backend  */
   public getFormValue(FormOID): void {
     this.spinner?.show();
@@ -537,7 +567,7 @@ export class FormDefinitionComponent
           this.theForm.get('name')?.setValue(response?.Name);
           this.name = response?.Name;
           this.fieldsTabData = response?.Criteria;
-          this.theData = response;
+          this.theData = this.buildTheData(response);
           this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
           this.rdesaveOptionsData = {
             RDESaveLinkUrl: response?.RDESaveLinkUrl,
@@ -775,7 +805,7 @@ export class FormDefinitionComponent
       this.invalidTabAndFields = storedData?.invalidTabAndFields;
       this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
       this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
-      this.theData = storedData?.theData;
+      this.theData = this.buildTheData(storedData?.theData);
       this.preview = storedData?.preview;
       this.theForm?.get('preview')?.setValue(this.preview);
 
@@ -886,7 +916,6 @@ export class FormDefinitionComponent
   public getTitleText() {}
 
   protected getDataToStore(): FormDefinitionStorageEntity {
-    this.updateModelFromForm();
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
@@ -906,7 +935,7 @@ export class FormDefinitionComponent
       draft: this.draft,
       authentication: this.authentication,
       preview: this.preview,
-      theData: this.theData,
+      theData: this.buildTheData(this.theData),
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
@@ -1187,6 +1216,28 @@ export class FormDefinitionComponent
         this.openItemsService?.closePill(this.footerItemIndex);
       });
   }
+
+  private buildTheData(data) {
+    if (data) {
+      const theData: theDataInterface = {
+        OID: data.OID,
+        Name: data?.Name,
+        Draft: data?.Draft,
+        LockID: data?.LockID,
+        LockMessage: data?.LockMessage,
+      };
+      return theData;
+    } else {
+      return {
+        OID: 0,
+        Name: this.theForm?.value?.name,
+        Draft: this.draft,
+        LockID: -1,
+        LockMessage: '',
+      };
+    }
+  }
+
   ngOnDestroy(): void {
     this.openService.userSelectedValue = '';
     if (!this.pageCleanup) {

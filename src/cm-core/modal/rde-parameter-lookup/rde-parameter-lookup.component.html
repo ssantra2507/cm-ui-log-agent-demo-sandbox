@@ -161,15 +161,20 @@
     </tabset>
   </div>
   <div class="btn-footer">
-    <div class="col text-center">
+    <div class="col text-end">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        class="m-2 text-nowrap button-pad"
+        (click)="close()"
+      ></sympl-secondary-button>
       <sympl-primary-button
         type="button"
         text="Save"
-        class="m-2"
+        class="m-2 text-nowrap button-pad float-end"
         (click)="saveRemoteDataEntryParameter()"
         [disabled]="!theForm.dirty || theForm.status === 'INVALID'"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </form>

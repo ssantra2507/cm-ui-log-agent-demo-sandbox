@@ -48,6 +48,8 @@ export class FormsTabComponent extends MidasTabPushComponent<number> implements 
       this.focusRestriction.OID = data?.OID;
       this.theForm.get('FocusRestriction').setValue(this.focusRestriction);
       this.selectedFocusRestirctionValue = data?.DisplayValue;
+      this.theForm?.markAsTouched();
+      this.theForm?.markAsDirty();
     });
   }
 

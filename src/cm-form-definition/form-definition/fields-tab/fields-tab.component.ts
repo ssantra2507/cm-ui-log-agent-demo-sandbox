@@ -107,7 +107,7 @@ export class FieldsTabComponent
   public memberOfListOptions; // This will hold member of dropdown options list
   public isCommentInlineError: boolean = false;
   public formOID: number;
-
+  public tabvalid;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -183,6 +183,9 @@ export class FieldsTabComponent
       this.setCustomizeRowReset();
       this.addNewRow(this.selectedIndex);
       this.selectedIndex += 1;
+    });
+    this.subSink.sink = this.fieldTabService?.tabvalid?.subscribe((data) => {
+      this.tabvalid = data;
     });
   }
 
@@ -551,6 +554,7 @@ export class FieldsTabComponent
       ) {
         if (!initialLoad) {
           this.isEdited(rowData);
+          this.updateActiveCheckStatus();
         }
         rowData?.get('Active')?.setValue(checkBoxValue);
         if (childStatus) {
@@ -656,7 +660,7 @@ export class FieldsTabComponent
       this.fieldsTab?.controls[rowInd]?.status === 'VALID' ||
       (this.fieldsTab?.controls[rowInd]?.get('Criteria').status === 'INVALID' &&
         this.fieldsTab?.controls[rowInd]?.get('ResponseValidation')?.get('Name').status === 'VALID' &&
-        !this.fieldTabService.tabvalid)
+        !this.tabvalid)
     ) {
       this.closingCustomizeSection(rowInd);
       this.toggleBtnClick(rowInd, !this.fieldsTab?.controls[rowInd]?.get('isCustomize').value);
@@ -805,6 +809,9 @@ export class FieldsTabComponent
   }
 
   checkDuplicateEntry(fieldObj) {
+    if (fieldObj?.value?.Criteria.trim() === '') {
+      fieldObj?.get('Criteria')?.setValue();
+    }
     if (fieldObj?.value?.Criteria !== '') {
       const matched =
         this.fieldsTab?.value?.length > 1
@@ -819,7 +826,7 @@ export class FieldsTabComponent
                 ? fieldObj?.value?.Criteria?.substring('deact - '.length).toLowerCase()
                 : fieldObj?.value?.Criteria?.toLowerCase();
 
-              return rowdataCriteria === selectedRowCriteria;
+              return rowdataCriteria.trim() === selectedRowCriteria.trim();
             })
           : [];
 
@@ -835,7 +842,7 @@ export class FieldsTabComponent
           warningModal?.unsubscribe();
           if (this.duplicateWarningRef?.content?.value === '') {
             if (fieldObj?.get('FieldID')?.value) {
-              fieldObj?.get('Criteria')?.setValue(this.previousFieldName);
+              fieldObj?.get('Criteria')?.setValue(this.previousFieldName.trim());
               this.focusFieldNameToSelectedRow(this.selectedIndex, false, false);
             } else {
               matched[0]?.get('Criteria')?.setValue('');
@@ -1218,9 +1225,7 @@ export class FieldsTabComponent
         }
       } else if (selectedField.get('MemberOf')?.get('Name').value === '') {
         selectedField?.get('Active')?.enable();
-        if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-          this.setActiveChekBoxStatus(selectedField, selectedField?.get('Active')?.value, false, false);
-        }
+        selectedField.get('MemberOf')?.get('OID').patchValue('');
       } else {
         this.setFieldValue(selectedField, 'Active', true);
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
@@ -1333,6 +1338,9 @@ export class FieldsTabComponent
   /**Check row is edited or not */
   public isEdited(rowData) {
     rowData?.get('Edited')?.setValue(true);
+  }
+
+  public updateActiveCheckStatus() {
     if (parseInt(this.route?.snapshot?.paramMap?.get('FormOID')) !== 0) {
       this.formDefinitionService.fieldActiveStatusChanged = true;
     }

@@ -144,12 +144,41 @@
   color: #ffffff !important;
 }
 
-:host ::ng-deep p-menubarsub .p-menubar-root-list > .p-menuitem > .p-menuitem-link .p-icon-wrapper {
-  color: #ffffff;
+:host ::ng-deep .mirror-sympl-header-menu {
+  .p-menubar-root-list > .p-menuitem {
+    > .p-menuitem-link {
+      padding: 0.5rem 0.25rem;
+      margin: 0.5rem 0.25rem;
+    }
+    > .p-menuitem-link:hover {
+      background-color: var(--alloy-alias-color-background-dark) !important;
+    }
+  }
+}
+
+:host ::ng-deep .mirror-sympl-utility-menu {
+  .p-menubar-root-list > .p-menuitem {
+    width: 32px;
+    > .p-menuitem-link {
+      padding: 0.5rem 0.25rem;
+    }
+    > .p-menuitem-link:hover {
+      background-color: var(--alloy-alias-color-background-dark) !important;
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.25rem !important;
+      height: 2rem;
+      width: 2rem;
+    }
+  }
 }
 
 ::ng-deep .p-menubar-end .divider-vertical {
-  margin-left: 8px;
+  height: 24px;
+  border-left: 1px solid var(--alloy-alias-color-border-subtle);
+}
+
+:host ::ng-deep sympl-account-menu sympl-callout > .sympl-callout {
+  inset: 1.5rem 0px auto auto !important;
 }
 
 a.app-title {
@@ -298,11 +327,13 @@ a.app-title:hover {
   font-style: normal;
   font-weight: 400;
   font-size: 14px;
-  line-height: 18px;
 }
 
 :host ::ng-deep .p-megamenu .p-menuitem-active {
-  border-bottom: 2px solid $activeLink !important;
+  > .p-menuitem-link {
+    border-radius: 0px;
+    border-bottom: 2px solid $activeLink !important;
+  }
 }
 
 :host ::ng-deep .p-megamenu .p-menuitem-active > .p-menuitem-link .p-icon-wrapper {
@@ -314,7 +345,8 @@ a.app-title:hover {
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link {
-  padding: 0.714em 0.857em;
+  padding: 0.5rem 0.25rem;
+  margin: 0.5rem 0.25rem;
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-menuitem-text {
@@ -322,8 +354,11 @@ a.app-title:hover {
   padding-right: 5px;
 }
 
-:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover .p-menuitem-text {
-  color: $activeLink !important;
+:host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link:hover {
+  background-color: var(--alloy-alias-color-background-dark) !important;
+  > .p-menuitem-text {
+    color: $activeLink !important;
+  }
 }
 
 :host ::ng-deep .p-megamenu .p-megamenu-root-list > .p-menuitem > .p-menuitem-link .p-icon-wrapper {

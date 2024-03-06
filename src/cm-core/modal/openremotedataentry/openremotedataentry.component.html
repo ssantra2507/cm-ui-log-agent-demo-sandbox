@@ -89,25 +89,25 @@
       </div>
     </div>
     <div
-      class="col text-center"
+      class="col text-end"
       id="lookupactions_btndiv"
       *ngIf="functionCodeFocusDefinition || cmFunction?.FunctionCode !== 'FD'"
     >
-      <sympl-primary-button
-        id="savelookup_btn"
-        type="button"
-        text="Save"
-        class="m-2"
-        [disabled]="!theForm.valid"
-        (click)="saveRemoteDataEntry()"
-      ></sympl-primary-button>
       <sympl-secondary-button
         id="cancellookup_btn"
         type="button"
         text="Cancel"
-        class="m-2"
+        class="m-2 text-nowrap button-pad"
         (click)="cmFunction?.FunctionCode === 'FD' ? closeAddFocusDefinitionModal() : close()"
       ></sympl-secondary-button>
+      <sympl-primary-button
+        id="savelookup_btn"
+        type="button"
+        text="Save"
+        class="m-2 text-nowrap button-pad float-end"
+        [disabled]="!theForm.valid"
+        (click)="saveRemoteDataEntry()"
+      ></sympl-primary-button>
     </div>
   </form>
 </div>

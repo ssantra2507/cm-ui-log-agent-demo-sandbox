@@ -40,6 +40,7 @@
             triggers="mouseenter:mouseleave"
             class="add-focus-input focus-restriction add-focus-description"
             [tooltip]="this.restricionInnerForm?.get('description')?.getRawValue()"
+            [tooltipAppendToBody]="true"
             triggers="mouseenter:mouseleave"
             (mouseenter)="disableTooltip('description', 'add-focus-description input')"
             containerClass="focusTooltip"
