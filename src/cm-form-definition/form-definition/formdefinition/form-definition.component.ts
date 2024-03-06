@@ -1218,8 +1218,14 @@ export class FormDefinitionComponent
 
   private buildTheData(data) {
     if (data) {
-      const { OID, Draft, LockID, LockMessage, Name }: theDataInterface = data;
-      return { OID, Draft, LockID, LockMessage, Name };
+      const theData: theDataInterface = {
+        OID: data.OID,
+        Name: data?.Name,
+        Draft: data?.Draft,
+        LockID: data?.LockID,
+        LockMessage: data?.LockMessage,
+      };
+      return theData;
     } else {
       return {
         OID: 0,
