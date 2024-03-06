@@ -202,6 +202,15 @@
     }
   }
   .securityMargin {
-    margin-left: 3.75rem;
+    margin-left: 0rem !important;
+  }
+  .securityMarginright {
+    margin-right: -0.3rem !important;
+  }
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(2) {
+      width: 25.7rem !important;
+      border-right: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+    }
   }
 }

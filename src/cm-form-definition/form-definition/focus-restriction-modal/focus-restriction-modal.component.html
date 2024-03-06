@@ -110,10 +110,11 @@
       <div class="row">
         <div class="col-3 px-0 pt-3"></div>
         <div class="col-9 focus-text-right">
-          <div class="row" [ngClass]="!securityCheck ? 'securityMargin' : ''">
+          <div class="row">
             <div class="col-6 focus-text-right px-0 pt-3" *ngIf="securityCheck">
               <sympl-tertiary-button
-                class="button-pad dictionary-button"
+                class="button-pad dictionary-button securityMargin"
+                [ngClass]="!securityCheck ? 'securityMargin' : 'securityMarginright'"
                 id="addToDictionary"
                 size="sm"
                 text="Add to dictionary"
@@ -124,7 +125,7 @@
             </div>
             <div [ngClass]="!securityCheck ? 'col-9' : 'col-3'" class="focus-text-right px-0 pt-3">
               <sympl-secondary-button
-                class="button-pad secondary"
+                class="button-pad secondary securityMarginright"
                 size="sm"
                 [text]="cancelbuttontext"
                 icon=""
