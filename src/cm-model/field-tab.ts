@@ -9,10 +9,9 @@ export const CustomizationTabs = {
   ElapsedCombo: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   ElapsedDays: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   ElapsedTime: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  HTML: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  Image: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  Line: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  Numeric: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
+  HTML: ['HTMLCode'],
+  Image: ['ImageFile'],
+  Line: ['LineColor', 'LineWidth', 'LineAlignment'],
   RadioGroup: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
   Text: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
 };
@@ -30,7 +29,6 @@ export const GetCustomizationTabs = {
   HTML: CustomizationTabs.HTML,
   Image: CustomizationTabs.Image,
   Line: CustomizationTabs.Line,
-  Numeric: CustomizationTabs.Numeric,
   RadioGroup: CustomizationTabs.RadioGroup,
   Text: CustomizationTabs.Text,
 };
