@@ -283,6 +283,7 @@ export class FormDefinitionComponent
       this.isFD = true;
     } else if (this.functionCode === MidasFunctions.ESD || this.functionCode === ('ESDI' as MidasFunctions)) {
       this.isEsd = true;
+      this.maxcount = 41;
     }
     this.subSink.sink = this.commonProperties.inlineError.subscribe((data) => {
       this.isFormCommentInlineError = data;
