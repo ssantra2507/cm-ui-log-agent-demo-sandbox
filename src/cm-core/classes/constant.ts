@@ -147,6 +147,7 @@ export class warningMessages {
   static nonDraftModeWarning =
     'You cannot delete a Field Name that has previously been saved in non-Draft mode.<br> You can deactivate a Field Name by clearing the Active checkbox.';
   static DBFieldWarning = 'You can deactivate but not delete a member of a grid.';
+  static selectTeamChange = 'If you change the Teams Radio Button value, current Subcriteria data will be deleted';
 }
 export const fieldsTabComponentText = {
   getModalOptionsMessage1: 'Field Name ',
