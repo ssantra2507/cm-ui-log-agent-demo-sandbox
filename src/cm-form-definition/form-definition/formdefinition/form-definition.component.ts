@@ -24,6 +24,7 @@ import {
   constantFocusDefinition,
   defTypeArray,
   deleteFMsg,
+  theDataInterface,
 } from 'src/cm-core/classes/constant';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -565,7 +566,7 @@ export class FormDefinitionComponent
           this.theForm.get('name')?.setValue(response?.Name);
           this.name = response?.Name;
           this.fieldsTabData = response?.Criteria;
-          this.theData = response;
+          this.theData = this.buildTheData(response);
           this.qualifyingCriteria = response?.QualifyingCriteria?.trimEnd();
           this.rdesaveOptionsData = {
             RDESaveLinkUrl: response?.RDESaveLinkUrl,
@@ -803,7 +804,7 @@ export class FormDefinitionComponent
       this.invalidTabAndFields = storedData?.invalidTabAndFields;
       this.displayDeactivatedItems = storedData?.displayDeactivatedItems;
       this.theForm?.get('displayDeactivatedItems')?.setValue(this.displayDeactivatedItems);
-      this.theData = storedData?.theData;
+      this.theData = this.buildTheData(storedData?.theData);
       this.preview = storedData?.preview;
       this.theForm?.get('preview')?.setValue(this.preview);
 
@@ -914,7 +915,6 @@ export class FormDefinitionComponent
   public getTitleText() {}
 
   protected getDataToStore(): FormDefinitionStorageEntity {
-    this.updateModelFromForm();
     return {
       functionCode: this.functionCode,
       encounterOID: this.encounterOID,
@@ -934,7 +934,7 @@ export class FormDefinitionComponent
       draft: this.draft,
       authentication: this.authentication,
       preview: this.preview,
-      theData: this.theData,
+      theData: this.buildTheData(this.theData),
       defType: this.deftype,
       existingName: this.formDefinitionService?.formNameRef,
       fieldActiveStatusChanged: this.formDefinitionService?.fieldActiveStatusChanged,
@@ -1215,6 +1215,22 @@ export class FormDefinitionComponent
         this.openItemsService?.closePill(this.footerItemIndex);
       });
   }
+
+  private buildTheData(data) {
+    if (data) {
+      const { OID, Draft, LockID, LockMessage, Name }: theDataInterface = data;
+      return { OID, Draft, LockID, LockMessage, Name };
+    } else {
+      return {
+        OID: 0,
+        Name: this.theForm?.value?.name,
+        Draft: this.draft,
+        LockID: -1,
+        LockMessage: '',
+      };
+    }
+  }
+
   ngOnDestroy(): void {
     this.openService.userSelectedValue = '';
     if (!this.pageCleanup) {

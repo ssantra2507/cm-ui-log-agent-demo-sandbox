@@ -1225,9 +1225,7 @@ export class FieldsTabComponent
         }
       } else if (selectedField.get('MemberOf')?.get('Name').value === '') {
         selectedField?.get('Active')?.enable();
-        if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
-          this.setActiveChekBoxStatus(selectedField, selectedField?.get('Active')?.value, false, false);
-        }
+        selectedField.get('MemberOf')?.get('OID').patchValue('');
       } else {
         this.setFieldValue(selectedField, 'Active', true);
         if (this.isItContainerField(selectedField) && this.memberoFList?.includes(selectedField?.value?.Criteria)) {
