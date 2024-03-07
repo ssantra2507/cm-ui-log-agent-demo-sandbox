@@ -9,6 +9,7 @@ import {
   ViewChild,
   ElementRef,
   OnDestroy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -18,6 +19,9 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 @Component({
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
@@ -46,7 +50,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService,
     private route: ActivatedRoute,
-    private rdeService: RdeService
+    private rdeService: RdeService,
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -59,7 +65,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.updateResponseTab();
     this.checkMandatoryField();
     this.subSink.sink = this.formDefinitionService.customization$.subscribe(() => {
-      this.tabSelect();
+      this.selectMultple();
     });
   }
 
@@ -139,5 +145,72 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+  }
+  selectMultple() {
+    this.fieldTabService?.tabvalid?.next(true);
+    let selectedTeam = this.defGridRowData?.get('DictTermsToUse').value;
+    let subCriteria: boolean = false;
+    if (selectedTeam === 'Selected') {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria = this.fieldTabService.isNullOrUndefined(
+        this.defGridRowData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name
+      );
+    }
+    if (selectedTeam === 'BeginEnd') {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria =
+        this.fieldTabService.isNullOrUndefined(
+          this.defGridRowData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name
+        ) ||
+        this.fieldTabService.isNullOrUndefined(
+          this.defGridRowData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name
+        );
+    }
+    if (subCriteria) {
+      const message = 'No SubCriteria terms have been entered' + this.defGridRowData?.get('Criteria')?.value;
+      const modalOptions = this.modelWindow(message, false);
+      modalOptions.ignoreBackdropClick = true;
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+          this.defGridRowData?.get('DictTermsToUse')?.setValue('All');
+          this.fieldTabService?.tabvalid?.next(false);
+          this.fieldTabService.triggerselectMultiple();
+
+          this.cdRef.detectChanges();
+        }
+      });
+    } else {
+      this.fieldTabService?.tabvalid?.next(false);
+      this.tabSelect();
+    }
+  }
+  public modelWindow(windowMessage, canButton: boolean = false) {
+    return Utilities?.getModalOptions<MessageComponent>(
+      {
+        title: 'Caution',
+        message: windowMessage,
+        icon: MessageIcon?.warning,
+        cancelbuttontext: canButton ? 'Cancel' : 'OK',
+        cancelstyle: 'btn-primary',
+        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
+      },
+      'message-dialog'
+    );
+  }
+  public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
+    let modelresponce: boolean = false;
+
+    if (responseTypeSubscribe) {
+      responseTypeSubscribe?.hide();
+      if (responseTypeSubscribe?.content?.value === 'OK') {
+        modelresponce = true;
+      } else {
+        modelresponce = false;
+      }
+    }
+    subscribe.unsubscribe();
+    return modelresponce;
   }
 }

@@ -4,7 +4,7 @@ import { warningMessages } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { FieldTabService } from 'src/cm-services/core/field-tab.service';
 
 @Component({
   selector: 'cm-app-response-select-multiple',
@@ -46,7 +46,11 @@ export class ResponseSelectMultipleComponent implements OnInit {
   subCriteriaBeginWith;
   subCriteriaEndWith;
   prevviousValue;
-  constructor(protected modalService: BsModalService, public cdRef: ChangeDetectorRef) {}
+  constructor(
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef,
+    private fieldTabService: FieldTabService
+  ) {}
   ngOnInit(): void {
     this.subCriteriaBeginWith = this.definitionGridData?.get('SubCriteriaBeginWith').value;
     this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith').value;
@@ -60,13 +64,15 @@ export class ResponseSelectMultipleComponent implements OnInit {
       let oldTeam = this.prevviousValue;
 
       if (
-        !this.isNullOrUndefined(
+        !this.fieldTabService.isNullOrUndefined(
           this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name
         ) ||
-        !this.isNullOrUndefined(
+        !this.fieldTabService.isNullOrUndefined(
           this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name
         ) ||
-        !this.isNullOrUndefined(this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name)
+        !this.fieldTabService.isNullOrUndefined(
+          this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name
+        )
       ) {
         const message = warningMessages.selectTeamChange;
         const modalOptions = this.modelWindow(message, true);
@@ -120,8 +126,6 @@ export class ResponseSelectMultipleComponent implements OnInit {
       ? `${this.toTitleCase(splitmidicDictionaryName[0])}${this.toTitleCase(splitmidicDictionaryName[1])}`
       : this.toTitleCase(splitmidicDictionaryName);
     this.dictionaryToSearch = `${splitedName}`;
-
-    console.log(this.dictionaryToSearch);
   }
   toTitleCase(valueToConvert: string) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
@@ -153,8 +157,5 @@ export class ResponseSelectMultipleComponent implements OnInit {
     }
     subscribe.unsubscribe();
     return modelresponce;
-  }
-  isNullOrUndefined(value) {
-    return value === undefined || value === null;
   }
 }

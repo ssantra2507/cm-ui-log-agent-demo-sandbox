@@ -5,7 +5,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -19,7 +19,11 @@ export class FieldTabService {
   ) {}
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
-
+  public selectMultiple = new Subject<void>();
+  selectMultiple$ = this.selectMultiple.asObservable();
+  triggerselectMultiple() {
+    this.selectMultiple.next();
+  }
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
@@ -444,5 +448,8 @@ export class FieldTabService {
     } else {
       this.tabvalid.next(false);
     }
+  }
+  isNullOrUndefined(value) {
+    return value === undefined || value === null;
   }
 }
