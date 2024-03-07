@@ -66,6 +66,9 @@
             <div *ngSwitchCase="'Numeric'">
               <cm-app-numeric-tab [definitionGridData]="defGridRowData"></cm-app-numeric-tab>
             </div>
+            <div *ngSwitchCase="'Radio Group'">
+              <cm-app-response-radiogroup [definitionGridData]="defGridRowData"></cm-app-response-radiogroup>
+            </div>
           </div>
         </tab>
       </tabset>
