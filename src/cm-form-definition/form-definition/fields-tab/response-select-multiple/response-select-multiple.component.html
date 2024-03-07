@@ -13,7 +13,7 @@
           (changed)="procedureChanged()"
           [readonly]="definitionGridData?.getRawValue()?.LocationToStore && !definitionGridData?.getRawValue()?.Draft"
         ></cm-dictionary>
-        <div *ngIf="prevviousValue === 'Selected'">
+        <div *ngIf="previousValue === 'Selected'">
           <label class="mb-0">Display Order:</label>
 
           <p-dropdown
@@ -68,7 +68,7 @@
         </div>
       </div>
     </div>
-    <div *ngIf="prevviousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-4">
+    <div *ngIf="previousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-4">
       <cm-dictionarymultr
         [dictionary]="dictionaryToSearch"
         lookuptitle="Focus-Subcriteria"
@@ -77,7 +77,7 @@
         [parentArray]="subCriteria"
       ></cm-dictionarymultr>
     </div>
-    <div *ngIf="prevviousValue === 'BeginEnd'" class="col-md-12 mt-4">
+    <div *ngIf="previousValue === 'BeginEnd'" class="col-md-12 mt-4">
       <div class="row">
         <div class="col-md-6 border-rounded multiline-frame">
           <cm-dictionarymultr

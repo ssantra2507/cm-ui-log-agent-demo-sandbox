@@ -148,15 +148,15 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   selectMultple() {
     this.fieldTabService?.tabvalid?.next(true);
-    let selectedTeam = this.defGridRowData?.get('DictTermsToUse').value;
+    let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
     let subCriteria: boolean = false;
-    if (selectedTeam === 'Selected') {
+    if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria = this.fieldTabService.isNullOrUndefined(
         this.defGridRowData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name
       );
     }
-    if (selectedTeam === 'BeginEnd') {
+    if (selectedTerm === 'BeginEnd') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria =
         this.fieldTabService.isNullOrUndefined(

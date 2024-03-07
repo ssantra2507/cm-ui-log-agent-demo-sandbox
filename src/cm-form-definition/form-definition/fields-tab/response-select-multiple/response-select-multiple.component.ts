@@ -17,7 +17,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
   @Input() definitionGridData;
   displayOrderCollection = [];
   dictionaryToSearch: string;
-  userresponse: boolean = false;
+
   termsModel;
   columnHeader;
   selectedField;
@@ -45,7 +45,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
   subCriteria;
   subCriteriaBeginWith;
   subCriteriaEndWith;
-  prevviousValue;
+  previousValue;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -55,13 +55,13 @@ export class ResponseSelectMultipleComponent implements OnInit {
     this.subCriteriaBeginWith = this.definitionGridData?.get('SubCriteriaBeginWith')?.value;
     this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith')?.value;
     this.subCriteria = this.definitionGridData?.get('SubCriteria')?.value;
-    this.prevviousValue = this.definitionGridData?.get('DictTermsToUse')?.value;
+    this.previousValue = this.definitionGridData?.get('DictTermsToUse')?.value;
 
     this.procedureChanged();
   }
-  selectTerms($event) {
-    if (this.prevviousValue !== $event?.target?.value) {
-      let oldTeam = this.prevviousValue;
+  selectTerms(selectedTearm) {
+    if (this.previousValue !== selectedTearm?.target?.value) {
+      let previousTerms = this.previousValue;
 
       if (
         !this.fieldTabService.isNullOrUndefined(
@@ -81,8 +81,8 @@ export class ResponseSelectMultipleComponent implements OnInit {
 
         let removeData = this.modalService?.onHide?.subscribe(() => {
           if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
-            this.prevviousValue = $event?.target?.value;
-            this.userresponse = true;
+            this.previousValue = selectedTearm?.target?.value;
+
             this.definitionGridData?.get('SubCriteriaBeginWith')?.controls?.map((data) => {
               data.removeControl('SubCriteriaBeginWith');
             });
@@ -100,13 +100,13 @@ export class ResponseSelectMultipleComponent implements OnInit {
             this.cdRef?.detectChanges();
             removeData?.unsubscribe();
           } else {
-            this.prevviousValue = oldTeam;
-            this.definitionGridData?.get('DictTermsToUse')?.setValue(this.prevviousValue);
+            this.previousValue = previousTerms;
+            this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
           }
         });
       } else {
-        this.prevviousValue = $event?.target?.value;
-        this.definitionGridData?.get('DictTermsToUse')?.setValue(this.prevviousValue);
+        this.previousValue = selectedTearm?.target?.value;
+        this.definitionGridData?.get('DictTermsToUse')?.setValue(this.previousValue);
       }
     }
   }
@@ -144,18 +144,18 @@ export class ResponseSelectMultipleComponent implements OnInit {
       'message-dialog'
     );
   }
-  public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
-    let modelresponce: boolean = false;
+  public modalServiceRespoceCheck(responseTypeSubscribe, modelToUnSubscribe) {
+    let modelresponse: boolean = false;
 
     if (responseTypeSubscribe) {
       responseTypeSubscribe?.hide();
       if (responseTypeSubscribe?.content?.value === 'OK') {
-        modelresponce = true;
+        modelresponse = true;
       } else {
-        modelresponce = false;
+        modelresponse = false;
       }
     }
-    subscribe.unsubscribe();
-    return modelresponce;
+    modelToUnSubscribe.unsubscribe();
+    return modelresponse;
   }
 }

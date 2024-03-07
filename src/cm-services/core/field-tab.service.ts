@@ -161,34 +161,34 @@ export class FieldTabService {
   }
 
   getSubCriteriaBeginWith(subItem): FormGroup {
-    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+    const subCriteriaFormGroup = this.nonNullFormBuilder.group({
       SubCriteriaBeginWith: new FormGroup({
         Name: new FormControl(subItem?.SubCriteriaBeginWith?.Name || ''),
         OID: new FormControl(subItem?.SubCriteriaBeginWith?.OID || ''),
         Code: new FormControl(subItem?.SubCriteriaBeginWith?.Code || ''),
       }),
     });
-    return subCriteriaFormGriup;
+    return subCriteriaFormGroup;
   }
   getSubCriteriaEndWith(subItem): FormGroup {
-    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+    const subCriteriaFormGroup = this.nonNullFormBuilder.group({
       SubCriteriaEndWith: new FormGroup({
         Name: new FormControl(subItem?.SubCriteriaEndWith?.Name || ''),
         OID: new FormControl(subItem?.SubCriteriaEndWith?.OID || ''),
         Code: new FormControl(subItem?.SubCriteriaEndWith?.Code || ''),
       }),
     });
-    return subCriteriaFormGriup;
+    return subCriteriaFormGroup;
   }
   getSubCriteria(subItem): FormGroup {
-    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
+    const subCriteriaFormGroup = this.nonNullFormBuilder.group({
       SubCriteria: new FormGroup({
         Name: new FormControl(subItem?.SubCriteria?.Name || ''),
         OID: new FormControl(subItem?.SubCriteria?.OID || ''),
         Code: new FormControl(subItem?.SubCriteria?.Code || ''),
       }),
     });
-    return subCriteriaFormGriup;
+    return subCriteriaFormGroup;
   }
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
