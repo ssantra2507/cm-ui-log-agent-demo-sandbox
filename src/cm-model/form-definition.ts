@@ -518,9 +518,9 @@ export const validationMessage = {
   To: ' to ',
   UserField_UncheckDraft:
     'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modifications to data on the Fields tab.' +
-    '<br><br>' +
+    '<br/><br/>' +
     'This definition cannot be returned to the draft mode. Click the Help button for additional information.' +
-    '<br><br>' +
+    '<br/><br/>' +
     'Do you want to continue?',
   RDE_Mandatory_Start: 'The below database',
   RDE_Mandatory_Middle:
