@@ -188,7 +188,7 @@ export class FieldsTabComponent
     this.subSink.sink = this.fieldTabService?.tabvalid?.subscribe((data) => {
       this.tabvalid = data;
     });
-    this.subSink.sink = this.fieldTabService?.selectMultiple?.subscribe((data) => {
+    this.subSink.sink = this.fieldTabService?.selectMultiple?.subscribe(() => {
       this.selectMultiple = true;
       this.onClickCustomize(this.selectedIndex);
     });
