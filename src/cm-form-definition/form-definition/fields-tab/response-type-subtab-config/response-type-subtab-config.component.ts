@@ -174,7 +174,6 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
         if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
-          this.defGridRowData?.get('DictTermsToUse')?.setValue('All');
           this.fieldTabService?.tabvalid?.next(false);
           this.fieldTabService.triggerselectMultiple();
 
