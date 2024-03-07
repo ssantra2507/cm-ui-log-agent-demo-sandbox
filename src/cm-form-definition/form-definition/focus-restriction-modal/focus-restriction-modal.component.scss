@@ -69,13 +69,13 @@
     width: 7.2rem;
   }
   .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(1) {
-    width: 11.2rem !important;
+    width: 9.5rem !important;
   }
   .p-datatable-table .p-datatable-tbody > tr > td:nth-child(2) {
     width: 25rem;
   }
   .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(2) {
-    width: 25.2rem !important;
+    width: 26.9rem !important;
     border-right: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
   }
 
@@ -83,7 +83,7 @@
     width: 7.2rem;
   }
   .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(1) {
-    width: 11.2rem !important;
+    width: 9.3rem !important;
   }
   .p-datatable .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
     word-break: break-all !important;
@@ -92,7 +92,7 @@
     width: 25rem;
   }
   .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(2) {
-    width: 29rem !important;
+    width: 31.2rem !important;
   }
   #modal-table .p-datatable-thead > tr > th {
     height: 1.875rem;
@@ -113,6 +113,10 @@
       position: relative !important;
       bottom: 4px;
     }
+  }
+  #modal-table .p-datatable .p-datatable-tbody > .securityCheck > td {
+    max-height: 4.1rem;
+    padding: 0.75rem 0.3rem 0.5rem !important;
   }
   #modal-table .p-datatable .p-datatable-tbody > tr {
     max-height: 4.125rem;
@@ -208,9 +212,18 @@
     margin-right: -0.3rem !important;
   }
   @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(1) {
+      width: 10.2rem !important;
+    }
+    .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(2) {
+      width: 31.7rem !important;
+    }
     .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(2) {
-      width: 25.7rem !important;
+      width: 26.6rem !important;
       border-right: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+    }
+    .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(1) {
+      width: 9.5rem !important;
     }
   }
 }
