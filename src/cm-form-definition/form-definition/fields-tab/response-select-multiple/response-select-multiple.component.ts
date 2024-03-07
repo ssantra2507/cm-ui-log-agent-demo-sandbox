@@ -52,10 +52,10 @@ export class ResponseSelectMultipleComponent implements OnInit {
     private fieldTabService: FieldTabService
   ) {}
   ngOnInit(): void {
-    this.subCriteriaBeginWith = this.definitionGridData?.get('SubCriteriaBeginWith').value;
-    this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith').value;
-    this.subCriteria = this.definitionGridData?.get('SubCriteria').value;
-    this.prevviousValue = this.definitionGridData?.get('DictTermsToUse').value;
+    this.subCriteriaBeginWith = this.definitionGridData?.get('SubCriteriaBeginWith')?.value;
+    this.subCriteriaEndWith = this.definitionGridData?.get('SubCriteriaEndWith')?.value;
+    this.subCriteria = this.definitionGridData?.get('SubCriteria')?.value;
+    this.prevviousValue = this.definitionGridData?.get('DictTermsToUse')?.value;
 
     this.procedureChanged();
   }
@@ -92,7 +92,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
             this.definitionGridData?.get('SubCriteria')?.controls?.map((data) => {
               data.removeControl('SubCriteria');
             });
-            this.definitionGridData?.get('DisplayOrder').setValue({ name: 'Default Dictionary', value: '1' });
+            this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
 
             this.subCriteria = [];
             this.subCriteriaBeginWith = [];
@@ -101,12 +101,12 @@ export class ResponseSelectMultipleComponent implements OnInit {
             removeData?.unsubscribe();
           } else {
             this.prevviousValue = oldTeam;
-            this.definitionGridData?.get('DictTermsToUse').setValue(this.prevviousValue);
+            this.definitionGridData?.get('DictTermsToUse')?.setValue(this.prevviousValue);
           }
         });
       } else {
         this.prevviousValue = $event?.target?.value;
-        this.definitionGridData?.get('DictTermsToUse').setValue(this.prevviousValue);
+        this.definitionGridData?.get('DictTermsToUse')?.setValue(this.prevviousValue);
       }
     }
   }
@@ -129,7 +129,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
   }
   toTitleCase(valueToConvert: string) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    return valueToConvert[0].toUpperCase() + valueToConvert.slice(1).toLowerCase();
+    return valueToConvert[0]?.toUpperCase() + valueToConvert?.slice(1).toLowerCase();
   }
   public modelWindow(windowMessage, canButton: boolean = false) {
     return Utilities?.getModalOptions<MessageComponent>(
