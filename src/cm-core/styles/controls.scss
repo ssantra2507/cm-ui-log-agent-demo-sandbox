@@ -399,7 +399,8 @@ form-icon:active {
 }
 
 .form-control:focus,
-.form-control:active, .p-inputwrapper-focus {
+.form-control:active,
+.p-inputwrapper-focus {
   @include border(--alloy-alias-color-border-secondary-strong, '');
   box-shadow: 0 0 0.25rem 0 var(--alloy-alias-color-border-secondary-subtle);
 }
@@ -668,26 +669,6 @@ input[type='number']::-webkit-inner-spin-button {
   font-weight: var(--alloy-alias-type-supportlabelmd-weight);
 }
 
-/* Style Code for radio buttons and checkboxes */
-//radio button styles
-input[type='radio'] {
-  @include commonStyles(
-    -webkit-appearance none,
-    -moz-appearance none,
-    appearance none,
-    width 1.125rem,
-    height 1.125rem,
-    padding-left 0.188rem,
-    padding-right 0.188rem
-  );
-  &:checked {
-    @include commonStyles(background-image URL('assets/Group\ 1.svg'), background-repeat no-repeat);
-  }
-  &:not(:checked) {
-    @include commonStyles(background-image URL('assets/Ellipse\ Outer.svg'), background-repeat no-repeat);
-  }
-}
-
 .force-hide {
   display: none !important;
 }
@@ -943,9 +924,7 @@ select {
   }
 }
 .ng-select-container {
-  @include htmlBorderStyles(
-    border-radius spaceVal('xxs') + 0.125 !important
-  );
+  @include htmlBorderStyles(border-radius spaceVal('xxs') + 0.125 !important);
 
   @extend .dropdownSelectBox;
 }
@@ -1023,4 +1002,68 @@ input[type='checkbox'][disabled]:checked::before {
     background-size contain
   );
   @include padding-marginStyles(margin 0rem 0.044rem 0.038rem);
+}
+// radio styles
+input[type='radio'] {
+  @include commonStyles(
+    -webkit-appearance none,
+    -moz-appearance none,
+    appearance none,
+    width 1.125rem,
+    height 1.125rem,
+    border-radius 50%,
+    box-sizing border-box,
+    padding 0rem,
+    position relative
+  );
+}
+input[type='radio']:hover {
+  -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
+  box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-background-secondary-subtle);
+}
+input[type='radio']:focus {
+  -webkit-box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-border-secondary-subtle);
+  box-shadow: 0 0 0 0.188rem var(--alloy-alias-color-border-secondary-subtle);
+}
+input[type='radio']:not(:checked) {
+  border-radius: 100%;
+  --webkit-appearance: inherit;
+  border: 0.063rem solid var(--alloy-alias-color-background-secondary-strong);
+}
+input[type='radio']:checked {
+  background: radial-gradient(
+    circle,
+    var(--alloy-alias-color-background-secondary-strong) 20%,
+    var(--alloy-alias-color-background-light) 30%
+  );
+  border-radius: 100%;
+  --webkit-appearance: inherit;
+  border: 0.063rem solid var(--alloy-alias-color-background-secondary-strong);
+}
+input[type='radio'][disabled] {
+  background: radial-gradient(
+    circle,
+    var(--alloy-alias-color-background-subtle) 40%,
+    var(--alloy-alias-color-background-subtle) 50%
+  );
+  border: 0.063rem solid var(--alloy-alias-color-border-default);
+  --webkit-appearance: none;
+  border-radius: 0.625rem;
+}
+input[type='radio'][disabled] + label {
+  opacity: 0.5;
+}
+input[type='radio'][disabled]:checked {
+  background: radial-gradient(
+    circle,
+    var(--alloy-alias-color-background-strong) 20%,
+    var(--alloy-alias-color-background-subtle) 30%
+  );
+  --webkit-appearance: none;
+  border: 0.063rem solid var(--alloy-alias-color-border-default);
+}
+.eachRadioControlfield {
+  display: flex;
+  align-items: end;
+  gap: 0.25rem;
 }
