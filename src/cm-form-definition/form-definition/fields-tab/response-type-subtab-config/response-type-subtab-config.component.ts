@@ -20,8 +20,8 @@ import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+
 @Component({
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
@@ -152,28 +152,21 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     let subCriteria: boolean = false;
     if (selectedTerm === 'Selected') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      subCriteria = this.fieldTabService.isNullOrUndefined(
-        this.defGridRowData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name
-      );
+      subCriteria = this.subCriteriaNullCkeck('SubCriteria');
     }
     if (selectedTerm === 'BeginEnd') {
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       subCriteria =
-        this.fieldTabService.isNullOrUndefined(
-          this.defGridRowData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name
-        ) ||
-        this.fieldTabService.isNullOrUndefined(
-          this.defGridRowData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name
-        );
+        this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
     }
     if (subCriteria) {
-      const message = 'No SubCriteria terms have been entered' + this.defGridRowData?.get('Criteria')?.value;
-      const modalOptions = this.modelWindow(message, false);
+      const message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
       modalOptions.ignoreBackdropClick = true;
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
-        if (!this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+        if (!this.fieldTabService?.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
           this.fieldTabService?.tabvalid?.next(false);
           this.fieldTabService.triggerselectMultiple();
 
@@ -185,31 +178,10 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       this.tabSelect();
     }
   }
-  public modelWindow(windowMessage, canButton: boolean = false) {
-    return Utilities?.getModalOptions<MessageComponent>(
-      {
-        title: 'Caution',
-        message: windowMessage,
-        icon: MessageIcon?.warning,
-        cancelbuttontext: canButton ? 'Cancel' : 'OK',
-        cancelstyle: 'btn-primary',
-        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
-      },
-      'message-dialog'
-    );
-  }
-  public modalServiceRespoceCheck(responseTypeSubscribe, subscribe) {
-    let modelresponce: boolean = false;
 
-    if (responseTypeSubscribe) {
-      responseTypeSubscribe?.hide();
-      if (responseTypeSubscribe?.content?.value === 'OK') {
-        modelresponce = true;
-      } else {
-        modelresponce = false;
-      }
-    }
-    subscribe.unsubscribe();
-    return modelresponce;
+  subCriteriaNullCkeck(selectedValue) {
+    return this.fieldTabService.isNullOrUndefined(
+      this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name
+    );
   }
 }

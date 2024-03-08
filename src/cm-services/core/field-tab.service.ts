@@ -132,17 +132,17 @@ export class FieldTabService {
       }),
       NumericValidation: new FormControl({}),
       SubCriteria: new FormArray(
-        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
+        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
       ),
       SubCriteriaBeginWith: new FormArray(
         !rowData?.SubCriteriaBeginWith
           ? []
-          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteriaBeginWith(subItem))
+          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith'))
       ),
       SubCriteriaEndWith: new FormArray(
         !rowData?.SubCriteriaEndWith
           ? []
-          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteriaEndWith(subItem))
+          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith'))
       ),
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
@@ -163,32 +163,12 @@ export class FieldTabService {
     });
   }
 
-  getSubCriteriaBeginWith(subItem): FormGroup {
+  getSubCriteria(subItem, subCriteria): FormGroup {
     const subCriteriaFormGroup = this.nonNullFormBuilder.group({
-      SubCriteriaBeginWith: new FormGroup({
+      [subCriteria]: new FormGroup({
         Name: new FormControl(subItem?.SubCriteriaBeginWith?.Name || ''),
         OID: new FormControl(subItem?.SubCriteriaBeginWith?.OID || ''),
         Code: new FormControl(subItem?.SubCriteriaBeginWith?.Code || ''),
-      }),
-    });
-    return subCriteriaFormGroup;
-  }
-  getSubCriteriaEndWith(subItem): FormGroup {
-    const subCriteriaFormGroup = this.nonNullFormBuilder.group({
-      SubCriteriaEndWith: new FormGroup({
-        Name: new FormControl(subItem?.SubCriteriaEndWith?.Name || ''),
-        OID: new FormControl(subItem?.SubCriteriaEndWith?.OID || ''),
-        Code: new FormControl(subItem?.SubCriteriaEndWith?.Code || ''),
-      }),
-    });
-    return subCriteriaFormGroup;
-  }
-  getSubCriteria(subItem): FormGroup {
-    const subCriteriaFormGroup = this.nonNullFormBuilder.group({
-      SubCriteria: new FormGroup({
-        Name: new FormControl(subItem?.SubCriteria?.Name || ''),
-        OID: new FormControl(subItem?.SubCriteria?.OID || ''),
-        Code: new FormControl(subItem?.SubCriteria?.Code || ''),
       }),
     });
     return subCriteriaFormGroup;
@@ -467,5 +447,19 @@ export class FieldTabService {
   }
   isNullOrUndefined(value) {
     return value === undefined || value === null;
+  }
+  public modalServiceRespoceCheck(responseTypeSubscribe, modalToUnSubscribe) {
+    let modelresponse: boolean = false;
+
+    if (responseTypeSubscribe) {
+      responseTypeSubscribe?.hide();
+      if (responseTypeSubscribe?.content?.value === 'OK') {
+        modelresponse = true;
+      } else {
+        modelresponse = false;
+      }
+    }
+    modalToUnSubscribe.unsubscribe();
+    return modelresponse;
   }
 }

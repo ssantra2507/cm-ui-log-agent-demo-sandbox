@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { warningMessages } from 'src/cm-core/classes/constant';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
-
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
+import { FormDefinitionService } from 'src/cm-services/core/form-definition.service';
 
 @Component({
   selector: 'cm-app-response-select-multiple',
@@ -49,7 +48,8 @@ export class ResponseSelectMultipleComponent implements OnInit {
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
-    private fieldTabService: FieldTabService
+    private fieldTabService: FieldTabService,
+    private formDefinitionService: FormDefinitionService
   ) {}
   ngOnInit(): void {
     this.subCriteriaBeginWith = this.definitionGridData?.get('SubCriteriaBeginWith')?.value;
@@ -64,34 +64,22 @@ export class ResponseSelectMultipleComponent implements OnInit {
       let previousTerms = this.previousValue;
 
       if (
-        !this.fieldTabService.isNullOrUndefined(
-          this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name
-        ) ||
-        !this.fieldTabService.isNullOrUndefined(
-          this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name
-        ) ||
-        !this.fieldTabService.isNullOrUndefined(
-          this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name
-        )
+        (this.definitionGridData?.get('SubCriteriaBeginWith')?.get('0')?.get('SubCriteriaBeginWith')?.value?.Name ||
+          this.definitionGridData?.get('SubCriteriaEndWith')?.get('0')?.get('SubCriteriaEndWith')?.value?.Name ||
+          this.definitionGridData?.get('SubCriteria')?.get('0')?.get('SubCriteria')?.value?.Name) !== undefined
       ) {
         const message = warningMessages.selectTeamChange;
-        const modalOptions = this.modelWindow(message, true);
+        const modalOptions = this.formDefinitionService.modalWindowConfig(message, true);
         modalOptions.ignoreBackdropClick = true;
         const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
         let removeData = this.modalService?.onHide?.subscribe(() => {
-          if (this.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+          if (this.fieldTabService?.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
             this.previousValue = selectedTearm?.target?.value;
+            this.removeSubCriteriaControls('SubCriteriaBeginWith');
+            this.removeSubCriteriaControls('SubCriteriaEndWith');
+            this.removeSubCriteriaControls('SubCriteria');
 
-            this.definitionGridData?.get('SubCriteriaBeginWith')?.controls?.map((data) => {
-              data.removeControl('SubCriteriaBeginWith');
-            });
-            this.definitionGridData?.get('SubCriteriaEndWith')?.controls?.map((data) => {
-              data.removeControl('SubCriteriaEndWith');
-            });
-            this.definitionGridData?.get('SubCriteria')?.controls?.map((data) => {
-              data.removeControl('SubCriteria');
-            });
             this.definitionGridData?.get('DisplayOrder')?.setValue({ name: 'Default Dictionary', value: '1' });
 
             this.subCriteria = [];
@@ -131,31 +119,10 @@ export class ResponseSelectMultipleComponent implements OnInit {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return valueToConvert[0]?.toUpperCase() + valueToConvert?.slice(1).toLowerCase();
   }
-  public modelWindow(windowMessage, canButton: boolean = false) {
-    return Utilities?.getModalOptions<MessageComponent>(
-      {
-        title: 'Caution',
-        message: windowMessage,
-        icon: MessageIcon?.warning,
-        cancelbuttontext: canButton ? 'Cancel' : 'OK',
-        cancelstyle: 'btn-primary',
-        responseButtons: canButton ? [{ text: 'OK', value: 'OK', class: '' }] : [],
-      },
-      'message-dialog'
-    );
-  }
-  public modalServiceRespoceCheck(responseTypeSubscribe, modelToUnSubscribe) {
-    let modelresponse: boolean = false;
 
-    if (responseTypeSubscribe) {
-      responseTypeSubscribe?.hide();
-      if (responseTypeSubscribe?.content?.value === 'OK') {
-        modelresponse = true;
-      } else {
-        modelresponse = false;
-      }
-    }
-    modelToUnSubscribe.unsubscribe();
-    return modelresponse;
+  removeSubCriteriaControls(controlName) {
+    this.definitionGridData?.get(controlName)?.controls?.map((data) => {
+      data.removeControl(controlName);
+    });
   }
 }
