@@ -166,11 +166,12 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
       const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
       let removeData = this.modalService?.onHide?.subscribe(() => {
-        if (!this.fieldTabService?.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+        if (!this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
           this.fieldTabService?.tabvalid?.next(false);
           this.fieldTabService.triggerselectMultiple();
 
           this.cdRef.detectChanges();
+          removeData.unsubscribe();
         }
       });
     } else {

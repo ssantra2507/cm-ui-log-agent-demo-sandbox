@@ -448,7 +448,7 @@ export class FieldTabService {
   isNullOrUndefined(value) {
     return value === undefined || value === null;
   }
-  public modalServiceRespoceCheck(responseTypeSubscribe, modalToUnSubscribe) {
+  public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 
     if (responseTypeSubscribe) {
@@ -459,7 +459,7 @@ export class FieldTabService {
         modalresponse = false;
       }
     }
-    modalToUnSubscribe.unsubscribe();
+
     return modalresponse;
   }
 }

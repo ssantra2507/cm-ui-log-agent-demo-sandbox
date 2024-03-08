@@ -74,7 +74,7 @@ export class ResponseSelectMultipleComponent implements OnInit {
         const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
 
         let removeData = this.modalService?.onHide?.subscribe(() => {
-          if (this.fieldTabService?.modalServiceRespoceCheck(responseTypeChangeModelRef, removeData)) {
+          if (this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
             this.previousValue = selectedTearm?.target?.value;
             this.removeSubCriteriaControls('SubCriteriaBeginWith');
             this.removeSubCriteriaControls('SubCriteriaEndWith');
