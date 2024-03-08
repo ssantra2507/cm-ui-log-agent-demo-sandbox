@@ -131,6 +131,19 @@ export class FieldTabService {
         Code: new FormControl(''),
       }),
       NumericValidation: new FormControl({}),
+      TextValidation: new FormGroup({
+        Name: new FormControl(''),
+        OID: new FormControl(''),
+        Code: new FormControl(''),
+      }),
+
+      DefaultAreaCode: new FormControl('', {
+        validators: [
+          this.customValidators.noInvalidCacheCharacters(),
+          Validators.maxLength(3),
+          Validators.minLength(0),
+        ],
+      }),
       SubCriteria: new FormArray(
         !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
       ),
