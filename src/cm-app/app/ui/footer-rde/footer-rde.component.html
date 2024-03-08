@@ -61,6 +61,14 @@
           </span>
 
           <span class="p-2">
+            <sympl-secondary-button
+              type="button"
+              text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
+              class="text-nowrap button-pad float-end"
+              (click)="this.closeForm()"
+            ></sympl-secondary-button>
+          </span>
+          <span class="p-2">
             <sympl-primary-button
               type="button"
               text="Save"
@@ -68,14 +76,6 @@
               (click)="this.saveForm()"
               [disabled]="!this.rdeService.displayCloseFormModal"
             ></sympl-primary-button>
-          </span>
-          <span class="p-2">
-            <sympl-secondary-button
-              type="button"
-              text="{{ this.rdeService.displayCloseFormModal ? 'Close' : 'Done' }}"
-              class="text-nowrap button-pad float-end"
-              (click)="this.closeForm()"
-            ></sympl-secondary-button>
           </span>
         </span>
         <!-- Form Entry (RDE) -->

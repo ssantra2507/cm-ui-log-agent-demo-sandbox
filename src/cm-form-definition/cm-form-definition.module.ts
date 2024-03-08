@@ -45,6 +45,7 @@ import { HtmlTabComponent } from './form-definition/fields-tab/html-tab/html-tab
 import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-tab.component';
 import { NumericTabComponent } from './form-definition/fields-tab/numeric-tab/numeric-tab.component';
 import { IndexDbService } from './form-definition/formdefinition/service/index-db.service';
+import { ResponseRadiogroupComponent } from './form-definition/fields-tab/response-radiogroup/response-radiogroup.component';
 
 @NgModule({
   declarations: [
@@ -76,6 +77,7 @@ import { IndexDbService } from './form-definition/formdefinition/service/index-d
     HtmlTabComponent,
     ImageTabComponent,
     NumericTabComponent,
+    ResponseRadiogroupComponent,
   ],
   imports: [
     CommonModule,

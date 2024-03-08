@@ -58,7 +58,7 @@ export class IndexDbService {
       this._request.onsuccess = (event) => {
         let database = event.target.result;
         if (database?.objectStoreNames?.contains(storeName)) {
-          let transaction = database?.transaction(storeName, 'readwrite');
+          let transaction = database?.transaction(storeName, 'readonly');
           const objectStore = transaction?.objectStore(storeName);
           const request = objectStore?.getAll();
           request.onsuccess = () => {

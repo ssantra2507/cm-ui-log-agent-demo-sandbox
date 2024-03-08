@@ -143,7 +143,20 @@
               ></sympl-toggle>
             </div>
           </section>
-
+          <sympl-secondary-button
+            type="button"
+            text="Close"
+            class="text-nowrap button-pad float-end"
+            [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI')"
+            (click)="cancelForm(theForm, theData, accessLog)"
+          ></sympl-secondary-button>
+          <sympl-secondary-button
+            type="button"
+            text="Cancel"
+            class="text-nowrap button-pad float-end"
+            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
+            (click)="cancelForm(theForm, theData, accessLog)"
+          ></sympl-secondary-button>
           <sympl-primary-button
             type="button"
             text="Save"
@@ -152,20 +165,6 @@
             (click)="saveForm()"
             [disabled]="isLoading"
           ></sympl-primary-button>
-          <sympl-secondary-button
-            type="button"
-            text="Cancel"
-            class="text-nowrap button-pad float-end"
-            [hidden]="functionCode === 'FCI' || functionCode === 'FPRI'"
-            (click)="cancelForm(theForm, theData, accessLog)"
-          ></sympl-secondary-button>
-          <sympl-secondary-button
-            type="button"
-            text="Close"
-            class="text-nowrap button-pad float-end"
-            [hidden]="!(functionCode === 'FCI' || functionCode === 'FPRI')"
-            (click)="cancelForm(theForm, theData, accessLog)"
-          ></sympl-secondary-button>
         </div>
       </div>
     </div>

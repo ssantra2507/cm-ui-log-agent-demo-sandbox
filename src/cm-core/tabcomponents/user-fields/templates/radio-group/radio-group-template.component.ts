@@ -50,11 +50,6 @@ interface fieldObject {
         gap: 1rem;
         white-space: normal;
       }
-      .eachRadioControlfield {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-      }
     `,
   ],
 })

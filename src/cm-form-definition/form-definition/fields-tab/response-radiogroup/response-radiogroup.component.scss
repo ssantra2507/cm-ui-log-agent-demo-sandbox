@@ -1,0 +1,112 @@
+// Import Color Variables
+@use '@symplr-ux/alloy-theme/dist/scss/1-tools' as symplr-tools;
+@import 'src/cm-app/variables.scss';
+@import 'src/cm-app/commonmixins';
+
+.normalField {
+  font-weight: lighter;
+}
+
+.checkboxinput {
+  padding: 0;
+  margin: 0;
+}
+
+@mixin table-height() {
+  height: calc(100vh - 31.5rem) !important;
+}
+// Table tbody height gave for header should be fixed and tbody alone should scroll
+#tblRadiotab .p-datatable-table tbody {
+  height: calc(100vh - 26.1rem);
+}
+.edit-info #tblRadiotab .p-datatable-table tbody {
+  height: calc(100vh - 31.7rem) !important;
+}
+.fieldstab-header-small #tblRadiotab .p-datatable-table tbody {
+  height: calc(100vh - 28.5rem);
+}
+.fieldstab-Esd-small #tblRadiotab .p-datatable-table tbody {
+  height: calc(100vh - 27.9rem);
+}
+
+/* New Grid styles */
+#tblRadiotab .p-datatable-tbody > tr {
+  position: relative;
+}
+#tblFieldstab #tblRadiotab .p-datatable-thead {
+  padding: 0rem;
+}
+
+#tblRadiotab .p-datatable-thead > tr {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.border-none {
+  border: none !important;
+}
+
+#tblRadiotab .p-datatable .p-datatable-tbody > tr {
+  border-radius: 0.125rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-height: 4.125rem;
+}
+
+// Align
+
+.input-field {
+  padding-left: 0rem !important;
+}
+
+.re-order-icon-column {
+  width: 2rem;
+  border: none;
+  padding: 0;
+}
+
+.col-input-text-width {
+  width: 30%;
+}
+
+.col-input-check-width {
+  width: 10%;
+}
+
+.col-default-check-width {
+  width: 20%;
+}
+
+.ellipse-icon-column {
+  width: 8%;
+}
+
+.grid-row-width {
+  width: 100% !important;
+}
+
+.p-datatable > .p-datatable-wrapper {
+  height: 13rem !important;
+}
+
+//----------------
+
+.fieldTab-custom-checkbox-style {
+  .checkboxinput input:checked ~ .checkbox {
+    border: transparent !important;
+    line-height: 1.125rem;
+    display: inline-block;
+    height: 1.125rem;
+    width: 1.125rem;
+    border-radius: 0.063rem;
+    box-sizing: border-box;
+  }
+  .checkboxinput input:focus ~ .checkbox {
+    border: 0.125rem solid $checkbox-active-color;
+  }
+}
+
+#tblRadiotab .p-datatable-table {
+  display: table !important;
+}

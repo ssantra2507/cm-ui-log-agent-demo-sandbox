@@ -62,10 +62,9 @@
             {{ this.rdeService.singleFormTypeDisplayText }}
           </div>
           <!-- Radio group -->
-          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-start ps-3">
-            <label class="radiohidedefault pr-4" for="typeRisk">
+          <div *ngIf="!this.rdeService.singleFormType" class="col-md-7 text-start ps-3 d-flex mb-2">
+            <label class="eachRadioControlfield pr-4" for="typeRisk">
               <input
-                class="radio-input"
                 type="radio"
                 name="formType"
                 id="typeRisk"
@@ -76,9 +75,8 @@
               <span class="pl-2">Risk</span>
             </label>
 
-            <label class="radiohidedefault" for="typePatRel">
+            <label class="eachRadioControlfield" for="typePatRel">
               <input
-                class="radio-input"
                 type="radio"
                 name="formType"
                 id="typePatRel"
@@ -214,9 +212,8 @@
               <div class="col-md-7 move-radio-btns">
                 <div class="row">
                   <div class="col-md-12 ps-0">
-                    <label class="radiohidedefault lh-14-px" for="patientType">
+                    <label class="eachRadioControlfield lh-14-px" for="patientType">
                       <input
-                        class="radio-input"
                         type="radio"
                         name="entryType"
                         id="patientType"
@@ -230,9 +227,8 @@
                 </div>
                 <div class="row">
                   <div class="col-md-12 ps-0">
-                    <label class="radiohidedefault me-3 lh-14-px" for="nonpatientType">
+                    <label class="eachRadioControlfield me-3 lh-14-px" for="nonpatientType">
                       <input
-                        class="radio-input"
                         type="radio"
                         name="entryType"
                         id="nonpatientType"
@@ -251,10 +247,16 @@
               <div class="col-md-7">
                 <div class="row mt-2 ipad-margin-top mb-2">
                   <div class="col lower-btn-section d-flex ps-0">
+                    <sympl-secondary-button
+                      type="button"
+                      text="Cancel"
+                      class="text-nowrap button-pad float-end"
+                      (click)="cancelFormLookup()"
+                    ></sympl-secondary-button>
                     <sympl-primary-button
                       type="submit"
                       text="{{ rdeForm.controls.entryType.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
-                      class="m-2 ipad-next-button"
+                      class="text-nowrap button-pad float-end"
                       [disabled]="
                         rdeForm.controls.Facility.errors ||
                         rdeForm.controls.eventDate.errors ||
@@ -262,12 +264,6 @@
                       "
                       (click)="submitFormNavigation()"
                     ></sympl-primary-button>
-                    <sympl-secondary-button
-                      type="button"
-                      text="Cancel"
-                      class="m-2 ipad-cancel-button"
-                      (click)="cancelFormLookup()"
-                    ></sympl-secondary-button>
                   </div>
                 </div>
               </div>

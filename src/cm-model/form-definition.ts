@@ -506,9 +506,8 @@ export const validationMessage = {
     '\n <br/>' +
     'The definition cannot be modified until the processing is complete.',
   Active_Checkbox_Warning:
-    'You may need to update any user-defined reporting templates which reference this definition.',
+    'You may need to update any user-defined reporting templates which reference this definition. ',
   Definition_not_Save_Warning: 'Definition will be saved but will not be renamed',
-  No_Save_Data: 'Any changes made to the data on this form were not saved.',
   Activated: ' and activated.',
   Deactivated: ' and deactivated.',
   Or_Activated: ' or activated.',
@@ -516,13 +515,14 @@ export const validationMessage = {
   Renamed_From: 'The definition will be renamed from ',
   To: ' to ',
   UserField_UncheckDraft:
-    'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modification to data on the Fields tab.' +
-    '\n <br/>' +
-    'This definition cannot be returned to the draft mode.Click the Help button for additional information.' +
-    '\n <br/>' +
+    'Once you save this definition with the Draft field unchecked, certain restrictions will apply to subsequent modifications to data on the Fields tab.' +
+    '<br/><br/>' +
+    'This definition cannot be returned to the draft mode. Click the Help button for additional information.' +
+    '<br/><br/>' +
     'Do you want to continue?',
-  RDE_All_Mandatory_Missing:
-    'All required Field Names are missing. Click the Database Fields button to add them to the form before saving the definition.',
-  RDE_Mandatory_Missing:
-    ' field[s] are missing. Click the Database Fields button to add all required fields to the form before saving the definition.',
+  RDE_Mandatory_Start: 'The below database',
+  RDE_Mandatory_Middle:
+    ' missing. Click the Database Fields button to add all required fields to the form before saving the definition:',
+  // eslint-disable-next-line @typescript-eslint/quotes
+  RDE_Change_Msg: "The changes you've made to this form have not yet been saved.",
 };

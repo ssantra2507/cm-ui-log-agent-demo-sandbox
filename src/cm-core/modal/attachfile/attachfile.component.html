@@ -20,14 +20,13 @@
   </div>
 
   <div class="button-section text-end mt-1" [ngStyle]="{ 'padding-bottom': ViewOnly && '25px' }">
-    <sympl-tertiary-button
+    <sympl-primary-button
       *ngIf="!ViewOnly"
-      icon="si-plus"
-      type="submit"
+      type="button"
       text="Add File"
       class="m-1"
       (click)="addFile()"
-    ></sympl-tertiary-button>
+    ></sympl-primary-button>
     <input
       #fileSelector
       id="SelectedFile"
@@ -115,7 +114,7 @@
         *ngIf="!ViewOnly"
         type="submit"
         text="OK"
-        class="m-2"
+        class="m-2 text-nowrap button-pad float-end"
         (click)="save()"
         [disabled]="disableOK()"
       ></sympl-primary-button>
@@ -124,17 +123,17 @@
         id="btnCancel"
         type="button"
         text="Cancel"
-        class="m-2"
+        class="m-2 text-nowrap button-pad float-end"
         (click)="cancel()"
       ></sympl-secondary-button>
-      <sympl-primary-button
+      <sympl-secondary-button
         *ngIf="ViewOnly"
         id="btnCancel"
         type="button"
         text="Close"
-        class="m-2"
+        class="m-2 text-nowrap button-pad float-end"
         (click)="cancel()"
-      ></sympl-primary-button>
+      ></sympl-secondary-button>
     </div>
   </div>
 </div>

@@ -296,15 +296,20 @@
   </div>
 
   <div class="row mt-4 mb-3 w-100">
-    <div class="col button-section lower-btn-section d-flex justify-content-center">
+    <div class="col button-section lower-btn-section d-flex justify-content-end">
+      <sympl-secondary-button
+        type="button"
+        text="Cancel"
+        class="m-2 text-nowrap button-pad float-end"
+        (click)="close()"
+      ></sympl-secondary-button>
       <sympl-primary-button
         type="button"
         text="Save"
-        class="m-2"
+        class="m-2 text-nowrap button-pad float-end"
         (click)="save()"
         [disabled]="!touched"
       ></sympl-primary-button>
-      <sympl-secondary-button type="button" text="Cancel" class="m-2" (click)="close()"></sympl-secondary-button>
     </div>
   </div>
 </div>

@@ -66,21 +66,36 @@
     }
   }
   .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
-    width: 7.2rem !important;
+    width: 7.2rem;
   }
-
+  .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(1) {
+    width: 9.5rem !important;
+  }
   .p-datatable-table .p-datatable-tbody > tr > td:nth-child(2) {
-    width: 25rem !important;
+    width: 25rem;
+  }
+  .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(2) {
+    width: 26.9rem !important;
+    border-right: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
   }
 
   .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(1) {
-    width: 7.2rem !important;
+    width: 7.2rem;
+  }
+  .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(1) {
+    width: 9.3rem !important;
   }
   .p-datatable .p-datatable-table .p-datatable-tbody > tr > td:nth-child(1) {
     word-break: break-all !important;
   }
   .p-datatable .p-datatable-table .p-datatable-thead > tr > th:nth-child(2) {
-    width: 25rem !important;
+    width: 25rem;
+  }
+  .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(2) {
+    width: 31.2rem !important;
+  }
+  #modal-table .p-datatable .p-datatable-tbody > .securityCheck > td:last-child {
+    padding: 0.75rem 0.4rem 0.5rem !important;
   }
   #modal-table .p-datatable-thead > tr > th {
     height: 1.875rem;
@@ -95,6 +110,16 @@
   .edit-btn {
     position: relative;
     right: 0.31rem;
+  }
+  .Editbutton {
+    .sympl-icon-button-label {
+      position: relative !important;
+      bottom: 4px;
+    }
+  }
+  #modal-table .p-datatable .p-datatable-tbody > .securityCheck > td {
+    max-height: 4.1rem;
+    padding: 0.75rem 0.3rem 0.5rem !important;
   }
   #modal-table .p-datatable .p-datatable-tbody > tr {
     max-height: 4.125rem;
@@ -181,6 +206,27 @@
     }
     .tooltip-arrow {
       display: none !important;
+    }
+  }
+  .securityMargin {
+    margin-left: 0rem !important;
+  }
+  .securityMarginright {
+    margin-right: -0.3rem !important;
+  }
+  @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+    .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(1) {
+      width: 10.2rem !important;
+    }
+    .p-datatable .p-datatable-table .p-datatable-thead > .securityCheck > th:nth-child(2) {
+      width: 31.7rem !important;
+    }
+    .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(2) {
+      width: 26.6rem !important;
+      border-right: 0.063rem solid var(--alloy-comp-color-table-border-default) !important;
+    }
+    .p-datatable-table .p-datatable-tbody > .securityCheck > td:nth-child(1) {
+      width: 9.5rem !important;
     }
   }
 }

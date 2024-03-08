@@ -129,7 +129,7 @@
                         }"
                         [disabled]="isEsd"
                         [readonly]="isEsd"
-                        (focusout)="ValidateFormName()"
+                        (focusout)="ValidateFormName($event)"
                         (input)="onFormNameChange($event)"
                         [maxlength]="maxcount"
                         [showMaxLengthError]="false"
