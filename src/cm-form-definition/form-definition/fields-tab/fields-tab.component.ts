@@ -205,21 +205,31 @@ export class FieldsTabComponent
 
   getFieldsData() {
     this.FunctionCode = this.route?.snapshot?.paramMap?.get('FunctionCode');
-    this.subSink.sink = this.dataBaseService.getAllItemsFromStore(this.FunctionCode).subscribe((result) => {
-      const storedData = result as CriteriaDefn[];
-      this.fieldsData = new Set(storedData);
-      if (this.fieldsData.size) {
-        if (this.isRDEForm()) {
-          this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
-        }
-        this.populateData();
-        this.updateFieldMemberOfListData();
-        this.fieldTabStateChage();
+    const request = window?.indexedDB?.open(this.FunctionCode);
+    request.onsuccess = (event) => {
+      let database = (event.target as IDBOpenDBRequest)?.result;
+      if (database?.objectStoreNames?.contains(this.FunctionCode)) {
+        let transaction = database?.transaction(this.FunctionCode, 'readonly');
+        const objectStore = transaction?.objectStore(this.FunctionCode);
+        const dataRequest = objectStore?.getAll();
+        dataRequest.onsuccess = () => {
+          const storedData = dataRequest?.result as CriteriaDefn[];
+          this.fieldsData = new Set(storedData);
+          if (this.fieldsData.size) {
+            if (this.isRDEForm()) {
+              this.rdeFormMandatoryFields = this.getRDEFormMandatoryFields();
+            }
+            this.populateData();
+            this.updateFieldMemberOfListData();
+            this.fieldTabStateChage();
+            this.spinner.hide();
+          }
+        };
       } else {
         this.addNewRow(0, true);
+        this.spinner.hide();
       }
-      this.spinner.hide();
-    });
+    };
   }
 
   resetCustomize() {

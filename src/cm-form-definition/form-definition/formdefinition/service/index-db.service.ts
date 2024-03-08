@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { Observable, Observer } from 'rxjs';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 
 /** injectable declaration for loader service */
@@ -19,16 +18,18 @@ export class IndexDbService {
     this._request = this._dataBase?.open(storeName);
     this._request.onsuccess = (event) => {
       let database = event?.target?.result;
-      let transaction = database?.transaction(storeName, 'readwrite');
-      const objectStore = transaction?.objectStore(storeName);
-      const objectStoreRequest = objectStore?.clear();
-      objectStoreRequest.onsuccess = () => {
-        for (let index = 0; index < data?.Criteria.length; index++) {
-          let indexedObj = { ...data.Criteria[index], ...{ indexKey: index } };
-          objectStore.put(indexedObj);
-        }
-      };
-      event?.target?.result?.close();
+      if (database?.objectStoreNames?.contains(storeName)) {
+        let transaction = database?.transaction(storeName, 'readwrite');
+        const objectStore = transaction?.objectStore(storeName);
+        const objectStoreRequest = objectStore?.clear();
+        objectStoreRequest.onsuccess = () => {
+          for (let index = 0; index < data?.Criteria.length; index++) {
+            let indexedObj = { ...data.Criteria[index], ...{ indexKey: index } };
+            objectStore.put(indexedObj);
+          }
+        };
+        event?.target?.result?.close();
+      }
     };
   }
 
@@ -52,25 +53,6 @@ export class IndexDbService {
     };
   }
 
-  public getAllItemsFromStore<T>(storeName): Observable<T[]> {
-    return new Observable((observer: Observer<T[]>) => {
-      this._request = this._dataBase?.open(storeName);
-      this._request.onsuccess = (event) => {
-        let database = event.target.result;
-        if (database?.objectStoreNames?.contains(storeName)) {
-          let transaction = database?.transaction(storeName, 'readonly');
-          const objectStore = transaction?.objectStore(storeName);
-          const request = objectStore?.getAll();
-          request.onsuccess = () => {
-            observer.next(request?.result ? request?.result : []);
-          };
-        } else {
-          observer.next([]);
-        }
-      };
-    });
-  }
-
   public isStoreExist(storeName): Boolean {
     return this._dataBase?.databases().then((db) => {
       const isExist = db.length ? db?.filter((item) => item.name === storeName)?.length : false;
@@ -81,8 +63,8 @@ export class IndexDbService {
   deleteDatabase(dbName) {
     this._dataBase?.databases().then((dbs) => {
       dbs.forEach((db) => {
-        if (db.name === dbName) {
-          window.indexedDB.deleteDatabase(db.name);
+        if (db?.name === dbName) {
+          window?.indexedDB?.deleteDatabase(db.name);
         }
       });
     });

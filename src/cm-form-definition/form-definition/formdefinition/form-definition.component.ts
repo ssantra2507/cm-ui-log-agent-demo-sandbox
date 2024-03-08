@@ -786,9 +786,19 @@ export class FormDefinitionComponent
     this.subSink.sink = this.openItemsService?.pillCloseEvent?.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
-        this.indexDbService?.deleteDatabase(this.functionCode);
       }
+      this.deleteStorageData(event);
     });
+  }
+
+  deleteStorageData(event) {
+    let functionCode = this.functionCode;
+    if (event?.id !== this.footerItemIndex) {
+      const sessionData: FormDefinitionStorageEntity = this.sessionStorage?.getItemAsValue('OpenItems|' + event.id);
+      functionCode = sessionData.functionCode;
+    }
+    this.sessionStorage.removeItem('OpenItems|' + event.id);
+    this.indexDbService?.deleteDatabase(functionCode);
   }
 
   private updateFromStorage(fromStorage) {
