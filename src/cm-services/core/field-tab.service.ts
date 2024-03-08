@@ -5,7 +5,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { RDEResponseTypes } from 'src/cm-model/form-definition';
 import { FormDefinitionConstants } from 'src/cm-form-definition/form-definition.constant';
 import { CustomizationTabs } from 'src/cm-model/field-tab';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { FormDefinitionService } from './form-definition.service';
 
 @Injectable({
@@ -19,7 +19,11 @@ export class FieldTabService {
   ) {}
   public tabvalid = new BehaviorSubject(false);
   public CriteriaInvalid = new BehaviorSubject(false);
-
+  public selectMultiple = new Subject<void>();
+  selectMultiple$ = this.selectMultiple.asObservable();
+  triggerselectMultiple() {
+    this.selectMultiple.next();
+  }
   public populateFieldTable(rowData): FormGroup {
     return new FormGroup({
       Criteria: new FormControl('', {
@@ -128,7 +132,17 @@ export class FieldTabService {
       }),
       NumericValidation: new FormControl({}),
       SubCriteria: new FormArray(
-        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem))
+        !rowData?.SubCriteria ? [] : rowData?.SubCriteria?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteria'))
+      ),
+      SubCriteriaBeginWith: new FormArray(
+        !rowData?.SubCriteriaBeginWith
+          ? []
+          : rowData?.SubCriteriaBeginWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaBeginWith'))
+      ),
+      SubCriteriaEndWith: new FormArray(
+        !rowData?.SubCriteriaEndWith
+          ? []
+          : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteria(subItem, 'SubCriteriaEndWith'))
       ),
       RadioGroups: new FormArray(
         !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
@@ -149,13 +163,15 @@ export class FieldTabService {
     });
   }
 
-  getSubCriteria(subItem): FormGroup {
-    const subCriteriaFormGriup = this.nonNullFormBuilder.group({
-      Name: new FormControl(subItem?.SubCriteria?.Name || ''),
-      OID: new FormControl(subItem?.SubCriteria?.OID || ''),
-      Code: new FormControl(subItem?.SubCriteria?.Code || ''),
+  getSubCriteria(subItem, subCriteria): FormGroup {
+    const subCriteriaFormGroup = this.nonNullFormBuilder.group({
+      [subCriteria]: new FormGroup({
+        Name: new FormControl(subItem?.SubCriteriaBeginWith?.Name || ''),
+        OID: new FormControl(subItem?.SubCriteriaBeginWith?.OID || ''),
+        Code: new FormControl(subItem?.SubCriteriaBeginWith?.Code || ''),
+      }),
     });
-    return subCriteriaFormGriup;
+    return subCriteriaFormGroup;
   }
 
   getRadioGroups(subItem): FormGroup {
@@ -428,5 +444,20 @@ export class FieldTabService {
     } else {
       this.tabvalid.next(false);
     }
+  }
+
+  public modalServiceResposeCheck(responseTypeSubscribe) {
+    let modalresponse: boolean = false;
+
+    if (responseTypeSubscribe) {
+      responseTypeSubscribe?.hide();
+      if (responseTypeSubscribe?.content?.value === 'OK') {
+        modalresponse = true;
+      } else {
+        modalresponse = false;
+      }
+    }
+
+    return modalresponse;
   }
 }
