@@ -273,7 +273,7 @@ describe('RemindernoteService', () => {
       service.messageRef = modalService.show(MessageComponent, modalOptions);
 
       // Act
-      service.openMessage('test', 'test', MessageIcon.success, 'test', [{ text: 'test', value: 'test' }], 'test');
+      service.openMessage('test', 'test', MessageIcon.success, [{ text: 'test', value: 'test' }]);
 
       // Assert
       expect(showSpy).toHaveBeenCalled();

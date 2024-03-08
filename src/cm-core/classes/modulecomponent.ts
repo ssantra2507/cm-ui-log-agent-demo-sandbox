@@ -51,7 +51,7 @@ import { iif, of } from 'rxjs';
 import { delay, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { FormDefinitionCodes } from 'src/cm-model/form-definition';
 import { ISymplMenuItem } from '@symplr-ux/alloy-components/dist/types/model/SymplMenuItem.model';
-import { MessageComponent, MessageIcon } from '../modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 import { UserFieldsComponent } from '../tabcomponents/user-fields/user-fields.component';
 import { OpenComponent } from './opencomponent';
 import { hasValue, isEmpty, updateFormValidity } from './utilities';
@@ -522,16 +522,12 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param titleText is the title for the message box
    * @param messageText is the text of the message in the box
    * @param iconType is the type of icon on top of the box (success, info, warning or error)
-   * @param cancelText is the text for the cancel button (optional)
-   * @param cancelStyle is the style in which the cancel button is to be displayed
-   * @param resonseButtons is the JSON object (optional) for the buttons on the message form.
+   * @param responseButtons is the JSON object for the buttons on the message form.
    */
   openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    cancelText: string = 'Close',
-    cancelStyle: string,
     responsebuttons: ModalResponseButton[] = []
   ): EventEmitter<void> {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -539,8 +535,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: responsebuttons,
       },
       'message-dialog'
@@ -624,11 +618,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           title: 'Unsaved Changes',
           message: 'Would you like to save your changes before closing this page?',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-light',
           responseButtons: [
-            { text: 'Save Changes', value: 'Save', class: '' },
-            { text: 'Discard Changes', value: 'Discard', class: '' },
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            {
+              text: 'Discard Changes',
+              value: 'Discard',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.save,
+            },
+            { text: 'Save Changes', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
           ],
         },
         'message-dialog'
@@ -1061,17 +1059,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param title string title to show for the modal
    * @param message string message to show
    * @param icon MessageIcon to show
-   * @param cancelButtonText string the message to show on the cancel button
-   * @param cancelStyle string class name of cancel button
-   * @param responseButtons: array of objects representing any other buttons besides cancel
+   * @param responseButtons: is the JSON object for the buttons on the message form.
    * @returns EventEmitter<any> the onHide event of the modal to subscribe to.
    */
   showMessage(
     sTitle: string,
     sMessage: string,
     oIcon: MessageIcon,
-    sCancelButtonText: string,
-    sCancelStyle: string,
     aResponseButtons: ModalResponseButton[]
   ): EventEmitter<void> {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -1079,8 +1073,6 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         title: sTitle,
         message: sMessage,
         icon: oIcon,
-        cancelbuttontext: sCancelButtonText,
-        cancelstyle: sCancelStyle,
         responseButtons: aResponseButtons,
       },
       'message-dialog'

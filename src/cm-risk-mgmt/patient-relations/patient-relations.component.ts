@@ -14,7 +14,12 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { NonPatientDeleteModules, PatientRelationsStorageEntity, TabHeaders } from 'src/cm-model/patient-relations';
 import { GetPatientRelationsTabReference, PatientRelationsEvent, PatientRelationsTabs } from 'src/cm-model/public-api';
@@ -911,9 +916,10 @@ export class PatientRelationsComponent
           title: 'One or More Empty Rows With Associated Data',
           message: msg,
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-light',
-          responseButtons: [{ text: 'Continue', value: 'Save', class: '' }],
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );
@@ -1415,9 +1421,10 @@ export class PatientRelationsComponent
       'Confirm Delete',
       'Are you sure you want to permanently delete this entry?',
       MessageIcon.warning,
-      'Cancel',
-      'btn-light',
-      [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Delete Entry', value: 'delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
     )
       .pipe(
         take(1),
@@ -1473,9 +1480,7 @@ export class PatientRelationsComponent
       `Deleting this risk event entry failed.<br /> Result: ${deleteMessage}.<br />` +
         ' Please try again. If this continues, please contact your System Administrator',
       MessageIcon.error,
-      'OK',
-      'btn-primary',
-      []
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
     );
   }
 

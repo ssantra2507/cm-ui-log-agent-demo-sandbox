@@ -3,8 +3,13 @@ import { saveAs } from 'file-saver';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { IntegrationService } from 'projects/cm-midas-api';
 import { filter, switchMap, take, tap } from 'rxjs/operators';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { LocalStorageService } from 'src/cm-services/core/local-storage.service';
 
 export enum HostOS {
@@ -73,39 +78,34 @@ export class DesktopIconService {
      <li>The next time you click the 'CM Desktop' button the application will open</li>
      <p> <b> Important!</b> It is strongly recommended to install the plug-in immediately. <br/>If you cannot install now, double-click on the registry file from your downloads folder at a later time.  </p></ol></div>`;
 
-    this.openMessage(
-      'Install Plug-In',
-      message,
-      MessageIcon.info,
-      'Cancel',
-      [{ text: 'Download Plug-In', value: 'DownloadPlugin' }],
-      'btn-light'
-    );
+    this.openMessage('Install Plug-In', message, MessageIcon.info, [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      {
+        text: 'Download Plug-In',
+        value: 'DownloadPlugin',
+        buttonType: MessageButtonType.primary,
+        action: MessageAction.save,
+      },
+    ]);
   }
 
   /** Open message box with info about editing status
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
-   * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
+   * @param buttons is the JSON object for the buttons on the message form.
    */
   private openMessage(
     titleText: string,
     messageText: string,
     iconType: MessageIcon,
-    cancelText: string,
-    buttons: [{ text: string; value: string }],
-    cancelStyle: string
+    buttons: ModalResponseButton[]
   ): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'

@@ -22,7 +22,7 @@ import {
   HomeService as ApiHomeService,
   PatientService as ApiPatientService,
 } from 'projects/cm-midas-api';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 @Directive()
 class MockAuthenticationService extends AuthenticationService {
@@ -269,14 +269,9 @@ describe('AddReminderComponent', () => {
     it(`should open message`, () => {
       // Arrange
       // Act
-      component.openMessage(
-        'test',
-        'test',
-        MessageIcon.info,
-        'test',
-        [{ text: 'test', value: 'test', class: 'test' }],
-        'test'
-      );
+      component.openMessage('test', 'test', MessageIcon.info, [
+        { text: 'test', value: 'test', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]);
       // Assert
       expect(component.messageRef).toBeTruthy();
     });
