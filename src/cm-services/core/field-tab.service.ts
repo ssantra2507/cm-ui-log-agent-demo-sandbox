@@ -144,6 +144,9 @@ export class FieldTabService {
           ? []
           : rowData?.SubCriteriaEndWith?.map((subItem) => this.getSubCriteriaEndWith(subItem))
       ),
+      RadioGroups: new FormArray(
+        !rowData?.RadioGroups ? [] : rowData?.RadioGroups?.map((subItem) => this.getRadioGroups(subItem))
+      ),
       DictTermsToUse: new FormControl(null),
       DictionaryNumber: new FormControl(null),
       MidicDictionary: new FormControl(''),
@@ -190,6 +193,19 @@ export class FieldTabService {
     });
     return subCriteriaFormGroup;
   }
+
+  getRadioGroups(subItem): FormGroup {
+    const subRadioGroups = this.nonNullFormBuilder.group({
+      RadioButtonLabel: new FormControl(subItem?.subRadioGroups?.RadioButtonLabel || ''),
+      RadioButtonValue: new FormControl(subItem?.subRadioGroups?.RadioButtonValue || ''),
+      RadioGroupDefault: new FormControl(subItem?.subRadioGroups?.RadioGroupDefault || ''),
+      RadioButtonActive: new FormControl(subItem?.subRadioGroups?.RadioButtonActive || ''),
+      RadioButtonID: new FormControl(subItem?.subRadioGroups?.RadioButtonID || ''),
+      RadioButtonSavedToDD: new FormControl(subItem?.subRadioGroups?.RadioButtonSavedToDD || ''),
+    });
+    return subRadioGroups;
+  }
+
   public addFormControl(theForm, controlName: string, value, validators: ValidatorFn[] = []) {
     if (theForm.get(controlName)) {
       theForm.get(controlName)?.setValue(value);
