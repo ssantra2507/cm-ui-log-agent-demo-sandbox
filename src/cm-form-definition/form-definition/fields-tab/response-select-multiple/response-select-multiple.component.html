@@ -10,8 +10,21 @@
           fieldLabelText="Dictionary: "
           [detachFromBody]="true"
           formControlName="MidicDictionary"
-          [readonly]="definitionGridData?.getRawValue()?.LocationToStore"
+          (changed)="procedureChanged()"
+          [readonly]="definitionGridData?.getRawValue()?.LocationToStore && !definitionGridData?.getRawValue()?.Draft"
         ></cm-dictionary>
+        <div *ngIf="previousValue === 'Selected'">
+          <label class="mb-0">Display Order:</label>
+
+          <p-dropdown
+            class="form-control p-0"
+            [options]="displayOrderOption"
+            optionLabel="name"
+            optionValue="value"
+            appendTo="body"
+            formControlName="DisplayOrder"
+          ></p-dropdown>
+        </div>
       </div>
       <div class="col-sm-6 col-lg-6">
         <label class="mb-0">Terms:</label>
@@ -24,6 +37,7 @@
               name="DictTermsToUse"
               value="All"
               formControlName="DictTermsToUse"
+              (click)="selectTerms($event)"
             />
             <label for="all" class="checkboxlabel p-0">All</label>
           </div>
@@ -35,6 +49,7 @@
               name="DictTermsToUse"
               value="Selected"
               formControlName="DictTermsToUse"
+              (click)="selectTerms($event)"
             />
             <label for="selected" class="checkboxlabel p-0">Selected</label>
           </div>
@@ -47,9 +62,41 @@
               name="DictTermsToUse"
               value="BeginEnd"
               formControlName="DictTermsToUse"
+              (click)="selectTerms($event)"
             />
             <label for="begin" class="checkboxlabel p-0">Begin/End</label>
           </div>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="previousValue === 'Selected'" class="col-md-12 border-rounded multiline-frame mt-4">
+      <cm-dictionarymultr
+        [dictionary]="dictionaryToSearch"
+        lookuptitle="Focus-Subcriteria"
+        fgName="SubCriteria"
+        [templateItem]="SubCriteriaWithTemplate"
+        [parentArray]="subCriteria"
+      ></cm-dictionarymultr>
+    </div>
+    <div *ngIf="previousValue === 'BeginEnd'" class="col-md-12 mt-4">
+      <div class="row">
+        <div class="col-md-6 border-rounded multiline-frame">
+          <cm-dictionarymultr
+            [dictionary]="dictionaryToSearch"
+            lookuptitle="Focus-Subcriteria"
+            fgName="SubCriteriaBeginWith"
+            [templateItem]="subCriteriaBeginWithTemplate"
+            [parentArray]="subCriteriaBeginWith"
+          ></cm-dictionarymultr>
+        </div>
+        <div class="col-md-6 border-rounded multiline-frame">
+          <cm-dictionarymultr
+            [dictionary]="dictionaryToSearch"
+            lookuptitle="Focus-Subcriteria"
+            fgName="SubCriteriaEndWith"
+            [templateItem]="subCriteriaEndWithTemplate"
+            [parentArray]="subCriteriaEndWith"
+          ></cm-dictionarymultr>
         </div>
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   ViewChild,
   ElementRef,
   OnDestroy,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FieldTabService } from 'src/cm-services/core/field-tab.service';
@@ -18,6 +19,9 @@ import { RdeService } from 'src/cm-services/core/rde.service';
 import { FormGroup } from '@angular/forms';
 import { TabsetComponent } from 'ngx-bootstrap/tabs';
 import { SubSink } from 'subsink';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+
 @Component({
   selector: 'cm-app-response-type-subtab-config',
   templateUrl: './response-type-subtab-config.component.html',
@@ -46,7 +50,9 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     private formDefinitionService: FormDefinitionService,
     private fieldTabService: FieldTabService,
     private route: ActivatedRoute,
-    private rdeService: RdeService
+    private rdeService: RdeService,
+    protected modalService: BsModalService,
+    public cdRef: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -60,7 +66,7 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
     this.updateResponseTab();
     this.checkMandatoryField();
     this.subSink.sink = this.formDefinitionService.customization$.subscribe(() => {
-      this.tabSelect();
+      this.selectMultple();
     });
   }
 
@@ -140,5 +146,44 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
   ngOnDestroy(): void {
     this.subSink.unsubscribe();
+  }
+  selectMultple() {
+    this.fieldTabService?.tabvalid?.next(true);
+    let selectedTerm = this.defGridRowData?.get('DictTermsToUse').value;
+    let subCriteria: boolean = false;
+    if (selectedTerm === 'Selected') {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria = this.subCriteriaNullCkeck('SubCriteria');
+    }
+    if (selectedTerm === 'BeginEnd') {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      subCriteria =
+        this.subCriteriaNullCkeck('SubCriteriaBeginWith') || this.subCriteriaNullCkeck('SubCriteriaEndWith');
+    }
+    if (subCriteria) {
+      const message = 'No SubCriteria terms have been entered ' + this.defGridRowData?.get('Criteria')?.value;
+      const modalOptions = this.formDefinitionService.modalWindowConfig(message, false);
+      modalOptions.ignoreBackdropClick = true;
+      const responseTypeChangeModelRef = this.modalService?.show(MessageComponent, modalOptions);
+
+      let removeData = this.modalService?.onHide?.subscribe(() => {
+        if (!this.fieldTabService?.modalServiceResposeCheck(responseTypeChangeModelRef)) {
+          this.fieldTabService?.tabvalid?.next(false);
+          this.fieldTabService.triggerselectMultiple();
+
+          this.cdRef.detectChanges();
+          removeData.unsubscribe();
+        }
+      });
+    } else {
+      this.fieldTabService?.tabvalid?.next(false);
+      this.tabSelect();
+    }
+  }
+
+  subCriteriaNullCkeck(selectedValue) {
+    return typeof this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name === 'undefined'
+      ? true
+      : false;
   }
 }
