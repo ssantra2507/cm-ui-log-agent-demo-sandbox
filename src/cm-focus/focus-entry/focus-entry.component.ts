@@ -30,7 +30,12 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { FocusStorageEntity } from 'src/cm-model/focus';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -523,9 +528,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       'Confirm Delete',
       'Are you sure you want to permanently delete this entry?',
       MessageIcon.warning,
-      'Cancel',
-      'btn-light',
-      [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Delete Entry', value: 'delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
     )
       .pipe(
         take(1),
@@ -575,9 +581,7 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
       `Deleting this Focus Process event entry failed. Result: ${deleteMessage}.` +
         ' Please try again. If this continues, please contact your System Administrator if this ',
       MessageIcon.error,
-      'OK',
-      'btn-primary',
-      []
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close }]
     );
   }
   /** checks to see if the user has permission to delete
@@ -702,8 +706,10 @@ export class FocusEntryComponent extends ModuleComponent<UserFormForm, FocusStor
           title: 'Replace Entered Data',
           message: 'Data entered into the form will be replaced by values from the last form. Continue?',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
-          responseButtons: [{ text: 'Continue', value: 'Continue' }],
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Continue', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );

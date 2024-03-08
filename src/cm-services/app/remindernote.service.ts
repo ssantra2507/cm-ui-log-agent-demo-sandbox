@@ -3,8 +3,13 @@ import { Router } from '@angular/router';
 import { from } from 'linq-to-typescript';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { AddReminderComponent } from 'src/cm-app/app/addreminder/addreminder.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { ReminderNote } from 'src/cm-model/user';
 import { AuthenticationService, HomeService, OpenitemsService } from 'src/cm-services/public-api';
@@ -95,14 +100,10 @@ export class RemindernoteService {
         message += `<br/>"${selectedNote.Subject}"`;
       }
     }
-    this.openMessage(
-      'Confirm Delete',
-      message,
-      MessageIcon.warning,
-      'Cancel',
-      [{ text: 'Delete', value: 'Delete' }],
-      'btn-light'
-    );
+    this.openMessage('Confirm Delete', message, MessageIcon.warning, [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ]);
   }
 
   /** Determine whether the Delete Reminder Note button should be disabled */
@@ -190,26 +191,14 @@ export class RemindernoteService {
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
-   * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
+   * @param buttons is the JSON object for the buttons on the message form.
    */
-  openMessage(
-    titleText: string,
-    messageText: string,
-    iconType: MessageIcon,
-    cancelText: string,
-    // eslint-disable-next-line
-    buttons: [{ text: string; value: string }],
-    cancelStyle: string
-  ) {
+  openMessage(titleText: string, messageText: string, iconType: MessageIcon, buttons: ModalResponseButton[]) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'

@@ -8,11 +8,16 @@ import {
   AfterViewInit,
   DoCheck,
 } from '@angular/core';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { ActivatedRoute, Router, RouterEvent, NavigationEnd } from '@angular/router';
 import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { MidasUser, ReminderNote } from 'src/cm-model/public-api';
-import { Utilities } from 'src/cm-core/classes/utilities';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
 import {
   HomeService,
   OpenitemsService,
@@ -265,14 +270,9 @@ export class AddReminderComponent
     }
     // Note: Message text is allowed to be empty...
     if (tError !== '') {
-      this.openMessage(
-        'Cannot save Reminder Note',
-        'Missing data:' + tError,
-        MessageIcon.error,
-        'Close',
-        null,
-        'btn-primary'
-      );
+      this.openMessage('Cannot save Reminder Note', 'Missing data:' + tError, MessageIcon.error, [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      ]);
     } else {
       this.midasUser = this.authenticationService.getUser();
       this.saveReminderNote(newNote);
@@ -287,9 +287,10 @@ export class AddReminderComponent
         'Confirm Delete',
         'Do you want to delete: <br />"' + this.note.Subject + '"',
         MessageIcon.warning,
-        'Cancel',
-        [{ text: 'Delete', value: 'Delete', class: '' }],
-        'btn-light'
+        [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]
       );
     }
   }
@@ -312,16 +313,21 @@ export class AddReminderComponent
         'Unsaved Changes',
         'Do you want to save your changes before closing this page?',
         MessageIcon.warning,
-        'Cancel',
         [
-          { text: 'Yes, Save Changes', value: 'Save', class: '' },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
           {
             text: 'No, Discard Changes',
             value: 'Discard',
-            class: 'btn-light font-weight-normal',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
           },
-        ],
-        'btn-light'
+          {
+            text: 'Yes, Save Changes',
+            value: 'Save',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ]
       );
     }
   }
@@ -336,25 +342,14 @@ export class AddReminderComponent
    * @param titleText is the text for the title of the box
    * @param messageText is the message text for the box
    * @param iconType is the type of icon (success, info, warning or error)
-   * @param cancelText is the text for the cancel button
-   * @param buttons is the array of texts and values for the other buttons, if any
-   * @param cancelStyle is the display style for the cancel button (default is btn-light)
+   * @param buttons is the JSON object for the buttons on the message form.
    */
-  openMessage(
-    titleText: string,
-    messageText: string,
-    iconType: MessageIcon,
-    cancelText: string,
-    buttons: { text: string; value: string; class: string }[],
-    cancelStyle: string
-  ) {
+  openMessage(titleText: string, messageText: string, iconType: MessageIcon, buttons: ModalResponseButton[]) {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: titleText,
         message: messageText,
         icon: iconType,
-        cancelbuttontext: cancelText,
-        cancelstyle: cancelStyle,
         responseButtons: buttons,
       },
       'message-dialog'

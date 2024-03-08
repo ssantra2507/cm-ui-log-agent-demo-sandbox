@@ -25,7 +25,12 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError, filter, switchMap, take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { Navigation } from 'src/cm-core/classes/navigation';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MidasUser, Patient } from 'src/cm-model/public-api';
@@ -198,8 +203,9 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     {
       title: '',
       icon: MessageIcon.warning,
-      cancelbuttontext: 'OK',
-      responseButtons: [],
+      responseButtons: [
+        { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ],
     },
     'message-dialog'
   );
@@ -1295,8 +1301,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         title: 'Confirm Clear Recents',
         message: 'Continue?',
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        responseButtons: [{ text: 'Clear Recents', value: 'clear' }],
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Clear Recents', value: 'clear', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
       'message-dialog'
     );

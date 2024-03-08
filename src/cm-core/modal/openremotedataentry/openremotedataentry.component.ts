@@ -3,7 +3,12 @@ import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { AbstractControl, NgModel, Validators, FormGroup, FormControl, FormBuilder } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
@@ -242,10 +247,20 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
           title: constantRDE.UnsavedChanges,
           message: constantRDE.CloseMessage,
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
           responseButtons: [
-            { text: 'Save Changes', value: 'Save' },
-            { text: 'Discard Changes', value: 'Discard' },
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+            {
+              text: 'Discard Changes',
+              value: 'Discard',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.save,
+            },
+            {
+              text: 'Save Changes',
+              value: 'Save',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.save,
+            },
           ],
         },
         'message-dialog'
@@ -339,8 +354,9 @@ export class RemoteDataentryLookupComponent extends CleanUpComponent implements 
             : constantRDE.DuplicateMessage
         }`,
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Ok',
-        responseButtons: [],
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
       },
       'message-dialog'
     );

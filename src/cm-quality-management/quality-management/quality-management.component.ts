@@ -29,7 +29,12 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { isIOSDevice, updateFormValidity, Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   CMComponent,
@@ -652,9 +657,15 @@ export class QualityManagementComponent
       'Record is Locked',
       'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
       MessageIcon.warning,
-      'Cancel',
-      'btn-light',
-      [{ text: 'Open as Read-Only', value: 'oaro' }]
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        {
+          text: 'Open as Read-Only',
+          value: 'oaro',
+          buttonType: MessageButtonType.primary,
+          action: MessageAction.save,
+        },
+      ]
     ).subscribe(() => {
       if (this.qrLockSubscription) {
         this.qrLockSubscription.unsubscribe();
@@ -723,9 +734,10 @@ export class QualityManagementComponent
         message:
           'Quality Management Entries must be saved before opening a <br> review. Would you like to save and continue now?',
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'Continue', value: 'Save', class: '' }],
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
       'message-dialog'
     );
@@ -841,9 +853,10 @@ export class QualityManagementComponent
           title: 'One or More Empty Rows With Associated Data',
           message: 'Data associated with the empty rows in the events grid will be deleted. Continue saving?',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-light',
-          responseButtons: [{ text: 'Continue', value: 'Save', class: '' }],
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Continue', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );
@@ -1166,9 +1179,10 @@ export class QualityManagementComponent
       'Confirm Delete',
       'Are you sure you want to permanently delete this entry?',
       MessageIcon.warning,
-      'Cancel',
-      'btn-light',
-      [{ text: 'Delete Entry', value: 'delete', class: 'btn-primary' }]
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Delete Entry', value: 'delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ]
     ).pipe(
       take(1),
       switchMap(() => {
@@ -1216,9 +1230,7 @@ export class QualityManagementComponent
       `Deleting this qm event entry failed. Result: ${deleteMessage}.` +
         ' Please try again. If this continues, please contact your System Administrator if this ',
       MessageIcon.error,
-      'OK',
-      'btn-primary',
-      []
+      [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
     );
   }
 
@@ -1415,9 +1427,10 @@ export class QualityManagementComponent
           title: 'You have accessed QM Review.',
           message: 'Reviews must be closed before you can close Quality Management.</br> Close QM Review and continue?',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'No',
-          cancelstyle: 'btn-light',
-          responseButtons: [{ text: 'Yes', value: 'Yes', class: '' }],
+          responseButtons: [
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );

@@ -13,7 +13,7 @@ import {
 import { AuthenticationService, CoreService, LockingService } from 'src/cm-services/public-api';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { fieldMarkupText } from '../../classes/utilities';
-import { MessageComponent, MessageIcon } from '../message/message.component';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../message/message.component';
 
 type InitParams = {
   PatientOID: number;
@@ -203,9 +203,9 @@ export class SelectfocusComponent extends CleanUpComponent implements OnInit {
                 title: lockTitle,
                 message: lockMessage,
                 icon: MessageIcon.warning,
-                cancelbuttontext: 'Close',
-                cancelstyle: 'btn-primary',
-                responseButtons: [],
+                responseButtons: [
+                  { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                ],
               },
               'message-dialog'
             );

@@ -25,7 +25,12 @@ import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { disableControl, hasValue, updateFormValidity, Utilities, trackByFn } from 'src/cm-core/classes/utilities';
 import { DetailMessageComponent } from 'src/cm-core/modal/detailmessage/detailmessage.component';
-import { MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { DictItem, DictProperty, DictTerm, QualityManagementEvent } from 'projects/cm-midas-api';
 import { OpenButtonDetails, QMEvent } from 'src/cm-model/public-api';
 import { CoreService, QMService } from 'src/cm-services/public-api';
@@ -628,9 +633,10 @@ export class GeneralComponent
           '</br>' +
           'Please confirm this action.',
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: 'btn-primary' }],
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
       'message-dialog'
     );
@@ -767,9 +773,9 @@ export class GeneralComponent
           '<br>' +
           'previous provider and defaulted service.',
         icon: MessageIcon.warning,
-        cancelbuttontext: 'OK',
-        cancelstyle: 'btn-primary',
-        responseButtons: [],
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
       },
       'message-dialog'
     );
@@ -849,9 +855,10 @@ export class GeneralComponent
           '</br>' +
           'physician with an existing review. Please confirm this action.',
         icon: MessageIcon.warning,
-        cancelbuttontext: 'Cancel',
-        cancelstyle: 'btn-light',
-        responseButtons: [{ text: 'OK', value: 'OK', class: 'btn-primary' }],
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
       },
       'message-dialog'
     );
@@ -876,9 +883,10 @@ export class GeneralComponent
             '</br>' +
             'Confirm this action.',
           icon: MessageIcon.warning,
-          cancelbuttontext: 'Cancel',
-          cancelstyle: 'btn-light',
-          responseButtons: [{ text: 'OK', value: 'OK', class: 'btn-primary' }],
+          responseButtons: [
+            { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
         },
         'message-dialog'
       );
