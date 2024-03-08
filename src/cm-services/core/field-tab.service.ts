@@ -445,9 +445,7 @@ export class FieldTabService {
       this.tabvalid.next(false);
     }
   }
-  isNullOrUndefined(value) {
-    return value === undefined || value === null;
-  }
+
   public modalServiceResposeCheck(responseTypeSubscribe) {
     let modalresponse: boolean = false;
 

@@ -181,8 +181,8 @@ export class ResponseTypeSubtabConfigComponent implements OnInit, OnChanges, OnD
   }
 
   subCriteriaNullCkeck(selectedValue) {
-    return this.fieldTabService.isNullOrUndefined(
-      this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name
-    );
+    return typeof this.defGridRowData?.get(selectedValue)?.get('0')?.get(selectedValue)?.value?.Name === 'undefined'
+      ? true
+      : false;
   }
 }
