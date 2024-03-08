@@ -13,7 +13,7 @@ export const CustomizationTabs = {
   Image: ['ImageFile'],
   Line: ['LineColor', 'LineWidth', 'LineAlignment'],
   RadioGroup: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
-  Text: ['PromptWidth', 'LayoutRow', 'FieldWidth', 'LayoutColumn', 'FieldHeight'],
+  Text: ['TextValidation', 'DefaultAreaCode'],
 };
 export const GetCustomizationTabs = {
   Prompt: CustomizationTabs.Prompt,
