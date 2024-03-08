@@ -934,6 +934,7 @@ export class FieldsTabComponent
         this.updateFieldMemberOfListData(selectedRowData?.get('Criteria')?.value);
       } else {
         selectedRowData?.get('ResponseValidation')?.get('Name')?.setValue('');
+        this.fieldTabService?.tabvalid?.next(true);
       }
     }
     if (
