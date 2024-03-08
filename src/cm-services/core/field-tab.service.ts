@@ -449,17 +449,17 @@ export class FieldTabService {
     return value === undefined || value === null;
   }
   public modalServiceRespoceCheck(responseTypeSubscribe, modalToUnSubscribe) {
-    let modelresponse: boolean = false;
+    let modalresponse: boolean = false;
 
     if (responseTypeSubscribe) {
       responseTypeSubscribe?.hide();
       if (responseTypeSubscribe?.content?.value === 'OK') {
-        modelresponse = true;
+        modalresponse = true;
       } else {
-        modelresponse = false;
+        modalresponse = false;
       }
     }
     modalToUnSubscribe.unsubscribe();
-    return modelresponse;
+    return modalresponse;
   }
 }
