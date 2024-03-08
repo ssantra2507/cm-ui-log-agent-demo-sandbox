@@ -585,4 +585,21 @@ p-dropdown.form_type_border {
     align-items: center;
     width: 100% !important;
   }
+
+  .focusTooltip {
+    .tooltip-inner {
+      transform: translatex(-100%);
+      border-radius: 0.125rem;
+    }
+  }
+
+  .customCodeIpad {
+    .focusTooltip {
+      .tooltip-inner {
+        top: 0rem;
+        border-radius: 0.125rem;
+        transform: translatex(0%) !important;
+      }
+    }
+  }
 }
