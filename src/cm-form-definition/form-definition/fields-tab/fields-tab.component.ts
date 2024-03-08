@@ -108,6 +108,7 @@ export class FieldsTabComponent
   public isCommentInlineError: boolean = false;
   public formOID: number;
   public tabvalid;
+  public selectMultiple: boolean = false;
   constructor(
     protected modalService: BsModalService,
     public cdRef: ChangeDetectorRef,
@@ -186,6 +187,10 @@ export class FieldsTabComponent
     });
     this.subSink.sink = this.fieldTabService?.tabvalid?.subscribe((data) => {
       this.tabvalid = data;
+    });
+    this.subSink.sink = this.fieldTabService?.selectMultiple?.subscribe(() => {
+      this.selectMultiple = true;
+      this.onClickCustomize(this.selectedIndex);
     });
   }
 
@@ -654,10 +659,12 @@ export class FieldsTabComponent
   }
 
   onClickCustomize(rowInd) {
-    this.formDefinitionService?.triggercustomization();
-
+    if (!this.selectMultiple) {
+      this.formDefinitionService?.triggercustomization();
+    }
+    this.selectMultiple = false;
     if (
-      this.fieldsTab?.controls[rowInd]?.status === 'VALID' ||
+      (this.fieldsTab?.controls[rowInd]?.status === 'VALID' && !this.tabvalid) ||
       (this.fieldsTab?.controls[rowInd]?.get('Criteria').status === 'INVALID' &&
         this.fieldsTab?.controls[rowInd]?.get('ResponseValidation')?.get('Name').status === 'VALID' &&
         !this.tabvalid)
