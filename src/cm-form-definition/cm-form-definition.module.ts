@@ -44,6 +44,7 @@ import { PdropdownGeneralComponent } from './form-definition/fields-tab/pdropdow
 import { HtmlTabComponent } from './form-definition/fields-tab/html-tab/html-tab.component';
 import { ImageTabComponent } from './form-definition/fields-tab/image-tab/image-tab.component';
 import { NumericTabComponent } from './form-definition/fields-tab/numeric-tab/numeric-tab.component';
+import { ResponseRadiogroupComponent } from './form-definition/fields-tab/response-radiogroup/response-radiogroup.component';
 
 @NgModule({
   declarations: [
@@ -75,6 +76,7 @@ import { NumericTabComponent } from './form-definition/fields-tab/numeric-tab/nu
     HtmlTabComponent,
     ImageTabComponent,
     NumericTabComponent,
+    ResponseRadiogroupComponent,
   ],
   imports: [
     CommonModule,
