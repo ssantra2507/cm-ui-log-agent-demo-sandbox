@@ -16,9 +16,9 @@ export class ElapsedComponent implements OnInit {
   userFocusPermissions: string = '';
   filterparam: string = '';
   startLabelName;
-  endLabelNmae;
+  endLabelName;
   startControlName;
-  endontrolNmae;
+  endControlNmae;
   workId;
   lookUpID;
   dictionaryValue;
@@ -35,18 +35,18 @@ export class ElapsedComponent implements OnInit {
     if (this.tabName === 'Elapsed Combo') {
       this.startLabelName = 'Start Combo Date/Time';
       this.dictionaryValue = 'FocusDefnComboDateTimeFields';
-      this.endLabelNmae = 'End Combo Date/Time';
+      this.endLabelName = 'End Combo Date/Time';
       this.startControlName = 'StartCombinedDateTimeField';
-      this.endontrolNmae = 'EndCombinedDateTimeField';
+      this.endControlNmae = 'EndCombinedDateTimeField';
     } else if (this.tabName === 'Elapsed Days') {
       this.startLabelName = 'Start Date';
-      this.endLabelNmae = 'End Date';
+      this.endLabelName = 'End Date';
       this.dictionaryValue = 'FocusDefnDateFields';
       this.startControlName = 'StartDateField';
-      this.endontrolNmae = 'EndDateField';
+      this.endControlNmae = 'EndDateField';
     } else {
       this.startLabelName = 'Start Time';
-      this.endLabelNmae = 'End Time';
+      this.endLabelName = 'End Time';
       this.dictionaryValue = 'FocusDefnTimeFields';
       this.startControlName = 'StartTimeField';
       this.endontrolNmae = 'EndTimeField';
