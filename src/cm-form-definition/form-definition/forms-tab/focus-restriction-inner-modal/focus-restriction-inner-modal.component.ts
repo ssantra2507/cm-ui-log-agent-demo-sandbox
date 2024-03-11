@@ -24,6 +24,10 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
   public uniqueDescription: boolean = true;
   /** Flag for unique code entered */
   public uniqueCode: boolean = true;
+  /** Flag for when description is edited */
+  public isDescriptionEdited: boolean = false;
+  /** Flag for when code is edited */
+  public isCodeEdited: boolean = false;
   /** Main form */
   public restricionInnerForm: UntypedFormGroup;
   /** Initial data for the modal */
@@ -202,6 +206,14 @@ export class FocusRestrictionInnerModalComponent extends CleanUpComponent implem
             this.uniqueCode = response?.NumResults ? false : true;
           } else {
             this.uniqueDescription = response?.NumResults ? false : true;
+          }
+          if (this.inEditMode) {
+            this.isDescriptionEdited =
+              this.restrictionData.desc !== this.restricionInnerForm?.get('description')?.value;
+            this.isCodeEdited = this.restrictionData.code !== this.restricionInnerForm?.get('code')?.value;
+            if (!this.isCodeEdited && this.isDescriptionEdited) {
+              this.uniqueCode = true;
+            }
           }
         });
     }
