@@ -1,20 +1,10 @@
 .col-form-label {
   white-space: normal;
 }
-:host ::ng-deep .ng-select .ng-select-container {
-  height: 29px !important;
-  min-height: 29px !important;
-}
-
-:host ::ng-deep .ng-clear-wrapper {
-  text-align: center;
-  height: 19px;
-}
 
 ::ng-deep .ng-option-label:empty {
   display: inline-block;
 }
-
 
 .multiselect {
   font-weight: bold;
